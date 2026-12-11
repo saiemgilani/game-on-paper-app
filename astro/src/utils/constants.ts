@@ -855,7 +855,6 @@ export const teamCategoryFirstSeason = (category: string, league: string = 'cfb'
         : category === 'position-defense' ? DVP_FIRST_SEASON : undefined;
 // the opponent-adjusted drive rating (fei_*) is college only until an NFL producer publishes it
 const NFL_UNPUBLISHED_TEAM_COLUMNS = ['fei_net', 'fei_off', 'fei_def'];
-/** A team board's columns in a league: the category's, less any the league's producer does not publish. */
 export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
     // NFL-only categories (rbsdm.com parity) -- columns the nfl-data producer
     // adds to team_summaries; the college grid never has them (utils/league.ts
@@ -1006,7 +1005,8 @@ export const CFB_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "fourth_wp_left": "Total WP Left",
     },
 };
-/** A team board's columns for a league: the college override where there is one, otherwise the shared map. */
+/** A team board's columns for a league: the college override where there is one, otherwise the shared map, less any column
+ * the league's producer does not publish (the NFL drive board's fei_*). */
 export function teamBoardColumns(category: string, league?: string): Record<string, string> | undefined {
     if (league === 'cfb' && Object.hasOwn(CFB_TEAM_METRIC_CATEGORIES, category)) return CFB_TEAM_METRIC_CATEGORIES[category];
     const columns = Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES, category) ? SDV_TEAM_METRIC_CATEGORIES[category] : undefined;

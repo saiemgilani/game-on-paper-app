@@ -101,6 +101,10 @@ describe('the NFL boards behind their own flags', () => {
         expect(prepareTeamCategory(astro('deserved-wins', ON, '2007'), 'nfl')).toEqual({ notFound: true });
         expect(prepareTeamCategory(astro('drive-efficiency', ON, '2025', '?sort=fei_net'), 'nfl')).toEqual({ season: 2025, category: 'drive-efficiency', metric: 'pts_per_drive_margin' });
         expect(prepareTeamCategory(astro('drive-efficiency', { 'cfb-drive-efficiency': true }, '2025', '?sort=fei_net'), 'cfb')).toMatchObject({ metric: 'fei_net' });
+        // the college fourth-down board carries its own columns: an NFL one there falls back too
+        const fourth = prepareTeamCategory(astro('fourth-downs', { 'cfb-fourth-downs': true }, '2025', '?sort=fourth_go_rate_off'), 'cfb') as any;
+        expect(fourth.metric).not.toBe('fourth_go_rate_off');
+        expect(fourth).toMatchObject({ season: 2025, category: 'fourth-downs' });
     });
 
     test('the NFL week pages hand the route\'s Paper Index rows to the section, as the college ones do', () => {
@@ -220,6 +224,11 @@ describe('NFL Drive Efficiency', () => {
             expect((await prepareTeamBoardRead(x.a, 'nfl', 2025, c))?.rows ?? [], c).toEqual([]);
             expect(x.a.response.headers.get('Cache-Control'), c).toBe('no-store');
         }
+        // the college fourth-down board reads in the page too: its team_tendencies down is no-store
+        failing.add('team_tendencies');
+        const fd = astro({ 'cfb-fourth-downs': true });
+        expect((await prepareTeamBoardRead(fd.a, 'cfb', 2025, 'fourth-downs'))?.rows ?? []).toEqual([]);
+        expect(fd.a.response.headers.get('Cache-Control')).toBe('no-store');
         // no board read for a board the viewer cannot see, or one that reads like the free boards
         expect(await prepareTeamBoardRead(astro({}).a, 'nfl', 2025, 'drive-efficiency')).toBeUndefined();
         expect(await prepareTeamBoardRead(astro(ON).a, 'nfl', 2025, 'offensive')).toBeUndefined();

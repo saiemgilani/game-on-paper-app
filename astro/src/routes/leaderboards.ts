@@ -14,7 +14,7 @@ import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
-import { retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, sdvIngestStamp, sdvPin, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
+import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, sdvIngestStamp, sdvPin, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
 
@@ -85,7 +85,8 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/teams/${category}`) };
     }
     // a column of THIS category without a producer rank is shown but never the sort: ?sort=deserved_wins on the
-    // deserved-wins board falls back to the default (other boards keep whatever ?sort= did before)
+    // deserved-wins board falls back to the default; so does a column of the category the league's board does not
+    // carry (fei_* on the NFL drive board, an NFL column on the college fourth-down board). Any other ?sort= is kept
     const sort = Astro.url.searchParams.get("sort");
     // so does one the league does not publish (?sort=fei_net on the NFL drive board, constants.ts teamBoardColumns)
     const own = teamBoardColumns(category, league) ?? {};
@@ -95,17 +96,20 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
 }
 
 /**
- * The team boards with reads of their own (drive efficiency, deserved wins, position defense; both leagues): read here, in
+ * The team boards with reads of their own (drive efficiency, deserved wins, position defense in both leagues; college fourth downs): read here, in
  * the page's frontmatter, because a failed or empty read must mark the response uncacheable (owner, #639) and a
  * component's frontmatter runs after the response's headers are built. `rows` is null when the read failed. Undefined
  * for every other board (TeamLeaderboardPage reads those itself), or when the viewer cannot see the board.
  */
 export interface TeamBoardRead { rows: SDVTeamSummary[] | null; pin: SdvPin | undefined }
 export async function prepareTeamBoardRead(Astro: AstroGlobal, league: League, season: number, category: string): Promise<TeamBoardRead | undefined> {
-    if (![DRIVE_EFFICIENCY, DESERVED_WINS, DEFENSE_VS_POSITION].includes(category) || !flaggedTeamCategories(league, Astro.locals).includes(category)) return undefined;
+    const fourth = league === 'cfb' && category === FOURTH_DOWNS;
+    if (!(fourth || [DRIVE_EFFICIENCY, DESERVED_WINS, DEFENSE_VS_POSITION].includes(category)) || !flaggedTeamCategories(league, Astro.locals).includes(category)) return undefined;
     const dvp = category === DEFENSE_VS_POSITION;
-    const pin = sdvPin(await sdvIngestStamp(league, dvp ? 'defense_vs_position' : 'team_summaries'));
-    const read = dvp ? retrieveDefenseVsPosition : category === DRIVE_EFFICIENCY ? retrieveDriveEfficiency : retrieveDeservedWins;
+    // each board's stamp is its own table's: cfb.team_tendencies for the college fourth-down board
+    const pin = sdvPin(await sdvIngestStamp(league, dvp ? 'defense_vs_position' : fourth ? 'team_tendencies' : 'team_summaries'));
+    const read = fourth ? (s: number, p?: SdvPin) => retrieveCfbFourthDowns(s, p)
+        : dvp ? retrieveDefenseVsPosition : category === DRIVE_EFFICIENCY ? retrieveDriveEfficiency : retrieveDeservedWins;
     const rows = await read(season, pin, league).catch((e: unknown) => {
         console.error(`ERROR while loading the ${league} ${season} ${category} board: ${e}`);
         return null;
