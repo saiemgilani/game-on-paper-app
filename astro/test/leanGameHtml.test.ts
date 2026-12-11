@@ -109,7 +109,7 @@ describe('the Team Stats island', () => {
     test('public, overridden off, or an admin ?source= render: every span and the whole ladder, no spans.json', async () => {
         const cases: [Record<string, unknown> | undefined, string?][] = [
             [undefined], [{ league: 'cfb', preview: true, flagOverrides: { 'lean-game-html': false } }],
-            [{ league: 'cfb', preview: true }, `https://gameonpaper.com/game/${GAME_ID}?source=espn`],
+            [{ league: 'cfb', preview: true, adminAuthed: true }, `https://gameonpaper.com/game/${GAME_ID}?source=espn`],
         ];
         for (const [locals, url] of cases) {
             const p = teamStatsProps(await page(locals, url));
@@ -119,6 +119,11 @@ describe('the Team Stats island', () => {
             expect(p.percentiles[1][0][1]).toHaveProperty('GEI');
         }
     }, 120_000);
+
+    test("a non-admin's ?source= is ignored: still lean, since that request is cached under the clean URL's key", async () => {
+        const p = teamStatsProps(await page({ league: 'cfb', preview: true }, `https://gameonpaper.com/game/${GAME_ID}?source=espn`));
+        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json`);
+    }, 60_000);
 
     test('the page is at least 300 KB lighter with the flag on', async () => {
         const on = await page({ league: 'cfb', preview: true });

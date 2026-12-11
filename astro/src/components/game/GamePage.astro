@@ -207,9 +207,11 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 // 'lean-game-html' (preview): on a settled final, the Team Stats island's props carry the Game box, the span keys and
 // the ranked percentile columns only; the other spans load from spans.json when picked (utils/leanGameHtml.ts). Not on a
 // live game (its spans change every play) or an admin's ?source= render (spans.json reads the game's pinned source, or
-// the default, never a ?source= choice). Off, the island's props are byte-for-byte today's.
+// the default, never a ?source= choice). Off, the island's props are byte-for-byte today's. Only an admin's ?source=
+// counts: a cookieless request is cache-keyed without it (utils/cacheKey.ts), so its render must not depend on it.
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
-const leanHtml = isFeatureEnabled('lean-game-html', Astro.locals) && isSettledFinal(game.header.competitions[0]) && !Astro.url.searchParams.has(SOURCE_PARAM);
+const leanHtml = isFeatureEnabled('lean-game-html', Astro.locals) && isSettledFinal(game.header.competitions[0])
+    && !(Astro.locals.adminAuthed === true && Astro.url.searchParams.has(SOURCE_PARAM));
 const leanSpans = leanHtml ? firstRenderSpans(teamStatsSpans) : null;
 // an admin's ?admin_view= / ?flags= travel with spans.json (a legacy ?view=live|preview as ?admin_view=), so it sees
 // the flag state this render did. The middleware reads them for an admin session only, and utils/cacheKey.ts keys a
