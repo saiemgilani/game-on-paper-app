@@ -392,6 +392,7 @@ printf '%s 0.01' "$code"
 STUBEOF
 # no gop-api-switch here unless a test makes one: the slot file decides
 export GOP_API_SWITCH=$T/bin/no-gop-api-switch
+# shellcheck disable=SC2031  # HERE is set once, at the top; the subshell above sources a script with its own
 smoke() { : > "$T/calls"; bash "$HERE/gop-api-smoke.sh" > "$T/out" 2>&1; }
 echo 'PYTHON_HTTP_TOKEN=test-token' > "$T/home/.env"
 
@@ -414,6 +415,16 @@ printf '#!/usr/bin/env bash\necho blue\n' > "$T/bin/switch-says-blue"; chmod +x 
 GOP_API_SWITCH=$T/bin/switch-says-blue smoke || fail "smoke: failed with gop-api-switch naming blue"
 grep -qx "curl http://127.0.0.1:3000/healthcheck" "$T/calls" || fail "smoke: gop-api-switch's slot is not the one checked"
 ok "smoke: the slot gop-api-switch names is checked"
+
+# a check that fails (mid-switch, or nginx and the file disagree) is no slot to trust: fail, do not probe the file's
+printf '#!/usr/bin/env bash\nexit 1\n' > "$T/bin/switch-fails"; chmod +x "$T/bin/switch-fails"
+GOP_API_SWITCH=$T/bin/switch-fails smoke && fail "smoke: passed though gop-api-switch check failed"
+grep -q "^FAIL serving slot" "$T/out" && ! grep -q "healthcheck" "$T/calls" || fail "smoke: a failed check still probed a slot"
+echo purple > "$T/active-slot"
+smoke && fail "smoke: passed on a slot file naming neither slot"
+grep -q "^FAIL serving slot" "$T/out" || fail "smoke: a bad slot file is not named"
+echo green > "$T/active-slot"
+ok "smoke: no trusted slot fails the check, and nothing is probed"
 
 STUB_BODY='{"status":"bad"}' smoke && fail "smoke: an answer without the known string passed"
 grep -qF "FAIL app /healthcheck (green heavy, 3010) -> the answer lacks '\"ok\"'" "$T/out" || fail "smoke: missing string not named"

@@ -22,11 +22,20 @@ SLOT_FILE=${GOP_API_SLOT_FILE:-/var/lib/gop-api/active-slot}
 GAME_ID=${GOP_API_SMOKE_GAME:-401856682}
 HOSTNAME_FQDN="api.gameonpaper.com"
 
-# the slot nginx serves (gop-api-switch writes the file); before the blue/green setup the compose project on 3000/3001
-# gop-api-switch check names the serving slot (and fails mid-switch); it takes root's lock, so it runs through the
-# deploy user's sudo rule as gop-api-deploy.sh runs it. Else the file. stdin closed: this script arrives on it.
-SLOT=$(sudo -n "${GOP_API_SWITCH:-/usr/local/sbin/gop-api-switch}" check 2>/dev/null </dev/null) || SLOT=$(cat "$SLOT_FILE" 2>/dev/null || true)
-if [ "$SLOT" = green ]; then HEAVY_PORT=3010; LIGHT_PORT=3011; else SLOT=blue; HEAVY_PORT=3000; LIGHT_PORT=3001; fi
+# The slot nginx serves. gop-api-switch check names it, and fails mid-switch or when nginx and the slot file
+# disagree: then there is no slot to trust, and the smoke fails rather than probe a guess. It takes root's lock, so
+# it runs through the deploy user's sudo rule, as gop-api-deploy.sh runs the switch; stdin closed, since this script
+# arrives on it. A host without the switch has the slot file, or (before the blue/green setup) the compose project
+# on blue's ports.
+SWITCH=${GOP_API_SWITCH:-/usr/local/sbin/gop-api-switch}
+if [ -x "$SWITCH" ]; then SLOT=$(sudo -n "$SWITCH" check 2>/dev/null </dev/null) || SLOT=
+elif [ -e "$SLOT_FILE" ]; then SLOT=$(cat "$SLOT_FILE")
+else SLOT=blue; fi
+case "$SLOT" in
+    blue) HEAVY_PORT=3000; LIGHT_PORT=3001 ;;
+    green) HEAVY_PORT=3010; LIGHT_PORT=3011 ;;
+    *) echo "FAIL serving slot -> neither gop-api-switch check nor $SLOT_FILE names blue or green"; exit 1 ;;
+esac
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT

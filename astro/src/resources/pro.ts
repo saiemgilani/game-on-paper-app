@@ -291,7 +291,9 @@ export async function signInEntitlement(email: string, locals: App.Locals): Prom
 export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number,
                                         cookieHeader?: string | null): Promise<Response> {
     const plusOn = isFeatureEnabled('gop-plus', locals);
-    // with 'gop-plus' off the plan is read for the 'Sign In' count alone: a failed read counts as free, never a failed sign-in
+    // with 'gop-plus' on the plan picks the landing, and a failed read fails the sign-in as it did before the count
+    // (test/signinLog.test.ts: no row says they signed in). With it off the plan is read for the 'Sign In' count
+    // alone: a failed read counts as free, never a failed sign-in.
     const tier = (plusOn ? await readStoredEntitlement(email) : await readStoredEntitlement(email).catch(() => null))?.tier;
     const landing = signInLanding(plusOn ? tier : undefined, isFeatureEnabled('pro', locals), plusOn);
     // read and cleared whatever the flag says; followed only while 'gop-plus' is on, so a value left from a time

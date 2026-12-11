@@ -69,7 +69,7 @@ export async function journeySignIn({ base, key, jar = {}, fetchFn = fetch }) {
         }
         return { ok: true, proCookie: jar.gop_pro, landing };
     } catch (e) {
-        return { ok: false, step, problem: `no answer: ${e?.name ?? 'error'} ${String(e?.message ?? e).slice(0, 120)}` };
+        return { ok: false, step, problem: `no answer: ${e?.name ?? 'error'} ${String(e?.message ?? e).replace(/\?\S*/g, '').slice(0, 120)}` }; // no query string: one holds the token
     }
 }
 

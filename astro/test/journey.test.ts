@@ -127,7 +127,9 @@ describe('scripts/lib/journey.mjs', () => {
         expect(await run({ get: () => new Response('<form>') })).toEqual({ ok: false, step: 'open the link', problem: 'HTTP 200, no nonce cookie' });
         expect(await run({ post: () => new Response(null, { status: 303, headers: { location: '/pro/login?e=expired' } }) }))
             .toEqual({ ok: false, step: 'sign in', problem: 'HTTP 303 to /pro/login?e=expired, no session cookie' });
-        expect(await run({ get: () => { throw new TypeError('fetch failed'); } })).toEqual({ ok: false, step: 'open the link', problem: 'no answer: TypeError fetch failed' });
+        // a thrown message that quotes the URL loses its query string: that is where the token rides
+        expect(await run({ get: () => { throw new TypeError('fetch failed https://x.test/pro/auth?t=abc123'); } }))
+            .toEqual({ ok: false, step: 'open the link', problem: 'no answer: TypeError fetch failed https://x.test/pro/auth' });
     });
 
     test('the evidence job\'s session reaches /plus (and /pro on a Pro tier) by whole segments, and no public board', () => {
