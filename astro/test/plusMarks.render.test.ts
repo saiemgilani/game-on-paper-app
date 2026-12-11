@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { modifyMetricForCategory } from '../src/utils/misc';
 import { PLUS_MARK, plusMark } from '../src/utils/plus';
 import { withPlusMarks, generateGlossaryItems } from '../src/resources/glossary';
+import { FLAGS } from '../src/utils/features';
 
 // The ' (Plus)' marker on links to pages Plus gates (NM-0071: label Plus links before 'gop-plus' turns on): the header's
 // All-Time, Season Search and Game Finder entries, the team board category select, the glossary's copy links and the
@@ -124,6 +125,18 @@ describe('the glossary marks its links to Plus pages', () => {
 
     test('off: the entry is untouched', () => {
         expect(withPlusMarks(dvp, false)).toBe(dvp);
+    });
+
+    test('generateGlossaryItems applies it: launched, the generated Position Defense entry is marked', () => {
+        const flags = ['gop-plus', 'cfb-position-defense'] as const;
+        const was = flags.map((f) => FLAGS[f]);
+        flags.forEach((f) => { FLAGS[f] = 'on'; });
+        try {
+            const live = [...generateGlossaryItems().values()].flat();
+            expect(live.find((e) => e.term === 'Defense vs position')!.definition).toMatch(/teams\/position-defense'>[^<]*<\/a> \(Plus\)/);
+            expect(live.find((e) => e.term === 'Net EPA per play')!.definition).not.toContain(PLUS_MARK);
+        } finally { flags.forEach((f, i) => { FLAGS[f] = was[i]; }); }
+        expect(dvp.definition).not.toContain(PLUS_MARK);
     });
 });
 
