@@ -60,12 +60,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/admin-changelog.mjs
-      # The Worker's own Data API key (#673), with no fallback to the repo's SDV_AUTH_TOKEN (CI's key since
-      # 2026-12-05): an unset secret stops the deploy before an empty key reaches the Worker (G1, NM-0053).
-      - name: Worker Data API key is set
-        env:
-          SDV_AUTH_TOKEN_WORKER: ${{ secrets.SDV_AUTH_TOKEN_WORKER }}
-        run: '[ -n "$SDV_AUTH_TOKEN_WORKER" ] || { echo "::error::secret SDV_AUTH_TOKEN_WORKER is not set"; exit 1; }'
       - uses: cloudflare/wrangler-action@v4
         env:
           PYTHON_HTTP_TOKEN: ${{ secrets.PYTHON_HTTP_TOKEN }}
@@ -118,6 +112,17 @@ jobs:
       group: deploy-api-host
       cancel-in-progress: false
     steps:
+      # The Worker's and the API's own Data API keys (#673), with no fallback to the repo's SDV_AUTH_TOKEN (CI's key
+      # since 2026-12-05). Checked first, before the API host is touched: deploy-web needs this job, so an unset key
+      # never leaves a new API behind an old Worker or ships an empty key (G1, NM-0053).
+      - name: Data API keys are set
+        env:
+          SDV_AUTH_TOKEN_WORKER: ${{ secrets.SDV_AUTH_TOKEN_WORKER }}
+          SDV_AUTH_TOKEN_API: ${{ secrets.SDV_AUTH_TOKEN_API }}
+        run: |
+          for k in SDV_AUTH_TOKEN_WORKER SDV_AUTH_TOKEN_API; do
+            [ -n "${!k}" ] || { echo "::error::secret $k is not set"; exit 1; }
+          done
       - uses: actions/checkout@v7
         with:
           repository: saiemgilani/game-on-paper-app
@@ -197,7 +202,6 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN_API }}
           SENTRY_RELEASE: ${{ github.sha }}
         run: |
-          [ -n "$SDV_AUTH_TOKEN" ] || { echo "::error::secret SDV_AUTH_TOKEN_API is not set"; exit 1; }
           # Build the compose env file on the runner from real env vars (never
           # interpolate secret values into shell source: an apostrophe/newline
           # in a DSN would break the remote script after containers stopped).
