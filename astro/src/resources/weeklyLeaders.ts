@@ -18,9 +18,8 @@
  * 13 but two short names), else the season row's gsis id by team and name, the space after the initial dropped on both
  * sides (the 2002-2013 rows; the player route resolves a gsis id). A player whose rows of one game carry two names (a
  * short one and a full one) is two entries in Top performances, which adds up a player-game by name. Conference and
- * division come from the
- * season rows, as the college conference does (no team has changed division since the 2002 realignment, the NFL
- * boards' first season).
+ * division come from the season rows, as the college conference does (no team has changed division since the 2002
+ * realignment, the NFL boards' first season).
  */
 import { retrieveRows, retrieveRowsFrom } from './sdv';
 import { LEAGUES, leagueSource, type League } from '../utils/league';

@@ -424,21 +424,21 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['nfl'],
         routes: ['/nfl/year/2025/players/passing?week=1', '/nfl/year/2025/players/rushing?week=13', '/nfl/year/2012/players/receiving?week=9', '/nfl/year/2025/type/2/week/13'],
         reads: ['nfl/adv_passing', 'nfl/adv_rushing', 'nfl/adv_receiving', 'nfl/espn_player_box', 'nfl/espn_schedule', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
-        gates: ['owner-decision'], prs: [758],
+        gates: ['owner-decision'], prs: [760],
         todo: 'before 2014 the per-game rows name players as nflverse does ("T.Brady"), so their links come only from the season tables by team and name: a name two of a team\'s players share there (2012 Dallas\'s two "D.Bryant"), or one the season row spells otherwise ("T.Duckett" for "T.J. Duckett"), is unlinked',
     },
     'nfl-leaderboard-consistency': {
         leagues: ['nfl'],
         routes: ['/nfl/year/2025/players/passing?sort=EPAplay_sd', '/nfl/year/2025/players/receiving?sort=boom_rate', '/nfl/year/2008/players/rushing?sort=EPAplay_p10'],
         reads: ['nfl/passing', 'nfl/rushing', 'nfl/receiving'],
-        gates: ['owner-decision'], prs: [758],
+        gates: ['owner-decision'], prs: [760],
         todo: 'the column glossary (metric help) is the college one and stays off on the NFL boards, so the NFL columns have no explainer yet',
     },
     'nfl-leaderboard-division-filter': {
         leagues: ['nfl'],
         routes: ['/nfl/year/2025/players/passing?conference=afc-east', '/nfl/year/2025/players/receiving?conference=nfc', '/nfl/year/2002/players/rushing?conference=nfc-south'],
         reads: ['nfl/team_summaries', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
-        gates: ['owner-decision'], prs: [758],
+        gates: ['owner-decision'], prs: [760],
     },
     'nfl-ngs': {
         // the season board is free; a week's board is a Plus page while 'gop-plus' is on
