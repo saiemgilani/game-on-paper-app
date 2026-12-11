@@ -28,13 +28,12 @@ import { readCapped } from '../utils/feedback';
 import { isFeatureEnabled } from '../utils/features';
 import { PLUS_NEXT_COOKIE, plusReturnPath, signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
-import { featureEvent } from '../utils/telemetry';
 import {
     activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
     type ProViewer, type StoredEntitlement, customerKey,
 } from '../utils/pro';
-import { gopStorage } from '../utils/telemetry';
+import { featureEvent, gopStorage } from '../utils/telemetry';
 import type { EntitlementRow } from '../utils/entitlements';
 
 /** The season every Pro route reads: the site's current CFB season. */
