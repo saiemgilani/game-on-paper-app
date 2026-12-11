@@ -30,7 +30,7 @@ export const PRO_AUTH_NONCE_COOKIE = '__Host-gop_pro_auth';
 export { ENTITLEMENT_TIERS, isProTier, PLUS_TIER, PRO_ADDONS, PRO_TIERS } from './entitlements';
 export type { EntitlementTier, ProAddon, ProTier } from './entitlements';
 
-/** `pro:ent:<lowercased email>` in the SESSION KV. `team` is a Program license's school. */
+/** `pro:ent:<canonical email>` (normalizeEmail) in the SESSION KV. `team` is a Program license's school. */
 export interface ProEntitlement { tier: ProTier; expires: string; team?: string; addons?: ProAddon[] }
 
 /**
@@ -98,8 +98,19 @@ export const PRO_FILES_PER_DAY = 150;
 /** What the middleware puts on `locals.pro` for an entitled viewer. */
 export interface ProViewer extends ProEntitlement { email: string }
 
+/**
+ * The canonical form of an address, the one every key and lookup uses: trimmed, lowercased, and without its `+tag`
+ * (`Ann+gop@X.org` -> `ann@x.org`). It is the Data API's form (sdv-db `tiers.py` `normalize_email` then
+ * `canonical_email`), so one address is one account in both products, and `a+1@` / `a+2@` are one account here too.
+ * A local part that is only a tag (`+x@x.org`) is kept whole, as sdv-db keeps it. Not a validity check: `isEmail` is.
+ */
 export function normalizeEmail(raw: unknown): string {
-    return String(raw ?? '').trim().toLowerCase();
+    const email = String(raw ?? '').trim().toLowerCase();
+    const at = email.indexOf('@');
+    // not one plain `@`: left as is for isEmail to refuse (stripping a "tag" could turn it into someone's real address)
+    if (at < 1 || at !== email.lastIndexOf('@')) return email;
+    const local = email.slice(0, at);
+    return `${local.split('+', 1)[0] || local}${email.slice(at)}`;
 }
 
 export function isEmail(email: string): boolean {
