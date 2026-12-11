@@ -259,7 +259,9 @@ describe('the public pages Plus gates', () => {
     test('the paths: three college team boards, the stat search and the all-time boards; nothing else', () => {
         for (const p of GATED) expect(isPlusGatedPage(p), p).toBe(true);
         for (const p of FREE) expect(isPlusGatedPage(p), p).toBe(false);
-        expect(isPlusTeamBoardPath('/nfl/year/2025/teams/deserved-wins')).toBe(false);
+        // the NFL twins are Plus boards too (owner 2026-12-10); an NFL slug the NFL has no Plus board for is not
+        expect(isPlusTeamBoardPath('/nfl/year/2025/teams/deserved-wins')).toBe(true);
+        expect(isPlusTeamBoardPath('/nfl/year/2025/teams/offensive')).toBe(false);
     });
 
     test('the NFL boards: gated only with their own flag on; the public NFL categories and a CFB slug stay free', () => {
@@ -282,6 +284,22 @@ describe('the public pages Plus gates', () => {
         const nflOff = { flagOverrides: { ...on.flagOverrides, nfl: false } };
         for (const p of NFL) expect(isPlusGatedPage(p, nflOff), p).toBe(false);
         expect(plusGatedPageNames((f) => f in nflOff.flagOverrides ? nflOff.flagOverrides[f as keyof typeof nflOff.flagOverrides] : FLAGS[f as keyof typeof FLAGS] === 'on').join(' ')).not.toContain('NFL team');
+    });
+
+    test('the NFL twins of the college Plus boards: gated with their own flags on, named in the Plus copy and on /plus', () => {
+        const flags = { 'nfl-defense-vs-position': true, 'nfl-deserved-wins': true, 'nfl-drive-efficiency': true };
+        const on = { flagOverrides: flags };
+        for (const c of ['position-defense', 'deserved-wins', 'drive-efficiency']) {
+            expect(isPlusGatedPage(`/nfl/year/2025/teams/${c}`, on), c).toBe(true);
+            expect(isPlusGatedPage(`/nfl/year/2025/teams/${c}`, { flagOverrides: {} }), c).toBe(false);
+        }
+        // the 2008 floor: before it the route is a 404, so Plus does not gate (or sell) it
+        expect(isPlusGatedPage('/nfl/year/2007/teams/deserved-wins', on)).toBe(false);
+        const names = plusGatedPageNames((f) => f in flags || FLAGS[f as keyof typeof FLAGS] === 'on').join(' ');
+        for (const n of ['Position Defense', 'Deserved Wins', 'Drive Efficiency']) expect(names).toContain(n);
+        // /plus lists the same NFL boards the copy names, from the one list
+        const page = readFileSync(new URL('../src/pages/plus/index.astro', import.meta.url), 'utf8');
+        expect(page).toContain('PLUS_NFL_TEAM_BOARDS.map((slug) => [slug, PLUS_NFL_TEAM_BOARD_NAMES[slug]]');
     });
 
     test('the college Turnover Luck board: gated only with its own flag on, and a flagged category of college only', () => {

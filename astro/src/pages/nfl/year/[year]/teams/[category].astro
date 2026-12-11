@@ -1,6 +1,6 @@
 ---
 import TeamLeaderboardPage from "../../../../../components/leaderboards/TeamLeaderboardPage.astro";
-import { prepareTeamCategory } from "../../../../../routes/leaderboards";
+import { prepareTeamCategory, prepareTeamBoardRead } from "../../../../../routes/leaderboards";
 
 const r = prepareTeamCategory(Astro, 'nfl');
 if ('notFound' in r) {
@@ -9,6 +9,7 @@ if ('notFound' in r) {
 if ('redirect' in r) {
     return Astro.redirect(r.redirect);
 }
+const board = await prepareTeamBoardRead(Astro, 'nfl', r.season, r.category!);
 ---
 
-<TeamLeaderboardPage season={r.season} category={r.category} metric={r.metric} />
+<TeamLeaderboardPage season={r.season} category={r.category} metric={r.metric} board={board} />

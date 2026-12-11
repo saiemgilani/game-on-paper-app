@@ -2362,6 +2362,19 @@ API's `cfb.paper_index_games?season=2026&week=13&season_type=2&select=game_id,te
 
 **Used by:** `test/disagreedResults.render.test.ts`, whose flag-off snapshots (`test/__disagreed_byte_identity__/`) were written by that file run on `origin/main` af0b1854a, before the flag existed.
 
+## `nfl-parity-boards-2025.json.gz`
+Real 2025 inputs for the NFL twins of the college Plus boards and the NFL "Where the numbers disagreed" section, captured
+2026-12-10 ~21:40 ET, nothing edited. Each key is the `data` of one Data API read (`https://data.sportsdataverse.org/v1/nfl/...`):
+`dvp` = `defense_vs_position?season=2025&select=team_id,pos_team,conference,position_group,<4 metrics>,<their _pct>&limit=1000`
+(128 rows, 32 defenses x 4 groups); `deserved` = `team_summaries?season=2025&select=pos_team,team_id,season,conference,division,paper_index_span,deserved_wins,luck_wins,luck_z,paper_index_games_n,luck_wins_rank,luck_z_rank&limit=150`;
+`drive_summaries` = `team_summaries?season=2025&select=team_id,pos_team,season,conference,division,drivesgame_off,drivesgame_off_rank,def_strength_faced,off_strength_faced&limit=100`;
+`tendencies` = `team_tendencies?season=2025&select=pos_team_id,pts_per_drive,def_pts_per_drive&limit=100`;
+`paper_index_2025_t2_w10` = `paper_index_games?season=2025&season_type=2&week=10&select=game_id,team_id,won,paper_share,opp_share,paper_index_span&limit=1000`
+(28 rows, 14 games). `scoreboard_2025_t2_w10` is the `events` of ESPN's
+`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2025&seasontype=2&week=10` (14 finals).
+
+**Used by:** `test/nflParityBoards.render.test.ts`. **To regenerate:** the same reads, keyed as named here, gzipped JSON.
+
 ## `projected-schedule-cfb.json`
 Real rows for the Schedule panel's golden test (CFBE-3), keyed by season. `2026`: Georgia (61), Indiana (84) and Navy
 (2426), each 11-12 finals and one game to play on 2026-12-01. `2025`: Ohio State (194), Alabama (333) and Texas Tech

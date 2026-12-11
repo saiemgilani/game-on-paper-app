@@ -1,7 +1,7 @@
 ---
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../../resources/sdv';
 import { espnLogoLeague, leaguePath } from '../../utils/league';
-import { SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT, teamBoardColumns } from '../../utils/constants';
+import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT, teamBoardColumns } from '../../utils/constants';
 import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, generateMarginalString  } from '../../utils/misc';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -21,7 +21,7 @@ interface Props {
 }
 
 const { season, category, metric, rows, filter, filterName } = Astro.props;
-// a college board on an NFL slug has its own columns (constants.ts CFB_TEAM_METRIC_CATEGORIES)
+// the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
 const columns = teamBoardColumns(category, Astro.locals.league) ?? {};
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
@@ -68,7 +68,7 @@ const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 
 function generateMetricHead(key: string, title: string, visibility = ""): string {
-    let abbr = (SDV_TEAM_METRIC_HOVER_TEXT[category] ?? {})[key];
+    let abbr = (Astro.locals.league === 'nfl' ? NFL_TEAM_METRIC_HOVER_TEXT[category]?.[key] : undefined) ?? (SDV_TEAM_METRIC_HOVER_TEXT[category] ?? {})[key];
     // the shared hover copy is the college method; each league gets the note for its own
     if (abbr === METHOD_NOTES.adjusted) abbr = adjustedNote(Astro.locals.league);
     if (abbr) {
@@ -89,7 +89,8 @@ function generateMetricCell(team: any, category: string, m: string, visibility =
     const rank = retrieveValue(team, m + '_rank');
     // TFD-2g: a position group the defense never faced has no value. CFBE-1g: the producer has no strength faced for a few
     // 2004-05 teams (null, which parseFloat would print as NaN). CFBE-5g: Wins is missing where the Data API has no
-    // paper_index_wins for the season (resources/sdv.ts retrieveDeservedWins), and the page never works it out from luck_wins
+    // paper_index_wins for the season (resources/sdv.ts retrieveDeservedWins), and the college page never works it out from luck_wins (the NFL
+    // publishes no paper_index_wins, so retrieveDeservedWins derives the NFL's as deserved_wins + luck_wins)
     if ((category == "position-defense" || category == "drive-efficiency" || category == "deserved-wins" || category == "fourth-downs") && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
     const value = parseFloat(retrieveValue(team, m)) * multiplier;
     let valString = category == "differential" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);

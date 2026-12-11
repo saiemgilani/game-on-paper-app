@@ -37,10 +37,11 @@ const PLUS_TEAM_BOARD_NAMES: Record<typeof PLUS_TEAM_BOARDS[number], string> = {
 };
 
 /** The NFL team boards Plus opens (/nfl/year/<y>/teams/<slug>), owner 2026-12-06; gated the same way. */
-export const PLUS_NFL_TEAM_BOARDS = ['turnover-luck', 'situational'] as const;
+export const PLUS_NFL_TEAM_BOARDS = ['turnover-luck', 'situational', 'drive-efficiency', 'deserved-wins', 'position-defense'] as const;
 
-const PLUS_NFL_TEAM_BOARD_NAMES: Record<typeof PLUS_NFL_TEAM_BOARDS[number], string> = {
-    'turnover-luck': 'Turnover Luck', 'situational': 'Situational',
+export const PLUS_NFL_TEAM_BOARD_NAMES: Record<typeof PLUS_NFL_TEAM_BOARDS[number], string> = {
+    'turnover-luck': 'Turnover Luck', 'situational': 'Situational', 'drive-efficiency': 'Drive Efficiency',
+    'deserved-wins': 'Deserved Wins', 'position-defense': 'Position Defense',
 };
 
 /** A team-board URL Plus gates, as its league, slug and season; null for any other path. */
@@ -60,7 +61,7 @@ export const isPlusTeamBoardPath = (path: string): boolean => plusTeamBoard(path
  */
 export function teamBoardLive(slug: string, year: number, enabled: (flag: string) => boolean, league: 'cfb' | 'nfl' = 'cfb'): boolean {
     const flag = (league === 'nfl' ? NFL_FLAGGED_TEAM_CATEGORIES : CFB_FLAGGED_TEAM_CATEGORIES).find(([c]) => c === slug)?.[1];
-    const first = teamCategoryFirstSeason(slug);
+    const first = teamCategoryFirstSeason(slug, league);
     // an NFL board also needs the NFL site itself: with 'nfl' off its route is a 404, so Plus must not sell it
     return (league !== 'nfl' || enabled('nfl')) && !!flag && enabled(flag) && (first === undefined || year >= first);
 }
@@ -105,7 +106,7 @@ export function isGameFinderPage(path: string, enabled: (flag: string) => boolea
 }
 
 /**
- * The public pages a Plus entitlement opens once 'gop-plus' is on: five college and two NFL team boards, the game finder of
+ * The public pages a Plus entitlement opens once 'gop-plus' is on: five college and five NFL team boards, the game finder of
  * every league (isGameFinderPage), the stat search, the all-time boards, a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), and the
  * basketball depth pages (isBasketballPlusPage).

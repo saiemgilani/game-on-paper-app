@@ -14,8 +14,9 @@
  */
 import type { ESPNCompetitor, ESPNScheduleEvent } from './espn';
 import { retrieveRowsFrom } from './sdv';
-import { leagueSource } from '../utils/league';
-import { AVAILABLE_SEASONS, CURRENT_YEAR } from '../utils/constants';
+import { LEAGUES, leagueSource, nflPostseasonWeeks, nflRegularSeasonWeeks, type League } from '../utils/league';
+import { isFeatureEnabled } from '../utils/features';
+import { AVAILABLE_SEASONS, CURRENT_YEAR, NFL_DESERVED_WINS_FIRST_SEASON } from '../utils/constants';
 
 const TTL = 60 * 60 * 6;
 /**
@@ -26,6 +27,10 @@ const TTL = 60 * 60 * 6;
  * disagreement at all, while a home loser there is a bigger surprise than the model says; with bins this small, the
  * site lists neither rather than a one-sided rule. From the 0.6-0.7 bin on, the misses are smaller (within about 3-6
  * points). Must stay at or above 0.505, or a printed loser could round to 50-50 (a test pins this).
+ *
+ * The NFL fit's holdout (sdv-py tests/fixtures/paper_index/paper_index_oracle_nfl.json, 2022-2025) misses most in its
+ * 0.5-0.6 bin too, the other way (0.56 -> 0.49, n=72); from 0.6 on its teams win at least as often as predicted (0.65 ->
+ * 0.69, 0.76 -> 0.90, 0.85 -> 0.87), so a 60% loser is as much a disagreement there and the NFL keeps the same cut.
  */
 export const MIN_LOSER_SHARE = 0.6;
 /** the week route waits on this read before the page is sent (routes/week.ts loadWeek), so a slow API delays the page by at most this */
@@ -51,24 +56,43 @@ export interface DisagreedGame { game_id: string; loser: DisagreedSide; winner: 
  * URL outside these is not read.
  */
 export const MAX_PAPER_INDEX_WEEK: Readonly<Record<2 | 3, number>> = { 2: 17, 3: 1 };
+/**
+ * nfl.paper_index_games (read 2026-12-10): the regular season runs to week 17 (18 from 2021) and ESPN restarts the
+ * postseason at week 1 (wild card); the Super Bowl is week 4 before 2009 and 5 after a Pro Bowl week 4 from 2009 to 2025,
+ * and the Pro Bowl week has no rows (utils/league.ts nflRegularSeasonWeeks / nflPostseasonWeeks). The NFL section
+ * starts in 2008, the first season of the unbroken fully scored run (constants.ts NFL_DESERVED_WINS_FIRST_SEASON).
+ */
+function nflPaperIndexWeek(season: number, seasontype: number, week: number): boolean {
+    if (seasontype === 2) return week <= nflRegularSeasonWeeks(season);
+    const round = nflPostseasonWeeks(season)[week - 1];
+    return round !== undefined && round !== 'Pro Bowl';
+}
 
 /**
- * Whether a week URL names a CFB week that can have Paper Index rows: a listed season or the one after it (so a season
- * the producer has started is read before CURRENT_YEAR moves), type 2 (weeks 1-17) or 3 (week 1). Any other season, type or
- * week in a URL would be a distinct cache key and a distinct Data API read, so it is never read.
+ * Whether a week URL names a week that can have Paper Index rows: a listed season or the one after it (so a season
+ * the producer has started is read before CURRENT_YEAR moves), type 2 (CFB weeks 1-17, NFL the season's 17 or 18) or 3
+ * (CFB week 1, NFL the postseason's rounds but the Pro Bowl), NFL from NFL_DESERVED_WINS_FIRST_SEASON. Any other season, type or week in a URL would be a distinct cache key and
+ * a distinct Data API read, so it is never read.
  */
-export function paperIndexWeekReadable(season: number, seasontype: number, week: number): boolean {
-    return (AVAILABLE_SEASONS.includes(season) || season === CURRENT_YEAR + 1) && (seasontype === 2 || seasontype === 3)
-        && Number.isInteger(week) && week >= 1 && week <= MAX_PAPER_INDEX_WEEK[seasontype];
+export function paperIndexWeekReadable(season: number, seasontype: number, week: number, league: League = 'cfb'): boolean {
+    const nfl = league === 'nfl';
+    const seasons = nfl ? LEAGUES.nfl.seasons.filter((s) => s >= NFL_DESERVED_WINS_FIRST_SEASON) : AVAILABLE_SEASONS;
+    return (seasons.includes(season) || season === CURRENT_YEAR + 1) && (seasontype === 2 || seasontype === 3)
+        && Number.isInteger(week) && week >= 1 && (nfl ? nflPaperIndexWeek(season, seasontype, week) : week <= MAX_PAPER_INDEX_WEEK[seasontype]);
+}
+
+/** Whether a league's week pages carry the section: 'disagreed-results' (CFB) or 'nfl-disagreed-results'; no other league has the table. */
+export function disagreedResultsOn(league: League | undefined, locals: Parameters<typeof isFeatureEnabled>[1]): boolean {
+    return league === 'cfb' ? isFeatureEnabled('disagreed-results', locals) : league === 'nfl' && isFeatureEnabled('nfl-disagreed-results', locals);
 }
 
 /**
  * The week's rows; strict, so an outage or a timeout throws (the section then shows nothing). A week that cannot exist
  * (paperIndexWeekReadable) has no rows and is not read.
  */
-export function retrievePaperIndexWeek(season: number, seasontype: number, week: number): Promise<PaperIndexGameRow[]> {
-    if (!paperIndexWeekReadable(season, seasontype, week)) return Promise.resolve([]);
-    return retrieveRowsFrom<PaperIndexGameRow>(leagueSource('cfb'), 'paper_index_games', {
+export function retrievePaperIndexWeek(season: number, seasontype: number, week: number, league: League = 'cfb'): Promise<PaperIndexGameRow[]> {
+    if (!paperIndexWeekReadable(season, seasontype, week, league)) return Promise.resolve([]);
+    return retrieveRowsFrom<PaperIndexGameRow>(leagueSource(league), 'paper_index_games', {
         season: String(season), week: String(week), season_type: String(seasontype),
         select: 'game_id,team_id,won,paper_share,opp_share,paper_index_span', limit: '1000',
     }, TTL, true, TIMEOUT_MS);

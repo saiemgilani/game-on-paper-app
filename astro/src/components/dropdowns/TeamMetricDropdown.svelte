@@ -1,5 +1,5 @@
 <script>
-    import { DVP_FIRST_SEASON, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns } from "../../utils/constants";
+    import { SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from "../../utils/constants";
     import { toTitleCase, modifyMetricForCategory } from "../../utils/misc";
     import { LEAGUES, leaguePath, teamCategoriesFor } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
@@ -11,8 +11,8 @@
     // `flaggedCategories` (CFBE-1g): the preview-flagged categories this viewer has on (routes/leaderboards.ts
     // flaggedTeamCategories); the page passes it only when non-empty, so a viewer without one gets today's props.
     const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [] } = $props()
-    // TFD-2g: the position-defense board starts at its producer's floor; an earlier year is its 404
-    const firstSeason = (c) => c == 'position-defense' ? DVP_FIRST_SEASON : 0;
+    // a flagged board starts at its producer's floor (college position defense, NFL deserved wins); an earlier year is its 404
+    const firstSeason = (c) => teamCategoryFirstSeason(c, league) ?? 0;
     const seasons = LEAGUES[league].seasons.filter((s) => s >= firstSeason(category));
     // the shared three plus this league's extras (rbsdm-style nfl categories)
     const extraCategories = teamCategoriesFor(league).filter((c) => !['differential', 'offensive', 'defensive'].includes(c)).concat(flaggedCategories);
@@ -48,12 +48,10 @@
     }
 
     let optGroupMap = {};
-    // this category's columns for the league: a college board on an NFL slug has its own (CFB_TEAM_METRIC_CATEGORIES)
-    for (const [c, metrics] of Object.entries({ [category]: teamBoardColumns(category, league) ?? {} })) {
-        if (category != c) {
-            continue;
-        }
-        for (const [key, title] of Object.entries(metrics)) {
+    {
+        const c = category;
+        // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
+        for (const [key, title] of Object.entries(teamBoardColumns(c, league) ?? {})) {
             // shown on the board, but with no producer rank it is never the sort (CFBE-5g)
             if (SDV_TEAM_UNRANKED_COLUMNS.includes(key)) continue;
             let subcat = "other"

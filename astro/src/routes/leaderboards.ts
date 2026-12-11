@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -14,6 +14,7 @@ import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
+import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, sdvIngestStamp, sdvPin, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
 
@@ -78,17 +79,43 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     const season = seasonOf(Astro);
     if (season === null) return { notFound: true };
     // before the producer's floor the board would be empty
-    const first = teamCategoryFirstSeason(category);
+    const first = teamCategoryFirstSeason(category, league);
     if (first !== undefined && season < first) return { notFound: true };
     if (season === CURRENT_YEAR && METRIC_YEAR != CURRENT_YEAR) {
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/teams/${category}`) };
     }
     // a column of THIS category without a producer rank is shown but never the sort: ?sort=deserved_wins on the
-    // deserved-wins board falls back to the default (other boards keep whatever ?sort= did before)
+    // deserved-wins board falls back to the default; so does a column of the category the league's board does not
+    // carry (fei_* on the NFL drive board, an NFL column on the college fourth-down board). Any other ?sort= is kept
     const sort = Astro.url.searchParams.get("sort");
-    const unranked = !!sort && SDV_TEAM_UNRANKED_COLUMNS.includes(sort) && Object.hasOwn(teamBoardColumns(category, league) ?? {}, sort);
+    // so does one the league does not publish (?sort=fei_net on the NFL drive board, constants.ts teamBoardColumns)
+    const own = teamBoardColumns(category, league) ?? {};
+    const unranked = !!sort && (Object.hasOwn(own, sort) ? SDV_TEAM_UNRANKED_COLUMNS.includes(sort) : Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}, sort));
     const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa", league);
     return { season, category, metric };
+}
+
+/**
+ * The team boards with reads of their own (drive efficiency, deserved wins, position defense in both leagues; college fourth downs): read here, in
+ * the page's frontmatter, because a failed or empty read must mark the response uncacheable (owner, #639) and a
+ * component's frontmatter runs after the response's headers are built. `rows` is null when the read failed. Undefined
+ * for every other board (TeamLeaderboardPage reads those itself), or when the viewer cannot see the board.
+ */
+export interface TeamBoardRead { rows: SDVTeamSummary[] | null; pin: SdvPin | undefined }
+export async function prepareTeamBoardRead(Astro: AstroGlobal, league: League, season: number, category: string): Promise<TeamBoardRead | undefined> {
+    const fourth = league === 'cfb' && category === FOURTH_DOWNS;
+    if (!(fourth || [DRIVE_EFFICIENCY, DESERVED_WINS, DEFENSE_VS_POSITION].includes(category)) || !flaggedTeamCategories(league, Astro.locals).includes(category)) return undefined;
+    const dvp = category === DEFENSE_VS_POSITION;
+    // each board's stamp is its own table's: cfb.team_tendencies for the college fourth-down board
+    const pin = sdvPin(await sdvIngestStamp(league, dvp ? 'defense_vs_position' : fourth ? 'team_tendencies' : 'team_summaries'));
+    const read = fourth ? (s: number, p?: SdvPin) => retrieveCfbFourthDowns(s, p)
+        : dvp ? retrieveDefenseVsPosition : category === DRIVE_EFFICIENCY ? retrieveDriveEfficiency : retrieveDeservedWins;
+    const rows = await read(season, pin, league).catch((e: unknown) => {
+        console.error(`ERROR while loading the ${league} ${season} ${category} board: ${e}`);
+        return null;
+    });
+    if (!rows?.length) uncacheable(Astro);
+    return { rows, pin };
 }
 
 export function preparePlayerCategory(Astro: AstroGlobal, league: League): LeaderboardPrep {

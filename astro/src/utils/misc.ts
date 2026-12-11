@@ -1054,7 +1054,7 @@ export function modifyMetricForCategory(category: string, metric: string, league
     // Net Statistics has no pass/rush split or havoc (EPAplay_off_pass -> EPAplay_margin_pass
     // left Metric History charting a metric its dropdown did not list, #330). Its first RANKED column: the
     // deserved-wins board leads with Wins, which has no producer rank and so can never be the sort (CFBE-5g)
-    // a college board on an NFL slug has its own columns (constants.ts CFB_TEAM_METRIC_CATEGORIES)
+    // the league's own columns: a college board on an NFL slug has its own, and the NFL drive board has no fei_* (constants.ts teamBoardColumns)
     const own = teamBoardColumns(category, league);
     const mapped = mapMetricToCategory(category, metric);
     if (!own || mapped in own) return mapped;

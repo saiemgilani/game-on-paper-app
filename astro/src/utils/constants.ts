@@ -841,12 +841,20 @@ export const CFB_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[]
 ];
 // The NFL team boards behind their own flags (Plus boards, owner 2026-12-06), [category slug, flag]: published
 // nfl.team_summaries columns, read like the public NFL categories (retrieveTeamSummaries selects each with its `_rank`)
+// The college boards' NFL twins (owner 2026-12-10, parity Q2) read their own tables (resources/sdv.ts)
 export const NFL_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[] = [
     ['turnover-luck', 'nfl-turnover-luck'], ['situational', 'nfl-situational'],
+    ['position-defense', 'nfl-defense-vs-position'], ['deserved-wins', 'nfl-deserved-wins'], ['drive-efficiency', 'nfl-drive-efficiency'],
 ];
-/** A flagged team board's first season, when its producer starts later than the site's seasons (the route 404s before it). */
-export const teamCategoryFirstSeason = (category: string): number | undefined => (category === 'position-defense' ? DVP_FIRST_SEASON : undefined);
-
+// nfl.paper_index_games (read 2026-12-10) scores every game from 2008 on and in 2006; 2002-04 and 2007 miss some games
+// (2003 week 1 has 4), and 2005 holds 17 games in all. The board starts at the first unbroken fully scored run
+export const NFL_DESERVED_WINS_FIRST_SEASON = 2008;
+/** A flagged team board's first season, when its producer starts later than the site's seasons (the route 404s before it). nfl.defense_vs_position starts in 1999, before the NFL site's 2002. */
+export const teamCategoryFirstSeason = (category: string, league: string = 'cfb'): number | undefined =>
+    league === 'nfl' ? (category === 'deserved-wins' ? NFL_DESERVED_WINS_FIRST_SEASON : undefined)
+        : category === 'position-defense' ? DVP_FIRST_SEASON : undefined;
+// the opponent-adjusted drive rating (fei_*) is college only until an NFL producer publishes it
+const NFL_UNPUBLISHED_TEAM_COLUMNS = ['fei_net', 'fei_off', 'fei_def'];
 export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
     // NFL-only categories (rbsdm.com parity) -- columns the nfl-data producer
     // adds to team_summaries; the college grid never has them (utils/league.ts
@@ -997,10 +1005,14 @@ export const CFB_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> 
         "fourth_wp_left": "Total WP Left",
     },
 };
-/** A team board's columns for a league: the college override where there is one, otherwise the shared map. */
+/** A team board's columns for a league: the college override where there is one, otherwise the shared map, less any column
+ * the league's producer does not publish (the NFL drive board's fei_*). */
 export function teamBoardColumns(category: string, league?: string): Record<string, string> | undefined {
     if (league === 'cfb' && Object.hasOwn(CFB_TEAM_METRIC_CATEGORIES, category)) return CFB_TEAM_METRIC_CATEGORIES[category];
-    return Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES, category) ? SDV_TEAM_METRIC_CATEGORIES[category] : undefined;
+    const columns = Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES, category) ? SDV_TEAM_METRIC_CATEGORIES[category] : undefined;
+    // the NFL publishes no opponent-adjusted drive rating: its drive board has no fei_* (NFL_UNPUBLISHED_TEAM_COLUMNS)
+    if (!columns || league !== 'nfl' || category !== 'drive-efficiency') return columns;
+    return Object.fromEntries(Object.entries(columns).filter(([k]) => !NFL_UNPUBLISHED_TEAM_COLUMNS.includes(k)));
 }
 
 export const SDV_TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, number[]>> = {
@@ -1233,6 +1245,21 @@ export const SDV_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> 
         "EPAplay_def_pass": "DB: Dropbacks, includes pass attempts and sacks.",
         "yardsplay_def_pass": "DB: Dropbacks, includes pass attempts and sacks.",
     }
+};
+// The NFL boards' wording where the college copy above does not hold (TeamLeaderboardTable.astro reads it first): NFL
+// games have no FCS opponent, the season columns are the regular season's, and the NFL play-by-play names a receiver on
+// all but about 6% of targets (nfl.defense_vs_position unattributed_target_share, 2025), not "most incompletions"
+export const NFL_TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> = {
+    "deserved-wins": {
+        "paper_index_wins": "Actual wins in the games counted (deserved wins plus wins over deserved), the same games deserved wins add up over. Ties are not counted. Not ranked.",
+        "paper_index_games_n": "Games counted: regular-season games with a winner where both teams ran at least 20 scrimmage snaps. Ties are not counted.",
+    },
+    "position-defense": {
+        "wr_epa_per_play_allowed": "Opposing WRs' EPA per play against this defense: the passes thrown to them (targets naming a receiver) plus their carries. Lower is better; ranked with the lowest first.",
+        "te_epa_per_play_allowed": "Opposing TEs' EPA per play against this defense: the passes thrown to them (targets naming a receiver) plus their carries. Lower is better; ranked with the lowest first.",
+        "wr_yards_per_target_allowed": "Receiving yards per target to opposing WRs (an incompletion counts 0). Lower is better; ranked with the lowest first.",
+        "te_yards_per_target_allowed": "Receiving yards per target to opposing TEs (an incompletion counts 0). Lower is better; ranked with the lowest first.",
+    },
 };
 
 /**

@@ -384,6 +384,19 @@ export const FLAGS: Record<string, FeatureState> = {
     // season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.
     'nfl-turnover-luck': 'preview',
     'nfl-situational': 'preview',
+    // The college Plus boards' NFL twins (owner 2026-12-10, parity Q2 "All three + Drive Efficiency"), Plus pages while
+    // 'gop-plus' is on like the two above (utils/plus.ts PLUS_NFL_TEAM_BOARDS); off, the route 404s and the menu does not
+    // offer it. 'nfl-defense-vs-position': /nfl/year/<y>/teams/position-defense from nfl.defense_vs_position (every team,
+    // postseason included). 'nfl-deserved-wins': /nfl/year/<y>/teams/deserved-wins from nfl.team_summaries' Paper Index
+    // columns, 2008 on (wins are deserved_wins + luck_wins; resources/sdv.ts retrieveDeservedWins). 'nfl-drive-efficiency':
+    // /nfl/year/<y>/teams/drive-efficiency, points per drive (nfl.team_tendencies) and drives and strength faced
+    // (nfl.team_summaries), without the opponent-adjusted drive rating the NFL does not publish yet.
+    // 'nfl-disagreed-results': the NFL week page's "Where the numbers disagreed" (components/schedule/DisagreedResults.astro)
+    // from nfl.paper_index_games, 2008 on; free on the week page as the college section is.
+    'nfl-defense-vs-position': 'preview',
+    'nfl-deserved-wins': 'preview',
+    'nfl-drive-efficiency': 'preview',
+    'nfl-disagreed-results': 'preview',
     // N6 (owner 2026-12-06, "start now"): the NFL in the Plus fourth-down decision history (/plus/fourth-downs?league=nfl):
     // a team-season's graded fourth downs from nfl/espn_pbp (the ESPN-shaped NFL table that carries the bot's columns,
     // 2002+), and, before a team is picked, a season board of all 32 teams' go rate, agreement with the bot and win
