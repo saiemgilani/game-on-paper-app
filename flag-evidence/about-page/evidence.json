@@ -1,8 +1,8 @@
 {
  "flag": "about-page",
- "generated_at": "2026-12-11T04:57:53.129Z",
+ "generated_at": "2026-12-11T06:22:29.911Z",
  "base": "https://gameonpaper.com",
- "commit": "d184d1b402e852bed70be49aa2769bbaa1730b12",
+ "commit": "755ecd145e013270f9ea20ed3d40583d838031ed",
  "method": "production-preview",
  "summary": "The About page (/about): who builds the site, with each person's bio. Stays in preview until all three bios are in; promote to 'on' to publish the URL and the footer link.",
  "manifest": {
@@ -59,7 +59,7 @@
     {
      "route": "/about",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2004.5059999999999,
+     "lcp_ms": 1969.3194,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -83,8 +83,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d184d1b402e852bed70be49aa2769bbaa1730b12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48715042931"
+    "sha": "755ecd145e013270f9ea20ed3d40583d838031ed",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48727176495"
    }
   },
   "E6": {
@@ -96,7 +96,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T04:57:53.129Z"
+   "generated_at": "2026-12-11T06:22:29.911Z"
   },
   "E5": {
    "status": "n/a",

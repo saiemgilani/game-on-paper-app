@@ -1,8 +1,8 @@
 {
  "flag": "cfb-situational",
- "generated_at": "2026-12-11T04:57:53.129Z",
+ "generated_at": "2026-12-11T06:22:29.911Z",
  "base": "https://gameonpaper.com",
- "commit": "d184d1b402e852bed70be49aa2769bbaa1730b12",
+ "commit": "755ecd145e013270f9ea20ed3d40583d838031ed",
  "method": "production-preview",
  "summary": "The college twins of two NFL boards (parity Q4, owner 2026-12-10 \"All four now\"). 'cfb-situational': /year/<y>/teams/situational, the NFL Situational board's columns from cfb.team_summaries (every season carries them, with ranks), a Plus page while 'gop-plus' is on (utils/plus.ts PLUS_TEAM_BOARDS). 'cfb-fourth-downs': /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and the category menu does not offer them, as today.",
  "manifest": {
@@ -115,8 +115,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d184d1b402e852bed70be49aa2769bbaa1730b12",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48715042931"
+    "sha": "755ecd145e013270f9ea20ed3d40583d838031ed",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48727176495"
    }
   },
   "E6": {
@@ -127,7 +127,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T04:57:53.129Z"
+   "generated_at": "2026-12-11T06:22:29.911Z"
   },
   "E5": {
    "status": "n/a",

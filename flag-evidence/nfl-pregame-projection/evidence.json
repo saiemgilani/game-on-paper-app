@@ -1,0 +1,131 @@
+{
+ "flag": "nfl-pregame-projection",
+ "generated_at": "2026-12-11T06:22:29.911Z",
+ "base": "https://gameonpaper.com",
+ "commit": "755ecd145e013270f9ea20ed3d40583d838031ed",
+ "method": "production-preview",
+ "summary": "N1: the NFL pregame projection (favorite, margin, win probability) on an unplayed NFL game's page and in the NFL Matchup Builder, from the team summaries' net_adj_epa with sportsdataverse-py's NFL fit (NFL_PREGAME_PREDICTION in resources/sdv.ts: a slope per games played, so only once both teams have 4+ games, and only on this season's ratings). Off: the NFL shows no projection, as before (the CFB constants were never fit on NFL ratings).",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2"
+  ],
+  "reads": [],
+  "sources": [
+   "nfl/team_summaries (net_adj_epa, already read by both pages; valid_games, read only with the flag on)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   762
+  ],
+  "todo": "an unplayed NFL game page shows it only in season (week 5 on, both teams on 4+ games of this season); add one to routes then. The share card, prediction tracker and slate sort pass no games played, so they show no NFL projection yet"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (nfl/team_summaries (net_adj_epa, already read by both pages; valid_games, read only with the flag on))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2: CLS 0.183, LCP 2733 ms",
+   "routes": [
+    {
+     "route": "/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "cls": 0.18253824448966716,
+     "lcp_ms": 2733.19955,
+     "runs": 3,
+     "cls_observed": 0.18416004633941113,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/nflMatchupProjection.render.test.ts",
+    "astro/test/preGamePage.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/cfbProjectionScale.test.ts",
+    "astro/test/nflMatchupProjection.render.test.ts",
+    "astro/test/preGamePage.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "755ecd145e013270f9ea20ed3d40583d838031ed",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48727176495"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    762
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-11T06:22:29.911Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-matchup_awaySeason_2024_awayTeamId_12_homeSeason_2025_homeTeamId_2/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-matchup_awaySeason_2024_awayTeamId_12_homeSeason_2025_homeTeamId_2/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-matchup_awaySeason_2024_awayTeamId_12_homeSeason_2025_homeTeamId_2/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-matchup_awaySeason_2024_awayTeamId_12_homeSeason_2025_homeTeamId_2/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "588bb3668e3db310f9ac0031e27d0aa297dae9793f592280ff2fedbe93a8df4b"
+}

@@ -1,0 +1,137 @@
+{
+ "flag": "admin-accounts",
+ "generated_at": "2026-12-11T06:22:29.911Z",
+ "base": "https://gameonpaper.com",
+ "commit": "755ecd145e013270f9ea20ed3d40583d838031ed",
+ "method": "production-preview",
+ "summary": "ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>, utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name. Not 'off': those reviewers can sign in (sign-in can't wait on a preview cookie), a new one must choose a password first (/admin/password), and the owner gets the Accounts tab (with the preview cookie while 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/admin/login"
+  ],
+  "reads": [],
+  "sources": [
+   "KV: GOP_ADMIN admin:account:<user> and admin:sessver:<user>",
+   "the ADMIN_ACCOUNTS secret"
+  ],
+  "selector": null,
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   767
+  ],
+  "todo": "before promotion: the owner adds a reviewer, signs in as them through the first-sign-in password change, resets and removes them, and checks each step in the Audit tab; then the README calls admin-accounts.ps1 break-glass only"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (KV: GOP_ADMIN admin:account:<user> and admin:sessver:<user>; the ADMIN_ACCOUNTS secret)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/admin/login @ mobile: left the preview surface for /admin/login; /admin/login @ desktop: left the preview surface for /admin/login",
+   "loads": [
+    {
+     "route": "/admin/login",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "left the preview surface for /admin/login"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/admin/login",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "left the preview surface for /admin/login"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/admin/login: left the preview surface for /admin/login",
+   "routes": [
+    {
+     "route": "/admin/login",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "cls_observed": 0,
+     "status": "fail",
+     "error": "left the preview surface for /admin/login"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/adminAccountsTab.render.test.ts",
+    "astro/test/adminAccountsUi.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminAccountsTab.render.test.ts",
+    "astro/test/adminAccountsUi.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "755ecd145e013270f9ea20ed3d40583d838031ed",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48727176495"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    767
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-11T06:22:29.911Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/admin/login",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/admin-login/preview-mobile.jpg"
+    },
+    {
+     "route": "/admin/login",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/admin-login/preview-desktop.jpg"
+    },
+    {
+     "route": "/admin/login",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/admin-login/public-mobile.jpg"
+    },
+    {
+     "route": "/admin/login",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/admin-login/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "9d2dd820c65079f80d0d600518e16e0f4f01e040accb9323cb37169281f0a014"
+}
