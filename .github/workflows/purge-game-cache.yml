@@ -62,8 +62,9 @@ jobs:
           norm() { printf '%s' "$1" | tr -s '[:space:],' ',' | sed 's/^,//; s/,$//'; }
           tags=$(norm "$TAGS"); ids=$(norm "$GAME_IDS")
           # nothing to purge is an error, never "every final game": a full purge names tags=game-completed. Commas
-          # and blanks alone are nothing too (a script joining an empty id list). Ids alone stay targeted. Values
-          # that are not ids or known tags get past this and are refused by the endpoint (HTTP 400, nothing purged).
+          # and blanks alone are nothing too (a script joining an empty id list). Ids alone stay targeted. The
+          # endpoint checks the values: an unknown tag is refused (HTTP 400, nothing purged); anything in game_ids
+          # that is not a 6-12 digit id is dropped, and the response lists what was purged.
           if [ -z "$tags" ] && [ -z "$ids" ]; then
             echo "::error::tags and game_ids are both empty: nothing purged. Give game_ids, or name the tag (tags=game-completed clears every final game page)"
             exit 1
