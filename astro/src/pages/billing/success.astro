@@ -10,7 +10,7 @@ import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import GenericPage from '../../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../../utils/features';
-import { activeStoredEntitlement } from '../../utils/pro';
+import { activeStoredEntitlement, normalizeEmail } from '../../utils/pro';
 import { proSessionEmail } from '../../resources/pro';
 import { planByKey, type Plan } from '../../utils/billing';
 import { TIER_LABEL } from '../../utils/account';
@@ -35,7 +35,7 @@ if (wellFormed && billingConfigured() && !(limited = await stripeLookupLimited(A
         // complete with the money in (a delayed method such as a bank debit completes 'unpaid' first)
         if (s?.status === 'complete' && (s?.payment_status === 'paid' || s?.payment_status === 'no_payment_required')) {
             plan = planByKey(s?.metadata?.gop_plan);
-            buyer = typeof s?.metadata?.gop_email === 'string' ? s.metadata.gop_email.trim().toLowerCase() : null;
+            buyer = typeof s?.metadata?.gop_email === 'string' ? normalizeEmail(s.metadata.gop_email) : null;
         }
     } catch (err) {
         // the error names the session id; the log line doesn't

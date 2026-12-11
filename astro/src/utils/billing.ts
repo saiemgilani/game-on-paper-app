@@ -13,6 +13,7 @@
 // one made in the dashboard) is left to /admin, as every sale was before this.
 
 import { entitlementParts, entitlementRow, grantEntitlement, revokeEntitlement, type EntitlementRow, type EntitlementTier } from './entitlements';
+import { normalizeEmail } from './pro';
 
 export type Interval = 'monthly' | 'annual';
 export interface Plan { key: string; product: 'plus' | 'pro'; tier: EntitlementTier; interval: Interval; label: string; flag: 'gop-plus' | 'pro' }
@@ -90,7 +91,7 @@ export function subscriptionState(sub: any): SubscriptionState {
     const inv = sub?.latest_invoice;
     const unpaid = inv && typeof inv === 'object' && inv.status !== 'paid';
     const end = unpaid ? null : (item?.current_period_end ?? sub?.current_period_end);
-    const email = typeof sub?.metadata?.gop_email === 'string' ? sub.metadata.gop_email.trim().toLowerCase() : '';
+    const email = typeof sub?.metadata?.gop_email === 'string' ? normalizeEmail(sub.metadata.gop_email) : '';
     return {
         id: String(sub?.id ?? ''),
         status: String(sub?.status ?? ''),

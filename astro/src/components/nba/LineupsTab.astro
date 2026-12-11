@@ -7,6 +7,7 @@
 // JS island). Every number and percentile is the producer's (sdv-db lineup_seasons): a cell is shaded by its league
 // percentile on the site's green-to-purple ramp where the producer ranked the unit, and left plain below its rank gate.
 // A player's surname links to his player page where he has one.
+import { SELECT_NAV } from '../../utils/adminView';
 import { RANK_POSS, UNIT_LIMIT, UNIT_SIZES, DEFAULT_GATE, GATES, type LineupRow } from '../../resources/lineups';
 import { basesFor, BASIS_LABEL, DEFAULT_BASIS, DEFAULT_SORT, DEFAULT_UNIT, GATE_LABEL, type LineupsTab } from '../../utils/lineups';
 import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
@@ -97,15 +98,15 @@ const emptyText = ranked ? `No ${teamName} ${unit}-man unit has the ${fmtInt(RAN
   <h2 class="h5">Lineups</h2>
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <label class="visually-hidden" for="lineups-unit">Unit size</label>
-    <select id="lineups-unit" class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">
+    <select id="lineups-unit" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
       {UNIT_SIZES.map((u) => (<option value={href({ unit: String(u) })} selected={u === unit}>{u}-man units</option>))}
     </select>
     <label class="visually-hidden" for="lineups-basis">Basis</label>
-    <select id="lineups-basis" class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">
+    <select id="lineups-basis" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
       {basesFor(league, pointsOn).map((b) => (<option value={basisHref(b)} selected={b === basis} data-flag={b === 'points' ? 'bball-factor-points' : undefined}>{BASIS_LABEL[b]}</option>))}
     </select>
     <label class="visually-hidden" for="lineups-min">Minimum possessions</label>
-    <select id="lineups-min" class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">
+    <select id="lineups-min" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
       {GATES.map((g) => (<option value={href({ min: g })} selected={g === gate}>{GATE_LABEL[g]}</option>))}
     </select>
   </div>

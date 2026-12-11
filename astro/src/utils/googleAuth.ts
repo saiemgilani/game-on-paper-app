@@ -121,8 +121,10 @@ export async function verifyGoogleIdToken(
     if (typeof exp !== 'number' || exp + SKEW_S < nowS) return invalid;
     if (typeof iat !== 'number' || iat - SKEW_S > nowS) return invalid;
     if (claims.nonce !== nonce) return invalid;
-    const email = typeof claims.email === 'string' ? normalizeEmail(claims.email) : '';
-    if (claims.email_verified !== true || !isEmail(email)) return { error: 'unverified' };
+    const raw = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : '';
+    const email = normalizeEmail(raw);
+    // a +tag would prove the untagged owner, which is another mailbox wherever "+" is literal (as sdv-db refuses it)
+    if (claims.email_verified !== true || !isEmail(email) || email !== raw) return { error: 'unverified' };
     const domain = email.split('@')[1];
     const hd = typeof claims.hd === 'string' ? claims.hd.toLowerCase() : '';
     if (!GMAIL.has(domain) && hd !== domain) return { error: 'unverified' };

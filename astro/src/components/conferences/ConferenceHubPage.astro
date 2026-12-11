@@ -11,6 +11,7 @@ import { fbsTeams, hubPath, hubSeasons, members, topDefenses, type HubSeason } f
 import { conferenceSlug } from "../../utils/conferenceFilter";
 import { isFeatureEnabled } from "../../utils/features";
 import { keepPreviewSurface } from "../../utils/preview";
+import { adminParams } from "../../utils/adminView";
 import { CONFERENCE_LINES, isNotRanked, LADDER_METRICS, LADDER_METRIC_KEYS, MIN_RANKED_RULE, MIN_RANKED_TEAMS, type ConferenceSeason, type LadderMetric, type LadderTeamRow } from "../../utils/conferenceLadder";
 import { cleanField, formatRank, generateColorRampValue, generateMarginalString, ordinal } from "../../utils/misc";
 
@@ -40,7 +41,7 @@ const topTeam = best(teams);
 const ladderOn = isFeatureEnabled('cfb-conference-ladder', Astro.locals);
 // the form stays on the /preview surface and keeps an admin's per-request overrides
 const action = keepPreviewSurface(hubPath(conference), Astro.originPathname ?? Astro.url.pathname);
-const adminKeep = ['view', 'flags'].flatMap((k) => { const v = Astro.url.searchParams.get(k); return v ? [[k, v] as const] : []; });
+const adminKeep = adminParams(Astro.url.search);
 const teamIds = [...new Set([...teams, ...otherTeams].map((r) => String(r.team_id)))];
 
 const value = (v: number | null | undefined) => generateMarginalString(v, 2, 2);

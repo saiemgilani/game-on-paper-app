@@ -1,5 +1,6 @@
 // BB-G22: /mbb/bracketology and /wbb/bracketology. The pure steps (the snapshot pick, the bubble, the bracket layout)
 // on the 2025-26 men's final snapshot as the Data API served it, and the page's template on the same rows.
+import { SELECT_NAV } from '../src/utils/adminView';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -159,9 +160,9 @@ describe('BracketologyRoute', () => {
         expect(html).toContain('<option value="/mbb/bracketology?season=2026&amp;view=standings&amp;conference=');
         expect(html).not.toContain('bracket-round-name');
         // every select stays on the /preview surface when the page is on it (Copilot on #394)
-        const handlers = [...html.matchAll(/<select id="bracketology-[a-z]+"[^>]*onchange="([^"]+)"/g)].map((m) => m[1].replace(/&#39;/g, "'"));
+        const handlers = [...html.matchAll(/<select id="bracketology-[a-z]+"[^>]*onchange="([^"]+)"/g)].map((m) => m[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
         expect(handlers).toHaveLength(3);
-        for (const h of handlers) expect(h).toBe("window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value");
+        for (const h of handlers) expect(h).toBe(SELECT_NAV);
     });
     test('the team sheets: NET order, percentile shading on the green-to-purple ramp, one number per cell', async () => {
         const html = await render(params({ view: 'resume' }));

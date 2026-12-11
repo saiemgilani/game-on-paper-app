@@ -12,7 +12,10 @@ import { CONFERENCE_LINES } from '../utils/conferenceLadder';
 import { hubPath } from '../utils/conferenceHub';
 import { PLUS_TEAM_BOARDS } from '../utils/plus';
 
-const plusGatesTeamBoard = (c: string): boolean => FLAGS['gop-plus'] === 'on' && (PLUS_TEAM_BOARDS as readonly string[]).includes(c);
+// Once 'gop-plus' is on, a crawler on a Plus board gets the redirect to the Plus card, so the board leaves the sitemap;
+// with 'plus-teasers' on too it gets the teaser, a 200 that can rank (utils/plus.ts plusTeaserPage), so the board stays
+const plusRedirects = (): boolean => FLAGS['gop-plus'] === 'on' && FLAGS['plus-teasers'] !== 'on';
+const plusGatesTeamBoard = (c: string): boolean => plusRedirects() && (PLUS_TEAM_BOARDS as readonly string[]).includes(c);
 
 // Prerendered: this is built once at deploy time from local data (teams.json +
 // the season list) and costs nothing to serve. Deliberately makes no network
@@ -74,7 +77,7 @@ function buildEntries(): SitemapEntry[] {
             // the NFL Plus boards once public, and only while free: once 'gop-plus' is on a crawler would get a redirect
             for (const [c, flag] of NFL_FLAGGED_TEAM_CATEGORIES) {
                 const first = teamCategoryFirstSeason(c, 'nfl');
-                if (FLAGS[flag] === 'on' && FLAGS['gop-plus'] !== 'on' && (first === undefined || year >= first)) out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+                if (FLAGS[flag] === 'on' && !plusRedirects() && (first === undefined || year >= first)) out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/nfl/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             // the NFL Next Gen Stats season boards once public (free; only a week's board is a Plus page)
@@ -141,7 +144,7 @@ function buildEntries(): SitemapEntry[] {
             out.push({ loc: lp(`/coaches/${b}`), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         }
         // the all-time player boards pool every season, like the careers boards; a gated route 404s
-        if (FLAGS['all-time-leaderboards'] === 'on' && FLAGS['gop-plus'] !== 'on') {
+        if (FLAGS['all-time-leaderboards'] === 'on' && !plusRedirects()) {
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: lp(`/all-time/players/${c}`), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         }
         for (const team of retrieveAllTeams(league)) {

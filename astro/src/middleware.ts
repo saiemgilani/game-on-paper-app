@@ -11,7 +11,7 @@ import {
 } from './utils/preview';
 import { isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue } from './utils/plus';
+import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
@@ -176,7 +176,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (session.user) context.locals.adminUser = session.user;
     if (session.pending) context.locals.adminPending = session.pending;
   }
-  // ...and only then may ?view= / ?flags= move the flag state for this one
+  // ...and only then may ?admin_view= / ?flags= move the flag state for this one
   // request. For everyone else those parameters are never read, so the render,
   // the API request and the cache key are byte-for-byte today's.
   if (context.locals.adminAuthed === true) {
@@ -264,6 +264,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // /plus paths. None: the API answers 401, a page or a download goes to the Plus card on /pricing.
   // Plus also opens a few public pages (isPlusGatedPage), and gates them only while 'gop-plus' is on for this viewer:
   // off, they stay free and cacheable, byte-for-byte today's. A page its own flag already 404s is left to that 404.
+  let plusTeaserNext: string | null = null;
   const plusGatedPage = plusOn && previewRewrite !== '/404' && isPlusGatedPage(effectivePath, context.locals, url.searchParams);
   if (isPlusPath(effectivePath) || plusGatedPage) {
     if (!plusOn) {
@@ -278,9 +279,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
         }
         // the page they came for, so the sign-in that follows lands back on it (utils/plus.ts PLUS_NEXT_COOKIE)
         const next = plusNextValue(`${url.pathname}${url.search}`);
-        const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface('/pricing#plus', url.pathname) } });
-        if (next) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
-        return res;
+        // 'plus-teasers': a board people search for renders its teaser (first rows + the Plus card) at its own URL, a 200
+        // a crawler can rank, instead of the redirect; still no-store (withPreviewCacheGuard), and it remembers the page too
+        if (plusTeaserPage(effectivePath, context.locals)) {
+          context.locals.plusTeaser = true;
+          plusTeaserNext = next;
+        } else {
+          const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface('/pricing#plus', url.pathname) } });
+          if (next) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
+          return res;
+        }
       }
     }
   } else if (isPlusLaunched(context.locals) && isBasketballPath(effectivePath)) {
@@ -389,7 +397,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       captureException(err); // Sentry (utils/sentry.ts); a no-op until SENTRY_DSN is set
       throw err;
     }
-    return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, plain)));
+    return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, plain))), plusTeaserNext, url);
   }
 
   let response: Response;
@@ -407,8 +415,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     throw err;
   }
   emit(context, collector, url, response, response.status, t0, key);
-  return withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, response)));
+  return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, response))), plusTeaserNext, url);
 });
+
+/** A teaser render (middleware's Plus gate, 'plus-teasers') remembers its page like the redirect it replaces. */
+function withPlusTeaserNext(response: Response, next: string | null, url: URL): Response {
+  if (next) response.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
+  return response;
+}
 
 /**
  * Tag a cacheable HTML response with PAGE_CACHE_TAG (utils/pageCacheTag.ts), so one purge reaches every cached
@@ -522,7 +536,7 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   const carriesPreviewKey = url.searchParams.has(PREVIEW_LINK_PARAM);
   const isPreviewPath = url.pathname === PREVIEW_PATH_PREFIX || url.pathname.startsWith(PREVIEW_PATH_PREFIX + '/');
   // An authenticated admin's render carries the admin tools and may have had
-  // its flag state overridden per request (?view=live renders the public page
+  // its flag state overridden per request (?admin_view=live renders the public page
   // while locals.preview is false), so the preview test alone no longer covers
   // it. Same reason as the others: a cached copy would reach the wrong viewer.
   // Pro and Plus pages, /account and the billing routes are per subscriber, and a HIT would skip the entitlement check.

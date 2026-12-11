@@ -5,6 +5,7 @@
 // whose first option is Career, a board select, sortable column headings, the cohort ranked and the rest below a
 // divider. Every rank and percentile is the producer's; cells are shaded by its percentile on the green-purple ramp
 // (pace is ranked, never shaded). The coverage notice is required: an ambiguous team-season has no row at all.
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BasketballCoachesParams } from '../../routes/basketball/coaches';
@@ -30,7 +31,7 @@ const params: Record<string, string> = { season: season === null ? '' : String(s
 const defaults = { season: '', board: DEFAULT_BBALL_COACH_BOARD, sort: def.defaultSort };
 const url = (p: Record<string, string>) => withParams(path, { ...params, ...p }, defaults);
 // on the uncacheable /preview surface (utils/preview.ts keepPreviewSurface) stay on it, as the standings selects do
-const NAV = "window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value";
+const NAV = SELECT_NAV;
 
 const heading = careers ? `${shortName} Head Coach Careers: ${def.title}` : `${label} ${shortName} Head Coaches: ${def.title}`;
 const title = `${heading} | Game on Paper`;

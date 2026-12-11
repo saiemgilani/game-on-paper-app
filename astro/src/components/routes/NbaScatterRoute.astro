@@ -1,6 +1,7 @@
 ---
 // src/components/routes/NbaScatterRoute.astro
 // blazing-the-nets' app/scatter/[season]/page.tsx on GenericPage.
+import { adminParams } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import NbaSeasonSelect from '../nba/NbaSeasonSelect.astro';
 import ScatterExplorer from '../nba/ScatterExplorer.svelte';
@@ -25,6 +26,8 @@ const ip = islandLeagueProps(league, season);
 const conference = 'conference' in Astro.props.data ? Astro.props.data.conference : undefined;
 const keepConference = conference && Astro.url.searchParams.get('conference') === conference.selected ? { conference: conference.selected } : undefined;
 // BB-G10 ('bball-impact-scatter', NBA/WNBA): the team view rides a season change; the player view is the default
+// a form submit sends only its fields: an admin's ?admin_view= / ?flags= ride along as hidden ones (utils/adminView.ts)
+const adminKeep = adminParams(Astro.url.search);
 const keepParams = keepConference ?? (view?.kind === 'teams' ? { view: 'teams' } : undefined);
 // Q30: the impact axes' possessions bar (the shooting axes keep the FGA bar)
 const poss = (view?.minOffPoss ?? 0).toLocaleString('en-US');
@@ -53,7 +56,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
         <h1 class="h3">League scatter, {label}</h1>
         <NbaSeasonSelect seasons={seasons} season={season} current={current} basePath={lp('/scatter')} {...(keepParams ? { params: keepParams } : {})} />{conference && (
           <form method="get" action={lp('/scatter')} class="mt-2">
-            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}
+            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}{adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
             <label class="visually-hidden" for="nba-conference">Conference</label>
             <select id="nba-conference" name="conference" class="form-select form-select-sm w-auto d-inline-block" onchange="this.form.submit()">
               <option value="all" selected={conference.selected === 'all'}>All D-I</option>
@@ -62,7 +65,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
             <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
           </form>)}{coverage && (<p class="small text-muted mt-2" id="nba-coverage">{coverage}</p>)}{usageNote && (<p class="small text-muted" id="nba-usage">{usageNote}</p>)}{view && (
           <form method="get" action={lp('/scatter')} class="mt-2" data-flag="bball-impact-scatter">
-            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}
+            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}{adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
             <label class="visually-hidden" for="nba-scatter-view">Plot</label>
             <select id="nba-scatter-view" name="view" class="form-select form-select-sm w-auto d-inline-block" onchange="this.form.submit()">
               <option value="players" selected={view.kind === 'players'}>Players: impact and shooting</option>

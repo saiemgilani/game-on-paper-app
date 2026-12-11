@@ -502,6 +502,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         requires: ['gop-plus', 'cfb-fourth-downs'], gates: ['owner-decision'], prs: [758],
         todo: "a /plus page: the live check needs a Plus session; promoting it opens nothing until 'gop-plus' is on",
     },
+    'plus-teasers': {
+        // the teaser renders only for a reader without Plus once 'gop-plus' is on: a preview viewer gets it on a Plus board
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/teams/turnover-luck', '/all-time/players/passing', '/nfl/year/2025/teams/situational'],
+        reads: [], sources: ["no read of its own: the boards' reads (team_summaries, the Plus boards' tables, the all-time read)"],
+        requires: ['gop-plus'], gates: ['owner-decision'], prs: [770],
+        todo: "SEO plan option B (owner, 2026-12-11): promote with 'gop-plus'. After the flip, check a gated board as anonymous answers 200 with #plus-teaser and the sitemap lists it",
+    },
     'prediction-tracker': {
         leagues: ['cfb'], routes: ['/predictions'], reads: ['cfb/team_summaries'], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         gates: ['enough-settled-games'], prs: [542],

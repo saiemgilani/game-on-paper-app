@@ -114,9 +114,10 @@ const teamIds = (poll?.ranks ?? []).map((r) => r.team.id);
     </div>
     <DarkModeLogos teamIds={teamIds} />
     <script>
+        import { carryAdminParams } from "../utils/adminView";
         const sel = document.querySelector<HTMLSelectElement>("[data-poll-select]");
         sel?.addEventListener("change", () => {
-            window.location.href = `/rankings?poll=${sel.value}`;
+            window.location.href = carryAdminParams(`/rankings?poll=${sel.value}`, window.location.search);
         });
     </script>
 </GenericPage>

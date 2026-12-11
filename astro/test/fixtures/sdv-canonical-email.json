@@ -1,0 +1,73 @@
+{
+  "source": "sdv-db 1e54534 python/src/sdv_db/api/tiers.py: canonical_email(normalize_email(input)); null = sdv-db refuses the address",
+  "cases": [
+    {
+      "input": "ann@x.org",
+      "canonical": "ann@x.org"
+    },
+    {
+      "input": "  Ann@X.ORG ",
+      "canonical": "ann@x.org"
+    },
+    {
+      "input": "ann+gop@x.org",
+      "canonical": "ann@x.org"
+    },
+    {
+      "input": "Ann+GoP+2@Example.co.uk",
+      "canonical": "ann@example.co.uk"
+    },
+    {
+      "input": "+tag@x.org",
+      "canonical": "+tag@x.org"
+    },
+    {
+      "input": "a+@x.org",
+      "canonical": "a@x.org"
+    },
+    {
+      "input": "first.last+news@gmail.com",
+      "canonical": "first.last@gmail.com"
+    },
+    {
+      "input": "x@mit.edu",
+      "canonical": "x@mit.edu"
+    },
+    {
+      "input": "o'neil+a@x.io",
+      "canonical": "o'neil@x.io"
+    },
+    {
+      "input": "a.b-c_d@sub.domain.example",
+      "canonical": "a.b-c_d@sub.domain.example"
+    },
+    {
+      "input": "not-an-email",
+      "canonical": null
+    },
+    {
+      "input": "a@b",
+      "canonical": null
+    },
+    {
+      "input": "two@@x.org",
+      "canonical": null
+    },
+    {
+      "input": "",
+      "canonical": null
+    },
+    {
+      "input": " ",
+      "canonical": null
+    },
+    {
+      "input": "a+b@c@d.org",
+      "canonical": null
+    },
+    {
+      "input": "\tTab+x@Y.org\n",
+      "canonical": "tab@y.org"
+    }
+  ]
+}

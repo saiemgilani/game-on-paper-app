@@ -179,9 +179,12 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
         }
         data.append('page', location.href);
         data.append('viewport', window.innerWidth + 'x' + window.innerHeight);
-        // an admin's ?view= / ?flags= on this page apply to the endpoint's flag check too
+        // an admin's ?admin_view= / ?flags= on this page apply to the endpoint's flag check too (utils/adminView.ts
+        // adminParams; a legacy ?view=live|preview is sent as admin_view, a page tab's ?view= is not sent)
         var here = new URLSearchParams(location.search), carry = new URLSearchParams();
-        ['view', 'flags'].forEach(function (k) { if (here.get(k)) carry.set(k, here.get(k)); });
+        var av = here.get('admin_view'); if (av !== 'live' && av !== 'preview') av = here.get('view');
+        if (av === 'live' || av === 'preview') carry.set('admin_view', av);
+        if (here.get('flags')) carry.set('flags', here.get('flags'));
         var qs = carry.toString();
         var res = await fetch('/admin/api/feedback' + (qs ? '?' + qs : ''), { method: 'POST', body: data, credentials: 'same-origin' });
         var out = await res.json().catch(function () { return {}; });

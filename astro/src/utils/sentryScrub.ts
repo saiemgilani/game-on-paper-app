@@ -38,6 +38,11 @@ const SECRET_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/((?:^|[?&#])[\w.-]{0,64}?(?:key|token|secret|password|passwd|code|state|email|signature|sig|session)[\w.-]{0,64}=)[^&#\s"'<>]*/gi, `$1${FILTERED}`],
   // short parameters that carry a person or a signed token (/api/join/confirm?t=, ?login=, ?q=)
   [/((?:^|[?&#])(?:t|q|query|search|login|user|username|name|address)=)[^&#\s"'<>]*/gi, `$1${FILTERED}`],
+  // credential assignments in free text (a logged "token=abc123", "api_key=…", "db_password=…", 'secret="a b"'): the
+  // query-parameter rule above only fires after ^ ? & #. Credential names only, so status_code=, game_id= and cache keys
+  // survive. The lookbehind starts a name only at the beginning of a run, so the name run needs no bound and the scan
+  // stays linear. A quoted value is filtered whole, up to 256 characters.
+  [/((?<![\w.-])[\w.-]*?(?:token|secret|password|passwd|passphrase|credentials?|signature|api[-_]?key|access[-_]?key|private[-_]?key|auth(?:orization)?[-_]?code|oauth[-_]?state|session)(?:[-_]?(?:key|hash|id|value))?=)(?:"[^"\n]{0,256}"|'[^'\n]{0,256}'|["']?[^&#\s"'<>,;]*)/gi, `$1${FILTERED}`],
   // Authorization header values
   [/\b(Bearer|Basic|token)\s+[A-Za-z0-9._~+/=-]{8,}/gi, `$1 ${FILTERED}`],
   // a Discord webhook's token is the last segment of its URL (DISCORD_INBOX_WEBHOOK_URL, the alert hook)

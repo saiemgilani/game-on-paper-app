@@ -10,6 +10,7 @@ import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/me
 import PlayerLink from '../player/PlayerLink.astro';
 import { percentileOf } from '../../utils/players';
 import { allTimeRanks } from '../../routes/allTime';
+import { rankedPlayerRows } from '../../utils/boardRows';
 import "../../styles/bootstrap-icons-subset.css";
 
 type Props = { category: string; metric: string } & (
@@ -21,7 +22,9 @@ type Props = { category: string; metric: string } & (
         consistency?: boolean }
     /** the all-time board (S17): always passes its rows, which span seasons, so Rk is the position,
      *  a Season column joins, and links open each row's own season */
-    | { allTime: true; season?: undefined; rows: SDVPlayerSummary[] }
+    | { allTime: true; season?: undefined; rows: SDVPlayerSummary[];
+        /** 'plus-teasers': only the board's first `limit` rows reach the page (ranked and shaded as on the full board) */
+        limit?: number }
 );
 
 const props = Astro.props;
@@ -34,15 +37,7 @@ const { sortBy, ranked: isMetricRanked, filters: qualifiers } = playerBoardSort(
 
 const read: SDVPlayerSummary[] = props.allTime ? props.rows
     : props.rows ?? await retrievePlayerSummaries(props.season, category as SummaryType, null, sortBy, isMetricRanked, 150, props.season, Astro.locals.league, undefined, qualifiers);
-let content = read.filter((p: any) => {
-    const nonNullValue = retrieveValue(p, metric) != null && retrieveValue(p, metric) != "NA"
-    const nonNullRank = retrieveValue(p, `${metric}_rank`) != null && retrieveValue(p, `${metric}_rank`) != "NA"
-    if (isMetricRanked) { 
-        return nonNullRank && nonNullValue
-    } else {
-        return nonNullValue
-    }
-})
+let content = rankedPlayerRows(read, metric, isMetricRanked);
 
 // every row read has no value for the sorted metric (a rate the producer withholds for the whole season, or a
 // consistency column under 3 games), so the board would be an empty table: it says why instead
@@ -54,6 +49,9 @@ content = content.toSorted((a, b) => {
 })
 // the all-time Rk is the position on this board, a tie sharing "T-<n>" as the season boards print one
 const allTimeRk = allTime ? allTimeRanks(content.map((p) => parseFloat(retrieveValue(p, metric)))) : [];
+// the rank-ramp fallback's pool: every row the board ranks, a teaser's too
+const rampPool = content.length;
+if (props.allTime && props.limit !== undefined) content = content.slice(0, props.limit);
 
 // the all-time board drops what its league hides (NFL Catch %); the season boards show every column
 const columns = allTime ? allTimeMetrics(category, Astro.locals.league) : playerMetricsFor(category, consistency);
@@ -88,7 +86,7 @@ function generateMetricCell(player: any, c: string, m: string, visibility = ""):
     const rank = retrieveValue(player, m + '_rank');
     const shade = pct !== null ? generateColorRampValue(pct, 100)
         : filterName ? null
-        : generateColorRampValue(rank == "NA" ? null : parseFloat(rank), content.length, true);
+        : generateColorRampValue(rank == "NA" ? null : parseFloat(rank), rampPool, true);
     return `
     <td class="text-center ${shade ?? ""}${visibility ? ` ${visibility}` : ""}" colspan="1">${valString}</td>
     `

@@ -15,7 +15,7 @@
 //   { isFeatureEnabled('my-flag', Astro.locals) && <NewThing /> }
 //
 // An authenticated admin can override the resolved state for ONE request from
-// the query string (?view=live|preview, ?flags=name:on,name:off -- see
+// the query string (?admin_view=live|preview, ?flags=name:on,name:off -- see
 // utils/adminView.ts). That is an admin tool, not a flag state: the middleware
 // reads those parameters only on a request carrying a valid admin session
 // cookie, so nothing about a public request changes.
@@ -55,7 +55,7 @@ export const FLAGS: Record<string, FeatureState> = {
     //
     // Promotion checklist: after the flip deploys, cached football pages keep the old Header (no NBA
     // entry) for up to 6 h + 6 h stale -- purge, or confirm the deploy clears the cache. Before the
-    // flip, `?view=live&flags=nba:on` previews the Header entry (isFeaturePublic honours the override).
+    // flip, `?admin_view=live&flags=nba:on` previews the Header entry (isFeaturePublic honours the override).
     'nba': 'preview',
     // The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its
     // Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off,
@@ -441,6 +441,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from
     // cfb.team_tendencies. Off: the college page asks for a team, as today.
     'cfb-plus-fourth-downs': 'preview',
+    // SEO for the Plus-gated boards (owner, 2026-12-11: plan option B): once 'gop-plus' is on, a reader without Plus on a
+    // Plus team board or an all-time board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place
+    // of the rest (utils/plus.ts plusTeaserPage, components/plus/PlusTeaser.astro), marked isAccessibleForFree: false,
+    // instead of the 302 to /pricing#plus, and the sitemap keeps those URLs. Off: the 302 as before, and nothing renders
+    // differently. It changes nothing while 'gop-plus' is off.
+    'plus-teasers': 'preview',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where

@@ -65,7 +65,7 @@
         ctrl?.abort();
         ctrl = new AbortController();
         let next: Hit[] = [];
-        // an admin's per-request ?view= / ?flags= go to the API, or the box an override
+        // an admin's per-request ?admin_view= / ?flags= go to the API, or the box an override
         // rendered would 404, and onto every hit, or a hit the override surfaced would lead
         // to a gated 404 (the middleware reads them only for an admin session)
         const page = window.location.search;

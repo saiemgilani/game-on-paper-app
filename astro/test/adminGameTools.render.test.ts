@@ -49,7 +49,7 @@ async function renderHeader(locals: Record<string, unknown>, search = '') {
 
 describe('the admin tools on the game header', () => {
     test('a viewer without an admin session sees nothing, whatever the URL says', async () => {
-        const html = await renderHeader({ preview: true }, '?view=live&flags=game-page-v2:off&source=shield');
+        const html = await renderHeader({ preview: true }, '?admin_view=live&flags=game-page-v2:off&source=shield');
         expect(html).not.toContain('data-admin-game-tools');
         expect(html).not.toContain('source-compare');
         // and the header is what it renders today
@@ -65,7 +65,7 @@ describe('the admin tools on the game header', () => {
         expect(html).not.toContain('btn btn-sm btn-outline-secondary');
         expect(html).toContain('View: Live');
         expect(html).toContain('View: Preview');
-        expect(html).toContain('view=preview');
+        expect(html).toContain('admin_view=preview');
         // the header above already carries the bottom margin; the toolbar only
         // needs a top one where it wraps onto its own line
         expect(html).toContain('mt-3 mt-md-0');

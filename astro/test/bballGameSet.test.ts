@@ -1,6 +1,7 @@
 // BB-G14: the game-set filter (?games=) on the basketball team and player pages, behind 'bball-game-set'. The sets, the
 // summing (never a mean of per-game rates), "All games" equal to the season numbers, the flag gating the reads and the
 // markup, on real Data API reads (fixtures/README.md: game-set-*.json.gz). Every read is mocked and fetch throws.
+import { SELECT_NAV } from '../src/utils/adminView';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -355,7 +356,7 @@ describe('the pages', () => {
         for (const s of ['Close games', 'Clutch']) expect(panel).toContain(`>${s}</option>`);
         expect(panel).not.toContain('Conference games'); // college only
         // on the /preview surface the select stays on it (the public URL is where the flag is off)
-        expect(panel).toContain(`onchange="window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value"`);
+        expect(panel).toContain(`onchange="${SELECT_NAV.replace(/&/g, '&amp;')}"`);
         expect(panel).not.toMatch(/hulk-bg-level-\d/); // no producer percentile for a summed set
     });
     test('team, on: a failed possessions read renders the select and an unavailable line', async () => {

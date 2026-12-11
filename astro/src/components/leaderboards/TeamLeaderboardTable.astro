@@ -9,6 +9,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import { METHOD_NOTES, adjustedNote } from '../../utils/methodNotes';
 import { isFiltered, keepRow, type BoardFilter } from '../../utils/conferenceFilter';
+import { rankedTeamRows } from '../../utils/boardRows';
 import "../../styles/bootstrap-icons-subset.css";
 
 interface Props {
@@ -19,9 +20,11 @@ interface Props {
     /** ACC-2026-0092: the conference or Power / Group filter and its label. Rk and shading stay the FBS ones. */
     filter?: BoardFilter
     filterName?: string
+    /** 'plus-teasers': only the board's first `limit` rows reach the page (sorted and shaded as on the full board) */
+    limit?: number
 }
 
-const { season, category, metric, rows, filter, filterName } = Astro.props;
+const { season, category, metric, rows, filter, filterName, limit } = Astro.props;
 // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
 const columns = teamBoardColumns(category, Astro.locals.league) ?? {};
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
@@ -36,14 +39,10 @@ const siteRanked = Object.hasOwn(columns ?? {}, metric) && siteRankedColumns(Ast
 const poolMetric = siteRanked ? modifyMetricForCategory(category, "net_adj_epa", Astro.locals.league) : metric;
 
 let content: SDVTeamSummary[] = rows ?? await retrieveTeamSummaries({ season, category, maxLookback: season, league: Astro.locals.league });
-content = content.filter(p => {
-    const nonNullValue = retrieveValue(p, poolMetric) != null && retrieveValue(p, poolMetric) != "NA"
-    const nonNullRank = retrieveValue(p, `${poolMetric}_rank`) != null && retrieveValue(p, `${poolMetric}_rank`) != "NA"
-    if (metric.includes("_adj_") || metric.startsWith("adj_")) {
-        return true
-    }
-    return nonNullRank && nonNullValue
-})
+// a site-ranked column has no producer rank: it pools on the default metric's ranked teams. Not rankedTeamRows(poolMetric),
+// which keeps every row for an adjusted metric
+const has = (p: any, k: string) => retrieveValue(p, k) != null && retrieveValue(p, k) != "NA";
+content = siteRanked ? content.filter((p) => has(p, poolMetric) && has(p, `${poolMetric}_rank`)) : rankedTeamRows(content, metric);
 // over the whole pool, before a conference filter, like the producer's FBS rank. A tie shares the best place plus .5,
 // which formatRank prints as T-n. Not the producers' average rank (rankCfbFourthDowns too), which prints an odd-sized
 // tie as a plain number: Wins are whole numbers, so ties are everywhere, and they should read as ties
@@ -79,6 +78,7 @@ content = content.toSorted((a, b) => {
         return (arrowDirection == "up") ? compVal : (-1 * compVal)
     }
 })
+if (limit !== undefined) content = content.slice(0, limit);
 
 // Phones (below md): the sorted metric can sit far off-screen at 390 px, so a copy of it sits right
 // after Team there and the original hides; md and up see the table unchanged. Both cells come from

@@ -14,6 +14,7 @@
  * Remove is a link to the same URL without that id. Add is the header search's
  * `/api/search` with its player hits turned into links to the URL with that id added.
  */
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { CompareEntry } from '../../routes/compare';
@@ -128,7 +129,7 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
             {seasons.length > 0 && (
             <div class="d-flex align-items-center gap-2 ms-md-auto">
                 <label class="form-label text-muted text-small mb-0" for="player-compare-season">Season</label>
-                <select id="player-compare-season" class="form-select form-select-md w-auto" onchange="window.location.href = this.value">
+                <select id="player-compare-season" class="form-select form-select-md w-auto" onchange={SELECT_NAV}>
                     <option value={compareHref(league, ids)} selected={season === null}>Latest</option>
                     {seasons.map((y) => <option value={compareHref(league, ids, y)} selected={y === season}>{y}</option>)}
                 </select>

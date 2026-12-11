@@ -5,6 +5,7 @@
 // the four factors ('factors') and the pros' team box rows ('teambox') from the possession log, all its possessions
 // beside those with garbage time left out; 'whole' marks a table the log cannot split. Every flag is the producer's;
 // Possessions, ORtg and DRtg are the producer's situational_team_games rows; the other sums are utils/garbageTime.ts's.
+import { SELECT_NAV } from '../../../utils/adminView';
 import type { NbaGame } from '../../../resources/nbaGame';
 import type { GarbageView, SplitBox, SplitRates } from '../../../utils/garbageTime';
 import { clockText } from '../../../utils/garbageTime';
@@ -62,7 +63,7 @@ const excludedText = `${view.excluded} of ${view.total} possessions`;
 {(part === 'toggle' || part === 'select') && !view.unavailable && (
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id={part === 'select' ? 'garbage-toggle-factors' : 'garbage-toggle'} data-flag="bball-garbage-time">
   <label class="small text-muted mb-0" for={selectId}>Possessions</label>
-  <select id={selectId} class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">
+  <select id={selectId} class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
     <option value={selectAll} selected={!view.out}>All</option>
     <option value={selectOut} selected={view.out}>Garbage time out</option>
   </select>

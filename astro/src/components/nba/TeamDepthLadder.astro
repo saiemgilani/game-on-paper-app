@@ -7,6 +7,7 @@
 // Every tier and median is sdv-py's (BB-G61); a player without a tier stays off. A name links to the player page when the
 // roster has one (`pages`: the roster's ids, ESPN's in college like roster_tiers'). `data` null: a failed read, and the
 // section says so.
+import { SELECT_NAV } from '../../utils/adminView';
 import type { DepthLadderReads } from '../../resources/depthLadder';
 import { fmtDec, fmtInt } from '../../nba/format';
 import { playerHref, withParams } from '../../nba/links';
@@ -33,7 +34,7 @@ const whose = scope === 'conference' ? 'conference' : view ? 'Division I' : 'lea
   {view && (
     <div class="mb-2">
       <label class="visually-hidden" for="depth-ladder-tiers">Tiers</label>
-      <select id="depth-ladder-tiers" class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">
+      <select id="depth-ladder-tiers" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
         {TIER_VIEWS.map((v) => (<option value={viewHref(v)} selected={v === view}>{TIER_VIEW_LABEL[v]}</option>))}
       </select>
     </div>

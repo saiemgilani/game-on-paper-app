@@ -96,16 +96,20 @@ describe('the Team Stats island', () => {
         expect(Object.keys(row).sort()).toEqual([...LADDER_FIELDS].filter((f) => f in LADDER[0]).sort());
     }, 60_000);
 
-    test("an admin's ?view= and ?flags= ride along on spansUrl, encoded, and nothing else from the URL does", async () => {
+    test("an admin's ?admin_view= and ?flags= ride along on spansUrl, encoded, and nothing else from the URL does", async () => {
         const html = await page({ league: 'cfb', preview: true, adminAuthed: true },
-            `https://gameonpaper.com/game/${GAME_ID}?view=preview&flags=lean-game-html:on&x=1&spoilers=off`);
-        expect(teamStatsProps(html).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?view=preview&flags=lean-game-html%3Aon`);
+            `https://gameonpaper.com/game/${GAME_ID}?admin_view=preview&flags=lean-game-html:on&x=1&spoilers=off`);
+        expect(teamStatsProps(html).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?admin_view=preview&flags=lean-game-html%3Aon`);
+        // the override's old name reaches spans.json as the new one, or the deferred spans 404 for a cookieless admin
+        const legacy = await page({ league: 'cfb', preview: true, adminAuthed: true },
+            `https://gameonpaper.com/game/${GAME_ID}?view=preview&flags=lean-game-html:on`);
+        expect(teamStatsProps(legacy).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?admin_view=preview&flags=lean-game-html%3Aon`);
     }, 60_000);
 
     test('public, overridden off, or an admin ?source= render: every span and the whole ladder, no spans.json', async () => {
         const cases: [Record<string, unknown> | undefined, string?][] = [
             [undefined], [{ league: 'cfb', preview: true, flagOverrides: { 'lean-game-html': false } }],
-            [{ league: 'cfb', preview: true }, `https://gameonpaper.com/game/${GAME_ID}?source=espn`],
+            [{ league: 'cfb', preview: true, adminAuthed: true }, `https://gameonpaper.com/game/${GAME_ID}?source=espn`],
         ];
         for (const [locals, url] of cases) {
             const p = teamStatsProps(await page(locals, url));
@@ -115,6 +119,11 @@ describe('the Team Stats island', () => {
             expect(p.percentiles[1][0][1]).toHaveProperty('GEI');
         }
     }, 120_000);
+
+    test("a non-admin's ?source= is ignored: still lean, since that request is cached under the clean URL's key", async () => {
+        const p = teamStatsProps(await page({ league: 'cfb', preview: true }, `https://gameonpaper.com/game/${GAME_ID}?source=espn`));
+        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json`);
+    }, 60_000);
 
     test('the page is at least 300 KB lighter with the flag on', async () => {
         const on = await page({ league: 'cfb', preview: true });

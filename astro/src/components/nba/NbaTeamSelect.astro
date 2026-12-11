@@ -2,6 +2,7 @@
 // src/components/nba/NbaTeamSelect.astro
 // The /nba/players team picker: a plain <select> of URLs (NbaSeasonSelect's pattern). ALL first,
 // then the season's teams by tricode; the Nets default and the current season drop out of the URL.
+import { SELECT_NAV } from '../../utils/adminView';
 import type { Team } from '../../nba/data/teams';
 import { withParams } from '../../nba/links';
 import { basketball } from '../../basketball/config';
@@ -12,7 +13,7 @@ const league = basketball(Astro.locals.league).league;
 const href = (t: string) => withParams(leaguePath(league, '/players'), { season: String(season), team: t }, defaults);
 ---
 <label class="visually-hidden" for={id}>Team</label>
-<select id={id} class="form-select form-select-md" onchange="window.location.href = this.value">
+<select id={id} class="form-select form-select-md" onchange={SELECT_NAV}>
   {byId ? (<option value="" selected={team === ''} disabled>Choose a team</option>) : (<option value={href('ALL')} selected={team === 'ALL'}>All teams</option>)}
   {teams.map((t) => (<option value={href(byId ? String(t.team_id) : t.tricode)} selected={(byId ? String(t.team_id) : t.tricode) === team}>{t.tricode} &middot; {t.name}</option>))}
 </select>

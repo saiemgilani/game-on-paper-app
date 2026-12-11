@@ -5,6 +5,7 @@
  * panel's game-set select (GameSetTable.astro), so `?games=nofcs` keeps the games vs FBS
  * opponents in both panels.
  */
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPanel from '../../layouts/panel/GenericPanel.astro';
 import TargetTree from '../game/metrics/TargetTree.astro';
 import { GAME_SETS } from '../../utils/gameSet';
@@ -32,7 +33,7 @@ const games = tree.setGames > tree.games
     <Fragment slot="panel-controls">
         <label class="visually-hidden" for="season-target-tree-select">Target share games</label>
         {/* each option is the same page with ?games=, as the Team Stats select: one parameter cuts both panels; the fragment brings the reload back here */}
-        <select id="season-target-tree-select" class="form-select form-select-md" autocomplete="off" onchange="window.location.href = this.value">
+        <select id="season-target-tree-select" class="form-select form-select-md" autocomplete="off" onchange={SELECT_NAV}>
             {tree.sets.map((key) => <option value={`?games=${key}#season-target-tree-panel`} selected={key === tree.set}>{label(key)}</option>)}
         </select>
     </Fragment>
