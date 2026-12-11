@@ -35,7 +35,8 @@ services:
     ports:
       # Loopback only: nginx on the droplet proxies 127.0.0.1:3000. Docker-published ports bypass ufw, so the old
       # `3000:5000` left the API reachable from the internet, past Cloudflare and the nginx rate limit (2026-12-03).
-      - 127.0.0.1:3000:5000
+      # The port is the blue/green slot's (scripts/api-host/gop-api-deploy.sh): blue 3000/3001, green 3010/3011.
+      - 127.0.0.1:${HEAVY_PORT:-3000}:5000
     # Docker's default is 1024 open files per process. Under the 2026-11-16 crawl a worker passed it
     # and /process failed with EMFILE (os error 24). A worker past 4096 open files is replaced
     # (gunicorn.conf.py RECYCLE_FDS), so this ceiling is never the one a leak reaches.
@@ -58,4 +59,4 @@ services:
     environment:
       - GOP_POOL=light
     ports: !override
-      - 127.0.0.1:3001:5000
+      - 127.0.0.1:${LIGHT_PORT:-3001}:5000

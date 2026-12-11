@@ -73,3 +73,11 @@ jobs:
             echo "::error::SDV_AUTH_TOKEN is not set"; exit 1
           fi
           uv run scripts/update_teams.py --check
+  api-host:
+    # scripts/api-host, the API host's blue/green deploy: shellcheck, and the slot logic against stub
+    # docker/nginx/sudo (no host needed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck -x scripts/api-host/*.sh scripts/api-host/gop-api-switch
+      - run: bash scripts/api-host/test_blue_green.sh

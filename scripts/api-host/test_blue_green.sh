@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2015  # `check && check || fail` is the assertion form here
+# Exercises gop-api-deploy.sh and gop-api-switch against stub docker/nginx/sudo/ss/curl/flock, in a temp dir:
+# the slot logic, the order of up / switch / down, and what each failure leaves serving. No docker or nginx needed.
+#   bash scripts/api-host/test_blue_green.sh
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+PASS=0
+
+fail() { echo "FAIL: $*"; echo "--- calls"; cat "$T/calls" 2>/dev/null; echo "--- output"; cat "$T/out" 2>/dev/null; exit 1; }
+ok() { PASS=$((PASS + 1)); echo "ok - $*"; }
+
+mkdir -p "$T/bin" "$T/home" "$T/projects" "$T/etc"
+# --- stubs: each logs its call to $T/calls ----------------------------------------------------------------------
+cat > "$T/bin/docker" <<'EOF'
+#!/usr/bin/env bash
+echo "docker $*" >> "$STUB/calls"
+proj_from_filter() { for a in "$@"; do case $a in label=com.docker.compose.project=*) echo "${a#*=*=}";; esac; done; }
+case "$1" in
+  ps) p=$(proj_from_filter "$@"); [ -f "$STUB/projects/$p" ] && echo "id-$p"; exit 0 ;;
+  inspect)
+    case "$*" in *RestartCount*) echo "${STUB_RESTARTS:-0}" ;; *Health*) echo "${STUB_HEALTH:-healthy}" ;; esac; exit 0 ;;
+  compose)
+    shift; p=""
+    while [ $# -gt 0 ]; do case $1 in -p) p=$2; shift 2;; -f|--env-file) shift 2;; *) break;; esac; done
+    case "$1" in
+      up) echo "$HEAVY_PORT $LIGHT_PORT" > "$STUB/projects/$p" ;;
+      down) rm -f "$STUB/projects/$p" ;;
+      ps) [ "${2:-}" = -q ] && echo "cid-$p-$3" ;;
+      port) read -r h l < "$STUB/projects/$p"; if [ "$2" = python ]; then echo "127.0.0.1:$h"; else echo "127.0.0.1:$l"; fi ;;
+    esac ;;
+esac
+exit 0
+EOF
+cat > "$T/bin/nginx" <<'EOF'
+#!/usr/bin/env bash
+echo "nginx $*" >> "$STUB/calls"
+case "$*" in "-t -q") exit "${STUB_NGINX_T:-0}" ;; esac
+exit 0
+EOF
+cat > "$T/bin/sudo" <<'EOF'
+#!/usr/bin/env bash
+echo "sudo $*" >> "$STUB/calls"
+[ "$1" = -n ] && shift
+exec "$@"
+EOF
+cat > "$T/bin/ss" <<'EOF'
+#!/usr/bin/env bash
+case "$*" in *-Htln*) [ -n "${STUB_LISTEN:-}" ] && echo "LISTEN 0 4096 127.0.0.1:$STUB_LISTEN" ;; esac
+exit 0
+EOF
+printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/curl"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/flock"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/sleep"
+chmod +x "$T/bin/"*
+
+export STUB=$T PATH="$T/bin:$PATH"
+export GOP_API_DIR=$T/home GOP_API_SLOT_FILE=$T/active-slot GOP_API_NGINX_SITE=$T/etc/site
+export GOP_API_NGINX_UPSTREAMS=$T/etc/upstreams.conf GOP_API_MEMINFO=$T/meminfo GOP_API_SWITCH=$HERE/gop-api-switch
+export GOP_API_SWITCH_TEST=1 TEST_INC=$T/etc/upstreams.conf TEST_SITE=$T/etc/site TEST_SLOT_FILE=$T/active-slot
+export TEST_ERROR_LOG=$T/error.log TEST_LOCK=$T/switch.lock
+echo "MemAvailable:   9971712 kB" > "$T/meminfo"
+touch "$T/home/docker-compose.yml" "$T/home/.env" "$T/error.log"
+
+# reset STATE PROJECTS...: nginx and the slot file on STATE, these compose projects running
+reset() {
+  local state=$1; shift
+  rm -f "$T/projects/"* "$T/calls" "$T/out"
+  echo "include $TEST_INC;" > "$T/etc/site"
+  bash "$HERE/gop-api-switch" render "$state" > "$T/etc/upstreams.conf"
+  echo "$state" > "$T/active-slot"
+  local p; for p in "$@"; do echo "x x" > "$T/projects/$p"; done
+}
+deploy() { bash "$HERE/gop-api-deploy.sh" "$@" > "$T/out" 2>&1; }
+slot_inc() { awk '$2 == "slot:" { print $3 }' "$T/etc/upstreams.conf"; }
+line_of() { grep -n -- "$1" "$T/calls" | head -1 | cut -d: -f1; }
+running() { [ -f "$T/projects/$1" ]; }
+
+# 1. dry run of the first deploy (the pre-blue/green project gop-api serves as blue): prints, changes nothing
+reset blue gop-api
+DRY_RUN=1 deploy bluegreen || fail "dry run exited non-zero"
+grep -q "deploying to green" "$T/out" || fail "dry run: no plan for green"
+grep -q "DRY-RUN: dc gop-api-green up -d" "$T/out" || fail "dry run: no up of green"
+grep -q "DRY-RUN: sudo -n $GOP_API_SWITCH green" "$T/out" || fail "dry run: no switch"
+grep -q "DRY-RUN: dc gop-api down" "$T/out" || fail "dry run: the old project is not removed"
+! grep -q "compose.* up" "$T/calls" || fail "dry run ran compose up"
+[ "$(cat "$T/active-slot")" = blue ] && running gop-api || fail "dry run changed state"
+ok "dry run prints the migration plan and changes nothing"
+
+# 2. the first real deploy: green up, checked, nginx switched, then the old project removed
+reset blue gop-api
+deploy bluegreen || fail "migration deploy failed"
+[ "$(cat "$T/active-slot")" = green ] && [ "$(slot_inc)" = green ] || fail "slot not recorded as green"
+grep -q "server 127.0.0.1:3010 max_fails" "$T/etc/upstreams.conf" || fail "upstreams not on 3010"
+running gop-api-green && ! running gop-api || fail "wrong projects left: $(ls "$T/projects")"
+up=$(line_of "compose -p gop-api-green .* up -d"); sw=$(line_of "nginx -s reload"); dn=$(line_of "compose -p gop-api .* down")
+[ -n "$up" ] && [ -n "$sw" ] && [ -n "$dn" ] && [ "$up" -lt "$sw" ] && [ "$sw" -lt "$dn" ] || fail "order up<switch<down: $up $sw $dn"
+[ -f "$T/home/docker-compose.green.yml" ] && [ -f "$T/home/.env.green" ] || fail "no green compose/env copy"
+ok "migration: gop-api (blue) -> green, switch between up and down"
+
+# 3. the next deploy goes back to blue
+deploy bluegreen || fail "green -> blue failed"
+[ "$(cat "$T/active-slot")" = blue ] && running gop-api-blue && ! running gop-api-green || fail "green -> blue state wrong"
+grep -q "server 127.0.0.1:3000 max_fails" "$T/etc/upstreams.conf" || fail "upstreams not back on 3000"
+ok "green -> blue"
+
+# 4. the new slot never gets healthy: nothing switches, the new slot is removed, the old one keeps serving
+reset blue gop-api-blue
+STUB_HEALTH=exited deploy bluegreen && fail "unhealthy deploy succeeded"
+[ "$(cat "$T/active-slot")" = blue ] && [ "$(slot_inc)" = blue ] || fail "slot changed after a failed check"
+running gop-api-blue && ! running gop-api-green || fail "unhealthy: wrong projects $(ls "$T/projects")"
+! grep -q "nginx -s reload" "$T/calls" || fail "unhealthy: nginx reloaded"
+ok "unhealthy new slot: removed, old slot untouched"
+
+# 5. a restart during the deploy fails it the same way
+reset green gop-api-green
+STUB_RESTARTS=1 deploy bluegreen && fail "restarted deploy succeeded"
+[ "$(cat "$T/active-slot")" = green ] && running gop-api-green && ! running gop-api-blue || fail "restart: wrong state"
+ok "restart count: removed, old slot untouched"
+
+# 6. nginx -t rejects the switch: upstreams put back, new slot removed
+reset blue gop-api-blue
+STUB_NGINX_T=1 deploy bluegreen && fail "deploy succeeded with nginx -t failing"
+[ "$(cat "$T/active-slot")" = blue ] && [ "$(slot_inc)" = blue ] || fail "nginx -t failure left the switch half done"
+running gop-api-blue && ! running gop-api-green || fail "nginx -t failure: wrong projects"
+ok "nginx -t failure: upstreams restored, new slot removed"
+
+# 7. a switch interrupted earlier (upstream file and slot file disagree): refuse, change nothing
+reset blue gop-api-blue
+echo green > "$T/active-slot"
+deploy bluegreen && fail "deploy ran on a half-switched host"
+running gop-api-blue && ! grep -q "compose.* up" "$T/calls" || fail "half-switched: something changed"
+ok "half-switched host: refused before any change"
+
+# 8. not enough memory for a second slot: refuse before any change
+reset blue gop-api-blue
+GOP_API_MIN_AVAIL_MB=999999 deploy bluegreen && fail "deploy ran without the memory"
+! grep -q "compose" "$T/calls" || fail "low memory: compose ran"
+ok "low memory: refused before any change"
+
+# 9. a port of the idle slot is taken by something else: refuse, old slot untouched
+reset blue gop-api-blue
+STUB_LISTEN=3010 deploy bluegreen && fail "deploy ran with 3010 taken"
+running gop-api-blue && [ "$(cat "$T/active-slot")" = blue ] || fail "busy port: state changed"
+ok "busy port: refused"
+
+# 10. auto before the host setup (no gop-api-switch): the legacy down/up, no sudo
+reset blue gop-api
+GOP_API_SWITCH=$T/nonexistent deploy auto || fail "auto/legacy failed"
+grep -q "auto: legacy" "$T/out" || fail "auto did not pick legacy"
+dn=$(line_of "compose -p gop-api .* down"); up=$(line_of "compose -p gop-api .* up -d")
+[ -n "$dn" ] && [ -n "$up" ] && [ "$dn" -lt "$up" ] && ! grep -q "^sudo" "$T/calls" || fail "legacy order or sudo: $dn $up"
+ok "auto without the setup: legacy down then up"
+
+# 11. auto after the setup picks bluegreen
+reset blue gop-api-blue
+deploy auto || fail "auto/bluegreen failed"
+grep -q "auto: bluegreen" "$T/out" && [ "$(cat "$T/active-slot")" = green ] || fail "auto did not run bluegreen"
+ok "auto with the setup: bluegreen"
+
+# 12. legacy as the rollback while green serves: both slots removed, gop-api on 3000/3001, nginx pointed at blue
+reset green gop-api-green
+deploy legacy || fail "legacy rollback failed"
+running gop-api && ! running gop-api-green && [ "$(cat "$T/active-slot")" = blue ] && [ "$(slot_inc)" = blue ] \
+  || fail "legacy rollback state: $(ls "$T/projects") $(cat "$T/active-slot")"
+ok "legacy rollback from green: gop-api on blue, nginx on blue"
+
+# 13. boot: gop-api.service starts the serving slot
+reset green gop-api-green
+touch "$T/home/docker-compose.green.yml"
+deploy start || fail "boot start failed"
+grep -q "compose -p gop-api-green .* up -d" "$T/calls" || fail "boot did not start green"
+reset blue gop-api
+deploy start || fail "boot start (pre-blue/green project) failed"
+grep -q "compose -p gop-api -f docker-compose.yml .* up -d" "$T/calls" || fail "boot did not start gop-api"
+ok "boot starts the serving slot"
+
+# 14. gop-api-switch: a reload that logs [emerg] is undone and exits 1
+reset blue
+cat > "$T/bin/nginx" <<'EOF'
+#!/usr/bin/env bash
+echo "nginx $*" >> "$STUB/calls"
+[ "$*" = "-s reload" ] && [ ! -f "$STUB/reloaded" ] && { touch "$STUB/reloaded"; echo "[emerg] bind() failed" >> "$TEST_ERROR_LOG"; }
+exit 0
+EOF
+rc=0; bash "$HERE/gop-api-switch" green > "$T/out" 2>&1 || rc=$?
+[ "$rc" = 1 ] && [ "$(cat "$T/active-slot")" = blue ] && [ "$(slot_inc)" = blue ] || fail "emerg reload: rc=$rc slot=$(cat "$T/active-slot")"
+ok "switch: failed reload undone (exit 1)"
+
+# 15. setup: the site file edit moves exactly the two upstream blocks into the include
+cat > "$T/site.in" <<'EOF'
+# header comment
+upstream api_backend {
+    server 127.0.0.1:3000 max_fails=3 fail_timeout=10s;
+    keepalive 32;
+}
+
+# light pool comment
+upstream api_light {
+    server 127.0.0.1:3001 max_fails=3 fail_timeout=10s;
+    server 127.0.0.1:3000 backup;
+    keepalive 16;
+}
+
+server {
+    location / {
+        proxy_pass http://api_backend;
+    }
+}
+EOF
+# shellcheck source=setup-blue-green.sh
+( source "$HERE/setup-blue-green.sh"; edited_site "$T/site.in" ) > "$T/site.out"
+! grep -q '^upstream' "$T/site.out" && [ "$(grep -c '^include /etc/nginx/gop-api-upstream.conf;$' "$T/site.out")" = 1 ] \
+  && grep -q 'proxy_pass http://api_backend;' "$T/site.out" && grep -q '^server {' "$T/site.out" || { cat "$T/site.out"; fail "site edit"; }
+ok "setup: site file edit"
+
+echo "all $PASS passed"
