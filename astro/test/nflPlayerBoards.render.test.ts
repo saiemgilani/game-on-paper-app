@@ -97,6 +97,8 @@ describe('the three NFL flags off: the NFL pages, byte for byte, and no weekly r
         for (const [who, locals] of Object.entries(OFF)) {
             await expect(normalize(await board('?week=13&conference=afc-east&sort=EPAplay_sd', locals, { metric: 'EPAplay_sd' }))).toMatchFileSnapshot(`./__nfl_player_boards_byte_identity__/board-passing.${who}.html`);
             expect(reads).toEqual([]);
+            // the season read is today's: no conference or division filter
+            expect(summaryFilters.every((q) => !('conference' in q) && !('division' in q))).toBe(true);
         }
     }, 60_000);
     test('the 2025 receiving board by EPA/play, asked for a week and a conference', async () => {

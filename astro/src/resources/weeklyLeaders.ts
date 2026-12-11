@@ -16,7 +16,8 @@
  * the ESPN athlete id of the same name on the same team in the same game of the week's espn_player_box (every 2015+
  * passer, rusher and receiver in 2025 week 1 and 2026 week 13 but two), else the season row's gsis id by team and name
  * as in college (the 2002-2014 rows; the player route resolves a gsis id). Conference and division come from the
- * season rows, as the college conference does.
+ * season rows, as the college conference does (no team has changed division since the 2002 realignment, the NFL
+ * boards' first season).
  */
 import { retrieveRows, retrieveRowsFrom } from './sdv';
 import { LEAGUES, leagueSource, type League } from '../utils/league';
@@ -203,7 +204,8 @@ export function buildWeekRows(category: WeeklyCategory, schedule: readonly Row[]
         const key = playerGame(r.game_id, team_id, r[name]);
         out.push({
             category, name: r[name], team_id, game_id: Number(r.game_id), home,
-            player_id: (athletes.get(key) as WeekRow['player_id'] | undefined) ?? s?.player_id ?? null,
+            // a name the box score gives two athletes is no one's: the season row is not asked
+            player_id: athletes.has(key) ? (athletes.get(key) as WeekRow['player_id']) ?? null : s?.player_id ?? null,
             conference: conferences.get(team_id) ?? null,
             ...(nfl ? { division: divisions.get(team_id) ?? null } : {}),
             team: home ? g.home_team : g.away_team,

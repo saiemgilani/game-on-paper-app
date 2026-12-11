@@ -11,6 +11,8 @@ const rush = (name: string, Car: number, EPA: number, EPA_per_Play: number | nul
 const season = [
     { player_id: '00-0039732', rusher_player_name: 'B.Nix', team_id: 7, conference: 'AFC', division: 'AFC West' },
     { player_id: '00-0035000', rusher_player_name: 'J.Stidham', team_id: 7, conference: 'AFC', division: 'AFC West' },
+    // a season row for the name the box score gives two athletes: it must not link either
+    { player_id: '00-0031111', rusher_player_name: 'J.Smith', team_id: 7, conference: 'AFC', division: 'AFC West' },
 ];
 
 describe('buildWeekRows, the NFL', () => {
