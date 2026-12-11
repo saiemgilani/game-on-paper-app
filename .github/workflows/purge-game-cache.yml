@@ -6,8 +6,9 @@
 # already invalidated by the deploy that carried the fix, and a settled final's R2 copy
 # re-keys when python/CACHE_GENERATION is bumped -- only the rendered pages need clearing.
 #
-#   (both inputs empty)             every final game page (tags=game-completed)
-#   tags=game-completed             the same, named
+#   (both inputs empty)             refused: the run fails and purges nothing. An id list that came out
+#                                   empty once purged every final game page (2026-12-11)
+#   tags=game-completed             every final game page: only ever by name
 #   tags=league-flip                every cached page, so each shows the current Header, plus the
 #                                   sitemaps: run it once the deploy that turns a league's flag on
 #                                   has fully rolled out
@@ -20,10 +21,10 @@ name: purge-game-cache
 on:
   workflow_dispatch:
     inputs:
-      # an empty default: GitHub fills an omitted input with its default, so a "game-completed" default
-      # turned an ids-only run into a purge of every final game
+      # empty defaults: GitHub fills an omitted input with its default, so a "game-completed" default
+      # turned an ids-only run into a purge of every final game. Nothing here stands in for an empty input.
       tags:
-        description: "cache tags to purge (comma-separated). Leave both inputs empty to clear every final game"
+        description: "cache tags to purge (comma-separated); game-completed clears every final game. Give tags and/or game ids: a run with neither fails"
         required: false
         default: ""
       game_ids:
@@ -57,8 +58,12 @@ jobs:
         run: |
           set -euo pipefail
           tags=$(echo "$TAGS" | tr -d ' '); ids=$(echo "$GAME_IDS" | tr -d ' ')
-          # both inputs empty = the classic "clear every final game"; ids alone stay targeted
-          if [ -z "$tags" ] && [ -z "$ids" ]; then tags=game-completed; fi
+          # nothing to purge is an error, never "every final game": a full purge names tags=game-completed. Commas
+          # alone are nothing too (a script joining an empty id list). Ids alone stay targeted.
+          if [ -z "${tags//,/}" ] && [ -z "${ids//,/}" ]; then
+            echo "::error::tags and game_ids are both empty: nothing purged. Give game_ids, or name the tag (tags=game-completed clears every final game page)"
+            exit 1
+          fi
           echo "purging tags=[$tags] ids=[$ids]"
           url="https://gameonpaper.com/admin/api/purge-game"
           # credentials AND inputs travel on stdin, never on the remote command line;

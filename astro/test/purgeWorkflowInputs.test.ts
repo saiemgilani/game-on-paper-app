@@ -68,7 +68,7 @@ function dispatch(given: { tags?: string; game_ids?: string }) {
         const curl = readFileSync(curlFile, 'utf8').split('\n').filter(Boolean);
         const sent = (p: string) => curl.find((a) => a.startsWith(`${p}=`))?.slice(p.length + 1);
         return {
-            status: run.status, stderr: run.stderr, tags: sent('tags'), ids: sent('ids'),
+            status: run.status, stdout: run.stdout, stderr: run.stderr, tags: sent('tags'), ids: sent('ids'),
             curl, ssh: readFileSync(sshFile, 'utf8').split('\n').filter(Boolean),
         };
     } finally {
@@ -112,9 +112,6 @@ describe.runIf(bash)('what a dispatch asks the endpoint to purge (purge-game-cac
         // the UI's empty or blank tags box, sent explicitly
         [{ tags: '', game_ids: '401752759' }, '', '401752759'],
         [{ tags: ' ', game_ids: '401752759' }, '', '401752759'],
-        // nothing given: every final game, as before
-        [{}, 'game-completed', ''],
-        [{ tags: '', game_ids: '' }, 'game-completed', ''],
         // tags given: exactly those, with or without ids
         [{ tags: 'league-flip' }, 'league-flip', ''],
         [{ tags: 'game-completed', game_ids: '401752759' }, 'game-completed', '401752759'],
@@ -122,5 +119,22 @@ describe.runIf(bash)('what a dispatch asks the endpoint to purge (purge-game-cac
         [{ tags: ',', game_ids: '401752759' }, ',', '401752759'],
     ])('%j sends tags=%j ids=%j', (given, tags, ids) => {
         expect(dispatch(given)).toMatchObject({ status: 0, tags, ids });
+    });
+    // Nothing to purge once meant "every final game": on 2026-12-11 an id list that came out empty
+    // (`-f game_ids=""`) purged every final game page. The run must fail before it reaches the API host.
+    test.each([
+        [{}],
+        [{ tags: '', game_ids: '' }],
+        [{ game_ids: '' }],
+        [{ tags: ' ', game_ids: '  ' }],
+        // a script that joined an empty id list
+        [{ game_ids: ',' }],
+        [{ tags: ',', game_ids: ' , ' }],
+    ])('%j fails and asks the endpoint for nothing', (given) => {
+        const r = dispatch(given);
+        expect(r.status).toBe(1);
+        expect(r.stdout).toMatch(/^::error::tags and game_ids are both empty: nothing purged/m);
+        expect(r.ssh).toEqual([]);
+        expect(r.curl).toEqual([]);
     });
 });
