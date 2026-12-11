@@ -11,9 +11,8 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 
-vi.mock('astro:env/server', () => ({
-    getSecret: (k: string) => ({ ADMIN_PASS: 'test-secret', PRO_COOKIE_SECRET: 'pro-secret', PYTHON_HTTP_TOKEN: 'test', SDV_AUTH_TOKEN: 'test' } as Record<string, string>)[k],
-}));
+const secrets = vi.hoisted((): Record<string, string> => ({ ADMIN_PASS: 'test-secret', PRO_COOKIE_SECRET: 'pro-secret', PYTHON_HTTP_TOKEN: 'test', SDV_AUTH_TOKEN: 'test' }));
+vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 const GAME_ID = '401729745';
@@ -870,6 +869,20 @@ describe('pages', () => {
         expect(plusOnly).toContain('id="plus-card"');
         expect(plusOnly).not.toContain('id="pricing-card"');
         expect(plusOnly).not.toContain('href="/pro"');
+    }, 60_000);
+
+    test('pricing with Checkout open: the Plus card shows the lookup-key prices, $55/yr and $6/mo, each with Subscribe', async () => {
+        Object.assign(secrets, { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' });
+        try {
+            const card = (await render('../src/pages/pricing.astro', '/pricing', { preview: true })).split('id="plus-card"')[1].split('</table>')[0];
+            const cells = [...card.matchAll(/<span class="numeral">([^<]*)<\/span>/g)].map((m) => m[1]);
+            expect(cells).toEqual(['$55/yr', '$6/mo']);
+            expect(card).toContain('value="gop_plus_annual"');
+            expect(card).toContain('value="gop_plus_monthly"');
+        } finally {
+            delete secrets.STRIPE_SECRET_KEY;
+            delete secrets.STRIPE_WEBHOOK_SECRET;
+        }
     }, 60_000);
 
     test('a plan sells only with both a price and an https Payment Link in env', () => {

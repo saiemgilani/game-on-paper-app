@@ -270,7 +270,7 @@ export function plusExportHref(league: League, gameId: string | number, file: Pl
 export interface PlusPlan { price: string | null; href: string | null }
 
 /**
- * Plus's two plans from env: a price (`PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`, the text the card shows, e.g. "$4/mo")
+ * Plus's two plans from env: a price (`PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`, the text the card shows, e.g. "$6/mo")
  * and a Stripe Payment Link (`PLUS_LINK_MONTHLY`, `PLUS_LINK_ANNUAL`, https only). A plan sells only when it has both:
  * `href` is null unless the price is set too, so the card never shows "Price to come" beside a live Subscribe button.
  */
