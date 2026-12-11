@@ -122,10 +122,16 @@ describe.runIf(bash)('what a dispatch asks the endpoint to purge (purge-game-cac
         [{ tags: 'league-flip' }, 'league-flip', ''],
         [{ tags: 'game-completed', game_ids: '401752759' }, 'game-completed', '401752759'],
         // the old workaround for the default still purges ids only
-        [{ tags: ',', game_ids: '401752759' }, ',', '401752759'],
+        [{ tags: ',', game_ids: '401752759' }, '', '401752759'],
         // a stray comma or tab beside a real value still purges exactly that value
-        [{ game_ids: ',401752759' }, '', ',401752759'],
-        [{ tags: 'league-flip,' }, 'league-flip,', ''],
+        [{ game_ids: ',401752759' }, '', '401752759'],
+        [{ tags: 'league-flip,' }, 'league-flip', ''],
+        // one id or tag per line (a list piped from a file): each is its own value, none is joined to its neighbor
+        [{ game_ids: '401752759\n401752738\n' }, '', '401752759,401752738'],
+        [{ tags: 'league-flip', game_ids: '401752759\r\n401752738,401752740' }, 'league-flip', '401752759,401752738,401752740'],
+        [{ tags: 'scoreboard\nmatchup', game_ids: '401752759' }, 'scoreboard,matchup', '401752759'],
+        // echo would swallow these as its own options
+        [{ tags: '-n', game_ids: '401752759' }, '-n', '401752759'],
         [{ game_ids: '401752759,\t401752738' }, '', '401752759,401752738'],
     ])('%j sends tags=%j ids=%j', (given, tags, ids) => {
         expect(dispatch(given)).toMatchObject({ status: 0, tags, ids });
@@ -144,6 +150,7 @@ describe.runIf(bashOnly)('a dispatch with nothing to purge is refused (purge-gam
         [{ game_ids: ',' }],
         [{ tags: ',', game_ids: ' , ' }],
         [{ tags: '\t', game_ids: '\t' }],
+        [{ tags: '\n', game_ids: ' ,\n, ' }],
     ])('%j fails and asks the endpoint for nothing', (given) => {
         const r = dispatch(given);
         expect(r.status).toBe(1);

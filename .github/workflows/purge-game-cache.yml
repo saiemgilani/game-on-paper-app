@@ -28,7 +28,7 @@ on:
         required: false
         default: ""
       game_ids:
-        description: "ESPN game ids, comma-separated (optional)"
+        description: "ESPN game ids, comma-separated (optional when tags are given)"
         required: false
         default: ""
 
@@ -57,10 +57,14 @@ jobs:
           GAME_IDS: ${{ inputs.game_ids }}
         run: |
           set -euo pipefail
-          tags=$(echo "$TAGS" | tr -d '[:space:]'); ids=$(echo "$GAME_IDS" | tr -d '[:space:]')
+          # one comma-separated line each: spaces, tabs and newlines separate values like commas do (a list pasted or
+          # piped one id per line), and each value must stay on its own stdin line for the remote `read`
+          norm() { printf '%s' "$1" | tr -s '[:space:],' ',' | sed 's/^,//; s/,$//'; }
+          tags=$(norm "$TAGS"); ids=$(norm "$GAME_IDS")
           # nothing to purge is an error, never "every final game": a full purge names tags=game-completed. Commas
-          # alone are nothing too (a script joining an empty id list). Ids alone stay targeted.
-          if [ -z "${tags//,/}" ] && [ -z "${ids//,/}" ]; then
+          # and blanks alone are nothing too (a script joining an empty id list). Ids alone stay targeted. Values
+          # that are not ids or known tags get past this and are refused by the endpoint (HTTP 400, nothing purged).
+          if [ -z "$tags" ] && [ -z "$ids" ]; then
             echo "::error::tags and game_ids are both empty: nothing purged. Give game_ids, or name the tag (tags=game-completed clears every final game page)"
             exit 1
           fi
