@@ -37,10 +37,11 @@ GRANT INSERT ON gop.customer_seen TO gop_writer;
 GRANT SELECT ON gop.customer_seen TO gop_reader;
 
 -- Erase an address's rows (account deletion), or with move_to move them to its new address (email change).
--- Only rows written up to `until` (when the Worker asked): the nightly repeat of the same request (astro
+-- Only rows up to `until` (when the Worker asked): the nightly repeat of the same request (astro
 -- resources/signinLog.ts retryForgets) then never touches what a new account at that address writes since.
--- customer_seen gets a minute past it: its first_seen is the database's now() when the API host flushes its
--- buffer, seconds after the row was made.
+-- signin_log.ts is when the API host received the row, so one it receives after the request stays (pruned at 13
+-- months); customer_seen gets a minute past `until`, as its first_seen is the database's now() at the host's
+-- flush, seconds after the row was made.
 -- SECURITY DEFINER so gop_writer, which can only INSERT, can run this and nothing wider; search_path pinned.
 CREATE OR REPLACE FUNCTION gop.forget_signins(addr text, move_to text DEFAULT NULL, until timestamptz DEFAULT now())
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$

@@ -422,9 +422,13 @@ Entitlements are still changed under Overview.
 - **The address, and its erasure:** a row names the customer by address (`normalizeEmail`) and the visitor by a
   coarse network (`coarseIp`). Deleting the account erases the address's rows and an email change moves them
   (`forgetSignIns` -> API host `/gop/forget` -> `gop.forget_signins`, the one thing `gop_writer` may do beyond
-  INSERT); each request is kept in `GOP_ADMIN` (`ops:forget:*`, 30 days) and repeated at 04:00 UTC, which also
-  catches a row still in the API host's write buffer. Rows older than 13 months are pruned nightly (sdv-db
-  `infra/postgresql/gop_prune.sql`). The tab asks the API host by address in a POST body, never a URL
+  INSERT). Only the KV write is awaited; the call to the API host runs after the response (`waitUntil`). Each
+  request is kept in `GOP_ADMIN` (`ops:forget:<ms>:<uuid>`, address in the metadata, 30 days) and repeated at
+  04:00 UTC once it is 15 minutes old, oldest first, stopping at the first the host cannot take (a 400 is dropped);
+  that also catches a row the host still held in its write buffer. The cutoff is `until` (the request's time) on
+  `signin_log.ts`, which the API host stamps on receipt, so a row it receives after the request (a sign-in attempt
+  made after the deletion) stays, like a stranger's; `customer_seen` gets a minute past it. Rows older than 13
+  months are pruned nightly (sdv-db `infra/postgresql/gop_prune.sql`). The tab asks the API host by address in a POST body, never a URL
   (`/gop/admin/customers`, `/gop/admin/customer`). Logs keep the hash: a signed-in customer's render failure or
   script error carries `customerKey` in `error_log.context`, and the detail asks for those by key.
 - **Ceiling:** the list reads every entitlement row on each load (`READ_CAP` in `pages/admin/api/customers.ts`),

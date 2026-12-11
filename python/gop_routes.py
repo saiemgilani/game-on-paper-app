@@ -479,7 +479,8 @@ def _iso(v):
 def forget():
     """Erase an address's sign-in rows (account deletion), or move them to `to` (email change). 200 once the
     database has taken it, or when there is nothing to erase (no writer DSN, or the tables were never made); 503
-    when it could not be reached, so the Worker keeps the request for its nightly retry."""
+    when it could not be reached or the function is missing beside the tables, so the Worker keeps the request for
+    its nightly retry. 400 (a request that can never succeed) the Worker drops."""
     if not _authed():
         return jsonify({"ok": False}), 401
     body = request.get_json(force=True, silent=True) or {}
@@ -491,8 +492,14 @@ def forget():
         return jsonify({"ok": True, "rows": 0})
     try:
         with _rw_connect(dsn) as conn:
-            if not conn.execute("SELECT to_regproc('gop.forget_signins') IS NOT NULL").fetchone()[0]:
+            fn, made = conn.execute(
+                "SELECT to_regprocedure('gop.forget_signins(text,text,timestamptz)') IS NOT NULL,"
+                " to_regclass('gop.signin_log') IS NOT NULL"
+            ).fetchone()
+            if not made:
                 return jsonify({"ok": True, "rows": 0})  # the log was never set up: nothing stored
+            if not fn:  # rows but no way to erase them: keep the request until the function is applied
+                return jsonify({"ok": False}), 503
             n = conn.execute("SELECT gop.forget_signins(%s, %s, %s)", (who, to, until)).fetchone()[0]
     except Exception as exc:
         log.warning("gop forget failed: %s", type(exc).__name__)  # the type only: the message can carry the address
@@ -713,4 +720,6 @@ def admin(name):
     if name in ("customers", "customer") and request.method != "POST":
         return jsonify({"error": "POST"}), 405
     body = request.get_json(silent=True) if request.method == "POST" else None
+    if name in ("customers", "customer"):  # the body only: a ?who= on the URL is not read
+        return jsonify(fn(body if isinstance(body, dict) else {}))
     return jsonify(fn(body if isinstance(body, dict) else request.args))

@@ -209,9 +209,9 @@ describe('runStripeCheck', () => {
         expect(check).toMatchObject({ partial: true, accessNoPayment: [] });
         expect(check.paidNoAccess).toHaveLength(20);
 
-        // 701 more entitlement rows: 700 rows are read in all
+        // 701 more entitlement rows, named after the six (KV lists by name): 700 rows are read in all
         stripe();
-        for (let i = 0; i < 701; i++) await SESSION.put(`pro:ent:a${i}@x.org`, JSON.stringify({ tier: 'analyst', expires: iso(30) }));
+        for (let i = 0; i < 701; i++) await SESSION.put(`pro:ent:z${i}@x.org`, JSON.stringify({ tier: 'analyst', expires: iso(30) }));
         const gets = vi.spyOn(SESSION, 'get');
         check = await runStripeCheck(env(), NOW);
         expect(check.partial).toBe(true);

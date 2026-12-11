@@ -158,6 +158,10 @@ def test_customers_reads_only_well_formed_addresses_from_a_post_body(client, mon
     # an address in a URL is refused outright: access logs keep URLs
     for name in ("customers", "customer"):
         assert client.get(f"/gop/admin/{name}?who={who}", headers={"X-GOP-Key": "k"}).status_code == 405
+    # nor read from the URL of a POST
+    seen.clear()
+    client.post(f"/gop/admin/customers?who={who}", data="not json", headers={"X-GOP-Key": "k"})
+    assert all(who not in str(params) for _, params in seen)
     # a body that is not an object, or a `who` that is not text, reads nobody rather than failing
     seen.clear()
     for bad in ([who], {"who": [who]}, {"who": 7}):
@@ -369,10 +373,11 @@ def test_digest_says_unavailable_not_zero(client, monkeypatch):
 
 
 class _FakeRw:
-    """A writer connection: answers to_regproc with `made`, the function with `rows`; records each call."""
+    """A writer connection: the setup check answers (`fn`, `made`), the function `rows`; records each call."""
 
-    def __init__(self, made=True, rows=3, boom=None):
+    def __init__(self, made=True, rows=3, boom=None, fn=None):
         self.made, self.rows, self.boom, self.calls = made, rows, boom, []
+        self.fn = made if fn is None else fn
 
     def __enter__(self):
         return self
@@ -384,8 +389,8 @@ class _FakeRw:
         if self.boom:
             raise self.boom
         self.calls.append((sql, params))
-        val = self.made if "to_regproc" in sql else self.rows
-        return type("Cur", (), {"fetchone": lambda _self: (val,)})()
+        row = (self.fn, self.made) if "to_regprocedure" in sql else (self.rows,)
+        return type("Cur", (), {"fetchone": lambda _self: row})()
 
 
 def test_forget_erases_or_moves_through_the_function(client, monkeypatch):
@@ -425,6 +430,8 @@ def test_forget_with_nothing_stored_is_done_and_a_database_down_is_503(client, m
     monkeypatch.setattr(gop_routes, "_rw_connect", lambda dsn: conn)
     assert post().get_json() == {"ok": True, "rows": 0}  # the SQL was never applied
     assert len(conn.calls) == 1
+    monkeypatch.setattr(gop_routes, "_rw_connect", lambda dsn: _FakeRw(fn=False))
+    assert post().status_code == 503  # tables without the function: kept for the night, never read as done
     monkeypatch.setattr(gop_routes, "_rw_connect", lambda dsn: _FakeRw(boom=RuntimeError("a@x.org down")))
     r = post()
     assert r.status_code == 503 and r.get_json() == {"ok": False}  # the Worker keeps it for the night
