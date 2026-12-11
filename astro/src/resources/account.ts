@@ -18,7 +18,7 @@ import { SAVED_TEAM_LEAGUES } from '../utils/plus';
 import { PRO_TOKEN_TTL_S } from '../utils/pro';
 import { applySubscriptions, subscriptionState } from '../utils/billing';
 import { expireOpenCheckouts, getSubscription, stripe, StripeError, subscriptionsFor, withHolds } from './billing';
-import { readDownloadUsage, sendEmail, sha256Hex, signOutEverywhere, updateEntitlement } from './pro';
+import { forgetPlusViewer, readDownloadUsage, sendEmail, sha256Hex, signOutEverywhere, updateEntitlement } from './pro';
 import { readExportUsage } from './plus';
 
 const kv = (): KVNamespace => (env as any).SESSION;
@@ -346,6 +346,7 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         // retry needs a fresh sign-in as the old address first, which postdates the mark
         await signOutEverywhere(from);
         await Promise.all([`pro:ent:${from}`, ...ROWS(from)].map((k) => kv().delete(k)));
+        forgetPlusViewer(from);  // resources/pro.ts holds the entitlement read for 15 s; this isolate drops it now
         await release();
     } catch (err) {
         console.warn(`[account] email change: rows not moved (${(err as Error)?.name ?? 'error'})`);
@@ -489,6 +490,7 @@ export async function finishDeletion(token: string, signedIn: string | null): Pr
     }
     try {
         await Promise.all([`pro:ent:${email}`, ...ROWS(email)].map((k) => kv().delete(k)));
+        forgetPlusViewer(email);
         // a second past now: a cookie minted earlier in this same second is refused too
         await signOutEverywhere(email, Math.floor(Date.now() / 1000) + 1);
         // the counters, a stale email-change lock, and today's change-link marks (older ones the daily sweep took)

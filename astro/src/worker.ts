@@ -5,10 +5,10 @@ import { getCurrentScoreboard } from './resources/espn';
 import { sdvPurgeTarget } from './resources/sdv';
 import { CURRENT_SEASON_CONFIG } from './utils/config';
 import { type IngestStamps, PURGED_FOR_INGEST_KEY, SUMMARY_PAGE_TAGS } from './utils/pagePurge';
-import { runProDigest, sendEmail, sweepLoginMarkers } from './resources/pro';
+import { plusViewer, runProDigest, sendEmail, sweepLoginMarkers } from './resources/pro';
 import { runFlagReadyNotify } from './resources/flagReadyNotify';
 import { flagNotifyDue, flagNotifyLog } from './utils/flagReadyNotify';
-import { keyedRequest, skipsCache } from './utils/cacheKey';
+import { keyedRequest, rendersForPlus, skipsCache } from './utils/cacheKey';
 import { withSecurityHeaders } from './utils/securityHeaders';
 import { FLAGS } from './utils/features';
 import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
@@ -57,7 +57,10 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
     async fetch(request, env, ctx) {
         // a signed-in admin's page renders here, uncached, instead of reaching Site's cached copy (utils/cacheKey.ts)
         // security headers on the way out (utils/securityHeaders.ts), here so a Workers Caching HIT gets them too
-        if (skipsCache(request)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx));
+        // ...and so does a Plus viewer's basketball page, whose render carries the depth sections (utils/cacheKey.ts rendersForPlus)
+        // a failed entitlement read is reported and reads as no Plus: the cached free page, as the middleware would render
+        const isPlus = (cookie: string) => plusViewer(cookie, env.PRO_COOKIE_SECRET).then((v) => !!v, (err) => { captureException(err); return false; });
+        if (skipsCache(request) || await rendersForPlus(request, isPlus)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx));
         return withSecurityHeaders(await ctx.exports.Site.fetch(keyedRequest(request)));
     },
     async scheduled(controller, env, ctx) {

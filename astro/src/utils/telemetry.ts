@@ -18,6 +18,8 @@ export type GopCollector = {
   events: GopEvent[];
   /** the visitor this request serves, forwarded to the API by callerHeaders() */
   client?: { ip: string | null; ua: string; page: string };
+  /** a Plus render (middleware.ts): its Data API reads go through resources/sdv.ts's per-isolate data copy */
+  payloadMemo?: boolean;
 };
 
 export const gopStorage = new AsyncLocalStorage<GopCollector>();
