@@ -86,8 +86,15 @@ export function binionBoxCells(box: Record<string, any[]>, item: string, percent
         const [value, rate] = boxValue(team, key);
         const format = (x: number | null) => (rate ? formatPercent(x, 0) : formatNumber(x, 2));
         if (value === null) return `<td class="numeral" style="text-align: center;">—</td>`;
-        const thin = key == "rushing_power_success" && (numberOrNull(team?.rushing_power) ?? 0) < POWER_SUCCESS_MIN_ATTEMPTS;
-        const pct = boxScorePercentile(thin ? [] : percentiles, key, value);
+        const attempts = numberOrNull(team?.rushing_power);
+        const thin = key == "rushing_power_success" && (attempts ?? 0) < POWER_SUCCESS_MIN_ATTEMPTS;
+        const pct = boxScorePercentile(percentiles, key, value);
+        // G24 (ACC-2026-0151): a cell the ladder would rank but the attempt floor holds back says why, or a 1-for-1
+        // 100% beside a shaded one reads as a glitch. No ladder for the row (NFL, older seasons): plain, as before
+        if (thin && pct.pctl !== null) {
+            const count = attempts !== null ? `${Math.round(value * attempts)} of ${attempts}` : 'unranked';
+            return `<td class="numeral" style="text-align: center;" title="Ranked only off ${POWER_SUCCESS_MIN_ATTEMPTS}+ power runs: with fewer the rate can only be 0% or 100%">${format(value)} <small class="align-self-center" style="opacity: 50%">${count}</small></td>`;
+        }
         if (pct.pctl === null) return `<td class="numeral" style="text-align: center;">${format(value)}</td>`;
         const ramp = generateColorRampValue(pct.pctl, 100);
         return `<td class="numeral${ramp ? ` ${ramp}` : ''}" style="text-align: center;" title="Worst: ${format(pct.min)}\nMedian: ${format(pct.mid)}\nBest: ${format(pct.max)}">${format(value)} <small class="align-self-center" style="opacity: 50%">${getNumberWithOrdinal(pct.pctl)} %ile</small></td>`;

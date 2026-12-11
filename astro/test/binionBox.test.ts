@@ -262,14 +262,24 @@ describe("the 'non-garbage-stats' run rows (cfbfastR-cfb-data #178 ladders)", ()
             box({ rushing_power_success_rate: 0.5, rushing_power: 2 }, { rushing_power_success_rate: 1, rushing_power: 1 }),
             'rushing_power_success', withRun as any,
         );
-        // one attempt: 100% can only mean 1-for-1, so the value prints unranked and unshaded
-        expect(text(html)).toEqual(['50% 50th %ile', '100%']);
+        // one attempt: 100% can only mean 1-for-1, so the value prints unranked and unshaded, with the count beside it
+        expect(text(html)).toEqual(['50% 50th %ile', '100% 1 of 1']);
+        expect(html).toContain(`title="Ranked only off ${POWER_SUCCESS_MIN_ATTEMPTS}+ power runs`);
+    });
+
+    test('an unranked Power Success Rate without the attempt count still says it is unranked', () => {
+        const html = binionBoxCells(box({ rushing_power_success_rate: 1 }, { rushing_power_success_rate: 0, rushing_power: 0 }), 'rushing_power_success', withRun as any);
+        expect(text(html)).toEqual(['100% unranked', '0% 0 of 0']);
     });
 
     test('a ladder without the run columns (older, or NFL) leaves both rows unranked, as before', () => {
         for (const [key, team] of [['rushing_stopped', { rushing_stopped_rate: 0.3 }], ['rushing_power_success', { rushing_power_success_rate: 0.5, rushing_power: 4 }]] as const) {
             const html = binionBoxCells(box(team, team), key, ladder(2025) as any);
             expect(html).not.toContain('%ile');
+        }
+        // nothing to rank against, so a thin power cell gets no "1 of 1" note either (NFL: no `rushing_power` at all)
+        for (const team of [{ rushing_power_success_rate: 1, rushing_power: 1 }, { rushing_power_success_rate: 1 }] as any[]) {
+            expect(text(binionBoxCells(box(team, team), 'rushing_power_success', ladder(2025) as any))).toEqual(['100%', '100%']);
         }
     });
 });
