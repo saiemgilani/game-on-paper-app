@@ -10,7 +10,7 @@ import { HOLD_READS, POST, READ_CAP } from '../src/pages/admin/api/customers';
 import { markEvent } from '../src/resources/billing';
 import { customerKey } from '../src/utils/pro';
 import {
-    CUSTOMER_HEAD, CUSTOMER_PAGE_SIZE, customerCells, refreshCustomers, signInCells, signInNote, subscriptionPill,
+    CUSTOMER_HEAD, CUSTOMER_PAGE_SIZE, customerCells, listNote, refreshCustomers, signInCells, signInNote, subscriptionPill,
     type CustomerDetail, type CustomerListing, type CustomerRow,
 } from '../src/utils/adminCustomersTab';
 
@@ -219,8 +219,11 @@ describe('one customer', () => {
             await SESSION.put(`bill:subs:h${c}@h.org`, JSON.stringify(Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`sub_a${c * 10 + i}`, sub()]))));
         }
         const gets = vi.spyOn(SESSION, 'get');
-        const { rows } = (await list('?q=@h.org')).body;
+        const { rows, holdsPartial } = (await list('?q=@h.org')).body;
         expect(rows).toHaveLength(20);
+        expect(holdsPartial).toBe(true);  // and the tab says so above the list
+        expect(listNote({ capped: false, holdsPartial, total: 20 })).toMatch(/Not every hold/);
+        expect(listNote({ capped: false, holdsPartial: false, total: 20 })).toBe('');
         expect(rows.flatMap((r) => Object.keys(r.holds))).toHaveLength(HOLD_READS);
         expect(gets.mock.calls.filter(([k]) => String(k).startsWith('bill:hold:'))).toHaveLength(HOLD_READS);
     });

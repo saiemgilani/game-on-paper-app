@@ -31,7 +31,7 @@ export type SignInRow = {
 };
 /** null `signin`: the API host or its database did not answer. `setup` false: python/sql/2026-12-11_signin_log.sql is not applied. */
 export type CustomerListing = {
-    ok: true; total: number; capped: boolean; counts: Record<string, number>; matched: number; page: number; pages: number
+    ok: true; total: number; capped: boolean; holdsPartial?: boolean; counts: Record<string, number>; matched: number; page: number; pages: number
     rows: CustomerRow[];
     signin: { setup: boolean; week: { step: string; method: string; ok: boolean; n: number }[]; recent: SignInRow[] } | null
 };
@@ -91,6 +91,14 @@ export function customerCells(r: CustomerRow): Cell[] {
 export const SIGNIN_HEAD = ['When (UTC)', 'Customer', 'Step', 'Method', 'Result', 'Network'];
 /** Failures that are the site's, not the visitor's. */
 const OURS = new Set(['error', 'send-failed', 'not-configured']);
+
+/** What the list could not cover, said above it ('' when it covered everything). */
+export function listNote(d: Pick<CustomerListing, 'capped' | 'holdsPartial' | 'total'>): string {
+    return [
+        d.capped ? `Showing the first ${d.total} customers by address: the list is capped (pages/admin/api/customers.ts READ_CAP).` : '',
+        d.holdsPartial ? 'Not every hold on this page was read (HOLD_READS): open a customer to see theirs.' : '',
+    ].filter(Boolean).join(' ');
+}
 
 /** One sign-in attempt. `customer` false leaves the address out (one customer's own list). `capped`: the list did not
  * read every customer, so a key with no address is unmatched, not proven a stranger. */
@@ -181,8 +189,8 @@ export async function refreshCustomers(force = false): Promise<void> {
     view.page = d.page;
     view.pages = d.pages;
     if (note) {
-        note.textContent = d.capped ? `Showing the first ${d.total} customers by address: the list is capped (pages/admin/api/customers.ts READ_CAP).` : '';
-        note.hidden = !d.capped;
+        note.textContent = listNote(d);
+        note.hidden = !note.textContent;
     }
     const tiles = byId('cust-tiles');
     if (tiles) {

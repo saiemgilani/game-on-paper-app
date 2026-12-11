@@ -472,12 +472,13 @@ def _customer(args):
     seen = _q("SELECT first_seen, source FROM gop.customer_seen WHERE who = %(who)s", p, strict=True) if setup else []
     signins = _q("""SELECT ts, step, method, ok, reason, ip_net FROM gop.signin_log
         WHERE who = %(who)s ORDER BY ts DESC LIMIT 50""", p, strict=True) if setup else []
-    # error_log rows carry the hash only for a signed-in visitor (astro middleware.ts, api/client-log.ts)
+    # error_log rows carry the hash only for a signed-in visitor (astro middleware.ts, api/client-log.ts).
+    # Fail-open like the Errors tab: this read failing must not hide the sign-ins that did load.
     errors = _q("""SELECT ts, service, level, message, path FROM gop.error_log
         WHERE ts > now() - interval '30 days' AND context->>'who' = %(who)s
-        ORDER BY ts DESC LIMIT 20""", p, strict=True)
-    if seen is None or signins is None or errors is None:  # a failed read is not "no attempts"
-        return {"setup": None, "seen": None, "signins": [], "errors": []}
+        ORDER BY ts DESC LIMIT 20""", p)
+    if seen is None or signins is None:  # a failed read is not "no attempts"
+        return {"setup": None, "seen": None, "signins": [], "errors": errors}
     return {"setup": setup, "seen": (seen or [None])[0], "signins": signins, "errors": errors}
 
 

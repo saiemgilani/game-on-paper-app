@@ -120,7 +120,7 @@ async function listing(ask: Record<string, any>): Promise<Response> {
     const names = recent.length ? new Map(await Promise.all(all.map(async (c) => [await customerKey(c.email), c.email] as const))) : new Map<string, string>();
 
     const body: CustomerListing = {
-        ok: true, total: all.length, capped: keys.length > READ_CAP, counts, matched: matched.length, page, pages, rows,
+        ok: true, total: all.length, capped: keys.length > READ_CAP, holdsPartial: holdReads > HOLD_READS, counts, matched: matched.length, page, pages, rows,
         signin: answered(log) ? { setup: log.setup, week: log.week ?? [], recent: recent.map((r) => ({ ...r, email: names.get(r.who) ?? null })) } : null,
     };
     return json(body);

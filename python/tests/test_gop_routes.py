@@ -169,11 +169,17 @@ def test_customers_says_not_set_up_until_the_tables_exist(client, monkeypatch):
 
 def test_a_read_that_fails_after_the_setup_check_is_not_reported_as_no_activity(client, monkeypatch):
     # the table is there, then the database drops: every later strict read answers None, not []
-    monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None, strict=False: [{"ok": True}] if "to_regclass" in sql else None)
+    monkeypatch.setattr(gop_routes, "_q", lambda sql, params=None, strict=False: [{"ok": True}] if "to_regclass" in sql else None if strict else [])
     r = client.get(f"/gop/admin/customers?who={'a' * 32}", headers={"X-GOP-Key": "k"})
     assert r.get_json() == {"setup": None, "seen": [], "signins": [], "recent": [], "week": []}
     r = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"})
     assert r.get_json() == {"setup": None, "seen": None, "signins": [], "errors": []}
+    # the errors read alone failing (fail-open, []) leaves the sign-ins that loaded, and "not set up" stays "not set up"
+    def errors_down(sql, params=None, strict=False):
+        return [] if "error_log" in sql else [{"ok": True, "ts": "t"}]
+    monkeypatch.setattr(gop_routes, "_q", errors_down)
+    got = client.get(f"/gop/admin/customer?who={'a' * 32}", headers={"X-GOP-Key": "k"}).get_json()
+    assert got["setup"] is True and got["signins"] == [{"ok": True, "ts": "t"}] and got["errors"] == []
     # and _q itself: no read-only DSN is [] for the fail-open panels, None for a strict caller
     monkeypatch.undo()
     monkeypatch.delenv("GOP_PG_DSN_RO", raising=False)
