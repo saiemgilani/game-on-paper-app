@@ -3,12 +3,13 @@
  * 'gop-plus': the fourth-down decision history. One team-season of graded fourth downs on offense (the plays the
  * game page's Fourth Down Bot card grades), searchable by the call, the bot's recommendation, agreement, field zone,
  * distance, score, quarter and play text, sortable by the win probability left on the field. College football, and
- * with 'nfl-fourth-down' the NFL (?league=nfl), which also gets a season board of every team before one is picked.
+ * with 'nfl-fourth-down' the NFL (?league=nfl), which also gets a season board of every team before one is picked;
+ * 'cfb-plus-fourth-downs' gives college the same board, of the season's FBS teams (resources/sdv.ts retrieveCfbFourthDowns).
  * The middleware has checked the flag and the entitlement and keeps it no-store.
  */
 import GenericPage from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../../components/DarkModeLogos.astro';
-import { retrieveTeamFourthDowns, retrieveTeamTendencies } from '../../resources/sdv';
+import { retrieveCfbFourthDowns, retrieveTeamFourthDowns, retrieveTeamTendencies } from '../../resources/sdv';
 import { CURRENT_YEAR } from '../../utils/constants';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, teamLogoUrl } from '../../utils/league';
@@ -43,10 +44,12 @@ const filters = parseFilters(params);
 const leagueQuery = league === 'nfl' ? 'league=nfl&' : '';
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const pctCell = (v: unknown) => { const n = num(v); return n === null ? '' : `${roundNumber(n * 100, 1, 1)}%`; };
-// the NFL season board, highest go rate first; a team with no graded decision has nothing to rank
-const board = league === 'nfl' && !team
-    ? teams.filter((t) => (num(t.fourth_decisions) ?? 0) > 0).sort((a, b) => (num(b.go_rate) ?? -1) - (num(a.go_rate) ?? -1))
-    : [];
+// the season board, highest go rate first; a team with no graded decision has nothing to rank. The NFL's is the team list;
+// college's ('cfb-plus-fourth-downs') is the FBS teams only, so it reads the FBS rows rather than the 236-team list
+const cfbBoard = league === 'cfb' && !team && teams.length > 0 && isFeatureEnabled('cfb-plus-fourth-downs', Astro.locals);
+const boardRows: any[] = league === 'nfl' && !team ? teams : cfbBoard ? await retrieveCfbFourthDowns(season) : [];
+const board = boardRows
+    .filter((t) => (num(t.fourth_decisions) ?? 0) > 0).sort((a, b) => (num(b.go_rate) ?? -1) - (num(a.go_rate) ?? -1));
 
 let rows: FourthDownDecisionRow[] | null = null;
 let failed = false;
@@ -127,9 +130,9 @@ const selects: [string, string, Record<string, string>, string | undefined][] = 
         {teams.length === 0 && <p class="text-danger">The team list for that season could not be loaded. Try again in a minute.</p>}
         {teams.length > 0 && !team && <p>Pick a team and a season.</p>}
         {board.length > 0 && (
-            <div class="table-responsive" data-flag="nfl-fourth-down">
+            <div class="table-responsive" data-flag={league === 'nfl' ? 'nfl-fourth-down' : 'cfb-plus-fourth-downs'}>
                 <table class="table table-sm" id="fourth-down-board">
-                    <caption class="text-small">{season} season, highest go rate first, from the season stats (the same rule as the free Fourth Downs board and a team's decision list: the snap that stands, and agreement needs the bot's exact call). WP left is in percentage points of win probability, lower is better.</caption>
+                    <caption class="text-small">{season} season{league === 'cfb' && ', FBS teams, every game counted (FCS opponents and the postseason included)'}, highest go rate first, from the season stats (the same rule as the free Fourth Downs board and a team's decision list: the snap that stands, and agreement needs the bot's exact call). WP left is in percentage points of win probability, lower is better.</caption>
                     <thead>
                         <tr>
                             <th class="text-left">Team</th>

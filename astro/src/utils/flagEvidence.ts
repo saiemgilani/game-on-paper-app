@@ -441,6 +441,22 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [729],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)",
     },
+    'cfb-situational': {
+        // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
+        leagues: ['cfb'], routes: ['/year/2025/teams/situational', '/year/2012/teams/situational'], reads: ['cfb/team_summaries'],
+        gates: ['owner-decision'], prs: [758],
+        todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
+    },
+    'cfb-fourth-downs': {
+        leagues: ['cfb'], routes: ['/year/2025/teams/fourth-downs', '/year/2012/teams/fourth-downs'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
+        gates: ['owner-decision'], prs: [758],
+    },
+    'cfb-plus-fourth-downs': {
+        // a /plus page: the live check needs a Plus session while 'gop-plus' is in preview
+        leagues: ['cfb'], routes: ['/plus/fourth-downs?season=2025'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
+        requires: ['gop-plus'], gates: ['owner-decision'], prs: [758],
+        todo: "a /plus page: the live check needs a Plus session; promoting it opens nothing until 'gop-plus' is on",
+    },
     'prediction-tracker': {
         leagues: ['cfb'], routes: ['/predictions'], reads: ['cfb/team_summaries'], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         gates: ['enough-settled-games'], prs: [542],

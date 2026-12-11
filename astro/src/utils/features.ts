@@ -403,6 +403,18 @@ export const FLAGS: Record<string, FeatureState> = {
     // (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while
     // 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.
     'cfb-turnover-luck': 'preview',
+    // The college twins of two NFL boards (parity Q4, owner 2026-12-10 "All four now"). 'cfb-situational':
+    // /year/<y>/teams/situational, the NFL Situational board's columns from cfb.team_summaries (every season carries them,
+    // with ranks), a Plus page while 'gop-plus' is on (utils/plus.ts PLUS_TEAM_BOARDS). 'cfb-fourth-downs':
+    // /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked
+    // here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and
+    // the category menu does not offer them, as today.
+    'cfb-situational': 'preview',
+    'cfb-fourth-downs': 'preview',
+    // The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS
+    // team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from
+    // cfb.team_tendencies. Off: the college page asks for a team, as today.
+    'cfb-plus-fourth-downs': 'preview',
     // The college football team-season page's Adjusted Breakdowns table, from the producer's adjusted_breakdowns release
     // (sdv-py cfb_adjusted_breakdowns): EPA/play and success rate by play type, down, half and quarter for offense and
     // defense, shrunk toward the national average by sample size, each marked Adjusted (opponent-adjusted) or Raw (where

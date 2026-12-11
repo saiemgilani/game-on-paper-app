@@ -370,6 +370,31 @@ other edits.
 **Used by:** `test/nflPlusBoards.render.test.ts` (the Situational board renders its
 columns and sorts with the producer's rank 1 first).
 
+## `cfb-situational-2025.json`
+The Data API's `GET /v1/cfb/team_summaries?season=2025&limit=200` body (the 136 FBS
+teams), trimmed by `select` to `pos_team`, `team_id`, `season`, `conference`,
+`division`, `fbs_class`, the eight Situational columns and their `_rank`s.
+
+**Provenance (2026-12-10):** captured from the live API; no edits.
+
+**Used by:** `test/cfbParityBoards.render.test.ts` (the college Situational board, and
+the FBS membership the college Fourth Downs board joins to).
+
+## `cfb-fourth-downs-tendencies-2025.json`
+The Data API's `GET /v1/cfb/team_tendencies?season=2025&limit=400` body (all 236
+teams, FCS included), trimmed by `select` to `season`, `pos_team_id`, `pos_team`,
+`games`, `plays` and the fourth-down counts and rates (`fourth_decisions`,
+`fourth_went`, `fourth_converted`, `fourth_model_go`, `fourth_model_kick`,
+`fourth_went_when_go`, `fourth_went_when_kick`, `fourth_agreed`, `fourth_wp_left`,
+`go_rate`, `go_rate_when_model_says_go`, `go_rate_when_model_says_kick`,
+`fourth_agreement_rate`, `fourth_wp_left_per_decision`, `fourth_conversion_rate`).
+
+**Provenance (2026-12-10):** captured from the live API; no edits. Every rate equals
+its counts' ratio on every row (checked at capture).
+
+**Used by:** `test/cfbParityBoards.render.test.ts` (the college Fourth Downs board: the
+FBS join, the app-side ranks and the sort).
+
 ## `team-summaries-cfb-2025.json` / `team-summaries-nfl-2025.json`
 The Data API's `GET /v1/{cfb|nfl}/team_summaries?season=2025&limit=200` bodies
 (every team: 136 CFB, 32 NFL), trimmed by `select` to `team_id`, `pos_team`,

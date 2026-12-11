@@ -54,6 +54,9 @@ export const DEFENSE_VS_POSITION = 'position-defense';
 // The NFL Plus boards (owner 2026-12-06): published nfl.team_summaries columns behind their own flags
 export const TURNOVER_LUCK = 'turnover-luck';
 export const SITUATIONAL = 'situational';
+// The college boards on NFL slugs (Q4, owner 2026-12-10): Situational (a Plus board) and Fourth Downs, behind 'cfb-situational'
+// and 'cfb-fourth-downs'. The college Fourth Downs board reads cfb.team_tendencies (resources/sdv.ts retrieveCfbFourthDowns)
+export const FOURTH_DOWNS = 'fourth-downs';
 /** A league's flagged team categories, [slug, flag]; none for a league without any. */
 export function flaggedTeamCategoryFlags(league: League): readonly (readonly [string, string])[] {
     return league === 'cfb' ? CFB_FLAGGED_TEAM_CATEGORIES : league === 'nfl' ? NFL_FLAGGED_TEAM_CATEGORIES : [];
@@ -84,7 +87,7 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     // deserved-wins board falls back to the default (other boards keep whatever ?sort= did before)
     const sort = Astro.url.searchParams.get("sort");
     const unranked = !!sort && SDV_TEAM_UNRANKED_COLUMNS.includes(sort) && Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}, sort);
-    const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa");
+    const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa", league);
     return { season, category, metric };
 }
 

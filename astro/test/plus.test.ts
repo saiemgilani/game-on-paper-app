@@ -38,6 +38,17 @@ const NFL_BOARD_FIXTURE = vi.hoisted(() => [
     { pos_team_id: 7, pos_team: 'Denver Broncos', fourth_decisions: 140, go_rate: 0.15714285714285714, fourth_agreement_rate: 0.6,
       go_rate_when_model_says_go: 0.24242424242424243, fourth_wp_left_per_decision: 0.5799059930291901, fourth_wp_left: 81.18683902408661 },
 ]);
+// three FBS rows of the college board ('cfb-plus-fourth-downs', resources/sdv.ts retrieveCfbFourthDowns: team_summaries keys
+// plus team_tendencies columns), season 2025 as served 2026-12-10; Alabama sorts first by name and second by go rate, and
+// a team with no graded decision is off the board
+const CFB_BOARD_FIXTURE = vi.hoisted(() => [
+    { team_id: 333, pos_team_id: 333, pos_team: 'Alabama', conference: 'SEC', fourth_decisions: 75, go_rate: 0.2, fourth_agreement_rate: 0.6533333333333333,
+      go_rate_when_model_says_go: 0.4642857142857143, fourth_wp_left_per_decision: 0.4421, fourth_wp_left: 33.1575 },
+    { team_id: 2483, pos_team_id: 2483, pos_team: 'Oregon', conference: 'Big Ten', fourth_decisions: 64, go_rate: 0.296875, fourth_agreement_rate: 0.75,
+      go_rate_when_model_says_go: 0.6551724137931034, fourth_wp_left_per_decision: 0.3012, fourth_wp_left: 19.2768 },
+    { team_id: 2, pos_team_id: 2, pos_team: 'Auburn', conference: 'SEC', fourth_decisions: 0, go_rate: null, fourth_agreement_rate: null,
+      go_rate_when_model_says_go: null, fourth_wp_left_per_decision: null, fourth_wp_left: 0 },
+]);
 const sdvCalls = vi.hoisted(() => [] as unknown[][]);
 const PAYLOAD = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
 vi.mock('../src/resources/sdv', async (orig) => ({
@@ -48,6 +59,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
         sdvCalls.push(['team_tendencies', season, league]), league === 'nfl'
             ? (season === 2025 ? NFL_BOARD_FIXTURE.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => ['pos_team_id', 'pos_team', ...columns].includes(k)))) : [])
             : season === 2014 ? [] : [{ pos_team_id: 2, pos_team: 'Auburn' }, { pos_team_id: 12, pos_team: 'Arizona' }, { pos_team_id: 333, pos_team: 'Alabama' }]),
+    retrieveCfbFourthDowns: async (season: number) => (sdvCalls.push(['cfb_fourth_downs', season]), season === 2025 ? CFB_BOARD_FIXTURE : []),
     retrieveTeamFourthDowns: async (season: number, team: string, league = 'cfb') => {
         sdvCalls.push(['fourth_downs', season, team, league]);
         return season === 2025 && team === (league === 'nfl' ? '12' : '333') ? FOURTH_DOWN_FIXTURE : null;
@@ -955,7 +967,7 @@ describe('pages', () => {
         expect(team).toContain('https://a.espncdn.com/i/teamlogos/nfl/');
         expect(team).not.toContain('id="fourth-down-board"');
         // college is unchanged with the flag on: no board, the college team list, /game links
-        const college = await page('/plus/fourth-downs?season=2025');
+        const college = await page('/plus/fourth-downs?season=2025', { flagOverrides: { 'cfb-plus-fourth-downs': false } });
         expect(college).toContain('>College football.');
         expect(college).not.toContain('<input type="hidden" name="league"');
         expect(college).not.toContain('id="fourth-down-board"');
@@ -965,7 +977,7 @@ describe('pages', () => {
         expect(collegeTeam).toMatch(/<a\b[^>]*\bhref="\/plus\/fourth-downs"[^>]*>College<\/a>/);
         // off ('nfl-fourth-down' or the NFL site): no league control, ?league=nfl is the college page and drops its team
         // (NFL 12, Kansas City, would be college 12, Arizona), no NFL read
-        for (const off of [{ 'nfl-fourth-down': false }, { nfl: false }]) {
+        for (const off of [{ 'nfl-fourth-down': false, 'cfb-plus-fourth-downs': false }, { nfl: false, 'cfb-plus-fourth-downs': false }]) {
             sdvCalls.length = 0;
             const html = await page('/plus/fourth-downs?league=nfl&season=2025&team=12', { flagOverrides: off });
             expect(html).not.toContain('id="fd-league"');
@@ -981,6 +993,52 @@ describe('pages', () => {
         const indexOff = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus, flagOverrides: { 'nfl-fourth-down': false } });
         expect(indexOff).not.toContain('league=nfl');
         expect(indexOff).toContain('href="/plus/fourth-downs"');
+    }, 60_000);
+
+    test("'cfb-plus-fourth-downs': the college season board of FBS teams; off, the college page asks for a team as today", async () => {
+        const plus = { email: 'fan@example.com', ...plusRow() };
+        const page = (url: string, locals: Record<string, unknown> = {}) => render('../src/pages/plus/fourth-downs.astro', url, { preview: true, plus, ...locals });
+        sdvCalls.length = 0;
+        const board = await page('/plus/fourth-downs?season=2025');
+        expect(board).toContain('>College football.');
+        expect(board).toContain('data-flag="cfb-plus-fourth-downs"');
+        expect(board).toContain('2025 season, FBS teams, every game counted (FCS opponents and the postseason included), highest go rate first');
+        const rows = board.split('id="fourth-down-board"')[1].split('</table>')[0].split('<tr').slice(2);
+        // highest go rate first (Oregon 29.7%, Alabama 20.0%); Auburn, with no decision, is off the board
+        expect(rows.map((r) => r.match(/>([A-Z][a-z]+)</)?.[1])).toEqual(['Oregon', 'Alabama']);
+        expect(rows[0]).toContain('href="/plus/fourth-downs?season=2025&amp;team=2483"');
+        for (const cell of ['>64<', '>29.7%<', '>75.0%<', '>65.5%<', '>0.30%<', '>19.3<']) expect(rows[0]).toContain(cell);
+        // the team list (every team, FCS included) and the FBS board: two reads, no pbp
+        expect(sdvCalls).toEqual([['team_tendencies', 2025, 'cfb'], ['cfb_fourth_downs', 2025]]);
+        // a team picked: its decisions, no board
+        sdvCalls.length = 0;
+        const team = await page('/plus/fourth-downs?season=2025&team=333');
+        expect(team).not.toContain('id="fourth-down-board"');
+        expect(sdvCalls).toEqual([['team_tendencies', 2025, 'cfb'], ['fourth_downs', 2025, '333', 'cfb']]);
+        // off: no board and no board read, the page as today
+        sdvCalls.length = 0;
+        const off = await page('/plus/fourth-downs?season=2025', { flagOverrides: { 'cfb-plus-fourth-downs': false } });
+        expect(off).not.toContain('id="fourth-down-board"');
+        expect(off).not.toContain('cfb-plus-fourth-downs');
+        expect(off).toContain('Pick a team and a season.');
+        expect(sdvCalls).toEqual([['team_tendencies', 2025, 'cfb']]);
+    }, 60_000);
+
+    test('retrieveCfbFourthDowns: the FBS keys from cfb/team_summaries, the columns it ranks from cfb/team_tendencies', async () => {
+        const real = await vi.importActual<typeof import('../src/resources/sdv')>('../src/resources/sdv');
+        sdvFetches.length = 0;
+        sdvStub.on = true;
+        try {
+            expect(await real.retrieveCfbFourthDowns(2025)).toEqual([]);
+            const urls = sdvFetches.map((u) => new URL(u));
+            const summaries = urls.find((u) => u.pathname === '/v1/cfb/team_summaries')!;
+            const tendencies = urls.find((u) => u.pathname === '/v1/cfb/team_tendencies')!;
+            expect(summaries.searchParams.get('season')).toBe('2025');
+            expect(summaries.searchParams.get('select')!.split(',')).toEqual(expect.arrayContaining(['team_id', 'pos_team', 'conference', 'fbs_class']));
+            expect(tendencies.searchParams.get('season')).toBe('2025');
+            expect(tendencies.searchParams.get('select')!.split(',')).toEqual(expect.arrayContaining(['pos_team_id', ...real.CFB_FOURTH_DOWN_READS]));
+            expect(Number(tendencies.searchParams.get('limit'))).toBeGreaterThanOrEqual(236);
+        } finally { sdvStub.on = false; }
     }, 60_000);
 
     test("retrieveTeamFourthDowns: the NFL reads nfl/espn_pbp (nfl/pbp, the nflverse mirror, has no bot columns)", async () => {
