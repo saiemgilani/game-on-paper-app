@@ -37,8 +37,8 @@ export async function logSignIn(headers: Headers, a: SignInAttempt, after = fals
     try {
         const events = await signInEvents(headers, a);
         if (!after) { gopStorage.getStore()?.events.push(...events); return; }
-        const key = getSecret('GOP_INGEST_KEY');
-        if (!key || getSecret('TELEMETRY_ENABLED') === '0') return;  // the switch the request's own batch obeys (middleware)
-        await sendToIngest(events, { url: `${getSecret('PYTHON_HTTP_URL') || 'http://python:5000'}/gop/ingest`, key, origin: getSecret('GOP_ORIGIN_KEY') });
+        if (getSecret('TELEMETRY_ENABLED') === '0') return;  // the switch the request's own batch obeys (middleware)
+        // sendToIngest posts nothing without the key
+        await sendToIngest(events, { url: `${getSecret('PYTHON_HTTP_URL') || 'http://python:5000'}/gop/ingest`, key: getSecret('GOP_INGEST_KEY') ?? '', origin: getSecret('GOP_ORIGIN_KEY') });
     } catch { /* fail-open */ }
 }
