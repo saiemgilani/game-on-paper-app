@@ -29,7 +29,7 @@ import { isFeatureEnabled } from '../utils/features';
 import { signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
 import {
-    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
+    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
     type ProViewer, type StoredEntitlement,
 } from '../utils/pro';
@@ -59,16 +59,61 @@ function parseSince(raw: string | null): number | null | 'bad' {
  * writer's stale read-modify-write can drop it; it lapses with the last cookie it could refuse. */
 export async function signOutEverywhere(email: string, nowS = Math.floor(Date.now() / 1000)): Promise<void> {
     await kv().put(sinceKey(email), String(nowS), { expirationTtl: PRO_COOKIE_TTL_S });
+    forgetKv(sinceKey(email));
+}
+
+/**
+ * The Plus gates (middleware.ts, worker.ts) read a signed-in visitor's session and entitlement rows through this per-isolate
+ * copy, held PLUS_VIEWER_TTL_MS: once 'gop-plus' is on, every signed-in basketball request asks, and a reader browsing
+ * pages asks the same two keys again and again. The check still runs per request on what the copy holds. A write in this
+ * isolate (updateEntitlement, deleteEntitlement, signOutEverywhere) drops its key at once; anywhere else a refund or a
+ * "sign out everywhere" lapses within the TTL, on top of KV's own ~60 s edge cache. Kept small because a refund revokes
+ * now (owner 2026-12-07). Pro, /account and billing keep reading KV on every request. A failed read is never held.
+ */
+export const PLUS_VIEWER_TTL_MS = 15_000;
+/** Keys the copy holds at most; an object so a test can lower it. */
+export const KV_MEMO = { max: 5_000 };
+// settled values only: a KV read belongs to the request that started it, so no other request ever awaits it
+const kvMemo = new Map<string, { at: number; raw: string | null }>();
+// bumped by every write here: a read that started before a write must not store what the write replaced
+let kvMemoEpoch = 0;
+function forgetKv(key: string): void {
+    kvMemo.delete(key);
+    kvMemoEpoch++;
+}
+
+async function memoGet(key: string, now = Date.now()): Promise<string | null> {
+    const hit = kvMemo.get(key);
+    if (hit && now - hit.at < PLUS_VIEWER_TTL_MS) return hit.raw;
+    const epoch = kvMemoEpoch;
+    const raw = await kv().get(key);  // a rejection propagates and holds nothing
+    if (epoch !== kvMemoEpoch) return raw;
+    if ((kvMemo.get(key)?.at ?? -Infinity) > now) return raw;  // a read that started later already landed: keep it
+    kvMemo.delete(key);  // re-inserted last, so the size cap below drops the oldest first
+    kvMemo.set(key, { at: now, raw });
+    if (kvMemo.size > KV_MEMO.max) kvMemo.delete(kvMemo.keys().next().value!);
+    return raw;
+}
+
+/** After a write outside this file removes a viewer's rows (resources/account.ts): this isolate forgets them now. */
+export function forgetPlusViewer(email: string): void {
+    forgetKv(sinceKey(email));
+    forgetKv(`pro:ent:${email}`);
+}
+
+/** For tests: a fresh isolate's empty copy. */
+export function clearPlusViewerMemo(): void {
+    kvMemo.clear();
 }
 
 /** The session behind the cookie: its address, when it was minted, and the account's last sign-out (null: none).
- * `issuedS === since` is a cookie "Sign out everywhere" minted itself, not a sign-in. */
-export async function proSession(cookieHeader: string | null, secret: string | undefined): Promise<{ email: string; issuedS: number; since: number | null } | null> {
+ * `issuedS === since` is a cookie "Sign out everywhere" minted itself, not a sign-in. `memo`: read through the Plus gates' copy. */
+export async function proSession(cookieHeader: string | null, secret: string | undefined, memo = false): Promise<{ email: string; issuedS: number; since: number | null } | null> {
     const value = readCookie(cookieHeader, PRO_COOKIE);
     const email = await verifyProCookie(value, secret);
     if (!email || !value) return null;
     try {
-        const since = parseSince(await kv().get(sinceKey(email)));
+        const since = parseSince(await (memo ? memoGet(sinceKey(email)) : kv().get(sinceKey(email))));
         const issuedS = proCookieIssuedS(value);
         // a key present but unreadable refuses (only signOutEverywhere writes it)
         if (since === 'bad') return null;
@@ -99,8 +144,22 @@ export async function readStoredEntitlement(email: string, now = Date.now()): Pr
     return activeStoredEntitlement(await kv().get(`pro:ent:${email}`, 'json'), now);
 }
 
+/**
+ * The Plus viewer a request's gop_pro cookie names: its address and live row of any tier (Pro includes Plus), or null
+ * (no cookie, a refused session, no row, a row without Plus). Both reads go through the per-isolate copy above.
+ * A failed entitlement read rejects, so the caller can report it; a failed session read is no session (proSession).
+ */
+export async function plusViewer(cookieHeader: string | null, secret: string | undefined, now = Date.now()): Promise<(StoredEntitlement & { email: string }) | null> {
+    const email = (await proSession(cookieHeader, secret, true))?.email;
+    if (!email) return null;
+    const raw = await memoGet(`pro:ent:${email}`, now);
+    const ent = activeStoredEntitlement(raw === null ? null : JSON.parse(raw), now);
+    return ent && hasPlus(ent) ? { ...ent, email } : null;
+}
+
 export async function deleteEntitlement(email: string): Promise<void> {
     await kv().delete(`pro:ent:${email}`);
+    forgetKv(`pro:ent:${email}`);
 }
 
 /**
@@ -119,6 +178,7 @@ export async function updateEntitlement(email: string, merge: (current: unknown)
     if (next === undefined) return current as EntitlementRow | null;
     if (next) await kv().put(`pro:ent:${email}`, JSON.stringify(next));
     else await kv().delete(`pro:ent:${email}`);
+    forgetKv(`pro:ent:${email}`);
     return next;
 }
 

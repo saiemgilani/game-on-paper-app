@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# gop-api-switch: points nginx's API upstreams (api_backend, api_light) at a blue/green slot and records the slot.
+# Installed root-owned as /usr/local/sbin/gop-api-switch by setup-blue-green.sh, which also lets gop-api run it
+# through sudo with no password. scripts/api-host/gop-api-deploy.sh calls it. Usage:
+#   gop-api-switch check        print the slot nginx serves; fail unless the site file includes the upstream file
+#                               and that file's slot matches the slot file
+#   gop-api-switch render SLOT  print the upstream file for SLOT
+#   gop-api-switch SLOT [FROM]  switch to SLOT (blue|green): write the upstream file, nginx -t, record the slot,
+#                               reload nginx. With FROM, refuse unless FROM is the slot recorded now (a deploy passes
+#                               the slot it found serving, so two switches cannot cross).
+#                               Exit 1: a step failed and everything was put back (the old slot still serves).
+#                               Exit 2: a step failed and putting it back failed too: look at nginx now.
+# A switch in progress is marked by <slot file>.pending, removed once it is done or undone. Left behind (exit 2, a
+# kill, a power loss), it makes `check` fail until someone looks: find the slot nginx really serves (its error log,
+# `ss -tn` to 3000 vs 3010) and run `gop-api-switch <that slot>`, which redoes the files and clears the mark.
+# Slots: blue = 127.0.0.1:3000 (heavy) / 3001 (light), green = 127.0.0.1:3010 / 3011.
+set -euo pipefail
+
+INC=/etc/nginx/gop-api-upstream.conf
+SITE=/etc/nginx/sites-enabled/api.gameonpaper.com
+SLOT_FILE=/var/lib/gop-api/active-slot
+ERROR_LOG=/var/log/nginx/error.log
+LOCK=/run/gop-api-switch.lock
+# Paths come from the environment only in scripts/api-host/test_blue_green.sh, never as root (sudo's env_reset
+# drops them on the host anyway).
+if [ "${GOP_API_SWITCH_TEST:-}" = 1 ] && [ "$(id -u)" != 0 ]; then
+  INC=$TEST_INC; SITE=$TEST_SITE; SLOT_FILE=$TEST_SLOT_FILE; ERROR_LOG=$TEST_ERROR_LOG; LOCK=$TEST_LOCK
+fi
+PENDING=$SLOT_FILE.pending
+
+# never fails: a closed stderr (the deploy's SSH session gone) must not stop an undo halfway
+err() { echo "gop-api-switch: $*" >&2 || true; }
+
+render() {
+  local h l
+  case "${1:-}" in
+    blue) h=3000; l=3001 ;;
+    green) h=3010; l=3011 ;;
+    *) err "usage: gop-api-switch render blue|green"; exit 64 ;;
+  esac
+  cat <<EOF
+# Written by /usr/local/sbin/gop-api-switch (game-on-paper-app scripts/api-host) on every API deploy; edit the
+# script, not this file. The site file api.gameonpaper.com includes it.
+# slot: $1
+upstream api_backend {
+    server 127.0.0.1:$h max_fails=3 fail_timeout=10s;
+    keepalive 32;
+}
+
+# The light pool: cards, the ESPN proxy, /gop/ingest, /sources and /healthcheck. The heavy pool is its backup.
+upstream api_light {
+    server 127.0.0.1:$l max_fails=3 fail_timeout=10s;
+    server 127.0.0.1:$h backup;
+    keepalive 16;
+}
+EOF
+}
+
+slot_of_upstreams() { awk '$1 == "#" && $2 == "slot:" { print $3; exit }' "$INC" 2>/dev/null; }
+
+check() {
+  local inc state
+  # a switch holds the lock while its pending mark exists: wait it out rather than report it as interrupted
+  exec 9>"$LOCK"
+  flock -w 30 9 || { err "a switch has held $LOCK for 30 s"; exit 1; }
+  # an active include line, not a commented-out one
+  grep -Eq "^[[:space:]]*include[[:space:]]+${INC//./[.]};" "$SITE" || { err "$SITE does not include $INC (run setup-blue-green.sh)"; exit 1; }
+  [ ! -e "$PENDING" ] || { err "a switch was interrupted ($PENDING): see the header of $0"; exit 1; }
+  inc=$(slot_of_upstreams)
+  state=$(cat "$SLOT_FILE" 2>/dev/null || true)
+  case "$inc" in blue|green) ;; *) err "$INC names no slot ('$inc')"; exit 1 ;; esac
+  # the servers too, not only the slot line: an edited file would make the line lie
+  cmp -s <(render "$inc") "$INC" || { err "$INC differs from what gop-api-switch writes for $inc: fix by hand"; exit 1; }
+  [ "$inc" = "$state" ] || { err "$INC is for '$inc' but $SLOT_FILE says '$state': fix by hand"; exit 1; }
+  echo "$inc"
+}
+
+workers() { pgrep -P "$(pgrep -o -x nginx)" 2>/dev/null | sort; }
+# Reload nginx and fail unless the new config loaded. `nginx -s reload` only signals the master: a reload that took
+# starts new worker processes, one that failed starts none and keeps the old config (and logs an [emerg]).
+reload() {
+  local size before i
+  size=$(stat -c %s "$ERROR_LOG" 2>/dev/null || echo 0)
+  before=$(workers)
+  nginx -s reload || return 1
+  for i in 1 2 3 4 5; do
+    sleep 1
+    # full reads, no early-exit grep -q: a caller may have SIGPIPE ignored
+    if [ -n "$(comm -13 <(echo "$before") <(workers))" ]; then
+      [ "$(tail -c +"$((size + 1))" "$ERROR_LOG" 2>/dev/null | grep -c '\[emerg\]')" = 0 ]
+      return
+    fi
+  done
+  err "no new nginx workers $i s after the reload"
+  return 1
+}
+
+switch() {
+  local new=$1 from=${2:-} tmp had_slot=0
+  # once started, a switch runs to the end (switched, or undone): no signal from a dropped session or a cancel stops it
+  trap '' HUP PIPE INT TERM
+  exec 9>"$LOCK"
+  flock 9
+  [ -f "$INC" ] || { err "$INC is missing (run setup-blue-green.sh)"; exit 1; }
+  if [ -n "$from" ] && [ "$(cat "$SLOT_FILE" 2>/dev/null)" != "$from" ]; then
+    err "the recorded slot is no longer $from (another switch ran): nothing changed"; exit 1
+  fi
+  cp -p "$INC" "$INC.prev"
+  if [ -f "$SLOT_FILE" ]; then cp -p "$SLOT_FILE" "$SLOT_FILE.prev"; had_slot=1; fi
+
+  tmp=$(mktemp "$INC.XXXXXX")
+  render "$new" > "$tmp"
+  chmod 644 "$tmp"
+  # marked from the first live change on: a failure before it (a full disk) changed nothing and leaves no mark
+  touch "$PENDING"
+  mv -f "$tmp" "$INC"
+  if ! nginx -t -q; then
+    mv -f "$INC.prev" "$INC"; rm -f "$PENDING"
+    err "nginx -t failed with the $new upstreams; the upstream file is back as it was"
+    exit 1
+  fi
+  if ! { printf '%s\n' "$new" > "$SLOT_FILE.tmp" && mv -f "$SLOT_FILE.tmp" "$SLOT_FILE"; }; then
+    mv -f "$INC.prev" "$INC"; rm -f "$PENDING"
+    err "could not record the $new slot; the upstream file is back as it was"
+    exit 1
+  fi
+  if reload; then
+    rm -f "$PENDING"
+    echo "nginx serves $new" || true  # a closed stdout must not turn a done switch into exit 1
+    exit 0
+  fi
+
+  err "the nginx reload failed; putting the previous upstreams back"
+  mv -f "$INC.prev" "$INC"
+  if [ "$had_slot" = 1 ]; then mv -f "$SLOT_FILE.prev" "$SLOT_FILE"; else rm -f "$SLOT_FILE"; fi
+  if nginx -t -q && reload; then rm -f "$PENDING"; exit 1; fi
+  err "nginx did not take the previous upstreams back either; $PENDING stays until someone looks"
+  exit 2
+}
+
+case "${1:-}" in
+  check) check ;;
+  render) render "${2:-}" ;;
+  blue|green) switch "$1" "${2:-}" ;;
+  *) err "usage: gop-api-switch check | render blue|green | blue|green [FROM]"; exit 64 ;;
+esac

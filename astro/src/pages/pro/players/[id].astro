@@ -11,7 +11,7 @@ import Panel from '../../../layouts/panel/GenericPanel.astro';
 import DarkModeLogos from '../../../components/DarkModeLogos.astro';
 import ProNav from '../../../components/pro/ProNav.astro';
 import BandBar from '../../../components/pro/BandBar.astro';
-import { cleanTextForTeam, roundNumber } from '../../../utils/misc';
+import { cleanTextForTeam, ordinal, roundNumber } from '../../../utils/misc';
 import { formatHeight, playerPath } from '../../../utils/players';
 import { espnLogoLeague } from '../../../utils/league';
 import { PFF_REPORT_TIERS, formatOdds, formatProDelta, formatProMetric, formatUsd } from '../../../utils/pro';
@@ -137,7 +137,7 @@ const breadcrumbs = [
                 </div>
                 {val.replacement.routes.length > 0 && (
                     <p class="text-muted text-small mb-1" id="pro-value-routes">
-                        Other routes to a {val.replacement.target_pct}th-percentile starter: {val.replacement.routes.map((r) =>
+                        Other routes to a {ordinal(val.replacement.target_pct)}-percentile starter: {val.replacement.routes.map((r) =>
                             `${r.route} ${r.stars}★ by year ${r.by_year + 1}: ${formatOdds(r.hit)} hit, ~${r.signees_needed} signees`).join('; ')}
                     </p>
                 )}
@@ -150,7 +150,7 @@ const breadcrumbs = [
                 {val.rushing && val.rushing.carries >= 20 && (
                     <p class="text-muted text-small mb-0" id="pro-value-ryoe">
                         Rushing over expected (play-by-play, no tracking): {val.rushing.ryoe} yds and {val.rushing.repoe} EPA per carry vs down,
-                        distance, field position, opponent and his own line ({val.rushing.carries} carries{val.rushing.repoe_pct === null ? '' : `; ${Math.round(val.rushing.repoe_pct)}th pct among RBs`}).
+                        distance, field position, opponent and his own line ({val.rushing.carries} carries{val.rushing.repoe_pct === null ? '' : `; ${ordinal(Math.round(val.rushing.repoe_pct))} pct among RBs`}).
                         It describes this season; it barely carries to the next.
                     </p>
                 )}

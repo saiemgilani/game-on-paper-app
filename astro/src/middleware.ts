@@ -9,8 +9,8 @@ import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
-import { hasPlus, isOpenProPath, isProPath, proAllows } from './utils/pro';
-import { proSessionEmail, readEntitlement, readStoredEntitlement } from './resources/pro';
+import { isOpenProPath, isProPath, proAllows } from './utils/pro';
+import { plusViewer, proSessionEmail, readEntitlement } from './resources/pro';
 import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
@@ -27,6 +27,12 @@ import { isConferenceHubPath } from './utils/conferenceHub';
 import { PAGE_CACHE_TAG } from './utils/pageCacheTag';
 
 const GAME_ID_RE = /\/game\/(\d+)/;
+
+/** The Plus gates' entitlement check, every request (resources/pro.ts plusViewer: its KV rows held briefly per isolate).
+ *  A KV failure is reported and reads as no entitlement. */
+function readPlusViewer(cookieHeader: string | null) {
+  return plusViewer(cookieHeader, getSecret('PRO_COOKIE_SECRET')).catch((err) => { captureException(err); return null; });
+}
 
 /**
  * The path Astro will route, in the URL parser's canonical spelling. Astro fully
@@ -262,10 +268,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (!plusOn) {
       previewRewrite = '/404';
     } else {
-      const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
       // A KV failure reads as no entitlement (the Plus card, no-store), never a 500 on a page that was free before 'gop-plus'.
-      const ent = email ? await readStoredEntitlement(email).catch((err) => { captureException(err); return null; }) : null;
-      context.locals.plus = ent && email && hasPlus(ent) ? { ...ent, email } : null;
+      context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
       if (!context.locals.plus) {
         const headers = { 'Cache-Control': 'no-store' };
         if (isPlusApiPath(effectivePath)) {
@@ -278,9 +282,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // The basketball depth layer is a section gate on free pages (utils/features.ts BBALL_PLUS_FLAGS): a signed-in
     // visitor's entitlement is read so the sections render for Plus; anyone else gets the free page, never a redirect.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
-    const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
-    const ent = email ? await readStoredEntitlement(email).catch((err) => { captureException(err); return null; }) : null;
-    context.locals.plus = ent && email && hasPlus(ent) ? { ...ent, email } : null;
+    context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
   }
 
   // The visitor rides on the collector whether or not this Worker ships telemetry: the API
@@ -293,6 +295,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     ua: context.request.headers.get('user-agent') ?? '',
     page: url.pathname,
   };
+  // A Plus render is never cached (withPreviewCacheGuard), so its Data API reads go through the per-isolate data copy
+  // (resources/sdv.ts): the rows, never the page. Every other render reads SDV_API_CACHE as before.
+  if (context.locals.plus) collector.payloadMemo = true;
 
   const key = getSecret('GOP_INGEST_KEY') ?? '';
   const enabled = (getSecret('TELEMETRY_ENABLED') ?? '1') !== '0' && !!key;

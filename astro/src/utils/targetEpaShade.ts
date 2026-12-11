@@ -76,13 +76,13 @@ export const hasTargetEpa = (league: League | undefined): boolean => league != n
 
 /**
  * Leagues whose season tree selects target_epa from the Data API's adv_player_usage. nfl's column comes from the
- * espn_nfl_adv_player_usage release's rev16 rebuild (assets updated 2026-12-05); its colouring stays behind
- * 'target-tree-epa-nfl'. Where the table has not been reloaded with the column yet, the select answers 400 and
+ * espn_nfl_adv_player_usage release's rev16 rebuild (assets updated 2026-12-05); its colouring also needs
+ * 'target-tree-epa-nfl' (on since 2026-12-10). Where the table has not been reloaded with the column yet, the select answers 400 and
  * retrieveTeamSeasonUsage reads again without it: the grey tree, as with the flag off.
  */
 export const SEASON_TARGET_EPA: readonly League[] = ['cfb', 'nfl'];
 
-/** A league whose colouring has a preview flag of its own beside 'target-tree-epa' (which is on for cfb). */
+/** A league whose colouring has a flag of its own beside 'target-tree-epa': a per-league switch (nfl's is on). */
 export const TARGET_EPA_LEAGUE_FLAG: Partial<Record<League, string>> = { nfl: 'target-tree-epa-nfl' };
 
 /** Whether the trees colour this league's receivers for this viewer: 'target-tree-epa', the league's own flag, figures. */
