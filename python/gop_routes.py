@@ -9,6 +9,7 @@ import hmac
 import ipaddress
 import logging
 import os
+import re
 import threading
 
 from flask import Blueprint, jsonify, request
@@ -420,6 +421,57 @@ def _page(args):
     }
 
 
+_WHO = re.compile(r"[0-9a-f]{32}")
+
+
+def _signin_setup():
+    """Whether sql/2026-12-11_signin_log.sql has been applied (the panel says "not set up" until then)."""
+    return bool(_q("SELECT 1 AS ok WHERE to_regclass('gop.signin_log') IS NOT NULL"))
+
+
+def _customers(args):
+    """First-seen and sign-in summary for the customers on one page of the Customers tab.
+
+    `who` is a comma-joined list of address hashes (astro resources/signinLog.ts customerKey); the
+    Worker holds the addresses and joins them back. `recent` is every customer's latest attempts.
+    """
+    who = [w for w in (args.get("who") or "").split(",") if _WHO.fullmatch(w)][:100]
+    if not _signin_setup():
+        return {"setup": False, "seen": [], "signins": [], "recent": [], "week": []}
+    return {
+        "setup": True,
+        "seen": _q("SELECT who, first_seen, source FROM gop.customer_seen WHERE who = ANY(%(who)s)",
+                   {"who": who}) if who else [],
+        "signins": _q("""SELECT who, max(ts) FILTER (WHERE ok AND step = 'signin') AS last_ok,
+                count(*) FILTER (WHERE NOT ok AND ts > now() - interval '7 days')::int AS failed_7d
+            FROM gop.signin_log WHERE who = ANY(%(who)s) GROUP BY who""", {"who": who}) if who else [],
+        "recent": _q("""SELECT ts, who, step, method, ok, reason, ip_net
+            FROM gop.signin_log ORDER BY ts DESC LIMIT 50"""),
+        "week": _q("""SELECT step, method, ok, count(*)::int AS n
+            FROM gop.signin_log WHERE ts > now() - interval '7 days' GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"""),
+    }
+
+
+def _customer(args):
+    """One customer's sign-in attempts and the errors logged while they were signed in."""
+    who = args.get("who") or ""
+    if not _WHO.fullmatch(who):
+        return {"setup": False, "seen": None, "signins": [], "errors": []}
+    p = {"who": who}
+    setup = _signin_setup()
+    return {
+        "setup": setup,
+        "seen": (_q("SELECT first_seen, source FROM gop.customer_seen WHERE who = %(who)s", p) or [None])[0]
+        if setup else None,
+        "signins": _q("""SELECT ts, step, method, ok, reason, ip_net FROM gop.signin_log
+            WHERE who = %(who)s ORDER BY ts DESC LIMIT 50""", p) if setup else [],
+        # error_log rows carry the hash only for a signed-in visitor (astro middleware.ts, api/client-log.ts)
+        "errors": _q("""SELECT ts, service, level, message, path FROM gop.error_log
+            WHERE ts > now() - interval '30 days' AND context->>'who' = %(who)s
+            ORDER BY ts DESC LIMIT 20""", p),
+    }
+
+
 _ADMIN = {
     "overview": _overview,
     "games": _games,
@@ -431,6 +483,8 @@ _ADMIN = {
     "traffic": _traffic,
     "system": _system,
     "page": _page,
+    "customers": _customers,
+    "customer": _customer,
 }
 
 
