@@ -16,6 +16,7 @@ import { runPredictionSnapshot } from './resources/predictions';
 import { sentryOptions } from './utils/sentry';
 import { runUptimeProbe } from './resources/uptime';
 import { recordCronFailure, runDailyDigest, runStripeCheck } from './resources/dailyDigest';
+import { runForgets } from './resources/signinLog';
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
 async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
@@ -81,6 +82,10 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         };
         // registered before the scoreboard await, so a stalled ESPN fetch can't skip it
         if (scheduledMinute % 15 == 0) ctx.waitUntil(purgePagesAfterIngest(env, ctx));
+        // sign-in log erasures and moves kept by resources/signinLog.ts forgetSignIns, once each and in order
+        if (scheduledMinute % 15 == 0) ctx.waitUntil(runForgets(at)
+            .then((n) => { if (n) console.info(`sign-in log erasures done: ${n}`); })
+            .catch(failed('sign-in log erasures')));
         // The API's uptime probe (resources/uptime.ts): every 5 minutes, a Discord post when it goes down or comes back.
         if (scheduledMinute % 5 == 0) ctx.waitUntil(runUptimeProbe(env));
         // The owner's own numbers (resources/dailyDigest.ts): 09:00 UTC the read-only Stripe check, 13:00 UTC (8 a.m.

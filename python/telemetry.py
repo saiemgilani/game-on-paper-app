@@ -105,7 +105,8 @@ _TABLES = {
         "event_loop_lag_ms",
         "redis_mem_mb",
     ],
-    # customer sign-ins and first-seen dates (sql/2026-12-11_signin_log.sql); `who` is a hash of the address
+    # customer sign-ins and first-seen dates (sql/2026-12-11_signin_log.sql); `who` is the address (erased by
+    # gop.forget_signins when the account is deleted)
     "signin_log": ["ts", "who", "step", "method", "ok", "reason", "ip_net"],
     "customer_seen": ["who", "source"],
 }

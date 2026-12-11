@@ -119,9 +119,9 @@ export function isEmail(email: string): boolean {
 }
 
 /**
- * A customer's key in telemetry (gop.signin_log, gop.customer_seen, error_log.context): the first 32 hex characters
- * of sha256(canonical address), never the address. Postgres is append-only to the Worker, so an address written there
- * would outlive an account deletion; /admin joins the key back to an address from the entitlement keys.
+ * A signed-in customer's key in error_log.context: the first 32 hex characters of sha256(canonical address), never
+ * the address (logs get a hash). The sign-in log (gop.signin_log, gop.customer_seen) keeps the address itself and is
+ * erased on account deletion (resources/signinLog.ts forgetSignIns).
  */
 export async function customerKey(email: string): Promise<string> {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizeEmail(email)));

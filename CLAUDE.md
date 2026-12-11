@@ -419,16 +419,25 @@ Entitlements are still changed under Overview.
   logs its attempt through `resources/signinLog.ts` into `gop.signin_log`; a new entitlement row and a first
   sign-in write `gop.customer_seen` once (`python/sql/2026-12-11_signin_log.sql`, applied by hand: until then the
   tab says "not set up" and `telemetry.py` drops the rows; it finds the new tables within five minutes, no restart).
-- **No address in Postgres:** a row names the customer by `customerKey` (`utils/pro.ts`: 32 hex of sha256 of the
-  canonical address) and the visitor by a coarse network (`coarseIp`). The Worker cannot delete from Postgres, so
-  an address there would outlive an account deletion. The key is a pseudonym, not a secret: someone who can read
-  the table and knows an address can check it. The tab joins keys back to addresses from the KV keys, asks the API
-  host by key (`/gop/admin/customers`, `/gop/admin/customer`), and sends an address or a filter in a POST body. A signed-in customer's render failure
-  or script error carries the same key in `error_log.context`.
+- **The address, and its erasure:** a row names the customer by address (`normalizeEmail`) and the visitor by a
+  coarse network (`coarseIp`). Deleting the account erases the address's rows and an email change moves them
+  (`forgetSignIns` -> API host `/gop/forget` -> `gop.forget_signins`, the one thing `gop_writer` may do beyond
+  INSERT). The deletion or change only writes the request to `GOP_ADMIN` (`ops:forget:<ms>:<uuid>`, address in
+  the metadata, 30 days); the cron's `runForgets` runs each once, every 15 minutes, once it is 15 minutes old
+  (the API host's write buffer has flushed), oldest first, stopping at the first the host cannot take (a 400 is
+  dropped and logged; a day of refusals fails the cron task at most hourly, which the digest shows). Once and in
+  order, because a repeated move would take rows a later account wrote at the freed address. The cutoff is 10
+  seconds past `until` (the request's time) on `signin_log.ts`, which the API host stamps on receipt, and a minute
+  past it on `customer_seen.first_seen` (stamped at the host's flush): a row received later (a sign-in attempt made
+  after the deletion) stays, like a stranger's. A new account at the same address within those 15 to 30 minutes
+  keeps its sign-ins but loses its first-seen row until its next sign-in. Rows older than 13
+  months are pruned nightly (sdv-db `infra/postgresql/gop_prune.sql`). The tab asks the API host by address in a POST body, never a URL
+  (`/gop/admin/customers`, `/gop/admin/customer`). Logs keep the hash: a signed-in customer's render failure or
+  script error carries `customerKey` in `error_log.context`, and the detail asks for those by key.
 - **Ceiling:** the list reads every entitlement row on each load (`READ_CAP` in `pages/admin/api/customers.ts`),
   so it loads when the tab opens and on its own controls, never on the page's 45-second timer. One customer's events
-  come from the first 3,000 `bill:evt:*` keys. An address change starts a new key: the first-seen date and the
-  attempts before the change stay under the old one.
+  come from the first 3,000 `bill:evt:*` keys. An address change moves the sign-ins and first-seen date to the new
+  address; the errors before it stay under the old address's key.
 Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `test/signinLog.test.ts`.
 
 ## Ops checks

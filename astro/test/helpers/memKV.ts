@@ -22,8 +22,8 @@ export function memKV() {
         },
         async delete(k: string) { m.delete(k); },
         async list({ prefix = '' }: { prefix?: string; cursor?: string } = {}) {
-            // metadata round-trips through JSON, as the real binding stores it
-            return { keys: [...m.keys()].filter((k) => k.startsWith(prefix) && live(k)).map((name) => ({ name, ...(m.get(name)!.meta !== undefined ? { metadata: JSON.parse(JSON.stringify(m.get(name)!.meta)) } : {}) })), list_complete: true };
+            // sorted by name and metadata round-tripped through JSON, as the real binding does
+            return { keys: [...m.keys()].sort().filter((k) => k.startsWith(prefix) && live(k)).map((name) => ({ name, ...(m.get(name)!.meta !== undefined ? { metadata: JSON.parse(JSON.stringify(m.get(name)!.meta)) } : {}) })), list_complete: true };
         },
         async getWithMetadata(k: string) { return { value: await this.get(k), metadata: live(k)?.meta ?? null }; },
     };

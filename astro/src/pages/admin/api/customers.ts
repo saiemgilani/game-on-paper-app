@@ -16,7 +16,7 @@ export const prerender = false;
 // The Customers tab's API (utils/adminCustomersTab.ts). The owner only (utils/adminAuth.ts isAdminOwner); it reads
 // and changes nothing, so it writes no audit row. Customer state is the SESSION KV's (pro:ent, bill:subs, bill:hold,
 // bill:evt, pro:acct, pro:cust); first-seen dates, sign-ins and errors come from Postgres through the API host
-// (python/gop_routes.py _customers / _customer), keyed by customerKey so no address leaves the Worker.
+// (python/gop_routes.py _customers / _customer), asked by address in a POST body (never a URL, which access logs keep).
 //   POST json {page?, q?, tier?}  -> CustomerListing: counts by tier, one page of customers, the latest sign-in attempts
 //   POST json {email}             -> CustomerDetail: one customer's row, subscriptions, holds, webhook events, sign-ins, errors
 // An address, or the part of one typed into the filter, travels in the body, never a URL, so it reaches no request log.
@@ -37,10 +37,11 @@ const LEGACY_READS = 150;
 const listKeys = (prefix: string, max: number): Promise<Key[]> => listKv(kv(), prefix, max);
 
 /** One of the API host's admin reads; null when it can't be reached (the tab says so and shows the KV half). */
-async function py(name: string, who: string): Promise<any | null> {
+async function py(name: string, ask: Record<string, string>): Promise<any | null> {
     try {
-        const r = await fetch(`${getSecret('PYTHON_HTTP_URL') || 'http://python:5000'}/gop/admin/${name}?who=${who}`, {
-            headers: { 'X-GOP-Key': getSecret('GOP_INGEST_KEY') ?? '', ...apiHeaders(getSecret('GOP_ORIGIN_KEY')) },
+        const r = await fetch(`${getSecret('PYTHON_HTTP_URL') || 'http://python:5000'}/gop/admin/${name}`, {
+            method: 'POST', body: JSON.stringify(ask),
+            headers: { 'Content-Type': 'application/json', 'X-GOP-Key': getSecret('GOP_INGEST_KEY') ?? '', ...apiHeaders(getSecret('GOP_ORIGIN_KEY')) },
             signal: AbortSignal.timeout(10_000),
         });
         return r.ok ? await r.json() : null;
@@ -82,29 +83,27 @@ async function listing(ask: Record<string, any>): Promise<Response> {
     const held = holdKeys && holdKeys.length < 1000 ? new Set(holdKeys.map((k) => k.name.slice('bill:hold:'.length))) : null;
     let holdReads = 0;
     const rows: CustomerRow[] = await Promise.all(shown.map(async (c) => {
-        const [subs, account, who] = await Promise.all([
-            subsOf(c.email), accountOf(c.email), customerKey(c.email),
-        ]);
+        const [subs, account] = await Promise.all([subsOf(c.email), accountOf(c.email)]);
         const holds: Record<string, string> = {};
         for (const id of Object.keys(subs).filter((s) => !held || held.has(s))) {
             if (++holdReads > HOLD_READS) break;
             const reason = holdReason(await readHold(id).catch(() => null));
             if (reason) holds[id] = reason;
         }
-        return { email: c.email, who, tier: c.tier, access: c.access, entitlement: c.raw, subs, holds, providers: account.providers ?? {}, firstSeen: null, lastSignIn: null, failed7d: 0 };
+        return { email: c.email, tier: c.tier, access: c.access, entitlement: c.raw, subs, holds, providers: account.providers ?? {}, firstSeen: null, lastSignIn: null, failed7d: 0 };
     }));
 
-    const log = await py('customers', rows.map((r) => r.who).join(','));
-    const byWho = new Map(rows.map((r) => [r.who, r]));
+    const log = await py('customers', { who: rows.map((r) => r.email).join(',') });
+    const byWho = new Map(rows.map((r) => [r.email, r]));
     for (const s of log?.seen ?? []) { const r = byWho.get(s.who); if (r) r.firstSeen = s.first_seen ?? null; }
     for (const s of log?.signins ?? []) { const r = byWho.get(s.who); if (r) { r.lastSignIn = s.last_ok ?? null; r.failed7d = s.failed_7d ?? 0; } }
-    // the latest attempts name a customer when their key is one of ours; a stranger's stays a key
+    // the latest attempts: `email` set when the address is one of our customers'
     const recent: any[] = log?.recent ?? [];
-    const names = recent.length ? new Map(await Promise.all(all.map(async (c) => [await customerKey(c.email), c.email] as const))) : new Map<string, string>();
+    const ours = new Set(all.map((c) => c.email));
 
     const body: CustomerListing = {
         ok: true, total: all.length, capped: keys.length > READ_CAP, holdsPartial: holdReads > HOLD_READS, counts, matched: matched.length, page, pages, rows,
-        signin: answered(log) ? { setup: log.setup, week: log.week ?? [], recent: recent.map((r) => ({ ...r, email: names.get(r.who) ?? null })) } : null,
+        signin: answered(log) ? { setup: log.setup, week: log.week ?? [], recent: recent.map((r) => ({ ...r, email: ours.has(r.who) ? r.who : null })) } : null,
     };
     return json(body);
 }
@@ -140,9 +139,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const email = normalizeEmail(ask.email);
     if (!isEmail(email)) return json({ ok: false, error: 'an email address is required' }, 400);
 
-    const who = await customerKey(email);
     const [entitlement, subs, account, customer, log] = await Promise.all([
-        kv().get(`pro:ent:${email}`, 'json').catch(() => undefined), subsOf(email), accountOf(email), readCustomer(email).catch(() => null), py('customer', who),
+        kv().get(`pro:ent:${email}`, 'json').catch(() => undefined), subsOf(email), accountOf(email), readCustomer(email).catch(() => null),
+        // error_log carries the customerKey, not the address
+        py('customer', { who: email, key: await customerKey(email) }),
     ]);
     const holds: Record<string, string> = {};
     for (const id of Object.keys(subs)) {
@@ -151,7 +151,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     const customers = new Set([customer, ...Object.values(subs).map((v) => v.customer)].filter((c): c is string => !!c));
     const body: CustomerDetail = {
-        ok: true, email, who, entitlement: obj(entitlement),
+        ok: true, email, entitlement: obj(entitlement),
         // undefined: the read failed, which is neither expired nor no row
         tier: entitlement === undefined ? 'unreadable' : activeStoredEntitlement(entitlement)?.tier ?? (entitlement ? 'expired' : null),
         subs, holds, name: account.name ?? null, providers: account.providers ?? {}, customers: [...customers],

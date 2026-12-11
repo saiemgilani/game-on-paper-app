@@ -12,7 +12,7 @@ vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV
 
 import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { flowCookieName, GOOGLE_CERTS_URL, GOOGLE_TOKEN_URL, parseGoogleFlow, verifyGoogleIdToken, type GoogleKeys } from '../src/utils/googleAuth';
-import { customerKey, PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
+import { PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
 import { createCollector, gopStorage, type GopEvent } from '../src/utils/telemetry';
 import { claimLoginSend, PRO_FORM_MAX_BYTES, readSignInForm, sweepLoginMarkers } from '../src/resources/pro';
 
@@ -176,8 +176,8 @@ describe('/pro/google and its callback', () => {
         expect((await callback(`code=good-code&state=${b.flow.state}`, `${flowCookieName(b.flow.state)}=${a.flowCookie.split('=').slice(1).join('=')}`)).headers.get('Location')).toBe('/pro/login?err=google');
     });
 
-    test('each ending leaves one sign-in log row: the customer by key, the reason when it failed', async () => {
-        const who = await customerKey('coach@gmail.com');
+    test('each ending leaves one sign-in log row: the customer by address, the reason when it failed', async () => {
+        const who = 'coach@gmail.com';
         const row = (ok: boolean, reason: string | null, w: string | null) => ({ table: 'signin_log', row: { who: w, step: 'signin', method: 'google', ok, reason, ip_net: null } });
         const { flow, flowCookie } = await start();
         tokenFor = await idToken({ nonce: flow.nonce });
@@ -211,7 +211,6 @@ describe('/pro/google and its callback', () => {
         tokenFor = await idToken({ nonce: flow.nonce });
         await callback(`code=good-code&state=${flow.state}`, flowCookie);
         expect(logged).toEqual([row(false, 'no-entitlement', who)]);
-        expect(JSON.stringify(logged)).not.toContain('coach');
     });
 
     test('no entitlement, no session', async () => {

@@ -101,8 +101,9 @@ describe('the scheduled purge', () => {
             { SDV_API_CACHE: kv } as unknown as Env, { waitUntil: (p: Promise<unknown>) => waits.push(p), exports: { Site: { purge: (tags: string[]) => purge({ tags }) } } } as unknown as ExecutionContext);
         await Promise.all(waits);
         expect(getCurrentScoreboard).toHaveBeenCalled();
-        // the purge and the API uptime probe (minute 0 is a multiple of 15 and of 5); the probe exits at once here, no PYTHON_HTTP_URL
-        expect(waits).toHaveLength(2);
+        // the purge, the sign-in log erasures and the API uptime probe (minute 0 is a multiple of 15 and of 5); the probe
+        // and the erasures exit at once here (no PYTHON_HTTP_URL, no GOP_ADMIN)
+        expect(waits).toHaveLength(3);
         expect(kv.put).toHaveBeenCalled();
     });
     it('is registered before the scoreboard refresh is awaited', () => {
