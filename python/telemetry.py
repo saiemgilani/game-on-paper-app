@@ -94,7 +94,8 @@ _TABLES = {
         "game_id",
         "context",
     ],
-    "client_event": ["ts", "type", "name", "value", "path", "game_id", "ua", "ip"],
+    # tier: the plan of a feature event, null otherwise (sql/2026-12-11_client_event_tier.sql)
+    "client_event": ["ts", "type", "name", "value", "path", "game_id", "ua", "ip", "tier"],
     "system_stat": [
         "ts",
         "service",

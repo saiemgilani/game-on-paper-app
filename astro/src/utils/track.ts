@@ -1,5 +1,5 @@
 // Feature and funnel events sent from the browser: Plausible's custom event of the same name, and a
-// gop.client_event row through /api/client-log (type 'feature:<tier>'; the server reads the tier from the session
+// gop.client_event row through /api/client-log (tier, and type 'feature:<tier>'; the server reads the tier from the session
 // and keeps no address, ip or user agent). The names are FEATURE_EVENTS in utils/telemetry.ts.
 // Imported by islands and component <script>s, so nothing here may import server code (the type import is erased).
 // It is called where the action lives rather than from the shared layout: a script tag there would change every

@@ -179,11 +179,10 @@ export type FeatureEvent = (typeof FEATURE_EVENTS)[number];
 /** Counted by the server alone: /api/client-log refuses them, so a browser cannot add to the sign-in count. */
 export const SERVER_FEATURE_EVENTS: readonly unknown[] = ['Sign In', 'Flag Preview Opened'] satisfies FeatureEvent[];
 
-// Who did it is the plan alone: no address, ip or user agent.
-// ponytail: the plan rides in `type` ('feature:plus') because gop.client_event has no column for it; a `tier`
-// column (a schema change) if a query needs to group without LIKE 'feature:%'
+// Who did it is the plan alone: no address, ip or user agent. The plan is its own column (tier,
+// python/sql/2026-12-11_client_event_tier.sql) and stays in type too ('feature:plus'), so readers of that form work.
 function featureRow(name: FeatureEvent, tier: string, path: string, gameId: string | null): GopEvent {
-  return { table: 'client_event', row: { type: `feature:${tier}`, name, value: null, path: path.slice(0, 300), game_id: gameId, ua: null, ip: null } };
+  return { table: 'client_event', row: { type: `feature:${tier}`, tier, name, value: null, path: path.slice(0, 300), game_id: gameId, ua: null, ip: null } };
 }
 
 /** A feature event counted on the server. Rides the request's collector like auditAdmin: outside one, dropped;

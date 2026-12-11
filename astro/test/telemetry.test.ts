@@ -84,7 +84,7 @@ describe('validateClientEvent', () => {
   });
   test('a feature event: the plan in the type, a known name, and nothing about who', () => {
     const e = validateClientEvent({ type: 'feature', name: 'Plus Export', value: 'x', path: '/game/401', game_id: '401' }, 'UA', '1.2.3.4', 'plus')!;
-    expect(e).toEqual({ table: 'client_event', row: { type: 'feature:plus', name: 'Plus Export', value: null, path: '/game/401', game_id: '401', ua: null, ip: null } });
+    expect(e).toEqual({ table: 'client_event', row: { type: 'feature:plus', tier: 'plus', name: 'Plus Export', value: null, path: '/game/401', game_id: '401', ua: null, ip: null } });
     expect(validateClientEvent({ type: 'feature', name: 'Share Card', path: '/plus' }, 'UA', '1.2.3.4')!.row.type).toBe('feature:free');
     // the server's own two are not the browser's to send
     for (const name of SERVER_FEATURE_EVENTS) expect(validateClientEvent({ type: 'feature', name, path: '/' }, 'UA', null, 'plus')).toBeNull();
@@ -107,8 +107,8 @@ describe('validateClientEvent', () => {
       featureEvent('Flag Preview Opened', 'pro', '/preview/plus', new Headers({ cookie: 'gop_preview=y; gop_evidence=z' }));
       featureEvent('Flag Preview Opened', 'pro', '/preview/plus', new Headers({ 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' }));
     });
-    expect(c.events.map((e) => [e.row.type, e.row.name, e.row.path, e.row.ip, e.row.ua])).toEqual([
-      ['feature:plus', 'Sign In', '/pro/auth', null, null], ['feature:free', 'Sign In', '/pro/auth', null, null],
+    expect(c.events.map((e) => [e.row.type, e.row.tier, e.row.name, e.row.path, e.row.ip, e.row.ua])).toEqual([
+      ['feature:plus', 'plus', 'Sign In', '/pro/auth', null, null], ['feature:free', 'free', 'Sign In', '/pro/auth', null, null],
     ]);
     expect(() => featureEvent('Sign In', 'plus', '/pro/auth', new Headers())).not.toThrow();
     expect(isJobRequest('not_gop_evidence=1', 'Mozilla/5.0 (iPhone) Safari/604.1')).toBe(false);

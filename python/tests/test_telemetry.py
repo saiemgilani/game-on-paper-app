@@ -66,6 +66,16 @@ def test_typed_placeholders_for_inet_jsonb_columns():
     assert "gop.client_event" in sqls  # python owns ALL five tables now
 
 
+def test_client_event_writes_tier():
+    tel, log = make()
+    tel.push("client_event", {"type": "feature:plus", "tier": "plus", "name": "Share Card"})
+    tel.push("client_event", {"type": "web_vital", "name": "LCP", "value": 2100})
+    tel.flush()
+    sql, rows = log[0]
+    cols = sql.split("gop.client_event (")[1].split(")")[0].split(",")
+    assert [r[cols.index("tier")] for r in rows] == ["plus", None]
+
+
 def test_unknown_table_ignored():
     tel, _ = make()
     tel.push("nope", {"a": 1})
