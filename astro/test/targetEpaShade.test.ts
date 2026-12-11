@@ -170,6 +170,7 @@ describe('targetEpaEnabled', () => {
         expect(targetEpaEnabled('nfl', { preview: true, flagOverrides: { 'target-tree-epa': false } })).toBe(false);
         expect(targetEpaEnabled('nfl', { preview: true, flagOverrides: { 'target-tree-epa-nfl': false } })).toBe(false);
         expect(targetEpaEnabled('nfl', { flagOverrides: { 'target-tree-epa': false } })).toBe(false);
+        expect(targetEpaEnabled('nfl', { flagOverrides: { 'target-tree-epa-nfl': false } })).toBe(false);
         expect(targetEpaEnabled('cfb', { flagOverrides: { 'target-tree-epa': false } })).toBe(false);
         expect(targetEpaEnabled('nba', preview)).toBe(false);
         expect(targetEpaEnabled(undefined, preview)).toBe(false);

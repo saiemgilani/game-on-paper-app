@@ -205,7 +205,7 @@ const fakeAstro = (flag: boolean, nflFlag?: boolean) => ({
 }) as any;
 
 describe('loadSeasonTeam behind cfb-schedule-effect', () => {
-    test('on: one ledger read for the team-season; off or NFL: no read', async () => {
+    test('on: one ledger read for the team-season; off, or NFL with its own flag off: no read', async () => {
         const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
         ledgerReads.length = 0;
         const on: any = await loadSeasonTeam(fakeAstro(true), 'cfb');

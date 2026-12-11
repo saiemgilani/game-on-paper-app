@@ -373,8 +373,8 @@ export const FLAGS: Record<string, FeatureState> = {
     'cfb-schedule-effect': 'on',
     // N2.3 on the NFL team-season page: the same Schedule Effect panel, from nfl-data's nfl_team_adjustment_ledger (served
     // as nfl/team_adjustment_ledger; the season Adj EPA/Play of the NFL team summaries, regular season only). Its own flag,
-    // so the NFL panel is promoted on its own. Off: no read, and the page is today's. 'on' (owner 2026-12-10, "Promote the
-    // 2 free ones now"); purge PAGE_CACHE_TAG after the deploy so cached NFL season team pages pick the panel up.
+    // so the NFL panel is promoted on its own. Off: no read, and the page as it was before the panel. 'on' (owner
+    // 2026-12-10, "Promote the 2 free ones now").
     'nfl-schedule-effect': 'on',
     // The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways
     // against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs,
@@ -824,8 +824,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // espn_nfl_pbp (python/tools/target_epa_base.py), not in 2002-2007, whose play-by-play names a receiver only on
     // catches. Needs 'target-tree-epa' too. The season team page's tree is coloured the same way, from the Data API's
     // nfl.adv_player_usage target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA); a table without the column answers 400
-    // and the read repeats without it, which draws the grey tree. Kept as the NFL's own switch. Off: NFL arcs keep their grey and the season read selects no target_epa, as today. 'on' (owner
-    // 2026-12-10, "Promote the 2 free ones now"); purge PAGE_CACHE_TAG after the deploy (cached NFL game and team pages).
+    // and the read repeats without it, which draws the grey tree. Kept as the NFL's own switch. Off: NFL arcs keep their
+    // grey and the season read selects no target_epa, as before the colouring. 'on' (owner 2026-12-10, "Promote the 2
+    // free ones now").
     'target-tree-epa-nfl': 'on',
     // ACC-2026-0153 (on; owner 2026-12-05): a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
     // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a
