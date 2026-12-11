@@ -284,6 +284,15 @@ STUB_NGINX_T=1 deploy legacy && fail "legacy with a failed switch exited 0"
 running gop-api-green && running gop-api && [ "$(slot_inc)" = green ] || fail "a failed legacy switch removed the serving slot"
 ok "legacy: a failed switch leaves green serving"
 
+# 15b2. legacy from green without memory for both: green goes before gop-api starts
+reset green gop-api-green
+echo "MemAvailable:   2097152 kB" > "$T/meminfo"
+deploy legacy || fail "legacy on low memory failed: $(cat "$T/out")"
+echo "MemAvailable:   9971712 kB" > "$T/meminfo"
+[ "$(line_of "compose -p gop-api-green .* down")" -lt "$(line_of "compose -p gop-api .* up -d")" ] && ! running gop-api-green && running gop-api \
+  || fail "low-memory legacy: green not stopped first"
+ok "legacy on low memory: green stopped before gop-api starts"
+
 # 15c. check refuses what it cannot trust: a pending switch, a commented-out include, edited upstreams
 sw() { bash "$HERE/gop-api-switch" "$@" > "$T/out" 2>&1; }
 reset blue gop-api-blue; touch "$T/active-slot.pending"

@@ -137,6 +137,13 @@ legacy() {
   # deploy). A serving green slot stays up until nginx points at the new gop-api, so a failed switch leaves it serving.
   down_project gop-api-blue
   run dc gop-api down -t 35 --remove-orphans || true
+  local avail
+  avail=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' "$MEMINFO")
+  if [ "${avail:-0}" -lt "$MIN_AVAIL_MB" ] && [ -n "$(docker ps -q --filter label=com.docker.compose.project=gop-api-green)" ]; then
+    # no room for green and the new gop-api together: green goes first, as legacy deploys always did (an outage)
+    log "only ${avail:-?} MB available: stopping the green slot before gop-api starts"
+    down_project gop-api-green
+  fi
   # no --pull always: the image is local, and a second pull could race a compose file a later run rewrote
   run dc gop-api up -d
   run dc gop-api ps
@@ -267,10 +274,10 @@ boot_stop() {
 cd "$DIR"
 if [ "$DRY_RUN" != 1 ]; then
   # one at a time on the host, whoever starts it (the workflow queues its own runs): a deploy refuses to wait, and
-  # gop-api.service's start/stop waits up to 2 minutes rather than stop or start slots under a running deploy
+  # gop-api.service's start/stop waits up to a minute (inside systemd's 90 s) rather than act under a running deploy
   exec 9>"$DIR/.gop-api-deploy.lock"
   case "$MODE" in
-    start|stop) flock -w 120 9 || die "a deploy held the lock for 2 minutes" ;;
+    start|stop) flock -w 60 9 || die "a deploy held the lock for a minute" ;;
     *) flock -n 9 || die "another gop-api-deploy.sh is running" ;;
   esac
 fi

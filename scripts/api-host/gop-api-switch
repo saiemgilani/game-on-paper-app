@@ -60,8 +60,11 @@ slot_of_upstreams() { awk '$1 == "#" && $2 == "slot:" { print $3; exit }' "$INC"
 
 check() {
   local inc state
+  # a switch holds the lock while its pending mark exists: wait it out rather than report it as interrupted
+  exec 9>"$LOCK"
+  flock -w 30 9 || { err "a switch has held $LOCK for 30 s"; exit 1; }
   # an active include line, not a commented-out one
-  grep -Eq "^[[:space:]]*include[[:space:]]+${INC//./\\.};" "$SITE" || { err "$SITE does not include $INC (run setup-blue-green.sh)"; exit 1; }
+  grep -Eq "^[[:space:]]*include[[:space:]]+${INC//./[.]};" "$SITE" || { err "$SITE does not include $INC (run setup-blue-green.sh)"; exit 1; }
   [ ! -e "$PENDING" ] || { err "a switch was interrupted ($PENDING): see the header of $0"; exit 1; }
   inc=$(slot_of_upstreams)
   state=$(cat "$SLOT_FILE" 2>/dev/null || true)
@@ -102,13 +105,14 @@ switch() {
   if [ -n "$from" ] && [ "$(cat "$SLOT_FILE" 2>/dev/null)" != "$from" ]; then
     err "the recorded slot is no longer $from (another switch ran): nothing changed"; exit 1
   fi
-  touch "$PENDING"
   cp -p "$INC" "$INC.prev"
   if [ -f "$SLOT_FILE" ]; then cp -p "$SLOT_FILE" "$SLOT_FILE.prev"; had_slot=1; fi
 
   tmp=$(mktemp "$INC.XXXXXX")
   render "$new" > "$tmp"
   chmod 644 "$tmp"
+  # marked from the first live change on: a failure before it (a full disk) changed nothing and leaves no mark
+  touch "$PENDING"
   mv -f "$tmp" "$INC"
   if ! nginx -t -q; then
     mv -f "$INC.prev" "$INC"; rm -f "$PENDING"
