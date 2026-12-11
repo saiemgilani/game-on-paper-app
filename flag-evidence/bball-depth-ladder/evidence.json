@@ -1,8 +1,8 @@
 {
  "flag": "bball-depth-ladder",
- "generated_at": "2026-12-10T19:52:18.876Z",
+ "generated_at": "2026-12-11T01:34:57.562Z",
  "base": "https://gameonpaper.com",
- "commit": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
+ "commit": "212e37b1430606a38ab9db44aafc289d55cee826",
  "method": "production-preview",
  "summary": "BB-G61: a Depth ladder section on /<league>/team/[id]: the team's players on the producer's WAR tiers (sdv-db's roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section. Off: no read, no section.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nba_stats/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:01:41.306567+00:00",
+     "ingested_at": "2026-12-11T00:35:09.046845+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "nba_stats/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:01:41.383824+00:00",
+     "ingested_at": "2026-12-11T00:35:09.120273+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "wnba_stats/roster_tiers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T16:02:47.555104+00:00",
+     "ingested_at": "2026-12-11T00:36:16.782859+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -66,7 +66,7 @@
      "read": "wnba_stats/roster_tier_shape",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T16:02:47.636845+00:00",
+     "ingested_at": "2026-12-11T00:36:16.860870+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:05:14.452175+00:00",
+     "ingested_at": "2026-12-11T00:38:44.392477+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:05:14.537506+00:00",
+     "ingested_at": "2026-12-11T00:38:44.458127+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:08:10.184701+00:00",
+     "ingested_at": "2026-12-11T00:41:38.447087+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:08:10.267554+00:00",
+     "ingested_at": "2026-12-11T00:41:38.523062+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -169,12 +169,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2648 ms; /mbb/team/150?season=2026&tiers=d1: CLS 0.000, LCP 2644 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2601 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0,
-     "lcp_ms": 2648.008949999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2601.2532000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -182,10 +182,10 @@
     {
      "route": "/mbb/team/150?season=2026&tiers=d1",
      "cls": 0,
-     "lcp_ms": 2644.465200000001,
+     "lcp_ms": 2434.1892,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -202,8 +202,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48632260180"
+    "sha": "212e37b1430606a38ab9db44aafc289d55cee826",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48690647295"
    }
   },
   "E6": {
@@ -216,7 +216,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-10T19:52:18.876Z"
+   "generated_at": "2026-12-11T01:34:57.562Z"
   },
   "E5": {
    "status": "n/a",

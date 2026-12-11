@@ -1,8 +1,8 @@
 {
  "flag": "slate-sorts",
- "generated_at": "2026-12-10T19:52:18.876Z",
+ "generated_at": "2026-12-11T01:34:57.562Z",
  "base": "https://gameonpaper.com",
- "commit": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
+ "commit": "212e37b1430606a38ab9db44aafc289d55cee826",
  "method": "production-preview",
  "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.",
  "manifest": {
@@ -104,7 +104,7 @@
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2310.0211854980466,
+     "lcp_ms": 2454.39645,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,7 +112,7 @@
     {
      "route": "/?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2309.953985498047,
+     "lcp_ms": 2136.3286,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,7 +120,7 @@
     {
      "route": "/?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1864.1148000000003,
+     "lcp_ms": 2136.0950000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -143,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48632260180"
+    "sha": "212e37b1430606a38ab9db44aafc289d55cee826",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48690647295"
    }
   },
   "E6": {
@@ -159,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-10T19:52:18.876Z"
+   "generated_at": "2026-12-11T01:34:57.562Z"
   },
   "E5": {
    "status": "n/a",

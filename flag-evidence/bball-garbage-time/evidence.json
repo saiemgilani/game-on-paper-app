@@ -1,8 +1,8 @@
 {
  "flag": "bball-garbage-time",
- "generated_at": "2026-12-10T19:52:18.876Z",
+ "generated_at": "2026-12-11T01:34:57.562Z",
  "base": "https://gameonpaper.com",
- "commit": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
+ "commit": "212e37b1430606a38ab9db44aafc289d55cee826",
  "method": "production-preview",
  "summary": "BB-G2's garbage-time toggle on /<league>/game/[id] for a final, beside the Impact box (so only with 'bball-impact-box' on too): `?garbage=out` re-shows the four factors, the pros' team box rows and the Impact box from the game's possession log without the producer's garbage-time possessions (BB-D7's is_garbage_time; bigballR's in college). No toggle when the log has no flag (a release from before BB-D7) or no garbage time. Off: no read, `?garbage=` is ignored, and the game page is today's, byte for byte.",
  "manifest": {
@@ -52,7 +52,7 @@
      "read": "nba_stats/situational_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:01:23.696382+00:00",
+     "ingested_at": "2026-12-11T00:34:49.524113+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "wnba_stats/situational_team_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T16:02:36.309757+00:00",
+     "ingested_at": "2026-12-11T00:36:05.479144+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -187,20 +187,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909279?garbage=out: CLS 0.000, LCP 2781 ms; /wbb/game/401919954?garbage=out: CLS 0.000, LCP 4383 ms",
+   "reason": "/nba/game/401909279?garbage=out: CLS 0.000, LCP 2757 ms; /wbb/game/401919954?garbage=out: CLS 0.000, LCP 4335 ms",
    "routes": [
     {
      "route": "/nba/game/401909279?garbage=out",
-     "cls": 0,
-     "lcp_ms": 2780.918200000001,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2757.3848999999996,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/wbb/game/401919954?garbage=out",
      "cls": 0,
-     "lcp_ms": 4383.205199999998,
+     "lcp_ms": 4334.6326500000005,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -222,8 +222,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48632260180"
+    "sha": "212e37b1430606a38ab9db44aafc289d55cee826",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48690647295"
    }
   },
   "E6": {
@@ -235,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-10T19:52:18.876Z"
+   "generated_at": "2026-12-11T01:34:57.562Z"
   },
   "E5": {
    "status": "n/a",

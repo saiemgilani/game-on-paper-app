@@ -1,8 +1,8 @@
 {
  "flag": "bball-situational",
- "generated_at": "2026-12-10T19:52:18.876Z",
+ "generated_at": "2026-12-11T01:34:57.562Z",
  "base": "https://gameonpaper.com",
- "commit": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
+ "commit": "212e37b1430606a38ab9db44aafc289d55cee826",
  "method": "production-preview",
  "summary": "The Situations sections (BB-G25) on /<league>/team/[id] and /<league>/players/[id], inside each league's flag: one Situation select of URLs (All / Clutch / by period / Leading / Tied / Trailing / Home / Away / Transition / Half court / Garbage time out / vs top N) over the team, its players and its five-man units, or over the player's own rows (sdv-db's situational_team / _player / _lineup); and on /<league>/game/[id] for a final, a Situations panel over both teams' rows in the game (situational_team_games). Off: no read and the pages are today's, byte for byte.",
  "manifest": {
@@ -57,7 +57,7 @@
      "read": "nba_stats/situational_team",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:01:22.930080+00:00",
+     "ingested_at": "2026-12-11T00:34:48.889335+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -65,7 +65,7 @@
      "read": "nba_stats/situational_player",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:01:23.144927+00:00",
+     "ingested_at": "2026-12-11T00:34:49.087134+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -73,7 +73,7 @@
      "read": "nba_stats/situational_lineup",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:01:23.411398+00:00",
+     "ingested_at": "2026-12-11T00:34:49.284857+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -81,7 +81,7 @@
      "read": "nba_stats/situational_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:01:23.696382+00:00",
+     "ingested_at": "2026-12-11T00:34:49.524113+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -89,7 +89,7 @@
      "read": "wnba_stats/situational_team",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T16:02:35.720011+00:00",
+     "ingested_at": "2026-12-11T00:36:04.637834+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -97,7 +97,7 @@
      "read": "wnba_stats/situational_player",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T16:02:35.887351+00:00",
+     "ingested_at": "2026-12-11T00:36:05.041946+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -105,7 +105,7 @@
      "read": "wnba_stats/situational_lineup",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T16:02:36.089258+00:00",
+     "ingested_at": "2026-12-11T00:36:05.251354+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -113,7 +113,7 @@
      "read": "wnba_stats/situational_team_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T16:02:36.309757+00:00",
+     "ingested_at": "2026-12-11T00:36:05.479144+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -121,7 +121,7 @@
      "read": "mbb/situational_team",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:05:04.699226+00:00",
+     "ingested_at": "2026-12-11T00:38:35.961660+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -129,7 +129,7 @@
      "read": "mbb/situational_player",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:05:05.889220+00:00",
+     "ingested_at": "2026-12-11T00:38:36.857037+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -137,7 +137,7 @@
      "read": "mbb/situational_lineup",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:05:06.362428+00:00",
+     "ingested_at": "2026-12-11T00:38:37.270359+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -145,7 +145,7 @@
      "read": "mbb/situational_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:05:07.213615+00:00",
+     "ingested_at": "2026-12-11T00:38:37.901621+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -153,7 +153,7 @@
      "read": "wbb/situational_team",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:08:02.480233+00:00",
+     "ingested_at": "2026-12-11T00:41:32.545251+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -161,7 +161,7 @@
      "read": "wbb/situational_player",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:08:03.740117+00:00",
+     "ingested_at": "2026-12-11T00:41:33.456257+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -169,7 +169,7 @@
      "read": "wbb/situational_lineup",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:08:04.215859+00:00",
+     "ingested_at": "2026-12-11T00:41:33.897420+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -177,7 +177,7 @@
      "read": "wbb/situational_team_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:08:05.141903+00:00",
+     "ingested_at": "2026-12-11T00:41:34.603836+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -234,7 +234,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
+   "reason": "6 loads clean (5 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612750?season=2027",
@@ -246,7 +246,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -298,13 +298,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/nba/game/401809773",
@@ -324,12 +318,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2729 ms; /nba/players/1630162?season=2027: CLS 0.000, LCP 3564 ms; /nba/game/401809773: CLS 0.000, LCP 3086 ms",
+   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2873 ms; /nba/players/1630162?season=2027: CLS 0.000, LCP 3550 ms; /nba/game/401809773: CLS 0.000, LCP 3052 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2729.167,
+     "lcp_ms": 2872.8318428360544,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -337,15 +331,15 @@
     {
      "route": "/nba/players/1630162?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3564.4087500000005,
+     "lcp_ms": 3550.44755,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/game/401809773",
-     "cls": 0,
-     "lcp_ms": 3086.06445,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3051.5148000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -383,8 +377,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48632260180"
+    "sha": "212e37b1430606a38ab9db44aafc289d55cee826",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48690647295"
    }
   },
   "E6": {
@@ -398,7 +392,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-10T19:52:18.876Z"
+   "generated_at": "2026-12-11T01:34:57.562Z"
   },
   "E5": {
    "status": "n/a",

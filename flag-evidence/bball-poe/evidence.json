@@ -1,8 +1,8 @@
 {
  "flag": "bball-poe",
- "generated_at": "2026-12-10T19:52:18.876Z",
+ "generated_at": "2026-12-11T01:34:57.562Z",
  "base": "https://gameonpaper.com",
- "commit": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
+ "commit": "212e37b1430606a38ab9db44aafc289d55cee826",
  "method": "production-preview",
  "summary": "Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.",
  "manifest": {
@@ -198,12 +198,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2648 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3486 ms; /nba/game/401811022: CLS 0.000, LCP 4765 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2601 ms; /nba/game/401811022: CLS 0.000, LCP 4463 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0,
-     "lcp_ms": 2648.008949999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2601.2532000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -211,15 +211,15 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3485.936100000001,
+     "lcp_ms": 2473.9711,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nba/game/401811022",
      "cls": 0,
-     "lcp_ms": 4764.625499999998,
+     "lcp_ms": 4462.6809,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -267,8 +267,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48632260180"
+    "sha": "212e37b1430606a38ab9db44aafc289d55cee826",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48690647295"
    }
   },
   "E6": {
@@ -282,7 +282,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-10T19:52:18.876Z"
+   "generated_at": "2026-12-11T01:34:57.562Z"
   },
   "E5": {
    "status": "n/a",

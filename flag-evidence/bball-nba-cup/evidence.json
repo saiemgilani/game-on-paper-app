@@ -1,8 +1,8 @@
 {
  "flag": "bball-nba-cup",
- "generated_at": "2026-12-10T19:52:18.876Z",
+ "generated_at": "2026-12-11T01:34:57.562Z",
  "base": "https://gameonpaper.com",
- "commit": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
+ "commit": "212e37b1430606a38ab9db44aafc289d55cee826",
  "method": "production-preview",
  "summary": "The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the standings page and the Header have no link.",
  "manifest": {
@@ -35,7 +35,7 @@
      "read": "nba_stats/cup_standings",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:00:30.875913+00:00",
+     "ingested_at": "2026-12-11T00:33:58.105236+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -43,7 +43,7 @@
      "read": "nba_stats/cup_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T16:01:05.564122+00:00",
+     "ingested_at": "2026-12-11T00:34:32.139939+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -106,31 +106,31 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/cup: CLS 0.000, LCP 4083 ms; /nba/cup?view=odds: CLS 0.000, LCP 3811 ms; /nba/standings: CLS 0.000, LCP 3784 ms",
+   "reason": "/nba/cup: CLS 0.000, LCP 3925 ms; /nba/cup?view=odds: CLS 0.000, LCP 4382 ms; /nba/standings: CLS 0.000, LCP 4076 ms",
    "routes": [
     {
      "route": "/nba/cup",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4083.022876890713,
+     "lcp_ms": 3924.8234500000003,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/cup?view=odds",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4382.471318689624,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
     },
     {
-     "route": "/nba/cup?view=odds",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3811.4154999999996,
-     "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
-    },
-    {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3784.417570767563,
+     "lcp_ms": 4076.350796504646,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     }
    ]
   },
@@ -152,8 +152,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a0bde9292e13b7e5d0ebe9147f5b6e857319523a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48632260180"
+    "sha": "212e37b1430606a38ab9db44aafc289d55cee826",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48690647295"
    }
   },
   "E6": {
@@ -166,7 +166,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-10T19:52:18.876Z"
+   "generated_at": "2026-12-11T01:34:57.562Z"
   },
   "E5": {
    "status": "n/a",
