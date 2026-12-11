@@ -58,6 +58,20 @@ _SECRET_RULES: list[tuple[re.Pattern[str], str]] = [
         ),
         rf"\1{FILTERED}",
     ),
+    # credential assignments in free text (a logged "token=abc123", "api_key=...", "db_password=...", 'secret="a b"'):
+    # the query-parameter rule above only fires after ^ ? & #. Credential names only, so status_code=, game_id= and
+    # cache keys survive. The lookbehind starts a name only at the beginning of a run, so the name run needs no
+    # bound and the scan stays linear. A quoted value is filtered whole, up to 256 characters.
+    (
+        re.compile(
+            r"((?<![\w.-])[\w.-]*?(?:token|secret|password|passwd|passphrase|credentials?|signature|api[-_]?key|"
+            r"access[-_]?key|private[-_]?key|auth(?:orization)?[-_]?code|oauth[-_]?state|session)"
+            r"(?:[-_]?(?:key|hash|id|value))?=)"
+            r"(?:\"[^\"\n]{0,256}\"|'[^'\n]{0,256}'|[\"']?[^&#\s\"'<>,;]*)",
+            re.I,
+        ),
+        rf"\1{FILTERED}",
+    ),
     # Authorization header values (the Worker sends PYTHON_HTTP_TOKEN as a base64 Bearer)
     (
         re.compile(r"\b(Bearer|Basic|token)\s+[A-Za-z0-9._~+/=-]{8,}", re.I),
