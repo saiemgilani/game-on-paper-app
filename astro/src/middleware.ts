@@ -176,7 +176,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (session.user) context.locals.adminUser = session.user;
     if (session.pending) context.locals.adminPending = session.pending;
   }
-  // ...and only then may ?view= / ?flags= move the flag state for this one
+  // ...and only then may ?admin_view= / ?flags= move the flag state for this one
   // request. For everyone else those parameters are never read, so the render,
   // the API request and the cache key are byte-for-byte today's.
   if (context.locals.adminAuthed === true) {
@@ -536,7 +536,7 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   const carriesPreviewKey = url.searchParams.has(PREVIEW_LINK_PARAM);
   const isPreviewPath = url.pathname === PREVIEW_PATH_PREFIX || url.pathname.startsWith(PREVIEW_PATH_PREFIX + '/');
   // An authenticated admin's render carries the admin tools and may have had
-  // its flag state overridden per request (?view=live renders the public page
+  // its flag state overridden per request (?admin_view=live renders the public page
   // while locals.preview is false), so the preview test alone no longer covers
   // it. Same reason as the others: a cached copy would reach the wrong viewer.
   // Pro and Plus pages, /account and the billing routes are per subscriber, and a HIT would skip the entitlement check.

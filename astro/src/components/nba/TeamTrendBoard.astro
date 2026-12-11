@@ -4,6 +4,7 @@
 // to every other team of the board (the league; college: the team's conference, or Division I with ?trend=d1). Every number
 // is the producer's team_luck row (utils/teamTrend.ts); the line joins each team's Pythagorean expectation. Server-rendered
 // SVG, no script; the team's logo is an <img> over its dot so DarkModeLogos swaps it in dark mode.
+import { SELECT_NAV } from '../../utils/adminView';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { TREND_FONT, TREND_H, TREND_LOGO, TREND_W, trendNotes, trendSentence, type TrendScope } from '../../utils/teamTrend';
 import type { TrendView } from '../../routes/basketball/team';
@@ -33,7 +34,7 @@ const tip = (d: typeof team) => `${d.abbr}: ${d.wins}-${d.losses}, ${generateMar
   {scope && scope.conference !== null && (
     <div class="mb-2">
       <label class="visually-hidden" for="trend-scope">Teams</label>
-      <select id="trend-scope" class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">
+      <select id="trend-scope" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
         {(['conference', 'd1'] as const).map((v) => (<option value={viewHref(v)} selected={v === scope.view}>{VIEW_LABEL[v]}</option>))}
       </select>
     </div>

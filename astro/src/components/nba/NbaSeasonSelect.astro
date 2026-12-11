@@ -1,6 +1,7 @@
 ---
 // A plain <select> whose options are URLs (CoachLeaderboardPage.astro's pattern: no JS island).
 // `paramSeasons`: the seasons `params` carry to (a team's franchise seasons); every other option links by season alone.
+import { SELECT_NAV } from '../../utils/adminView';
 import { withParams } from '../../nba/links';
 import { basketball, seasonLabelFor } from '../../basketball/config';
 interface Props { seasons: number[]; season: number; current: number; basePath: string; params?: Record<string, string>; paramSeasons?: readonly number[]; id?: string }
@@ -9,7 +10,7 @@ const league = basketball(Astro.locals.league).league;
 const options = [...seasons].sort((a, b) => b - a);
 ---
 <label class="visually-hidden" for={id}>Season</label>
-<select id={id} class="form-select form-select-md" onchange="window.location.href = this.value">
+<select id={id} class="form-select form-select-md" onchange={SELECT_NAV}>
   {options.map((s) => (
     <option value={withParams(basePath, { ...(!paramSeasons || paramSeasons.includes(s) ? params : {}), season: String(s) }, { season: String(current) })} selected={s === season}>{seasonLabelFor(league, s)}</option>
   ))}

@@ -14,7 +14,7 @@ const cfg = LEAGUES[league];
 const football = cfg.sport === 'football';
 // every other league a viewer may switch to: a football viewer's public Header stays the cfb<->nfl
 // switch while a non-football league is in preview, and gains it once that league is public; in
-// preview mode (the cookie, or an admin's ?view=preview) it lists every league whose flag is enabled,
+// preview mode (the cookie, or an admin's ?admin_view=preview) it lists every league whose flag is enabled,
 // so the basketball leagues are one click away. A basketball viewer sees cfb always and nfl behind its flag
 const others = (Object.keys(LEAGUES) as League[]).filter((lg) => lg !== league
     && (football ? (LEAGUES[lg].sport === 'football' || Astro.locals.preview === true || isFeaturePublic(lg, Astro.locals)) : true)
@@ -22,7 +22,7 @@ const others = (Object.keys(LEAGUES) as League[]).filter((lg) => lg !== league
 const lp = (p: string) => leaguePath(league, p);
 // ' (Plus)' after an entry whose page Plus gates once Plus has launched (utils/plus.ts plusMark): '' otherwise
 const pm = (p: string) => plusMark(lp(p), Astro.locals);
-// a switch link keeps an admin's ?view= / ?flags= override, so a cookieless ?view=preview lands on the league it offered
+// a switch link keeps an admin's ?admin_view= / ?flags= override, so a cookieless ?admin_view=preview lands on the league it offered
 const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.url.search);
 ---
 

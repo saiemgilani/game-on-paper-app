@@ -5,6 +5,7 @@
 // ranked (on and on-off only), and left plain below the rank gate. WOWY ("with or without you"): one player, picked by a
 // plain <select> of URLs (LineupsTab's pattern: no JS island), against each teammate: together, each without the other,
 // neither. Every number is the producer's (sdv-db player_on_off / player_wowy).
+import { SELECT_NAV } from '../../utils/adminView';
 import { RATINGS, type OnOffRow, type Rating } from '../../resources/onOff';
 import { isShortTenure, ON_OFF_MIN_MINUTES, shownLines, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, type OnOffTab } from '../../utils/onOff';
 import { fmtDate, fmtInt } from '../../nba/format';
@@ -94,7 +95,7 @@ const proSource = isNcaaDashboards(cfg.league) ? null : cfg.statsSourceLabel;
         <h3 class="h6">With or without you</h3>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
           <label class="visually-hidden" for="wowy-player">Player</label>
-          <select id="wowy-player" class="form-select form-select-sm w-auto" onchange="window.location.href = this.value">
+          <select id="wowy-player" class="form-select form-select-sm w-auto" onchange={SELECT_NAV}>
             {players.map((p) => (<option value={wowyHref(String(p.player_id))} selected={String(p.player_id) === wowy}>{name(p.player_id)}</option>))}
           </select>
         </div>

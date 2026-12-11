@@ -4,6 +4,7 @@
 // the CFP page's bracket component and every team's odds to advance and win, from sdv-db's daily Cup snapshots. Every
 // rank, seed and probability is the producer's; this template orders and formats them. The view / season selects, the
 // team mapping and the empty-season fallback are BB-G23's (PlayoffPictureRoute.astro).
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import PlayoffBracket from '../PlayoffBracket.astro';
@@ -31,7 +32,7 @@ const params = { season: String(pick.season), view };
 const defaults = { season: String(current), view: 'groups' };
 const url = (p: Record<string, string>) => withParams(path, { ...params, ...p }, defaults);
 // stay on the uncacheable /preview surface (utils/preview.ts keepPreviewSurface), as on /nba/standings
-const NAV = "window.location.href = (location.pathname.startsWith('/preview/') ? '/preview' : '') + this.value";
+const NAV = SELECT_NAV;
 
 const sims = data?.sims ?? [];
 const teams = joinCup(sims, data?.standings ?? []);

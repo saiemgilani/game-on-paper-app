@@ -1,4 +1,5 @@
 ---
+import { SELECT_NAV } from "../../utils/adminView";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { retrieveCoachCareers, retrieveCoachTendencies, retrieveTeamSummaries } from "../../resources/sdv";
 import { CURRENT_YEAR, METRIC_YEAR } from "../../utils/constants";
@@ -140,7 +141,7 @@ const subtitle = careers ? `Head coach ${def.title.toLowerCase()} across every s
                     <div class="row">
                         <div class="col-auto mb-3">
                             <label class="visually-hidden" for="coach-season">Season</label>
-                            <select id="coach-season" class="form-select form-select-md" onchange="window.location.href = this.value">
+                            <select id="coach-season" class="form-select form-select-md" onchange={SELECT_NAV}>
                                 <option value={leaguePath(league, `/coaches/${board}`)}>Career</option>
                                 {seasons.map((y) => (
                                     <option value={leaguePath(league, `/year/${y}/coaches/${board}`)} selected={y === season}>{y}</option>
@@ -149,7 +150,7 @@ const subtitle = careers ? `Head coach ${def.title.toLowerCase()} across every s
                         </div>
                         <div class="col-auto mb-3">
                             <label class="visually-hidden" for="coach-board">Leaderboard option</label>
-                            <select id="coach-board" class="form-select form-select-md" onchange="window.location.href = this.value">
+                            <select id="coach-board" class="form-select form-select-md" onchange={SELECT_NAV}>
                                 {coachBoardSlugs(Astro.locals).map((b) => (
                                     <option value={`${boardBase}/${b}`} selected={b === board}>{COACH_BOARDS[b].title}</option>
                                 ))}

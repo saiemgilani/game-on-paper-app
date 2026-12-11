@@ -154,7 +154,7 @@ if (slateOn && slate!.ratings) {
     const ratings = slate!.ratings;
     games = sortSlate(games, slateSort, new Map(games.map((g) => [String(g.id), slateMetrics(g, ratings, league)])));
 }
-// on this page's own path, keeping an admin's ?view= / ?flags= so the row is still there after a click
+// on this page's own path, keeping an admin's ?admin_view= / ?flags= (never a page tab's ?view=) so the row is still there after a click
 const slateHref = (key: string) => carryAdminParams(`${Astro.originPathname ?? Astro.url.pathname}${key === 'live' ? '' : `?sort=${key}`}`, Astro.url.search);
 const SLATE_NOTES: Record<string, string> = {
     margin: "Projected margin from each team's current net adjusted EPA, home field where it applies; closest first.",

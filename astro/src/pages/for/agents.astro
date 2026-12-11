@@ -3,7 +3,7 @@ import GenericPage from '../../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { isEspnAthleteId } from '../../utils/players';
 import { CURRENT_YEAR } from '../../utils/constants';
-import { FLAGS_PARAM, VIEW_PARAM } from '../../utils/adminView';
+import { adminParams } from '../../utils/adminView';
 
 if (!isFeatureEnabled('agent-demo', Astro.locals)) {
     return Astro.rewrite("/404");
@@ -18,8 +18,8 @@ const player = pick(q.get('player'), isEspnAthleteId, '4428993');
 const season = pick(q.get('season'), (s) => /^\d{4}$/.test(s) && +s >= 2004 && +s <= CURRENT_YEAR, '2025');
 const team = pick(q.get('team'), (s) => /^\d{1,6}$/.test(s), '59');
 // The form submits to the URL it was opened on (no action), so /preview/for/agents stays on the preview surface;
-// an admin's ?view= and ?flags= ride along as hidden fields, or the next render loses the preview and 404s.
-const carried = [VIEW_PARAM, FLAGS_PARAM].flatMap((name) => { const v = q.get(name); return v ? [{ name, value: v }] : []; });
+// an admin's ?admin_view= and ?flags= ride along as hidden fields, or the next render loses the preview and 404s.
+const carried = adminParams(Astro.url.search).map(([name, value]) => ({ name, value }));
 
 const tour = [
     {

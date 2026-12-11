@@ -1,4 +1,5 @@
 ---
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPanel from '../../layouts/panel/GenericPanel.astro';
 import { GAME_SET_COLUMNS, GAME_SETS, type GameSetTable } from '../../utils/gameSet';
 import { formatMetricValue, formatRank, generateColorRampValue } from '../../utils/misc';
@@ -23,7 +24,7 @@ const caption = `Points are per game. Home and Away follow the listed home team,
     <Fragment slot="panel-controls">
         <label class="visually-hidden" for="game-set-select">Games</label>
         {/* each option is the same page with ?games=, so the chosen set is a shareable URL */}
-        <select id="game-set-select" class="form-select form-select-md" autocomplete="off" onchange="window.location.href = this.value">
+        <select id="game-set-select" class="form-select form-select-md" autocomplete="off" onchange={SELECT_NAV}>
             {table.sets.map((key) => <option value={`?games=${key}`} selected={key === table.set}>{label(key)}</option>)}
         </select>
     </Fragment>

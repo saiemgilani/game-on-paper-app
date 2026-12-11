@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
 // The game page's admin tools: a per-request flag-state override
-// (?view=live|preview), per-flag overrides (?flags=name:on,name:off) and the
+// (?admin_view=live|preview; the legacy ?view=live|preview still reads), per-flag overrides (?flags=name:on,name:off) and the
 // processing-source switch (?source=). All three are ADMIN tools, so the
 // contract under test is mostly negative: for anyone without a valid admin
 // session the parameters are inert -- same render, same API request, same
@@ -14,8 +14,14 @@ import { onRequest } from '../src/middleware';
 import { mintAdminCookie, verifyAdminCookie, ADMIN_COOKIE } from '../src/utils/adminSession';
 import { keepPreviewSurface, mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import {
-    adminToolsHref, applyAdminView, carryAdminParams, currentView, parseFlagOverrides, serializeFlagOverrides,
+    adminParams, adminToolsHref, applyAdminView, carryAdminParams, currentView, parseFlagOverrides, readAdminView, SELECT_NAV,
+    serializeFlagOverrides,
 } from '../src/utils/adminView';
+import { VIEWS as BRACKETOLOGY_VIEWS } from '../src/routes/basketball/bracketology';
+import { CUP_VIEWS } from '../src/routes/basketball/nbaCup';
+import { PRO_VIEWS } from '../src/routes/basketball/playoffPicture';
+import { NFL_VIEWS } from '../src/routes/nflPlayoffPicture';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import { isFeatureEnabled } from '../src/utils/features';
 import { compareSources } from '../src/utils/sourceCompare';
 
@@ -33,7 +39,7 @@ async function run(path: string, cookies: Record<string, string> = {}) {
 }
 
 describe('the query parameters are inert without an admin session', () => {
-    const path = '/game/401856682?view=preview&flags=agent-demo:on&source=shield';
+    const path = '/game/401856682?admin_view=preview&flags=agent-demo:on&source=shield';
 
     test('an anonymous request keeps the public flag state', async () => {
         const { locals } = await run(path);
@@ -43,8 +49,8 @@ describe('the query parameters are inert without an admin session', () => {
         expect(isFeatureEnabled('agent-demo', locals as any)).toBe(false);
     });
 
-    test('a preview cookie is not an admin session: ?view=live cannot turn it off', async () => {
-        const { locals } = await run('/game/401856682?view=live',
+    test('a preview cookie is not an admin session: ?admin_view=live cannot turn it off', async () => {
+        const { locals } = await run('/game/401856682?admin_view=live',
             { [PREVIEW_COOKIE]: await mintPreviewCookie('test-secret') });
         expect(locals.preview).toBe(true);
         expect(locals.flagOverrides).toBeUndefined();
@@ -62,45 +68,45 @@ describe('the query parameters are inert without an admin session', () => {
 describe('an authenticated admin overrides the flag state for one request', () => {
     const admin = async () => ({ [ADMIN_COOKIE]: await mintAdminCookie('test-secret') });
 
-    test('?view=live renders what an anonymous visitor gets, despite a preview cookie', async () => {
-        const { locals } = await run('/game/401856682?view=live',
+    test('?admin_view=live renders what an anonymous visitor gets, despite a preview cookie', async () => {
+        const { locals } = await run('/game/401856682?admin_view=live',
             { ...(await admin()), [PREVIEW_COOKIE]: await mintPreviewCookie('test-secret') });
         expect(locals.preview).toBe(false);
         expect(isFeatureEnabled('agent-demo', locals as any)).toBe(false);
         expect(isFeatureEnabled('about-page', locals as any)).toBe(false);
     });
 
-    test('?view=preview turns every preview flag on without a preview cookie', async () => {
-        const { locals } = await run('/game/401856682?view=preview', await admin());
+    test('?admin_view=preview turns every preview flag on without a preview cookie', async () => {
+        const { locals } = await run('/game/401856682?admin_view=preview', await admin());
         expect(locals.preview).toBe(true);
         expect(isFeatureEnabled('agent-demo', locals as any)).toBe(true);
         expect(isFeatureEnabled('coaches', locals as any)).toBe(true);
     });
 
     test('a per-flag override moves ONLY that flag', async () => {
-        const { locals } = await run('/game/401856682?view=preview&flags=agent-demo:off', await admin());
+        const { locals } = await run('/game/401856682?admin_view=preview&flags=agent-demo:off', await admin());
         expect(isFeatureEnabled('agent-demo', locals as any)).toBe(false);
         expect(isFeatureEnabled('about-page', locals as any)).toBe(true);
         expect(isFeatureEnabled('coaches', locals as any)).toBe(true);
     });
 
     test('the two compose: Live plus one flag on', async () => {
-        const { locals } = await run('/game/401856682?view=live&flags=about-page:on', await admin());
+        const { locals } = await run('/game/401856682?admin_view=live&flags=about-page:on', await admin());
         expect(isFeatureEnabled('agent-demo', locals as any)).toBe(false);
         expect(isFeatureEnabled('about-page', locals as any)).toBe(true);
     });
 
     test("an admin's render never enters Workers Caching", async () => {
-        // ?view=live leaves locals.preview false, so the preview guard alone
+        // ?admin_view=live leaves locals.preview false, so the preview guard alone
         // would have let an admin-only render be cached for everyone.
-        const { res } = await run('/game/401856682?view=live', await admin());
+        const { res } = await run('/game/401856682?admin_view=live', await admin());
         expect(res.headers.get('Cache-Control')).toBe('no-store');
     });
 
     test('the namespace gates follow the override too', async () => {
         let rewrote: string | undefined;
         const ctx: any = {
-            request: new Request('https://gameonpaper.com/nfl/game/401772944?view=preview',
+            request: new Request('https://gameonpaper.com/nfl/game/401772944?admin_view=preview',
                 { headers: { cookie: `${ADMIN_COOKIE}=${await mintAdminCookie('test-secret')}` } }),
             locals: {},
             cache: { set: () => {} },
@@ -108,6 +114,21 @@ describe('an authenticated admin overrides the flag state for one request', () =
         };
         await (onRequest as any)(ctx, async (r?: string) => { rewrote = r; return new Response('ok'); });
         expect(rewrote).not.toBe('/404');
+    });
+
+    test('the legacy ?view=live|preview still works while ?admin_view= is absent', async () => {
+        expect((await run('/game/401856682?view=preview', await admin())).locals.preview).toBe(true);
+        expect((await run('/game/401856682?view=live',
+            { ...(await admin()), [PREVIEW_COOKIE]: await mintPreviewCookie('test-secret') })).locals.preview).toBe(false);
+        // the new name wins a clash; an unreadable ?admin_view= falls back to the legacy one
+        expect((await run('/game/401856682?view=preview&admin_view=live', await admin())).locals.preview).toBe(false);
+        expect((await run('/game/401856682?view=preview&admin_view=nonsense', await admin())).locals.preview).toBe(true);
+    });
+
+    test("a page tab's ?view= leaves the override alone", async () => {
+        const { locals } = await run('/mbb/bracketology?view=odds&admin_view=preview', await admin());
+        expect(locals.preview).toBe(true);
+        expect((await run('/mbb/bracketology?view=odds', await admin())).locals.preview).toBeUndefined();
     });
 });
 
@@ -124,8 +145,17 @@ describe('the override parsing', () => {
         const at = (q: string) => new URL(`https://gameonpaper.com/game/1${q}`);
         expect(currentView(at(''), {})).toBe('live');
         expect(currentView(at(''), { preview: true })).toBe('preview');
+        expect(currentView(at('?admin_view=live'), { preview: true })).toBe('live');
         expect(currentView(at('?view=live'), { preview: true })).toBe('live');
-        expect(currentView(at('?view=nonsense'), {})).toBe('live');
+        expect(currentView(at('?admin_view=nonsense'), {})).toBe('live');
+        expect(currentView(at('?view=odds'), { preview: true })).toBe('preview');
+    });
+
+    test('no page tab is named live or preview, so the legacy ?view= never means two things', () => {
+        const tabs = [...BRACKETOLOGY_VIEWS, ...CUP_VIEWS, ...PRO_VIEWS, ...NFL_VIEWS].map((v) => v.key as string);
+        // the scatter's ?view=teams|players and the basketball boards' ?view=values|percentiles
+        tabs.push('teams', 'players', 'values', 'percentiles');
+        for (const key of tabs) expect(readAdminView(new URLSearchParams({ view: key }))).toBeNull();
     });
 
     test('applyAdminView leaves locals alone when nothing is asked for', () => {
@@ -139,7 +169,12 @@ describe('the toggle hrefs compose instead of replacing each other', () => {
     const url = new URL('https://gameonpaper.com/nfl/game/401772944?source=shield');
 
     test('flipping the view keeps the selected source', () => {
-        expect(adminToolsHref(url, { view: 'live' })).toBe('/nfl/game/401772944?source=shield&view=live');
+        expect(adminToolsHref(url, { view: 'live' })).toBe('/nfl/game/401772944?source=shield&admin_view=live');
+    });
+    test('flipping the view replaces a legacy ?view=live|preview but keeps a page tab', () => {
+        expect(adminToolsHref(new URL('https://gameonpaper.com/game/1?view=preview'), { view: 'live' })).toBe('/game/1?admin_view=live');
+        expect(adminToolsHref(new URL('https://gameonpaper.com/game/1?view=preview'), { view: null })).toBe('/game/1');
+        expect(adminToolsHref(new URL('https://gameonpaper.com/nba/cup?view=odds'), { view: 'preview' })).toBe('/nba/cup?view=odds&admin_view=preview');
     });
     test('selecting ESPN clears the parameter rather than pinning the default', () => {
         // the no-source request is the one every other viewer makes, and the
@@ -156,23 +191,78 @@ describe('the toggle hrefs compose instead of replacing each other', () => {
 
 describe('a link followed from an overridden page keeps the override', () => {
     test('a page without the parameters leaves the href byte-identical', () => {
-        for (const search of ['', '?', '?q=texas', '?source=espn', '?view=&flags=']) {
+        for (const search of ['', '?', '?q=texas', '?source=espn', '?admin_view=&flags=', '?view=odds', '?view=nonsense']) {
             expect(carryAdminParams('/players/4432577', search)).toBe('/players/4432577');
         }
     });
     test('view and flags are appended, nothing else is', () => {
-        expect(carryAdminParams('/players/4432577', '?view=live&flags=site-search:on,player-pages:on&source=cfbd'))
-            .toBe('/players/4432577?view=live&flags=site-search%3Aon%2Cplayer-pages%3Aon');
+        expect(carryAdminParams('/players/4432577', '?admin_view=live&flags=site-search:on,player-pages:on&source=cfbd'))
+            .toBe('/players/4432577?admin_view=live&flags=site-search%3Aon%2Cplayer-pages%3Aon');
         expect(carryAdminParams('/team/333', '?flags=player-pages:on')).toBe('/team/333?flags=player-pages%3Aon');
     });
     test('an href with its own query string keeps it, and the page wins a clash', () => {
-        expect(carryAdminParams('/players/1?season=2024#bio', '?view=preview')).toBe('/players/1?season=2024&view=preview#bio');
-        expect(carryAdminParams('/team/333?view=live', '?view=preview')).toBe('/team/333?view=preview');
+        expect(carryAdminParams('/players/1?season=2024#bio', '?admin_view=preview')).toBe('/players/1?season=2024&admin_view=preview#bio');
+        expect(carryAdminParams('/team/333?admin_view=live', '?admin_view=preview')).toBe('/team/333?admin_view=preview');
+    });
+    test("a page tab's ?view= stays put and is never carried to another page", () => {
+        expect(carryAdminParams('/nba/cup?view=odds', '?admin_view=preview')).toBe('/nba/cup?view=odds&admin_view=preview');
+        expect(carryAdminParams('/conferences', '?view=odds&admin_view=preview')).toBe('/conferences?admin_view=preview');
+    });
+    test('a legacy ?view=live|preview is carried under its new name', () => {
+        expect(carryAdminParams('/nfl', '?view=preview')).toBe('/nfl?admin_view=preview');
+        expect(adminParams('?view=live&admin_view=preview&flags=a:on')).toEqual([['admin_view', 'preview'], ['flags', 'a:on']]);
     });
     test('the parameters survive onto the /preview surface', () => {
-        const href = carryAdminParams('/nfl/team/12', '?view=live');
-        expect(keepPreviewSurface(href, '/preview/game/401856682')).toBe('/preview/nfl/team/12?view=live');
-        expect(keepPreviewSurface(href, '/game/401856682')).toBe('/nfl/team/12?view=live');
+        const href = carryAdminParams('/nfl/team/12', '?admin_view=live');
+        expect(keepPreviewSurface(href, '/preview/game/401856682')).toBe('/preview/nfl/team/12?admin_view=live');
+        expect(keepPreviewSurface(href, '/game/401856682')).toBe('/nfl/team/12?admin_view=live');
+    });
+});
+
+describe('a navigating select (SELECT_NAV) keeps the override across a tab or season switch', () => {
+    test('it runs as a real inline onchange attribute: no name resolves to a document property', () => {
+        // An inline handler looks names up on the element and on `document` before the globals, so a bare `URL`
+        // is document.URL (a string) there. Render it the way Astro does (& and " escaped), fire a change and
+        // check it reached the navigation, which jsdom reports as not implemented, with no other error.
+        const errors: string[] = [];
+        const virtualConsole = new VirtualConsole();
+        virtualConsole.on('jsdomError', (e: Error) => errors.push(e.message));
+        const attr = SELECT_NAV.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        const dom = new JSDOM(`<select id="s" onchange="${attr}"><option value="/nba/cup">Groups</option><option value="/nba/cup?view=odds">Odds</option></select>`,
+            { url: 'https://gameonpaper.com/nba/cup?admin_view=preview', runScripts: 'dangerously', virtualConsole });
+        const select = dom.window.document.getElementById('s') as HTMLSelectElement;
+        select.value = '/nba/cup?view=odds';
+        select.dispatchEvent(new dom.window.Event('change'));
+        expect(errors.filter((m) => !/navigation/i.test(m))).toEqual([]);
+        expect(errors.some((m) => /navigation/i.test(m))).toBe(true);
+    });
+
+    // runs the onchange body with a stand-in location, to read the URL it goes to (jsdom does not navigate)
+    const nav = (page: string, value: string) => {
+        const loc = new URL(page, 'https://gameonpaper.com');
+        const win = { URL, URLSearchParams, location: { href: loc.href, search: loc.search, pathname: loc.pathname } };
+        new Function('window', SELECT_NAV).call({ value }, win);
+        return win.location.href;
+    };
+    test("an admin's override rides the tab switch (the ?view= collision)", () => {
+        expect(nav('/mbb/bracketology?admin_view=preview', '/mbb/bracketology?view=odds')).toBe('/mbb/bracketology?view=odds&admin_view=preview');
+        expect(nav('/nba/standings?view=seeds&admin_view=preview&flags=a:on', '/nba/standings?view=bracket'))
+            .toBe('/nba/standings?view=bracket&admin_view=preview&flags=a%3Aon');
+    });
+    test('a legacy ?view=preview page moves to the new name', () => {
+        expect(nav('/nfl/playoff-picture?view=preview', '/nfl/playoff-picture?view=seeds')).toBe('/nfl/playoff-picture?view=seeds&admin_view=preview');
+    });
+    test('without an override the option is followed as is, on the /preview surface when the page is on it', () => {
+        expect(nav('/nba/cup?view=odds', '/nba/cup?season=2026')).toBe('/nba/cup?season=2026');
+        expect(nav('/preview/nba/cup', '/nba/cup?view=odds')).toBe('/preview/nba/cup?view=odds');
+        // the surface's own root counts as on it; an option already on the surface (or its root) is never re-prefixed
+        expect(nav('/preview', '/nba/standings?view=seeds')).toBe('/preview/nba/standings?view=seeds');
+        expect(nav('/preview/nba', '/preview')).toBe('/preview');
+        expect(nav('/previewer/x', '/nba')).toBe('/nba');
+    });
+    test('a relative option (the game-set selects: ?games=close) resolves on the page, once on the /preview surface', () => {
+        expect(nav('/nba/team/2/2026?admin_view=preview', '?games=close#shots')).toBe('/nba/team/2/2026?games=close&admin_view=preview#shots');
+        expect(nav('/preview/nba/team/2/2026', '?games=close')).toBe('/preview/nba/team/2/2026?games=close');
     });
 });
 

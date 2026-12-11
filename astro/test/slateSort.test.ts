@@ -296,9 +296,9 @@ describe('slate-sorts on, the CFB scoreboard', () => {
         expect(page.response.headers.get('Cache-Control')).toBeNull();
     });
     test(`the sort links keep an admin's ?flags= / ?view=, so the row survives a click`, async () => {
-        const html = await scoreboard('cfb', CFB, '/?flags=slate-sorts:on&view=preview&sort=margin', true);
-        expect(html).toContain('href="/?sort=quality&amp;view=preview&amp;flags=slate-sorts%3Aon"');
-        expect(html).toContain('href="/?view=preview&amp;flags=slate-sorts%3Aon"');
+        const html = await scoreboard('cfb', CFB, '/?flags=slate-sorts:on&admin_view=preview&sort=margin', true);
+        expect(html).toContain('href="/?sort=quality&amp;admin_view=preview&amp;flags=slate-sorts%3Aon"');
+        expect(html).toContain('href="/?admin_view=preview&amp;flags=slate-sorts%3Aon"');
         // and a plain page's links stay plain
         expect(await scoreboard('cfb', CFB, '/', true)).toContain('href="/?sort=margin"');
     });

@@ -31,6 +31,7 @@
  * CANNOT degrade is the identity, which the route turns into the site's 404 on
  * a miss, so nothing below ever renders a shell.
  */
+import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import Panel from '../../layouts/panel/GenericPanel.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
@@ -216,7 +217,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                             </p>
                             <div class="d-flex flex-wrap align-items-center gap-2 ms-md-auto">
                                 <label class="form-label text-muted text-small mb-0" for="player-season">Season</label>
-                                <select id="player-season" class="form-select form-select-md w-auto" onchange="window.location.href = this.value">
+                                <select id="player-season" class="form-select form-select-md w-auto" onchange={SELECT_NAV}>
                                     <option value={playerPath(league, player.espn_id)} selected={season === null}>Career</option>
                                     {seasons.map((y) => (
                                         <option value={playerPath(league, player.espn_id, y)} selected={y === season}>{y}</option>
