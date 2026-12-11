@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+#
+# gop-api-smoke.sh -- the API half of the post-deploy smoke check. .github/workflows/deploy.yml runs it on the API
+# host over ssh once gop-api-deploy.sh has finished; the web half is astro/scripts/smoke-check.mjs.
+#
+# It runs on the host, not the runner: Cloudflare challenges a GitHub runner's requests to api.gameonpaper.com, and
+# the CI skip rule (cookie gop_evidence) covers gameonpaper.com only.
+#
+#   1. nginx, locally:          https://api.gameonpaper.com/healthz answers 200
+#   2. the serving slot's app:  /healthcheck says ok on the heavy and the light pool
+#   3. one data route:          /cfb/<game>/process, with the API token, returns the game's plays
+#
+# Each check wants HTTP 200, a known string in the answer, and the answer inside its time limit. Every failure is
+# printed; exit 1 when any check failed. Reads the token from the deployed .env and never prints it.
+# The workflow pipes this file to `bash -s` over ssh, so nothing here may read stdin (it would eat the script).
+#   bash gop-api-smoke.sh
+set -uo pipefail
+
+DIR=${GOP_API_DIR:-/home/gop-api}
+SLOT_FILE=${GOP_API_SLOT_FILE:-/var/lib/gop-api/active-slot}
+# a final with full play-by-play, the same game the web half and the PR evidence load
+GAME_ID=${GOP_API_SMOKE_GAME:-401856682}
+HOSTNAME_FQDN="api.gameonpaper.com"
+
+# the slot nginx serves (gop-api-switch writes the file); before the blue/green setup the compose project on 3000/3001
+# gop-api-switch check names the serving slot (and fails mid-switch), as gop-healthprobe.sh reads it; else the file
+SLOT=$("${GOP_API_SWITCH:-/usr/local/sbin/gop-api-switch}" check 2>/dev/null) || SLOT=$(cat "$SLOT_FILE" 2>/dev/null || true)
+if [ "$SLOT" = green ]; then HEAVY_PORT=3010; LIGHT_PORT=3011; else SLOT=blue; HEAVY_PORT=3000; LIGHT_PORT=3001; fi
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+FAILS=0
+
+# check NAME MAX_SECONDS EXPECT CURL_ARGS...: HTTP 200, EXPECT in the body (when not empty), answered within
+# MAX_SECONDS. TRIES=n retries a failure after 10 s (the processor answers 503 "busy" while a game holds its worker).
+check() {
+    local name=$1 max=$2 expect=$3 out code secs problem i
+    shift 3
+    for i in $(seq 1 "${TRIES:-1}"); do
+        [ "$i" = 1 ] || sleep 10
+        problem=""
+        out=$(curl -sS -m "$max" -o "$TMP/body" -w '%{http_code} %{time_total}' "$@" 2>"$TMP/err") || true
+        code=${out%% *}
+        secs=${out##* }
+        if [ "$code" = 000 ] || [ -z "$code" ]; then
+            problem="no answer within ${max}s ($(head -c 200 "$TMP/err" | tr '\n' ' '))"
+        elif [ "$code" != 200 ]; then
+            problem="HTTP $code, expected 200"
+        elif [ -n "$expect" ] && ! grep -qF -- "$expect" "$TMP/body"; then
+            problem="the answer lacks '$expect'"
+        fi
+        [ -n "$problem" ] || break
+    done
+    if [ -n "$problem" ]; then
+        FAILS=$((FAILS + 1))
+        echo "FAIL $name -> $problem"
+    else
+        echo "ok   $name -> 200 in ${secs}s"
+    fi
+}
+
+# --resolve, not a bare IP: the real hostname keeps SNI right, or nginx rejects the handshake (gop-healthprobe.sh)
+check "nginx /healthz (local)" 10 "" --resolve "${HOSTNAME_FQDN}:443:127.0.0.1" "https://${HOSTNAME_FQDN}/healthz"
+# 30 s: the heavy pool runs one request per worker, so this can wait behind a game
+check "app /healthcheck ($SLOT heavy, $HEAVY_PORT)" 30 '"ok"' "http://127.0.0.1:${HEAVY_PORT}/healthcheck"
+check "app /healthcheck ($SLOT light, $LIGHT_PORT)" 10 '"ok"' "http://127.0.0.1:${LIGHT_PORT}/healthcheck"
+
+# The data route: a full process of one final game (ESPN fetch, sportsdataverse-py, the response the game page
+# renders). The token goes to curl in a header file, never on a command line another user could read.
+token=$(grep -E '^PYTHON_HTTP_TOKEN=' "$DIR/.env" 2>/dev/null | head -1 | cut -d= -f2-)
+if [ -z "$token" ]; then
+    FAILS=$((FAILS + 1))
+    echo "FAIL /cfb/$GAME_ID/process -> no PYTHON_HTTP_TOKEN in $DIR/.env"
+else
+    (umask 077; printf 'Authorization: Bearer %s\n' "$(printf '%s' "$token" | base64 | tr -d '\n')" > "$TMP/auth")
+    TRIES=3 check "/cfb/$GAME_ID/process ($SLOT, $HEAVY_PORT)" 120 '"plays"' -H "@$TMP/auth" "http://127.0.0.1:${HEAVY_PORT}/cfb/${GAME_ID}/process"
+fi
+
+if [ "$FAILS" -gt 0 ]; then
+    echo "$FAILS API smoke check(s) failed"
+    exit 1
+fi
+echo "all API smoke checks passed"
