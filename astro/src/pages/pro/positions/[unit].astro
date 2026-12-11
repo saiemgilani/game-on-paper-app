@@ -10,6 +10,7 @@ import ReportFrame from '../../../components/pro/ReportFrame.astro';
 import ValueTable from '../../../components/pro/ValueTable.astro';
 import { formatOdds, formatUsd, VALUE_UNITS, type ValuePlayer } from '../../../utils/pro';
 import { PRO_SEASON, proObject } from '../../../resources/pro';
+import { ordinal } from '../../../utils/misc';
 
 interface PositionDoc {
     season: number; snapshot: string; rendered: string; unit: string; name: string; headlines: string[]; limits: string[]
@@ -74,7 +75,7 @@ const signed = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
                         <Fragment slot="panel-body">
                             <table class="table table-sm" id="pro-price-table">
                                 <thead><tr><th class="text-left">Percentile</th><th class="text-center">Production (pace)</th></tr></thead>
-                                <tbody>{doc.price_curve.map((c) => <tr><td class="text-left">{c.pctile}th</td><td class="text-center numeral">{formatUsd(c.usd)}</td></tr>)}</tbody>
+                                <tbody>{doc.price_curve.map((c) => <tr><td class="text-left">{ordinal(c.pctile)}</td><td class="text-center numeral">{formatUsd(c.usd)}</td></tr>)}</tbody>
                             </table>
                         </Fragment>
                     </Panel>

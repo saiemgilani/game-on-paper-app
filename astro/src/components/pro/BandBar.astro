@@ -6,7 +6,7 @@
  * says "no band" (contract.md). Colours are the Bootstrap progress bar's, so the dark
  * half comes from dark-index.css like every other bar on the site.
  */
-import { roundNumber } from '../../utils/misc';
+import { ordinal, roundNumber } from '../../utils/misc';
 
 interface Props {
     mid: number | null
@@ -17,7 +17,7 @@ const { mid, lo = null, hi = null } = Astro.props;
 const clamp = (v: number) => Math.min(100, Math.max(0, v));
 const banded = lo !== null && hi !== null;
 const label = mid === null ? 'no band'
-    : banded ? `${roundNumber(lo, 0, 0)} to ${roundNumber(hi, 0, 0)}` : `${roundNumber(mid, 0, 0)}th percentile`;
+    : banded ? `${roundNumber(lo, 0, 0)} to ${roundNumber(hi, 0, 0)}` : `${ordinal(Math.round(mid))} percentile`;
 ---
 {mid === null
     ? <span class="text-muted text-small">no band</span>

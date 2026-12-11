@@ -16,7 +16,7 @@ import { seasonQuery, teamHref } from '../../nba/links';
 import { MAX_COMPARE } from '../../utils/compare';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
-import { cleanName, formatRank, generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { cleanName, formatRank, generateColorRampValue, generateMarginalString, ordinal } from '../../utils/misc';
 
 interface Props { data: TeamCompareParams }
 const { season, seasons, current, entries, teams } = Astro.props.data;
@@ -85,7 +85,7 @@ const breadcrumbs: PageBreadcrumb[] = [
     { title: 'Teams', url: `${leaguePath(league, '/teams')}${q}`, active: false },
     { title: 'Compare', url: pageUrl, active: true },
 ];
-const tip = (r: Row) => (r.pct == null ? undefined : `${Math.round(r.pct)}th percentile`);
+const tip = (r: Row) => (r.pct == null ? undefined : `${ordinal(Math.round(r.pct))} percentile`);
 ---
 
 <GenericPage title={title} subtitle="Team comparison" description={`Compare ${shortName} teams side by side: ratings, four factors and team strength for the ${label} season.`} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs} heading={title}>
