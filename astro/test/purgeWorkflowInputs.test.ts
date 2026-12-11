@@ -17,6 +17,8 @@ const stepRun = (step.match(/ {8}run: \|\n((?: {10}.*\n?|\n)+)/)?.[1] ?? '').rep
 
 // the step pipes the endpoint's answer through jq: ubuntu-latest has both
 const bash = spawnSync('bash', ['-c', 'command -v jq >/dev/null && echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
+// a refused dispatch stops before ssh, curl and jq: it needs bash alone
+const bashOnly = spawnSync('bash', ['-c', 'echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
 const PURGE_URL = 'https://gameonpaper.com/admin/api/purge-game';
 
 // ssh records its arguments and runs the remote command locally on the stdin it was given; curl records its
@@ -85,6 +87,10 @@ describe('purge-game-cache.yml inputs', () => {
         expect(stepRun).toMatch(/^set -euo pipefail\n/);
         expect(stepRun).toMatch(/--data-urlencode \\"tags=/);
     });
+    // the suites below skip without bash (and jq): on CI that must be a failure, not a quiet green
+    test.runIf(!!process.env.CI)('CI has bash and jq, so the dispatch suites run there', () => {
+        expect({ bash, bashOnly }).toEqual({ bash: true, bashOnly: true });
+    });
     test('no input defaults to a tag: an ids-only dispatch must not pick one up', () => {
         expect(inputDefault('tags')).toBe('');
     });
@@ -117,9 +123,16 @@ describe.runIf(bash)('what a dispatch asks the endpoint to purge (purge-game-cac
         [{ tags: 'game-completed', game_ids: '401752759' }, 'game-completed', '401752759'],
         // the old workaround for the default still purges ids only
         [{ tags: ',', game_ids: '401752759' }, ',', '401752759'],
+        // a stray comma or tab beside a real value still purges exactly that value
+        [{ game_ids: ',401752759' }, '', ',401752759'],
+        [{ tags: 'league-flip,' }, 'league-flip,', ''],
+        [{ game_ids: '401752759,\t401752738' }, '', '401752759,401752738'],
     ])('%j sends tags=%j ids=%j', (given, tags, ids) => {
         expect(dispatch(given)).toMatchObject({ status: 0, tags, ids });
     });
+});
+
+describe.runIf(bashOnly)('a dispatch with nothing to purge is refused (purge-game-cache.yml)', { timeout: 120_000 }, () => {
     // Nothing to purge once meant "every final game": on 2026-12-11 an id list that came out empty
     // (`-f game_ids=""`) purged every final game page. The run must fail before it reaches the API host.
     test.each([
@@ -130,6 +143,7 @@ describe.runIf(bash)('what a dispatch asks the endpoint to purge (purge-game-cac
         // a script that joined an empty id list
         [{ game_ids: ',' }],
         [{ tags: ',', game_ids: ' , ' }],
+        [{ tags: '\t', game_ids: '\t' }],
     ])('%j fails and asks the endpoint for nothing', (given) => {
         const r = dispatch(given);
         expect(r.status).toBe(1);

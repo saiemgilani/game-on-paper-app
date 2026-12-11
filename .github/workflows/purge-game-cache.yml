@@ -57,7 +57,7 @@ jobs:
           GAME_IDS: ${{ inputs.game_ids }}
         run: |
           set -euo pipefail
-          tags=$(echo "$TAGS" | tr -d ' '); ids=$(echo "$GAME_IDS" | tr -d ' ')
+          tags=$(echo "$TAGS" | tr -d '[:space:]'); ids=$(echo "$GAME_IDS" | tr -d '[:space:]')
           # nothing to purge is an error, never "every final game": a full purge names tags=game-completed. Commas
           # alone are nothing too (a script joining an empty id list). Ids alone stay targeted.
           if [ -z "${tags//,/}" ] && [ -z "${ids//,/}" ]; then
