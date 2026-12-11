@@ -53,10 +53,15 @@ def test_each_side_carries_its_expected_points(monkeypatch, league, gid, band):
                 "points",
                 "fast_break_poss",
                 "second_chance_poss",
-                "rim_fga",
                 "corner3_fga",
             ):
                 assert e[k] == a[k], k
+            # sdv-py #1588 (2026-12-06) redrew the rim (under 4 ft, coordinates where the whole-foot distance reads 4),
+            # after these rows were read: a shot or two per side crosses the rim / short-mid line, and no other zone moves
+            assert (
+                e["rim_fga"] + e["short_mid_fga"] == a["rim_fga"] + a["short_mid_fga"]
+            )
+            assert abs(e["rim_fga"] - a["rim_fga"]) <= 2
             assert e["xfg_pts"] == pytest.approx(a["xfg_pts"], rel=0.05)
     # each side's expected DRtg is the other's expected ORtg
     assert body["expected"]["home"]["xdrtg"] == pytest.approx(
