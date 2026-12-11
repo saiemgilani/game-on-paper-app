@@ -3,6 +3,7 @@
     import { SDV_PLAYER_METRIC_CATEGORIES, allTimeMetrics, playerMetricsFor } from "../../utils/constants";
     import { LEAGUES, leaguePath } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
+    import { track } from "../../utils/track";
 
     // `league` is passed by the SSR page (Astro.locals.league); cfb default
     // keeps every existing caller unchanged. `allTime` offers the all-time board
@@ -25,6 +26,7 @@
     const weekSearch = (s) => (weekly?.week && s == season ? `&week=${weekly.week}` : '');
 
     function onChangeFilter(e) {
+        track('Leaderboard Filter');
         window.location = leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}${classSearch}${weekSearch(season)}`);
     }
 
@@ -43,6 +45,7 @@
     function onChangeValue(s, c, m) {
 		// the all-time board has no filter, so it drops one; a season board keeps it
 		const keep = filter ? filterSearch(filter.conference, filter.tier) : '';
+		track('Leaderboard Filter');
 		window.location = leaguePath(league, (s === ALL_TIME || s === null) ? `/all-time/players/${c}?sort=${m}` : `/year/${s}/players/${c}?sort=${m}${keep}${classSearch}${weekSearch(s)}`);
     }
 

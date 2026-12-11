@@ -1,7 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   classifyTarget, clientIp, createCollector, gopStorage, sendToIngest,
-  timedFetch, validateClientEvent,
+  featureEvent, FEATURE_EVENTS, isJobRequest, SERVER_FEATURE_EVENTS, timedFetch, validateClientEvent,
 } from '../src/utils/telemetry';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -78,6 +81,36 @@ describe('validateClientEvent', () => {
     expect(e.table).toBe('client_event');
     expect((e.row as any).value).toBe(2100);
     expect(validateClientEvent({ type: 'nonsense' }, 'UA', null)).toBeNull();
+  });
+  test('a feature event: the plan in the type, a known name, and nothing about who', () => {
+    const e = validateClientEvent({ type: 'feature', name: 'Plus Export', value: 'x', path: '/game/401', game_id: '401' }, 'UA', '1.2.3.4', 'plus')!;
+    expect(e).toEqual({ table: 'client_event', row: { type: 'feature:plus', name: 'Plus Export', value: null, path: '/game/401', game_id: '401', ua: null, ip: null } });
+    expect(validateClientEvent({ type: 'feature', name: 'Share Card', path: '/plus' }, 'UA', '1.2.3.4')!.row.type).toBe('feature:free');
+    // the server's own two are not the browser's to send
+    for (const name of SERVER_FEATURE_EVENTS) expect(validateClientEvent({ type: 'feature', name, path: '/' }, 'UA', null, 'plus')).toBeNull();
+    expect(validateClientEvent({ type: 'feature', name: 'Made Up', path: '/' }, 'UA', null, 'plus')).toBeNull();
+    expect(validateClientEvent({ type: 'feature', name: ['Share Card'], path: '/' }, 'UA', null)).toBeNull();
+  });
+  test('every name the site sends is a known feature event, and every known one has a sender', () => {
+    // track('<name>' in the browser (utils/track.ts), featureEvent('<name>' on the server
+    const src = fileURLToPath(new URL('../src', import.meta.url));
+    const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.(astro|svelte|ts)$/.test(f)).map((f) => readFileSync(join(src, f), 'utf8'));
+    const sentBy = (fn: string) => [...new Set(files.flatMap((text) => [...text.matchAll(new RegExp(`\\b${fn}\\('([^']+)'`, 'g'))].map((m) => m[1])))].sort();
+    expect(sentBy('featureEvent')).toEqual([...SERVER_FEATURE_EVENTS].sort());
+    expect(sentBy('track')).toEqual(FEATURE_EVENTS.filter((n) => !SERVER_FEATURE_EVENTS.includes(n)).sort());
+  });
+  test('featureEvent rides the request\'s collector, skips the evidence job, and is dropped outside a request', () => {
+    const c = createCollector();
+    gopStorage.run(c, () => {
+      featureEvent('Sign In', 'plus', '/pro/auth', 'a=1; gop_pro=x');
+      featureEvent('Sign In', undefined, '/pro/auth', null);
+      featureEvent('Flag Preview Opened', 'pro', '/preview/plus', 'gop_preview=y; gop_evidence=z');
+    });
+    expect(c.events.map((e) => [e.row.type, e.row.name, e.row.path, e.row.ip, e.row.ua])).toEqual([
+      ['feature:plus', 'Sign In', '/pro/auth', null, null], ['feature:free', 'Sign In', '/pro/auth', null, null],
+    ]);
+    expect(() => featureEvent('Sign In', 'plus', '/pro/auth', null)).not.toThrow();
+    expect(isJobRequest('not_gop_evidence=1')).toBe(false);
   });
 });
 
