@@ -2,6 +2,7 @@
 import type { ESPNTeam } from '../../../resources/espn'
 import type { ProcessedDrive, ProcessedPlay } from '../../../resources/python'
 import DriveRow from './DriveRow.astro'
+import DriveFilterBar from './DriveFilterBar.astro'
 import type { ThemedGameColors } from '../../../utils/misc'
 
 interface Props {
@@ -14,9 +15,11 @@ interface Props {
     awayTeam: ESPNTeam
     isNeutralSite: boolean
     colors?: ThemedGameColors
+    /** 'game-drive-filters' (G23): the filter and sort bar above the table; omitted, the markup is unchanged */
+    filters?: boolean
 }
 
-let { drives, gamePlays, prefix, expandable, showGuide, homeTeam, awayTeam, isNeutralSite, colors } = Astro.props;
+let { drives, gamePlays, prefix, expandable, showGuide, homeTeam, awayTeam, isNeutralSite, colors, filters = false } = Astro.props;
 
 
 // A drive with no processed plays -- `drives.current` the moment a live drive
@@ -41,8 +44,12 @@ const adjDrives = playableDrives.toSorted((a, b) => {
     }
 })
 
+const firstPlayOf = (d: ProcessedDrive) => gamePlays.find((p) => p['drive.id'] == d.id)!;
+const barDrives = filters ? adjDrives.map((d) => ({ period: firstPlayOf(d).period, result: d.displayResult || 'In Progress' })) : [];
 ---
 
+{/* outside div.table: Bootstrap's `.table>:not(caption)>*>*` cell padding would reach the selects and squeeze their chevrons */}
+{filters && <DriveFilterBar teams={[awayTeam, homeTeam]} drives={barDrives} />}
 <div class="table">
     <table class="table table-sm table-responsive" style="border-collapse:collapse;">
     {
@@ -70,8 +77,8 @@ const adjDrives = playableDrives.toSorted((a, b) => {
     </thead>
     <tbody>
         {
-            adjDrives.map(drive => (
-                <DriveRow drive={drive} drivePlays={gamePlays.filter(p => p['drive.id'] == drive.id)} prefix={prefix} expandable={expandable} isNeutralSite={isNeutralSite} homeTeam={homeTeam} awayTeam={awayTeam} colors={colors} />   
+            adjDrives.map((drive, i) => (
+                <DriveRow drive={drive} drivePlays={gamePlays.filter(p => p['drive.id'] == drive.id)} prefix={prefix} expandable={expandable} isNeutralSite={isNeutralSite} homeTeam={homeTeam} awayTeam={awayTeam} colors={colors} {...(filters ? { order: i } : {})} />   
             ))
         }
     </tbody>

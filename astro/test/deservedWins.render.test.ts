@@ -319,3 +319,63 @@ describe('flag gating and sorting', () => {
         expect(def).toContain('&quot;Deserved&quot; means only this');
     });
 });
+
+// G25 'deserved-wins-sort' (preview): Wins and Deserved Wins become sorts the page ranks itself. Real 2025 rows, plus
+// 2104 (one null Wins) and 2023 (no Wins at all).
+describe('G25 Wins and Deserved Wins as sorts', () => {
+    const SORT_ON = { league: 'cfb', flagOverrides: { 'cfb-deserved-wins': true, 'deserved-wins-sort': true } } as any;
+    const sorted = async (season: number, metric: string, locals = SORT_ON) => {
+        const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
+        return container.renderToString(Page, {
+            props: { season, category: CATEGORY, metric },
+            request: new Request(`https://gameonpaper.com/year/${season}/teams/${CATEGORY}?sort=${metric}`),
+            locals,
+        });
+    };
+    const route = async (sort: string, locals: any) => {
+        const { prepareTeamCategory } = await import('../src/routes/leaderboards');
+        return prepareTeamCategory({ params: { year: '2025', category: CATEGORY }, url: new URL(`https://gameonpaper.com/year/2025/teams/${CATEGORY}?sort=${sort}`), locals } as any, 'cfb');
+    };
+
+    test('the route keeps ?sort= for the two with the flag on; Games Counted and the flag off still fall back', async () => {
+        for (const k of ['deserved_wins', 'paper_index_wins']) {
+            expect(await route(k, SORT_ON)).toEqual({ season: 2025, category: CATEGORY, metric: k });
+            expect(await route(k, { flagOverrides: { 'cfb-deserved-wins': true } })).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
+        }
+        expect(await route('paper_index_games_n', SORT_ON)).toEqual({ season: 2025, category: CATEGORY, metric: 'luck_wins' });
+    });
+
+    test('the sort menu offers the two, and only with the flag on', async () => {
+        const html = await sorted(2025, 'luck_wins');
+        for (const k of ['deserved_wins', 'paper_index_wins']) expect(html).toContain(`value="${k}"`);
+        expect(html).not.toContain('value="paper_index_games_n"');
+        const off = await board(2025, 'luck_wins');
+        for (const k of ['deserved_wins', 'paper_index_wins']) expect(off).not.toContain(`value="${k}"`);
+    }, 60_000);
+
+    test('Deserved Wins: the same teams as the default board, highest first, ranked 1..n with ties sharing T-n', async () => {
+        const html = await sorted(2025, 'deserved_wins');
+        expect(html).toContain('data-flag="deserved-wins-sort"');
+        const body = bodyRows(html, 2025);
+        expect(new Set(body.map((b) => b.row.team_id))).toEqual(new Set(bodyRows(await board(2025, 'luck_wins'), 2025).map((b) => b.row.team_id)));
+        const values = body.map((b) => b.row.deserved_wins as number);
+        expect(values).toEqual(values.toSorted((a, b) => b - a));
+        const { rows } = parseTable(desktopView(html));
+        const ranks = rows.filter((c) => c.length === KEYS.length + 2).map((c) => c[0]);
+        body.forEach(({ row }, i) => {
+            const ahead = values.filter((v) => v > row.deserved_wins).length;
+            const tied = values.filter((v) => v === row.deserved_wins).length > 1;
+            expect(ranks[i], row.pos_team).toBe(tied ? `T-${ahead + 1}` : String(ahead + 1));
+        });
+        expect(ranks[0]).toMatch(/^(T-)?1$/);
+    }, 60_000);
+
+    test('Wins: a team without the value sorts last with no rank; a season without Wins keeps every team', async () => {
+        const body = bodyRows(await sorted(2104, 'paper_index_wins'), 2104);
+        expect(body.length).toBe(WITH_WINS.length);
+        expect(body.at(-1)!.row.team_id).toBe(WITH_WINS[0].team_id);
+        const { rows } = parseTable(desktopView(await sorted(2104, 'paper_index_wins')));
+        expect(rows.filter((c) => c.length === KEYS.length + 2).at(-1)![0]).toBe('N/A');
+        expect(bodyRows(await sorted(2023, 'paper_index_wins'), 2023).length).toBe(payload(2023).length);
+    }, 60_000);
+});

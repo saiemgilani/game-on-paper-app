@@ -908,6 +908,22 @@ export const FLAGS: Record<string, FeatureState> = {
     // out. Same markup and colours as the chart's (utils/geiRamp.ts is shared). A live game or a game with no plays
     // is unchanged. Off: the page and the chart's props are byte-for-byte today's.
     'static-wp-line': 'preview',
+    // G25 (ACC-2026-0188): the deserved-wins board offers Wins and Deserved Wins as sorts. The producer ranks neither
+    // (SDV_TEAM_UNRANKED_COLUMNS), so the page ranks them itself (SDV_TEAM_SITE_RANKED_COLUMNS, routes/leaderboards.ts
+    // siteRankedColumns, components/leaderboards/TeamLeaderboardTable.astro): the same teams as the default sort, ties
+    // share a rank (T-n), a team without the value sorts last unranked. Off: neither is offered and ?sort= falls back.
+    'deserved-wins-sort': 'preview',
+    // G23 (ACC-2026-0152): the game page's Drives section gets a filter and sort bar (components/game/drives/
+    // DriveFilterBar.astro, utils/driveFilters.ts): offense, period (a quarter, a half or overtime) and result (the
+    // shading guide's scoring and turnover groups, then each result the game has); sort by success rate, total EPA or
+    // EPA/play, best first, or game order. A page script hides and reorders the row pairs; no request. Both leagues.
+    // Off: no bar and the rows carry no data attributes, so the section is byte-for-byte today's.
+    'game-drive-filters': 'preview',
+    // G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel under Turnovers, the
+    // column's white space (SituationalSection.svelte's `decisions` slot; DecisionSummary.astro `embedded`), and its own
+    // panel goes. It keeps the #decision-summary-panel anchor, says the rows are the full game (Team Stats has a span
+    // picker), and sits in the phone layout's Drives tab beside Turnovers. Both leagues. Off: the panel as before.
+    'decision-in-team-stats': 'preview',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

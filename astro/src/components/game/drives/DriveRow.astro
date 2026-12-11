@@ -6,6 +6,7 @@ import { formatDistance, formatYardline, roundNumber, cleanAbbreviation, type Th
 import { isScrimmage } from "../../../utils/situational"
 import FallbackSpinner from "../../FallbackSpinner.astro"
 import DriveChart from "./DriveChart.svelte"
+import { driveDataAttributes, driveGroup } from "../../../utils/driveFilters"
 
 interface Props {
     drive: ProcessedDrive
@@ -16,9 +17,11 @@ interface Props {
     homeTeam: ESPNTeam
     awayTeam: ESPNTeam
     colors?: ThemedGameColors
+    /** 'game-drive-filters': the drive's place in game order; set, the summary row carries the bar's data attributes */
+    order?: number
 }
 
-const { drive, prefix, expandable, drivePlays, isNeutralSite, homeTeam, awayTeam, colors } = Astro.props;
+const { drive, prefix, expandable, drivePlays, isNeutralSite, homeTeam, awayTeam, colors, order } = Astro.props;
 // The chart island serializes its plays prop into the HTML. A full
 // ProcessedPlay is ~25KB x ~10 plays x every drive = 4.4MB of the page (84%
 // measured 2026-09-03); the chart reads exactly seven fields. Same for the
@@ -55,12 +58,9 @@ if (firstPlay.period > 5) {
     period = `Q${firstPlay.period}`;
 }
 
-var classText = "";
-if (["TURNOVER", "DOWNS", "MISSED FG", "FUMBLE", "SAFETY", "INT"].includes(drive.result)) {
-    classText = " table-danger"
-} else if (["TD", "FG"].includes(drive.result)) {
-    classText = " table-success"
-}
+// the shading guide's groups (utils/driveFilters.ts), which the filter bar's Result choices share
+const group = driveGroup(drive.result);
+const classText = group === 'turnover' ? " table-danger" : group === 'score' ? " table-success" : "";
 
 let maxEPA = drivePlays.reduce((prev: ProcessedPlay, current: ProcessedPlay) => (prev && prev.EPA > current.EPA) ? prev : current, { EPA: Number.NEGATIVE_INFINITY })
 let epaDownText = (maxEPA.penalty_assessed_on_kickoff && maxEPA.penalty_assessed_on_kickoff == true) ? "Assessed on Kickoff" : `${formatDistance(maxEPA.period, maxEPA.start.down, maxEPA.type.text, maxEPA.start.distance, maxEPA.start.yardsToEndzone)} at ${ formatYardline(maxEPA.start.yardsToEndzone, cleanAbbreviation(offense), cleanAbbreviation(defense), maxEPA.type.text) }`;
@@ -82,9 +82,13 @@ let avgSR = scrimmagePlays.length == 0 ? 0 : (totalSuccess / scrimmagePlays.leng
 let startWP = drivePlays.map((p: ProcessedPlay) => p.winProbability.before)[0]
 let endWPPlays = drivePlays.map((p: ProcessedPlay) => p.winProbability.after)
 const endWP = endWPPlays[endWPPlays.length - 1];
+const filterAttrs = order === undefined ? {} : driveDataAttributes({
+    team: String(offense.id), period: firstPlay.period, result: drive.displayResult || 'In Progress', group,
+    sr: avgSR, epa: totalEPA, epaPlay: avgEPA, order,
+});
 ---
 
-<tr data-bs-toggle={expandable ? "collapse" : ""} href={`#drive-${prefix}-${drive.id}`} class=`accordion-toggle${classText}`>
+<tr data-bs-toggle={expandable ? "collapse" : ""} href={`#drive-${prefix}-${drive.id}`} class=`accordion-toggle${classText}` {...filterAttrs}>
     <td style="text-align: left;vertical-align:center;">{period}</td>
     <td style="text-align: center;vertical-align:center;"><img class={`img-fluid team-logo-${offense.id}`} width="35px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${offense.id}.png`} alt={`ESPN team id ${offense.id}`}/></td>
     <td style="text-align: left;vertical-align:center;">{drive.displayResult || 'In Progress'}</td>

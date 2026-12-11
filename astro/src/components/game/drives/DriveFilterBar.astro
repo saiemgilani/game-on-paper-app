@@ -1,0 +1,82 @@
+---
+/**
+ * G23 (ACC-2026-0152), 'game-drive-filters': the Drives section's filter and sort bar. Filters by offense, period
+ * (a quarter, a half or overtime) and result (the shading guide's groups, then each result the game has); sorts by
+ * success rate, total EPA or EPA/play, best first, or game order. The table's summary rows carry their facts
+ * (utils/driveFilters.ts); the script hides and reorders each summary row with its chart row. No request, no island.
+ */
+import type { ESPNTeam } from '../../../resources/espn';
+import { cleanAbbreviation } from '../../../utils/misc';
+import { PERIOD_OPTIONS, SORT_OPTIONS, periodMatches, resultOptions } from '../../../utils/driveFilters';
+
+interface Props {
+    /** away, then home */
+    teams: ESPNTeam[]
+    /** each drive's first period and printed result, in game order */
+    drives: { period: number; result: string }[]
+}
+
+const { teams, drives } = Astro.props;
+const periods = PERIOD_OPTIONS.filter(([v]) => drives.some((d) => periodMatches(v, d.period)));
+const results = resultOptions(drives.map((d) => d.result));
+const id = (k: string) => `drive-filter-${k}`;
+---
+<div class="d-flex flex-wrap align-items-end gap-2 mb-2" data-flag="game-drive-filters" data-drive-filters role="group" aria-label="Filter and sort drives">
+    <div>
+        <label class="form-label text-small mb-0" for={id('team')}>Offense</label>
+        <select class="form-select form-select-sm w-auto" id={id('team')} data-drive-choice="team">
+            <option value="">Both teams</option>
+            {teams.map((t) => <option value={String(t.id)}>{cleanAbbreviation(t)}</option>)}
+        </select>
+    </div>
+    <div>
+        <label class="form-label text-small mb-0" for={id('period')}>Period</label>
+        <select class="form-select form-select-sm w-auto" id={id('period')} data-drive-choice="period">
+            <option value="">Whole game</option>
+            {periods.map(([v, l]) => <option value={v}>{l}</option>)}
+        </select>
+    </div>
+    <div>
+        <label class="form-label text-small mb-0" for={id('result')}>Result</label>
+        <select class="form-select form-select-sm w-auto" id={id('result')} data-drive-choice="result">
+            <option value="">Any result</option>
+            {results.map(([v, l]) => <option value={v}>{l}</option>)}
+        </select>
+    </div>
+    <div>
+        <label class="form-label text-small mb-0" for={id('sort')}>Sort</label>
+        <select class="form-select form-select-sm w-auto" id={id('sort')} data-drive-choice="sort">
+            {SORT_OPTIONS.map(([v, l]) => <option value={v}>{l}</option>)}
+        </select>
+    </div>
+    <p class="text-muted text-small mb-1" data-drive-count aria-live="polite"></p>
+</div>
+<script>
+    import { compareDrives, driveVisible, readFacts, type DriveChoice } from '../../../utils/driveFilters';
+
+    for (const bar of document.querySelectorAll<HTMLElement>('[data-drive-filters]')) {
+        const tbody = bar.parentElement?.querySelector(':scope > .table tbody');
+        if (!tbody) continue;
+        // each drive is its summary row and the chart row after it; they move and hide together
+        const pairs = [...tbody.querySelectorAll<HTMLTableRowElement>('tr[data-drive-order]')]
+            .map((row) => ({ row, chart: row.nextElementSibling as HTMLElement | null, facts: readFacts(row) }));
+        const count = bar.querySelector<HTMLElement>('[data-drive-count]');
+        const choice = (k: keyof DriveChoice) => bar.querySelector<HTMLSelectElement>(`[data-drive-choice="${k}"]`)?.value ?? '';
+        const apply = () => {
+            const c: DriveChoice = { team: choice('team'), period: choice('period'), result: choice('result'), sort: choice('sort') };
+            let shown = 0;
+            for (const p of [...pairs].sort((a, b) => compareDrives(c.sort, a.facts, b.facts))) {
+                const visible = driveVisible(c, p.facts);
+                shown += visible ? 1 : 0;
+                p.row.hidden = !visible;
+                tbody.append(p.row);
+                if (p.chart) {
+                    p.chart.hidden = !visible;
+                    tbody.append(p.chart);
+                }
+            }
+            if (count) count.textContent = shown === pairs.length ? '' : `Showing ${shown} of ${pairs.length} drives`;
+        };
+        bar.addEventListener('change', apply);
+    }
+</script>

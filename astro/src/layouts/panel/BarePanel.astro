@@ -1,0 +1,16 @@
+---
+/**
+ * A panel's body without the panel: what a component that is normally its own GenericPanel renders when it sits inside
+ * another panel. Keeps the `<id>-panel` anchor; title and show are taken and ignored, so either can be swapped in.
+ */
+interface Props {
+    id: string
+    title?: string
+    show?: boolean
+}
+
+const { id } = Astro.props;
+---
+<div id={`${id}-panel`}>
+    <slot name="panel-body" />
+</div>

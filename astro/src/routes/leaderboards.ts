@@ -6,7 +6,7 @@
  * components.
  */
 import type { AstroGlobal } from 'astro';
-import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SITE_RANKED_COLUMNS, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, teamCategoryFirstSeason } from '../utils/constants';
 import { leaguePath, teamCategoriesFor, type League } from '../utils/league';
 import { modifyMetricForCategory } from '../utils/misc';
 import { isFeatureEnabled } from '../utils/features';
@@ -65,6 +65,10 @@ export function flaggedTeamCategoryFlags(league: League): readonly (readonly [st
 export function flaggedTeamCategories(league: League, locals: AstroGlobal['locals']): string[] {
     return flaggedTeamCategoryFlags(league).filter(([, flag]) => isFeatureEnabled(flag, locals)).map(([c]) => c);
 }
+/** G25: the unranked columns this viewer may sort by, ranked on the page ('deserved-wins-sort'); none with it off. */
+export function siteRankedColumns(locals: AstroGlobal['locals']): string[] {
+    return isFeatureEnabled('deserved-wins-sort', locals) ? SDV_TEAM_SITE_RANKED_COLUMNS : [];
+}
 
 // An unknown category (/teams/offense, /teams/bogus) rendered as HTTP 200 with a
 // 0-byte body -- indexable as a thin page and a crawl-budget sink. Measured
@@ -86,11 +90,12 @@ export function prepareTeamCategory(Astro: AstroGlobal, league: League): Leaderb
     }
     // a column of THIS category without a producer rank is shown but never the sort: ?sort=deserved_wins on the
     // deserved-wins board falls back to the default; so does a column of the category the league's board does not
-    // carry (fei_* on the NFL drive board, an NFL column on the college fourth-down board). Any other ?sort= is kept
+    // carry (fei_* on the NFL drive board, an NFL column on the college fourth-down board). Any other ?sort= is kept.
+    // With 'deserved-wins-sort', Wins and Deserved Wins the site ranks itself (siteRankedColumns), so they keep their ?sort=
     const sort = Astro.url.searchParams.get("sort");
     // so does one the league does not publish (?sort=fei_net on the NFL drive board, constants.ts teamBoardColumns)
     const own = teamBoardColumns(category, league) ?? {};
-    const unranked = !!sort && (Object.hasOwn(own, sort) ? SDV_TEAM_UNRANKED_COLUMNS.includes(sort) : Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}, sort));
+    const unranked = !!sort && (Object.hasOwn(own, sort) ? SDV_TEAM_UNRANKED_COLUMNS.includes(sort) && !siteRankedColumns(Astro.locals).includes(sort) : Object.hasOwn(SDV_TEAM_METRIC_CATEGORIES[category] ?? {}, sort));
     const metric = sort && !unranked ? sort : modifyMetricForCategory(category, "net_adj_epa", league);
     return { season, category, metric };
 }
