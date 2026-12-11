@@ -20,11 +20,13 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveTeamSummaries: async () => nfl,
+    // a failed Data API read comes back as [] (resources/sdv.ts catches it)
+    retrieveTeamSummaries: async () => (readFails ? [] : nfl),
     retrievePercentiles: async () => [],
     sdvIngestStamp: async () => undefined,
 }));
 
+let readFails = false;
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 
@@ -82,6 +84,42 @@ describe('a Plus team board as a teaser', () => {
         expect(free.isAccessibleForFree).toBe(true);
         expect(free.hasPart).toBeUndefined();
     }, 60_000);
+});
+
+describe('a failed read is an empty board, not a paywall', () => {
+    test('team board: no Plus card and the Dataset stays free', async () => {
+        readFails = true;
+        try {
+            const html = await board(true);
+            expect(teams(html)).toEqual([]);
+            expect(html).not.toContain('plus-teaser');
+            expect(jsonLd(html).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(true);
+        } finally { readFails = false; }
+    }, 60_000);
+
+    test('all-time board: unavailable rows get the unavailable note, no card and a free Dataset', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
+        const html = await container.renderToString(Page, {
+            props: { category: 'passing', metric: 'TEPA', rows: null, stamp: null },
+            request: new Request('https://gameonpaper.com/all-time/players/passing'),
+            locals: { league: 'cfb', flagOverrides: { 'all-time-leaderboards': true, 'gop-plus': true }, plusTeaser: true } as any,
+        });
+        expect(html).toContain('id="all-time-unavailable"');
+        expect(html).not.toContain('plus-teaser');
+        expect(jsonLd(html).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(true);
+    });
+});
+
+describe('the teaser keeps the preview surface', () => {
+    test('its links stay on /preview when the visitor asked for a /preview path', async () => {
+        const { default: Teaser } = await import('../src/components/plus/PlusTeaser.astro');
+        const html = await container.renderToString(Teaser, {
+            props: { rest: 'the rest' },
+            request: new Request('https://gameonpaper.com/preview/year/2025/teams/turnover-luck'),
+        });
+        expect(html).toContain('href="/preview/pricing#plus"');
+        expect(html).toContain('href="/preview/pro/login"');
+    });
 });
 
 describe('an all-time board as a teaser', () => {

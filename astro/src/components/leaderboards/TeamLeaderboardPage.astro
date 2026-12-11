@@ -100,8 +100,12 @@ const dataset = datasetJsonLd({
         : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
 
-// 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus gate)
+// 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus gate).
+// The teaser reads the rows the table would (so it knows whether the read worked): a failed or empty read is an empty board,
+// never one dressed as a paywall
 const teaser = Astro.locals.plusTeaser === true;
+const teaserRows = teaser ? (rows ?? await retrieveTeamSummaries({ season, category, maxLookback: season, league })) : rows;
+const teaserShown = teaser && (teaserRows?.length ?? 0) > 0;
 const teaserLimit = teaser ? { limit: PLUS_TEASER_ROWS } : {};
 
 const breadcrumbs: PageBreadcrumb[] = [
@@ -112,7 +116,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 
 ---
 
-<GenericPage title={pageTitle} subtitle={`${categoryTitle} during the ${season} season`} description={copy.description(season, league)} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} heading={copy.h1(season, league)}>
+<GenericPage title={pageTitle} subtitle={`${categoryTitle} during the ${season} season`} description={copy.description(season, league)} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaserShown ? plusTeaserJsonLd(dataset) : dataset]} heading={copy.h1(season, league)}>
     <div class="container">
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
@@ -158,8 +162,8 @@ const breadcrumbs: PageBreadcrumb[] = [
         // the college boards on NFL slugs: the flag root wraps the table too, so the flagged part is the whole board
         <div data-flag={collegeFlag}>
             {fourthBoard && rows?.length === 0 && <p class="text-danger">The fourth-down board could not be loaded. Try again in a minute.</p>}
-            <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />
+            <TeamLeaderboardTable season={season} category={category} metric={metric} rows={teaserRows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />
         </div>
-    ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />}
-    {teaser && <PlusTeaser rest={`the rest of the ${season} rankings`} />}
+    ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={teaserRows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />}
+    {teaserShown && <PlusTeaser rest={`the rest of the ${season} rankings`} />}
 </GenericPage>

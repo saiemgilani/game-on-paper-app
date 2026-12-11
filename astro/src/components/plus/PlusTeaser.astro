@@ -12,7 +12,8 @@ interface Props {
     rest: string
 }
 const { rest } = Astro.props;
-const here = Astro.url.pathname;
+// the path the visitor asked for: on /preview/<path> the render's own URL is the rewrite target
+const here = Astro.originPathname ?? Astro.url.pathname;
 ---
 <div class="container mb-4" data-flag="plus-teasers">
     <div class={`${PLUS_GATED_CLASS} border rounded p-3`} id="plus-teaser">

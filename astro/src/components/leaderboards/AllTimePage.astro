@@ -59,7 +59,7 @@ const statMinimum = (PLAYER_STAT_MINIMUMS[category] ?? "")
 const floor = SDV_PLAYER_METRIC_CATEGORIES[category][metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
 ---
 
-<GenericPage title={copy.title} subtitle={`${categoryTitle} across every season, ${first} to ${METRIC_YEAR}`} description={copy.description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
+<GenericPage title={copy.title} subtitle={`${categoryTitle} across every season, ${first} to ${METRIC_YEAR}`} description={copy.description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser && rows !== null ? plusTeaserJsonLd(dataset) : dataset]}>
     <div class="container">
         <div class="row mb-3">
             <div class="col-lg-6 col-12 mb-3 mb-lg-0">
