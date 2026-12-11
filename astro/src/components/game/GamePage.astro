@@ -446,9 +446,11 @@ const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
                         {phoneLayout && <GamePhoneTabs slot="panel-body" />}
-                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps} {...(decisionsInTeamStats ? { decisionsInTurnovers: true } : {})}>
-                            {decisionsInTeamStats && <DecisionSummary slot="decisions" embedded rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(phoneLayout ? { phoneToggle: true } : {})} />}
+                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps}>
                         </SituationalSection>
+                        {/* outside the island, so its markup is main's with the flag off: after the last column (Turnovers
+                            is the last table, so on a phone it sits right under it in the Drives tab) */}
+                        {decisionsInTeamStats && <div slot="panel-body" data-ptab={phoneLayout ? "drives" : undefined} data-flag="decision-in-team-stats"><DecisionSummary embedded rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(phoneLayout ? { phoneToggle: true } : {})} /></div>}
                     </Panel>
                 </div>
             </div>

@@ -44,8 +44,9 @@ content = content.filter(p => {
     }
     return nonNullRank && nonNullValue
 })
-// over the whole pool, before a conference filter, like the producer's FBS rank; a tie shares the best place and prints
-// T-n (formatRank reads an x.5 rank as a tie, the producer's own convention)
+// over the whole pool, before a conference filter, like the producer's FBS rank. A tie shares the best place plus .5,
+// which formatRank prints as T-n. Not the producers' average rank (rankCfbFourthDowns too), which prints an odd-sized
+// tie as a plain number: Wins are whole numbers, so ties are everywhere, and they should read as ties
 const siteRanks = new Map<number | string, number>();
 if (siteRanked) {
     const better = arrowDirection == "up" ? (x: number, v: number) => x < v : (x: number, v: number) => x > v;
@@ -91,6 +92,8 @@ function generateMetricHead(key: string, title: string, visibility = ""): string
     let abbr = (Astro.locals.league === 'nfl' ? NFL_TEAM_METRIC_HOVER_TEXT[category]?.[key] : undefined) ?? (SDV_TEAM_METRIC_HOVER_TEXT[category] ?? {})[key];
     // the shared hover copy is the college method; each league gets the note for its own
     if (abbr === METHOD_NOTES.adjusted) abbr = adjustedNote(Astro.locals.league);
+    // G25: a column the page ranks itself is ranked, highest first, ties as T-n
+    if (abbr && siteRankedColumns(Astro.locals).includes(key)) abbr = abbr.replace(/ Not ranked\.$/, ' Ranked highest first.');
     if (abbr) {
         title = `<abbr title="${abbr}">${title}</abbr>`
     }

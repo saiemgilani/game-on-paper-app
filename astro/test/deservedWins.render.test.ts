@@ -368,6 +368,9 @@ describe('G25 Wins and Deserved Wins as sorts', () => {
             expect(ranks[i], row.pos_team).toBe(tied ? `T-${ahead + 1}` : String(ahead + 1));
         });
         expect(ranks[0]).toMatch(/^(T-)?1$/);
+        // the header tooltip no longer says the column is not ranked; off, it still does
+        expect(html).toContain('the sum of this team\'s Deserved Win % over its games. Ranked highest first.');
+        expect(await board(2025, 'luck_wins')).toContain('over its games. Not ranked.');
     }, 60_000);
 
     test('Wins: a team without the value sorts last with no rank; a season without Wins keeps every team', async () => {

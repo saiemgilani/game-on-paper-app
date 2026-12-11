@@ -22,11 +22,7 @@ const EMPTY_PROCESSED_BOX_SCORE = {
 // page's sticky "Show only" bar drives the span; omitted, the markup is unchanged
 // spanKeys, spansUrl: 'lean-game-html' (utils/leanGameHtml.ts) -- advBoxScoreSpans holds the Game box only, spanKeys
 // every span's key, and the rest load from spansUrl on the first pick; omitted, every span is in advBoxScoreSpans
-// decisions, decisionsInTurnovers: 'decision-in-team-stats' (G26) -- the page's `decisions` slot (DecisionSummary.astro,
-// embedded), the full game's Fourth Down Decisions, under Turnovers and in the phone layout's Drives tab beside it. Astro
-// hands the island a `decisions` snippet whenever the page names the slot, even empty, so the boolean says it is filled;
-// omitted, the markup is unchanged
-const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null, decisions = null, decisionsInTurnovers = false } = $props();
+const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null } = $props();
 const tab = (t: string) => (phoneTabs ? t : undefined);
 const availableSpans = ((spanKeys ?? Object.keys(advBoxScoreSpans)) as string[]).map(parseSpan).filter(p => !!p)
 let spans: Record<string, any> = $state.raw(advBoxScoreSpans);
@@ -484,8 +480,5 @@ $effect(() => {
             useSuffix={false}
             decimalPoints={2}
         />
-        {#if decisions && decisionsInTurnovers}
-            <div data-ptab={tab("drives")} data-flag="decision-in-team-stats">{@render decisions()}</div>
-        {/if}
     </div>
 </div>

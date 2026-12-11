@@ -88,4 +88,13 @@ describe('G26 Fourth Down Decisions inside Team Stats', () => {
         // the page's 4th Downs link still has its anchor
         expect(on).toContain('href="#decision-summary-panel"');
     });
+
+    test('the Team Stats island is the same markup either way: the table is its sibling, never a slot (off stays main)', () => {
+        // a slot or an {#if} inside the island would leave a <template> or Svelte markers in the flag-off page
+        const island = (html: string) => html.match(/<astro-island[^>]*SituationalSection[\s\S]*?<\/astro-island>/)?.[0];
+        expect(island(off)).toBeTruthy();
+        expect(island(on)).toBe(island(off));
+        expect(off).not.toContain('data-astro-template="decisions"');
+        expect(island(on)).not.toContain('Fourth Down Decisions');
+    });
 });
