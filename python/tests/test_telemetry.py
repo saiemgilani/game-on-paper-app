@@ -290,9 +290,7 @@ def test_a_table_created_while_the_process_is_up_is_picked_up_without_a_restart(
     assert tel.flush() == {"written": 0, "dropped": 2}  # probed moments ago: not yet
     tel._probed_at -= 301
     tel.push("signin_log", row)
-    assert tel.flush() == {"written": 0, "dropped": 3}  # this drop schedules the probe
-    tel.push("signin_log", row)
-    assert tel.flush() == {"written": 1, "dropped": 3}
+    assert tel.flush() == {"written": 1, "dropped": 2}  # five minutes on: it looks before it drops
     assert "gop.signin_log" in log[0][0]
 
 

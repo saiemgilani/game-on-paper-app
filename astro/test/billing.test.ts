@@ -387,8 +387,10 @@ describe('POST /billing/webhook', () => {
         const before = await ent('buyer@example.com');
         // Stripe rolls the period forward while the subscription still reads active; the invoice is open (unpaid)
         subs.sub_1 = sub({ start: NOW_S + 30 * 86_400, end: NOW_S + 60 * 86_400, invoice: 'open' });
-        expect((await deliver({ id: 'evt_roll', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } })).status).toBe(200);
+        expect((await deliver({ id: 'evt_roll', type: 'customer.subscription.updated', data: { object: { id: 'sub_1', object: 'subscription', customer: 'cus_1' } } })).status).toBe(200);
         expect(await kv.get('bill:evt:evt_roll')).not.toBeNull();  // handled and marked, not failed
+        // the marker names its customer and subscription, which is how /admin's Customers tab finds one customer's events
+        expect((await kv.getWithMetadata('bill:evt:evt_roll')).metadata).toMatchObject({ c: 'cus_1', s: 'sub_1' });
         expect(await ent('buyer@example.com')).toEqual(before);
         // paid: the new period is granted
         subs.sub_1 = sub({ start: NOW_S + 30 * 86_400, end: NOW_S + 60 * 86_400 });

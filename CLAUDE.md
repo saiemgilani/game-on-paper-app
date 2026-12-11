@@ -426,7 +426,9 @@ Entitlements are still changed under Overview.
   host by key (`/gop/admin/customers`, `/gop/admin/customer`), and sends an address or a filter in a POST body. A signed-in customer's render failure
   or script error carries the same key in `error_log.context`.
 - **Ceiling:** the list reads every entitlement row on each load (`READ_CAP` in `pages/admin/api/customers.ts`),
-  so it loads when the tab opens and on its own controls, never on the page's 45-second timer.
+  so it loads when the tab opens and on its own controls, never on the page's 45-second timer. One customer's events
+  come from the first 3,000 `bill:evt:*` keys. An address change starts a new key: the first-seen date and the
+  attempts before the change stay under the old one.
 Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `test/signinLog.test.ts`.
 
 ## Guardrails

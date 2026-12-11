@@ -281,6 +281,11 @@ class Telemetry:
                     if self._conn is None or getattr(self._conn, "closed", False):
                         self._conn = self._conn_factory()
                         self._live_cols = None
+                    # a missing table drops its rows without failing anything, so nothing reconnects: look
+                    # again before the drop, at most every 5 minutes, so a migration applied while the process
+                    # is up is picked up without a restart
+                    if self._live_cols and table not in self._live_cols and time.monotonic() - self._probed_at > 300:
+                        self._live_cols = None
                     if self._live_cols is None:
                         self._live_cols = self._probe_columns(self._conn)
                         self._probed_at = time.monotonic()
@@ -290,10 +295,6 @@ class Telemetry:
                                     table, len(rows))
                         with self._lock:
                             self.dropped += len(rows)
-                        # nothing failed, so nothing reconnects: look again, at most every 5 minutes, so a
-                        # migration applied while the process is up is picked up without a restart
-                        if time.monotonic() - self._probed_at > 300:
-                            self._live_cols = None
                         continue
                     values = [tuple(r.get(c) for c in cols) for r in rows]
                     with self._conn.cursor() as cur:

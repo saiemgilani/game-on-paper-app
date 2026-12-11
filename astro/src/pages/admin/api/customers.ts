@@ -119,6 +119,8 @@ async function listing(ask: Record<string, any>): Promise<Response> {
 async function customerEvents(customers: Set<string>, subs: Set<string>): Promise<CustomerDetail['events']> {
     if (!customers.size && !subs.size) return [];
     const mine: Key[] = [], legacy: Key[] = [];
+    // ponytail: 3,000 keys (about 100 events a day for the 30 days they live); past that the newest can be
+    // missed, since keys list by id. Upgrade path: a per-customer key prefix.
     for (const k of await listKeys('bill:evt:', 3000)) {
         const m = obj(k.metadata);
         if ((m?.c && customers.has(m.c)) || (m?.s && subs.has(m.s))) mine.push(k);
@@ -151,7 +153,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const who = await customerKey(email);
     const [entitlement, subs, account, customer, log] = await Promise.all([
-        kv().get(`pro:ent:${email}`, 'json').catch(() => null), subsOf(email), accountOf(email), readCustomer(email).catch(() => null), py('customer', who),
+        kv().get(`pro:ent:${email}`, 'json').catch(() => undefined), subsOf(email), accountOf(email), readCustomer(email).catch(() => null), py('customer', who),
     ]);
     const holds: Record<string, string> = {};
     for (const id of Object.keys(subs)) {
@@ -160,7 +162,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     const customers = new Set([customer, ...Object.values(subs).map((v) => v.customer)].filter((c): c is string => !!c));
     const body: CustomerDetail = {
-        ok: true, email, who, tier: activeStoredEntitlement(entitlement)?.tier ?? (entitlement ? 'expired' : null), entitlement: obj(entitlement),
+        ok: true, email, who, entitlement: obj(entitlement),
+        // undefined: the read failed, which is neither expired nor no row
+        tier: entitlement === undefined ? 'unreadable' : activeStoredEntitlement(entitlement)?.tier ?? (entitlement ? 'expired' : null),
         subs, holds, name: account.name ?? null, providers: account.providers ?? {}, customers: [...customers],
         events: await customerEvents(customers, new Set(Object.keys(subs))).catch(() => []),
         signin: answered(log) ? { setup: log.setup, firstSeen: log.seen?.first_seen ?? null, signins: log.signins ?? [], errors: log.errors ?? [] } : null,

@@ -10,7 +10,7 @@ import { POST, READ_CAP } from '../src/pages/admin/api/customers';
 import { markEvent } from '../src/resources/billing';
 import { customerKey } from '../src/utils/pro';
 import {
-    CUSTOMER_HEAD, CUSTOMER_PAGE_SIZE, customerCells, signInCells, signInNote, subscriptionPill,
+    CUSTOMER_HEAD, CUSTOMER_PAGE_SIZE, customerCells, refreshCustomers, signInCells, signInNote, subscriptionPill,
     type CustomerDetail, type CustomerListing, type CustomerRow,
 } from '../src/utils/adminCustomersTab';
 
@@ -42,7 +42,7 @@ beforeEach(async () => {
     await SESSION.put('bill:subs:cy@y.org', JSON.stringify({ sub_cy: sub({ customer: 'cus_cy' }) }));
     await SESSION.put('bill:hold:sub_cy', JSON.stringify({ refunds: ['ch_1'], disputes: [], lost: [], closed: [], refundedAt: 1 }));
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 /** The list, asked the way the tab asks: the filter and the page in a POST body (`qs` is only this file's shorthand). */
 const list = async (qs = '', locals: unknown = OWNER) => {
@@ -183,12 +183,34 @@ describe('one customer', () => {
     });
 
     test('the newest events by time, not by the order the keys list in', async () => {
-        // event ids are random, so the newest is as likely to list first as last
-        for (let i = 0; i < 205; i++) await SESSION.put(`bill:evt:evt_${String(i).padStart(3, '0')}`, `invoice.paid ${i}`, { metadata: { c: 'cus_ann', at: 1_000_000 - i } });
-        const ids = (await open('ann@x.org')).body.events.map((e) => e.id);
-        expect(ids.slice(0, 3)).toEqual(['evt_000', 'evt_001', 'evt_002']);
-        expect(ids).toHaveLength(100);
-        expect(ids).not.toContain('evt_204');
+        // event ids are random: the times are a shuffle of the key order, so neither the first keys nor the last are the newest
+        const id = (i: number) => `evt_${String(i).padStart(3, '0')}`, at = (i: number) => 1_000_000 + (i * 37) % 205;
+        for (let i = 0; i < 205; i++) await SESSION.put(`bill:evt:${id(i)}`, `invoice.paid ${i}`, { metadata: { c: 'cus_ann', at: at(i) } });
+        const newest = [...Array(205).keys()].sort((a, b) => at(b) - at(a)).slice(0, 100).map(id);
+        expect(newest).toEqual(expect.arrayContaining([id(3), id(4), id(203), id(204)]));  // from both ends of the listing
+        expect((await open('ann@x.org')).body.events.map((e) => e.id)).toEqual(newest);
+    });
+
+    test('an event stored before the metadata existed is dated from its expiry', async () => {
+        // the real binding lists each key's expiry (unix s); the in-memory one keeps it and does not list it
+        const real = SESSION.list.bind(SESSION);
+        vi.spyOn(SESSION, 'list').mockImplementation(async (o) => {
+            const r = await real(o);
+            return { ...r, keys: r.keys.map((k) => ({ ...k, expiration: Math.floor((SESSION.m.get(k.name)!.exp ?? 0) / 1000) || undefined })) };
+        });
+        await SESSION.put('bill:evt:evt_old', 'customer.subscription.created: sub_ann active', { expirationTtl: 86_400 });  // a day left of its 30
+        const [event] = (await open('ann@x.org')).body.events;
+        expect(event.id).toBe('evt_old');
+        expect(Math.abs(event.at! - (Date.now() - 29 * DAY))).toBeLessThan(5000);
+    });
+
+    test('a row KV could not read says so, in the list and on its own page: not expired, not missing', async () => {
+        const real = SESSION.get.bind(SESSION);
+        vi.spyOn(SESSION, 'get').mockImplementation(async (k, t) => { if (k === 'pro:ent:ann@x.org') throw new Error('kv'); return real(k, t); });
+        const { body } = await list();
+        expect(body.counts).toEqual({ unreadable: 1, plus: 1, expired: 1 });
+        expect(body.rows.find((r) => r.email === 'ann@x.org')).toMatchObject({ tier: 'unreadable', entitlement: null });
+        expect((await open('ann@x.org')).body).toMatchObject({ ok: true, tier: 'unreadable', entitlement: null });
     });
 });
 
@@ -218,6 +240,9 @@ describe('the tab\'s rows', () => {
         expect(subscriptionPill(sub({ cancelAtPeriodEnd: true }) as any).label).toBe('gop_pro_monthly active, ends 2027-01-15');
         expect(subscriptionPill(sub({ status: 'past_due', plan: null }) as any)).toEqual({ label: 'no plan past_due', cls: 'warn' });
         expect(customerCells(row({ tier: 'unreadable', entitlement: null }))[1]).toEqual([{ label: 'unreadable', cls: 'warn' }]);
+        // only ended subscriptions: the one whose period ended last, wherever it sits in the stored object
+        const ended = { sub_a: sub({ status: 'canceled', plan: 'older', periodEnd: 1_700_000_000 }), sub_b: sub({ status: 'canceled', plan: 'newer', periodEnd: 1_750_000_000 }) } as any;
+        expect(customerCells(row({ subs: ended }))[3]).toEqual([{ label: 'newer canceled', cls: 'crit' }]);
     });
 
     test('a sign-in attempt, and the log\'s state in a sentence', () => {
@@ -232,5 +257,18 @@ describe('the tab\'s rows', () => {
             { step: 'signin', method: 'email', ok: true, n: 4 }, { step: 'signin', method: 'google', ok: true, n: 2 }, { step: 'signin', method: 'email', ok: false, n: 1 },
             { step: 'request', method: 'email', ok: true, n: 5 }, { step: 'request', method: 'email', ok: false, n: 3 },
         ] })).toBe('Last 7 days: 6 sign-ins, 1 failed; 5 links sent, 3 link requests refused.');
+    });
+});
+
+describe('the tab\'s loads', () => {
+    test('a first load that fails is not repeated by the page timer; the tab\'s own controls ask again', async () => {
+        vi.stubGlobal('document', { getElementById: () => null });
+        const fetched = vi.fn(async () => { throw new Error('down'); });
+        vi.stubGlobal('fetch', fetched);
+        await refreshCustomers();
+        await refreshCustomers();  // the timer's call
+        expect(fetched).toHaveBeenCalledTimes(1);
+        await refreshCustomers(true);
+        expect(fetched).toHaveBeenCalledTimes(2);
     });
 });

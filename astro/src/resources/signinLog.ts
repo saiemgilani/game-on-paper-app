@@ -6,8 +6,8 @@
 //   request  email    link mailed   human-check | bad-address | no-entitlement | cooldown | send-failed | error
 //   signin   email    signed in     bad-link | not-configured
 //   signin   google   signed in     denied | state | exchange | token | unverified | no-entitlement | not-configured
-// A request the rate limit refused gets no row (request_log has its 429): a row per refused request is a log
-// anyone can fill. The key is a pseudonym, not a secret: someone who can read the table and knows an address
+// A request the rate limit refused gets no row (request_log has its 429). The log is still not flood-proof:
+// /pro/auth has no rate limit, so each bad link adds a row, as it already adds one to request_log. The key is a pseudonym, not a secret: someone who can read the table and knows an address
 // can check it. It keeps addresses out of Postgres, which the Worker can only append to.
 import { getSecret } from 'astro:env/server';
 import { customerKey, isEmail } from '../utils/pro';

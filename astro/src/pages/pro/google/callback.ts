@@ -31,7 +31,8 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
     const flow = parseGoogleFlow(flowCookie);
     const code = url.searchParams.get('code');
     // a refusal at Google (error=access_denied) or a state that is not this browser's. Logged only for a browser
-    // carrying this flow's cookie: a crawler or a cross-site <img> of this URL has none, and would fill the log.
+    // carrying a cookie under this flow's name: a crawler or a cross-site <img> of this URL has none. The cookie is
+    // not signed, so a script that sets one can still add rows, as it can to request_log.
     if (!flow || flow.state !== state || !code) {
         if (flowCookie) await log(false, code ? 'state' : 'denied');
         return back('google');

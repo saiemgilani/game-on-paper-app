@@ -76,7 +76,8 @@ export function customerCells(r: CustomerRow): Cell[] {
     // subscriptions still running, or held; a customer with only ended ones shows the newest of them
     const subs = Object.entries(r.subs);
     const current = subs.filter(([id, v]) => !ENDED.has(v.status) || r.holds[id]);
-    const stripe: Pill[] = (current.length ? current : subs.slice(0, 1)).map(([id, v]) => subscriptionPill(v, r.holds[id]));
+    const ended = subs.sort((a, b) => (b[1].periodEnd ?? 0) - (a[1].periodEnd ?? 0)).slice(0, 1);
+    const stripe: Pill[] = (current.length ? current : ended).map(([id, v]) => subscriptionPill(v, r.holds[id]));
     const [method, last] = Object.entries(r.providers).sort((a, b) => String(b[1]).localeCompare(String(a[1])))[0] ?? [];
     const signIn: Pill[] = [{ label: last ? `${last} (${method})` : day(r.lastSignIn), cls: 'muted' }];
     if (r.failed7d > 0) signIn.push({ label: `${r.failed7d} failed in 7 days`, cls: 'warn' });
@@ -155,9 +156,11 @@ const view = { page: 1, pages: 1, q: '', tier: '' };
 let loaded = false;
 
 /** Load the list. Not on the page's 45-second timer: every load reads each entitlement row, so it runs when the
- * tab first opens and when the owner filters or pages (`force`). */
+ * tab first opens and when the owner filters or pages (`force`). A first load that fails is not retried by the
+ * timer either: Show asks again. */
 export async function refreshCustomers(force = false): Promise<void> {
     if (loaded && !force) return;
+    loaded = true;
     // a POST: the filter may hold part of an address, which stays out of URLs
     const d = await fetch('/admin/api/customers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page: view.page, q: view.q, tier: view.tier }) }).then((r) => r.json() as Promise<CustomerListing | { ok: false; error?: string }>)
         .catch(() => ({ ok: false as const, error: 'the customer list could not be loaded' }));
@@ -166,7 +169,6 @@ export async function refreshCustomers(force = false): Promise<void> {
         if (note) { note.textContent = d.error ?? 'unavailable'; note.hidden = false; }
         return;
     }
-    loaded = true;
     view.page = d.page;
     view.pages = d.pages;
     if (note) {
@@ -214,7 +216,7 @@ function section(box: HTMLElement, title: string, head: string[], rows: Cell[][]
 export function showCustomer(box: HTMLElement, d: CustomerDetail) {
     box.replaceChildren();
     const head = el('p', undefined, 'mb-1');
-    add(head, el('b', d.email, 'mono'), ' ', el('span', d.tier ?? 'no entitlement', d.tier && d.tier !== 'expired' ? 'pill good' : 'pill crit'));
+    add(head, el('b', d.email, 'mono'), ' ', el('span', d.tier ?? 'no entitlement', d.tier === 'unreadable' ? 'pill warn' : d.tier && d.tier !== 'expired' ? 'pill good' : 'pill crit'));
     box.appendChild(head);
     const facts: [string, string][] = [
         ['Entitlement row', d.entitlement ? JSON.stringify(d.entitlement) : 'none'],
