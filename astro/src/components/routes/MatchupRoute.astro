@@ -8,6 +8,7 @@ import DarkModeLogos from "../../components/DarkModeLogos.astro";
 import { isTeamFavorite } from "../../utils/misc";
 import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
 import { leaguePath, meetingLabel } from "../../utils/league";
+import { isFeatureEnabled } from "../../utils/features";
 import type { MatchupParams } from "../../routes/matchup";
 
 // Route component: the page (per league) made the 404/cache decisions in
@@ -42,7 +43,10 @@ if (homeTeamId && awayTeamId) {
     }
 }
 
-const predMargin = calculatePredictedPointMargin(awayTeamSummary?.net_adj_epa, homeTeamSummary?.net_adj_epa, true, league)
+// the NFL projects only behind 'nfl-pregame-projection', its slope set by the games behind the weaker team-season
+const nflGamesPlayed = (league === 'nfl' && isFeatureEnabled('nfl-pregame-projection', Astro.locals))
+    ? Math.min(homeTeamSummary?.valid_games ?? NaN, awayTeamSummary?.valid_games ?? NaN) : null
+const predMargin = calculatePredictedPointMargin(awayTeamSummary?.net_adj_epa, homeTeamSummary?.net_adj_epa, true, league, nflGamesPlayed)
 const predWinProb = calculatePredictedWinProb(predMargin, league)
 
 const projection = (homeTeamSummary && awayTeamSummary && predWinProb) ? {

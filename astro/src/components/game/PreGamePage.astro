@@ -114,6 +114,12 @@ try {
 
 const homeSummary = homeSummaries.length == 0 ? null : homeSummaries[0];
 const awaySummary = awaySummaries.length == 0 ? null : awaySummaries[0];
+// 'nfl-pregame-projection' (preview): the NFL projection, fit on this season's ratings as of the game. Shown only when
+// both teams' summaries are the game's own season (not last season's, as in the offseason or week 1), with the games
+// behind the weaker rating, which sets the slope. Off: no NFL projection, as today.
+const nflGamesPlayed = (league === 'nfl' && isFeatureEnabled('nfl-pregame-projection', Astro.locals)
+    && homeSummary?.season == gameSeason && awaySummary?.season == gameSeason)
+    ? Math.min(homeSummary.valid_games ?? NaN, awaySummary.valid_games ?? NaN) : null;
 
 let matchupHistory: Awaited<ReturnType<typeof retrieveMatchupHistory>> = [];
 try {
@@ -223,7 +229,7 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? pickGameColo
         {
             (isFeatureEnabled('game-page-v2', Astro.locals)) && (
                 <div class="container-fluid">
-                    <GameEssentials summary={gameSummary} homeTeam={homeTeam} awayTeam={awayTeam} neutralSite={game.neutralSite} homeAdjEpa={homeSummary?.net_adj_epa} awayAdjEpa={awaySummary?.net_adj_epa} metricYear={summaryYear} />
+                    <GameEssentials summary={gameSummary} homeTeam={homeTeam} awayTeam={awayTeam} neutralSite={game.neutralSite} homeAdjEpa={homeSummary?.net_adj_epa} awayAdjEpa={awaySummary?.net_adj_epa} metricYear={summaryYear} gamesPlayed={nflGamesPlayed} />
                     <PlayersToWatch homeTeam={homeTeam} awayTeam={awayTeam} metricYear={gameSeason} />
                     <RecentForm summary={gameSummary} homeTeam={homeTeam} awayTeam={awayTeam} />
                 </div>

@@ -417,6 +417,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         releases: ['nfl_team_adjustment_ledger'], prs: [663],
         todo: 'the Data API serves nfl/team_adjustment_ledger once sdv-db loads it (sdv-db#295 + its schema-snapshot PR); until then a preview NFL team page makes the read, gets nothing and is not cached',
     },
+    'nfl-pregame-projection': {
+        // the Matchup Builder renders it for any two team-seasons; an unplayed game's page from week 5, this season only
+        leagues: ['nfl'], routes: ['/nfl/game/matchup', '/nfl/game/matchup?awaySeason=2024&awayTeamId=12&homeSeason=2025&homeTeamId=2'],
+        reads: [], sources: ['nfl/team_summaries (net_adj_epa, valid_games), already read by both pages'],
+        prs: [0],
+        todo: 'an unplayed NFL game page shows it only in season (week 5 on, both teams on 4+ games of this season); add one to routes then, and promote only with Akshay and Saiem',
+    },
     'nfl-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/turnover-luck'], reads: ['nfl/team_summaries'],

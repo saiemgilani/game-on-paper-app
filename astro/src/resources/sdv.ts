@@ -1461,9 +1461,7 @@ export async function retrieveRankedRows({ table, season, metrics, idColumns, le
 // walk-forward 2014-2025. MAE 13.08 -> 12.81 (dMAE -0.27, 95% CI -0.40 to -0.15), Brier 0.1956 -> 0.1945
 // (a tie), calibration slope 0.777 -> 0.933. The previous scale, 48.459, ran about 20% steep on the
 // wider rating. Scored by cfb_higher_models.gop_holdout_compare (cfbfastR-cfb-data 528f025).
-// Only leagues with a fit of their own get a projection. The NFL has none yet, and the CFB
-// constants have no calibration behind them on NFL ratings, so NFL pregame pages and the
-// NFL Matchup Builder show no projection until an NFL entry is added here.
+// Only leagues with a fit of their own get a projection; the NFL's is NFL_PREGAME_PREDICTION below.
 export const SDV_RATINGS_PREDICTION_CONFIG: Partial<Record<League, { net_points_scale: number, hfa_points: number, margin_sd: number }>> = {
     cfb: {
         net_points_scale: 40.3653,
@@ -1472,14 +1470,36 @@ export const SDV_RATINGS_PREDICTION_CONFIG: Partial<Record<League, { net_points_
     }
 };
 
+// The NFL projection, fit for THIS input too: the team summaries' season-to-date net_adj_epa, rebuilt as of
+// each game from earlier weeks only, by sportsdataverse-py tools/models/nfl_prediction/fit_pregame.py
+// (NFL_SUMMARY_PREDICTION in sportsdataverse/nfl/nfl_prediction_constants.py; numbers in pregame_constants.json).
+// One slope per bucket of the games behind the WEAKER team's rating (valid_games): a two-game rating is far
+// noisier than a ten-game one, and one flat slope was overconfident in September and timid in December.
+// Behind 'nfl-pregame-projection': only a caller that passes gamesPlayed gets an NFL number.
+// Every season 2006-2025, 4,130 games with both teams on 4+ games. Walk-forward 2011-2025 (3,126 games): MAE 10.44
+// vs the closing spread's 10.00 and an HFA-only margin's 11.27; Brier 0.221 vs the market's 0.208; calibration slope
+// 1.04-1.17 per bucket. 2026 weeks 5-13, scored once with these: MAE 9.85 vs the market's 9.17.
+// [lo, hi, points per net Adj EPA/play] by games behind the weaker rating; under 4 games there is no projection.
+export const NFL_PREGAME_PREDICTION: { slope_by_games: [number, number, number][], hfa_points: number, margin_sd: number } = {
+    slope_by_games: [[4, 5, 17.9739], [6, 8, 22.5217], [9, 99, 29.541]],
+    hfa_points: 2.1231,
+    margin_sd: 13.643
+};
+
 // Mirrors: https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/cfb/cfb_game_predict.py
-export function calculatePredictedPointMargin(away_adj_epa?: number, home_adj_epa?: number, neutral_site: boolean = false, league: League = 'cfb'): number | null {
-    const config = SDV_RATINGS_PREDICTION_CONFIG[league]
-    if (!config) {
-        return null
-    }
+// gamesPlayed (the NFL only): the smaller of the two teams' valid_games. Without it the NFL gets no projection.
+export function calculatePredictedPointMargin(away_adj_epa?: number, home_adj_epa?: number, neutral_site: boolean = false, league: League = 'cfb', gamesPlayed?: number | null): number | null {
     // null-checks, not falsiness: 0 is a legitimate Net Adj EPA rating
     if (away_adj_epa == null || home_adj_epa == null || !Number.isFinite(away_adj_epa) || !Number.isFinite(home_adj_epa)) {
+        return null
+    }
+    if (league === 'nfl') {
+        const bucket = gamesPlayed == null ? undefined : NFL_PREGAME_PREDICTION.slope_by_games.find(([lo, hi]) => gamesPlayed >= lo && gamesPlayed <= hi)
+        if (!bucket) return null
+        return bucket[2] * (home_adj_epa - away_adj_epa) + (neutral_site ? 0.0 : NFL_PREGAME_PREDICTION.hfa_points)
+    }
+    const config = SDV_RATINGS_PREDICTION_CONFIG[league]
+    if (!config) {
         return null
     }
 
@@ -1489,7 +1509,7 @@ export function calculatePredictedPointMargin(away_adj_epa?: number, home_adj_ep
 
 // https://github.com/sportsdataverse/sportsdataverse-py/blob/a19e7f2e89cf428e6d5aec137f18300484c5b2a9/sportsdataverse/cfb/cfb_game_predict.py#L80
 export function calculatePredictedWinProb(pred_margin: number | null, league: League = 'cfb'): number | null {
-    const config = SDV_RATINGS_PREDICTION_CONFIG[league]
+    const config = league === 'nfl' ? NFL_PREGAME_PREDICTION : SDV_RATINGS_PREDICTION_CONFIG[league]
     if (!config || (!pred_margin && pred_margin != 0)) {
         return null;
     }
