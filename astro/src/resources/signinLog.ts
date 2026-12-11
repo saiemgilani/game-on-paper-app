@@ -3,9 +3,12 @@
 // never by address or IP. Fail-open like the rest of telemetry: nothing here may fail or slow a sign-in.
 //
 //   step     method   ok     reason when not ok
-//   request  email    link mailed   rate-limited | human-check | bad-address | no-entitlement | cooldown | send-failed | error
+//   request  email    link mailed   human-check | bad-address | no-entitlement | cooldown | send-failed | error
 //   signin   email    signed in     bad-link | not-configured
-//   signin   google   signed in     state | rate-limited | exchange | token | unverified | no-entitlement | not-configured
+//   signin   google   signed in     denied | state | exchange | token | unverified | no-entitlement | not-configured
+// A request the rate limit refused gets no row (request_log has its 429): a row per refused request is a log
+// anyone can fill. The key is a pseudonym, not a secret: someone who can read the table and knows an address
+// can check it. It keeps addresses out of Postgres, which the Worker can only append to.
 import { getSecret } from 'astro:env/server';
 import { customerKey, isEmail } from '../utils/pro';
 import { clientIp, coarseIp, gopStorage, sendToIngest, type GopEvent } from '../utils/telemetry';
@@ -34,9 +37,8 @@ export async function logSignIn(headers: Headers, a: SignInAttempt, after = fals
     try {
         const events = await signInEvents(headers, a);
         if (!after) { gopStorage.getStore()?.events.push(...events); return; }
-        await sendToIngest(events, {
-            url: `${getSecret('PYTHON_HTTP_URL') || 'http://python:5000'}/gop/ingest`,
-            key: getSecret('GOP_INGEST_KEY') ?? '', origin: getSecret('GOP_ORIGIN_KEY'),
-        });
+        const key = getSecret('GOP_INGEST_KEY');
+        if (!key || getSecret('TELEMETRY_ENABLED') === '0') return;  // the switch the request's own batch obeys (middleware)
+        await sendToIngest(events, { url: `${getSecret('PYTHON_HTTP_URL') || 'http://python:5000'}/gop/ingest`, key, origin: getSecret('GOP_ORIGIN_KEY') });
     } catch { /* fail-open */ }
 }

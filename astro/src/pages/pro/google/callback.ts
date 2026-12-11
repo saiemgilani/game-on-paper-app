@@ -27,14 +27,18 @@ export const GET: APIRoute = async ({ request, url, locals }) => {
     const clientSecret = getSecret('GOOGLE_CLIENT_SECRET');
     const secret = getSecret('PRO_COOKIE_SECRET');
     if (!clientId || !clientSecret || !secret) { await log(false, 'not-configured'); return back('google'); }
-    const flow = isFlowState(state) ? parseGoogleFlow(readCookie(request.headers.get('cookie'), flowCookieName(state))) : null;
+    const flowCookie = isFlowState(state) ? readCookie(request.headers.get('cookie'), flowCookieName(state)) : null;
+    const flow = parseGoogleFlow(flowCookie);
     const code = url.searchParams.get('code');
-    // a refusal at Google (error=access_denied) or a state that is not this browser's
-    if (!flow || flow.state !== state || !code) { await log(false, 'state'); return back('google'); }
+    // a refusal at Google (error=access_denied) or a state that is not this browser's. Logged only for a browser
+    // carrying this flow's cookie: a crawler or a cross-site <img> of this URL has none, and would fill the log.
+    if (!flow || flow.state !== state || !code) {
+        if (flowCookie) await log(false, code ? 'state' : 'denied');
+        return back('google');
+    }
     // The limit is spent only by a callback carrying this browser's flow cookie: a cross-site <img> of
     // this URL sends no Lax cookie, so it is refused above and can't burn a visitor's IP budget.
     if (await proLoginLimited(request.headers)) {
-        await log(false, 'rate-limited');
         return new Response('Too many sign-in attempts; wait a minute.', { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
     }
     const idToken = await exchangeGoogleCode(code, flow.verifier, clientId, clientSecret, url.origin);

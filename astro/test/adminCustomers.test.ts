@@ -6,7 +6,7 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => ({ GOP_INGEST_KEY
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { SESSION } from './helpers/memKV';
-import { GET, POST } from '../src/pages/admin/api/customers';
+import { POST, READ_CAP } from '../src/pages/admin/api/customers';
 import { markEvent } from '../src/resources/billing';
 import { customerKey } from '../src/utils/pro';
 import {
@@ -44,9 +44,10 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** The list, asked the way the tab asks: the filter and the page in a POST body (`qs` is only this file's shorthand). */
 const list = async (qs = '', locals: unknown = OWNER) => {
-    const url = new URL(`https://gameonpaper.com/admin/api/customers${qs}`);
-    const res: Response = await (GET as any)({ url, locals, request: new Request(url) });
+    const request = new Request('https://gameonpaper.com/admin/api/customers', { method: 'POST', body: JSON.stringify(Object.fromEntries(new URLSearchParams(qs.slice(1)))) });
+    const res: Response = await (POST as any)({ request, locals });
     return { res, body: await res.json() as CustomerListing };
 };
 const open = async (email: unknown, locals: unknown = OWNER, headers: Record<string, string> = {}) => {
@@ -56,13 +57,12 @@ const open = async (email: unknown, locals: unknown = OWNER, headers: Record<str
 };
 
 describe('who may read it', () => {
-    test('the owner, and the shared login while named accounts are not active; nobody else', async () => {
-        for (const locals of [OWNER, { adminAuthed: true }]) {
-            expect((await list('', locals)).res.status).toBe(200);
-            expect((await open('ann@x.org', locals)).res.status).toBe(200);
-        }
+    test('a named owner account; nobody else', async () => {
+        expect((await list()).res.status).toBe(200);
+        expect((await open('ann@x.org')).res.status).toBe(200);
         for (const locals of [
             {}, { adminUser: OWNER.adminUser },  // a user the middleware never authed
+            { adminAuthed: true },  // the shared login: it takes the service account's password
             { adminAuthed: true, adminUser: { user: 'jack', name: 'Jack', role: 'reviewer', source: 'ui' } },
             { adminAuthed: true, adminUser: { user: 'svc:admin', name: 'Service account', role: 'service' } },
         ]) {
@@ -71,7 +71,7 @@ describe('who may read it', () => {
             expect(JSON.stringify(body)).not.toContain('x.org');
             expect((await open('ann@x.org', locals)).res.status).toBe(403);
         }
-        expect(asked.length).toBe(4);  // a refused request reads nothing
+        expect(asked.length).toBe(2);  // a refused request reads nothing
     });
 
     test('never cached, and a cross-site POST is refused', async () => {
@@ -124,9 +124,18 @@ describe('the list', () => {
         expect((await list('?page=abc')).body).toMatchObject({ page: 1 });
     });
 
-    test('the API host down or not set up: the KV half still lists', async () => {
+    test('past the cap the list covers the first READ_CAP addresses and says so', async () => {
+        for (let i = 0; i < READ_CAP; i++) await SESSION.put(`pro:ent:z${i}@z.org`, JSON.stringify({ tier: 'plus', expires: iso(5) }));
+        expect((await list()).body).toMatchObject({ capped: true, total: READ_CAP, pages: READ_CAP / CUSTOMER_PAGE_SIZE });
+    });
+
+    test('the API host down, its database down, or the log not set up: the KV half still lists', async () => {
         host!.customers = { setup: false, seen: [], signins: [], recent: [], week: [] };
         expect((await list()).body).toMatchObject({ total: 3, signin: { setup: false, recent: [] } });
+        host!.customers = { setup: null, seen: [], signins: [], recent: [], week: [] };  // it could not ask its database
+        expect((await list()).body).toMatchObject({ total: 3, signin: null });
+        host!.customer = { setup: null, seen: null, signins: [], errors: [] };
+        expect((await open('ann@x.org')).body).toMatchObject({ tier: 'pro', signin: null });
         host = null;
         const { res, body } = await list();
         expect(res.status).toBe(200);
@@ -152,6 +161,8 @@ describe('one customer', () => {
     test('an address with no row still opens; not an address is a 400', async () => {
         expect((await open('nobody@z.org')).body).toMatchObject({ ok: true, tier: null, entitlement: null, subs: {}, events: [] });
         for (const bad of ['not an address', '', 7, null]) expect((await open(bad)).res.status).toBe(400);
+        const notJson = new Request('https://gameonpaper.com/admin/api/customers', { method: 'POST', body: 'email=ann@x.org' });
+        expect(((await (POST as any)({ request: notJson, locals: OWNER })) as Response).status).toBe(400);
         const big = new Request('https://gameonpaper.com/admin/api/customers', { method: 'POST', body: JSON.stringify({ email: `${'a'.repeat(2000)}@x.org` }) });
         expect(((await (POST as any)({ request: big, locals: OWNER })) as Response).status).toBe(413);
     });
@@ -170,6 +181,15 @@ describe('one customer', () => {
         expect(events.find((e) => e.id === 'evt_3')).toMatchObject({ text: expect.stringContaining('pro to 2027-01-01'), at: expect.any(Number) });
         expect((await open('cy@y.org')).body.events.map((e) => e.id)).toEqual(['evt_5']);
     });
+
+    test('the newest events by time, not by the order the keys list in', async () => {
+        // event ids are random, so the newest is as likely to list first as last
+        for (let i = 0; i < 205; i++) await SESSION.put(`bill:evt:evt_${String(i).padStart(3, '0')}`, `invoice.paid ${i}`, { metadata: { c: 'cus_ann', at: 1_000_000 - i } });
+        const ids = (await open('ann@x.org')).body.events.map((e) => e.id);
+        expect(ids.slice(0, 3)).toEqual(['evt_000', 'evt_001', 'evt_002']);
+        expect(ids).toHaveLength(100);
+        expect(ids).not.toContain('evt_204');
+    });
 });
 
 describe('the tab\'s rows', () => {
@@ -181,7 +201,7 @@ describe('the tab\'s rows', () => {
 
     test('a customer: tier and extras, expiry, running subscriptions, first seen, the latest sign-in day', () => {
         const cells = customerCells(row());
-        expect(cells).toHaveLength(CUSTOMER_HEAD.length - 1);  // the last column is the Open button
+        expect(cells).toHaveLength(CUSTOMER_HEAD.length);
         expect(cells).toEqual(['ann@x.org',
             [{ label: 'pro', cls: 'good' }, { label: 'portal, team State, plus to 2027-03-01', cls: 'muted' }],
             '2027-01-15', [{ label: 'gop_pro_monthly active', cls: 'good' }], '2026-12-01', [{ label: '2026-12-09 (google)', cls: 'muted' }]]);
@@ -197,6 +217,7 @@ describe('the tab\'s rows', () => {
             .toEqual([[{ label: 'no tier (expired)', cls: 'crit' }], '—', [{ label: 'none (entered by hand)', cls: 'muted' }]]);
         expect(subscriptionPill(sub({ cancelAtPeriodEnd: true }) as any).label).toBe('gop_pro_monthly active, ends 2027-01-15');
         expect(subscriptionPill(sub({ status: 'past_due', plan: null }) as any)).toEqual({ label: 'no plan past_due', cls: 'warn' });
+        expect(customerCells(row({ tier: 'unreadable', entitlement: null }))[1]).toEqual([{ label: 'unreadable', cls: 'warn' }]);
     });
 
     test('a sign-in attempt, and the log\'s state in a sentence', () => {

@@ -8,11 +8,13 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 const secrets: Record<string, string> = { PRO_COOKIE_SECRET: 'pro-secret', ADMIN_PASS: 'test-secret', GOP_INGEST_KEY: 'ingest-key', PYTHON_HTTP_URL: 'https://api.test' };
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
+vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
-import { PRO_BUCKET, SESSION } from './helpers/memKV';
+import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { coarseIp, createCollector, gopStorage, type GopEvent } from '../src/utils/telemetry';
-import { customerKey, PRO_AUTH_NONCE_COOKIE } from '../src/utils/pro';
+import { customerKey, mintProCookie, PRO_AUTH_NONCE_COOKIE, PRO_COOKIE } from '../src/utils/pro';
 import { grantEntitlement } from '../src/utils/entitlements';
+import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { logSignIn, signInEvents } from '../src/resources/signinLog';
 import { createLoginToken, updateEntitlement } from '../src/resources/pro';
 
@@ -49,7 +51,8 @@ describe('what a row may carry', () => {
     test('coarseIp keeps the network, never the address', () => {
         expect(coarseIp('203.0.113.77')).toBe('203.0.113.0/24');
         expect(coarseIp('::ffff:203.0.113.77')).toBe('203.0.113.0/24');
-        expect(coarseIp('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2::/64');
+        expect(coarseIp('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1::/48');  // a /64 is one household
+        expect(coarseIp('2001:db8::1')).toBe('2001:db8:0::/48');
         for (const bad of [null, undefined, '', 'unknown', '2001:db8::zz']) expect(coarseIp(bad)).toBeNull();
     });
 
@@ -96,6 +99,16 @@ describe('logSignIn', () => {
         vi.stubGlobal('fetch', async () => { throw new Error('down'); });
         await expect(logSignIn(new Headers(), attempt, true)).resolves.toBeUndefined();
     });
+
+    test('the post after the response obeys the telemetry switch, and needs the ingest key', async () => {
+        for (const [k, v] of [['TELEMETRY_ENABLED', '0'], ['GOP_INGEST_KEY', '']] as const) {
+            const was = secrets[k];
+            secrets[k] = v;
+            await logSignIn(new Headers(VISITOR), attempt, true);
+            if (was === undefined) delete secrets[k]; else secrets[k] = was;
+        }
+        expect(posted).toEqual([]);
+    });
 });
 
 describe('the handlers', () => {
@@ -117,6 +130,11 @@ describe('the handlers', () => {
         const dead = await post('f'.repeat(64));
         expect(rows(dead)).toEqual([{ who: null, step: 'signin', method: 'email', ok: false, reason: 'bad-link', ip_net: '203.0.113.0/24' }]);
         expect(rows(dead, 'customer_seen')).toEqual([]);
+        // the cookie secret missing: nobody can be signed in, and the log says it is ours to fix
+        const secret = secrets.PRO_COOKIE_SECRET;
+        delete secrets.PRO_COOKIE_SECRET;
+        const unset = await post(await createLoginToken('coach@example.edu')).finally(() => { secrets.PRO_COOKIE_SECRET = secret; });
+        expect(rows(unset)).toEqual([{ who: null, step: 'signin', method: 'email', ok: false, reason: 'not-configured', ip_net: '203.0.113.0/24' }]);
     }, 30_000);
 
     test('/pro/login: the request is logged as sent, refused for a stranger, cooling down, or a bad address', async () => {
@@ -141,6 +159,68 @@ describe('the handlers', () => {
         expect(rows(await post('not an address'))).toEqual([{ who: null, step: 'request', method: 'email', ok: false, reason: 'bad-address', ip_net: '203.0.113.0/24' }]);
         expect(posted).toHaveLength(3);
     }, 30_000);
+
+    test('/pro/login: a failed human check keeps no address; a send that fails and a lookup that throws are ours', async () => {
+        const { default: Login } = await import('../src/pages/pro/login.astro');
+        const post = (email: string) => batch(() => c.renderToString(Login, {
+            request: new Request('https://gameonpaper.com/pro/login', { method: 'POST', body: new URLSearchParams({ email }), headers: VISITOR }), locals,
+        }));
+        const who = await customerKey('coach@example.edu');
+        const base = { step: 'request', method: 'email', ok: false, ip_net: '203.0.113.0/24' };
+        // Turnstile on and no token: whoever failed the check typed the address, so the row carries no key
+        Object.assign(secrets, { TURNSTILE_SITE_KEY: 'site', TURNSTILE_SECRET_KEY: 'secret' });
+        const bot = await post('coach@example.edu').finally(() => { delete secrets.TURNSTILE_SITE_KEY; delete secrets.TURNSTILE_SECRET_KEY; });
+        expect(rows(bot)).toEqual([{ ...base, who: null, reason: 'human-check' }]);
+        expect(posted).toEqual([]);
+        // the mail provider refuses the send
+        const ingest = globalThis.fetch;
+        vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => (String(input).startsWith('https://api.resend.com/') ? new Response('{}', { status: 500 }) : ingest(input, init)));
+        memEnv.RESEND_API_KEY = 're_test';
+        await post('coach@example.edu').finally(() => { delete memEnv.RESEND_API_KEY; });
+        expect(rows(posted[0])).toEqual([{ ...base, who, reason: 'send-failed' }]);
+        // the entitlement lookup throws: the page still answers, and the row says error
+        const get = vi.spyOn(SESSION, 'get').mockRejectedValue(new Error('kv down'));
+        const html = await c.renderToString(Login, {
+            request: new Request('https://gameonpaper.com/pro/login', { method: 'POST', body: new URLSearchParams({ email: 'other@example.edu' }), headers: VISITOR }), locals,
+        }).finally(() => get.mockRestore());
+        expect(html).toContain('<form');
+        expect(rows(posted[1])).toEqual([{ ...base, who: await customerKey('other@example.edu'), reason: 'error' }]);
+    }, 30_000);
+});
+
+describe('errors while signed in', () => {
+    const who = () => customerKey('coach@example.edu');
+    const cookie = async () => `${PRO_COOKIE}=${await mintProCookie('coach@example.edu', 'pro-secret')}`;
+    const errors = () => posted.flat().filter((e) => e.table === 'error_log').map((e) => e.row.context);
+
+    test('a script error from a signed-in customer carries their key; a visitor\'s carries nothing', async () => {
+        const { POST } = await import('../src/pages/api/client-log');
+        const send = (headers: Record<string, string>) => (POST as any)({
+            request: new Request('https://gameonpaper.com/api/client-log', { method: 'POST', body: JSON.stringify({ type: 'js_error', name: 'TypeError: x', value: 'stack', path: '/pro' }), headers: { 'Content-Type': 'application/json', ...headers } }),
+            locals: {}, clientAddress: '203.0.113.77',
+        });
+        await send({ cookie: await cookie() });
+        await send({});
+        await send({ cookie: `${PRO_COOKIE}=v1.1.forged.sig` });
+        expect(errors()).toEqual([JSON.stringify({ who: await who() }), null, null]);
+        expect(JSON.stringify(posted)).not.toContain('coach');
+    });
+
+    test('a render failure for a signed-in customer carries their key', async () => {
+        const { onRequest } = await import('../src/middleware');
+        // /pro is a 'preview' page: the preview cookie opens it, the Pro cookie says who is looking
+        const fail = async (cookies: string[]) => {
+            const ctx: any = {
+                request: new Request('https://gameonpaper.com/pro', { headers: { ...VISITOR, cookie: [`${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}`, ...cookies].join('; ') } }),
+                locals: {}, cache: { set: () => {} }, redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
+            };
+            await expect((onRequest as any)(ctx, async () => { throw new Error('render broke'); })).rejects.toThrow('render broke');
+            await new Promise((r) => setTimeout(r, 0));
+        };
+        await fail([await cookie()]);
+        expect(errors()).toEqual([JSON.stringify({ who: await who() })]);
+        expect(JSON.stringify(posted)).not.toContain('coach');
+    });
 });
 
 describe('first seen', () => {

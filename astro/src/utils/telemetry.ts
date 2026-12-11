@@ -72,10 +72,10 @@ export function rateKey(ip: string): string {
 }
 
 /** A visitor address coarse enough to keep in a log about a person (gop.signin_log): the /24 of an IPv4 address,
- * the /64 of an IPv6 one. null for anything else. */
+ * the /48 of an IPv6 one (a /64 is one household, as a whole IPv4 address is). null for anything else. */
 export function coarseIp(ip: string | null | undefined): string | null {
   const k = ip ? rateKey(ip) : '';
-  if (k.endsWith('::/64')) return k;
+  if (k.endsWith('::/64')) return `${k.split(':').slice(0, 3).join(':')}::/48`;
   return /^\d{1,3}(\.\d{1,3}){3}$/.test(k) ? k.replace(/\.\d+$/, '.0/24') : null;
 }
 

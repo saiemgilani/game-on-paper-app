@@ -43,7 +43,6 @@ let humanCheckFailed = false;
 if (Astro.request.method === 'POST') {
     const noStore = { 'Cache-Control': 'no-store' };
     if (await proLoginLimited(Astro.request.headers)) {
-        await logSignIn(Astro.request.headers, { step: 'request', method: 'email', ok: false, reason: 'rate-limited' });
         return new Response('Too many sign-in attempts; wait a minute.', { status: 429, headers: { ...noStore, 'Retry-After': '60' } });
     }
     const form = await readSignInForm(Astro.request);
@@ -56,7 +55,8 @@ if (Astro.request.method === 'POST') {
     if (!human) {
         state = 'invalid';
         humanCheckFailed = true;
-        await logSignIn(Astro.request.headers, { email, step: 'request', method: 'email', ok: false, reason: 'human-check' });
+        // no address on this row: whoever failed the check typed it, and it may be anyone's
+        await logSignIn(Astro.request.headers, { step: 'request', method: 'email', ok: false, reason: 'human-check' });
     } else if (!isEmail(email)) {
         state = 'invalid';
         await logSignIn(Astro.request.headers, { step: 'request', method: 'email', ok: false, reason: 'bad-address' });

@@ -183,8 +183,11 @@ describe('/pro/google and its callback', () => {
         tokenFor = await idToken({ nonce: flow.nonce });
         await callback(`code=good-code&state=${flow.state}`, flowCookie);
         expect(logged).toEqual([row(true, null, who), { table: 'customer_seen', row: { who, source: 'signin' } }]);
+        // a state with no flow cookie of its own (a crawler, a cross-site <img>): refused, and not logged
         await callback(`code=good-code&state=${'s'.repeat(43)}`, flowCookie);
-        expect(logged).toEqual([row(false, 'state', null)]);
+        expect(logged).toEqual([]);
+        await callback(`error=access_denied&state=${flow.state}`, flowCookie);
+        expect(logged).toEqual([row(false, 'denied', null)]);
         await callback(`code=other&state=${flow.state}`, flowCookie);
         expect(logged).toEqual([row(false, 'exchange', null)]);
         tokenFor = await idToken({ nonce: flow.nonce, email_verified: false });

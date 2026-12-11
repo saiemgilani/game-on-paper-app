@@ -1,5 +1,5 @@
 // The admin Customers tab: the client half, and the shapes /admin/api/customers answers with. The row builders are
-// pure (test/adminCustomersTab.test.ts); refreshCustomers and wireCustomers connect them to the API. Everything
+// pure (test/adminCustomers.test.ts); refreshCustomers and wireCustomers connect them to the API. Everything
 // reaches the DOM as text (textContent), never markup: an address or a Stripe message is a stranger's text.
 
 import type { SubscriptionView } from './account';
@@ -10,7 +10,7 @@ export type CustomerRow = {
     email: string;
     /** customerKey: what the sign-in log knows them by */
     who: string;
-    /** the live tier, or 'expired' */
+    /** the live tier, 'expired', or 'unreadable' (the row's read failed) */
     tier: string;
     /** the stored row (pro:ent), expired or not */
     entitlement: Record<string, any> | null;
@@ -27,7 +27,7 @@ export type SignInRow = {
     ts: string; who?: string | null; email?: string | null; step: string; method: string; ok: boolean
     reason: string | null; ip_net: string | null
 };
-/** null `signin`: the API host did not answer. `setup` false: python/sql/2026-12-11_signin_log.sql is not applied. */
+/** null `signin`: the API host or its database did not answer. `setup` false: python/sql/2026-12-11_signin_log.sql is not applied. */
 export type CustomerListing = {
     ok: true; total: number; capped: boolean; counts: Record<string, number>; matched: number; page: number; pages: number
     rows: CustomerRow[];
@@ -65,13 +65,13 @@ export function subscriptionPill(v: SubscriptionView, hold?: string): Pill {
     return { label, cls: hold || ENDED.has(v.status) ? 'crit' : SUB_CLS[v.status] ?? 'warn' };
 }
 
-export const CUSTOMER_HEAD = ['Customer', 'Tier', 'Access to', 'Stripe', 'First seen', 'Last sign-in', ''];
+export const CUSTOMER_HEAD = ['Customer', 'Tier', 'Access to', 'Stripe', 'First seen', 'Last sign-in'];
 
 /** One customer as the list's cells: address, tier and extras, expiry, subscriptions, first seen, last sign-in. */
 export function customerCells(r: CustomerRow): Cell[] {
     const e = r.entitlement ?? {};
     const extras = [...(Array.isArray(e.addons) ? e.addons : []), ...(e.team ? [`team ${e.team}`] : []), ...(e.plusExpires ? [`plus to ${day(e.plusExpires)}`] : [])];
-    const tier: Pill[] = [r.tier === 'expired' ? { label: `${e.tier ?? 'no tier'} (expired)`, cls: 'crit' } : { label: r.tier, cls: 'good' }];
+    const tier: Pill[] = [r.tier === 'expired' ? { label: `${e.tier ?? 'no tier'} (expired)`, cls: 'crit' } : { label: r.tier, cls: r.tier === 'unreadable' ? 'warn' : 'good' }];
     if (extras.length) tier.push({ label: extras.join(', '), cls: 'muted' });
     // subscriptions still running, or held; a customer with only ended ones shows the newest of them
     const subs = Object.entries(r.subs);
@@ -97,7 +97,7 @@ export function signInCells(s: SignInRow, customer = true): Cell[] {
 
 /** The sign-in log's state in a sentence: unreachable, not set up, or the week's totals. */
 export function signInNote(s: CustomerListing['signin']): string {
-    if (!s) return 'The API host did not answer, so first-seen dates and sign-in attempts are not shown.';
+    if (!s) return 'The API host or its database did not answer, so first-seen dates and sign-in attempts are not shown.';
     if (!s.setup) return 'The sign-in log is not set up: apply python/sql/2026-12-11_signin_log.sql to the database. Until then first-seen dates and attempts are not recorded.';
     const n = (step: string, ok: boolean) => s.week.filter((w) => w.step === step && w.ok === ok).reduce((a, w) => a + w.n, 0);
     return `Last 7 days: ${n('signin', true)} sign-ins, ${n('signin', false)} failed; ${n('request', true)} links sent, ${n('request', false)} link requests refused.`;
@@ -112,14 +112,20 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
     return e;
 }
 
+/** appendChild for several children and text (the Worker's types shadow the DOM's variadic `append`). */
+function add(parent: HTMLElement, ...kids: (HTMLElement | string)[]) {
+    for (const k of kids) parent.appendChild(typeof k === 'string' ? document.createTextNode(k) : k);
+}
+
 function cell(c: Cell): HTMLTableCellElement {
     if (typeof c === 'string') return el('td', c);
     const td = el('td');
-    for (const p of c) td.append(el('span', p.label, p.cls === 'muted' ? 'admin-muted' : `pill ${p.cls}`), ' ');
+    for (const p of c) add(td, el('span', p.label, p.cls === 'muted' ? 'admin-muted' : `pill ${p.cls}`), ' ');
     return td;
 }
 
-/** Fill a table from cells; `open` adds a last cell with a button that opens that customer. */
+/** Fill a table from cells; `open` makes each row's first cell a button that opens that customer (the first column
+ * stays on screen at any width, where a last one scrolls away on a phone). */
 function fill(table: HTMLElement | null, head: string[], rows: Cell[][], empty: string, open?: (string | null)[]) {
     if (!table) return;
     const thead = el('thead'), htr = el('tr'), tbody = el('tbody');
@@ -127,12 +133,17 @@ function fill(table: HTMLElement | null, head: string[], rows: Cell[][], empty: 
     thead.appendChild(htr);
     rows.forEach((r, i) => {
         const tr = el('tr');
-        r.forEach((c, j) => { const td = cell(c); if (j === 0) td.classList.add('mono'); tr.appendChild(td); });
-        if (open) {
-            const td = el('td', undefined, 'text-end');
-            if (open[i]) { const b = el('button', 'Open', 'btn btn-sm btn-outline-primary'); b.type = 'button'; b.dataset.cust = open[i]!; td.appendChild(b); }
+        r.forEach((c, j) => {
+            const td = cell(c);
+            if (j === 0) td.classList.add('mono');
+            if (j === 0 && open?.[i]) {
+                const b = el('button', td.textContent ?? '', 'btn btn-link btn-sm p-0 mono');
+                b.type = 'button';
+                b.dataset.cust = open[i]!;
+                td.replaceChildren(b);
+            }
             tr.appendChild(td);
-        }
+        });
         tbody.appendChild(tr);
     });
     if (!rows.length) { const td = el('td', empty, 'admin-muted'); td.colSpan = head.length; tbody.appendChild(el('tr')).appendChild(td); }
@@ -144,11 +155,11 @@ const view = { page: 1, pages: 1, q: '', tier: '' };
 let loaded = false;
 
 /** Load the list. Not on the page's 45-second timer: every load reads each entitlement row, so it runs when the
- * tab first opens and when the owner filters, pages or opens a customer (`force`). */
+ * tab first opens and when the owner filters or pages (`force`). */
 export async function refreshCustomers(force = false): Promise<void> {
     if (loaded && !force) return;
-    const qs = new URLSearchParams({ page: String(view.page), q: view.q, tier: view.tier });
-    const d = await fetch(`/admin/api/customers?${qs}`).then((r) => r.json() as Promise<CustomerListing | { ok: false; error?: string }>)
+    // a POST: the filter may hold part of an address, which stays out of URLs
+    const d = await fetch('/admin/api/customers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page: view.page, q: view.q, tier: view.tier }) }).then((r) => r.json() as Promise<CustomerListing | { ok: false; error?: string }>)
         .catch(() => ({ ok: false as const, error: 'the customer list could not be loaded' }));
     const note = byId('cust-note');
     if (!d.ok) {
@@ -166,12 +177,12 @@ export async function refreshCustomers(force = false): Promise<void> {
     if (tiles) {
         tiles.replaceChildren(...[['Customers', d.total] as const, ...Object.entries(d.counts).sort()].map(([k, n]) => {
             const t = el('div', undefined, 'tile');
-            t.append(el('span', k), el('b', String(n)));
+            add(t, el('span', k), el('b', String(n)));
             return t;
         }));
     }
     // the filter offers the tiers that have customers, keeping the one chosen
-    const tiers = byId('cust-filter')?.querySelector<HTMLSelectElement>('select[name=tier]');
+    const tiers = byId('cust-tier') as (HTMLElement & { value: string }) | null;
     if (tiers) {
         tiers.replaceChildren(...['', ...new Set([...Object.keys(d.counts).sort(), view.tier].filter(Boolean))].map((t) => {
             const o = el('option', t || 'every tier');
@@ -203,7 +214,7 @@ function section(box: HTMLElement, title: string, head: string[], rows: Cell[][]
 export function showCustomer(box: HTMLElement, d: CustomerDetail) {
     box.replaceChildren();
     const head = el('p', undefined, 'mb-1');
-    head.append(el('b', d.email, 'mono'), ' ', el('span', d.tier ?? 'no entitlement', d.tier && d.tier !== 'expired' ? 'pill good' : 'pill crit'));
+    add(head, el('b', d.email, 'mono'), ' ', el('span', d.tier ?? 'no entitlement', d.tier && d.tier !== 'expired' ? 'pill good' : 'pill crit'));
     box.appendChild(head);
     const facts: [string, string][] = [
         ['Entitlement row', d.entitlement ? JSON.stringify(d.entitlement) : 'none'],
@@ -212,7 +223,7 @@ export function showCustomer(box: HTMLElement, d: CustomerDetail) {
         ['First seen', d.signin?.setup ? day(d.signin.firstSeen) : '—'],
         ['Key in the sign-in log', d.who],
     ];
-    for (const [k, v] of facts) { const row = el('div', undefined, 'kv'); row.append(el('span', k), el('b', v)); box.appendChild(row); }
+    for (const [k, v] of facts) { const row = el('div', undefined, 'kv'); add(row, el('span', k), el('b', v)); box.appendChild(row); }
     if (d.customers.length) {
         const row = el('div', undefined, 'kv');
         const links = el('b');
@@ -221,16 +232,16 @@ export function showCustomer(box: HTMLElement, d: CustomerDetail) {
             a.href = `https://dashboard.stripe.com/customers/${encodeURIComponent(id)}`;
             a.rel = 'noreferrer';
             a.target = '_blank';
-            links.append(a, ' ');
+            add(links, a, ' ');
         }
-        row.append(el('span', 'Stripe customer'), links);
+        add(row, el('span', 'Stripe customer'), links);
         box.appendChild(row);
     }
     section(box, 'Subscriptions', ['Subscription', 'State', 'Period ends'],
         Object.entries(d.subs).map(([id, v]) => [id, [subscriptionPill(v, d.holds[id])], day(v.periodEnd)]), 'No Stripe subscription: this entitlement was entered by hand.');
     section(box, 'Webhook events · 30 days', ['When (UTC)', 'Event'],
         d.events.map((e) => [e.at === null ? '—' : stamp(new Date(e.at).toISOString()), e.text]), 'No stored Stripe events for this customer.');
-    const none = !d.signin ? 'The API host did not answer.' : !d.signin.setup ? 'The sign-in log is not set up.' : '';
+    const none = !d.signin ? 'The API host or its database did not answer.' : !d.signin.setup ? 'The sign-in log is not set up.' : '';
     section(box, 'Sign-in attempts', SIGNIN_HEAD.filter((h) => h !== 'Customer'), (d.signin?.signins ?? []).map((s) => signInCells(s, false)), none || 'No attempts recorded.');
     section(box, 'Errors while signed in · 30 days', ['When (UTC)', 'Where', 'Message', 'Path'],
         (d.signin?.errors ?? []).map((e) => [stamp(e.ts), e.service, e.message, e.path ?? '—']), !d.signin ? none : 'No errors recorded.');
@@ -248,7 +259,7 @@ async function openCustomer(email: string) {
     box.scrollIntoView({ block: 'nearest' });
 }
 
-/** Hook up the filter, the pager, the Open buttons and the one-customer form (once). */
+/** Hook up the filter, the pager, the addresses that open a customer and the one-customer form (once). */
 export function wireCustomers() {
     const filter = byId<HTMLFormElement>('cust-filter');
     if (!filter || filter.dataset.wired) return;
