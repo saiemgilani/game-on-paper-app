@@ -1,5 +1,5 @@
 // Game on Paper Plus ('gop-plus'): storage. The saved teams live in the SESSION KV beside Pro's rows,
-// under their own prefix, keyed by the signed-in address (lowercased by normalizeEmail before it is
+// under their own prefix, keyed by the signed-in address (canonicalized by normalizeEmail before it is
 // signed into the cookie), so no two viewers share a key and no Pro key is reachable from here:
 //
 //   plus:teams:<email>:<league>   ["<ESPN team id>", ...]   one key per league, so a save of one league never writes

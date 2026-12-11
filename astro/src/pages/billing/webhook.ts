@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { readCapped } from '../../utils/feedback';
 import { entitlementParts } from '../../utils/entitlements';
+import { normalizeEmail } from '../../utils/pro';
 import {
     addHold, closeDispute, DISPUTE_RESTORES, holdReason, invoiceSubscription,
     MAX_WEBHOOK_BYTES, money, paymentFailedEmail, periodOver, subscriptionState, verifyStripeSignature,
@@ -145,7 +146,7 @@ async function handle(event: any): Promise<string> {
     const live = event.livemode === true;
     switch (event.type) {
         case 'checkout.session.completed': {
-            const email = typeof obj.metadata?.gop_email === 'string' ? obj.metadata.gop_email.trim().toLowerCase() : '';
+            const email = typeof obj.metadata?.gop_email === 'string' ? normalizeEmail(obj.metadata.gop_email) : '';
             if (!email) return 'checkout without gop_email (not ours)';
             await writeOpenCheckouts(email, (await readOpenCheckouts(email)).filter((id) => id !== obj.id));
             if (typeof obj.subscription !== 'string') {

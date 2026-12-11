@@ -78,6 +78,11 @@ describe('verifyGoogleIdToken', () => {
         expect(await check(await idToken({ email: 'coach@state.edu' }))).toEqual({ error: 'unverified' });
         expect(await check(await idToken({ email: 'coach@state.edu', hd: 'other.edu' }))).toEqual({ error: 'unverified' });
     });
+
+    test('refuses a +tag address: it would prove the untagged account, another mailbox where "+" is literal', async () => {
+        expect(await check(await idToken({ email: 'ann+other@x.org', hd: 'x.org' }))).toEqual({ error: 'unverified' });
+        expect(await check(await idToken({ email: 'Ann@X.org', hd: 'x.org' }))).toEqual({ email: 'ann@x.org' });
+    });
 });
 
 describe('/pro/google and its callback', () => {
