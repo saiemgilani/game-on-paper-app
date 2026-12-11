@@ -108,10 +108,10 @@ import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO
 import { csvCell, toCsv } from '../src/utils/csv';
 import { builderTeamAxis, isPlusBuilderMetric } from '../src/utils/chartBuilder';
 import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
-import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusGatedPageNames, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
-import { clearPlusViewerMemo } from '../src/resources/pro';
+import { clearPlusViewerMemo, proSignInResponse } from '../src/resources/pro';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
@@ -1180,5 +1180,65 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
             FLAGS['gop-plus'] = plusState;
             FLAGS['nba'] = nba;
         }
+    });
+});
+
+// NM-0071 (before 'gop-plus' turns on): the gate remembers the page a reader without Plus was sent away from, and the
+// sign-in that follows lands back on it instead of /plus.
+describe('return-to after sign-in', () => {
+    const nextCookie = (res: Response) => (res.headers.getSetCookie?.() ?? []).find((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`)) ?? null;
+
+    test('the cookie value: a same-origin page and its query; never sign-in, billing, an API, a download or another origin', () => {
+        expect(plusReturnPath(plusNextValue('/year/2025/teams/drive-efficiency?sort=fei_net'))).toBe('/year/2025/teams/drive-efficiency?sort=fei_net');
+        expect(plusReturnPath(plusNextValue('/preview/search/seasons?pass_yards=3000'))).toBe('/preview/search/seasons?pass_yards=3000');
+        for (const p of ['/pro/login', '/pro/auth', '/preview/pro/google', '/billing/checkout', '/account', '/admin', '/api/search',
+            '/plus/api/teams', `/plus/export/cfb/${GAME_ID}/plays.csv`]) {
+            expect(plusNextValue(p), p).toBeNull();
+        }
+        for (const raw of ['//evil.example/x', '/\\evil.example', 'https://evil.example/', 'evil', '/a\nb', '%2F%2Fevil.example', '%ZZ', '',
+            encodeURIComponent('/' + 'a'.repeat(1100))]) {
+            expect(plusReturnPath(raw), raw).toBeNull();
+        }
+        // dot segments resolve inside the site, and land on the page they name
+        expect(plusReturnPath(encodeURIComponent('/a/../pro/login'))).toBeNull();
+        expect(plusReturnPath(encodeURIComponent('/x/../search/seasons'))).toBe('/search/seasons');
+    });
+
+    test('the gate sets it on a gated page, never on a download or the API, and only while gop-plus is on', async () => {
+        const page = (await run('/year/2025/teams/drive-efficiency?sort=fei_net', { preview: true })).res;
+        expect(page.headers.get('Location')).toBe('/pricing#plus');
+        const c = nextCookie(page)!;
+        expect(c).toMatch(/; Path=\/; Max-Age=1800; HttpOnly; Secure; SameSite=Lax$/);
+        expect(plusReturnPath(c.split(';')[0].split('=')[1])).toBe('/year/2025/teams/drive-efficiency?sort=fei_net');
+        expect(nextCookie((await run(`/plus/export/cfb/${GAME_ID}/plays.csv`, { preview: true })).res)).toBeNull();
+        expect(nextCookie((await run('/plus/api/teams', { preview: true })).res)).toBeNull();
+        // a subscriber passes the gate, so nothing is set
+        expect(nextCookie((await run('/year/2025/teams/drive-efficiency', { preview: true, email: 'fan@example.com' })).res)).toBeNull();
+        // off for the viewer: the page is today's, with no cookie
+        expect(nextCookie((await run('/year/2025/teams/drive-efficiency')).res)).toBeNull();
+    });
+
+    test('a sign-in lands on the remembered page and clears it; a refused value and gop-plus off land as before', async () => {
+        const plus = { preview: true } as App.Locals;
+        const url = 'https://gameonpaper.com/pro/auth';
+        const value = plusNextValue('/year/2025/teams/deserved-wins?sort=luck_wins')!;
+        const back = await proSignInResponse('fan@example.com', 'pro-secret', url, plus, undefined, `${PLUS_NEXT_COOKIE}=${value}`);
+        expect(back.status).toBe(303);
+        expect(back.headers.get('Location')).toBe('/year/2025/teams/deserved-wins?sort=luck_wins');
+        const set = back.headers.getSetCookie();
+        expect(set.some((c) => c.startsWith(`${PRO_COOKIE}=`))).toBe(true);
+        expect(set).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        // no cookie: the landing, and nothing cleared
+        const plain = await proSignInResponse('fan@example.com', 'pro-secret', url, plus);
+        expect(plain.headers.get('Location')).toBe('/plus');
+        expect(plain.headers.getSetCookie().some((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`))).toBe(false);
+        // a value naming another origin: the landing, and the cookie is spent
+        const evil = await proSignInResponse('fan@example.com', 'pro-secret', url, plus, undefined, `${PLUS_NEXT_COOKIE}=${encodeURIComponent('//evil.example/')}`);
+        expect(evil.headers.get('Location')).toBe('/plus');
+        expect(evil.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        // gop-plus off for the viewer: the cookie is not read, and the landing is /pro as before
+        const off = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals, undefined, `${PLUS_NEXT_COOKIE}=${value}`);
+        expect(off.headers.get('Location')).toBe('/pro');
+        expect(off.headers.getSetCookie().some((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`))).toBe(false);
     });
 });

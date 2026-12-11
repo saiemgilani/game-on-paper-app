@@ -26,7 +26,7 @@ import { env } from 'cloudflare:workers';
 import { CURRENT_YEAR } from '../utils/constants';
 import { readCapped } from '../utils/feedback';
 import { isFeatureEnabled } from '../utils/features';
-import { signInLanding } from '../utils/plus';
+import { PLUS_NEXT_COOKIE, plusReturnPath, signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
 import {
     activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
@@ -281,18 +281,25 @@ export async function signInEntitlement(email: string, locals: App.Locals): Prom
 
 /** The signed-in redirect both sign-ins end with: the gop_pro cookie for `email` and the landing.
  * 'gop-plus': a Plus-only subscriber lands on /plus (/pro would send them to /pricing), and so does
- * everyone while 'pro' is off (its pages are the 404). Off: /pro, as before. */
-export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number): Promise<Response> {
+ * everyone while 'pro' is off (its pages are the 404). Off: /pro, as before.
+ * 'gop-plus' also returns a reader the Plus gate sent to /pricing to the page they came for: `cookieHeader`'s
+ * PLUS_NEXT_COOKIE (utils/plus.ts), checked again here and cleared. Without it, or off, the landing as before. */
+export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number,
+                                        cookieHeader?: string | null): Promise<Response> {
     const plusOn = isFeatureEnabled('gop-plus', locals);
     const landing = signInLanding(plusOn ? (await readStoredEntitlement(email))?.tier : undefined, isFeatureEnabled('pro', locals), plusOn);
-    return new Response(null, {
+    const nextRaw = plusOn ? readCookie(cookieHeader ?? null, PLUS_NEXT_COOKIE) : null;
+    const res = new Response(null, {
         status: 303,
         headers: {
-            Location: landing,
+            Location: plusReturnPath(nextRaw) ?? landing,
             'Set-Cookie': sessionCookie(PRO_COOKIE, await mintProCookie(email, secret, issuedS), PRO_COOKIE_TTL_S, requestUrl),
             'Cache-Control': 'no-store',
         },
     });
+    // spent either way: a stale or refused value is not tried again on the next sign-in
+    if (nextRaw !== null) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, '', 0, requestUrl));
+    return res;
 }
 
 /** The sign-in surfaces' per-IP burst limit (PRO_LOGIN_RATE, wrangler.jsonc): the magic-link form's
