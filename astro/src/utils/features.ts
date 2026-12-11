@@ -814,7 +814,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'season-target-tree': 'on',
     // Both target share trees colour each receiver's arc by his EPA per target against the league's that season, green above
     // and purple below, four steps deep, after a pull toward the league figure (80 targets' worth, fit on cfb
-    // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb; nfl's behind 'target-tree-epa-nfl'), and not in a season whose
+    // receiver-seasons; utils/targetEpaShade.ts). Only where the league has a figure (cfb, and nfl with 'target-tree-epa-nfl' too), and not in a season whose
     // play-by-play names few receivers on incompletions (cfb 2004, 2008, 2021-2024), a box with a targeted receiver
     // lacking target_epa (sportsdataverse-py #1486), one without the team's target count, or one naming a receiver on
     // under 80% of its targets: a note says which. Rows that carry no target_epa at all (the processor's box before its
@@ -823,8 +823,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // The same receiver colouring on the NFL's game-page tree, against NFL figures for 2008-2025 measured from
     // espn_nfl_pbp (python/tools/target_epa_base.py), not in 2002-2007, whose play-by-play names a receiver only on
     // catches. Needs 'target-tree-epa' too. The season team page's tree is coloured the same way, from the Data API's
-    // nfl.adv_player_usage target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA); until that table carries the column,
-    // it stays grey. Off: NFL arcs keep their grey and the season read selects no target_epa, as today. 'on' (owner
+    // nfl.adv_player_usage target_epa (utils/targetEpaShade.ts SEASON_TARGET_EPA); a table without the column answers 400
+    // and the read repeats without it, which draws the grey tree. Kept as the NFL's own switch. Off: NFL arcs keep their grey and the season read selects no target_epa, as today. 'on' (owner
     // 2026-12-10, "Promote the 2 free ones now"); purge PAGE_CACHE_TAG after the deploy (cached NFL game and team pages).
     'target-tree-epa-nfl': 'on',
     // ACC-2026-0153 (on; owner 2026-12-05): a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
