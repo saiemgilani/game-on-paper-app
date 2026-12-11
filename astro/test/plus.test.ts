@@ -99,6 +99,7 @@ import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '
 import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusGatedPageNames, plusPlans, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
+import { clearPlusViewerMemo } from '../src/resources/pro';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
@@ -112,6 +113,7 @@ const proRow = () => ({ tier: 'analyst', expires: soon() });
 beforeEach(async () => {
     espn.comp = FINAL_COMP;
     SESSION.m.clear();
+    clearPlusViewerMemo();  // a fresh isolate: each test writes KV directly, which the per-isolate copy cannot see
     PRO_BUCKET.m.clear();
     PRO_BUCKET.lag = 0;
     await SESSION.put('pro:ent:fan@example.com', JSON.stringify(plusRow()));
@@ -1062,17 +1064,20 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(plusGatedPageNames((f) => ['bball-on-off'].includes(f)).join()).not.toContain('basketball');  // no league live
     });
 
-    test('a signed-in basketball visitor skips the shared cache once gop-plus is on; anonymous visitors keep it', async () => {
-        const anon = new Request('https://gameonpaper.com/nba/team/2');
-        const signedIn = new Request('https://gameonpaper.com/nba/team/2', { headers: { cookie: `${PRO_COOKIE}=${await mintProCookie('fan@example.com', 'pro-secret')}` } });
-        const football = new Request('https://gameonpaper.com/team/2', { headers: { cookie: `${PRO_COOKIE}=x` } });
-        expect(skipsCache(signedIn), 'gop-plus preview').toBe(false);
+    test('once gop-plus is on, only a Plus viewer\'s basketball page skips the shared cache (utils/cacheKey.ts rendersForPlus)', async () => {
+        const { rendersForPlus } = await import('../src/utils/cacheKey');
+        const { plusViewer } = await import('../src/resources/pro');
+        const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
+        const req = async (path: string, email?: string) => new Request(`https://gameonpaper.com${path}`, { headers: email ? { cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` } : {} });
+        expect(await rendersForPlus(await req('/nba/team/2', 'fan@example.com'), isPlus), 'gop-plus preview').toBe(false);
         const before = FLAGS['gop-plus'];
         FLAGS['gop-plus'] = 'on';
         try {
-            expect(skipsCache(signedIn)).toBe(true);
-            expect(skipsCache(anon)).toBe(false);
-            expect(skipsCache(football)).toBe(false);
+            expect(await rendersForPlus(await req('/nba/team/2', 'fan@example.com'), isPlus)).toBe(true);
+            expect(await rendersForPlus(await req('/nba/team/2', 'lapsed@example.com'), isPlus), 'lapsed: the cached free page').toBe(false);
+            expect(await rendersForPlus(await req('/nba/team/2'), isPlus)).toBe(false);
+            expect(await rendersForPlus(await req('/team/2', 'fan@example.com'), isPlus)).toBe(false);
+            expect(skipsCache(await req('/nba/team/2', 'fan@example.com')), 'no longer decided without the entitlement').toBe(false);
         } finally { FLAGS['gop-plus'] = before; }
     });
 

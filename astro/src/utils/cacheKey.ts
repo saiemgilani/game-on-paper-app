@@ -10,7 +10,6 @@
  * literal searchParams read and fails when one is missing here.
  */
 import { ADMIN_COOKIE } from './adminSession';
-import { PRO_COOKIE } from './pro';
 import { FLAGS } from './features';
 import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from './gameFinder';
 import { isBasketballPath, isPlusGatedPage } from './plus';
@@ -98,11 +97,23 @@ export function skipsCache(request: Request): boolean {
     const url = new URL(request.url);
     if (UNKEYED.test(url.pathname)) return false;
     if (plusGatedForEveryone(url)) return true;
-    // A signed-in visitor on a basketball page may be a Plus viewer, whose render carries the depth sections
-    // (features.ts BBALL_PLUS_FLAGS): the middleware must run to read the entitlement, so no shared copy. Anonymous
-    // visitors keep the cached free page.
-    if (FLAGS['gop-plus'] === 'on' && isBasketballPath(url.pathname) && !!readCookie(request.headers.get('cookie'), PRO_COOKIE)) return true;
     return !!readCookie(request.headers.get('cookie'), ADMIN_COOKIE);
+}
+
+/**
+ * Once 'gop-plus' is on, a basketball page renders the depth sections (features.ts BBALL_PLUS_FLAGS) for a Plus viewer
+ * only, so only a Plus viewer's request skips Workers Caching. Anyone else signed in (a lapsed or unpaid account) gets the
+ * cached free page anonymous visitors get, which is the same page: nothing else on a basketball page reads the cookie.
+ * `isPlus` is the entitlement check (worker.ts: resources/pro.ts plusViewer, never rejecting), asked only for a GET or
+ * HEAD with cookies on a basketball path; it reads KV only for a valid gop_pro cookie (proSession verifies it first).
+ * No leak either way: Site caches only renders the middleware made without Plus (withPreviewCacheGuard marks a Plus
+ * render no-store), and a Plus viewer sent to Site by a stale answer gets the free page, never another viewer's.
+ */
+export async function rendersForPlus(request: Request, isPlus: (cookieHeader: string) => Promise<boolean>): Promise<boolean> {
+    if (FLAGS['gop-plus'] !== 'on' || (request.method !== 'GET' && request.method !== 'HEAD')) return false;
+    const cookie = request.headers.get('cookie');
+    if (!cookie || !isBasketballPath(new URL(request.url).pathname)) return false;
+    return isPlus(cookie);
 }
 
 /**

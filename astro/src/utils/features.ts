@@ -868,7 +868,7 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
  * While 'gop-plus' is on for the viewer, each of these flags is on only for a Plus viewer (`locals.plus`), so every
  * section that checks its flag drops out of the free page by itself. The middleware reads a signed-in visitor's
  * entitlement on basketball paths (utils/plus.ts isBasketballPath), the page a Plus viewer gets is no-store, and
- * cacheKey.ts skipsCache keeps a signed-in visitor off the shared copy; anonymous visitors get the cached free page.
+ * cacheKey.ts rendersForPlus keeps a Plus viewer off the shared copy; everyone else gets the cached free page.
  * The league shot map, a depth page of its own, and the value/POE leaderboards go to the Plus card
  * instead of a 404 (utils/plus.ts isPlusGatedPage). With 'gop-plus' off, nothing changes.
  */
@@ -897,7 +897,7 @@ export function isFlagLive(
 /**
  * Whether 'gop-plus' has launched for this request: its state is 'on', or an admin's override says so. The basketball
  * depth layer (BBALL_PLUS_FLAGS) turns Plus-only only then; while 'gop-plus' is in preview, a preview viewer keeps
- * today's basketball pages (cacheKey.ts skipsCache keys on the same 'on' state).
+ * today's basketball pages (cacheKey.ts rendersForPlus keys on the same 'on' state).
  */
 export function isPlusLaunched(locals: { flagOverrides?: Record<string, boolean> } | undefined): boolean {
     return locals?.flagOverrides?.['gop-plus'] ?? FLAGS['gop-plus'] === 'on';
