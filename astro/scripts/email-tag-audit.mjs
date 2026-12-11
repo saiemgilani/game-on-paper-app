@@ -3,6 +3,8 @@
 // already has rows of its own (a collision a person must settle by hand). It reads a key list; it writes nothing.
 //
 //   npx wrangler kv key list --binding SESSION --remote > /tmp/session-keys.json
+//   (wrangler.jsonc names no account_id: a login that sees more than one Cloudflare account lists nothing without
+//   CLOUDFLARE_ACCOUNT_ID set to the Game on Paper account's id.)
 //   node scripts/email-tag-audit.mjs /tmp/session-keys.json            # or: ... | node scripts/email-tag-audit.mjs -
 //
 // Prints a JSON report: { scanned, stale: [{ address, canonical, keys, canonicalKeys }], collisions, contested }:
