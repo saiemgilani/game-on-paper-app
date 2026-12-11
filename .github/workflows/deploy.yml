@@ -60,12 +60,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/admin-changelog.mjs
+      # The Worker's own Data API key (#673), with no fallback to the repo's SDV_AUTH_TOKEN (CI's key since
+      # 2026-12-05): an unset secret stops the deploy before an empty key reaches the Worker (G1, NM-0053).
+      - name: Worker Data API key is set
+        env:
+          SDV_AUTH_TOKEN_WORKER: ${{ secrets.SDV_AUTH_TOKEN_WORKER }}
+        run: '[ -n "$SDV_AUTH_TOKEN_WORKER" ] || { echo "::error::secret SDV_AUTH_TOKEN_WORKER is not set"; exit 1; }'
       - uses: cloudflare/wrangler-action@v4
         env:
           PYTHON_HTTP_TOKEN: ${{ secrets.PYTHON_HTTP_TOKEN }}
-          # Per-caller Data API keys (sdv-db runbook leaked-key-cutover): falls back to the
-          # shared key while the per-caller secret is unset, never to an empty value.
-          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN_WORKER || secrets.SDV_AUTH_TOKEN }}
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN_WORKER }}
           ADMIN_USER: ${{ secrets.ADMIN_USER }}
           ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
           GOP_INGEST_KEY: ${{ secrets.GOP_INGEST_KEY }}
@@ -186,12 +190,14 @@ jobs:
           GOP_PG_DSN: ${{ secrets.GOP_PG_DSN }}
           GOP_PG_DSN_RO: ${{ secrets.GOP_PG_DSN_RO }}
           GOP_INGEST_KEY: ${{ secrets.GOP_INGEST_KEY }}
-          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN_API || secrets.SDV_AUTH_TOKEN }}
+          # the API's own Data API key (#673); no fallback to the repo's SDV_AUTH_TOKEN, CI's key (G1, NM-0053)
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN_API }}
           TELEMETRY_ENABLED: ${{ secrets.TELEMETRY_ENABLED }}
           # the API's Sentry project (python/sentry_scrub.py); unset = Sentry off
           SENTRY_DSN: ${{ secrets.SENTRY_DSN_API }}
           SENTRY_RELEASE: ${{ github.sha }}
         run: |
+          [ -n "$SDV_AUTH_TOKEN" ] || { echo "::error::secret SDV_AUTH_TOKEN_API is not set"; exit 1; }
           # Build the compose env file on the runner from real env vars (never
           # interpolate secret values into shell source: an apostrophe/newline
           # in a DSN would break the remote script after containers stopped).
