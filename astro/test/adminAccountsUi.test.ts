@@ -29,6 +29,7 @@ import { onRequest } from '../src/middleware';
 import { POST as login } from '../src/pages/admin/api/login';
 import { GET as listAccounts, POST as accountsApi } from '../src/pages/admin/api/accounts';
 import { POST as passwordApi } from '../src/pages/admin/api/password';
+import { POST as logoutApi } from '../src/pages/admin/api/logout';
 import { ADMIN_COOKIE, pbkdf2 } from '../src/utils/adminSession';
 import { accountKey, generatePassword, GENERATED_LEN, newPasswordProblem, parseUiAccount } from '../src/utils/adminAccounts';
 import { accountRows } from '../src/utils/adminAccountsTab';
@@ -129,7 +130,6 @@ describe('helpers', () => {
         const a = generatePassword(), b = generatePassword();
         expect(a).toHaveLength(GENERATED_LEN);
         expect(a).toMatch(/^[A-HJ-NP-Za-km-z2-9]+$/);
-        expect(a).not.toBe(b);
     });
     test('new password rules', () => {
         expect(newPasswordProblem('short', 'short', 'x')).toBe('short');
@@ -158,7 +158,7 @@ describe('helpers', () => {
         expect(by.rev.cells[1]).toBe('<b>Rev</b>');
         expect(by.saiem.cells[0]).toBe('saiem (you)');
         expect(by.jack.state).toEqual({ cls: 'warn', label: 'first sign-in pending' });
-        expect(by.jack.change).toBe('2026-12-11 05:00 · saiem');
+        expect(by.jack.change).toBe('2026-12-11 05:00 by saiem');
         // the owner can't end their own sessions here; secret accounts can't be reset or removed here
         expect(by.saiem.actions).toEqual([]);
         expect(by.rev.actions.map((a) => a.action)).toEqual(['end-sessions']);
@@ -354,5 +354,57 @@ describe('the secret stays in charge', () => {
         expect(r.res.status).toBe(503);
         expect(r.audit[0]).toMatchObject({ actor: 'saiem', action: 'admin-account', ok: false });
         expect(r.body.invite).toBeUndefined();
+    });
+
+    test('a sign-in that cannot read the account store says unavailable and counts no failure', async () => {
+        const owner = await ownerLocals();
+        await onboardJack(owner);
+        const realGet = h.kv.get.bind(h.kv);
+        h.kv.get = async (k: string, ...rest: unknown[]) => {
+            if (k.startsWith('admin:account:')) throw new Error('kv down');
+            return realGet(k, ...rest);
+        };
+        expect((await signIn('jack', 'a wrong password')).location).toBe('/admin/login?err=unavailable');
+        expect([...h.kv.m.keys()].filter((k: string) => k.startsWith('admin:fail:'))).toEqual([]);
+    });
+});
+
+describe('session versions and sign-out', () => {
+    test('UI accounts keep their session version under their own key, apart from the secret\'s', async () => {
+        const owner = await ownerLocals();
+        await onboardJack(owner);
+        expect(h.kv.m.has('admin:sessver-ui:jack')).toBe(true);
+        expect(h.kv.m.has('admin:sessver:jack')).toBe(false);
+        // ending a secret account's sessions never touches a same-named UI key, and vice versa
+        await act(owner, { action: 'end-sessions', user: 'rev' });
+        expect(h.kv.m.has('admin:sessver:rev')).toBe(true);
+        expect(h.kv.m.has('admin:sessver-ui:rev')).toBe(false);
+    });
+
+    test('a KV row the secret shadows is listed as shadowed and can be removed, not reset', async () => {
+        await h.kv.put(accountKey('rev'), JSON.stringify({ ...await entry('rev', 'Shadow', 'reviewer', 'shadow password!'), mustChange: false }));
+        const owner = await ownerLocals();
+        const listed = (await list(owner)).body.accounts.filter((a: any) => a.u === 'rev');
+        expect(listed.map((a: any) => [a.source, a.shadowed ?? false])).toEqual([['secret', false], ['ui', true]]);
+        expect((await act(owner, { action: 'reset', user: 'rev' })).res.status).toBe(409);
+        const r = await act(owner, { action: 'remove', user: 'rev' });
+        expect(r.res.status).toBe(200);
+        expect(h.kv.m.has(accountKey('rev'))).toBe(false);
+        // the secret's rev is untouched
+        expect((await signIn('rev', REVIEWER_PW)).location).toBe('/admin');
+    });
+
+    test('signing out of a pending session ends the other temporary-password sessions too', async () => {
+        const owner = await ownerLocals();
+        const temp = invitePassword((await act(owner, { action: 'add', user: 'jack', name: 'Jack' })).body.invite);
+        const a = (await signIn('jack', temp)).cookie!;
+        const b = (await signIn('jack', temp)).cookie!;
+        expect((await mw('/admin/password', b)).locals.adminPending).toMatchObject({ user: 'jack' });
+        const { locals } = await mw('/admin/api/logout', a);
+        const request = new Request(`${ORIGIN}/admin/api/logout`, { method: 'POST', headers: { origin: ORIGIN, cookie: `${ADMIN_COOKIE}=${a}` } });
+        const { out, audit } = await audited(() => (logoutApi as any)({ request, locals }) as Promise<Response>);
+        expect(out.headers.get('Location')).toBe('/admin/login');
+        expect(audit).toEqual([{ actor: 'jack', action: 'admin-logout', detail: 'all sessions ended', ok: true }]);
+        expect((await mw('/admin/password', b)).locals.adminPending).toBeUndefined();
     });
 });

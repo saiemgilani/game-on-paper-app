@@ -45,9 +45,10 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const secretNames = new Set(g.secret.map((a) => a.u));
     const accounts: AccountView[] = [
         ...g.secret.map((a) => ({ ...a, source: 'secret' as const })),
-        // a KV row the secret shadows never signs in, so it isn't listed as an account either
-        ...(ui ?? []).filter((a) => !secretNames.has(a.u)).map(({ u, name, role, mustChange, created, createdBy, updated, updatedBy }) =>
-            ({ u, name, role, source: 'ui' as const, mustChange, created, createdBy, updated, updatedBy })),
+        // a KV row the secret shadows never signs in; it is listed (marked) so the owner can remove it before the
+        // secret entry ever goes away and the row would come back to life
+        ...(ui ?? []).map(({ u, name, role, mustChange, created, createdBy, updated, updatedBy }) =>
+            ({ u, name, role, source: 'ui' as const, mustChange, created, createdBy, updated, updatedBy, ...(secretNames.has(u) ? { shadowed: true } : {}) })),
     ];
     return json({ ok: true, me: g.owner, accounts, ...(ui === null ? { storeError: 'the account store is unavailable: UI accounts are not listed' } : {}) });
 };
@@ -81,33 +82,37 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
         const all = await listUiAccounts();
         if (all === null) return refuse('the account store is unavailable', 503);
         if (all.length >= MAX_UI_ACCOUNTS) return refuse(`at most ${MAX_UI_ACCOUNTS} UI accounts`, 409);
+        // a new session version first, and nothing is written unless it lands: an earlier account by this name may
+        // have left cookies on an old version, and a re-add must never make them valid again
+        if (!(await bumpSessVer(user, 'ui'))) return refuse('the session store is unavailable', 503);
         const password = generatePassword();
         const row: UiAccount = { u: user, name, role: 'reviewer', ...await credentialFor(password), mustChange: true,
             created: now, createdBy: g.owner, updated: now, updatedBy: g.owner };
         if (!(await writeUiAccount(row))) return refuse('the account store is unavailable', 503);
-        // a stale session version from an earlier account by this name must not let an old cookie back in
-        await bumpSessVer(user);
         audit(`added ${user} (reviewer)`, true);
         return json({ ok: true, invite: inviteText(url.origin, row, password) });
     }
 
     if (action === 'reset' || action === 'remove') {
-        if (inSecret) return refuse(`${user} is kept in the site's configuration: use the account script`, 409);
+        // a KV row the secret shadows can be removed (it never signs in while shadowed), not reset
+        if (inSecret && action === 'reset') return refuse(`${user} is kept in the site's configuration: use the account script`, 409);
         const acct = await readUiAccount(user);
         if (acct === 'unavailable') return refuse('the account store is unavailable', 503);
-        if (!acct) return refuse(`${user} is not a UI account`, 404);
+        if (!acct) return refuse(inSecret ? `${user} is kept in the site's configuration: use the account script` : `${user} is not a UI account`, inSecret ? 409 : 404);
         if (action === 'remove') {
+            // the row going is what stops its cookies (they verify only while it exists); the bump is belt and braces
             if (!(await deleteUiAccount(user))) return refuse('the account store is unavailable', 503);
-            const ended = await bumpSessVer(user);
-            audit(ended ? `removed ${user}` : `removed ${user}; sessions could not be ended (the account no longer verifies)`, true);
+            const ended = await bumpSessVer(user, 'ui');
+            audit(ended ? `removed ${user}` : `removed ${user}; session version not bumped (the account no longer verifies)`, true);
             return json({ ok: true });
         }
+        // sessions end first; the new password is written only once they have
+        if (!(await bumpSessVer(user, 'ui'))) return refuse('the session store is unavailable', 503);
         const password = generatePassword();
         const row: UiAccount = { ...acct, ...await credentialFor(password), mustChange: true, updated: now, updatedBy: g.owner };
-        if (!(await writeUiAccount(row))) return refuse('the account store is unavailable', 503);
-        const ended = await bumpSessVer(user);
-        audit(ended ? `reset password for ${user}` : `reset password for ${user}; sessions could not be ended`, true);
-        return json({ ok: true, invite: inviteText(url.origin, row, password, true), ...(ended ? {} : { warning: 'their existing sessions could not be ended' }) });
+        if (!(await writeUiAccount(row))) return refuse('the account store is unavailable (their sessions were ended; the password is unchanged)', 503);
+        audit(`reset password for ${user}`, true);
+        return json({ ok: true, invite: inviteText(url.origin, row, password, true) });
     }
 
     if (action === 'end-sessions') {
@@ -117,7 +122,7 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
             if (acct === 'unavailable') return refuse('the account store is unavailable', 503);
             if (!acct) return refuse(`${user} is not an account`, 404);
         }
-        if (!(await bumpSessVer(user))) return refuse('the session store is unavailable', 503);
+        if (!(await bumpSessVer(user, inSecret ? 'secret' : 'ui'))) return refuse('the session store is unavailable', 503);
         audit(`ended sessions for ${user}`, true);
         return json({ ok: true });
     }

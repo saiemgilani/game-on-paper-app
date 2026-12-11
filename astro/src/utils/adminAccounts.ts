@@ -23,6 +23,8 @@ export type UiAccount = AdminAccount & {
 /** what the Accounts tab lists: never a salt or a hash */
 export type AccountView = {
     u: string; name: string; role: 'owner' | 'reviewer'; source: 'secret' | 'ui';
+    /** a UI row whose name the secret also has: it never signs in, and can only be removed */
+    shadowed?: boolean;
     mustChange?: boolean; created?: string; createdBy?: string; updated?: string; updatedBy?: string;
 };
 

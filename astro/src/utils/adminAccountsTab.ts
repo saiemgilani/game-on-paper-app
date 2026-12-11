@@ -12,7 +12,7 @@ export type AccountRow = {
     cells: string[];
     /** the last change and who made it (UI accounts) */
     change: string;
-    state: { cls: 'good' | 'warn'; label: string };
+    state: { cls: 'good' | 'warn' | 'crit'; label: string };
     actions: { action: 'reset' | 'end-sessions' | 'remove'; label: string; cls: string }[];
 };
 export const ACCOUNT_HEAD = ['Username', 'Name', 'Role', 'Kept in', 'State', 'Last change', ''];
@@ -23,14 +23,15 @@ export function accountRows(accounts: AccountView[], me: string): AccountRow[] {
     return accounts.map((a) => {
         const ui = a.source === 'ui';
         const actions: AccountRow['actions'] = [];
-        if (ui) actions.push({ action: 'reset', label: 'Reset password', cls: 'btn-outline-warning' });
-        if (a.u !== me) actions.push({ action: 'end-sessions', label: 'End sessions', cls: 'btn-outline-secondary' });
+        if (ui && !a.shadowed) actions.push({ action: 'reset', label: 'Reset password', cls: 'btn-outline-warning' });
+        if (a.u !== me && !a.shadowed) actions.push({ action: 'end-sessions', label: 'End sessions', cls: 'btn-outline-secondary' });
         if (ui) actions.push({ action: 'remove', label: 'Remove', cls: 'btn-outline-danger' });
         return {
             user: a.u,
             cells: [`${a.u}${a.u === me ? ' (you)' : ''}`, a.name, a.role, ui ? 'Accounts tab' : 'site configuration (script)'],
-            state: ui && a.mustChange ? { cls: 'warn', label: 'first sign-in pending' } : { cls: 'good', label: 'active' },
-            change: ui ? `${stamp(a.updated)}${a.updatedBy ? ` · ${a.updatedBy}` : ''}` : '—',
+            state: a.shadowed ? { cls: 'crit', label: 'hidden by the configuration: remove it' }
+                : ui && a.mustChange ? { cls: 'warn', label: 'first sign-in pending' } : { cls: 'good', label: 'active' },
+            change: ui ? `${stamp(a.updated)}${a.updatedBy ? ` by ${a.updatedBy}` : ''}` : '—',
             actions,
         };
     });
@@ -123,12 +124,17 @@ export function wireAccounts() {
     add.dataset.wired = '1';
     add.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const submit = add.querySelector('button[type=submit]') as HTMLButtonElement | null;
+        if (submit?.disabled) return;  // one add at a time: a double submit would mint two invites for one name
+        if (submit) submit.disabled = true;
         const fd = new FormData(add);
         const user = String(fd.get('user') ?? '').trim().toLowerCase();
         const d = await post({ action: 'add', user, name: String(fd.get('name') ?? '') });
         say(d.ok ? `Added ${user}. Send them the invite below; it is shown only once.` : d.error ?? 'failed', d.ok);
-        showInvite(d.ok ? d.invite : undefined);
+        // a refused or invite-less action never clears an invite the owner may not have sent yet (Clear does)
+        if (d.ok && d.invite) showInvite(d.invite);
         if (d.ok) add.reset();
+        if (submit) submit.disabled = false;
         await refreshAccounts();
     });
     document.getElementById('t-accounts')?.addEventListener('click', async (e) => {
@@ -140,7 +146,7 @@ export function wireAccounts() {
         const d = await post({ action, user });
         const done = { reset: `Reset ${user}. Send them the invite below; it is shown only once.`, remove: `Removed ${user}.`, 'end-sessions': `Ended ${user}'s sessions.` }[action];
         say(d.ok ? `${done}${d.warning ? ` (${d.warning})` : ''}` : d.error ?? 'failed', d.ok);
-        showInvite(d.ok ? d.invite : undefined);
+        if (d.ok && d.invite) showInvite(d.invite);
         await refreshAccounts();
     });
     document.getElementById('acct-invite-copy')?.addEventListener('click', async () => {

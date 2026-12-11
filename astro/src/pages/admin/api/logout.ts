@@ -1,13 +1,14 @@
 import type { APIRoute } from 'astro';
 import { ADMIN_COOKIE, verifyAdminSession } from '../../../utils/adminSession';
-import { adminAuthConfig, bumpSessVer, readSessVer } from '../../../utils/adminAuth';
+import { adminAuthConfig, bumpSessVer, readSessVer, type AccountSource } from '../../../utils/adminAuth';
+import { kvAccountsLive, readUiAccount } from '../../../utils/adminAccounts';
 import { sessionCookie } from '../../../utils/preview';
 import { auditAdmin } from '../../../utils/telemetry';
 
 export const prerender = false;
 
 // Sign-out. For a named account this ends every session of that user on every device
-// (bumps admin:sessver:<user>), not just this browser's copy. A shared-login (v1) cookie
+// (bumps its session version: admin:sessver:<user>, or admin:sessver-ui:<user> for a UI account), not just this browser's copy. A shared-login (v1) cookie
 // can only be cleared, as before. This browser is always signed out, even when the version
 // can't be written (someone signing out of a shared machine must not stay signed in there);
 // the login page then says the other devices may still be signed in. The middleware lets this
@@ -20,14 +21,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     let location = '/admin/login';
     const unavailable = 'this browser only; session store unavailable';
-    const endAll = async (user: string) => {
-        const ok = await bumpSessVer(user);
+    const endAll = async (user: string, source: AccountSource) => {
+        const ok = await bumpSessVer(user, source);
         auditAdmin({ ...locals, adminActor: user }, 'admin-logout', ok ? 'all sessions ended' : unavailable, ok);
         if (!ok) location = '/admin/login?err=signout-partial';
     };
-    const user = locals.adminUser;
+    // A UI account that hasn't chosen its password yet is signed in as "pending": its sign-out
+    // ends its sessions too, or the temporary-password session would outlive the button.
+    const user = locals.adminUser ?? locals.adminPending;
     if (user && user.role !== 'service') {
-        await endAll(user.user);
+        await endAll(user.user, user.source === 'ui' ? 'ui' : 'secret');
     } else if (!locals.adminAuthed) {
         // No verified session, which with a genuine cookie means the middleware couldn't read its
         // version. Check again here: if the version now reads and matches, it was a live session
@@ -36,9 +39,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const value = request.headers.get('cookie')?.match(new RegExp(`(?:^|;\\s*)${ADMIN_COOKIE}=([^;]*)`))?.[1];
         const cfg = adminAuthConfig();
         const s = value && cfg.mode === 'accounts' ? await verifyAdminSession(value, cfg.sessionSecret) : null;
-        if (s && cfg.accounts.some((a) => a.u === s.user)) {
-            const ver = await readSessVer(s.user);
-            if (ver === s.ver) await endAll(s.user);
+        let source: AccountSource | null = null;
+        let storeDown = false;
+        if (s && cfg.accounts.some((a) => a.u === s.user)) source = 'secret';
+        else if (s && kvAccountsLive()) {
+            const row = await readUiAccount(s.user);
+            if (row === 'unavailable') storeDown = true;
+            else if (row) source = 'ui';
+        }
+        if (s && storeDown) {
+            auditAdmin({ ...locals, adminActor: s.user }, 'admin-logout', unavailable, false);
+            location = '/admin/login?err=signout-partial';
+        } else if (s && source) {
+            const ver = await readSessVer(s.user, source);
+            if (ver === s.ver) await endAll(s.user, source);
             else if (ver === null) {
                 auditAdmin({ ...locals, adminActor: s.user }, 'admin-logout', unavailable, false);
                 location = '/admin/login?err=signout-partial';

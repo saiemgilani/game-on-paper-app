@@ -42,7 +42,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const ip = loginIp(request.headers);
     const buckets = await failBuckets(ip, who.user);
     const lock = await loginLocked(ip, buckets);
-    if (lock) return back(lock === 'burst' ? 'busy' : 'locked');
+    if (lock) { audit(`password change refused: ${lock === 'burst' ? 'too many attempts' : 'locked'}`, false); return back(lock === 'burst' ? 'busy' : 'locked'); }
 
     const acct = await readUiAccount(who.user);
     if (acct === 'unavailable' || acct === null) { audit('password change: account store unavailable', false); return back('unavailable'); }
@@ -52,22 +52,23 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return back('wrong');
     }
     const problem = newPasswordProblem(next, confirm, current);
-    if (problem) return back(problem);
+    if (problem) { audit(`password change refused: new password ${problem}`, false); return back(problem); }
 
+    // End every session first, and change the password only once that worked: a change that leaves another
+    // device signed in on the old password would defeat its purpose. If the bump fails nothing has changed.
+    const ver = await newSessVer(who.user, 'ui');
+    if (ver === null) { audit('password change: session store unavailable', false); return back('unavailable'); }
     const now = new Date().toISOString();
     const saved = await writeUiAccount({ ...acct, ...await credentialFor(next), mustChange: false, updated: now, updatedBy: who.user });
-    if (!saved) { audit('password change: account store unavailable', false); return back('unavailable'); }
-    // every other session ends; this one is minted again on the new version
-    const ver = await newSessVer(who.user);
-    audit(ver === null ? 'password changed; sessions could not be ended' : 'password changed', true);
-    if (ver === null) {
-        // the new password stands, but the old sessions could not be ended: sign this browser out too, so it
-        // signs in again rather than riding a session the change was meant to end
+    if (!saved) {
+        // every session (this one included) has already ended: sign this browser out and say so
+        audit('password change: account store unavailable (sessions ended, password unchanged)', false);
         return new Response(null, { status: 303, headers: {
-            Location: '/admin/login?err=signout-partial', 'Cache-Control': 'no-store',
+            Location: '/admin/login?err=unavailable', 'Cache-Control': 'no-store',
             'Set-Cookie': sessionCookie(ADMIN_COOKIE, '', 0, request.url),
         } });
     }
+    audit('password changed', true);
     const cookie = await mintAdminSession(cfg.sessionSecret, who.user, ver);
     const setCookie = { 'Set-Cookie': sessionCookie(ADMIN_COOKIE, cookie, ADMIN_SESSION_TTL_S, request.url) };
     if (locals.adminPending) {

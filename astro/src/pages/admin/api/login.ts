@@ -56,8 +56,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (cand.accounts.some((a) => a.u === u)) actor = u;
         // a UI account that must choose its own password first goes there, and its session reaches nothing else
         if (acct && cand.ui && acct.u === cand.ui.u && cand.ui.mustChange) location = '/admin/password';
+        // the UI store could not be read: say so, and don't count it as a wrong password
+        if (cand.unavailable) { audit(actor, 'account store unavailable', false); return back('unavailable'); }
         if (acct) {
-            const ver = await readSessVer(acct.u);
+            const ver = await readSessVer(acct.u, cand.ui && acct.u === cand.ui.u ? 'ui' : 'secret');
             if (ver === null) { audit(actor, 'session store unavailable', false); return back('unavailable'); }
             cookie = await mintAdminSession(cfg.sessionSecret, acct.u, ver);
         }

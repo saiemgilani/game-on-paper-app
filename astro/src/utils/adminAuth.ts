@@ -43,14 +43,18 @@ function kv(): KVNamespace | undefined {
     return (env as unknown as { GOP_ADMIN?: KVNamespace }).GOP_ADMIN;
 }
 
-const sessverKey = (user: string) => `admin:sessver:${user}`;
+/** where a named account lives; a UI account (utils/adminAccounts.ts) keeps its session version under its own key,
+ * so a cookie minted for one store can never verify as the other's same-named account (secret/UI collisions) */
+export type AccountSource = 'secret' | 'ui';
+const sessverKey = (user: string, source: AccountSource = 'secret') =>
+    source === 'ui' ? `admin:sessver-ui:${user}` : `admin:sessver:${user}`;
 
 /** The user's current session version (0 if never signed out); null when KV can't answer. */
-export async function readSessVer(user: string): Promise<number | null> {
+export async function readSessVer(user: string, source: AccountSource = 'secret'): Promise<number | null> {
     try {
         const store = kv();
         if (!store) return null;
-        const v = await store.get(sessverKey(user));
+        const v = await store.get(sessverKey(user, source));
         return v === null ? 0 : (/^\d{1,9}$/.test(v) ? Number(v) : null);
     } catch (e: any) {
         console.error(`admin auth: session store unavailable (${e?.name ?? 'error'})`);
@@ -64,16 +68,16 @@ export async function readSessVer(user: string): Promise<number | null> {
  * make +1 rewrite the current value and revoke nothing. KV is eventually consistent, so
  * another colo can accept an old cookie for up to about a minute. False if KV refused.
  */
-export async function bumpSessVer(user: string): Promise<boolean> {
-    return (await newSessVer(user)) !== null;
+export async function bumpSessVer(user: string, source: AccountSource = 'secret'): Promise<boolean> {
+    return (await newSessVer(user, source)) !== null;
 }
 
 /** bumpSessVer, answering the new version (for a caller that signs this browser straight back in), or null. */
-export async function newSessVer(user: string): Promise<number | null> {
+export async function newSessVer(user: string, source: AccountSource = 'secret'): Promise<number | null> {
     const store = kv();
     if (!store) return null;
     const next = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999_999_999);
-    try { await store.put(sessverKey(user), String(next)); return next; } catch { return null; }
+    try { await store.put(sessverKey(user, source), String(next)); return next; } catch { return null; }
 }
 
 /**
@@ -97,7 +101,7 @@ export async function resolveAdminCookie(value: string, cfg = adminAuthConfig())
         return { authed: true, user: { user: acct.u, name: acct.name, role: acct.role, source: 'secret' } };
     }
     if (!kvAccountsLive()) return { authed: false };
-    const [ui, ver] = await Promise.all([readUiAccount(s.user), readSessVer(s.user)]);
+    const [ui, ver] = await Promise.all([readUiAccount(s.user), readSessVer(s.user, 'ui')]);
     if (!ui || ui === 'unavailable' || ver !== s.ver) return { authed: false };
     const user: AdminUser = { user: ui.u, name: ui.name, role: ui.role, source: 'ui' };
     return ui.mustChange ? { authed: false, pending: user } : { authed: true, user };
