@@ -1,8 +1,8 @@
 {
  "flag": "bball-play-styles",
- "generated_at": "2026-12-11T08:54:29.411Z",
+ "generated_at": "2026-12-11T11:14:55.154Z",
  "base": "https://gameonpaper.com",
- "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+ "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
  "method": "production-preview",
  "summary": "Play-style archetype chips (BB-G17) inside each league's flag, from sdv-db's player_play_styles / team_play_styles (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its runner-up on /nba/team/[id]. No WNBA table and no team offense archetype. Off: no read and both pages are today's, byte for byte.",
  "manifest": {
@@ -132,12 +132,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2621 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3491 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2604 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3551 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2620.613099999999,
+     "lcp_ms": 2604.287550000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -145,7 +145,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3491.204085498047,
+     "lcp_ms": 3551.352624831531,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -179,8 +179,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
+    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T08:54:29.411Z"
+   "generated_at": "2026-12-11T11:14:55.154Z"
   },
   "E5": {
    "status": "n/a",

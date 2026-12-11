@@ -1,8 +1,8 @@
 {
  "flag": "nfl-deserved-wins",
- "generated_at": "2026-12-11T08:54:29.411Z",
+ "generated_at": "2026-12-11T11:14:55.154Z",
  "base": "https://gameonpaper.com",
- "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+ "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/deserved-wins: CLS 0.000, LCP 2735 ms; /nfl/year/2010/teams/deserved-wins: CLS 0.000, LCP 3334 ms",
+   "reason": "/nfl/year/2025/teams/deserved-wins: CLS 0.000, LCP 2724 ms; /nfl/year/2010/teams/deserved-wins: CLS 0.000, LCP 3258 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/deserved-wins",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2734.8093999999996,
+     "lcp_ms": 2723.6907,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -93,7 +93,7 @@
     {
      "route": "/nfl/year/2010/teams/deserved-wins",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3334.1614500000005,
+     "lcp_ms": 3257.8407750000006,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -113,8 +113,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
+    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
    }
   },
   "E6": {
@@ -125,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T08:54:29.411Z"
+   "generated_at": "2026-12-11T11:14:55.154Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "bball-shot-filters",
- "generated_at": "2026-12-11T08:54:29.411Z",
+ "generated_at": "2026-12-11T11:14:55.154Z",
  "base": "https://gameonpaper.com",
- "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+ "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
  "method": "production-preview",
  "summary": "BB-G38's shot filters on /<league>/game/[id], live or final: one bar over both teams' shot charts (team, player, period, made/missed, zone, shot type, the pros' shot move, assisted/unassisted makes, and for a final with sdv-db's game_stints, BB-D32, shots while a chosen player was on or off the floor), kept in the URL (`?shot_*=`), with the filtered set's FG line; with 'bball-game-shooting' the signature and distance bars follow the team and shooter menus only (a chosen player's whole game). Off: no read and the game page is today's, byte for byte.",
  "manifest": {
@@ -202,20 +202,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4585 ms; /mbb/game/401920536: CLS 0.000, LCP 3071 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4307 ms; /mbb/game/401920536: CLS 0.000, LCP 2906 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 4585.2883,
+     "lcp_ms": 4307.042399999999,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3070.622099999999,
+     "lcp_ms": 2905.8048000000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -239,8 +239,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
+    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
    }
   },
   "E6": {
@@ -252,7 +252,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T08:54:29.411Z"
+   "generated_at": "2026-12-11T11:14:55.154Z"
   },
   "E5": {
    "status": "n/a",

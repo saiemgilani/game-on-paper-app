@@ -1,8 +1,8 @@
 {
  "flag": "bball-hub-tonight",
- "generated_at": "2026-12-11T08:54:29.411Z",
+ "generated_at": "2026-12-11T11:14:55.154Z",
  "base": "https://gameonpaper.com",
- "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+ "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
  "method": "production-preview",
  "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
  "manifest": {
@@ -160,21 +160,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba: CLS 0.000, LCP 2520 ms",
    "routes": [
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2320.7699000000002,
+     "lcp_ms": 2520.4397499999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2319.3501000000006,
+     "lcp_ms": 2303.6841,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -196,8 +196,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
+    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
    }
   },
   "E6": {
@@ -209,7 +209,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T08:54:29.411Z"
+   "generated_at": "2026-12-11T11:14:55.154Z"
   },
   "E5": {
    "status": "n/a",
@@ -267,5 +267,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "02c011a76697e188484a4bb7c72a491574f4a3f405f7198af83fd4dc7fe45fb8"
+ "verdict_digest": "f9504c66b22bb0d8f682fab5b57e244fca44ebe1d60363295591698f9e5f8b31"
 }

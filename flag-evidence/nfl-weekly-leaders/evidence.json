@@ -1,8 +1,8 @@
 {
  "flag": "nfl-weekly-leaders",
- "generated_at": "2026-12-11T08:54:29.411Z",
+ "generated_at": "2026-12-11T11:14:55.154Z",
  "base": "https://gameonpaper.com",
- "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+ "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
  "method": "production-preview",
  "summary": "N8 (parity Q3, owner 2026-12-10): 'weekly-leaders' for the NFL. A Week select on /nfl/year/N/players[/category] whose ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving, linked to ESPN athlete ids through the week's espn_player_box, or to the season tables' gsis ids where the rows carry nflverse short names, 2002-2013), and a Top performances list under the NFL scoreboard and week pages. A rusher's count is his rushes less kneel-downs, which the NFL box score counts and the EPA leaves out. Off: ?week= is never read on the NFL, the boards and the scoreboard are today's byte for byte (test/nflPlayerBoards.render.test.ts).",
  "manifest": {
@@ -177,12 +177,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?week=1: CLS 0.000, LCP 3187 ms; /nfl/year/2025/players/rushing?week=13: CLS 0.000, LCP 3486 ms; /nfl/year/2012/players/receiving?week=9: CLS 0.000, LCP 3187 ms",
+   "reason": "/nfl/year/2025/players/passing?week=1: CLS 0.000, LCP 3329 ms; /nfl/year/2025/players/rushing?week=13: CLS 0.000, LCP 3329 ms; /nfl/year/2012/players/receiving?week=9: CLS 0.000, LCP 3483 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?week=1",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3187.1300499999993,
+     "lcp_ms": 3328.6898999999994,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -190,7 +190,7 @@
     {
      "route": "/nfl/year/2025/players/rushing?week=13",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3485.6903999999995,
+     "lcp_ms": 3329.300402884582,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -198,15 +198,15 @@
     {
      "route": "/nfl/year/2012/players/receiving?week=9",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3186.6759999999995,
+     "lcp_ms": 3482.913200000001,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.005794297773857367,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/type/2/week/13",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2298.4924,
+     "lcp_ms": 2303.1153,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -226,8 +226,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
+    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
    }
   },
   "E6": {
@@ -238,7 +238,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T08:54:29.411Z"
+   "generated_at": "2026-12-11T11:14:55.154Z"
   },
   "E5": {
    "status": "n/a",

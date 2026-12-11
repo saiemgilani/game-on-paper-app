@@ -1,8 +1,8 @@
 {
  "flag": "decision-in-team-stats",
- "generated_at": "2026-12-11T08:54:29.411Z",
+ "generated_at": "2026-12-11T11:14:55.154Z",
  "base": "https://gameonpaper.com",
- "commit": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
+ "commit": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
  "method": "production-preview",
  "summary": "G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel, after the island's last table (Turnovers): in the phone layout's Drives tab right under it, on desktop across the panel's foot (GamePage.astro, DecisionSummary.astro `embedded`). A sibling of the island, never a slot in it, so the island's markup never changes. Its own panel goes; it keeps the #decision-summary-panel anchor (a phone jump to it switches tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues. Off: the panel as before, byte-for-byte.",
  "manifest": {
@@ -69,20 +69,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401869546: CLS 0.000, LCP 2916 ms; /nfl/game/401873108: CLS 0.000, LCP 2765 ms",
+   "reason": "/game/401869546: CLS 0.000, LCP 2604 ms; /nfl/game/401873108: CLS 0.000, LCP 2675 ms",
    "routes": [
     {
      "route": "/game/401869546",
-     "cls": 0,
-     "lcp_ms": 2915.5014,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2604.4880000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/game/401873108",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2765.1246999999994,
+     "cls": 0,
+     "lcp_ms": 2674.7059500000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "2a81a0cbfeb73164647d088ecd127f545e06dda1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48745405191"
+    "sha": "c8f6c298c1366609d10e49ef83d13cb4a6e9dc1b",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48758836195"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T08:54:29.411Z"
+   "generated_at": "2026-12-11T11:14:55.154Z"
   },
   "E5": {
    "status": "n/a",
