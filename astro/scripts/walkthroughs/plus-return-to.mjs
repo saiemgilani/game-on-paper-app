@@ -4,7 +4,8 @@
 // sign-in itself needs a mailed link, so the flow ends on /pro/login with the cookie checked.
 export default async (page, base) => {
   await page.goto(base + '/year/2025/teams/offensive', { waitUntil: 'networkidle', timeout: 90_000 });
-  const category = page.locator('select[aria-label="Category"]');
+  // the hydrated island, or the select's change handler is not there yet
+  const category = page.locator('astro-island:not([ssr]) select[aria-label="Category"]');
   await category.waitFor({ state: 'visible', timeout: 15_000 });
   const label = (await category.locator('option[value="turnover-luck"]').textContent())?.trim();
   if (label !== 'Turnover Luck (Plus)') throw new Error(`expected the Plus marker on Turnover Luck, got ${JSON.stringify(label)}`);
