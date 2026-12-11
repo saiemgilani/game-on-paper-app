@@ -13,6 +13,9 @@ import { FLAGS } from '../src/utils/features';
 // boards (all-time-passing.json, the Data API's top 5 per league). Without locals.plusTeaser every page is today's.
 const nfl = JSON.parse(readFileSync(new URL('./fixtures/team-summaries-nfl-2025.json', import.meta.url)).toString()).data;
 const allTime = JSON.parse(readFileSync(new URL('./fixtures/all-time-passing.json', import.meta.url)).toString());
+// a board longer than the teaser: the Data API's 2024 CFB passing rows (131 ranked passers, neighbors-ranked-rows.json),
+// the same /v1/cfb/passing rows the all-time read returns across seasons
+const passing2024 = JSON.parse(readFileSync(new URL('./fixtures/neighbors-ranked-rows.json', import.meta.url)).toString()).cfb_passing_2024;
 
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -21,12 +24,13 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     // a failed Data API read comes back as [] (resources/sdv.ts catches it)
-    retrieveTeamSummaries: async () => (readFails ? [] : nfl),
+    retrieveTeamSummaries: async () => (readFails ? [] : shortRead ? nfl.slice(0, PLUS_TEASER_ROWS) : nfl),
     retrievePercentiles: async () => [],
     sdvIngestStamp: async () => undefined,
 }));
 
 let readFails = false;
+let shortRead = false;
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 
@@ -97,6 +101,29 @@ describe('a failed read is an empty board, not a paywall', () => {
         } finally { readFails = false; }
     }, 60_000);
 
+    test('team board no longer than the teaser: shown whole, no card, free Dataset', async () => {
+        shortRead = true;
+        try {
+            const html = await board(true);
+            expect(teams(html).length).toBe(PLUS_TEASER_ROWS);
+            expect(html).not.toContain('plus-teaser');
+            expect(jsonLd(html).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(true);
+        } finally { shortRead = false; }
+    }, 60_000);
+
+    test('all-time board read as empty or no longer than the teaser: no card and a free Dataset', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
+        for (const rows of [[], allTime.cfb_passing]) {
+            const html = await container.renderToString(Page, {
+                props: { category: 'passing', metric: 'TEPA', rows, stamp: null },
+                request: new Request('https://gameonpaper.com/all-time/players/passing'),
+                locals: { league: 'cfb', flagOverrides: { 'all-time-leaderboards': true, 'gop-plus': true }, plusTeaser: true } as any,
+            });
+            expect(html, `${rows.length} rows`).not.toContain('plus-teaser');
+            expect(jsonLd(html).find((x) => x['@type'] === 'Dataset').isAccessibleForFree, `${rows.length} rows`).toBe(true);
+        }
+    });
+
     test('all-time board: unavailable rows get the unavailable note, no card and a free Dataset', async () => {
         const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
         const html = await container.renderToString(Page, {
@@ -126,18 +153,21 @@ describe('an all-time board as a teaser', () => {
     async function page(teaser: boolean) {
         const { default: Page } = await import('../src/components/leaderboards/AllTimePage.astro');
         return container.renderToString(Page, {
-            props: { category: 'passing', metric: 'TEPA', rows: allTime.cfb_passing, stamp: null },
+            props: { category: 'passing', metric: 'TEPA', rows: passing2024, stamp: null },
             request: new Request('https://gameonpaper.com/all-time/players/passing'),
             locals: { league: 'cfb', flagOverrides: { 'all-time-leaderboards': true, 'gop-plus': true }, ...(teaser ? { plusTeaser: true } : {}) } as any,
         });
     }
 
-    test('the Plus card and paywall JSON-LD; without the teaser, neither', async () => {
+    test('the Plus card and paywall JSON-LD over the first rows; without the teaser, neither', async () => {
         const teaser = await page(true);
+        const shown = (html: string) => html.split('<tr>').filter((r) => r.includes('text-right numeral') && !r.includes('data-sizer')).length;
+        expect(shown(teaser)).toBe(PLUS_TEASER_ROWS);
         expect(teaser).toContain('See the rest of the top 100 with Game on Paper Plus.');
         expect(jsonLd(teaser).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(false);
         const full = await page(false);
         expect(full).not.toContain('plus-teaser');
+        expect(shown(full)).toBe(passing2024.length);
         expect(jsonLd(full).find((x) => x['@type'] === 'Dataset').isAccessibleForFree).toBe(true);
     });
 

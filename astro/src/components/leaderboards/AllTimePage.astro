@@ -12,11 +12,12 @@ import { leaguePath } from "../../utils/league";
 import PlayerLeaderboardTable from "./PlayerLeaderboardTable.astro";
 import PhoneFold from "./PhoneFold.astro";
 import PlusTeaser from "../plus/PlusTeaser.astro";
-import { PLUS_TEASER_ROWS } from "../../utils/plus";
+import { PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { rankedPlayerRows } from "../../utils/boardRows";
 import { toTitleCase } from "../../utils/misc";
 import PlayerMetricDropdown from "../dropdowns/PlayerMetricDropdown.svelte";
 import { datasetJsonLd, playerAllTimeCopy, plusTeaserJsonLd } from "../../utils/seo";
-import { PLAYER_STAT_MINIMUMS } from "../../utils/players";
+import { PLAYER_STAT_MINIMUMS, playerBoardSort } from "../../utils/players";
 import { ALL_TIME_MIN_SAMPLE, METRIC_YEAR, SDV_PLAYER_METRIC_CATEGORIES } from "../../utils/constants";
 import { ALL_TIME_SPAN } from "../../routes/allTime";
 
@@ -46,7 +47,9 @@ const dataset = datasetJsonLd({
 });
 
 // 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus gate)
-const teaser = Astro.locals.plusTeaser === true;
+// counted on the rows the table shows: a missing or empty read, or a board no longer than the teaser, is shown as it is
+const teaser = Astro.locals.plusTeaser === true
+    && teaserCutsBoard(rankedPlayerRows(rows ?? [], metric, playerBoardSort(category, metric).ranked).length);
 
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "All-Time", active: false },
@@ -59,7 +62,7 @@ const statMinimum = (PLAYER_STAT_MINIMUMS[category] ?? "")
 const floor = SDV_PLAYER_METRIC_CATEGORIES[category][metric]?.rate ? ALL_TIME_MIN_SAMPLE[category] : undefined;
 ---
 
-<GenericPage title={copy.title} subtitle={`${categoryTitle} across every season, ${first} to ${METRIC_YEAR}`} description={copy.description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser && rows !== null ? plusTeaserJsonLd(dataset) : dataset]}>
+<GenericPage title={copy.title} subtitle={`${categoryTitle} across every season, ${first} to ${METRIC_YEAR}`} description={copy.description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
     <div class="container">
         <div class="row mb-3">
             <div class="col-lg-6 col-12 mb-3 mb-lg-0">
@@ -81,5 +84,5 @@ const floor = SDV_PLAYER_METRIC_CATEGORIES[category][metric]?.rate ? ALL_TIME_MI
     {rows === null
         ? <div class="container"><p class="m-0 mb-3 text-muted text-small" id="all-time-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p></div>
         : <PlayerLeaderboardTable category={category} metric={metric} rows={rows} allTime={true} {...(teaser ? { limit: PLUS_TEASER_ROWS } : {})} />}
-    {teaser && rows !== null && <PlusTeaser rest="the rest of the top 100" />}
+    {teaser && <PlusTeaser rest="the rest of the top 100" />}
 </GenericPage>

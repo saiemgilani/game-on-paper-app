@@ -14,8 +14,9 @@ import PhoneFold from "./PhoneFold.astro";
 import TeamMetricDropdown from "../dropdowns/TeamMetricDropdown.svelte";
 import PlusTeaser from "../plus/PlusTeaser.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { plusMark, PLUS_TEASER_ROWS } from "../../utils/plus";
-import { conferenceOptions, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
+import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { rankedTeamRows } from "../../utils/boardRows";
+import { conferenceOptions, keepRow, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 
 interface Props {
     season: number
@@ -101,11 +102,12 @@ const dataset = datasetJsonLd({
 });
 
 // 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus gate).
-// The teaser reads the rows the table would (so it knows whether the read worked): a failed or empty read is an empty board,
-// never one dressed as a paywall
+// The teaser reads the rows the table would and counts the ones the table shows (the metric's ranked rows, after the filter):
+// a failed or empty read, or a board no longer than the teaser, is shown as it is, never dressed as a paywall
 const teaser = Astro.locals.plusTeaser === true;
 const teaserRows = teaser ? (rows ?? await retrieveTeamSummaries({ season, category, maxLookback: season, league })) : rows;
-const teaserShown = teaser && (teaserRows?.length ?? 0) > 0;
+const shownRows = (all: any[]) => filterName ? rankedTeamRows(all, metric).filter(keepRow(filter, season)) : rankedTeamRows(all, metric);
+const teaserShown = teaser && teaserCutsBoard(shownRows(teaserRows ?? []).length);
 const teaserLimit = teaser ? { limit: PLUS_TEASER_ROWS } : {};
 
 const breadcrumbs: PageBreadcrumb[] = [
