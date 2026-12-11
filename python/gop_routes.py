@@ -62,6 +62,19 @@ def ingest():
     return jsonify({"ok": True, "accepted": accepted}), 202
 
 
+_READ_TIMEOUT_MS = 15_000
+
+
+def _ro_connect(dsn):
+    """The panels' shared read connection. No read waits longer than the Worker does for its answer (15 s at
+    most): past that nobody is listening, and the statement would hold _ro_lock against every other panel."""
+    import psycopg
+
+    conn = psycopg.connect(dsn, connect_timeout=5, autocommit=True)
+    conn.execute(f"SET statement_timeout = {_READ_TIMEOUT_MS}")
+    return conn
+
+
 def _q(sql, params=None, strict=False):
     """Read-only query via gop_reader. Fail-open: [] on any error (None with ``strict``, for a
     caller that must tell a failed read from one with no rows)."""
@@ -75,7 +88,7 @@ def _q(sql, params=None, strict=False):
             import psycopg
 
             if _ro_conn is None or _ro_conn.closed:
-                _ro_conn = psycopg.connect(dsn, connect_timeout=5, autocommit=True)
+                _ro_conn = _ro_connect(dsn)
             with _ro_conn.cursor() as cur:
                 cur.execute(sql, params or {})
                 cols = [d.name for d in cur.description]
@@ -547,7 +560,7 @@ def _run_query(sql):
             import psycopg
 
             if _ro_conn is None or _ro_conn.closed:
-                _ro_conn = psycopg.connect(dsn, connect_timeout=5, autocommit=True)
+                _ro_conn = _ro_connect(dsn)
             with _ro_conn.transaction(), _ro_conn.cursor() as cur:
                 # SET LOCAL: both end with the transaction, so the panels that share this connection keep theirs
                 cur.execute(f"SET LOCAL statement_timeout = {_QUERY_TIMEOUT_MS}")

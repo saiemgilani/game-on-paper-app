@@ -93,6 +93,13 @@ describe('reconcile: Stripe against the stored rows, by the rule the webhook app
         ]);
     });
 
+    test('an out-of-step row names the subscription whose part would change, not the first listed', () => {
+        const subs = [sub('sub_old', 'two@x.org', { status: 'canceled' }), sub('sub_now', 'two@x.org', { key: 'gop_analyst_monthly' })].map(subscriptionState);
+        const stored = new Map<string, unknown>([['two@x.org', { tier: 'pro', expires: PAID_TO, sub: 'sub_now' }]]);
+        const r = reconcile(subs, stored, { now: NOW, allSubs: true, allRows: true });
+        expect(r.outOfStep.map((m) => m.sub)).toEqual(['sub_now']);
+    });
+
     test('without its hold a refunded subscription reads as paid for', () => {
         expect(reconcile(states({}), rows(), { now: NOW, allSubs: true, allRows: true }).accessNoPayment.map((m) => m.sub)).toEqual(['sub_gone', 'sub_lost']);
     });
@@ -264,10 +271,11 @@ describe('the digest', () => {
     test('log text reaches Discord without an address, an IP address, a token or a query value', () => {
         const text = digestMessage({ now: at, check: null, inbox: null, host: { ...host,
             errors: [{ service: 'client', n: 1, message: 'GET /pro/auth?token=abc123def456&email=a%40b.org failed for 203.0.113.9 and 2001:db8::8a2e:370:7334' }],
-            cron_failed: [{ n: 1, message: 'the daily digest: Bearer abcdefgh12345678 sk_live_abcdefghij1234 `x`' }] } });
+            cron_failed: [{ n: 1, message: 'the daily digest: Bearer abcdefgh12345678 ' + 'sk_' + 'live_abcdefghij1234 `x`' }] } });
         for (const leak of ['abc123def456', 'b.org', '203.0.113.9', '2001:db8', 'abcdefgh12345678', 'sk_live', '`x`']) expect(text).not.toContain(leak);
         expect(text).toContain('GET /pro/auth?[Filtered] failed for [Filtered] and [Filtered]');
         // a query string goes whole, whatever its parameters are called; short IPv6 forms; a clock time stays
+        expect(logText('GET /cb?4f9a8b7c6d5e then /x?')).toBe('GET /cb?[Filtered] then /x?');  // a value with no name
         expect(logText('GET /x?ref=jane.doe&uid=abc123 from 2a02::1, ::1 and fe80::1ff:fe23:4567:890a at 12:30:45')).toBe('GET /x?[Filtered] from [Filtered], [Filtered] and [Filtered] at 12:30:45');
         // scrubbed before it is cut, and cut by code point
         expect(logText(`${'x'.repeat(100)} mail jane.doe%40gmail.com now`, 120)).toBe(`${'x'.repeat(100)} mail [Filtered] now`);
@@ -360,6 +368,14 @@ describe('the digest', () => {
         vi.spyOn(e.GOP_ADMIN, 'get').mockRejectedValue(new Error('kv'));
         expect(await runDailyDigest(e, at)).toBe('sent');
         expect(posts[0].content).toContain('**Subscriptions:** no Stripe check result (the stored result could not be read)');
+        expect(posts[0].content).toContain('**Inbox:** unavailable');
+    });
+
+    test('more inbox keys than one listing holds: unavailable, never a count of the first 1,000', async () => {
+        const { posts } = world();
+        const e = await env();
+        for (let i = 0; i < 1001; i++) await e.GOP_ADMIN.put(`feedback:${100000 + i}`, JSON.stringify({ status: 'new' }));
+        expect(await runDailyDigest(e, at)).toBe('sent');
         expect(posts[0].content).toContain('**Inbox:** unavailable');
     });
 

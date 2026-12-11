@@ -6,7 +6,7 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => ({ GOP_INGEST_KEY
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
 import { POST } from '../src/pages/admin/api/queries';
-import { cellText, pageOf, QUERY_PAGE_SIZE, refreshQueries, toCsv, wireQueries } from '../src/utils/adminQueriesTab';
+import { cellText, pageOf, QUERY_PAGE_SIZE, refreshQueries, wireQueries } from '../src/utils/adminQueriesTab';
 
 const OWNER = { adminAuthed: true, adminUser: { user: 'saiem', name: 'Saiem', role: 'owner', source: 'secret' } };
 const RESULT = { ok: true, name: 'top_routes', title: 'Top routes', columns: ['route', 'requests'], rows: [['/cfb/game/[id]', 12]], truncated: false };
@@ -94,13 +94,23 @@ describe("the tab's own half", () => {
         expect([null, undefined, 0, false, 'a', 1.5, { a: 1 }, ['x']].map(cellText)).toEqual(['', '', '0', 'false', 'a', '1.5', '{"a":1}', '["x"]']);
     });
 
-    test('CSV: quoted where it must be, and a text cell can never run as a formula', () => {
-        expect(toCsv(['a', 'b'], [[1, 'x'], [null, 'say "hi", twice'], [-5, 'two\nlines']])).toBe('a,b\r\n1,x\r\n,"say ""hi"", twice"\r\n-5,"two\nlines"\r\n');
-        // a path, a user agent or an error message is whatever a visitor sent
-        const csv = toCsv(['path'], [['=HYPERLINK("https://evil.example","x")'], ['+1'], ['-2+3'], ['@SUM(A1)'], ['\tx'], ['plain']]);
-        expect(csv.split('\r\n').slice(1, 7)).toEqual(['"\'=HYPERLINK(""https://evil.example"",""x"")"', "'+1", "'-2+3", "'@SUM(A1)", "'\tx", 'plain']);
-        expect(toCsv(['n'], [[-2]])).toBe('n\r\n-2\r\n');  // a number stays a number
-        expect(toCsv(['n'], [])).toBe('n\r\n');
+    test('two answers to the list: the later one never replaces the options in use', async () => {
+        vi.resetModules();
+        const tab = await import('../src/utils/adminQueriesTab');
+        const pick = { options: [] as any[], replaceChildren(...kids: any[]) { this.options = kids; } };
+        vi.stubGlobal('document', {
+            getElementById: (id: string) => (({ 'q-note': { textContent: '', hidden: true }, 'q-pick': pick }) as Record<string, unknown>)[id] ?? null,
+            createElement: () => ({}),
+        });
+        const waiting: ((r: Response) => void)[] = [];
+        vi.stubGlobal('fetch', () => new Promise<Response>((answer) => { waiting.push(answer); }));
+        const first = tab.refreshQueries(), second = tab.refreshQueries();
+        waiting[0](Response.json({ ok: true, queries: [{ name: 'top_routes', title: 'Top routes' }] }));
+        await first;
+        const inUse = pick.options;
+        waiting[1](Response.json({ ok: true, queries: [{ name: 'top_ips', title: 'Top IPs' }] }));
+        await second;
+        expect(pick.options).toBe(inUse);
     });
 
     test('paging holds the page number inside what exists', () => {
@@ -112,6 +122,12 @@ describe("the tab's own half", () => {
         expect(pageOf(rows, 0).page).toBe(1);
         expect(pageOf(rows, NaN).page).toBe(1);
         expect(pageOf([], 4)).toEqual({ rows: [], page: 1, pages: 1 });
+    });
+
+    test('the download is the site\'s own CSV writer, with the header first', async () => {
+        // utils/csv.ts (test/plus.test.ts): a cell a spreadsheet would run as a formula is made text, after any whitespace too
+        const { toCsv } = await import('../src/utils/csv');
+        expect(toCsv([['path', 'n'], [' =HYPERLINK("https://evil.example","x")', -2]])).toBe('path,n\r\n"\' =HYPERLINK(""https://evil.example"",""x"")",-2\r\n');
     });
 
     test('the list is asked for until it loads, then never again', async () => {

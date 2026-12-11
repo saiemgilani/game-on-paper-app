@@ -72,6 +72,7 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         // into whole minutes and fire every N minutes.
         const refreshMinutes = Math.max(1, Math.round(config.scoreboardRefreshRate / 60));
         const scheduledMinute = Math.floor(controller.scheduledTime / 60_000);
+        const at = new Date(controller.scheduledTime);
         // A failed task: its log line, Sentry, and an error_log row the daily digest lists (resources/dailyDigest.ts).
         const failed = (task: string) => (err: unknown) => {
             console.error(`ERROR in ${task}: ${err}`);
@@ -82,6 +83,20 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         if (scheduledMinute % 15 == 0) ctx.waitUntil(purgePagesAfterIngest(env, ctx));
         // The API's uptime probe (resources/uptime.ts): every 5 minutes, a Discord post when it goes down or comes back.
         if (scheduledMinute % 5 == 0) ctx.waitUntil(runUptimeProbe(env));
+        // The owner's own numbers (resources/dailyDigest.ts): 09:00 UTC the read-only Stripe check, 13:00 UTC (8 a.m.
+        // Eastern in winter) the daily digest that carries its result to the Discord alert channel. Each shares its
+        // minute's operation budget with the other tasks, so the check keeps its own use near 130. Neither needs a
+        // switch: without its secret each says "not set up". Registered before the scoreboard await, like the purge.
+        if (at.getUTCHours() === 9 && at.getUTCMinutes() === 0) {
+            ctx.waitUntil(runStripeCheck(env, controller.scheduledTime)
+                .then((c) => console.info(`Stripe check: ${c.error ?? `${c.paying} paying, ${c.paidNoAccess.length} paid without access, ${c.accessNoPayment.length} access without payment, ${c.outOfStep?.length ?? 0} out of step`}`))
+                .catch(failed('the Stripe check')));
+        }
+        if (at.getUTCHours() === 13 && at.getUTCMinutes() === 0) {
+            ctx.waitUntil(runDailyDigest(env, controller.scheduledTime)
+                .then((r) => console.info(`daily digest: ${r}`))
+                .catch(failed('the daily digest')));
+        }
 
         if (scheduledMinute % refreshMinutes == 0) {
             try {
@@ -113,7 +128,6 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         // Game on Paper Pro's portal digest, 12:00 UTC (7 a.m. Eastern in the Dec/Jan
         // windows), mailing yesterday's matching entrants. Off unless PRO_DIGEST_ENABLED
         // is "1". ponytail: switched on by hand for each portal window.
-        const at = new Date(controller.scheduledTime);
         // Spent Pro magic-link markers in R2, once a day at 04:00 UTC.
         if (at.getUTCHours() === 4 && at.getUTCMinutes() === 0) {
             ctx.waitUntil(sweepLoginMarkers()
@@ -130,20 +144,6 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
             })
                 .then((r) => { const line = flagNotifyLog(r); if (line) console.info(line); })
                 .catch(failed('flag-ready emails')));
-        }
-        // The owner's own numbers (resources/dailyDigest.ts): 09:00 UTC the read-only Stripe check, 13:00 UTC (8 a.m.
-        // Eastern in winter) the daily digest that carries its result to the Discord alert channel. Each shares its
-        // minute's operation budget with the tasks above, so the check keeps its own use near 130. Neither needs a
-        // switch: without its secret each says "not set up".
-        if (at.getUTCHours() === 9 && at.getUTCMinutes() === 0) {
-            ctx.waitUntil(runStripeCheck(env, controller.scheduledTime)
-                .then((c) => console.info(`Stripe check: ${c.error ?? `${c.paying} paying, ${c.paidNoAccess.length} paid without access, ${c.accessNoPayment.length} access without payment, ${c.outOfStep?.length ?? 0} out of step`}`))
-                .catch(failed('the Stripe check')));
-        }
-        if (at.getUTCHours() === 13 && at.getUTCMinutes() === 0) {
-            ctx.waitUntil(runDailyDigest(env, controller.scheduledTime)
-                .then((r) => console.info(`daily digest: ${r}`))
-                .catch(failed('the daily digest')));
         }
         if ((env as any).PRO_DIGEST_ENABLED === '1' && at.getUTCHours() === 12 && at.getUTCMinutes() === 0) {
             const today = at.toISOString().slice(0, 10);

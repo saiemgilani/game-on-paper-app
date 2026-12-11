@@ -82,7 +82,9 @@ export function reconcile(states: SubscriptionState[], rows: Map<string, unknown
             }
         }
         if (merged.changed && paidNoAccess.length + accessNoPayment.length === before) {
-            outOfStep.push({ sub: subs[0]?.id ?? '', customer: subs[0]?.customer ?? null, why: `the row has ${say(have)}; Stripe: ${merged.detail}` });
+            const part = (['pro', 'plus'] as const).find((p) => JSON.stringify(have[p]) !== JSON.stringify(want[p]));
+            const s = subs.find((x) => x.id === (part && (want[part]?.sub ?? have[part]?.sub))) ?? subs[0];
+            outOfStep.push({ sub: s?.id ?? '', customer: s?.customer ?? null, why: `the row has ${say(have)}; Stripe: ${merged.detail}` });
         }
         if ((have.pro && !have.pro.sub) || (have.plus && !have.plus.sub)) handMade++;
     }
@@ -169,7 +171,7 @@ export type HostDigest = {
 const NA = 'unavailable';
 // with a `::` in it, or four or more groups
 const IPV6 = /\b(?:[0-9a-f]{1,4}:){1,7}:[0-9a-f:]*|(?<![\w:])::[0-9a-f][0-9a-f:]*|\b[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){3,7}\b/gi;
-const QUERY = /\?[^\s"'<>]*=[^\s"'<>]*/g;
+const QUERY = /\?[^\s"'<>]+/g;
 /**
  * Text from a log or an upstream error, fit to post or store, on one line: the Sentry scrubber's rules (secrets,
  * tokens, addresses, IPv4), then every query string whole, IPv6, and anything else shaped like an address. A
@@ -231,7 +233,9 @@ export function digestMessage(p: { now: number; host: HostDigest | null; check: 
 
 /** Open and new items in the feedback inbox (utils/feedbackTracker.ts), read 100 to an operation. null: a read failed. */
 async function inboxCounts(admin: KVNamespace): Promise<{ open: number; fresh: number } | null> {
-    const names = (await listKeys(admin, 'feedback:', 1000)).map((k) => k.name).filter((n) => THREAD_ID.test(n.slice('feedback:'.length)));
+    const keys = await listKeys(admin, 'feedback:', 1001);
+    if (keys.length > 1000) return null;  // shortcut: past 1,000 keys the count reads "unavailable"; page the list then
+    const names = keys.map((k) => k.name).filter((n) => THREAD_ID.test(n.slice('feedback:'.length)));
     const read = await getMany(admin, names);
     if (read.size < names.length) return null;
     const status = [...read.values()].map((e) => (e as { status?: FeedbackStatus } | null)?.status);

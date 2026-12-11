@@ -459,7 +459,8 @@ shows a result as a table, 50 rows to a page, with a CSV download. **Adding a qu
 statement, no placeholders, written for the `gop` schema, ending in its own `LIMIT` of 1,000 or less (a test holds
 every file to it). Nobody types SQL: the route (`pages/admin/api/queries.ts`)
 passes only a name, and the API host (`gop_routes.py` `_query`) looks it up in the directory listing and runs it
-through `gop_reader` in a read-only transaction with a 5 second `statement_timeout` and a 1,000-row cap. The image
+through `gop_reader` in a read-only transaction with a 5 second `statement_timeout` and a 1,000-row cap (every other
+panel read on that connection is bounded at 15 seconds, `_ro_connect`). The image
 must carry the files (`python/Dockerfile` copies `sql/queries`). CSV cells that a spreadsheet would run as a formula
 get a leading apostrophe (`toCsv`). Logic and tests: `utils/adminQueriesTab.ts`, `test/adminQueries.test.ts`,
 `python/tests/test_gop_routes.py`.

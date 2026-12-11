@@ -1,7 +1,8 @@
 // The /admin Queries tab (the owner only): pick one of the API host's saved queries, read its rows 50 to a page,
-// download them as CSV. The API is pages/admin/api/queries.ts. The pure half (cellText, toCsv, pageOf) is tested in
+// download them as CSV (utils/csv.ts). The API is pages/admin/api/queries.ts. The pure half (cellText, pageOf) is tested in
 // test/adminQueries.test.ts; the DOM half builds every node with textContent, so a value from the logs is never HTML.
 import { add, byId, el, fill } from './adminCustomersTab';
+import { toCsv } from './csv';
 
 export const QUERY_PAGE_SIZE = 50;
 export type QueryResult = { ok: true; name: string; title: string; columns: string[]; rows: unknown[][]; truncated: boolean };
@@ -9,19 +10,6 @@ type Refused = { ok: false; error?: string };
 
 /** One value as the text a cell shows. */
 export const cellText = (v: unknown): string => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
-
-/**
- * RFC 4180 CSV. A text value a spreadsheet would run as a formula (it starts with = + - @, a tab or a return) gets a
- * leading apostrophe: paths, user agents and error messages in these tables are written by visitors. Numbers are
- * left alone, so a negative one stays a number.
- */
-export function toCsv(columns: string[], rows: unknown[][]): string {
-    const field = (v: unknown) => {
-        const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : cellText(v);
-        return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    return [columns, ...rows].map((r) => r.map(field).join(',')).join('\r\n') + '\r\n';
-}
 
 /** One page of `rows`, with the page number held inside what exists. */
 export function pageOf<T>(rows: T[], page: number, size = QUERY_PAGE_SIZE): { rows: T[]; page: number; pages: number } {
@@ -65,6 +53,7 @@ function render() {
 export async function refreshQueries(): Promise<void> {
     if (listed) return;
     const d: { ok: true; queries: { name: string; title: string }[] } | Refused = await post({});
+    if (listed) return;  // another call loaded the list while this one waited
     if (!d.ok) { note(d.error ?? 'The list of queries could not be loaded.'); return; }
     listed = true;
     note(d.queries.length ? '' : 'The API host has no saved queries.');
@@ -90,7 +79,7 @@ async function run(name: string) {
 
 function download(r: QueryResult) {
     const a = el('a');
-    a.href = URL.createObjectURL(new Blob([toCsv(r.columns, r.rows)], { type: 'text/csv' }));
+    a.href = URL.createObjectURL(new Blob([toCsv([r.columns, ...r.rows])], { type: 'text/csv' }));
     a.download = `${r.name}-${new Date().toISOString().slice(0, 10)}.csv`;
     add(document.body, a);
     a.click();

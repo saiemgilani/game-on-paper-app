@@ -289,6 +289,9 @@ def test_run_query_limits_itself_inside_the_transaction_and_drops_a_failed_conne
     class Conn:
         closed = False
 
+        def execute(self, sql):
+            calls.append(("conn", sql))
+
         def transaction(self):
             return Tx()
 
@@ -303,15 +306,18 @@ def test_run_query_limits_itself_inside_the_transaction_and_drops_a_failed_conne
     monkeypatch.setenv("GOP_PG_DSN_RO", "dsn")
     monkeypatch.setattr(gop_routes, "_ro_conn", None)
     cols, rows, truncated = gop_routes._run_query("SELECT n")
-    # both limits are set inside the transaction, before the query, and end with it
-    assert calls == ["begin", "SET LOCAL statement_timeout = 5000", "SET LOCAL transaction_read_only = on", "SELECT n",
+    # a new connection gets the panels' 15 s bound; the query's own limits are set inside the transaction, before
+    # the query, and end with it
+    assert calls == [("conn", "SET statement_timeout = 15000"), "begin", "SET LOCAL statement_timeout = 5000", "SET LOCAL transaction_read_only = on", "SELECT n",
                      ("fetchmany", 1001), "end"]
     assert cols == ["n"] and len(rows) == 1000 and rows[-1] == [999] and truncated is True
     # a timeout or an error: None, and the shared connection is closed and replaced, so no setting can linger on it
     calls.clear()
     assert gop_routes._run_query("SLOW") is None
     assert calls[-2:] == ["end", "close"] and gop_routes._ro_conn is None and conns[0].closed
+    calls.clear()
     assert gop_routes._run_query("SELECT n") is not None and len(conns) == 2
+    assert calls[0] == ("conn", "SET statement_timeout = 15000")  # the replacement is bounded too
 
 
 def test_digest_says_unavailable_not_zero(client, monkeypatch):
