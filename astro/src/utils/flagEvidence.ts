@@ -571,7 +571,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // owner-only, behind the admin login: no public route renders it, and no preview viewer without an owner session sees it
         leagues: ['site'], routes: ['/admin/login'], reads: [],
         sources: ['KV: GOP_ADMIN admin:account:<user> and admin:sessver:<user>', 'the ADMIN_ACCOUNTS secret'],
-        selector: null, gates: ['owner-decision'], prs: [],
+        selector: null, gates: ['owner-decision'], prs: [767],
         todo: 'before promotion: the owner adds a reviewer, signs in as them through the first-sign-in password change, '
             + 'resets and removes them, and checks each step in the Audit tab; then the README calls admin-accounts.ps1 break-glass only',
     },
