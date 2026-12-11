@@ -198,6 +198,9 @@ const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTe
 const nearTieWpPoints = isFeatureEnabled('decision-near-ties', Astro.locals) ? NEAR_TIE_WP_POINTS : undefined;
 const decisionRows = isFeatureEnabled('decision-summary', Astro.locals) ? fourthDownSummary(game.plays, [awayTeam.id, homeTeam.id], { nearTieWpPoints }) : [];
 const decisionSummary = decisionRows.some((r) => r.decisions > 0 || r.nearTies > 0);
+// 'decision-in-team-stats' (preview, G26): the table moves into Team Stats under Turnovers (the white space below that
+// column) and its own panel goes; the 4th Downs link keeps its anchor. Off, the panel follows Team Stats as before
+const decisionsInTeamStats = decisionSummary && isFeatureEnabled('decision-in-team-stats', Astro.locals);
 // 'game-phone-layout' (on): Team Stats as tabs, one sticky span bar and an away/home player toggle on phones
 // (GamePhoneLayout.astro). Off, none of it renders and the island's props carry no extra key.
 const phoneLayout = isFeatureEnabled('game-phone-layout', Astro.locals);
@@ -447,10 +450,13 @@ const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive
                         {phoneLayout && <GamePhoneTabs slot="panel-body" />}
                         <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps}>
                         </SituationalSection>
+                        {/* outside the island, so its markup is main's with the flag off: after the last column (Turnovers
+                            is the last table, so on a phone it sits right under it in the Drives tab) */}
+                        {decisionsInTeamStats && <div slot="panel-body" data-ptab={phoneLayout ? "drives" : undefined} data-flag="decision-in-team-stats"><DecisionSummary embedded rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(phoneLayout ? { phoneToggle: true } : {})} /></div>}
                     </Panel>
                 </div>
             </div>
-            {decisionSummary && (
+            {decisionSummary && !decisionsInTeamStats && (
                 <div class="row mb-3">
                     <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                         <DecisionSummary rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(phoneLayout ? { phoneToggle: true } : {})} />
@@ -521,7 +527,7 @@ const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive
                                 (gameDrives.length == 0) && (<p class="text-center text-muted">{"No drives in this game"}</p>)
                             }
                             {
-                                (gameDrives.length > 0) && <DrivesTable drives={gameDrives} gamePlays={game.plays} prefix='drives' expandable={true} homeTeam={game.teamInfo.home} awayTeam={game.teamInfo.away} isNeutralSite={game.header.competitions[0].neutralSite} showGuide={true} colors={gameColors} />
+                                (gameDrives.length > 0) && <DrivesTable drives={gameDrives} gamePlays={game.plays} prefix='drives' expandable={true} homeTeam={game.teamInfo.home} awayTeam={game.teamInfo.away} isNeutralSite={game.header.competitions[0].neutralSite} showGuide={true} colors={gameColors} {...(isFeatureEnabled('game-drive-filters', Astro.locals) ? { filters: true } : {})} />
                             }
                         </div>
                     </Panel>

@@ -1,7 +1,7 @@
 ---
 import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
-import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, SITUATIONAL, TURNOVER_LUCK, flaggedTeamCategories, type TeamBoardRead } from "../../routes/leaderboards";
+import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, SITUATIONAL, TURNOVER_LUCK, flaggedTeamCategories, siteRankedColumns, type TeamBoardRead } from "../../routes/leaderboards";
 import { paperIndexSpanNote } from "../../utils/paperIndexSpan";
 import { teamCategoryFirstSeason } from "../../utils/constants";
 import { freshnessStamp } from "../../utils/freshness";
@@ -42,6 +42,8 @@ const plusCategories = flagged.filter((c) => plusMark(leaguePath(league, `/year/
 const driveBoard = category === DRIVE_EFFICIENCY && flagged.includes(category);
 // CFBE-5g: the deserved-wins board reads its own columns (two of them have no producer rank)
 const luckBoard = category === DESERVED_WINS && flagged.includes(category);
+// G25: its Wins and Deserved Wins as sorts ('deserved-wins-sort'), ranked on the page (TeamLeaderboardTable.astro)
+const siteRanked = luckBoard ? siteRankedColumns(Astro.locals) : [];
 // TFD-2g: the defense-vs-position board reads cfb.defense_vs_position, and its stamp is that table's
 const dvpBoard = category === DEFENSE_VS_POSITION && flagged.includes(category);
 // the Plus boards on team_summaries (Turnover Luck and Situational, both leagues) read it like the free boards; only their notes differ
@@ -156,7 +158,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} />
+                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})} />
             </div>
         </div>
     </div>

@@ -1404,6 +1404,12 @@ export const SDV_TEAM_STYLE_COLUMNS: string[] = [
 // column is a 400). paper_index_wins is a count like paper_index_games_n, and the producer ranks neither.
 export const SDV_TEAM_UNRANKED_COLUMNS: string[] = ["paper_index_wins", "deserved_wins", "paper_index_games_n"];
 
+// G25 (ACC-2026-0188): the unranked columns the site sorts and ranks itself (components/leaderboards/
+// TeamLeaderboardTable.astro siteRanks): offered in the sort menu, ?sort= kept, Rk worked out from the values (ties
+// share a rank). The rows are the board's default pool (the teams its first ranked column ranks), so the board holds
+// the same teams whatever the sort. Games Counted stays unsortable: a count of games is not a standing.
+export const SDV_TEAM_SITE_RANKED_COLUMNS: string[] = ["paper_index_wins", "deserved_wins"];
+
 export const SDV_PLAYER_PERCENT_COLUMNS: string[] = [
     "success",
     "catchpct",

@@ -10,9 +10,11 @@
     // conference / Power / Group select: { conferences, conference, tier, tierLabels }.
     // `flaggedCategories` (CFBE-1g): the preview-flagged categories this viewer has on (routes/leaderboards.ts
     // flaggedTeamCategories); the page passes it only when non-empty, so a viewer without one gets today's props.
+    // `siteRanked` (G25, 'deserved-wins-sort'): the unranked columns the board ranks itself, offered as a sort; passed only
+    // when non-empty, like flaggedCategories
     // `plusCategories`: the flagged categories Plus gates for this viewer (utils/plus.ts plusMark), marked ' (Plus)' like the chart
     // builder's Plus options; the page passes it only when non-empty
-    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], plusCategories = [] } = $props()
+    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [] } = $props()
     // a flagged board starts at its producer's floor (college position defense, NFL deserved wins); an earlier year is its 404
     const firstSeason = (c) => teamCategoryFirstSeason(c, league) ?? 0;
     const seasons = LEAGUES[league].seasons.filter((s) => s >= firstSeason(category));
@@ -54,8 +56,8 @@
         const c = category;
         // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
         for (const [key, title] of Object.entries(teamBoardColumns(c, league) ?? {})) {
-            // shown on the board, but with no producer rank it is never the sort (CFBE-5g)
-            if (SDV_TEAM_UNRANKED_COLUMNS.includes(key)) continue;
+            // shown on the board, but with no producer rank it is never the sort (CFBE-5g) unless the board ranks it (G25)
+            if (SDV_TEAM_UNRANKED_COLUMNS.includes(key) && !siteRanked.includes(key)) continue;
             let subcat = "other"
             if (key.includes("_pass")) {
                 subcat = "passing"

@@ -49,12 +49,12 @@ beforeEach(() => { reads.length = 0; failing.clear(); });
 
 const ON = { 'nfl-defense-vs-position': true, 'nfl-deserved-wins': true, 'nfl-drive-efficiency': true, 'nfl-disagreed-results': true };
 
-async function board(category: string, metric?: string) {
+async function board(category: string, metric?: string, flags: Record<string, boolean> = {}) {
     const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
     return container.renderToString(Page, {
         props: { season: 2025, category, metric: metric ?? modifyMetricForCategory(category, 'net_adj_epa', 'nfl') },
         request: new Request(`https://gameonpaper.com/nfl/year/2025/teams/${category}`),
-        locals: { league: 'nfl', flagOverrides: ON } as any,
+        locals: { league: 'nfl', flagOverrides: { ...ON, ...flags } } as any,
     });
 }
 /** The team ids in board order (each row links /nfl/year/2025/team/<id>), first occurrence only. */
@@ -147,6 +147,17 @@ describe('NFL Deserved Wins', () => {
         expect(select).not.toContain('fbs_class');
         for (const r of rows) expect(Number.isInteger(r.paper_index_wins)).toBe(true);
     });
+
+    test("G25 'deserved-wins-sort': the NFL board sorts by Deserved Wins too, the same 32 teams, highest first", async () => {
+        const html = await board('deserved-wins', 'deserved_wins', { 'deserved-wins-sort': true });
+        expect(html).toContain('data-flag="deserved-wins-sort"');
+        const ids = order(html);
+        expect(new Set(ids)).toEqual(new Set(order(await board('deserved-wins'))));
+        const dw = (id: string) => fx.deserved.find((r: any) => String(r.team_id) === id).deserved_wins;
+        const values = ids.map(dw);
+        expect(values).toEqual(values.toSorted((a: number, b: number) => b - a));
+        expect(html).toContain('value="deserved_wins"');
+    }, 60_000);
 
     test('the board: luckiest first by the producer rank, the NFL span note, no college copy', async () => {
         const html = await board('deserved-wins');

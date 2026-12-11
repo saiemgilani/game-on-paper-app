@@ -6,6 +6,7 @@
  */
 import type { ESPNTeam } from '../../../resources/espn';
 import Panel from '../../../layouts/panel/GenericPanel.astro';
+import BarePanel from '../../../layouts/panel/BarePanel.astro';
 import { cleanAbbreviation, roundNumber } from '../../../utils/misc';
 import { espnLogoLeague, leaguePath } from '../../../utils/league';
 import type { FourthDownTeamSummary } from '../../../utils/fourthDown';
@@ -20,21 +21,29 @@ interface Props {
     nearTieWpPoints?: number
     /** 'game-phone-layout': a phone-only toggle folds the explainer (GamePhoneBlock.astro); omitted, the markup is unchanged */
     phoneToggle?: boolean
+    /**
+     * 'decision-in-team-stats' (G26): the table without its panel, in the Team Stats panel under Turnovers
+     * (SituationalSection.svelte's `decisions` slot). It keeps the panel's anchor, so the page's 4th Downs link lands on
+     * it; the first heading names it, as the Team Stats tables do; and the note says the rows are the full game, since
+     * Team Stats has a span picker. Omitted, the markup is unchanged.
+     */
+    embedded?: boolean
 }
 
-const { rows, teams, season, nearTieWpPoints, phoneToggle = false } = Astro.props;
+const { rows, teams, season, nearTieWpPoints, phoneToggle = false, embedded = false } = Astro.props;
+const Wrapper = embedded ? BarePanel : Panel;
 const withinLabel = nearTieWpPoints != null ? `Within ${nearTieWpPoints}%` : null;
 // with the near-ties left out a row can have no decision at all (a decided game: every option within the line);
 // a 0 there reads as "agreed with nothing", so those cells are a dash and a sentence says why
 const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => r.decisions === 0) && rows.some((r) => r.nearTies > 0);
 ---
-<Panel id="decision-summary" title="Fourth Down Decisions" show={true}>
+<Wrapper id="decision-summary" title="Fourth Down Decisions" show={true}>
     <div class="table-responsive" slot="panel-body">
-        <table class="table table-sm" style="width: auto;">
-            <caption id={phoneToggle ? 'decision-summary-explainer' : undefined} class="text-muted text-small">Decisions count the snap that stands: a punt or field goal counts as a kick even with a flag on the return, and any other snap the defense's penalty made a first down is a go; kneels and other snaps a penalty wiped out are left out. WP Lost: the bot's win probability for its pick minus the team's choice, summed over the disagreements.{withinLabel && ` Decisions where the bot's pick was less than ${nearTieWpPoints}% WP ahead of the next-best option are left out and counted under ${withinLabel}.`}</caption>
+        <table class="table table-sm" style={embedded ? undefined : "width: auto;"}>
+            <caption id={phoneToggle ? 'decision-summary-explainer' : undefined} class="text-muted text-small">{embedded && 'Full game, whatever the span above. '}Decisions count the snap that stands: a punt or field goal counts as a kick even with a flag on the return, and any other snap the defense's penalty made a first down is a go; kneels and other snaps a penalty wiped out are left out. WP Lost: the bot's win probability for its pick minus the team's choice, summed over the disagreements.{withinLabel && ` Decisions where the bot's pick was less than ${nearTieWpPoints}% WP ahead of the next-best option are left out and counted under ${withinLabel}.`}</caption>
             <thead>
                 <tr>
-                    <th class="box-heading">Team</th>
+                    <th class="box-heading">{embedded ? 'Fourth Down Decisions' : 'Team'}</th>
                     <th class="text-center">Decisions</th>
                     <th class="text-center">Agreed</th>
                     <th class="text-center">WP Lost</th>
@@ -60,4 +69,4 @@ const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => 
         </table>{phoneToggle && <button type="button" class="btn btn-link btn-sm p-0 text-small d-md-none" aria-expanded="false" aria-controls="decision-summary-explainer" data-gp-explain>How these are counted</button>}
         {allNearTies && <p class="text-muted text-small mb-0" id="decision-summary-all-near-ties">Every fourth down was a near-tie: no option was {nearTieWpPoints}% WP better than the next, so none counts as a decision.</p>}
     </div>
-</Panel>
+</Wrapper>

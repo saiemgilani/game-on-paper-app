@@ -96,6 +96,9 @@ const CFB_FINAL = '/game/401856682';
 
 const BASKETBALL_SIGNOFF = 'design-owner-signoff';
 
+/** the batch of #gop-inbox asks (G22-G26) */
+const GOP_INBOX_PR = 769;
+
 export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     // ---- the four basketball leagues (namespaces gated in middleware) ----
     'nba': {
@@ -553,6 +556,21 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
             + 'spans.json call (ESPN header, pin read, settled-copy read and parse), which the year-cached page never cost; '
             + '(3) after promotion, demoting the flag or removing the route needs the game pages purged (purge-game-cache, '
             + 'tags=html), or their span picks fall back to the Game box',
+    },
+    'deserved-wins-sort': {
+        leagues: ['cfb'], routes: ['/year/2025/teams/deserved-wins?sort=deserved_wins', '/year/2025/teams/deserved-wins?sort=paper_index_wins'],
+        reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
+        prs: [GOP_INBOX_PR],
+    },
+    'game-drive-filters': {
+        leagues: ['cfb', 'nfl'], routes: ['/game/401869533', '/nfl/game/401873108'], reads: [],
+        sources: ["the game page's own payload (its drives and plays)"],
+        prs: [GOP_INBOX_PR],
+    },
+    'decision-in-team-stats': {
+        leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
+        sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
+        prs: [GOP_INBOX_PR],
     },
     'static-wp-line': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],

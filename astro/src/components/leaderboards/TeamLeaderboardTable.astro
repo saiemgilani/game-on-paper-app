@@ -2,7 +2,8 @@
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../../resources/sdv';
 import { espnLogoLeague, leaguePath } from '../../utils/league';
 import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT, teamBoardColumns } from '../../utils/constants';
-import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, generateMarginalString  } from '../../utils/misc';
+import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, generateMarginalString, modifyMetricForCategory } from '../../utils/misc';
+import { siteRankedColumns } from '../../routes/leaderboards';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
@@ -31,8 +32,31 @@ const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.leagu
 const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
 const arrowDirection = (shouldInvertSortForMetric(category, metric)) ? "up" : "down"
 
+// G25 ('deserved-wins-sort'): a column with no producer rank (Wins, Deserved Wins) that the page ranks itself. The rows
+// are the board's default pool, the teams its first ranked column ranks, so the sort changes the order and never the
+// teams; a team without the value (Wins before its producer published it) sorts last with no rank
+const siteRanked = Object.hasOwn(columns ?? {}, metric) && siteRankedColumns(Astro.locals).includes(metric);
+const poolMetric = siteRanked ? modifyMetricForCategory(category, "net_adj_epa", Astro.locals.league) : metric;
+
 let content: SDVTeamSummary[] = rows ?? await retrieveTeamSummaries({ season, category, maxLookback: season, league: Astro.locals.league });
-content = rankedTeamRows(content, metric);
+// a site-ranked column has no producer rank: it pools on the default metric's ranked teams. Not rankedTeamRows(poolMetric),
+// which keeps every row for an adjusted metric
+const has = (p: any, k: string) => retrieveValue(p, k) != null && retrieveValue(p, k) != "NA";
+content = siteRanked ? content.filter((p) => has(p, poolMetric) && has(p, `${poolMetric}_rank`)) : rankedTeamRows(content, metric);
+// over the whole pool, before a conference filter, like the producer's FBS rank. A tie shares the best place plus .5,
+// which formatRank prints as T-n. Not the producers' average rank (rankCfbFourthDowns too), which prints an odd-sized
+// tie as a plain number: Wins are whole numbers, so ties are everywhere, and they should read as ties
+const siteRanks = new Map<number | string, number>();
+if (siteRanked) {
+    const better = arrowDirection == "up" ? (x: number, v: number) => x < v : (x: number, v: number) => x > v;
+    const values = content.map((p) => parseFloat(retrieveValue(p, metric))).filter((v) => Number.isFinite(v));
+    for (const p of content) {
+        const v = parseFloat(retrieveValue(p, metric));
+        if (!Number.isFinite(v)) continue;
+        const ahead = values.filter((x) => better(x, v)).length;
+        siteRanks.set(p.team_id, ahead + 1 + (values.filter((x) => x === v).length > 1 ? 0.5 : 0));
+    }
+}
 // the shading ramps a team's FBS rank over every ranked team, so a filtered board keeps the full count
 const rankPool = content.length;
 if (filter && isFiltered(filter)) {
@@ -68,6 +92,8 @@ function generateMetricHead(key: string, title: string, visibility = ""): string
     let abbr = (Astro.locals.league === 'nfl' ? NFL_TEAM_METRIC_HOVER_TEXT[category]?.[key] : undefined) ?? (SDV_TEAM_METRIC_HOVER_TEXT[category] ?? {})[key];
     // the shared hover copy is the college method; each league gets the note for its own
     if (abbr === METHOD_NOTES.adjusted) abbr = adjustedNote(Astro.locals.league);
+    // G25: a column the page ranks itself is ranked, highest first, ties as T-n
+    if (abbr && siteRankedColumns(Astro.locals).includes(key)) abbr = abbr.replace(/ Not ranked\.$/, ' Ranked highest first.');
     if (abbr) {
         title = `<abbr title="${abbr}">${title}</abbr>`
     }
@@ -99,7 +125,7 @@ function generateMetricCell(team: any, category: string, m: string, visibility =
 
 function generateMetricRow(team: any): string {
     const colContent = Object.entries(columns).map(([k, _]) => generateMetricCell(team, category, k, phoneSorted && k == metric ? DESKTOP_ONLY : "")).join("")
-    let rankStr = formatRank(parseFloat(retrieveValue(team, metric + '_rank')))
+    let rankStr = formatRank(siteRanked ? siteRanks.get(team.team_id) : parseFloat(retrieveValue(team, metric + '_rank')))
     if ((rankStr == "N/A" && metric == 'net_adj_epa') || (metric == "net_adj_epa" && retrieveValue(team, metric) == "N/A")) {
         const why = Astro.locals.league === 'nfl' ? 'enough games' : 'an FBS opponent';
         rankStr = `<abbr title='This team may not have played ${why} yet. This value and their rank will be updated when they do.'>${rankStr}</abbr>`;
@@ -125,7 +151,7 @@ const allTeamIds = content.map((c) => c.team_id);
 
 ---
 <DarkModeLogos teamIds={allTeamIds} />
-<div class="container">
+<div class="container" data-flag={siteRanked ? 'deserved-wins-sort' : undefined}>
     <div class="row mb-3">
         <div class="col-12">
             <div class="table-responsive">
