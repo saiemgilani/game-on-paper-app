@@ -183,9 +183,19 @@ def test_finals_without_pbp_are_skipped_not_failed():
         return {"processor": "p1", "generation": "3", "results": [{"id": i, "state": "built"} for i in body["ids"]]}
 
     # the no-pbp final is neither requested nor counted against coverage, so the run is clean (exit 0, not 4)
-    assert run_main(["--leagues", "cfb", "--seasons", "2004"], build, two_games) == 0
+    lines, real_log = [], bp.log
+    bp.log = lines.append
+    try:
+        assert run_main(["--leagues", "cfb", "--seasons", "2004"], build, two_games) == 0
+    finally:
+        bp.log = real_log
+    assert any("copies for 1/1 finals (100.0%; 1 without pbp skipped)" in x for x in lines), lines
     assert built == ["401999901"]
     assert bp.json.loads((pathlib.Path(last_out[0]) / "manifest-cfb-2004.json").read_text())["games"][0]["state"] == "no pbp"
+    # a listed final with a stale copy is not rebuilt under --stale
+    built.clear()
+    assert run_main(["--leagues", "cfb", "--seasons", "2004", "--stale"], lambda u, b: status(b, "stale") if b.get("dryRun") else build(u, b), two_games) == 0
+    assert built == ["401999901"]
     # the list is per league: the same id under nfl is still built
     assert run_main(["--leagues", "nfl", "--seasons", "2004"], build, two_games) == 0
     assert no_pbp in built

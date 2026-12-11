@@ -392,6 +392,7 @@ def main() -> int:
         state: dict[str, dict] = {}
         processor = generation = None
         built = failed = 0
+        listed = NO_PBP.get(league, frozenset())
         no_pbp: set[str] = set()
         try:
             for s in seasons:
@@ -414,18 +415,17 @@ def main() -> int:
                 processor, generation = r["processor"], r.get("generation")
                 state.update({x["id"]: x for x in r["results"]})
             count = Counter(state[g["id"]]["state"] for g in games)
-            no_pbp = {g["id"] for g in games if state[g["id"]]["state"] == "missing" and g["id"] in NO_PBP.get(league, ())}
+            no_pbp = {g["id"] for g in games if state[g["id"]]["state"] == "missing" and g["id"] in listed}
             log(
                 f"{league}: processor {processor}: fresh {count['fresh']}, stale {count['stale']},"
                 f" missing {count['missing'] - len(no_pbp)}, no pbp {len(no_pbp)}, unknown {count['failed']}"
             )
             errors += count["failed"]  # a copy whose state could not be read is not coverage
 
-            todo = [g for g in games if state[g["id"]]["state"] == "missing" and g["id"] not in no_pbp]
-            for i in no_pbp:  # the manifests say why these have no copy
-                state[i] = {**state[i], "state": "no pbp"}
+            todo = [g for g in games if state[g["id"]]["state"] == "missing" and g["id"] not in listed]
             if args.stale:
-                todo += [g for g in games if state[g["id"]]["state"] == "stale"]
+                # a listed final with a copy keeps it: rebuilding would only fail again
+                todo += [g for g in games if state[g["id"]]["state"] == "stale" and g["id"] not in listed]
             if args.max_builds:
                 todo = todo[: args.max_builds]
             if not args.dry_run and todo:
@@ -499,6 +499,10 @@ def main() -> int:
         except Stop:
             pass
         finally:
+            # the manifests say why these have no copy, a run stopped mid-read included
+            no_pbp = {g["id"] for g in games if state.get(g["id"], {}).get("state") == "missing" and g["id"] in listed}
+            for i in no_pbp:
+                state[i] = {**state[i], "state": "no pbp"}
             write_manifests(out, league, seasons, games, state, processor, generation)
             covered = sum(1 for g in games if state.get(g["id"], {}).get("state") in ("fresh", "built", "stale"))
             wanted = len(games) - len(no_pbp)  # finals ESPN has play-by-play for
