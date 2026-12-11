@@ -30,7 +30,7 @@ HC_PING_URL="${HC_PING_URL:-}"
 DISCORD_WEBHOOK_URL="${DISCORD_WEBHOOK_URL:-}"
 CERT_WARN_DAYS="${CERT_WARN_DAYS:-21}"
 REALERT_INTERVAL="${REALERT_INTERVAL:-3600}"
-APP_ENV_FILE="${APP_ENV_FILE:-/home/gop-api/.env}"
+APP_ENV_FILE_CONF="${APP_ENV_FILE:-}"
 
 mkdir -p "$STATE_DIR"
 
@@ -53,6 +53,9 @@ slot_container() {
 }
 HEAVY_CTR=$(slot_container python)
 LIGHT_CTR=$(slot_container python-light)
+# the serving slot's own .env (the deploy keeps one per slot), else the last one uploaded
+APP_ENV_FILE="${APP_ENV_FILE_CONF:-/home/gop-api/.env.$SLOT}"
+[[ -z "$APP_ENV_FILE_CONF" && ! -r "$APP_ENV_FILE" ]] && APP_ENV_FILE=/home/gop-api/.env
 
 FAILURES=()
 DETAILS=()

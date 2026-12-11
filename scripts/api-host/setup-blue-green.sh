@@ -8,13 +8,14 @@
 # What it changes (a step that is already done is skipped, so a second run changes nothing):
 #   1. /usr/local/sbin/gop-api-switch (root 755) and /etc/sudoers.d/gop-api-switch: gop-api, the deploy user, may run
 #      that one script as root with no password. It rewrites the nginx upstreams, nginx -t, reloads.
-#   2. /etc/nginx/gop-api-upstream.conf: the api_backend and api_light upstreams, for blue (3000/3001, today's
-#      ports). The site file drops its two upstream blocks and includes this file instead. nginx -t, then reload.
-#   3. /var/lib/gop-api/active-slot = blue: the slot nginx serves. The running compose project gop-api counts as blue,
-#      so the first blue/green deploy brings up green (3010/3011), switches nginx, then removes gop-api.
-#   4. /home/gop-api/gop-api-deploy.sh, and a gop-api.service drop-in that boots and stops the serving slot with it
+#   2. /home/gop-api/gop-api-deploy.sh, and a gop-api.service drop-in that boots and stops the serving slot with it
 #      (the unit's own `docker compose up -d` would start the pre-blue/green project at boot).
-#   5. /usr/local/sbin/gop-healthprobe.sh: the blue/green-aware probe (checks the serving slot's containers/ports).
+#   3. /usr/local/sbin/gop-healthprobe.sh: the blue/green-aware probe (checks the serving slot's containers/ports).
+#   4. /etc/nginx/gop-api-upstream.conf: the api_backend and api_light upstreams, for blue (3000/3001, today's
+#      ports). The site file drops its two upstream blocks and includes this file instead. nginx -t, then reload.
+#   5. /var/lib/gop-api/active-slot = blue: the slot nginx serves. The running compose project gop-api counts as blue,
+#      so the first blue/green deploy brings up green (3010/3011), switches nginx, then removes gop-api.
+#   Steps 4-5 come last: once nginx includes the upstream file, `auto` deploys run blue/green.
 # Every file it replaces is first copied to <file>.bak.STAMP, and /var/lib/gop-api/setup.STAMP.manifest lists what to
 # restore or delete. Nothing restarts: the API keeps serving throughout, and only the nginx reload touches traffic.
 #
@@ -123,7 +124,34 @@ apply() {
   fi
   rm -f "$tmp"
 
-  # 2 and 3. nginx: the upstream include, and the slot nginx serves
+  # 2. the deploy script and gop-api.service
+  install_file "$HERE/gop-api-deploy.sh" "$DEPLOY_SCRIPT" 755 gop-api
+  tmp=$(mktemp)
+  cat > "$tmp" <<EOF
+# blue/green deploys (game-on-paper-app scripts/api-host, setup-blue-green.sh): boot the slot nginx serves and stop
+# every gop-api project at shutdown, instead of the pre-blue/green compose project in /home/gop-api.
+[Service]
+ExecStart=
+ExecStart=/bin/bash $DEPLOY_SCRIPT start
+ExecStop=
+ExecStop=/bin/bash $DEPLOY_SCRIPT stop
+EOF
+  if cmp -s "$tmp" "$DROPIN"; then
+    say "$DROPIN is current"
+  else
+    run mkdir -p "$(dirname "$DROPIN")"
+    backup "$DROPIN"
+    run install -o root -g root -m 644 "$tmp" "$DROPIN"
+    # no restart: the unit stays active (RemainAfterExit) and its new commands run at the next boot or shutdown
+    run systemctl daemon-reload
+    say "installed $DROPIN"
+  fi
+  rm -f "$tmp"
+
+  # 3. the probe, slot-aware (before any slot exists it checks gop-api on 3000/3001, as now)
+  install_file "$HERE/gop-healthprobe.sh" "$PROBE" 700 root
+
+  # 4 and 5. nginx: the upstream include, and the slot nginx serves. Last: from here on `auto` deploys are blue/green
   if [ -z "$edited" ]; then
     say "$site already includes $INC"
   else
@@ -163,33 +191,6 @@ apply() {
     # what the deploy will run: gop-api, sudo with no password
     sudo -u gop-api sudo -n "$SWITCH" check >/dev/null || die "gop-api cannot run 'sudo -n $SWITCH check'; roll back with: sudo bash $0 rollback $STAMP"
   fi
-
-  # 4. the deploy script and gop-api.service
-  install_file "$HERE/gop-api-deploy.sh" "$DEPLOY_SCRIPT" 755 gop-api
-  tmp=$(mktemp)
-  cat > "$tmp" <<EOF
-# blue/green deploys (game-on-paper-app scripts/api-host, setup-blue-green.sh): boot the slot nginx serves and stop
-# every gop-api project at shutdown, instead of the pre-blue/green compose project in /home/gop-api.
-[Service]
-ExecStart=
-ExecStart=/bin/bash $DEPLOY_SCRIPT start
-ExecStop=
-ExecStop=/bin/bash $DEPLOY_SCRIPT stop
-EOF
-  if cmp -s "$tmp" "$DROPIN"; then
-    say "$DROPIN is current"
-  else
-    run mkdir -p "$(dirname "$DROPIN")"
-    backup "$DROPIN"
-    run install -o root -g root -m 644 "$tmp" "$DROPIN"
-    # no restart: the unit stays active (RemainAfterExit) and its new commands run at the next boot or shutdown
-    run systemctl daemon-reload
-    say "installed $DROPIN"
-  fi
-  rm -f "$tmp"
-
-  # 5. the probe
-  install_file "$HERE/gop-healthprobe.sh" "$PROBE" 700 root
 
   if [ "$DRY_RUN" = 1 ]; then say "dry run: nothing was changed"; else
     say "done. Rollback: sudo bash $0 rollback $STAMP (manifest $MANIFEST)"

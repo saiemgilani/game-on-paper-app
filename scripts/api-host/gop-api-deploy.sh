@@ -3,8 +3,8 @@
 # the workflow uploads docker-compose.yml (the new image), .env and this script. Usage: gop-api-deploy.sh MODE
 #   bluegreen  bring up the idle slot, check it, point nginx at it (gop-api-switch), drain and stop the old slot
 #   legacy     the path before blue/green: compose down, then up, on 127.0.0.1:3000/3001 (the rollback switch)
-#   auto       bluegreen once the host setup (setup-blue-green.sh) is complete, i.e. `gop-api-switch check` passes;
-#              legacy otherwise
+#   auto       bluegreen once the host setup (setup-blue-green.sh) has moved nginx's upstreams to gop-api-switch,
+#              legacy before that
 #   start|stop gop-api.service's boot and shutdown commands once the setup is done
 # DRY_RUN=1 runs the read-only checks and prints each change instead of making it.
 #
@@ -23,8 +23,10 @@ NGINX_UPSTREAMS=${GOP_API_NGINX_UPSTREAMS:-/etc/nginx/gop-api-upstream.conf}
 MEMINFO=${GOP_API_MEMINFO:-/proc/meminfo}
 # A second pair has to fit beside the serving one: heavy ~4.4 GiB + light ~1.0 GiB on 2026-12-10, plus headroom.
 MIN_AVAIL_MB=${GOP_API_MIN_AVAIL_MB:-6144}
-# No request outlives nginx's proxy_read_timeout (120 s, conf.d/proxy-common.conf) or gunicorn's timeout (120 s,
-# python/gunicorn.conf.py), so the old slot has drained by then.
+# How long the old slot may keep requests nginx already sent it. nginx gives up on an upstream that sends nothing for
+# 120 s (proxy_read_timeout, conf.d/proxy-common.conf) and a /process call takes seconds, so this covers any request
+# that is still making progress; a stuck one is cut off when the old slot stops (gunicorn's own timeout never reaps a
+# stuck gthread worker, python/gunicorn.conf.py).
 DRAIN_MAX=${GOP_API_DRAIN_MAX:-125}
 HEALTH_TRIES=${GOP_API_HEALTH_TRIES:-36}
 POLL=${GOP_API_POLL_SECONDS:-5}
@@ -166,13 +168,22 @@ drain() {
 }
 
 PHASE=""; TARGET=""
+# On the way out before the switch, for any reason (a failed check, a dropped SSH session, a cancelled run), the new
+# slot goes: it serves nothing, and left up it would hold ~5 GB the next deploy needs. Decided on PHASE, not on the
+# exit status, which is 0 when a signal ends the script.
 on_exit() {
   local rc=$?
-  if [ "$rc" -ne 0 ] && [ "$PHASE" = before-switch ]; then
-    log "failed before the nginx switch: the old slot still serves; removing the $TARGET slot"
+  trap '' PIPE HUP
+  # the runner is gone: what is left goes to a log on the host
+  case "$rc" in 129|141) exec >> "$DIR/gop-api-deploy.log" 2>&1; log "$(date -u +%FT%TZ) the SSH session ended (exit $rc)" ;; esac
+  if [ "$PHASE" = before-switch ]; then
+    PHASE=cleanup
+    log "stopped before the nginx switch: the old slot still serves; removing the $TARGET slot" || true
     local p
     for p in $(slot_projects "$TARGET"); do down_project "$p" || true; done
+    [ "$rc" -ne 0 ] || rc=1
   fi
+  exit "$rc"
 }
 
 bluegreen() {
@@ -184,13 +195,13 @@ bluegreen() {
   target=$(other "$active"); tp=gop-api-$target
   log "nginx serves $active; deploying to $target (127.0.0.1:$(heavy_port "$target") and :$(light_port "$target"))"
 
-  avail=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' "$MEMINFO")
-  [ "${avail:-0}" -ge "$MIN_AVAIL_MB" ] || die "only ${avail:-?} MB of memory available and a second slot needs ${MIN_AVAIL_MB}: nothing was changed"
-  prepare
-
   TARGET=$target; PHASE=before-switch
-  # leftovers of a failed run (nginx never pointed at the idle slot)
+  # Leftovers of an interrupted run go first, before the memory check they would fail. Safe: the check above proved
+  # nginx's files point at $active, and gop-api-switch only reports a switch done once the reload took.
   for p in $(slot_projects "$target"); do down_project "$p"; done
+  avail=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' "$MEMINFO")
+  [ "${avail:-0}" -ge "$MIN_AVAIL_MB" ] || die "only ${avail:-?} MB of memory available and a second slot needs ${MIN_AVAIL_MB}: the $active slot still serves"
+  prepare
   for port in "$(heavy_port "$target")" "$(light_port "$target")"; do
     [ -z "$(ss -Htln "( sport = :$port )")" ] || die "127.0.0.1:$port is in use by something outside the $target slot"
   done
@@ -251,11 +262,9 @@ case "$MODE" in
   start) boot_start; exit 0 ;;
   stop) boot_stop; exit 0 ;;
   auto)
-    if [ -x "$SWITCH" ] && sudo -n "$SWITCH" check >/dev/null; then MODE=bluegreen
-    else
-      MODE=legacy
-      [ ! -e "$SWITCH" ] || echo "::warning::gop-api-switch is installed but its check fails (see above): legacy deploy"
-    fi
+    # bluegreen once nginx's upstreams live in gop-api-switch's file; a host where that check then fails (an
+    # interrupted switch) stops there, loudly, rather than falling back to a legacy run that would take the API down
+    if [ -x "$SWITCH" ] && grep -Fqs "include $NGINX_UPSTREAMS;" "$NGINX_SITE"; then MODE=bluegreen; else MODE=legacy; fi
     log "auto: $MODE" ;;
   bluegreen|legacy) ;;
   *) die "usage: $0 auto|bluegreen|legacy|start|stop" ;;
@@ -265,5 +274,11 @@ if [ "$DRY_RUN" != 1 ]; then
   exec 9>"$DIR/.gop-api-deploy.lock"
   flock -n 9 || die "another gop-api-deploy.sh is running"
 fi
+# A dropped SSH session (SIGPIPE on the next write, or SIGHUP) or a cancelled run (TERM/INT) exits through on_exit,
+# which removes a slot that never served. Trapped, not ignored: children keep the default SIGPIPE.
+trap 'exit 129' HUP
+trap 'exit 141' PIPE
+trap 'exit 143' TERM INT
+log "$(date -u +%FT%TZ) $MODE"
 trap on_exit EXIT
 "$MODE"

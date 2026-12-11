@@ -39,12 +39,18 @@ case "$1" in
 esac
 exit 0
 EOF
+# a reload that takes starts a new worker (gop-api-switch checks for one)
 cat > "$T/bin/nginx" <<'EOF'
 #!/usr/bin/env bash
 echo "nginx $*" >> "$STUB/calls"
-case "$*" in "-t -q") exit "${STUB_NGINX_T:-0}" ;; esac
+case "$*" in "-t -q") exit "${STUB_NGINX_T:-0}" ;; "-s reload") echo "$RANDOM$RANDOM" >> "$STUB/workers" ;; esac
 exit 0
 EOF
+cat > "$T/bin/pgrep" <<'EOF'
+#!/usr/bin/env bash
+case "$*" in "-o -x nginx") echo 100 ;; "-P 100") cat "$STUB/workers" ;; esac
+EOF
+echo 1 > "$T/workers"
 cat > "$T/bin/sudo" <<'EOF'
 #!/usr/bin/env bash
 echo "sudo $*" >> "$STUB/calls"
@@ -145,7 +151,7 @@ ok "half-switched host: refused before any change"
 # 8. not enough memory for a second slot: refuse before any change
 reset blue gop-api-blue
 GOP_API_MIN_AVAIL_MB=999999 deploy bluegreen && fail "deploy ran without the memory"
-! grep -q "compose" "$T/calls" || fail "low memory: compose ran"
+! grep -q "docker compose" "$T/calls" || fail "low memory: compose ran"
 ok "low memory: refused before any change"
 
 # 9. a port of the idle slot is taken by something else: refuse, old slot untouched
@@ -200,20 +206,50 @@ reset blue gop-api-blue
 deploy bluegreen && grep -q "the blue slot drained after 0s" "$T/out" || fail "idle old slot not drained at once"
 ok "drain: waits for old-slot connections, capped"
 
-# 13d. half set up (gop-api-switch installed, nginx not moved to the include): auto stays on legacy, with a warning
+# 13d. half set up (gop-api-switch installed, nginx not moved to the include): auto stays on legacy
 reset blue gop-api
-echo "server {}" > "$T/etc/site"
+echo "upstream api_light {}" > "$T/etc/site"
 deploy auto || fail "auto on a half-set-up host failed"
-grep -q "auto: legacy" "$T/out" && grep -q "check fails" "$T/out" && ! grep -q "sudo -n .* blue" "$T/calls" \
-  || fail "half set up: auto did not fall back to legacy"
+grep -q "auto: legacy" "$T/out" && ! grep -q "sudo -n .* blue" "$T/calls" || fail "half set up: auto did not stay on legacy"
 ok "auto on a half-set-up host: legacy"
+
+# 13e. auto on a half-switched host refuses (a legacy fallback would take the serving slot down)
+reset blue gop-api-blue
+echo green > "$T/active-slot"
+deploy auto && fail "auto ran on a half-switched host"
+grep -q "auto: bluegreen" "$T/out" && running gop-api-blue && ! grep -q "compose.* up" "$T/calls" || fail "half-switched auto changed something"
+ok "auto on a half-switched host: refused"
+
+# 13f. an interrupted run left the idle slot up: it is removed before the memory check, which then passes
+reset blue gop-api-blue gop-api-green
+deploy bluegreen || fail "deploy after an interrupted run failed"
+dn=$(line_of "compose -p gop-api-green .* down"); up=$(line_of "compose -p gop-api-green .* up -d")
+[ -n "$dn" ] && [ -n "$up" ] && [ "$dn" -lt "$up" ] && [ "$(cat "$T/active-slot")" = green ] || fail "leftover not removed first"
+reset blue gop-api-blue gop-api-green
+GOP_API_MIN_AVAIL_MB=999999 deploy bluegreen && fail "low memory passed"
+running gop-api-blue && ! running gop-api-green || fail "low memory: the leftover slot is still up"
+ok "interrupted run: the leftover idle slot is removed first"
+
+# 13g. a TERM before the switch (a cancelled run) removes the new slot too
+reset blue gop-api-blue
+cat > "$T/bin/curl" <<'EOF'
+#!/usr/bin/env bash
+kill -TERM "$PPID"
+EOF
+deploy bluegreen && fail "a TERMed deploy exited 0"
+running gop-api-blue && ! running gop-api-green && [ "$(cat "$T/active-slot")" = blue ] || fail "TERM: new slot left up"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/curl"
+ok "TERM before the switch: new slot removed"
 
 # 14. gop-api-switch: a reload that logs [emerg] is undone and exits 1
 reset blue
 cat > "$T/bin/nginx" <<'EOF'
 #!/usr/bin/env bash
 echo "nginx $*" >> "$STUB/calls"
-[ "$*" = "-s reload" ] && [ ! -f "$STUB/reloaded" ] && { touch "$STUB/reloaded"; echo "[emerg] bind() failed" >> "$TEST_ERROR_LOG"; }
+if [ "$*" = "-s reload" ]; then
+  if [ ! -f "$STUB/reloaded" ]; then touch "$STUB/reloaded"; echo "[emerg] bind() failed" >> "$TEST_ERROR_LOG"
+  else echo "$RANDOM$RANDOM" >> "$STUB/workers"; fi
+fi
 exit 0
 EOF
 rc=0; bash "$HERE/gop-api-switch" green > "$T/out" 2>&1 || rc=$?

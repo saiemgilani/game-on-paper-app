@@ -61,14 +61,24 @@ check() {
   echo "$inc"
 }
 
-# reload nginx and fail if the new config did not load: `nginx -s reload` only signals the master, which logs an
-# [emerg] and keeps the old config when the reload fails
+workers() { pgrep -P "$(pgrep -o -x nginx)" 2>/dev/null | sort; }
+# Reload nginx and fail unless the new config loaded. `nginx -s reload` only signals the master: a reload that took
+# starts new worker processes, one that failed starts none and keeps the old config (and logs an [emerg]).
 reload() {
-  local size
+  local size before i
   size=$(stat -c %s "$ERROR_LOG" 2>/dev/null || echo 0)
+  before=$(workers)
   nginx -s reload || return 1
-  sleep 2
-  ! grep -q '\[emerg\]' < <(tail -c +"$((size + 1))" "$ERROR_LOG" 2>/dev/null)
+  for i in 1 2 3 4 5; do
+    sleep 1
+    # full reads, no early-exit grep -q: a caller may have SIGPIPE ignored
+    if [ -n "$(comm -13 <(echo "$before") <(workers))" ]; then
+      [ "$(tail -c +"$((size + 1))" "$ERROR_LOG" 2>/dev/null | grep -c '\[emerg\]')" = 0 ]
+      return
+    fi
+  done
+  err "no new nginx workers $i s after the reload"
+  return 1
 }
 
 switch() {
