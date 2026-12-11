@@ -344,4 +344,36 @@ EOF
   || { cat "$T/site.out"; fail "site edit"; }
 ok "setup: site file edit"
 
+# --- gop-healthprobe.sh check 1b (edge via Cloudflare) against a stub curl reply --------------------------------
+cat > "$T/bin/curl" <<'EOF'
+#!/usr/bin/env bash
+# headers (only with -D -) then the status (-w), as curl -s -o /dev/null -D - -w '%{http_code}' prints them
+case " $* " in *" -D - "*) hdr=1 ;; *) hdr="" ;; esac
+reply() { [ -n "$hdr" ] && printf 'HTTP/2 %s\r\nserver: cloudflare\r\n%s\r\n' "$1" "$2"; printf '%s' "$1"; }
+case "$STUB_EDGE" in
+  ok)        reply 200 "" ;;
+  challenge) reply 403 $'cf-mitigated: challenge\r\n' ;;
+  block)     reply 403 "" ;;
+  origin)    reply 522 "" ;;
+  down)      printf '000'; exit 7 ;;
+esac
+EOF
+# probe_1b REPLY: the probe's own helpers and check 1b block, run alone with the stub reply; prints the DETAILS
+# lines, then failures=N (how many would alert)
+# shellcheck disable=SC2034,SC2031,SC2329  # the eval'd block reads HOSTNAME_FQDN and calls pass/fail/note
+probe_1b() {
+  ( set +e; export STUB_EDGE=$1; HOSTNAME_FQDN=api.example.test; DETAILS=(); FAILURES=()
+    eval "$(grep -E '^(pass|fail|warn|note)\(\) \{' "$HERE/gop-healthprobe.sh")"
+    eval "$(sed -n '/^# --- 1b\./,/^# --- 2\./p' "$HERE/gop-healthprobe.sh")"
+    printf '%s\n' "${DETAILS[@]}" "failures=${#FAILURES[@]}" )
+}
+nl=$'\n'
+[ "$(probe_1b ok)" = "[ok]   edge via Cloudflare -> 200${nl}failures=0" ] || fail "probe 1b: 200 $(probe_1b ok)"
+[ "$(probe_1b challenge)" = "[note] edge via Cloudflare -> 403 bot challenge (DNS, edge and TLS up; origin hop not checked)${nl}failures=0" ] \
+  || fail "probe 1b: challenge $(probe_1b challenge)"
+case "$(probe_1b block)" in "[FAIL] edge via Cloudflare -> 403 ("*"${nl}failures=1") ;; *) fail "probe 1b: plain 403 $(probe_1b block)" ;; esac
+case "$(probe_1b origin)" in "[FAIL] edge via Cloudflare -> 522 ("*"${nl}failures=1") ;; *) fail "probe 1b: 522 $(probe_1b origin)" ;; esac
+case "$(probe_1b down)" in "[FAIL] edge via Cloudflare -> no response ("*"${nl}failures=1") ;; *) fail "probe 1b: no response $(probe_1b down)" ;; esac
+ok "probe: edge check passes 200, notes a Cloudflare challenge, fails a plain 403, a 5xx and no response"
+
 echo "all $PASS passed"
