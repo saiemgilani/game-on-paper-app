@@ -10,7 +10,7 @@ import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import { CLASS_ID_COL, type LeaderboardsParams } from '../../routes/basketball/leaderboards';
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote } from '../../utils/classFilter';
-import { BASIS_LABEL, boardLabel, WAR_BOARDS, TEAM_GROUP_LABEL, TEAM_GROUPS, UNIT_SIZES, IMPACT_QUALIFIED_POSS, IMPACT_VIEW_LABEL, impactViewsFor, cellOf, labelFor, shown, ncaaName, offeredBases, type Col } from '../../utils/leaderboards';
+import { BASIS_LABEL, boardLabel, WAR_BOARDS, TEAM_GROUP_LABEL, TEAM_GROUPS, UNIT_SIZES, IMPACT_QUALIFIED_POSS, IMPACT_VIEW_LABEL, impactViewsFor, defaultBoard, cellOf, labelFor, shown, ncaaName, offeredBases, type Col } from '../../utils/leaderboards';
 import { IMPACT_FLOOR, LINEUP_FLOOR, POE_FLOOR, BOARD_CAP } from '../../resources/leaderboards';
 import { fmtDate, fmtDec, fmtInt, fmtPct, fmtPts } from '../../nba/format';
 import { playerHref, seasonQuery, teamHrefFromEspn, withParams } from '../../nba/links';
@@ -19,11 +19,12 @@ import { formatRank, generateColorRampValue, generateMarginalString } from '../.
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, PRO_LEAGUES, leaguePath } from '../../utils/league';
 import { isFeatureEnabled } from '../../utils/features';
+import { plusMark } from '../../utils/plus';
 import { basketballHelpKey, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: LeaderboardsParams }
-const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, classOffered, playerClass, cap, classMissing } = Astro.props.data;
+const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, classOffered, playerClass, cap, classMissing, bpmOnly = false } = Astro.props.data;
 const { board, group, unit, impact, bases, basis, view, qualified, sort, basisFallback, viewFallback } = controls;
 const vsCurrent = board === 'impact' && impact === 'current';
 // 'bball-metric-help': a "?" beside each column with a glossary entry, its definition in a popover on tap (the column
@@ -34,7 +35,7 @@ const lname = LEAGUES[league].shortName;
 const lp = (p: string) => leaguePath(league, p);
 const path = lp('/leaderboards');
 const label = seasonLabelFor(league, season);
-const boardTitle = board === 'teams' ? `Teams: ${TEAM_GROUP_LABEL[group]}` : board === 'lineups' ? `${unit}-man lineups` : vsCurrent ? 'Players: Season vs Current impact' : boardLabel(board, pro);
+const boardTitle = board === 'teams' ? `Teams: ${TEAM_GROUP_LABEL[group]}` : board === 'lineups' ? `${unit}-man lineups` : vsCurrent ? 'Players: Season vs Current impact' : boardLabel(board, pro, bpmOnly);
 const title = `${lname} leaderboards: ${boardTitle}, ${label}`;
 const description = `${lname} ${label} leaderboards: player impact (RAPM, SPM, BPM, WAR), team ratings, four factors, strength and game flow, and lineups, with league ranks and percentiles.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: lname, url: lp('/'), active: false }, { title: 'Leaderboards', active: true }];
@@ -45,9 +46,12 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: lname, url: lp('/'), active: fal
 // another player board keeps it
 const classParam: Record<string, string> = classOffered ? { class: playerClass ?? '' } : {};
 const params: Record<string, string> = { season: String(season), board, group, unit: String(unit), impact, basis, view, qualified: qualified ? 'yes' : 'all', sort, ...classParam };
-const defaults: Record<string, string> = { season: String(current), board: 'impact', group: 'ratings', unit: '5', impact: 'measures', basis: spec.defaultBasis, view: 'values', qualified: 'yes', sort: spec.defaultSort, class: '' };
+// a bare URL's board: impact, or teams for college without Plus once 'gop-plus' launched (parseControls). Then every link
+// names its board (no default matches), so a URL means the same board to a viewer with Plus and one without
+const boardDefault = defaultBoard(league, bpmOnly) === 'impact' ? 'impact' : '';
+const defaults: Record<string, string> = { season: String(current), board: boardDefault, group: 'ratings', unit: '5', impact: 'measures', basis: spec.defaultBasis, view: 'values', qualified: 'yes', sort: spec.defaultSort, class: '' };
 const url = (p: Record<string, string>) => withParams(path, { ...params, ...p }, defaults);
-const fresh = (p: Record<string, string>) => withParams(path, { season: String(season), ...(playerClass && p.board in CLASS_ID_COL ? { class: playerClass } : {}), ...p }, { season: String(current), board: 'impact', group: 'ratings', unit: '5', impact: 'measures' });
+const fresh = (p: Record<string, string>) => withParams(path, { season: String(season), ...(playerClass && p.board in CLASS_ID_COL ? { class: playerClass } : {}), ...p }, { season: String(current), board: boardDefault, group: 'ratings', unit: '5', impact: 'measures' });
 const impactViews = impactViewsFor(league);
 // stay on the uncacheable /preview surface (utils/preview.ts keepPreviewSurface), as on /nba/cup
 const NAV = SELECT_NAV;
@@ -115,7 +119,7 @@ const scope = board === 'impact' ? (pro ? 'Regular season.' : 'Every game.') : (
 // player_war ranks every player of the season (sdv-py attach_ranks with no qualifier); BB-G8's boards rank qualifiers
 const among = board === 'value' ? 'the season’s players' : 'qualifiers';
 // the impact board keeps player_impact's WAR beside the WAR board's (Q41 B); college VORP reads above WAR by definition (Q43 A)
-const unitNote = board === 'impact' ? (vsCurrent ? 'Per 100 possessions.' : 'Per 100 possessions, WAR in wins.')
+const unitNote = board === 'impact' ? (vsCurrent || bpmOnly ? 'Per 100 possessions.' : 'Per 100 possessions, WAR in wins.')
     : board === 'value' ? `Rating per 100 possessions; VORP and WAR are season totals, WAR in wins with its 90% interval (Low to High).${pro ? '' : ' College seasons are short, so VORP (a full season one point per 100 above replacement is 1) reads above WAR (wins); both are the producer’s.'}`
     : board === 'poe' ? 'Field goals only: free throws are not shots in the model.' : false;
 // Season vs Current: what each rating is, and Current impact's date (the producer's latest weekly as_of)
@@ -130,7 +134,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
         <div class="d-flex flex-wrap gap-2">
           <label class="visually-hidden" for="lb-board">Board</label>
           <select id="lb-board" class="form-select w-auto" onchange={NAV}>
-            {boards.map((b) => (<option value={fresh({ board: b })} selected={b === board} data-flag={WAR_BOARDS.includes(b) ? 'bball-war-boards' : undefined}>{boardLabel(b, pro)}</option>))}
+            {boards.map((b) => (<option value={fresh({ board: b })} selected={b === board} data-flag={WAR_BOARDS.includes(b) ? 'bball-war-boards' : undefined}>{boardLabel(b, pro, bpmOnly)}{plusMark(lp(`/leaderboards?board=${b}`), Astro.locals)}</option>))}
             <option value={`${lp('/leaders')}${q}`}>Recent Form</option>
           </select>
           {board === 'teams' && (
@@ -145,7 +149,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
             <Fragment>
               <label class="visually-hidden" for="lb-impact">Columns</label>
               <select id="lb-impact" class="form-select w-auto" onchange={NAV}>
-                {impactViews.map((v) => (<option value={fresh({ board, impact: v })} selected={v === impact}>{IMPACT_VIEW_LABEL[v]}</option>))}
+                {impactViews.map((v) => (<option value={fresh({ board, impact: v })} selected={v === impact}>{v === 'measures' && bpmOnly ? 'BPM' : IMPACT_VIEW_LABEL[v]}{plusMark(lp(`/leaderboards?board=impact&impact=${v}`), Astro.locals)}</option>))}
               </select>
             </Fragment>
           )}
@@ -214,7 +218,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
       <p class="text-muted" id="lb-empty">{read === 0 ? `There are no ${label} rows for this board yet.` : playerClass ? (<Fragment>{classMissing ? `There is no class listing for ${label} yet, so this board cannot be filtered by class. ` : `No ${CLASS_NOUN[playerClass]} on this board meets its filters yet. `}<a href={url({ class: '' })}>Show every class</a>.</Fragment>) : 'No row qualifies yet. Choose "All" to see every row.'}</p>
     ) : (
       <Fragment>
-        <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? 'Unshaded: the producer publishes no percentiles for this board yet.' : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}</p>
+        <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? 'Unshaded: the producer publishes no percentiles for this board yet.' : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}{bpmOnly && board === 'impact' && (<span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href="/pricing#plus">GoP Plus</a>.</span>)}</p>
         <div class="table-responsive">
           <table class="table table-sm align-middle table-fix-first-col" id="lb-table" data-board={board} data-basis={basis} data-view={view} data-sort={sort}>
             <thead>

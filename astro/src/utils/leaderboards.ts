@@ -18,8 +18,12 @@ export const BOARDS = ['impact', 'teams', 'lineups', 'value', 'poe'] as const;
 export type Board = (typeof BOARDS)[number];
 // the Header's Leaderboards menu names (basketball/config.ts BASKETBALL_NAV), so a board's tab reads as the entry that led to it
 export const BOARD_LABEL: Record<Board, string> = { impact: 'Impact (RAPM, SPM, BPM)', teams: 'Teams', lineups: 'Lineups', value: 'Wins Above Replacement', poe: 'Shot Making' };
-/** The board's label for a league: college impact is RAPM alone (IMPACT_COLLEGE), so it doesn't promise SPM and BPM. */
-export const boardLabel = (b: Board, pro: boolean): string => (b === 'impact' && !pro ? 'Impact (RAPM)' : BOARD_LABEL[b]);
+/**
+ * The board's label for a league: college impact is RAPM alone (IMPACT_COLLEGE), so it doesn't promise SPM and BPM; the
+ * pros' board without Plus once 'gop-plus' launched (`bpmOnly`) is BPM alone.
+ */
+export const boardLabel = (b: Board, pro: boolean, bpmOnly = false): string =>
+    (b !== 'impact' ? BOARD_LABEL[b] : !pro ? 'Impact (RAPM)' : bpmOnly ? 'Impact (BPM)' : BOARD_LABEL[b]);
 /** BB-G27's boards, behind 'bball-war-boards': WAR / VORP (sdv-db player_war) and points over expected (shot_quality_season). */
 export const WAR_BOARDS: readonly Board[] = ['value', 'poe'];
 /** The boards a request offers: BB-G8's three, plus BB-G27's two with 'bball-war-boards' on. */
@@ -39,6 +43,7 @@ export const TEAM_GROUP_LABEL: Record<TeamGroup, string> = { ratings: 'Ratings',
 /**
  * The Impact board's column sets: every impact measure, or (NBA only, the one league current_impact covers) Season vs
  * Current impact (#463 Q18): the season's prior-informed RAPM beside his expected impact as of the latest weekly date.
+ * Season vs Current is a Plus view once 'gop-plus' launches (utils/plus.ts isBasketballPlusPage).
  */
 export const IMPACT_VIEWS = ['measures', 'current'] as const;
 export type ImpactView = (typeof IMPACT_VIEWS)[number];
@@ -97,6 +102,8 @@ const IMPACT_PRO: readonly Col[] = [
     C('war', 'WAR', 'Wins above replacement, season total', 'war', 'dec1'),
 ];
 // Season impact is player_impact's reml_rapm trio (BB-D38), Current impact current_impact's (BB-D39), joined by player id
+// Without Plus once 'gop-plus' launches (owner 2026-12-11, NM-0374: "BPM free, rest Plus"): the sample and BPM alone
+const IMPACT_BPM: readonly Col[] = IMPACT_PRO.filter((c) => c.group === 'Sample' || c.group === 'BPM');
 const IMPACT_CURRENT: readonly Col[] = [
     C('gp', 'GP', 'Games played', 'gp', 'int', { group: 'Sample' }),
     C('off_poss', 'O-Poss', 'Offensive possessions on the floor', 'off_poss', 'int', { group: 'Sample' }),
@@ -219,14 +226,16 @@ const TEAM_SPECS: Record<TeamGroup, BoardSpec> = {
 /**
  * The board's spec: the league and `impact` pick the impact columns, the group the teams columns. The impact board keeps
  * player_impact's WAR with 'bball-war-boards' on too (review answer Q41 B): the WAR board shows player_war's beside it.
+ * `bpmOnly` (a viewer without Plus once 'gop-plus' launched): the pros' impact board is the sample and BPM alone.
  */
-export function boardSpec(board: Board, league: BasketballLeague, group: TeamGroup, impact: ImpactView = 'measures'): BoardSpec {
+export function boardSpec(board: Board, league: BasketballLeague, group: TeamGroup, impact: ImpactView = 'measures', bpmOnly = false): BoardSpec {
     if (board === 'teams') return TEAM_SPECS[group];
     if (board === 'lineups') return { cols: LINEUPS, defaultSort: 'net', defaultBasis: 'per100', qualifiedBy: 'net_rtg_rank' };
     const pro = league === 'nba' || league === 'wnba';
     // season totals beside per-100 rates: one basis, and a qualifier is the board's own gate
     if (board === 'value') return { cols: pro ? VALUE_PRO : VALUE, defaultSort: 'war', defaultBasis: 'totals', qualifiedBy: null, gate: { col: 'poss', min: IMPACT_QUALIFIED_POSS } };
     if (board === 'poe') return { cols: POE, defaultSort: 'poe', defaultBasis: 'totals', qualifiedBy: null, gate: { col: 'attempts', min: POE_QUALIFIED_FGA } };
+    if (bpmOnly && pro) return { cols: IMPACT_BPM, defaultSort: 'bpm', defaultBasis: 'per100', qualifiedBy: null };
     if (impact === 'current' && impactViewsFor(league).includes('current')) return { cols: IMPACT_CURRENT, defaultSort: 'current', defaultBasis: 'per100', qualifiedBy: null };
     // every impact measure is already per 100 possessions and WAR a season total: one basis, and a qualifier is the board's own gate
     return { cols: pro ? IMPACT_PRO : IMPACT_COLLEGE, defaultSort: 'rapm', defaultBasis: 'per100', qualifiedBy: null };
@@ -285,6 +294,9 @@ export function sortRows<T extends Record<string, unknown>>(rows: readonly T[], 
         .map((x) => x.r);
 }
 
+/** The board a bare URL shows: impact, except college without Plus once 'gop-plus' launched (its impact board is RAPM alone, a Plus page). */
+export const defaultBoard = (league: BasketballLeague, bpmOnly: boolean): Board => (bpmOnly && (league === 'mbb' || league === 'wbb') ? 'teams' : 'impact');
+
 /** The controls a request asked for, resolved against what the board ships. `notes` says what was asked for and not shown. */
 export interface Controls {
     board: Board;
@@ -311,13 +323,16 @@ const pick = <T extends string | number>(list: readonly T[], v: string | null, d
  * `basisFallback` names what was asked (a typo or a basis this board has no columns for), so nothing falls through silently.
  * `pctAvailable` is hasPercentiles over the board's rows; without it the view is Values and `viewFallback` says so.
  * `rows` (the season's, once read) narrows the bases to those with values; without it every basis the board ships is offered.
+ * `bpmOnly` (a viewer without Plus once 'gop-plus' launched): the pros' impact board is BPM alone, in its one view, and
+ * college, whose impact board is RAPM alone, starts on the teams board (defaultBoard).
  */
-export function parseControls(sp: URLSearchParams, league: BasketballLeague, pctAvailable: (spec: BoardSpec, basis: Basis) => boolean, war = false, rows?: readonly Record<string, unknown>[]): Controls {
-    const board = pick(boardsFor(war), sp.get('board'), 'impact');
+export function parseControls(sp: URLSearchParams, league: BasketballLeague, pctAvailable: (spec: BoardSpec, basis: Basis) => boolean, war = false, rows?: readonly Record<string, unknown>[], bpmOnly = false): Controls {
+    const first = defaultBoard(league, bpmOnly);
+    const board = pick(boardsFor(war).filter((b) => b !== 'impact' || first === 'impact'), sp.get('board'), first);
     const group = pick(TEAM_GROUPS, sp.get('group'), 'ratings');
     const unit = pick(UNIT_SIZES, sp.get('unit'), 5);
-    const impact = pick(impactViewsFor(league), sp.get('impact'), 'measures');
-    const spec = boardSpec(board, league, group, impact);
+    const impact = bpmOnly ? 'measures' : pick(impactViewsFor(league), sp.get('impact'), 'measures');
+    const spec = boardSpec(board, league, group, impact, bpmOnly);
     const asked = sp.get('basis');
     const bases = offeredBases(spec, rows);
     const basis = bases.find((b) => b === asked) ?? spec.defaultBasis;

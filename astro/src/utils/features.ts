@@ -787,7 +787,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100%
     // (required): cached free pages pick up the Plus entry points (the CSV line, "My teams", the builder's Plus marker),
     // and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the
-    // basketball player and compare pages cached with the full depth layer drop it (Impact turns BPM alone, #747). Rolling
+    // basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374). Rolling
     // back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in
     // preview closes to the public.
     'gop-plus': 'preview',
@@ -972,8 +972,9 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
  * section that checks its flag drops out of the free page by itself. The middleware reads a signed-in visitor's
  * entitlement on basketball paths (utils/plus.ts isBasketballPath), the page a Plus viewer gets is no-store, and
  * cacheKey.ts rendersForPlus keeps a Plus viewer off the shared copy; everyone else gets the cached free page.
- * The league shot map, a depth page of its own, and the value/POE leaderboards go to the Plus card
- * instead of a 404 (utils/plus.ts isPlusGatedPage). With 'gop-plus' off, nothing changes.
+ * The league shot map, a depth page of its own, the value/POE and lineup leaderboards, the NBA's Season vs Current impact
+ * view and the college impact board go to the Plus card instead of a 404 (utils/plus.ts isPlusGatedPage); the pros'
+ * impact board shows a viewer without Plus BPM alone (owner 2026-12-11, NM-0374). With 'gop-plus' off, nothing changes.
  */
 export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
