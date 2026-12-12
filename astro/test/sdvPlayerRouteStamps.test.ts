@@ -117,12 +117,12 @@ describe('player seasons and splits are keyed by the tables they read', () => {
         await sdv.retrievePlayerSplits('15960', 2026, 'nfl');
         expect(tableCalls()).toBe(4);
     });
-    test('a 404 sdv-db answered from its own miss cache (X-SDV-Cache: hit) is held 15 minutes (sdv-db\'s own window), not the day', async () => {
+    test('a 404 sdv-db answered from its own miss cache (X-SDV-Cache: hit) is held only KV\'s minute (its age is unknown), not the day', async () => {
         notFoundBody = '{"detail":"no cfb season rows for ESPN id 8"}';
         notFoundHeaders = { 'X-SDV-Cache': 'hit' };
         const sdv = await load();
         await sdv.retrievePlayerSeasons('8');
-        expect(tablePuts()).toEqual([900]);
+        expect(tablePuts()).toEqual([60]);
     });
     test.each([['nfl.passing', 1], ['nfl.rushing', 1], ['nfl.receiving', 1], ['nfl.pbp', 0]] as const)(
         'NFL seasons keep their own season tables too: a %s ingest re-asks %i time(s)', async (table, more) => {

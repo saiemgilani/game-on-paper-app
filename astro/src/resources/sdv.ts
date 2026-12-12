@@ -720,10 +720,11 @@ const SDV_NOT_FOUND = '__sdv_404';
  *  TTL depends on the content). /v1/meta has no entry for a player route, and a game page links a player before his
  *  rows are ingested, so a longer hold would keep a real player's page a 404 that long after his ingest; the routes in
  *  PLAYER_ROUTE_TABLES are keyed by the tables they read instead, so theirs get the day, unless sdv-db answered from its
- *  own 15-minute miss cache (X-SDV-Cache: hit), which can predate the ingest the key names: that one is kept no longer
- *  than sdv-db keeps it (`served`). A ladder's empty cohort is kept half an hour (`cohort`). 30% of a week's Data API
- *  calls were 404s that repeat, missing player ids above all (ClaudeCowork data/2026-12-06-capacity-abuse/gop-api.md). */
-const SDV_404_TTL = { stamped: 60 * 60 * 24, unversioned: 60 * 60, served: 15 * 60, cohort: 30 * 60, kvMin: 60 };
+ *  own 15-minute miss cache (X-SDV-Cache: hit), which can predate the ingest the key names and is of unknown age: that
+ *  one is kept only KV's minute (`served`; rare, since GoP's own KV answers repeats). A ladder's empty cohort is kept
+ *  half an hour (`cohort`). 30% of a week's Data API calls were 404s that repeat, missing player ids above all
+ *  (ClaudeCowork data/2026-12-06-capacity-abuse/gop-api.md). */
+const SDV_404_TTL = { stamped: 60 * 60 * 24, unversioned: 60 * 60, served: 60, cohort: 30 * 60, kvMin: 60 };
 /** Only an id lookup's 404 is cached: sdv-db's player routes say "no cfb player with ESPN id 9" (or "no cfb rows / games
  *  / plays for ESPN id 9 ..."). Every other 404 is left alone, so a route or table GoP reads before sdv-db serves it
  *  (FastAPI's "Not Found", "unknown table cfb.x", "unknown schema"), a league-config 404, and a proxy's non-JSON page
