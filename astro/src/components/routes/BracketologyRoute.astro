@@ -196,9 +196,10 @@ const shownIds = view === 'bracket'
         {tourney.length > 0 && (
           <section id="bracketology-odds" data-flag="bball-bracketology-odds" aria-labelledby="bracketology-odds-title">
             <h2 id="bracketology-odds-title" class="fs-5 mt-4">Tournament odds</h2>
-            <p class="small text-muted">Each simulated season's own field plays the NCAA tournament: the First Four, then a 64-team bracket with the seed lines snaked across the regions (no committee bracketing rules), every game on a neutral floor. Each number is the team's chance to get that far, counting the seasons it misses the field.</p>
+            <p class="small text-muted">Each simulated season's own field plays the NCAA tournament: the First Four, then a 64-team bracket with the seed lines snaked across the regions (no committee bracketing rules), every game on a neutral floor. Each number is the team's chance to get that far, counting the seasons it misses the field, so it is never conditional on the bid. The odds leave the page once the real tournament starts.</p>
             <div class="table-responsive">
               <table class="table table-sm align-middle table-fix-first-col">
+                <caption class="visually-hidden">Chance to reach each round of the NCAA tournament, by title chance</caption>
                 <thead>
                   <tr><th>Team</th><th class="text-center" title="Chance to make the field on Selection Sunday">Bid</th>{ROUNDS.map(([, l]) => (<th class="text-center">{l}</th>))}</tr>
                 </thead>
