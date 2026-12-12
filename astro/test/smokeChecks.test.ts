@@ -136,9 +136,11 @@ describe('a game page when ESPN is down (checkRoute)', () => {
         expect(r.attempts).toBe(3);
     });
 
-    test('espnDown: JSON is up; a non-2xx, HTML in its place or a thrown fetch is down, named', async () => {
+    test('espnDown: the game is up; no game, a non-2xx, HTML in its place or a thrown fetch is down, named', async () => {
         const answer = (status: number, text: string) => async () => ({ ok: status < 300, status, text: async () => text });
-        expect(await espnDown('u', answer(200, '{"gamepackageJSON":{}}'))).toBeNull();
+        expect(await espnDown('u', answer(200, '{"gamepackageJSON":{"header":{"competitions":[{"id":"1"}]}}}'))).toBeNull();
+        expect(await espnDown('u', answer(200, '{}'))).toBe('no game in the answer');
+        expect(await espnDown('u', answer(200, '{"gamepackageJSON":{}}'))).toBe('no game in the answer');
         expect(await espnDown('u', answer(503, ''))).toBe('HTTP 503');
         expect(await espnDown('u', answer(200, '<html>scoreboard</html>'))).toMatch(/^SyntaxError/);
         expect(await espnDown('u', async () => { throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }); })).toBe('TimeoutError timed out');

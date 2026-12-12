@@ -387,7 +387,10 @@ echo "curl $url" >> "$STUB/calls"
 body=${STUB_BODY-'{"status":"ok"}'}
 code=200
 # the processor's compact JSON for a final: a non-empty plays list and the advanced box score
-case "$url" in */process) code=${STUB_PROCESS_CODE:-200}; body=${STUB_PROCESS_BODY-'{"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'} ;; esac
+case "$url" in
+  */process) code=${STUB_PROCESS_CODE:-200}; body=${STUB_PROCESS_BODY-'{"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'} ;;
+  https://site.api.espn.com/*) code=${STUB_ESPN_CODE:-200}; body='{"header":{"id":"401856682"}}' ;;  # ESPN, asked by the host
+esac
 [ -n "$out" ] && printf '%s' "$body" > "$out"
 printf '%s 0.01' "$code"
 STUBEOF
@@ -437,20 +440,28 @@ grep -qF "process (green, 3010) -> HTTP 503, expected 200" "$T/out" && grep -qx 
 ok "smoke: a data route still 503 after 3 tries fails the check"
 
 ESPN_DOWN='{"status":"bad","message":"ESPN is unavailable. Try again shortly."}'
-STUB_PROCESS_CODE=503 STUB_PROCESS_BODY=$ESPN_DOWN smoke || fail "smoke: ESPN's outage failed the check"
+STUB_ESPN_CODE=503 STUB_PROCESS_CODE=503 STUB_PROCESS_BODY=$ESPN_DOWN smoke || fail "smoke: ESPN's outage failed the check"
 [ "$(grep -c '/process$' "$T/calls")" = 3 ] || fail "smoke: an ESPN outage is not retried 3 times"
+grep -qx "curl https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=401856682" "$T/calls" \
+  || fail "smoke: ESPN is not asked for the smoke game's summary"
 grep -q "^SKIP /cfb/401856682/process (green, 3010) -> ESPN is unavailable" "$T/out" && grep -qx "all API smoke checks passed" "$T/out" \
   || fail "smoke: an ESPN outage is not named as a skip"
-ok "smoke: the processor's ESPN-outage 503 is a named skip, not a failure"
+ok "smoke: the processor's ESPN-outage 503, with ESPN failing the host too, is a named skip"
 
-STUB_PROCESS_CODE=500 STUB_PROCESS_BODY=$ESPN_DOWN smoke && fail "smoke: a 500 passed as an ESPN outage"
+STUB_PROCESS_CODE=503 STUB_PROCESS_BODY=$ESPN_DOWN smoke && fail "smoke: the ESPN-outage 503 passed while ESPN answers"
+grep -qF "process (green, 3010) -> HTTP 503, expected 200" "$T/out" || fail "smoke: the 503 with ESPN up not reported"
+ok "smoke: the processor's ESPN 503 fails when ESPN answers the host (another asset it could not fetch)"
+
+STUB_ESPN_CODE=503 STUB_PROCESS_CODE=500 STUB_PROCESS_BODY=$ESPN_DOWN smoke && fail "smoke: a 500 passed as an ESPN outage"
 grep -qF "process (green, 3010) -> HTTP 500, expected 200" "$T/out" || fail "smoke: the 500 not reported"
 ok "smoke: only the 503 is ESPN's; a 500 that mentions ESPN still fails"
 
 STUB_PROCESS_BODY='{"plays":[],"advBoxScore":{}}' smoke && fail "smoke: a final with no plays passed"
 grep -qF "process (green, 3010) -> the answer lacks '\"plays\":[{'" "$T/out" || fail "smoke: empty plays not named"
-STUB_PROCESS_BODY='{"plays":[{"id":"1"}],"advBoxScore":null}' smoke && fail "smoke: a final with no box score passed"
-grep -qF "process (green, 3010) -> the answer lacks '\"advBoxScore\":{'" "$T/out" || fail "smoke: missing box score not named"
+for box in null '{}'; do
+  STUB_PROCESS_BODY="{\"plays\":[{\"id\":\"1\"}],\"advBoxScore\":$box}" smoke && fail "smoke: a final with box score $box passed"
+  grep -qF "process (green, 3010) -> the answer lacks '\"advBoxScore\":{\"'" "$T/out" || fail "smoke: box score $box not named"
+done
 ok "smoke: a final's /process needs non-empty plays and the box score"
 
 : > "$T/home/.env"

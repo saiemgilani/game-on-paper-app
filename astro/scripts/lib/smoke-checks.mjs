@@ -60,12 +60,18 @@ export function espnCanExplain(r) {
     return r.status === 503 || (r.status === 200 && r.problem.startsWith('the page lacks'));
 }
 
-/** null when ESPN answers `url` with JSON, else why not: the outage that excuses a game page. */
+/**
+ * null when ESPN answers `url` with the game (the header the page reads), else why not: the outage that excuses a
+ * game page. ponytail: asked from the runner, not the Worker; ESPN's edge can block Worker egress alone (resources/
+ * espn.ts relays a 403 through the API host), and then this sees ESPN up and the page's failure stands (a red smoke
+ * that names a 503). Ask through the site if that ever turns a deploy red.
+ */
 export async function espnDown(url, fetchImpl = fetch) {
     try {
         const res = await fetchImpl(url, { headers: { 'user-agent': 'gop-smoke-check' }, signal: AbortSignal.timeout(15_000) });
         if (!res.ok) return `HTTP ${res.status}`;
-        JSON.parse(await res.text());   // ESPN's HTML in place of the JSON is no answer either
+        // ESPN's HTML (a redirect to a scoreboard) or an error object in place of the game is no answer either
+        if (!JSON.parse(await res.text())?.gamepackageJSON?.header?.competitions?.[0]) return 'no game in the answer';
         return null;
     } catch (e) {
         return `${e?.name ?? 'error'} ${String(e?.message ?? e).slice(0, 80)}`;
