@@ -12,9 +12,9 @@ import NbaNameFilter from '../nba/NbaNameFilter.astro';
 import NbaRosterTable from '../nba/NbaRosterTable.astro';
 import NbaSeasonSelect from '../nba/NbaSeasonSelect.astro';
 import ShareButton from '../game/ShareButton.svelte';
-import { statShareImage, teamCardBody } from '../../basketball/statCard';
+import { statShareImage } from '../../basketball/statCard';
 import ShareGraphicBuilder from '../nba/ShareGraphicBuilder.svelte';
-import { shootingCardBody, type GraphicTemplate } from '../../basketball/shareGraphic';
+import { teamGraphics, type GraphicTemplate } from '../../basketball/shareGraphic';
 import { isFeatureEnabled } from '../../utils/features';
 import LineupsTab from '../nba/LineupsTab.astro';
 import OnOffTab from '../nba/OnOffTab.astro';
@@ -67,10 +67,7 @@ const shareCard = isFeatureEnabled('bball-share-card', Astro.locals);
 const fiveSplit = isFeatureEnabled('bball-team-trend', Astro.locals);
 const shareImage = shareCard ? statShareImage('team', league, team.team_id, season, team.name) : undefined;
 // ACC-2026-0171 ('bball-share-builder', preview): the Graphic button's templates, from the page's own line and season block
-const graphics: GraphicTemplate[] = isFeatureEnabled('bball-share-builder', Astro.locals) && !empty ? [
-  { id: 'shooting', label: 'Shooting card', kind: 'card', body: shootingCardBody(line, league, season, { title: team.name, subtitle: team.tricode, teamId: team.team_id, tricode: team.tricode }) },
-  ...(seasonBlock?.strength ? [{ id: 'ratings', label: 'Ratings card', kind: 'card' as const, body: teamCardBody(seasonBlock.strength, league, season, team) }] : []),
-] : [];
+const graphics: GraphicTemplate[] = isFeatureEnabled('bball-share-builder', Astro.locals) && !empty ? teamGraphics(line, seasonBlock?.strength, league, season, team) : [];
 ---
 <GenericPage title={title} subtitle={description} slug={basePath} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">

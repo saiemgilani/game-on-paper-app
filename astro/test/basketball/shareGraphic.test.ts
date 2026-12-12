@@ -1,8 +1,8 @@
 // 'bball-share-builder', ACC-2026-0171 (A): the 1080x1350 graphic's templates (basketball/shareGraphic.ts), laid out as
 // draw steps and drawn on a recording fake of the canvas context. The bodies are the link cards' (statCard.test.ts
 // holds their numbers); these check what the graphic adds: the shooting body, the layout and the drawing.
-import { describe, expect, test } from 'vitest';
-import { GRAPHIC_H, GRAPHIC_W, THEMES, drawGraphic, finalBody, finalStamp, fitPx, graphicOps, shootingCardBody, type GraphicOp } from '../../src/basketball/shareGraphic';
+import { describe, expect, test, vi } from 'vitest';
+import { GRAPHIC_H, GRAPHIC_W, THEMES, drawGraphic, teamGraphics, finalBody, finalStamp, fitPx, graphicOps, loadImage, sameSite, shootingCardBody, type GraphicOp } from '../../src/basketball/shareGraphic';
 import { teamCardBody } from '../../src/basketball/statCard';
 import type { BasketballCardBody } from '../../src/basketball/shareCard';
 import type { TeamStrengthRow } from '../../src/resources/teamSeason';
@@ -65,6 +65,22 @@ describe('the templates', () => {
         expect(score('95').color).toBe(THEMES.light.muted);
         expect(texts(graphicOps({ id: 'final', label: 'Final score', kind: 'final', body: { ...body, gei: null } }, 'light'))).not.toContain('Game Excitement Index');
     });
+    test("the team page offers the ratings card only beside the season block's team_strength row", () => {
+        const team = { team_id: 1610612751, tricode: 'BKN', name: 'Brooklyn Nets' };
+        expect(teamGraphics(LINE, null, 'nba', 2027, team).map((t) => t.label)).toEqual(['Shooting card']);
+        const both = teamGraphics(LINE, NETS, 'nba', 2027, team);
+        expect(both.map((t) => t.label)).toEqual(['Shooting card', 'Ratings card']);
+        expect(both[0].kind === 'card' && both[0].body.subtitle).toBe('BKN');
+        expect(both[1].kind === 'card' && both[1].body.tiles[0].label).toBe('Adj. net rating');
+    });
+    test("the site's own art is read from the page's host (it sends no CORS header); ESPN's stays absolute", () => {
+        expect(sameSite('https://gameonpaper.com/assets/img/wnba/cle.png')).toBe('/assets/img/wnba/cle.png');
+        expect(sameSite('https://a.espncdn.com/i/teamlogos/nba/500/17.png')).toBe('https://a.espncdn.com/i/teamlogos/nba/500/17.png');
+        expect(sameSite('https://gameonpaper.com.evil.test/x.png')).toBe('https://gameonpaper.com.evil.test/x.png');
+        const body = { ...finalBody(GAME), home: { ...GAME.home, logo: 'https://gameonpaper.com/assets/img/wnba/cle.png' } };
+        expect(graphicOps({ id: 'final', label: 'Final score', kind: 'final', body }, 'light').flatMap((o) => (o.op === 'logo' ? [o.src] : [])))
+            .toEqual(['https://a.espncdn.com/i/teamlogos/nba/500/1.png', '/assets/img/wnba/cle.png']);
+    });
     test("the stamp says Final when ESPN's detail does not, and leaves out a date it cannot read", () => {
         expect(finalStamp('Final', '2025-01-16T00:00Z')).toBe('Final / Jan 15, 2025');
         expect(finalStamp(null, 'not a date')).toBe('Final');
@@ -124,6 +140,10 @@ describe('the drawing', () => {
             expect(await drawGraphic(ctx, graphicOps(tmpl, theme), theme, async () => ({ width: 100, height: 100 }) as any)).toBe(2);
             expect(calls.filter((c) => c.startsWith('disc'))).toEqual(theme === 'dark' ? ['disc #ffffff 270,400,186', 'disc #ffffff 810,400,186'] : []);
         }
+    });
+    test('a logo that never answers gives up, so the builder never waits forever', async () => {
+        vi.stubGlobal('Image', class { set src(_: string) { /* never loads, never fails */ } });
+        try { expect(await loadImage('https://a.espncdn.com/never.png', 20)).toBeNull(); } finally { vi.unstubAllGlobals(); }
     });
     test('a draw overtaken by a newer one leaves the canvas alone', async () => {
         const { ctx, calls } = fakeCtx();

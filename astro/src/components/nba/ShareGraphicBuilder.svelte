@@ -9,26 +9,30 @@
     let pick = $state(0);
     let theme = $state('light');
     let error = $state('');
-    // Download and Share wait for the drawing in progress, so they never save a blank or stale canvas
-    let busy = $state(true);
+    // the finished drawing as a PNG file, made as soon as a draw ends: Download and Share stay off until it is ready
+    // (never a blank or stale canvas), and Share hands it over at once, inside the tap (iOS needs the gesture)
+    let file = $state(null);
     let drawn = 0;
     // what the canvas shows, for a screen reader: every text the graphic draws
     const described = $derived(graphicOps(templates[pick], theme).flatMap((o) => (o.op === 'text' && o.text ? [o.text] : [])).join(', '));
 
     async function draw(template, th) {
         const run = ++drawn;
-        busy = true;
+        file = null;
         error = '';
         try {
             // the site's Chivo, before the first measure; a browser without the Font Loading API draws the fallback
             try { await document.fonts?.load('700 80px Chivo'); } catch { /* the fallback face */ }
             if (run !== drawn) return; // a newer pick started; let it draw
             const logos = await drawGraphic(canvas.getContext('2d'), graphicOps(template, th), th, undefined, () => run !== drawn);
-            if (logos != null) canvas.dataset.logos = String(logos); // the evidence walkthrough checks the logos loaded
+            if (logos == null) return;
+            canvas.dataset.logos = String(logos); // the evidence walkthrough checks the logos loaded
+            const png = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+            if (run !== drawn) return;
+            if (!png) throw new Error('toBlob');
+            file = new File([png], `${filename}-${template.id}.png`, { type: 'image/png' });
         } catch {
-            if (run === drawn) error = 'The graphic could not be drawn.';
-        } finally {
-            if (run === drawn) busy = false;
+            if (run === drawn) error = 'The graphic could not be made.';
         }
     }
     // pick and theme are read here, before draw's first await, so a change redraws
@@ -38,22 +42,15 @@
         dialog.showModal();
         draw(templates[pick], theme);
     }
-    const blob = () => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    const name = () => `${filename}-${templates[pick].id}.png`;
-    async function download() {
-        const b = await blob();
-        if (!b) { error = 'The image could not be made.'; return; }
+    function download() {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(b);
-        a.download = name();
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         track('Share Card', { via: 'graphic' });
     }
     async function share() {
-        const b = await blob();
-        if (!b) { error = 'The image could not be made.'; return; }
-        const file = new File([b], name(), { type: 'image/png' });
         if (navigator.canShare?.({ files: [file] })) {
             try {
                 await navigator.share({ files: [file] });
@@ -92,8 +89,8 @@
             {#if error}<p class="text-danger small mt-2 mb-0" role="alert">{error}</p>{/if}
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" disabled={busy} onclick={download}>Download</button>
-            <button type="button" class="btn btn-primary" disabled={busy} onclick={share}>Share</button>
+            <button type="button" class="btn btn-outline-secondary" disabled={!file} onclick={download}>Download</button>
+            <button type="button" class="btn btn-primary" disabled={!file} onclick={share}>Share</button>
         </div>
     </div>
 </dialog>
