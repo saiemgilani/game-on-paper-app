@@ -63,9 +63,16 @@ describe('the pages list them per flag, the same for every viewer', () => {
                 const live = state === 'on' || (state === 'preview' && preview);
                 const want = live ? proOddsItems((f) => isFlagLive(f, locals)) : [];
                 expect(want, `${who}, preview ${preview}`).toHaveLength(live ? 3 : 0);
-                expect(listed(await render('../src/pages/pricing.astro', locals)), `pricing, ${who}, preview ${preview}`).toEqual(want);
+                const pricing = await render('../src/pages/pricing.astro', locals);
+                expect(listed(pricing), `pricing, ${who}, preview ${preview}`).toEqual(want);
+                // nothing at all, not an empty list under its heading, while no piece is on
+                expect(pricing.includes('Every plan also includes'), `pricing heading, ${who}, preview ${preview}`).toBe(live);
                 // /pro renders for a Pro viewer only (the rest are sent to /pricing)
-                if (who === 'pro') expect(listed(await render('../src/pages/pro/index.astro', locals)), `/pro, preview ${preview}`).toEqual(want);
+                if (who === 'pro') {
+                    const pro = await render('../src/pages/pro/index.astro', locals);
+                    expect(listed(pro), `/pro, preview ${preview}`).toEqual(want);
+                    expect(pro.includes('Also in your plan'), `/pro heading, preview ${preview}`).toBe(live);
+                }
             }
         }
     }, 120_000);

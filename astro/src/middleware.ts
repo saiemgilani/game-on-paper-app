@@ -302,8 +302,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   // The basketball market panels are Pro's (utils/features.ts BBALL_PRO_FLAGS): on a basketball game page where either
   // flag is live for this viewer, the odds board's entitlement is read onto locals.pro, so the panels and their reads run
-  // for Pro only; anyone else gets the page without them, never a redirect. No cookie, no KV read. A KV failure reads as
-  // no entitlement: the page without the panels. A Pro render is never cached (withPreviewCacheGuard).
+  // for Pro (and a signed-in admin, features.ts isFeatureEnabled) only; anyone else gets the page without them, never a
+  // redirect. No cookie, no KV read. A KV failure reads as no entitlement: the page without the panels. A Pro or admin
+  // render is never cached (withPreviewCacheGuard; an admin's request skips Workers Caching too, cacheKey.ts skipsCache).
   const proPanels = previewRewrite !== '/404' && isBasketballGamePath(effectivePath) && [...BBALL_PRO_FLAGS].some((f) => isFlagLive(f, context.locals));
   if (proPanels) {
     context.locals.pro = await proOddsViewer(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET')).catch((err) => { captureException(err); return null; });

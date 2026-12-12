@@ -12,8 +12,8 @@ export function proOddsItems(enabled: (flag: string) => boolean): string[] {
     const propsLeagues = PROPS_LEAGUES.filter(enabled).map((l) => LEAGUES[l].name);
     return [
         ...(enabled('pro-odds') ? ["The odds board: every book's moneyline for each upcoming game, its hold and no-vig fair odds, the consensus and the best price on each side"] : []),
-        ...(enabled('bball-lines') && BASKETBALL_LEAGUES.some(enabled) ? ["Lines and markets on basketball game pages: the open and close spread, total and moneylines, and the market's no-vig win chance beside ours"] : []),
-        ...(enabled('bball-props') && propsLeagues.length ? [`Player props on ${listPhrase(propsLeagues)} game pages: each player's closing line per stat and the books' no-vig chance of the over`] : []),
+        ...(enabled('bball-lines') && BASKETBALL_LEAGUES.some(enabled) ? ["Lines and markets on basketball game pages with a market on file: the open and close spread, total and moneylines, and the market's no-vig win chance beside ours"] : []),
+        ...(enabled('bball-props') && propsLeagues.length ? [`Player props on ${listPhrase(propsLeagues)} game pages with lines on file: each player's closing line per stat and the books' no-vig chance of the over`] : []),
     ];
 }
 

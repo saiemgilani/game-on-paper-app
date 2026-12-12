@@ -345,14 +345,16 @@ export const FLAGS: Record<string, FeatureState> = {
     // props upstream: no read, no panel): each player's closing line per stat with the no-vig over probability (sdv-db's
     // player_props, BB-D33), beside the box score's count, O / U after the final and progress toward the line live. No
     // panel when the game has no matched lines. Off: no read and the game page is today's, byte for byte. A Pro panel
-    // (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads only for a viewer whose entitlement opens /pro/odds.
+    // (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads only for a viewer whose entitlement opens /pro/odds,
+    // or a signed-in admin.
     'bball-props': 'preview',
     // BB-G43's Lines and markets on /<league>/game/[id], pregame, live and final: the game's open and close spread, total
     // and moneylines with the no-vig market win % (sdv-db game_lines, BB-D33) side by side with ours (the game's rated_priors
     // row, BB-G18's number, #459); a final's cover,
     // total and upset; a live game's "at this pace" projection against the line. A game with no row (the current season is
     // mostly unmapped) gets no panel. Off: no read, and the pregame and game pages are today's. A Pro panel (BBALL_PRO_FLAGS,
-    // owner 2026-12-11): on, it still renders and reads, ours included, only for a viewer whose entitlement opens /pro/odds;
+    // owner 2026-12-11): on, it still renders and reads, ours included, only for a viewer whose entitlement opens /pro/odds
+    // or a signed-in admin;
     // our win chance stays free on BB-G18's pregame card ('bball-pregame-projection').
     'bball-lines': 'preview',
     // BB-G45's WP lenses and game-flow extras on /<league>/game/[id]: the WP chart switches between our model, a score-and-clock
@@ -985,12 +987,13 @@ export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
 /**
  * The basketball market panels Pro sells beside its odds board (owner 2026-12-11 22:00 ET, "Move them to pro odds"): the
  * game page's Lines and markets (BB-G43) and player props (BB-G44). Each is on only for a viewer whose entitlement opens
- * /pro/odds (`locals.pro`, resources/pro.ts proOddsViewer: every Pro tier, never Plus alone), so without one the panel and
+ * /pro/odds (`locals.pro`, resources/pro.ts proOddsViewer: every Pro tier, never Plus alone) or a signed-in admin (below), so without one the panel and
  * its Data API reads drop out of the page, and our own pregame win probability (BB-G18's card) stays free. Unlike the Plus
  * layer this does not wait on a launch: both flags were preview-only, so no free viewer loses anything, and a preview
  * viewer without Pro gets the page without them too. The middleware reads the entitlement on a basketball game page,
  * a Pro render is no-store, and cacheKey.ts rendersForPro keeps a Pro viewer off the shared copy once either flag is 'on'.
- * A signed-in admin counts as Pro for these two (isFeatureEnabled), and for nothing else Pro opens.
+ * A signed-in admin counts as Pro for these two (owner 2026-12-11 23:05 ET), and for nothing else Pro opens: an admin's
+ * render is no-store and skips Workers Caching already.
  */
 export const BBALL_PRO_FLAGS: ReadonlySet<string> = new Set(['bball-lines', 'bball-props']);
 
@@ -1019,8 +1022,8 @@ export function isPlusLaunched(locals: { flagOverrides?: Record<string, boolean>
 }
 
 /**
- * Whether a feature renders for this viewer: its flag is live, a Pro-only flag (BBALL_PRO_FLAGS) has a Pro viewer, and a
- * Plus-only flag (BBALL_PLUS_FLAGS) has a Plus viewer once Plus launched.
+ * Whether a feature renders for this viewer: its flag is live, a Pro-only flag (BBALL_PRO_FLAGS) has a Pro viewer or a
+ * signed-in admin, and a Plus-only flag (BBALL_PLUS_FLAGS) has a Plus viewer once Plus launched.
  */
 export function isFeatureEnabled(
     name: string,
