@@ -45,6 +45,11 @@ export const DIRECTIONS = [['left', 'Left'], ['middle', 'Middle'], ['right', 'Ri
 /** The first season with charted attempts to speak of: 2023 has 42 across 40 games (Weeks 9-13), 2024 one, and every
  *  season 2004-2022 none (Data API pbp, each season read 2026-11-26). The page reads no pass plays for an earlier season, so no panel stands on one attempt. */
 export const PASS_DIRECTION_FIRST_SEASON = 2025;
+/** 'nfl-pass-direction': the NFL's, from espn_pbp. The league's charted share of pass attempts (depth and direction),
+ *  read 2026-12-12: 0 in 2004 and 2005 (directions without depths), 92.9% in 2006 (teams 57.5-98.9%; Kansas City the
+ *  least, 272 of 473), 96.6% in 2007 and 94.8-99.5% in each later season read. A thinly charted side says so. */
+export const NFL_PASS_DIRECTION_FIRST_SEASON = 2006;
+export const passDirectionFirstSeason = (league: League): number => (league === 'nfl' ? NFL_PASS_DIRECTION_FIRST_SEASON : PASS_DIRECTION_FIRST_SEASON);
 
 /** Below this share of charted attempts the panel says the season is partly charted. */
 export const PASS_DIRECTION_COVERAGE_FLOOR = 0.9;

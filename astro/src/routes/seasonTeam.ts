@@ -17,7 +17,7 @@ import { TEAM_NEIGHBOR_METRICS, teamNeighborLists, type NeighborList } from '../
 import { teamSplitColumns } from '../utils/teamSplits';
 import { LEADER_HEADSHOT_FIRST_SEASON, leaderEspnIds, topByPlays } from '../utils/players';
 import type { LedgerRow } from '../utils/scheduleEffect';
-import { PASS_DIRECTION_FIRST_SEASON, type PassPlay } from '../utils/passDirection';
+import { passDirectionFirstSeason, type PassPlay } from '../utils/passDirection';
 import { BREAKDOWNS_FIRST_SEASON, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_FIRST_SEASON, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import type { RatingWeek } from '../utils/ratingTrajectory';
@@ -48,13 +48,13 @@ export interface SeasonTeamData {
     gameSet: GameSetTable | null;
     /** 'cfb-schedule-effect' / 'nfl-schedule-effect' only: the team-season's ledger rows; null with the flag off (no read) or when the read failed */
     ledger?: LedgerRow[] | null;
-    /** 'team-pass-direction' only: the team-season's pass attempts, its own and its opponents'; null with the flag off (no read) or when either read failed */
+    /** 'team-pass-direction' (NFL: 'nfl-pass-direction') only: the team-season's pass attempts, its own and its opponents'; null with the flag off (no read) or when either read failed */
     passPlays?: { off: PassPlay[], def: PassPlay[] } | null;
     /** 'cfb-adjusted-breakdowns' only: the team-season's breakdowns row ([] when the season does not rate the team); null with the flag off (no read), before 2004 or when the read failed */
     breakdowns?: BreakdownRow[] | null;
     /** 'cfb-special-teams-phase' only: the team-season's special-teams row ([] when the season does not rate the team); null with the flag off (no read), before 2014 or when the read failed */
     specialTeams?: SpecialTeamsRow[] | null;
-    /** 'cfb-rating-trajectory' only: the team-season's ratings_weekly rows ([] when the season has none for the team); null with the flag off (no read) or when the read failed */
+    /** 'cfb-rating-trajectory' (NFL: 'nfl-rating-trajectory') only: the team-season's ratings_weekly rows ([] when the season has none for the team); null with the flag off (no read) or when the read failed */
     ratingWeeks?: RatingWeek[] | null;
     /** 'cfb-projected-schedule' only: the Schedule panel's rows; null with the flag off (no read) or for a team with no rating this season */
     projSchedule?: ProjectedSchedule | null;
@@ -101,7 +101,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         : undefined;
     // started before the player reads and awaited after them, as the tendency read is; never rejects (null on any failure)
     // an earlier season has (next to) no charted attempt: no read, so no panel and no uncacheable failure for nothing
-    const passDirectionOn = league === 'cfb' && Number(year) >= PASS_DIRECTION_FIRST_SEASON && isFeatureEnabled('team-pass-direction', Astro.locals);
+    // the NFL's own flag ('nfl-pass-direction'), and its own first season: espn_pbp charts depth and direction from 2006
+    const passDirectionOn = Number(year) >= passDirectionFirstSeason(league)
+        && ((league === 'cfb' && isFeatureEnabled('team-pass-direction', Astro.locals)) || (league === 'nfl' && isFeatureEnabled('nfl-pass-direction', Astro.locals)));
     const passPlaysRead = passDirectionOn ? retrieveTeamPassPlays(Number(year), id, league) : undefined;
     // the same for the breakdowns row; the release starts in 2004: no read before it
     const breakdownsOn = league === 'cfb' && Number(year) >= BREAKDOWNS_FIRST_SEASON && isFeatureEnabled('cfb-adjusted-breakdowns', Astro.locals);
@@ -109,8 +111,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // the same for the special-teams row (the release starts in 2014, the first season its constants were fitted on)
     const specialTeamsOn = league === 'cfb' && Number(year) >= SPECIAL_TEAMS_FIRST_SEASON && isFeatureEnabled('cfb-special-teams-phase', Astro.locals);
     const specialTeamsRead = specialTeamsOn ? retrieveTeamSpecialTeamsPhase(Number(year), id, league) : undefined;
-    // the same for the weekly ratings (college only; a season the release does not cover answers [] and draws nothing)
-    const ratingWeeksOn = league === 'cfb' && isFeatureEnabled('cfb-rating-trajectory', Astro.locals);
+    // the same for the weekly ratings (a season the release does not cover answers [] and draws nothing); the NFL's own flag
+    const ratingWeeksOn = (league === 'cfb' && isFeatureEnabled('cfb-rating-trajectory', Astro.locals))
+        || (league === 'nfl' && isFeatureEnabled('nfl-rating-trajectory', Astro.locals));
     const ratingWeeksRead = ratingWeeksOn ? retrieveTeamRatingsWeekly(Number(year), id, league) : undefined;
     const passers = (await retrievePlayerSummaries(Number(year), SummaryType.PASSING, Number(id), "plays", false, 10, Number(year), league)) as SDVPassingSummary[];
     const rushers = (await retrievePlayerSummaries(Number(year), SummaryType.RUSHING, Number(id), "plays", false, 20, Number(year), league)) as SDVRushingSummary[];

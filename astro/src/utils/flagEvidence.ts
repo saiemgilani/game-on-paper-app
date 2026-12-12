@@ -500,6 +500,15 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [759],
         todo: "a Plus board without the opponent-adjusted drive rating until an NFL producer publishes fei_*; while 'gop-plus' is in preview the live check needs a Plus session",
     },
+    'nfl-rating-trajectory': {
+        leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2010/team/14'], reads: ['nfl/ratings_weekly'],
+        gates: ['owner-decision', 'nfl-weekly-rating-scale'], prs: [801],
+        todo: "nfl/ratings_weekly's adj_net is not the team card's net_adj_epa (2025, the last regular-season week, as_of_week 19, vs the regular-season row: correlation 0.96, SD 0.098 vs 0.154, the same rank for 7 of 32 teams), so the chart ends away from the card's number; the panel says so. Decide whether to ship it so, or wait for an NFL weekly table on the team summaries' scale",
+    },
+    'nfl-pass-direction': {
+        leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/espn_pbp?season={season}'],
+        gates: ['owner-decision'], prs: [801],
+    },
     'nfl-disagreed-results': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
         gates: ['owner-decision'], prs: [759],

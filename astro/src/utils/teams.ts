@@ -47,6 +47,16 @@ export function nflTeamIdByAbbr(abbr: string | number | null | undefined): numbe
 }
 
 /**
+ * The other way: an ESPN NFL team id to the franchise's current nflverse key ("14" -> "LA", "28" -> "WAS"), the
+ * team_id of the nfl-data tables keyed by abbreviation (ratings_weekly, every season under today's key: LA, LV and LAC
+ * in 2010, 2016 and 2019, read 2026-12-12). Null for an id the index does not hold.
+ */
+export function nflverseTeamAbbr(teamId: string | number | null | undefined): string | null {
+    const espn = teamAbbr('nfl', teamId);
+    return espn ? ({ LAR: 'LA', WSH: 'WAS' } as Record<string, string>)[espn] ?? espn : null;
+}
+
+/**
  * CFB team id for a school NAME ("Georgia" -> 61). An NFL roster names a player's
  * college in words and nothing else, so this is the only way to ask whether that
  * school is on a meme list (review on #267).

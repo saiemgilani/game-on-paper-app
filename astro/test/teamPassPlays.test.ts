@@ -49,7 +49,7 @@ describe('retrieveTeamPassPlays', () => {
             .toEqual([[null, '333'], ['333', null]]);
     });
 
-    test('one side failing, a body without a data array or a full page is null; the NFL makes no read', async () => {
+    test('one side failing, a body without a data array or a full page is null; a league with no play-by-play read (the NBA) makes none', async () => {
         const { retrieveTeamPassPlays, TEAM_PASS_PLAYS_LIMIT } = await import('../src/resources/sdv');
         respond = (u) => (u.searchParams.has('def_pos_team_id') ? new Response('oops', { status: 500 }) : ok(u));
         expect(await retrieveTeamPassPlays(2025, 61, 'cfb')).toBeNull();
@@ -60,7 +60,7 @@ describe('retrieveTeamPassPlays', () => {
         respond = () => new Response(JSON.stringify({ data: [{}], next: 'offset=1' }), { status: 200 });
         expect(await retrieveTeamPassPlays(2022, 61, 'cfb')).toBeNull();
         seen.length = 0;
-        expect(await retrieveTeamPassPlays(2025, 14, 'nfl')).toBeNull();
+        expect(await retrieveTeamPassPlays(2025, 14, 'nba')).toBeNull();
         expect(seen).toEqual([]);
     });
 });

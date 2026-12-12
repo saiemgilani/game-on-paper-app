@@ -17,7 +17,8 @@ import { PASS_PLAY_COLUMNS, type PassPlay } from '../utils/passDirection';
 import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../utils/fourthDownHistory';
 import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
-import { RATING_WEEK_COLUMNS, type RatingWeek } from '../utils/ratingTrajectory';
+import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../utils/ratingTrajectory';
+import { nflverseTeamAbbr } from '../utils/teams';
 import { SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN, type SeasonUsageRow } from '../utils/seasonTargetTree';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
@@ -2029,17 +2030,21 @@ export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: stri
 /**
  * 'cfb-rating-trajectory': one team-season's weekly ratings (the producer's `cfb_ratings_weekly`, table
  * `ratings_weekly`), one row per `through_week`, the chart's columns only: `[]` for a team-season with no rows, null on
- * any failure or a non-array body (the page drops the chart either way). College only. The cache key carries the
- * table's ingest stamp, so a re-ingest is read fresh.
+ * any failure or a non-array body (the page drops the chart either way). The cache key carries the table's ingest
+ * stamp, so a re-ingest is read fresh. 'nfl-rating-trajectory': nfl/ratings_weekly, keyed by the nflverse abbreviation
+ * and read as the college rows (utils/ratingTrajectory.ts nflRatingWeeks); an id the team index does not hold is `[]`.
  */
 export const TEAM_RATINGS_WEEKLY_TIMEOUT_MS = 8000;
 export async function retrieveTeamRatingsWeekly(season: number, teamId: string | number, league: League = 'cfb'): Promise<RatingWeek[] | null> {
-    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
+    const nfl = league === 'nfl';
+    const team = nfl ? nflverseTeamAbbr(teamId) : String(teamId);
+    if (team == null) return [];
     try {
-        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: RATING_WEEK_COLUMNS.join(',') });
+        const query = new URLSearchParams({ season: String(season), team_id: team, select: (nfl ? NFL_RATING_WEEK_COLUMNS : RATING_WEEK_COLUMNS).join(',') });
         const content = await requestSDV('ratings_weekly', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_RATINGS_WEEKLY_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
-        return content.data;
+        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${team}`);
+        return nfl ? nflRatingWeeks(content.data) : content.data;
     } catch (e) {
         console.error(`ERROR while loading ratings_weekly (${season} ${teamId}): ${e}`);
         return null;
@@ -2052,15 +2057,17 @@ export const TEAM_PASS_PLAYS_LIMIT = 3000;
 
 /**
  * 'team-pass-direction': one team-season's pass attempts from the pbp table, its own (`off`, `pos_team_id`) and its
- * opponents' (`def`, `def_pos_team_id`), carrying only `PASS_PLAY_COLUMNS`. College only. Null on any failure, a
- * timeout or a truncated page included, so the page drops the panel rather than chart part of a season. The cache
- * key carries the pbp ingest stamp, so a re-ingest is read fresh.
+ * opponents' (`def`, `def_pos_team_id`), carrying only `PASS_PLAY_COLUMNS`. Null on any failure, a timeout or a
+ * truncated page included, so the page drops the panel rather than chart part of a season. The cache key carries the
+ * pbp ingest stamp, so a re-ingest is read fresh. 'nfl-pass-direction': the NFL reads espn_pbp, the ESPN-shaped table
+ * built like the college pbp (ESPN team ids, the same columns), as retrieveTeamFourthDowns does; nfl/pbp is the
+ * nflverse mirror, with no pos_team_id.
  */
 export async function retrieveTeamPassPlays(season: number, teamId: string | number, league: League = 'cfb'): Promise<{ off: PassPlay[], def: PassPlay[] } | null> {
-    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     const side = async (key: 'pos_team_id' | 'def_pos_team_id'): Promise<PassPlay[]> => {
         const query = new URLSearchParams({ season: String(season), [key]: String(teamId), pass_attempt: 'true', select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
-        const content = await requestSDV('pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_PASS_PLAYS_TIMEOUT_MS);
+        const content = await requestSDV(league === 'nfl' ? 'espn_pbp' : 'pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_PASS_PLAYS_TIMEOUT_MS);
         if (!Array.isArray(content?.data)) throw new Error(`no data array for ${key}=${teamId}`);
         // a continuation page, or a full page (the API leaves `next` null on a page cut short by `limit`), is truncated
         if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${teamId}`);

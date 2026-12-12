@@ -8,8 +8,20 @@
  * FBS-vs-FBS games in weeks <= W on every one of the 1,749 rows. So each point is the rating after that week's games,
  * and the axis says "After week". On 2026-12-01 the last point matched the season Net Adj EPA/Play and rank the page's
  * TeamCard reads from team_summaries (Alabama, Georgia, Ohio State); the two are separate tables, so that is a check, not a rule.
+ *
+ * 'nfl-rating-trajectory': the NFL team-season page draws the same chart from nfl-data's weekly ratings (served as
+ * nfl/ratings_weekly), which differ in three ways, read 2026-12-12: a team is keyed by its nflverse abbreviation
+ * (utils/teams.ts nflverseTeamAbbr), the week is `as_of_week`, and as_of_week W holds the games BEFORE week W (Kansas
+ * City 2026: as_of_week 2 has 1 game, 5 and 6 both 4 around the week-5 bye). Postseason games count through the
+ * conference championships: the last as_of_week is the Super Bowl's, so no row holds it (Seattle 2025 played 20 games,
+ * its last row has 19). So `nflRatingWeeks` turns as_of_week W into through_week W - 1 and the axis says "After week" here too.
+ * A team out of the playoffs keeps a row each postseason week, its rating moving as its opponents' games add up.
+ * Unlike the college rows, the NFL's last regular-season row is NOT the page's season number: against nfl/team_summaries'
+ * net_adj_epa (2025, as_of_week 19 vs the season row, 32 teams) it correlates 0.96 on a narrower scale (SD 0.098 vs
+ * 0.154) and gives the same rank for 7 of 32, so the panel says so.
  */
 import { formatRank, generateMarginalString } from './misc';
+import type { League } from './league';
 
 /** One team-week row of `ratings_weekly`, the columns the chart reads. */
 export interface RatingWeek {
@@ -25,6 +37,12 @@ export interface RatingWeek {
 
 /** The columns `retrieveTeamRatingsWeekly` asks for. */
 export const RATING_WEEK_COLUMNS = ['through_week', 'games', 'adj_net', 'adj_off_epa', 'adj_def_epa', 'net_rank', 'off_rank', 'def_rank'];
+/** The NFL table's: its week column is as_of_week (see the header). */
+export const NFL_RATING_WEEK_COLUMNS = ['as_of_week', ...RATING_WEEK_COLUMNS.slice(1)];
+
+/** NFL rows to the chart's: as_of_week W (ratings before week W's games) is the rating after week W - 1. */
+export const nflRatingWeeks = (rows: (Omit<RatingWeek, 'through_week'> & { as_of_week: number })[]): RatingWeek[] =>
+    rows.map(({ as_of_week, ...r }) => ({ ...r, through_week: as_of_week - 1 }));
 
 // 420 wide so the 14-unit labels still read at ~11px in a phone's ~340px panel
 export const TRAJ_W = 420;
@@ -52,7 +70,7 @@ export interface Trajectory {
     last: TrajPoint;
     high: TrajPoint;
     low: TrajPoint;
-    /** the best (lowest) national rank, the first week it was reached; null when no week has a rank */
+    /** the best (lowest) rank (national in college, league-wide in the NFL), the first week it was reached; null when no week has a rank */
     best: TrajPoint | null;
     /** label every Nth week's rank (the last always): 2 once a week is under 26 units wide (a 13-week season is ~28), so "#104"s do not collide */
     rankEvery: number;
@@ -146,10 +164,11 @@ export const fmtRank = (rank: number | null | undefined) => (rank == null ? '—
 export const fmtCell = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? '—' : fmtNet(v));
 const withRank = (p: TrajPoint) => (p.net_rank == null ? fmtNet(p.adj_net) : `${fmtNet(p.adj_net)} (${fmtRank(p.net_rank)})`);
 
-/** The point's tooltip: "After week 5: +0.37 Net Adj EPA/Play, #14 nationally, 5 FBS games". */
-export function pointTitle(p: TrajPoint): string {
-    const rank = p.net_rank == null ? '' : `, ${fmtRank(p.net_rank)} nationally`;
-    const games = p.games == null ? '' : `, ${p.games} FBS game${p.games === 1 ? '' : 's'}`;
+/** The point's tooltip: "After week 5: +0.37 Net Adj EPA/Play, #14 nationally, 5 FBS games" (NFL: "#4 in the NFL, 5 games"). */
+export function pointTitle(p: TrajPoint, league: League = 'cfb'): string {
+    const nfl = league === 'nfl';
+    const rank = p.net_rank == null ? '' : `, ${fmtRank(p.net_rank)} ${nfl ? 'in the NFL' : 'nationally'}`;
+    const games = p.games == null ? '' : `, ${p.games} ${nfl ? '' : 'FBS '}game${p.games === 1 ? '' : 's'}`;
     return `After week ${p.through_week}: ${fmtNet(p.adj_net)} Net Adj EPA/Play${rank}${games}`;
 }
 

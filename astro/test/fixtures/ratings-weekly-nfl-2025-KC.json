@@ -1,0 +1,215 @@
+{
+  "source": "GET https://data.sportsdataverse.org/v1/nfl/ratings_weekly?season=2025&team_id=KC&select=as_of_week,games,adj_net,adj_off_epa,adj_def_epa,net_rank,off_rank,def_rank (2026-12-12)",
+  "data": [
+    {
+      "as_of_week": 2,
+      "games": 1,
+      "adj_net": -0.07879779744457956,
+      "adj_off_epa": 0.0025505438313575594,
+      "adj_def_epa": 0.08134834127593711,
+      "net_rank": 26,
+      "off_rank": 17,
+      "def_rank": 30
+    },
+    {
+      "as_of_week": 3,
+      "games": 2,
+      "adj_net": -0.08364209117476551,
+      "adj_off_epa": -0.03674079159796149,
+      "adj_def_epa": 0.04690129957680402,
+      "net_rank": 24,
+      "off_rank": 22,
+      "def_rank": 24
+    },
+    {
+      "as_of_week": 4,
+      "games": 3,
+      "adj_net": -0.019818055368625607,
+      "adj_off_epa": 0.014102940780366616,
+      "adj_def_epa": 0.03392099614899222,
+      "net_rank": 20,
+      "off_rank": 17,
+      "def_rank": 23
+    },
+    {
+      "as_of_week": 5,
+      "games": 4,
+      "adj_net": 0.09984297793890586,
+      "adj_off_epa": 0.09287698742245759,
+      "adj_def_epa": -0.00696599051644827,
+      "net_rank": 9,
+      "off_rank": 5,
+      "def_rank": 19
+    },
+    {
+      "as_of_week": 6,
+      "games": 5,
+      "adj_net": 0.05768070180774827,
+      "adj_off_epa": 0.0859391783125839,
+      "adj_def_epa": 0.02825847650483562,
+      "net_rank": 15,
+      "off_rank": 7,
+      "def_rank": 23
+    },
+    {
+      "as_of_week": 7,
+      "games": 6,
+      "adj_net": 0.07393324632518544,
+      "adj_off_epa": 0.11058196576216243,
+      "adj_def_epa": 0.036648719436976986,
+      "net_rank": 7,
+      "off_rank": 4,
+      "def_rank": 25
+    },
+    {
+      "as_of_week": 8,
+      "games": 7,
+      "adj_net": 0.1212686227601185,
+      "adj_off_epa": 0.1325820428995125,
+      "adj_def_epa": 0.011313420139393996,
+      "net_rank": 5,
+      "off_rank": 3,
+      "def_rank": 22
+    },
+    {
+      "as_of_week": 9,
+      "games": 8,
+      "adj_net": 0.14802537594303486,
+      "adj_off_epa": 0.13454825224347725,
+      "adj_def_epa": -0.013477123699557619,
+      "net_rank": 3,
+      "off_rank": 3,
+      "def_rank": 14
+    },
+    {
+      "as_of_week": 10,
+      "games": 9,
+      "adj_net": 0.0902714571171621,
+      "adj_off_epa": 0.09397376585662993,
+      "adj_def_epa": 0.0037023087394678408,
+      "net_rank": 7,
+      "off_rank": 6,
+      "def_rank": 19
+    },
+    {
+      "as_of_week": 11,
+      "games": 9,
+      "adj_net": 0.09146528665107798,
+      "adj_off_epa": 0.10100450726741966,
+      "adj_def_epa": 0.009539220616341694,
+      "net_rank": 7,
+      "off_rank": 4,
+      "def_rank": 18
+    },
+    {
+      "as_of_week": 12,
+      "games": 10,
+      "adj_net": 0.09678650244678776,
+      "adj_off_epa": 0.10847782228370549,
+      "adj_def_epa": 0.011691319836917737,
+      "net_rank": 6,
+      "off_rank": 4,
+      "def_rank": 21
+    },
+    {
+      "as_of_week": 13,
+      "games": 11,
+      "adj_net": 0.0966515091094719,
+      "adj_off_epa": 0.09351286345909517,
+      "adj_def_epa": -0.0031386456503767314,
+      "net_rank": 6,
+      "off_rank": 5,
+      "def_rank": 15
+    },
+    {
+      "as_of_week": 14,
+      "games": 12,
+      "adj_net": 0.07981393848902758,
+      "adj_off_epa": 0.08654185235773908,
+      "adj_def_epa": 0.006727913868711493,
+      "net_rank": 6,
+      "off_rank": 5,
+      "def_rank": 20
+    },
+    {
+      "as_of_week": 15,
+      "games": 13,
+      "adj_net": 0.06429924327899096,
+      "adj_off_epa": 0.06927742113232709,
+      "adj_def_epa": 0.00497817785333612,
+      "net_rank": 11,
+      "off_rank": 8,
+      "def_rank": 17
+    },
+    {
+      "as_of_week": 16,
+      "games": 14,
+      "adj_net": 0.0634431273512308,
+      "adj_off_epa": 0.06179578894756333,
+      "adj_def_epa": -0.0016473384036674683,
+      "net_rank": 11,
+      "off_rank": 8,
+      "def_rank": 15
+    },
+    {
+      "as_of_week": 17,
+      "games": 15,
+      "adj_net": 0.03374624169850971,
+      "adj_off_epa": 0.04012021524348268,
+      "adj_def_epa": 0.006373973544972969,
+      "net_rank": 14,
+      "off_rank": 11,
+      "def_rank": 17
+    },
+    {
+      "as_of_week": 18,
+      "games": 16,
+      "adj_net": 0.02127096729869292,
+      "adj_off_epa": 0.03493491285932038,
+      "adj_def_epa": 0.013663945560627456,
+      "net_rank": 17,
+      "off_rank": 11,
+      "def_rank": 19
+    },
+    {
+      "as_of_week": 19,
+      "games": 17,
+      "adj_net": 0.011159487599273562,
+      "adj_off_epa": 0.011440071699686397,
+      "adj_def_epa": 0.00028058410041283544,
+      "net_rank": 18,
+      "off_rank": 15,
+      "def_rank": 15
+    },
+    {
+      "as_of_week": 20,
+      "games": 17,
+      "adj_net": 0.008784115795965448,
+      "adj_off_epa": 0.01099631144067045,
+      "adj_def_epa": 0.0022121956447050013,
+      "net_rank": 17,
+      "off_rank": 14,
+      "def_rank": 17
+    },
+    {
+      "as_of_week": 21,
+      "games": 17,
+      "adj_net": 0.008267679595577684,
+      "adj_off_epa": 0.010795439762807118,
+      "adj_def_epa": 0.002527760167229434,
+      "net_rank": 18,
+      "off_rank": 14,
+      "def_rank": 16
+    },
+    {
+      "as_of_week": 22,
+      "games": 17,
+      "adj_net": 0.007455934110509996,
+      "adj_off_epa": 0.011151917536541744,
+      "adj_def_epa": 0.0036959834260317475,
+      "net_rank": 19,
+      "off_rank": 14,
+      "def_rank": 18
+    }
+  ]
+}
