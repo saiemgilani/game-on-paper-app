@@ -49,8 +49,11 @@ const viewProps = !view ? {}
     ? { metrics: TEAM_METRICS, initial: TEAM_DEFAULT, noun: 'team', population: 'teams', logos: true, lead: teamLead,
         tail: 'Ratings are points per 100 possessions; the adjusted ratings and strength of schedule account for the opponents. A reversed axis puts the better defense up or to the right.' }
     : view.failed || view.unrated ? {}
-    : { metrics: [...impactMetrics, ...SCATTER_METRICS], initial: IMPACT_DEFAULT, impactPopulation: `players with ${poss}+ offensive possessions`,
-        lead: `Players with ${poss}+ offensive possessions on the impact axes and ${min.fga}+ FGA on the shooting axes.`,
+    // college: the impact values ride on the FGA-bar points (withImpact), so the impact population has both bars
+    : { metrics: [...impactMetrics, ...SCATTER_METRICS], initial: IMPACT_DEFAULT,
+        impactPopulation: pro ? `players with ${poss}+ offensive possessions` : `players with ${poss}+ offensive possessions and ${min.fga}+ FGA`,
+        lead: pro ? `Players with ${poss}+ offensive possessions on the impact axes and ${min.fga}+ FGA on the shooting axes.`
+          : `Players with ${min.fga}+ FGA; the impact axes also need ${poss}+ offensive possessions.`,
         tail: pro ? 'RAPM and SPM are points per 100 possessions over the regular season; shooting is season stats where the release has them, shots otherwise.'
           : 'RAPM is points per 100 possessions over the season, postseason included, from stats.ncaa.org lineups; shooting is season stats where the release has them, shots otherwise.' };
 // 'bball-scatter-extras': a shared link's ?x=&y= (this view's axes only) is the server's first view too, so the page
@@ -62,12 +65,17 @@ const extrasProps = (() => {
   const conf = conference && conference.selected !== 'all' ? conference.options.find((o) => o.slug === conference.selected)?.label : undefined;
   return { initial: { x: asked.x ?? base.x, y: asked.y ?? base.y }, ...(conf ? { subject: `${name} ${label}, ${conf}` } : {}) };
 })();
+// why the impact axes are empty (ImpactUnrated); the shooting axes stay either way
+const unratedNote = !view?.unrated ? undefined
+  : `${view.unrated === 'unpublished' ? `${impactNames} for ${label} ${pro ? 'are' : 'is'} not published yet`
+    : view.unrated === 'early' ? `No player has reached ${poss} offensive possessions in ${label} yet`
+    : `None of the players shown is matched to ${impactNames} for ${label}`}; the shooting axes are shown.`;
 const title = `${name} scatter, ${label} | Game on Paper`;
 const description = view?.kind === 'teams'
   ? `Every ${name} team in ${label}, plotted on two ratings or four factors${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`
   : view && !view.failed && !view.unrated
-    ? `${name} players in ${label} on two impact, shooting or volume numbers: ${poss}+ offensive possessions for ${impactNames}, ${min.fga}+ field-goal attempts for shooting${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`
-    : `Every ${name} player with ${min.fga}+ field-goal attempts in ${label}, plotted on two ${view ? 'impact, shooting' : 'shooting'} or volume numbers${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`;
+    ? `${name} players in ${label} on two impact, shooting or volume numbers: ${poss}+ offensive possessions${pro ? '' : ` and ${min.fga}+ field-goal attempts`} for ${impactNames}, ${min.fga}+ field-goal attempts for shooting${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`
+    : `Every ${name} player with ${min.fga}+ field-goal attempts in ${label}, plotted on two shooting or volume numbers${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`;
 // the team view is its own page: its canonical keeps ?view=teams
 const canonicalQ = view?.kind === 'teams' ? `${q}${q ? '&' : '?'}view=teams` : q;
 const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: false }, { title: 'Scatter', active: true }];
@@ -95,7 +103,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
               <option value="teams" selected={view.kind === 'teams'}>Teams: ratings and four factors</option>
             </select>
             <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
-          </form>)}{view?.failed && view.kind === 'players' && (<p class="small text-muted mt-2" id="nba-impact-unavailable">The impact numbers are temporarily unavailable; the shooting axes are shown.</p>)}{view?.unrated && (<p class="small text-muted mt-2" id="nba-impact-unrated">{impactNames} for {label} is not published yet; the shooting axes are shown.</p>)}
+          </form>)}{view?.failed && view.kind === 'players' && (<p class="small text-muted mt-2" id="nba-impact-unavailable">The impact numbers are temporarily unavailable; the shooting axes are shown.</p>)}{view?.unrated && (<p class="small text-muted mt-2" id="nba-impact-unrated">{unratedNote}</p>)}
       </div>
     </div>
     <div class="row">

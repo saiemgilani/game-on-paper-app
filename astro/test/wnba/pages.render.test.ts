@@ -179,7 +179,7 @@ describe('the WNBA dashboard pages', () => {
         // the impact view is on in preview (Q30), but the mocked read has no player_impact row: an unrated season keeps the
         // shooting axes at the 2026 FGA bar and says so (ACC-2026-0366), instead of an empty RAPM plot
         expect(html).toContain('id="nba-scatter-view"');
-        expect(html).toContain('RAPM and SPM for 2026 is not published yet; the shooting axes are shown.');
+        expect(html).toContain('RAPM and SPM for 2026 are not published yet; the shooting axes are shown.');
         expect(html).not.toContain('offensive possessions on the impact axes');
         expect(html).toMatch(/\d+ players with 54\+ FGA, /);
     });

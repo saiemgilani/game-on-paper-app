@@ -34,13 +34,19 @@ export interface BasketballScatterParams {
      * BB-G10, only with the league's view flag on (scatterViewFlag): the view (`?view=teams`, else players) and whether its read
      * failed. Players: `points` carry the impact values too (a failed read leaves the shooting points). Teams: `points` are the
      * season's teams (none when the read failed; college: the chosen conference's). `minOffPoss` (players, read): the impact
-     * axes' possessions bar. `unrated` (players, read): no point has an impact value (a season the producer has not rated),
-     * so the page keeps the shooting axes.
+     * axes' possessions bar. `unrated` (players, read): no point has an impact value, so the page keeps the shooting axes
+     * and says why (ImpactUnrated).
      */
-    view?: { kind: ScatterView; failed: boolean; minOffPoss?: number; unrated?: true };
+    view?: { kind: ScatterView; failed: boolean; minOffPoss?: number; unrated?: ImpactUnrated };
 }
 
 export type ScatterView = 'players' | 'teams';
+/**
+ * Why a players view has nothing on its impact axes: `unpublished`, the producer has no row for the season yet;
+ * `early`, it has rows but nobody has reached the possessions bar (a full-season number) yet; `unmatched`, some players
+ * have, but none of the points shown (the chosen conference, or a crosswalk that pairs nobody).
+ */
+export type ImpactUnrated = 'unpublished' | 'early' | 'unmatched';
 
 /** The flag behind a league's scatter views: BB-G10's for the NBA/WNBA, ACC-2026-0366's for college. */
 export function scatterViewFlag(league: BasketballLeague): 'bball-impact-scatter' | 'bball-college-impact-scatter' {
@@ -62,7 +68,7 @@ export async function prepareBasketballScatter(Astro: AstroGlobal, league: Baske
         ? (Astro.url.searchParams.get('view') === 'teams' ? 'teams' : 'players') : undefined;
     // Q30: the impact axes' own bar, offensive possessions (the shooting axes keep the FGA bar)
     const minOffPoss = impactPossMin(league, resolved.season);
-    const viewP = kind === 'players' ? (pro ? retrieveSeasonImpact(league, resolved.season) : retrieveCollegeSeasonImpact(league, resolved.season, minOffPoss))
+    const viewP = kind === 'players' ? (pro ? retrieveSeasonImpact(league, resolved.season) : retrieveCollegeSeasonImpact(league, resolved.season))
         : kind === 'teams' ? retrieveSeasonTeamStrength(league, resolved.season) : undefined;
     viewP?.catch(() => {});
     const rows = await readBasketballSeasonRows(Astro, league, resolved.season, leaguePath(league, '/scatter'));
@@ -94,9 +100,11 @@ export async function prepareBasketballScatter(Astro: AstroGlobal, league: Baske
             const viewRows = await viewP;
             if (kind === 'players') {
                 points = withImpact(points, viewRows, minOffPoss);
-                // a season the producer has not rated yet (college's current season before its ncaa_rapm lands): the shooting axes
-                const rated = points.some((p) => IMPACT_METRICS.some((m) => pointValue(p, m) !== null));
-                view = rated ? { kind, failed: false, minOffPoss } : { kind, failed: false, minOffPoss, unrated: true };
+                // nothing to plot on the impact axes: the shooting axes, and the page says which case it is
+                const unrated: ImpactUnrated | undefined = viewRows.length === 0 ? 'unpublished'
+                    : !viewRows.some((r) => Number(r.off_poss) >= minOffPoss) ? 'early'
+                    : !points.some((p) => IMPACT_METRICS.some((m) => pointValue(p, m) !== null)) ? 'unmatched' : undefined;
+                view = unrated ? { kind, failed: false, minOffPoss, unrated } : { kind, failed: false, minOffPoss };
             } else {
                 points = teamPoints(viewRows, (id) => cfg.teams.inSeason(id, resolved.season), ft?.statsTeamId ?? null, (t) => teamLogoUrl(league, t.espn_id, false, resolved.season));
                 // college: the conference picked above (a failed conference read leaves All D-I)

@@ -96,31 +96,41 @@ describe("the impact axes' possessions bar", () => {
 
 describe('retrieveCollegeSeasonImpact', () => {
     test("two season reads; ncaa_rapm's league estimand over the bar, re-keyed to the ESPN id, renamed to player_impact's columns", async () => {
-        const rows = await retrieveCollegeSeasonImpact('mbb', 2026, 450);
+        const rows = await retrieveCollegeSeasonImpact('mbb', 2026);
         expect(state.calls.map((c) => [c.schema, c.table])).toEqual([['mbb', 'ncaa_player_crosswalk'], ['mbb', 'ncaa_rapm']]);
         expect(state.calls[0].q).toMatchObject({ season: '2026', select: 'ncaa_player_id,espn_athlete_id' });
-        expect(state.calls[1].q).toMatchObject({ season: '2026', estimand: 'league', off_poss__gte: '450', select: 'player_id,off_poss,orapm,drapm,rapm_net' });
-        const over = FIX.ncaa_rapm.filter((r) => r.off_poss >= 450);
-        expect(rows).toHaveLength(over.length);
-        for (const r of over) {
+        expect(state.calls[1].q).toMatchObject({ season: '2026', estimand: 'league', select: 'player_id,off_poss,orapm,drapm,rapm_net' });
+        // unfiltered on the server: an empty read means the season is not published, not that nobody reached the bar
+        expect(state.calls[1].q.off_poss__gte).toBeUndefined();
+        const paired = FIX.ncaa_rapm.filter((r) => ESPN_OF.has(r.player_id));
+        const unpaired = FIX.ncaa_rapm.filter((r) => !ESPN_OF.has(r.player_id));
+        // every read row comes back: the paired ones re-keyed, the unpaired ones last with a null id
+        expect(rows).toHaveLength(FIX.ncaa_rapm.length);
+        expect(rows.slice(paired.length)).toEqual(unpaired.map((r) => ({ player_id: null, off_poss: r.off_poss })));
+        for (const r of paired) {
             const row = rows.find((x) => x.player_id === String(ESPN_OF.get(r.player_id)))!;
             expect(row).toEqual({ player_id: String(ESPN_OF.get(r.player_id)), off_poss: r.off_poss, o_rapm: r.orapm, d_rapm: r.drapm, rapm: r.rapm_net });
         }
     });
 
-    test('a row with no matched pair is dropped; a player with two pairs keeps the row with the most possessions', async () => {
+    test('a row with no matched pair keeps only its possessions; a player with two pairs keeps the row with the most', async () => {
         const acuff = FIX.ncaa_rapm.find((r) => r.player_id === ACUFF.ncaa)!;
         state.crosswalk = [...FIX.crosswalk.filter((p) => p.ncaa_player_id !== ACUFF.ncaa), { ncaa_player_id: 'x1', espn_athlete_id: ACUFF.espn, espn_team_id: 8 }, { ncaa_player_id: 'x2', espn_athlete_id: ACUFF.espn, espn_team_id: 8 }];
-        state.rapm = [...FIX.ncaa_rapm, { ...acuff, player_id: 'x1', off_poss: 600, orapm: 1 }, { ...acuff, player_id: 'x2', off_poss: 900, orapm: 2 }];
-        const rows = await retrieveCollegeSeasonImpact('mbb', 2026, 450);
-        const his = rows.filter((r) => r.player_id === String(ACUFF.espn));
-        expect(his).toEqual([{ player_id: String(ACUFF.espn), off_poss: 900, o_rapm: 2, d_rapm: acuff.drapm, rapm: acuff.rapm_net }]);
-        expect(rows).toHaveLength(FIX.ncaa_rapm.filter((r) => r.off_poss >= 450).length); // his own row went with its pair
+        // the bigger row first and the smaller after it, both orders: neither "first wins" nor "last wins" passes
+        for (const order of [[900, 600], [600, 900]]) {
+            state.rapm = [...FIX.ncaa_rapm, ...order.map((poss, i) => ({ ...acuff, player_id: `x${i + 1}`, off_poss: poss, orapm: poss / 100 }))];
+            const rows = await retrieveCollegeSeasonImpact('mbb', 2026);
+            const his = rows.filter((r) => r.player_id === String(ACUFF.espn));
+            expect(his).toEqual([{ player_id: String(ACUFF.espn), off_poss: 900, o_rapm: 9, d_rapm: acuff.drapm, rapm: acuff.rapm_net }]);
+            // his own row lost its pair: it comes back unpaired, his transfer rows as one
+            expect(rows.filter((r) => r.player_id !== null)).toHaveLength(FIX.ncaa_rapm.filter((r) => ESPN_OF.has(r.player_id)).length);
+            expect(rows).toContainEqual({ player_id: null, off_poss: acuff.off_poss });
+        }
     });
 
     test('strict: an outage rejects, never an empty season', async () => {
         state.down = true;
-        await expect(retrieveCollegeSeasonImpact('wbb', 2026, 450)).rejects.toThrow('down');
+        await expect(retrieveCollegeSeasonImpact('wbb', 2026)).rejects.toThrow('down');
     });
 });
 
@@ -158,22 +168,30 @@ describe('prepareBasketballScatter, college views', () => {
         const acuff = r.points.find((p) => p.person_id === ACUFF.espn)!;
         expect([pointValue(acuff, 'oRapm'), pointValue(acuff, 'dRapm'), pointValue(acuff, 'rapm')]).toEqual([ACUFF.o, ACUFF.d, ACUFF.net]);
         expect(r.points.filter((p) => !rated.has(p.person_id)).every((p) => IMPACT_METRICS.every((m) => pointValue(p, m) === null))).toBe(true);
-        expect(describeScatter(r.points, 'oRapm', 'dRapm', null, 40, 'players with 450+ offensive possessions')).toMatch(/^141 players with 450\+ offensive possessions, D-RAPM against O-RAPM; medians /);
+        // 144 SEC players reach 450 possessions; 3 have under 40 FGA, so are not points (the page names both bars)
+        expect(FIX.ncaa_rapm.filter((x) => x.off_poss >= 450 && ESPN_OF.has(x.player_id)).length).toBe(144);
+        expect(describeScatter(r.points, 'oRapm', 'dRapm', null, 40, 'players with 450+ offensive possessions and 40+ FGA')).toMatch(/^141 players with 450\+ offensive possessions and 40\+ FGA, D-RAPM against O-RAPM; medians /);
     });
 
     test('WBB reads its own schema at its own bar', async () => {
-        state.crosswalk = []; // the SEC capture is MBB's: no WBB pair, so no point is rated
+        state.crosswalk = []; // the SEC capture is MBB's: no WBB pair, so rows over the bar but no point is rated
         const { r } = await prep('/wbb/scatter?season=2026', ON, 'wbb');
         expect(viewReads().map((c) => [c.schema, c.table])).toEqual([['wbb', 'ncaa_player_crosswalk'], ['wbb', 'ncaa_rapm']]);
-        expect(viewReads()[1].q.off_poss__gte).toBe('450');
-        expect(r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 450, unrated: true });
+        expect(r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 450, unrated: 'unmatched' });
+        expect(r.points.every((p) => IMPACT_METRICS.every((m) => pointValue(p, m) === null))).toBe(true); // a null id pairs nobody
     });
 
-    test('a season with no ncaa_rapm rows yet (2026-27 today) is unrated: the shooting axes, said on the page', async () => {
+    test('a season with no ncaa_rapm rows yet (2026-27 today) is unpublished: the shooting axes, said on the page', async () => {
         state.rapm = [];
         const { r } = await prep('/mbb/scatter?season=2026&conference=sec');
-        expect(r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 450, unrated: true });
+        expect(r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 450, unrated: 'unpublished' });
         expect(r.points.length).toBeGreaterThan(0);
+    });
+
+    test('rows published but nobody at the full-season bar yet (early season) is early, not unpublished', async () => {
+        state.rapm = FIX.ncaa_rapm.map((x) => ({ ...x, off_poss: Math.min(x.off_poss, 449) }));
+        const { r } = await prep('/mbb/scatter?season=2026&conference=sec');
+        expect(r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 450, unrated: 'early' });
     });
 
     test('team view: the conference\'s team_strength rows as teams, the producer values in the team slots; All D-I every rated team', async () => {
@@ -225,9 +243,9 @@ describe('/mbb/scatter render, college views', () => {
         expect(html).toMatch(/<option value="dRapm" selected[^>]*>D-RAPM/);
         expect(html).not.toMatch(/O-SPM|D-SPM|value="spm"/);
         expect(html).toContain('RAPM is points per 100 possessions over the season, postseason included, from stats.ncaa.org lineups');
-        expect(html).toContain('Players with 450+ offensive possessions on the impact axes and 40+ FGA on the shooting axes.');
+        expect(html).toContain('Players with 40+ FGA; the impact axes also need 450+ offensive possessions.');
         expect(html).toMatch(/<input type="hidden" name="conference" value="sec"/);
-        expect(html).toMatch(/<desc>141 players with 450\+ offensive possessions, D-RAPM against O-RAPM/);
+        expect(html).toMatch(/<desc>141 players with 450\+ offensive possessions and 40\+ FGA, D-RAPM against O-RAPM/);
         expect(withoutRoot(html)).not.toContain('undefined');
         expect(withoutRoot(html)).not.toContain('NaN');
     });
@@ -241,12 +259,18 @@ describe('/mbb/scatter render, college views', () => {
         expect(withoutRoot(html)).not.toContain('undefined');
     });
 
-    test('an unrated season says so and keeps the shooting axes', async () => {
+    test('an unrated season says why and keeps the shooting axes; the description does not promise impact', async () => {
         state.rapm = [];
         const html = await render('/mbb/scatter?season=2026&conference=sec');
         expect(html).toContain('id="nba-impact-unrated"');
         expect(html).toContain('RAPM for 2025-26 is not published yet; the shooting axes are shown.');
         expect(html).not.toMatch(/<option value="oRapm"/);
+        expect(html).not.toContain('impact, shooting');
+        state.rapm = FIX.ncaa_rapm.map((x) => ({ ...x, off_poss: Math.min(x.off_poss, 449) }));
+        expect(await render('/mbb/scatter?season=2026&conference=sec')).toContain('No player has reached 450 offensive possessions in 2025-26 yet; the shooting axes are shown.');
+        state.rapm = FIX.ncaa_rapm;
+        state.crosswalk = [];
+        expect(await render('/mbb/scatter?season=2026&conference=sec')).toContain('None of the players shown is matched to RAPM for 2025-26; the shooting axes are shown.');
     });
 
     test('flag off: no picker, no view read', async () => {

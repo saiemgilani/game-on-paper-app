@@ -41,35 +41,39 @@ export function retrieveSeasonTeamStrength(league: BasketballLeague, season: num
 const NCAA_RAPM_AS: Record<string, string> = { orapm: 'o_rapm', drapm: 'd_rapm', rapm_net: 'rapm' };
 
 /**
- * ACC-2026-0366 ('bball-college-impact-scatter', MBB/WBB): the season's league-wide `ncaa_rapm` rows at or over the
- * impact bar, keyed by the stats.ncaa.org player id, re-keyed to the ESPN athlete id the scatter's points carry through the
+ * ACC-2026-0366 ('bball-college-impact-scatter', MBB/WBB): every league-wide `ncaa_rapm` row of the season (unfiltered,
+ * so an empty result means the season is not published, not that nobody has reached the impact bar yet), keyed by the stats.ncaa.org player id, re-keyed to the ESPN athlete id the scatter's points carry through the
  * season's `ncaa_player_crosswalk` (BB-D37: a new stats.ncaa.org id every season, so both reads are the season's). Two
- * season-wide reads, the same URLs for every viewer of a season. A row with no matched pair is dropped; a player with two
- * pairs (a mid-season transfer) keeps the row with the most offensive possessions. Returned in player_impact's shape
- * (`player_id` = the ESPN id, `off_poss`, `o_rapm`, `d_rapm`, `rapm`): the producer's numbers, renamed only.
+ * season-wide reads, the same URLs for every viewer of a season. A player with two pairs (a mid-season transfer) keeps
+ * the row with the most offensive possessions. Returned in player_impact's shape (`player_id` = the ESPN id, `off_poss`,
+ * `o_rapm`, `d_rapm`, `rapm`): the producer's numbers, renamed only. A row with no matched pair comes back last as
+ * `{ player_id: null, off_poss }`, which withImpact matches to nothing.
  */
-export async function retrieveCollegeSeasonImpact(league: BasketballLeague, season: number, minOffPoss: number): Promise<ScatterRow[]> {
+export async function retrieveCollegeSeasonImpact(league: BasketballLeague, season: number): Promise<ScatterRow[]> {
     const source = leagueSource(league);
     const s = String(season);
     const [pairs, rapm] = await Promise.all([
         retrieveRowsFrom<{ ncaa_player_id: unknown; espn_athlete_id: unknown }>(source, 'ncaa_player_crosswalk',
             { season: s, select: 'ncaa_player_id,espn_athlete_id', limit: COLLEGE_PLAYER_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS),
         retrieveRowsFrom<ScatterRow>(source, 'ncaa_rapm',
-            { season: s, estimand: 'league', off_poss__gte: String(minOffPoss), select: `player_id,off_poss,${Object.keys(NCAA_RAPM_AS).join(',')}`, limit: COLLEGE_PLAYER_LIMIT },
+            { season: s, estimand: 'league', select: `player_id,off_poss,${Object.keys(NCAA_RAPM_AS).join(',')}`, limit: COLLEGE_PLAYER_LIMIT },
             TTL, true, NBA_READ_TIMEOUT_MS),
     ]);
     // both ids compared as strings: ncaa_player_id is text, espn_athlete_id a bigint (resources/ncaaPlayerCrosswalk.ts)
     const espnOf = new Map<string, string>();
     for (const p of pairs) if (p.ncaa_player_id != null && p.espn_athlete_id != null) espnOf.set(String(p.ncaa_player_id), String(p.espn_athlete_id));
     const byEspn = new Map<string, ScatterRow>();
+    // an unpaired row stays, with a null id that matches no point: the route tells "not published" (no rows at all) from
+    // "nobody shown is rated" (rows, but none paired with a plotted player) by the whole read
+    const unpaired: ScatterRow[] = [];
     for (const r of rapm) {
         const espn = espnOf.get(String(r.player_id));
-        if (!espn) continue;
+        if (!espn) { unpaired.push({ player_id: null, off_poss: r.off_poss }); continue; }
         const kept = byEspn.get(espn);
         if (kept && Number(kept.off_poss) >= Number(r.off_poss)) continue;
         const row: ScatterRow = { player_id: espn, off_poss: r.off_poss };
         for (const [from, to] of Object.entries(NCAA_RAPM_AS)) row[to] = r[from];
         byEspn.set(espn, row);
     }
-    return [...byEspn.values()];
+    return [...byEspn.values(), ...unpaired];
 }
