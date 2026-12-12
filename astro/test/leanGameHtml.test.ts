@@ -4,7 +4,8 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { firstRenderSpans, ladderOnly, laterSpans, LADDER_FIELDS } from '../src/utils/leanGameHtml';
+import { firstRenderSpans, ladderOnly, laterSpans, LADDER_FIELDS, spansDigest } from '../src/utils/leanGameHtml';
+import { withoutUsageSections } from '../src/utils/usage';
 import { BOX_PERCENTILE_KEYS } from '../src/utils/binionBox';
 import { CACHE_GENERATION } from '../src/resources/python';
 import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
@@ -87,6 +88,8 @@ async function page(locals: Record<string, unknown> | undefined, url = `https://
     return container.renderToString(GamePage, { props: { id: GAME_ID, game, ...extra }, request: new Request(url), ...(locals ? { locals: locals as any } : {}) });
 }
 const GEN = CACHE_GENERATION;
+/** the digest the page names for `g`'s left-out spans, i.e. of spans.json's body for it */
+const digestOf = (g: any) => spansDigest(JSON.stringify(laterSpans(withoutUsageSections(g.advBoxScoreSpans))));
 const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 function teamStatsProps(html: string): Record<string, any> {
     const tag = html.match(/<astro-island[^>]*component-url="[^"]*SituationalSection[^"]*"[^>]*>/)?.[0];
@@ -102,7 +105,7 @@ describe('the Team Stats island', () => {
         expect(Object.keys(p.advBoxScoreSpans[1])).toEqual(['all']);
         expect(p.spanKeys[1].map((k: any) => k[1])).toEqual(spanKeysOf(game));
         expect(spanKeysOf(game).length).toBeGreaterThan(4);
-        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}`);
+        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${await digestOf(game)}`);
         const row = p.percentiles[1][0][1];
         expect(Object.keys(row).sort()).toEqual([...LADDER_FIELDS].filter((f) => f in LADDER[0]).sort());
     }, 60_000);
@@ -110,11 +113,11 @@ describe('the Team Stats island', () => {
     test("an admin's ?admin_view= and ?flags= ride along on spansUrl, encoded, and nothing else from the URL does", async () => {
         const html = await page({ league: 'cfb', preview: true, adminAuthed: true },
             `https://gameonpaper.com/game/${GAME_ID}?admin_view=preview&flags=lean-game-html:on&x=1&spoilers=off`);
-        expect(teamStatsProps(html).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&admin_view=preview&flags=lean-game-html%3Aon`);
+        expect(teamStatsProps(html).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${await digestOf(game)}&admin_view=preview&flags=lean-game-html%3Aon`);
         // the override's old name reaches spans.json as the new one, or the deferred spans 404 for a cookieless admin
         const legacy = await page({ league: 'cfb', preview: true, adminAuthed: true },
             `https://gameonpaper.com/game/${GAME_ID}?view=preview&flags=lean-game-html:on`);
-        expect(teamStatsProps(legacy).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&admin_view=preview&flags=lean-game-html%3Aon`);
+        expect(teamStatsProps(legacy).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${await digestOf(game)}&admin_view=preview&flags=lean-game-html%3Aon`);
     }, 60_000);
 
     test('public, overridden off, or an admin ?source= render: every span and the whole ladder, no spans.json', async () => {
@@ -133,21 +136,30 @@ describe('the Team Stats island', () => {
 
     test("a non-admin's ?source= is ignored: still lean, since that request is cached under the clean URL's key", async () => {
         const p = teamStatsProps(await page({ league: 'cfb', preview: true }, `https://gameonpaper.com/game/${GAME_ID}?source=espn`));
-        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}`);
+        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${await digestOf(game)}`);
     }, 60_000);
 
-    test('spansUrl names the generation and the source the render read, so spans.json can refuse any other read', async () => {
-        const p = teamStatsProps(await page({ league: 'cfb', preview: true }, undefined, { source: 'nflfastr' }));
-        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&src=nflfastr`);
+    test('spansUrl names the generation, the source and the spans the render read, so spans.json can refuse any other read', async () => {
+        // through GameRoute, which hands GamePage the source routes/game.ts loadGameRoute read (test/sourceOverride.test.ts)
+        const { default: GameRoute } = await import('../src/components/routes/GameRoute.astro');
+        const html = await container.renderToString(GameRoute, {
+            props: { league: 'cfb', id: String(GAME_ID), espnGame: { gamepackageJSON: { header: game.header } }, game, pregameState: false,
+                gameRenderable: true, statusName: 'STATUS_FINAL', headerFallback: false, source: 'nflfastr' },
+            request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), locals: { league: 'cfb', preview: true } as any,
+        });
+        const p = teamStatsProps(html);
+        const h = await digestOf(game);
+        expect(h).toMatch(/^[0-9a-f]{12}$/);
+        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&src=nflfastr&h=${h}`);
         // utils/cacheKey.ts keeps both in spans.json's cache key, or one cached copy would answer every generation and
         // source; and only there, so `?gen=` on the page itself is the page's cached copy, not another render
         const { keyedRequest } = await import('../src/utils/cacheKey');
-        const { SPANS_GEN_PARAM, SPANS_SOURCE_PARAM } = await import('../src/routes/gameSpans');
+        const { SPANS_DIGEST_PARAM, SPANS_GEN_PARAM, SPANS_SOURCE_PARAM } = await import('../src/routes/gameSpans');
         const keyed = (u: string) => keyedRequest(new Request(`https://gameonpaper.com${u}`)).url.replace('https://gameonpaper.com', '');
-        expect([SPANS_GEN_PARAM, SPANS_SOURCE_PARAM]).toEqual(['gen', 'src']);
-        expect(keyed(`/game/${GAME_ID}/spans.json?utm_source=a&src=nflfastr&gen=${GEN}`)).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&src=nflfastr`);
-        expect(keyed(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}`)).toBe(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}`);
-        expect(keyed(`/game/${GAME_ID}?gen=${GEN}&src=nflfastr&spoilers=off`)).toBe(`/game/${GAME_ID}?spoilers=off`);
+        expect([SPANS_GEN_PARAM, SPANS_SOURCE_PARAM, SPANS_DIGEST_PARAM]).toEqual(['gen', 'src', 'h']);
+        expect(keyed(`/game/${GAME_ID}/spans.json?utm_source=a&src=nflfastr&h=${h}&gen=${GEN}`)).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}&src=nflfastr`);
+        expect(keyed(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}`)).toBe(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}`);
+        expect(keyed(`/game/${GAME_ID}?gen=${GEN}&src=nflfastr&h=${h}&spoilers=off`)).toBe(`/game/${GAME_ID}?spoilers=off`);
     }, 60_000);
 
     test("a render from an older generation's copy keeps every span inline (spans.json would refuse it)", async () => {
@@ -170,7 +182,9 @@ describe('the Team Stats island', () => {
 
 describe('spans.json', () => {
     let sets: unknown[] = [];
-    const call = async (locals: Record<string, unknown>, id = String(GAME_ID), query = `?gen=${GEN}`) => {
+    let H = '';
+    beforeAll(async () => { H = await digestOf(game); });
+    const call = async (locals: Record<string, unknown>, id = String(GAME_ID), query = `?gen=${GEN}&h=${H}`) => {
         const { gameSpansRoute } = await import('../src/routes/gameSpans');
         sets = [];
         const url = new URL(`https://gameonpaper.com/game/${id}/spans.json${query}`);
@@ -204,25 +218,37 @@ describe('spans.json', () => {
             expect(sets).toEqual([]);
         };
         // a page cached before a CACHE_GENERATION bump (or a URL with none) pairs its Game box with no newer read
-        await stale(`?gen=${Number(GEN) - 1}`);
-        await stale('');
+        await stale(`?gen=${Number(GEN) - 1}&h=${H}`);
+        await stale(`?h=${H}`);
+        await stale(`?gen=${GEN}`);
         // a repeat would be another cache key, and another full read, for the same answer
-        await stale(`?gen=${GEN}&gen=${GEN}`);
-        await stale(`?gen=${GEN}&src=&src=`);
+        await stale(`?gen=${GEN}&gen=${GEN}&h=${H}`);
+        await stale(`?gen=${GEN}&h=${H}&h=${H}`);
+        await stale(`?gen=${GEN}&h=${H}&src=&src=`);
+        // the same generation and source, but not the spans the page read: a settled copy rewritten in place (packs-backfill
+        // --stale), or a pin re-processed by a newer processor
+        await stale(`?gen=${GEN}&h=000000000000`);
+        const before = processed.game;
+        try {
+            processed.game = { ...before, advBoxScoreSpans: { ...before.advBoxScoreSpans, q1: { ...before.advBoxScoreSpans.q1, marker: 'rewritten' } } };
+            await stale(`?gen=${GEN}&h=${H}`);
+        } finally {
+            processed.game = before;
+        }
         const saved = pin.read;
         try {
             // the page read the default but the game is pinned now ('source-switch'), or the pin changed
             pin.read = { source: 'nflfastr', unknown: false };
-            await stale(`?gen=${GEN}`);
-            await stale(`?gen=${GEN}&src=espn`);
-            expect((await call(preview, String(GAME_ID), `?gen=${GEN}&src=nflfastr`)).status).toBe(200);
+            await stale(`?gen=${GEN}&h=${H}`);
+            await stale(`?gen=${GEN}&h=${H}&src=espn`);
+            expect((await call(preview, String(GAME_ID), `?gen=${GEN}&h=${H}&src=nflfastr`)).status).toBe(200);
             // the pin was removed since the page read it
             pin.read = { source: undefined, unknown: false };
-            await stale(`?gen=${GEN}&src=nflfastr`);
+            await stale(`?gen=${GEN}&h=${H}&src=nflfastr`);
             // the pin could not be read: a page that named one cannot be checked (503, retried on the next pick);
             // one that named none gets the default, uncached, since the read was a guess
             pin.read = { source: undefined, unknown: true };
-            const named = await call(preview, String(GAME_ID), `?gen=${GEN}&src=nflfastr`);
+            const named = await call(preview, String(GAME_ID), `?gen=${GEN}&h=${H}&src=nflfastr`);
             expect(named.status).toBe(503);
             const none = await call(preview);
             expect(none.status).toBe(200);
@@ -234,7 +260,7 @@ describe('spans.json', () => {
         // the processor could not build the game again and the read fell back to an older generation's copy
         olderCopies.add(processed.game);
         try {
-            await stale(`?gen=${GEN}`);
+            await stale(`?gen=${GEN}&h=${H}`);
         } finally {
             olderCopies.delete(processed.game);
         }

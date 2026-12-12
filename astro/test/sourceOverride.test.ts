@@ -118,7 +118,8 @@ describe('the game page honours the pin', () => {
     test('flag off: a pinned game sends the request it sends today', async () => {
         pin();
         const { loadGameRoute } = await import('../src/routes/game');
-        await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', { flagOverrides: { 'source-switch': false } }), 'nfl');
+        const r: any = await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', { flagOverrides: { 'source-switch': false } }), 'nfl');
+        expect(r.source).toBeUndefined();
         expect(processCalls()[0].url).toMatch(/\/nfl\/401772944\/process$/);
     });
 
@@ -127,6 +128,8 @@ describe('the game page honours the pin', () => {
         const { loadGameRoute } = await import('../src/routes/game');
         const r: any = await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', { preview: true }), 'nfl');
         expect(r.gameRenderable).toBe(true);
+        // and the page is told, so spans.json is bound to it (routes/gameSpans.ts spansBinding)
+        expect(r.source).toBe('shield');
         expect(processCalls()[0].url).toMatch(/\/nfl\/401772944\/process\?source=shield$/);
         expect(processCalls()[0].init.cf.cacheKey).toContain('&source=shield');
     });

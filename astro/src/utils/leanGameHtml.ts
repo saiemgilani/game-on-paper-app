@@ -23,3 +23,13 @@ export function firstRenderSpans<T>(spans: Record<string, T>): { advBoxScoreSpan
 export function laterSpans<T>(spans: Record<string, T>): Record<string, T> {
     return Object.fromEntries(Object.entries(spans).filter(([k]) => k !== 'all'));
 }
+
+/**
+ * 12 hex of the SHA-256 of a spans.json body. The page names the digest of the spans it left out (`h` in spansUrl) and
+ * spans.json answers only a body with that digest, so a later read of the game (a settled copy rewritten in place, a
+ * re-processed pin) is a 409, never another read's spans beside this page's Game box.
+ */
+export async function spansDigest(body: string): Promise<string> {
+    const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body)));
+    return [...d.slice(0, 6)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}

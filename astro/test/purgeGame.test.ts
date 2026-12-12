@@ -32,8 +32,9 @@ describe('purge-game ?ids=', () => {
         for (const p of ['', '/nfl', '/nba', '/wnba', '/mbb', '/wbb']) {
             expect(invalidated).toContainEqual({ path: `${p}/game/${ID}` });
             expect(invalidated).toContainEqual({ path: `${p}/game/${ID}/card.png` });
-            // 'lean-game-html' (routes/gameSpans.ts): cached as the page is, under the same URL after the page re-renders
-            expect(invalidated).toContainEqual({ path: `${p}/game/${ID}/spans.json` });
+            // 'lean-game-html' (routes/gameSpans.ts): cached with the page's policy; only cfb and nfl have the route
+            if (p === '' || p === '/nfl') expect(invalidated).toContainEqual({ path: `${p}/game/${ID}/spans.json` });
+            else expect(invalidated).not.toContainEqual({ path: `${p}/game/${ID}/spans.json` });
         }
     });
 
@@ -48,7 +49,7 @@ describe('purge-game ?ids=', () => {
         const { res, invalidated } = await purge(`ids=${ID}`, `/game/${ID}`);
         expect((await res.json()).results[ID]).toBe('error: cache down');
         expect(invalidated).toContainEqual({ path: `/wbb/game/${ID}/card.png` });
-        expect(invalidated).toHaveLength(17);
+        expect(invalidated).toHaveLength(13);
     });
 
     // what /admin's purge form sends with "no tag" selected, and the workflow's ids-only dispatch: no tag is purged
@@ -173,14 +174,14 @@ describe('purge-game on Workers: a failed purge is an error', () => {
         expect(calls[0].tags).toContain(`astro-path:/game/${ID}`);
         expect(calls[0].tags).toContain(`astro-path:/wbb/game/${ID}/card.png`);
         expect(calls[0].tags).toContain(`astro-path:/game/${ID}/spans.json`);
-        expect(calls[0].tags).toHaveLength(19);
+        expect(calls[0].tags).toHaveLength(15);
         answer({ success: false, errors: [] });
         expect((await (await purge(`ids=${ID}`)).res.json()).results[ID]).toMatch(/^error: purge failed/);
     });
 });
 
 // Workers Caching always gets the Free tier's purge limit: 5 calls a minute, a bucket of 25, 100 tags a call.
-// A call per path (12 an id then, 18 now) ran the bucket dry on the third id of a batch: error 1134 (2026-12-05).
+// A call per path (12 an id then, 14 now) ran the bucket dry on the third id of a batch: error 1134 (2026-12-05).
 describe('purge-game on Workers stays under the purge rate limit', () => {
     const calls: Array<{ tags: string[] }> = [];
     const ids = Array.from({ length: 30 }, (_, i) => String(401772900 + i));
@@ -190,7 +191,8 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
     const answers = (...rs: unknown[]) => { calls.length = 0; workersCache.purge = async (o) => { calls.push(o); return rs.shift() ?? { success: true }; }; };
     const limited = { success: false, errors: [{ code: 1134, message: 'Unable to purge, rate limit reached' }] };
     const pathTags = (id: string) => ['', '/nfl', '/nba', '/wnba', '/mbb', '/wbb']
-        .flatMap((p) => [`astro-path:${p}/game/${id}`, `astro-path:${p}/game/${id}/card.png`, `astro-path:${p}/game/${id}/spans.json`]);
+        .flatMap((p) => [`astro-path:${p}/game/${id}`, `astro-path:${p}/game/${id}/card.png`,
+            ...(p === '' || p === '/nfl' ? [`astro-path:${p}/game/${id}/spans.json`] : [])]);
 
     test('30 ids purge in calls of at most 100 tags, every page, card and spans.json of every id included', async () => {
         answers();
@@ -198,7 +200,7 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
         expect(body.ok).toBe(true);
         // the purge API's own cap, not the module's constant: raising PURGE_MAX_TAGS past it must fail here
         expect(PURGE_MAX_TAGS).toBeLessThanOrEqual(100);
-        expect(calls.length).toBe(Math.ceil((30 * 18) / 100));
+        expect(calls.length).toBe(Math.ceil((30 * 14) / 100));
         for (const c of calls) expect(c.tags.length).toBeLessThanOrEqual(100);
         expect(calls.flatMap((c) => c.tags).sort()).toEqual(ids.flatMap(pathTags).sort());
     });
@@ -231,15 +233,15 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
 
     test('a call still refused after every retry fails every id it or a later call carried, and the calls left are not made', async () => {
         PURGE_RETRY.delaysMs = [0, 0];
-        // 18 tags an id: the first call (ids 0-4 and part of 5) succeeds; the second is refused three times, so the bucket is dry
+        // 14 tags an id: the first call (ids 0-6 and part of 7) succeeds; the second is refused three times, so the bucket is dry
         answers({ success: true }, limited, limited, limited);
         const body = await (await purge(`ids=${ids.join(',')}`)).res.json();
         expect(body.ok).toBe(false);
         expect(calls).toHaveLength(1 + 3);
-        for (const id of ids.slice(0, 5)) expect(body.results[id], id).toBe('purged');
-        for (const id of ids.slice(5)) expect(body.results[id], id).toMatch(/^error: (not attempted: )?purge failed: .*1134/);
-        // ids 12 on are only in the calls never made
-        for (const id of ids.slice(12)) expect(body.results[id], id).toMatch(/^error: not attempted: /);
+        for (const id of ids.slice(0, 7)) expect(body.results[id], id).toBe('purged');
+        for (const id of ids.slice(7)) expect(body.results[id], id).toMatch(/^error: (not attempted: )?purge failed: .*1134/);
+        // ids 15 on are only in the calls never made
+        for (const id of ids.slice(15)) expect(body.results[id], id).toMatch(/^error: not attempted: /);
     });
 
     test('a failed call marks the tags it carried and leaves a later call\'s ids purged', async () => {

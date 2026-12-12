@@ -39,7 +39,7 @@ import SituationalSection from './metrics/SituationalSection.svelte';
 import DecisionSummary from './metrics/DecisionSummary.astro';
 import { NEAR_TIE_WP_POINTS, fourthDownSummary } from '../../utils/fourthDown';
 import { withoutUsageSections } from '../../utils/usage';
-import { firstRenderSpans, ladderOnly } from '../../utils/leanGameHtml';
+import { firstRenderSpans, ladderOnly, laterSpans, spansDigest } from '../../utils/leanGameHtml';
 import { isSettledFinal } from '../../routes/game';
 import { spansBinding } from '../../routes/gameSpans';
 import { adminParams, SOURCE_PARAM } from '../../utils/adminView';
@@ -223,8 +223,12 @@ const leanSpans = leanHtml ? firstRenderSpans(teamStatsSpans) : null;
 // an admin's ?admin_view= / ?flags= travel with spans.json (a legacy ?view=live|preview as ?admin_view=), so it sees
 // the flag state this render did. The middleware reads them for an admin session only, and utils/cacheKey.ts keys a
 // request without the admin cookie without them, so a cached (public) render never carries them. The generation and
-// source this render read go along too (routes/gameSpans.ts spansBinding): spans.json answers 409 for any other read.
-const spansQuery = new URLSearchParams([...spansBinding(Astro.props.source), ...adminParams(Astro.url.search)]).toString();
+// source this render read go along too, with the digest of the spans it left out (routes/gameSpans.ts spansBinding):
+// spans.json answers 409 for any other read.
+const spansQuery = leanSpans ? new URLSearchParams([
+    ...spansBinding(Astro.props.source, await spansDigest(JSON.stringify(laterSpans(teamStatsSpans)))),
+    ...adminParams(Astro.url.search),
+]).toString() : '';
 const leanProps = leanSpans ? { spanKeys: leanSpans.spanKeys, spansUrl: leaguePath(league, `/game/${id}/spans.json?${spansQuery}`) } : {};
 const lastPlay: any = game.plays.at(-1);
 const gameState = game.header.competitions[0].status?.type?.state;

@@ -910,7 +910,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked
     // (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an
     // admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404.
-    // spans.json is bound to the page's generation and source (409 otherwise) and cached as the page is. Demoting this
+    // spans.json is bound to the spans the page read (generation, source, digest; 409 otherwise) and cached as the page is. Demoting this
     // needs purge-game-cache with tags=game-completed once the deploy is out (CLAUDE.md, Feature flags).
     'lean-game-html': 'preview',
     // Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win

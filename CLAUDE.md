@@ -300,8 +300,11 @@ again if a page still shows the old markup):
 - `'lean-game-html'` (or removing `/game/<id>/spans.json`): a cached final's span
   picks load `spans.json`, which answers 404 with the flag off, so without the
   purge they fall back to the Game box. `spans.json` is cached as its page is and
-  bound to the page's generation and source (`astro/src/routes/gameSpans.ts`),
-  so a `python/CACHE_GENERATION` bump needs the same purge once its deploy is out.
+  bound to the spans its page read (generation, source and a digest;
+  `astro/src/routes/gameSpans.ts`): any other read is a 409 and the pick falls
+  back to the Game box. So a `python/CACHE_GENERATION` bump, or a
+  `packs-backfill --stale` pass that rewrote settled copies, needs the same purge
+  once it is out, or those pages lose their span picks.
 - `'lean-game-css'`: no purge while `public/assets/css/game-lean.css` stays, since
   cached pages keep loading it. Removing the sheet, or regenerating it with
   `node scripts/lean-css.mjs --prune` (the generator only adds rules otherwise),

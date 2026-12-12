@@ -55,8 +55,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'entity', 'category', 'pos',
     // game pages and share cards
     'spoilers', 'state', 'variant',
-    // spans.json's binding to the page that links it: its generation and source (routes/gameSpans.ts spansBinding)
-    'gen', 'src',
+    // spans.json's binding to the page that links it: its generation, source and digest (routes/gameSpans.ts spansBinding)
+    'gen', 'src', 'h',
     // /api/search
     'q', 'league', 'type',
     // admin view, flag override and source switch (utils/adminView.ts), preview links (utils/preview.ts)
@@ -72,7 +72,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
 const ADMIN_ONLY_PARAMS: ReadonlySet<string> = new Set([VIEW_PARAM, FLAGS_PARAM, SOURCE_PARAM]);
 
 /** Read only by spans.json (routes/gameSpans.ts), so any other path is keyed without them: `/game/<id>?gen=1` is the page. */
-const SPANS_ONLY_PARAMS: ReadonlySet<string> = new Set(['gen', 'src']);
+const SPANS_ONLY_PARAMS: ReadonlySet<string> = new Set(['gen', 'src', 'h']);
 
 /** Left exactly as requested: Astro's own endpoints (server islands, actions, images) and the private,
  *  uncached /admin, /pro and /plus trees, which read or forward query strings wholesale, also as the admin

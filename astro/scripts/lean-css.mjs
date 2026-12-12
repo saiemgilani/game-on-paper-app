@@ -15,8 +15,8 @@
 // description in features.ts) neither keeps a rule nor makes the sheet stale.
 // A new class used on the game page needs a regenerate; the test fails until it has one, and the deploy regenerates
 // before it builds (.github/workflows/deploy.yml), so main never ships a stale sheet.
-// Add-only: the committed sheet's own selectors count as mentioned too, so a regenerate never drops a rule the last
-// published sheet had. A final game page caches for a year and links the hash it was rendered with; after a deploy that
+// Add-only: the committed sheet's own selectors count as mentioned too, so a regenerate keeps every rule the last
+// published sheet had that the four source sheets still have (a token scan, so it can keep a few more). A final game page caches for a year and links the hash it was rendered with; after a deploy that
 // hash is answered with the current sheet (utils/assetUrl.ts staleAssetResponse), which must still style it. A rule
 // leaves only through `--prune` (a sheet from today's sources alone), and a pruned sheet ships only with a purge of
 // the cached final game pages once its deploy is out (purge-game-cache, tags=game-completed; CLAUDE.md, Feature flags).

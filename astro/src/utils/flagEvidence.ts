@@ -543,7 +543,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         selector: 'link[rel="stylesheet"][href*="/game-lean."]', prs: [686],
         // cached HTML vs a regenerated sheet, closed in #784: scripts/lean-css.mjs only adds (the committed sheet's
         // selectors count as mentioned), so the current sheet an old hash is answered with still carries every rule the
-        // old one had (test/leanCss.test.ts 'add-only'); `--prune` ships only with purge-game-cache tags=game-completed
+        // old one had that the source sheets still have (test/leanCss.test.ts 'add-only'); `--prune` ships only with
+        // purge-game-cache tags=game-completed
         evidence: [784],
         todo: 'before promotion: measure a warm navigation (scoreboard, then game): today the four shared sheets are '
             + 'already cached there, the lean sheet is not',
@@ -554,10 +555,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // the Team Stats island whose props name spans.json
         selector: 'astro-island[props*="spansUrl"]', prs: [687],
         // the three promotion todos, closed in #784 (test/leanGameHtml.test.ts):
-        // (1) bound to its render: spansUrl carries the page's CACHE_GENERATION and source (routes/gameSpans.ts
-        //     spansBinding); another generation, an older generation's fallback copy, or another pin is a 409, never stored
+        // (1) bound to its render: spansUrl carries the page's CACHE_GENERATION, source and a digest of the spans it left
+        //     out (routes/gameSpans.ts spansBinding); another generation, another pin, an older generation's fallback copy
+        //     or a body with another digest (a copy rewritten in place) is a 409, never stored
         // (2) Worker CPU: a 200 is cached as the page is (a year for a final, tags game-completed and html), so a game's
-        //     spans.json reaches the Worker once per colo and generation, not on every pick. Local workerd, one miss
+        //     spans.json reaches the Worker once per colo and binding, not on every pick. Local workerd, one miss
         //     ~117 ms wall (90-240 ms, 216-256 KB); production cpuTimeMs needs /preview traffic, which it has not had
         // (3) demoting the flag, or removing the route: purge-game-cache with tags=game-completed once the deploy is out
         //     (CLAUDE.md, Feature flags; features.ts says so beside the flag). purge-game's ids and a source pin change
