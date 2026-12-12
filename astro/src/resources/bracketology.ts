@@ -34,6 +34,12 @@ export interface SeasonSimRow {
     at_large_prob: number | null;
     bid_prob: number | null;
     seed_mean: number | null;
+    /** NCAA tournament round odds (unconditional); null before sdv-db carried them and from the First Four on */
+    reach_s16_prob?: number | null;
+    reach_e8_prob?: number | null;
+    reach_f4_prob?: number | null;
+    reach_final_prob?: number | null;
+    champion_prob?: number | null;
     n_sims: number;
     /** seed_1_prob .. seed_16_prob */
     [seed: `seed_${number}_prob`]: number;

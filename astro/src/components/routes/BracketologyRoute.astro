@@ -16,6 +16,7 @@ import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
+import { isFeatureEnabled } from '../../utils/features';
 
 interface Props { data: BracketologyParams }
 const { league, seasons, current, pick, data, view, conference } = Astro.props.data;
@@ -62,6 +63,15 @@ const CONTENDER_FLOOR = 0.05;
 const contenders = sims.filter((r) => (r.bid_prob ?? 0) > CONTENDER_FLOOR).sort((a, b) => (a.seed_mean ?? 99) - (b.seed_mean ?? 99));
 const SEEDS = Array.from({ length: 16 }, (_, i) => i + 1);
 const seedProb = (r: SeasonSimRow, s: number) => r[`seed_${s}_prob`] ?? 0;
+// tournament odds ('bball-bracketology-odds'): every team with a Sweet 16 chance that prints as at least 1%, by title chance
+// then each earlier round; none once the producer nulls them (the day after the First Four starts) or before sdv-db carried them
+const ROUNDS = [
+    ['reach_s16_prob', 'Sweet 16'], ['reach_e8_prob', 'Elite 8'], ['reach_f4_prob', 'Final Four'], ['reach_final_prob', 'Final'], ['champion_prob', 'Title'],
+] as const;
+const tourney = isFeatureEnabled('bball-bracketology-odds', Astro.locals)
+    ? sims.filter((r) => (r.reach_s16_prob ?? 0) >= 0.005)
+        .sort((a, b) => [...ROUNDS].reverse().reduce((d, [k]) => d || (b[k] ?? 0) - (a[k] ?? 0), 0))
+    : [];
 
 // standings and team sheets: one conference or all
 const confs = [...new Map(sims.map((r) => [String(r.conference_id), r.conference ?? 'Other'])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
@@ -183,6 +193,30 @@ const shownIds = view === 'bracket'
             </tbody>
           </table>
         </div>
+
+        {tourney.length > 0 && (
+          <section id="bracketology-odds" data-flag="bball-bracketology-odds" aria-labelledby="bracketology-odds-title">
+            <h2 id="bracketology-odds-title" class="fs-5 mt-4">Tournament odds</h2>
+            <p class="small text-muted">Each simulated season's own field plays the NCAA tournament: the First Four, then a 64-team bracket with the seed lines snaked across the regions (no committee bracketing rules), every game on a neutral floor. Each number is the team's chance to get that far, counting the seasons it misses the field, so it is never conditional on the bid. The odds leave the page the day after the First Four starts.</p>
+            <div class="table-responsive">
+              <table class="table table-sm align-middle table-fix-first-col">
+                <caption class="visually-hidden">Chance to reach each round of the NCAA tournament, by title chance</caption>
+                <thead>
+                  <tr><th>Team</th><th class="text-center" title="Chance to make the field on Selection Sunday">Bid</th>{ROUNDS.map(([, l]) => (<th class="text-center">{l}</th>))}</tr>
+                </thead>
+                <tbody>
+                  {tourney.map((r) => (
+                    <tr>
+                      <td class="text-left text-nowrap"><a href={href(r.team_id)}><img class={`team-logo-${r.team_id} me-1`} width="18" height="18" src={logo(r.team_id)} alt="" /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                      <td class:list={['text-center', 'numeral', probShade(r.bid_prob)]}>{prob(r.bid_prob)}</td>
+                      {ROUNDS.map(([k]) => (<td class:list={['text-center', 'numeral', k === 'champion_prob' && 'fw-bold', probShade(r[k] ?? null)]}>{prob(r[k] ?? null)}</td>))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </Fragment>
     )}
 
