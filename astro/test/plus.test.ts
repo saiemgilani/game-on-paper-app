@@ -790,14 +790,22 @@ describe('saved teams', () => {
         expect(saved.status).toBe(200);
         expect(await saved.json()).toMatchObject({ teams: { cfb: ['333'], nfl: ['12'] }, set: ['cfb', 'nfl'] });
         // one league at a time: a college save never touches the NFL list another device saved
-        expect((await (await put(JSON.stringify({ cfb: ['57'] }), json)).json()).teams).toEqual({ ...NO_TEAMS, cfb: ['57'], nfl: ['12'] });
-        expect((await (await put(JSON.stringify({ cfb: ['333'] }), json)).json()).teams).toEqual({ ...NO_TEAMS, cfb: ['333'], nfl: ['12'] });
+        expect((await (await put(JSON.stringify({ cfb: ['57'] }), json)).json()).teams).toEqual({ cfb: ['57'], nfl: ['12'] });
+        expect((await (await put(JSON.stringify({ cfb: ['333'] }), json)).json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
         expect((await put('{}', { ...json, 'content-length': '999999' })).status).toBe(413);
         // no content-length (a stream): the read stops at the cap
         const stream = new ReadableStream({ start(c) { for (let i = 0; i < 10; i++) c.enqueue(new TextEncoder().encode('x'.repeat(1000))); c.close(); } });
         const streamed: Response = await (PUT as any)({ request: new Request('https://gameonpaper.com/plus/api/teams', { method: 'PUT', body: stream, headers: json, duplex: 'half' } as any), locals: { plus } });
         expect(streamed.status).toBe(413);
-        expect((await (await (GET as any)({ locals: { plus } })).json()).teams).toEqual({ ...NO_TEAMS, cfb: ['333'], nfl: ['12'] });
+        expect((await (await (GET as any)({ locals: { plus } })).json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
+        // ACC-2026-0360: a basketball list is read and written only while 'bball-my-teams' and its league flag are on
+        const putAs = (locals: Record<string, unknown>, body: unknown) => (PUT as any)({
+            request: new Request('https://gameonpaper.com/plus/api/teams', { method: 'PUT', body: JSON.stringify(body), headers: json }), locals: { plus, ...locals } });
+        expect(await (await putAs({ preview: true }, { nba: ['13'] })).json()).toMatchObject({ teams: { ...NO_TEAMS, cfb: ['333'], nfl: ['12'], nba: ['13'] }, set: ['cfb', 'nfl', 'nba'] });
+        expect(await (await putAs({}, { nba: ['5'] })).json()).toMatchObject({ teams: { cfb: ['333'], nfl: ['12'] }, set: ['cfb', 'nfl'] });
+        expect(await (await putAs({ preview: true, flagOverrides: { 'bball-my-teams': false } }, { nba: ['5'] })).json()).toMatchObject({ set: ['cfb', 'nfl'] });
+        expect((await readSavedTeams('fan@example.com')).nba).toEqual(['13']);
+        expect((await (await (GET as any)({ locals: { plus, preview: true } })).json()).teams.nba).toEqual(['13']);
         expect((await put('{}', { ...json, origin: 'https://evil.example' })).status).toBe(403);
         expect((await put('{}', { 'content-type': 'application/json' })).status).toBe(403);
         expect((await put('cfb=1', { ...json, 'content-type': 'application/x-www-form-urlencoded' })).status).toBe(415);

@@ -124,7 +124,11 @@ export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering
     // the basketball scoreboard's status sections (Live / Final / Upcoming): one with no game left showing goes too
     doc.querySelectorAll<HTMLElement>('section').forEach((s) => {
         const inside = [...games.keys()].filter((g) => s.contains(g));
-        if (inside.length) hide(s, filtering && inside.every((g) => g.hidden));
+        if (!inside.length) return;
+        const off = filtering && inside.every((g) => g.hidden);
+        hide(s, off);
+        // and its link in the "jump to games by status" bar
+        if (s.id) doc.querySelectorAll<HTMLElement>(`a[href="#${s.id}"]`).forEach((a) => hide(a, off));
     });
     return shown;
 }

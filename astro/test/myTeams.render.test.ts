@@ -136,11 +136,13 @@ describe("basketball ('bball-my-teams'): the bar only with 'gop-plus' and its ow
         expect(sections.length).toBeGreaterThan(0);
         expect(applyMyTeams(document, new Set(['no-such-team']), true)).toBe(0);
         for (const sec of sections) expect(sec.hidden).toBe(true);
+        for (const sec of sections) expect((document.querySelector(`a[href="#${sec.id}"]`) as any).hidden).toBe(true);
         const team = String(day[0].competitions[0].competitors[0].id);
         expect(applyMyTeams(document, new Set([team]), true)).toBeGreaterThan(0);
         expect(sections.filter((sec) => !sec.hidden).length).toBeGreaterThan(0);
         applyMyTeams(document, new Set(), false);
         for (const sec of sections) expect(sec.hidden).toBe(false);
+        for (const sec of sections) expect((document.querySelector(`a[href="#${sec.id}"]`) as any).hidden).toBe(false);
     }, 60_000);
 });
 
