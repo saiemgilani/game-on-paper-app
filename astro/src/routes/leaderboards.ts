@@ -151,7 +151,8 @@ export function usageBoardOn(league: League, locals: AstroGlobal['locals']): boo
  * uncacheable in time (as prepareTeamBoardRead). Null when the read failed.
  */
 export async function prepareUsageRead(Astro: AstroGlobal, league: League, season: number, sort: string): Promise<UsageRow[] | null> {
-    const rows = await retrieveUsageLeaders(season, sort, league);
+    // pinned to the table's ingest stamp, like the other season boards: a new ingest is a new cache key
+    const rows = await retrieveUsageLeaders(season, sort, league, 150, sdvPin(await sdvIngestStamp(league, 'usage_players')));
     if (!rows?.length) uncacheable(Astro);
     return rows;
 }

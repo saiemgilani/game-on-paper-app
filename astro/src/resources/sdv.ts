@@ -1978,17 +1978,18 @@ export async function retrieveTeamSeasonUsage(season: number, teamId: string | n
 /**
  * USAGE-LB ('usage-leaderboard'): the season Usage board's rows from sdv-py's `usage_players`, sorted by `sort`
  * (descending), players past the board's opportunity floor only. The college board is FBS players: the table carries
- * every ESPN team, so the read takes a deeper page and keeps the teams `team_summaries` lists for the season (FBS only).
+ * every ESPN team, so the read takes a deeper page and keeps the teams `team_summaries` lists for the season (FBS only):
+ * 4x is deep enough, as 579 to 592 of the top 600 were FBS players' on every sort of the 2025 board (2026-12-12).
  * Null on any failure, so the page shows no rows and is not cached.
  */
-export async function retrieveUsageLeaders(season: number, sort: string, league: League = 'cfb', limit = 150): Promise<UsageRow[] | null> {
+export async function retrieveUsageLeaders(season: number, sort: string, league: League = 'cfb', limit = 150, pin?: SdvPin): Promise<UsageRow[] | null> {
     if (!LEAGUES[league].sdvEnabled) return null;
     const college = league === 'cfb';
     const query = new URLSearchParams({ season: String(season), opportunities__gte: String(USAGE_MIN_OPPORTUNITIES), order: `-${sort}`,
         select: USAGE_COLUMNS.join(','), limit: String(college ? limit * 4 : limit) });
     try {
         const [content, fbs] = await Promise.all([
-            requestSDV('usage_players', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true),
+            requestSDV('usage_players', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, undefined, pin),
             college ? requestSDV('team_summaries', new URLSearchParams({ season: String(season), select: 'team_id', limit: '400' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true) : null,
         ]);
         if (!Array.isArray(content?.data)) throw new Error('no data array');

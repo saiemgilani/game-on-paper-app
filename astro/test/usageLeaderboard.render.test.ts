@@ -51,6 +51,11 @@ describe('retrieveUsageLeaders', () => {
         expect(rows[0].player_name).toBe('Emmett Johnson');
         expect(rows.map((r) => r.touch_share)).toEqual(rows.map((r) => r.touch_share).toSorted((a, b) => b - a));
     });
+    test('college, another sort: the read orders by it', async () => {
+        const { retrieveUsageLeaders } = await import('../src/resources/sdv');
+        expect(await retrieveUsageLeaders(2025, 'epa_per_opportunity', 'cfb')).toHaveLength(150);
+        expect(seen.find((x) => x.pathname.endsWith('/cfb/usage_players'))!.searchParams.get('order')).toBe('-epa_per_opportunity');
+    });
     test('NFL: one read, no FBS list', async () => {
         const { retrieveUsageLeaders } = await import('../src/resources/sdv');
         const rows = (await retrieveUsageLeaders(2025, 'target_share', 'nfl'))!;
@@ -81,6 +86,24 @@ describe('usageBoard', () => {
     test('usageSort: a board column, else touch share', () => {
         expect(usageSort('target_share')).toBe('target_share');
         expect([null, '', 'TEPA', 'constructor', 'games'].map(usageSort)).toEqual(Array(5).fill('touch_share'));
+    });
+});
+
+describe('prepareUsageRead', () => {
+    const astro = () => ({ cache: { set: vi.fn() }, response: { headers: new Headers() }, locals: {} }) as any;
+    test('rows: cacheable; a failed or empty read: no-store', async () => {
+        const { prepareUsageRead } = await import('../src/routes/leaderboards');
+        const a = astro();
+        expect(await prepareUsageRead(a, 'nfl', 2025, 'touch_share')).toHaveLength(150);
+        expect(a.response.headers.get('Cache-Control')).toBeNull();
+        respond = () => new Response('nope', { status: 500 });
+        const b = astro();
+        expect(await prepareUsageRead(b, 'nfl', 2021, 'touch_share')).toBeNull();
+        expect(b.response.headers.get('Cache-Control')).toBe('no-store');
+        respond = () => json([]);
+        const c = astro();
+        expect(await prepareUsageRead(c, 'nfl', 2020, 'touch_share')).toEqual([]);
+        expect(c.response.headers.get('Cache-Control')).toBe('no-store');
     });
 });
 
