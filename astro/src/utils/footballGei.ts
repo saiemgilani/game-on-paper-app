@@ -14,13 +14,22 @@ export interface GeiExtras {
 }
 
 /**
- * The extras for a completed row; null when there is no row or the producer did not count the game as completed.
- * The season rank shows only for a season before `currentSeason`: a final page is cached for a year, and a season being
- * played re-ranks every night. It links to `boardPath` for the row's own season.
+ * When a football season's ranks stop moving: every college and NFL postseason game (the national championship, the
+ * Super Bowl) is played by February 20 of the following year. Until then each new final re-ranks the season.
  */
-export function geiExtrasOf(row: GameExcitementRow | null | undefined, boardPath: string | null, currentSeason: number): GeiExtras | null {
+export function rankSettlesAt(season: number): number {
+    return Date.UTC(season + 1, 1, 20);
+}
+
+/**
+ * The extras for a completed row; null when there is no row or the producer did not count the game as completed.
+ * The season rank shows only once the season's ranks are settled (rankSettlesAt): a final page is cached for up to a
+ * year, and the route (routes/game.ts) holds a page with an unsettled rank only until then. It links to `boardPath`
+ * for the row's own season.
+ */
+export function geiExtrasOf(row: GameExcitementRow | null | undefined, boardPath: string | null, now: number = Date.now()): GeiExtras | null {
     if (!row || row.completed !== true) return null;
-    const settled = row.season != null && row.season < currentSeason;
+    const settled = row.season != null && now >= rankSettlesAt(row.season);
     const ranked = settled && row.gei_rank != null && !!boardPath;
     return {
         leadChanges: row.lead_changes, maxSwingPts: row.max_swing_pts,

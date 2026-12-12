@@ -24,6 +24,7 @@ import { warmShareCards } from './shareCard';
 import { retrieveFirstFinal } from '../resources/sdv';
 import { finalScoreFirst, firstFinalLabel } from '../utils/finalScore';
 import { retrieveGameExcitement } from '../resources/footballBestGames';
+import { rankSettlesAt } from '../utils/footballGei';
 
 export interface GameRouteData {
     league: League;
@@ -132,10 +133,13 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         // 'football-best-games' (ACC-2026-0363): the final's game_excitement row, read here before the cache policy as the
         // chip's is, and alongside it. The table fills nightly, so a final whose row is missing or not yet completed in its
         // first 3 days is "not ingested yet" and the render takes an hour, not the year; a failed read takes 5 minutes.
-        // A render that is never cached (below) skips the read. GamePage reads Astro.locals.gameExcitement.
+        // A render that is never cached (below) skips the read, and so does one processed from another source (an admin's
+        // ?source= or a pin): the row is ESPN's plays, so its numbers would not describe that chart. A row whose season rank
+        // is not settled yet (utils/footballGei.ts rankSettlesAt) holds the page until it is, so the rank then appears.
+        // GamePage reads Astro.locals.gameExcitement.
         const comp = espnGame.gamepackageJSON.header.competitions[0] as any;
         const excitementRead = (league === 'cfb' || league === 'nfl') && comp.status?.type?.completed === true
-            && !(guarded.regressed || headerFallback || pinUnknown) && isFeatureEnabled('football-best-games', Astro.locals)
+            && !(guarded.regressed || headerFallback || pinUnknown) && !source && isFeatureEnabled('football-best-games', Astro.locals)
             ? retrieveGameExcitement(league, id).then((row) => ({ row, failed: false }), (e) => {
                 console.error(`ERROR while loading the ${league} game excitement for ${id}: ${e}`);
                 return { row: null, failed: true };
@@ -162,11 +166,15 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
 
         let excitementFailed = false;
         let excitementPending = false;
+        let rankUnsettled: number | null = null;
         if (excitementRead) {
             const { row, failed } = await excitementRead;
             Astro.locals.gameExcitement = row;
             excitementFailed = failed;
             excitementPending = !failed && row?.completed !== true && Date.now() - Date.parse(comp.date) < 3 * 24 * 60 * 60 * 1000;
+            if (row?.completed === true && row.season != null && Date.now() < rankSettlesAt(row.season)) {
+                rankUnsettled = Math.max(60 * 60, Math.ceil((rankSettlesAt(row.season) - Date.now()) / 1000));
+            }
         }
 
         // the processor call failed and the page renders a final's copy from an older generation (resources/python.ts
@@ -196,7 +204,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections). A pregame page with
             // no plays yet: 6 h at most, as basketball's (owner, 2026-12-05): PreGamePage renders through failed Data API
             // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
-            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
+            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept

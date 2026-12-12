@@ -334,7 +334,7 @@ const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive
 // rank (linked to that season's Best Games board) beside the GEI, from sdv-db's game_excitement as routes/game.ts read it.
 // No row, or a failed read: the line as it was.
 const wpGeiExtras = (league === 'cfb' || league === 'nfl') && wpStatus.type.completed == true && isFeatureEnabled('football-best-games', Astro.locals)
-    ? geiExtrasOf(Astro.locals.gameExcitement, leaguePath(league, '/best-games'), LEAGUES[league].seasons.at(-1)!)
+    ? geiExtrasOf(Astro.locals.gameExcitement, leaguePath(league, '/best-games'))
     : null;
 if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras.boardHref, Astro.url.search);
 ---

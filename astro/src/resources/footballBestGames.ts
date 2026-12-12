@@ -20,6 +20,20 @@ const LIMIT = '50000';
 const BOARD_TIMEOUT_MS = 8000;
 /** The game page's read: retrieveFirstFinal's, so a stalled API costs a final page at most this before it renders without. */
 const GAME_TIMEOUT_MS = 3000;
+/** The game page's cache: under the route's one-hour hold for a final not ingested yet, so the next render can see its row. */
+const GAME_TTL = 15 * 60;
+/**
+ * The whole lookup's deadline, the metadata read and the cache write included: retrieveRowsFrom's timeout bounds only
+ * the fetch. Past it the read counts as failed (the board's 503, the game page's 5-minute hold), never as a hang.
+ */
+const BOARD_DEADLINE_MS = 10_000;
+const GAME_DEADLINE_MS = 4000;
+
+function withDeadline<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} took over ${ms} ms`)), ms); });
+    return Promise.race([p, expired]).finally(() => clearTimeout(timer));
+}
 
 const GEI_COLUMNS = 'game_id,season,gei,lead_changes,max_swing_pts,completed,gei_rank,gei_pct,gei_n';
 const SCHEDULE_COLUMNS: Record<FootballBoardLeague, string> = {
@@ -72,10 +86,10 @@ async function read<T>(league: FootballBoardLeague, table: string, query: Record
 
 /** The season's completed games with a GEI, and its schedule as the board's rows (one cached read each). */
 export async function retrieveFootballBestGamesSeason(league: FootballBoardLeague, season: number): Promise<{ excitement: GameExcitementRow[]; schedule: BestGameScheduleRow[] }> {
-    const [excitement, schedule] = await Promise.all([
+    const [excitement, schedule] = await withDeadline(Promise.all([
         read<GameExcitementRow>(league, 'game_excitement', { season: String(season), completed: 'true', select: GEI_COLUMNS }),
         read<FootballScheduleRow>(league, LEAGUES[league].scheduleTable, { season: String(season), select: SCHEDULE_COLUMNS[league] }),
-    ]);
+    ]), BOARD_DEADLINE_MS, `the ${league} ${season} board`);
     return { excitement, schedule: schedule.map(asBoardRow) };
 }
 
@@ -84,6 +98,8 @@ export async function retrieveFootballBestGamesSeason(league: FootballBoardLeagu
  * row for it. Strict, so a failed read throws and the caller can tell it from a game not ingested yet.
  */
 export async function retrieveGameExcitement(league: FootballBoardLeague, gameId: string | number): Promise<GameExcitementRow | null> {
-    const rows = await retrieveRowsFrom<GameExcitementRow>(leagueSource(league), 'game_excitement', { game_id: String(gameId), select: GEI_COLUMNS, limit: '1' }, TTL, true, GAME_TIMEOUT_MS);
+    const rows = await withDeadline(
+        retrieveRowsFrom<GameExcitementRow>(leagueSource(league), 'game_excitement', { game_id: String(gameId), select: GEI_COLUMNS, limit: '1' }, GAME_TTL, true, GAME_TIMEOUT_MS),
+        GAME_DEADLINE_MS, `the ${league} game_excitement read for ${gameId}`);
     return rows[0] ?? null;
 }

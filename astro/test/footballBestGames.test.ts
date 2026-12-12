@@ -21,7 +21,10 @@ vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import(
 const { asBoardRow, easternDay, retrieveFootballBestGamesSeason } = await import('../src/resources/footballBestGames');
 const { prepareFootballBestGames, FOOTBALL_GEI_FIRST_SEASON } = await import('../src/routes/footballBestGames');
 const { joinBestGames, BOARD_SIZE } = await import('../src/utils/bestGames');
-const { geiExtrasOf, geiExtrasText } = await import('../src/utils/footballGei');
+const { geiExtrasOf, geiExtrasText, rankSettlesAt } = await import('../src/utils/footballGei');
+/** after the 2025 postseason, and during it */
+const SETTLED = Date.UTC(2026, 5, 1);
+const BOWLS = Date.UTC(2026, 0, 10);
 const { default: BestGamesRoute } = await import('../src/components/routes/BestGamesRoute.astro');
 const { default: Header } = await import('../src/components/Header.astro');
 const { FLAGS } = await import('../src/utils/features');
@@ -130,7 +133,7 @@ describe('the template', () => {
     beforeEach(() => serve());
     const page = async (lg: Lg, path: string) => {
         const r = await prepareFootballBestGames(fakeAstro(path).astro, lg);
-        return container.renderToString(BestGamesRoute, { props: { data: r as any }, locals: { league: lg, preview: true } as App.Locals });
+        return container.renderToString(BestGamesRoute, { props: { data: r as any }, locals: { league: lg, preview: true } as App.Locals, request: new Request(`https://gameonpaper.com${path}`) });
     };
     test("college: one row per game linked to its game page at the root, the season as one year, the flag's root", async () => {
         const html = await page('cfb', '/best-games?season=2025');
@@ -152,27 +155,39 @@ describe('the template', () => {
         expect(html).toContain('href="/nfl/game/401772834"');
         expect(html).toContain('The top 50 of 285 ranked games.');
     });
+    test("the current season is submitted as itself: the form never falls back to last season on Apply", async () => {
+        const html = await page('nfl', '/nfl/best-games?season=2025');
+        expect(html).toContain('<option value="2026"');
+        expect(html).not.toMatch(/<option value=""[^>]*>2026</);
+    });
+    test("an admin's flag override rides along on the game links", async () => {
+        const html = await page('nfl', '/nfl/best-games?season=2025&flags=football-best-games');
+        expect(html).toMatch(/href="\/nfl\/game\/401772834\?[^"]*flags=football-best-games/);
+    });
 });
 
 describe('the game page line', () => {
     const row = fixture('nfl').game_excitement.find((r) => r.gei_rank === 1)!;
     test("a completed row of a finished season: lead changes, biggest swing and the rank linked to its season's board", () => {
-        const x = geiExtrasOf(row, '/nfl/best-games', 2026)!;
+        const x = geiExtrasOf(row, '/nfl/best-games', SETTLED)!;
         expect(x).toMatchObject({ leadChanges: row.lead_changes, rank: 1, n: 285, boardHref: '/nfl/best-games?season=2025' });
         expect(geiExtrasText(x)).toBe(`Lead changes: ${row.lead_changes} | Biggest WP swing: ${Math.round(row.max_swing_pts!)}% | Season rank: 1 of 285 | `);
     });
     test('no row, or one the producer left open: nothing; an unranked swing keeps no link', () => {
-        expect(geiExtrasOf(null, '/best-games', 2026)).toBeNull();
-        expect(geiExtrasOf(undefined, '/best-games', 2026)).toBeNull();
-        expect(geiExtrasOf({ ...row, completed: false }, '/best-games', 2026)).toBeNull();
+        expect(geiExtrasOf(null, '/best-games', SETTLED)).toBeNull();
+        expect(geiExtrasOf(undefined, '/best-games', SETTLED)).toBeNull();
+        expect(geiExtrasOf({ ...row, completed: false }, '/best-games', SETTLED)).toBeNull();
         expect(geiExtrasText(null)).toBe('');
-        const x = geiExtrasOf({ ...row, gei_rank: null, max_swing_pts: null }, '/best-games', 2026)!;
+        const x = geiExtrasOf({ ...row, gei_rank: null, max_swing_pts: null }, '/best-games', SETTLED)!;
         expect(x.boardHref).toBeNull();
         expect(geiExtrasText(x)).toBe(`Lead changes: ${row.lead_changes} | Biggest WP swing: — | `);
     });
-    test('the season being played: no rank (it moves nightly, and a final page is cached a year)', () => {
-        const x = geiExtrasOf(row, '/nfl/best-games', 2025)!;
+    test('a season whose postseason is still being played: no rank (it moves with every final); it settles February 20', () => {
+        const x = geiExtrasOf(row, '/nfl/best-games', BOWLS)!;
         expect(x).toMatchObject({ leadChanges: row.lead_changes, rank: null, n: null, boardHref: null });
+        expect(rankSettlesAt(2025)).toBe(Date.UTC(2026, 1, 20));
+        expect(geiExtrasOf(row, '/nfl/best-games', rankSettlesAt(2025))!.rank).toBe(1);
+        expect(geiExtrasOf(row, '/nfl/best-games', rankSettlesAt(2025) - 1)!.rank).toBeNull();
     });
 });
 

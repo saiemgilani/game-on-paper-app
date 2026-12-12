@@ -152,14 +152,14 @@ describe('the server copy against the chart', () => {
             (c) => {
                 expect(c.line).toContain('| Lead changes: 4 | Biggest WP swing: 28% | Season rank: 120 of 940 | Odds:');
                 // GamePage's invisible CLS placeholder carries geiExtrasText: it must read as the rendered line does
-                expect(c.line).toContain(geiExtrasText(geiExtrasOf(EXCITEMENT_ROW as any, '/best-games', 2026)) + 'Odds:');
+                expect(c.line).toContain(geiExtrasText(geiExtrasOf(EXCITEMENT_ROW as any, '/best-games')) + 'Odds:');
             }],
         ["'football-best-games': a game the producer left open shows no extras", () => { excitement.row = { ...EXCITEMENT_ROW, completed: false, gei_rank: null }; }, null,
             (c) => expect(c.line).not.toContain('Lead changes')],
         ["'football-best-games': the season being played shows no rank (a final page is cached a year)", () => { excitement.row = { ...EXCITEMENT_ROW, season: 2026 }; }, null,
             (c) => {
                 expect(c.line).toContain('| Lead changes: 4 | Biggest WP swing: 28% | Odds:'); expect(c.line).not.toContain('Season rank');
-                expect(c.line).toContain(geiExtrasText(geiExtrasOf({ ...EXCITEMENT_ROW, season: 2026 } as any, '/best-games', 2026)) + 'Odds:');
+                expect(c.line).toContain(geiExtrasText(geiExtrasOf({ ...EXCITEMENT_ROW, season: 2026 } as any, '/best-games')) + 'Odds:');
             }],
     ];
     for (const [name, edit, rows, check] of CASES) {

@@ -465,9 +465,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // only once the flag is public (the CFB and NFL byte-identity captures); in preview they are reached by URL.
     // Off: both pages are the site's 404 and the game pages' WP line is today's.
     // On promotion: the football finals cached in the last 52 weeks keep today's line, and public visitors' 404s at both
-    // board paths are cached, so purge (purge-game-cache, tags=cfb,nfl) and the two board paths, then smoke both boards
-    // and a final. A final's season rank shows only for finished seasons, so when CURRENT_YEAR moves on, purge cfb,nfl
-    // again: the just-finished season's finals were cached without a rank.
+    // board paths are cached, so purge (purge-game-cache, tags=game-completed) and the two board paths, then smoke both
+    // boards and a final. A final's season rank waits for the season's postseason (utils/footballGei.ts rankSettlesAt,
+    // February 20); the route holds such a page only until then, so the season's turn needs no purge.
     'football-best-games': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page

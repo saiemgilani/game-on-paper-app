@@ -14,6 +14,7 @@ import { LEAGUES, leaguePath, teamLogoUrl, type BasketballLeague } from '../../u
 import { seasonLabelFor } from '../../basketball/config';
 import { gameHref, withParams } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
+import { carryAdminParams } from '../../utils/adminView';
 
 interface Props { data: BestGamesParams }
 const { league, seasons, current, season, fallback, currentTotal, filter, teams, games, matched, total, days } = Astro.props.data;
@@ -22,7 +23,8 @@ const lp = (p: string) => leaguePath(league, p);
 const path = lp('/best-games');
 // a football season is one year; basketball's straddles two (2024-25)
 const seasonLabel = (s: number) => (football ? String(s) : seasonLabelFor(league as BasketballLeague, s));
-const href = (id: string) => (football ? lp(`/game/${id}`) : gameHref(league as BasketballLeague, id));
+// football: the admin's flag overrides ride along, so a preview viewer lands on a game page with the extras on
+const href = (id: string) => (football ? carryAdminParams(lp(`/game/${id}`), Astro.url.search) : gameHref(league as BasketballLeague, id));
 const label = seasonLabel(season);
 const name = LEAGUES[league].name;
 const title = `${name} Best Games, ${label}`;
@@ -47,7 +49,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
         <form id="best-games-filters" method="get" action="" class="d-flex flex-wrap align-items-center gap-2" onsubmit="const off = [...this.elements].filter((e) => e.name && !e.value); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
           <label class="visually-hidden" for="best-games-season">Season</label>
           <select id="best-games-season" name="season" class="form-select form-select-sm w-auto" onchange="this.form.from.value = ''; this.form.to.value = ''; this.form.requestSubmit()">
-            {[...seasons].reverse().map((s) => (<option value={s === current ? '' : String(s)} selected={s === season}>{seasonLabel(s)}</option>))}
+            {[...seasons].reverse().map((s) => (<option value={s === current && !football ? '' : String(s)} selected={s === season}>{seasonLabel(s)}</option>))}
           </select>
           <label class="small text-muted" for="best-games-from">From</label>
           <input id="best-games-from" type="date" name="from" class="form-control form-control-sm w-auto" value={filter.from ?? undefined} min={days?.first} max={days?.last} />

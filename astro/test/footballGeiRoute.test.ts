@@ -95,6 +95,15 @@ describe("the football game route's game_excitement read", () => {
             expect(r.locals.gameExcitement).toBeUndefined();
         });
     }
+    test("a row whose season's postseason is not over holds the page until the rank settles, then the year", async () => {
+        const id = loadGzJson(FIXTURES.nfl).header.id;
+        const { rankSettlesAt } = await import('../src/utils/footballGei');
+        const season = new Date().getUTCFullYear() - (new Date().getUTCMonth() < 2 ? 1 : 0);
+        const r = await run('nfl', true, () => [{ ...row(id), season }]);
+        const left = Math.ceil((rankSettlesAt(season) - Date.now()) / 1000);
+        if (left > 0) expect(Math.abs(r.cache.maxAge - Math.max(3600, left))).toBeLessThan(5);
+        else expect(r.cache.maxAge).toBe(YEAR);
+    });
     test('a render that is never cached (a regressed ESPN payload) skips the read', async () => {
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         const r = await run('cfb', true, () => [row('1')], undefined, { regressed: true });
