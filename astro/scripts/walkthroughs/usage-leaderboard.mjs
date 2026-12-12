@@ -9,8 +9,8 @@ export default async (page, base) => {
   await page.waitForLoadState('networkidle');
   // with 'gop-plus' forced on the job holds no Plus, so the board is its teaser: the first rows and the Plus card
   const teased = (await page.locator('#plus-teaser').count()) === 1;
-  // 5: the teaser's rows (src/utils/plus.ts PLUS_TEASER_ROWS)
-  if ((await page.locator('#usage-board tbody tr').count()) < (teased ? 5 : 10)) throw new Error('the Usage board has too few rows');
+  // a teaser's row count is the render tests' to pin (test/usageLeaderboard.render.test.ts); here, rows and the card
+  if ((await page.locator('#usage-board tbody tr').count()) < (teased ? 1 : 10)) throw new Error('the Usage board has too few rows');
   await page.waitForTimeout(2000);
   await Promise.all([page.waitForURL(/sort=target_share/, { timeout: 60_000 }), page.locator('select[aria-label="Metric"]').selectOption({ label: 'Target Share' })]);
   await page.waitForLoadState('networkidle');
