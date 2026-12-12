@@ -11,10 +11,10 @@ import {
 } from './utils/preview';
 import { customerKey, isBasketballGamePath, isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage } from './utils/plus';
+import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
-import { applyAdminView } from './utils/adminView';
+import { applyAdminView, carryAdminParams } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
 import { BBALL_PRO_FLAGS, FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
@@ -294,12 +294,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
         const next = plusNextValue(`${url.pathname}${url.search}`);
         // 'plus-teasers': a board people search for renders its teaser (first rows + the Plus card) at its own URL, a 200
         // a crawler can rank, instead of the redirect; still no-store (withPreviewCacheGuard), and it remembers the page too
-        if (plusTeaserPage(effectivePath, context.locals)) {
+        // the Usage board teases its default view only: another season or sort goes there (utils/plus.ts usageTeaserDefault)
+        const teaser = plusTeaserPage(effectivePath, context.locals);
+        const teaserHome = teaser ? usageTeaserDefault(effectivePath, url.searchParams) : null;
+        if (teaser && !teaserHome) {
           context.locals.plusTeaser = true;
           plusTeaserNext = next;
         } else {
-          const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface('/pricing#plus', url.pathname) } });
-          if (next) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
+          const to = teaserHome ? carryAdminParams(teaserHome, url.search) : '/pricing#plus';
+          const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface(to, url.pathname) } });
+          // to the default view: its teaser remembers itself (withPlusTeaserNext), which would overwrite this anyway
+          if (next && !teaserHome) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
           return res;
         }
       }

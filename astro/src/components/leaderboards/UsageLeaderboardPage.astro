@@ -42,6 +42,8 @@ const breadcrumbs: PageBreadcrumb[] = [
 // a Plus page (utils/plus.ts isUsageBoardPage): a reader without Plus gets the first rows and the Plus card ('plus-teasers'),
 // and a board no longer than the teaser is shown whole
 const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(rows?.length ?? 0);
+// the teaser is the default view only (owner 2026-12-12): another season or sort redirects back here (middleware.ts,
+// utils/plus.ts usageTeaserDefault), so a teaser offers neither
 const content = teaser ? rows!.slice(0, PLUS_TEASER_ROWS) : rows ?? [];
 // as the other season boards; a teaser's is the paywall markup (utils/seo.ts plusTeaserJsonLd)
 const dataset = datasetJsonLd({ name: h1, description, url: pageUrl, season, league, variables: Object.values(USAGE_METRICS).map((m) => m.title) });
@@ -65,7 +67,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">
                     <div class="row flex-lg-nowrap">
                         <div class="col-lg-auto mb-3">
-                            <select class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV}>
+                            <select class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV} disabled={teaser}>
                                 {seasons.map((s) => <option value={seasonUrl(s)} selected={s === season}>{s}</option>)}
                             </select>
                         </div>
@@ -76,7 +78,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                             </select>
                         </div>
                         <div class="col-auto mb-3 mb-sm-0">
-                            <select class="form-select form-select-md" aria-label="Metric" onchange={SELECT_NAV}>
+                            <select class="form-select form-select-md" aria-label="Metric" onchange={SELECT_NAV} disabled={teaser}>
                                 {Object.entries(USAGE_METRICS).map(([k, v]) => <option value={sortUrl(k)} selected={k === metric}>{v.title}</option>)}
                             </select>
                         </div>
@@ -100,7 +102,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                                 <th class="text-center">Pos</th>
                                 <th class="text-center">Games</th>
                                 {Object.entries(USAGE_METRICS).map(([k, v]) => (
-                                    <th class={`text-center text-nowrap${k === metric ? ` ${DESKTOP_ONLY}` : ""}`}><a href={sortUrl(k)} aria-current={k === metric ? 'true' : undefined}>{v.title}</a> <i class="bi bi-arrow-down" hidden={k !== metric}></i></th>
+                                    <th class={`text-center text-nowrap${k === metric ? ` ${DESKTOP_ONLY}` : ""}`}>{teaser ? v.title : <a href={sortUrl(k)} aria-current={k === metric ? 'true' : undefined}>{v.title}</a>} <i class="bi bi-arrow-down" hidden={k !== metric}></i></th>
                                 ))}
                             </tr>
                         </thead>

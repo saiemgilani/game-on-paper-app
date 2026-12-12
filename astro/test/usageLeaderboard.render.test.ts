@@ -257,6 +257,13 @@ describe('the Usage board page', () => {
             request: new Request(url), locals: { league: 'cfb', flagOverrides, plus: { email: 'fan@example.com' } } as any });
         expect(tbody(full).match(/<tr>/g)).toHaveLength(rows.length + 1);
         expect(full).not.toContain('plus-teaser');
+        // the teaser is the default view only (owner 2026-12-12): no sort link, and the Season and Metric selects are off;
+        // a Plus viewer keeps every view
+        expect(teaser).not.toMatch(/href="[^"]*\?sort=/);
+        expect(teaser.match(/<select[^>]*aria-label="(Season|Metric)"[^>]*>/g)!.every((t) => /\sdisabled\b/.test(t))).toBe(true);
+        expect(teaser).not.toMatch(/<select[^>]*aria-label="Category"[^>]*\sdisabled/);
+        expect(full).toMatch(/href="[^"]*\?sort=target_share"/);
+        expect(full).not.toMatch(/<select[^>]*\sdisabled/);
         expect(dataset(full).isAccessibleForFree).toBe(true);
         // a board no longer than the teaser is shown whole, with no card
         const short = await container.renderToString(Page, { props: { season: 2025, metric: 'touch_share', rows: rows.slice(0, PLUS_TEASER_ROWS) },
@@ -277,7 +284,17 @@ describe('the Usage board page', () => {
             expect(skipsCache(new Request('https://gameonpaper.com/nfl/year/2025/players/usage'))).toBe(true);
             expect(await sitemap()).not.toContain('/players/usage</loc>');
             FLAGS['plus-teasers'] = 'on';
+            // the teaser is the default view only (owner 2026-12-12): every other season redirects there, so only this season's is listed
+            const { METRIC_YEAR } = await import('../src/utils/constants');
+            const teased = await sitemap();
+            expect(teased).toContain(`<loc>https://gameonpaper.com/year/${METRIC_YEAR}/players/usage</loc>`);
+            expect(teased).toContain(`<loc>https://gameonpaper.com/nfl/year/${METRIC_YEAR}/players/usage</loc>`);
+            expect(teased).not.toContain('<loc>https://gameonpaper.com/year/2025/players/usage</loc>');
+            expect(teased).not.toContain('<loc>https://gameonpaper.com/nfl/year/2025/players/usage</loc>');
+            // free (gop-plus off): every season, as before
+            FLAGS['gop-plus'] = 'preview';
             expect(await sitemap()).toContain('<loc>https://gameonpaper.com/year/2025/players/usage</loc>');
+            FLAGS['gop-plus'] = 'on';
             FLAGS['usage-leaderboard'] = 'preview';
             expect(skipsCache(new Request('https://gameonpaper.com/year/2025/players/usage'))).toBe(false);
         } finally {

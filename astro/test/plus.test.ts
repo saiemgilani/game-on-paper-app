@@ -106,7 +106,7 @@ import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
 import { builderTeamAxis, isPlusBuilderMetric } from '../src/utils/chartBuilder';
-import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
+import { METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
 import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
@@ -1337,10 +1337,10 @@ describe('return-to after sign-in', () => {
 
 describe("'plus-teasers': the boards people search for render a teaser instead of the redirect", () => {
     const nextCookie = (res: Response) => (res.headers.getSetCookie?.() ?? []).find((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`)) ?? null;
-    // the Usage boards are Plus pages too (owner 2026-12-12), college and NFL; basketball's all-time boards (ACC-2026-0360,
-    // 'bball-all-time') are teased as football's
+    // the Usage boards are Plus pages too (owner 2026-12-12), college and NFL, their teaser this season's default view;
+    // basketball's all-time boards (ACC-2026-0360, 'bball-all-time') are teased as football's
     const TEASED = ['/year/2025/teams/drive-efficiency', '/year/2025/teams/position-defense/', '/all-time/players/passing', '/nfl/all-time/players/rushing',
-        '/year/2025/players/usage', '/nfl/year/2025/players/usage', '/nba/all-time/players/pts', '/wbb/all-time/players/pts_per36'];
+        `/year/${METRIC_YEAR}/players/usage`, `/nfl/year/${METRIC_YEAR}/players/usage`, '/nba/all-time/players/pts', '/wbb/all-time/players/pts_per36'];
     beforeEach(() => { FLAGS['plus-teasers'] = 'preview'; });
 
     test('no entitlement: the page renders (200, no-store) with locals.plusTeaser, and remembers the page', async () => {
@@ -1378,6 +1378,37 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
             expect(res.headers.get('Location'), p).toBe('/pricing#plus');
             expect(locals.plusTeaser, p).toBeUndefined();
         }
+    });
+
+    test('a Usage board teases its default view only: another season or sort redirects there; Plus keeps every view', async () => {
+        const home = `/year/${METRIC_YEAR}/players/usage`;
+        for (const [p, to] of [['/year/2025/players/usage', home], [`${home}?sort=target_share`, home], [`/year/2019/players/usage/?sort=rz_touches`, home],
+            ['/nfl/year/2025/players/usage?sort=touches', `/nfl${home}`], ['/preview/year/2024/players/usage', `/preview${home}`]]) {
+            for (const email of [undefined, 'lapsed@example.com']) {
+                const { res, locals } = await run(p, { preview: true, email });
+                expect(res.status, p).toBe(302);
+                expect(res.headers.get('Location'), p).toBe(to);
+                expect(res.headers.get('Cache-Control'), p).toBe('no-store');
+                expect(locals.plusTeaser, p).toBeUndefined();
+                // no return-to here: the default view's teaser sets its own, which the sign-in then lands on
+                expect(nextCookie(res), p).toBeNull();
+            }
+            const fan = await run(p, { preview: true, email: 'fan@example.com' });
+            expect(fan.res.status, p).toBe(200);
+            expect(fan.locals.plus, p).toMatchObject({ email: 'fan@example.com' });
+        }
+        // the default view, by its explicit sort or one the board does not have (it renders the default sort): the teaser
+        for (const p of [`${home}?sort=touch_share`, `${home}?sort=bogus`, `${home}/`]) {
+            const { res, locals } = await run(p, { preview: true });
+            expect(res.status, p).toBe(200);
+            expect(locals.plusTeaser, p).toBe(true);
+        }
+        // an admin's view and flag params ride along
+        const admin = await run('/year/2025/players/usage?sort=touches&flags=nfl:on', { preview: true });
+        expect(admin.res.headers.get('Location')).toBe(`${home}?flags=nfl%3Aon`);
+        // the other teased boards keep every season and sort
+        const { locals } = await run('/year/2024/teams/drive-efficiency?sort=drives_per_game', { preview: true });
+        expect(locals.plusTeaser).toBe(true);
     });
 
     test('promoted with gop-plus: anonymous readers get the teaser, and the boards still skip Workers Caching', async () => {
