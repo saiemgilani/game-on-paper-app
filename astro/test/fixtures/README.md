@@ -1063,6 +1063,23 @@ match these rows cell for cell (the same 312 ids each, no differing value).
 
 **To regenerate:** re-read the two URLs above (Bearer key) and gzip `{ game_excitement, schedule }`. The test pins the
 312 games, the top game (401736289, GEI 11.18) and the 24 postseason games.
+## `best-games-cfb-2025.json.gz`, `best-games-nfl-2025.json.gz`
+`{ game_excitement, schedule }` for the 2025 college and NFL seasons, exactly as the football Best Games boards read them
+(ACC-2026-0363, `resources/footballBestGames.ts`): college 955 `game_excitement` rows (every completed game, 45 of them bowls
+and playoff games) and the season's 3,831 `cfb.schedule` rows; the NFL 285 rows (272 regular season, 13 playoff) and its 285
+`nfl.espn_schedule` rows.
+
+**Provenance (2026-12-12):** captured from the live Data API with the boards' own queries, after sdv-db #405's backfill:
+`/v1/{cfb,nfl}/game_excitement?season=2025&completed=true&select=game_id,season,gei,lead_changes,max_swing_pts,completed,gei_rank,gei_pct,gei_n&limit=50000`,
+`/v1/cfb/schedule?season=2025&select=game_id,start_date,season_type_id,home_id,home_team,home_abbreviation,home_points,away_id,away_team,away_abbreviation,away_points,notes&limit=50000`
+and `/v1/nfl/espn_schedule?season=2025&select=` the same columns without `notes`. No hand edits. Cross-checked against the
+producer: sdv-db `game_story.football_excitement` (sdv-py 9c69ad79) over the 2025 `espn_{cfb,nfl}_pbp` release assets, the
+NFL's finals from `nfl.schedule`, gives the same games and values cell for cell (every number within 1e-12).
+
+**Used by:** `test/footballBestGames.test.ts`.
+
+**To regenerate:** re-read the URLs above (Bearer key) and gzip `{ game_excitement, schedule }` per league. The tests pin
+the counts, the top games (college 401760426, GEI 8.60; NFL 401772834, GEI 8.73) and the postseason counts.
 ## `nba-cup-2027.json.gz`
 The NBA Cup snapshot of 2026-11-03 (2026-27, five days into Group Play), as sdv-db's `nba_stats.cup_sims` and
 `cup_standings` routes serve it (BB-D30, sdv-db #188): `{snapshot, sims, standings}`, 30 rows each. `sims` is sdv-db's
