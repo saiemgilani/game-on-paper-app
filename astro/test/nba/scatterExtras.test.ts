@@ -11,8 +11,8 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveSeasonPlayerRows: async () => apiSeasonPlayerRows(),
 }));
 
-import { labelWidth, quadrantMarks, scatterLayout } from '../../src/nba/charts/scatterChart';
-import { axesFromQuery, scatterExtras, scatterQuadrants } from '../../src/nba/scatterExtras';
+import { fmtMetric, labelWidth, quadrantMarks, scatterLayout } from '../../src/nba/charts/scatterChart';
+import { axesFromQuery, scatterExtras, scatterQuadrants, withAxes } from '../../src/nba/scatterExtras';
 import { IMPACT_METRICS, SCATTER_METRICS, TEAM_METRICS, type AxisMetric, type ScatterPoint } from '../../src/nba/scatterMetrics';
 import { withoutRoot } from '../helpers/astroRoot';
 
@@ -62,6 +62,14 @@ describe('the helpers', () => {
         // a phone always gets two: short pairs included
         expect(quadrantMarks(scatterQuadrants('tsPct', 'ptsPg'), 350)).toHaveLength(2);
         expect(quadrantMarks(scatterQuadrants('tsPct', 'ptsPg'), 1000)).toHaveLength(4);
+        // each in its own corner of the plot (M: top 16, right 16, bottom 46, left 54; chart height 460)
+        const at = Object.fromEntries(quadrantMarks(scatterQuadrants('tsPct', 'ptsPg'), 1000).map((m) => [m.key, m]));
+        expect([at.topLeft.x, at.topLeft.anchor, at.bottomLeft.x, at.bottomLeft.anchor]).toEqual([60, 'start', 60, 'start']);
+        expect([at.topRight.x, at.topRight.anchor, at.bottomRight.x, at.bottomRight.anchor]).toEqual([978, 'end', 978, 'end']);
+        expect(at.topLeft.y).toBe(at.topRight.y);
+        expect(at.topRight.y).toBeLessThan(60);
+        expect(at.bottomRight.y).toBe(at.bottomLeft.y);
+        expect(at.bottomLeft.y).toBeGreaterThan(400);
     });
 
     test('title and summary from the plotted points: the count and both medians are the chart\'s own', async () => {
@@ -70,11 +78,19 @@ describe('the helpers', () => {
         const rows = apiSeasonPlayerRows();
         const points: ScatterPoint[] = scatterPoints(playerSeasonsFromRows(rows), headshotsFromRows(rows), 1610612751);
         const e = scatterExtras(points, 'tsPct', 'ptsPg', 'NBA 2025-26', 'player');
-        const { visible } = scatterLayout(points, 'tsPct', 'ptsPg');
+        const { visible, medianX, medianY } = scatterLayout(points, 'tsPct', 'ptsPg');
         expect(visible.length).toBeGreaterThan(50);
         expect(e.title).toBe('PTS/g vs TS% (NBA 2025-26)');
-        expect(e.summary).toMatch(new RegExp(`^${visible.length} players\\. Median TS%: [\\d.]+%\\. Median PTS/g: [\\d.]+\\. Top right: Better PTS/g / Better TS%\\. Bottom left: Worse PTS/g / Worse TS%\\.$`));
+        expect(medianX).not.toBeNull();
+        expect(e.summary).toBe(`${visible.length} players. Median TS%: ${fmtMetric('tsPct', medianX)}. Median PTS/g: ${fmtMetric('ptsPg', medianY)}. `
+            + 'Top right: Better PTS/g / Better TS%. Bottom left: Worse PTS/g / Worse TS%.');
         expect(scatterExtras([], 'tsPct', 'ptsPg', 'x', 'team').summary.startsWith('0 teams.')).toBe(true);
+    });
+
+    test('the season picker\'s links and the address keep their other parameters when the axes are set', () => {
+        expect(withAxes('/nba/scatter?season=2025&view=teams', 'netRtg', 'pace')).toBe('/nba/scatter?season=2025&view=teams&x=netRtg&y=pace');
+        expect(withAxes('/preview/mbb/scatter?x=ptsPg&y=tsPct#chart', 'tsPct', 'usgPct')).toBe('/preview/mbb/scatter?x=tsPct&y=usgPct#chart');
+        expect(withAxes('https://gameonpaper.com/wbb/scatter', 'tsPct', 'ptsPg')).toBe('https://gameonpaper.com/wbb/scatter?x=tsPct&y=ptsPg');
     });
 
     test('a shared link\'s axes count only when they are this view\'s', () => {

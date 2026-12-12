@@ -37,6 +37,15 @@ export function scatterExtras(points: ScatterPoint[], x: AxisMetric, y: AxisMetr
     };
 }
 
+/** `href` (a same-site path or URL) with `?x=&y=` set, every other parameter and the hash kept; a path stays a path. */
+export function withAxes(href: string, x: AxisMetric, y: AxisMetric): string {
+    const u = new URL(href, 'https://gameonpaper.com');
+    u.searchParams.set('x', x);
+    u.searchParams.set('y', y);
+    const path = u.pathname + u.search + u.hash;
+    return /^https?:/.test(href) ? u.origin + path : path;
+}
+
 /** A shared link's `?x=&y=`, each kept only when it is one of this view's axes. */
 export function axesFromQuery(search: string, metrics: readonly AxisMetric[]): { x?: AxisMetric; y?: AxisMetric } {
     const q = new URLSearchParams(search);

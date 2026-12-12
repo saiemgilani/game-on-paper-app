@@ -5,7 +5,7 @@
     // view can be shared (Copy link). The explorer itself is unchanged; with the flag off the route renders it alone.
     import { onMount, type ComponentProps } from 'svelte';
     import ScatterExplorer from './ScatterExplorer.svelte';
-    import { axesFromQuery, scatterExtras } from '../../nba/scatterExtras';
+    import { axesFromQuery, scatterExtras, withAxes } from '../../nba/scatterExtras';
     import { SCATTER_DEFAULT, SCATTER_METRICS, type AxisMetric } from '../../nba/scatterMetrics';
 
     let props: ComponentProps<typeof ScatterExplorer> = $props();
@@ -16,7 +16,13 @@
     let y = $state<AxisMetric>((props.initial ?? SCATTER_DEFAULT).y);
     // the axes last in the URL (or opened with): nothing is written until a pick changes them
     let written = '';
-    let copied = $state(false);
+    // the Copy link button's state: 'copied' after a write, else the URL itself (no clipboard: copy it by hand)
+    let copyState = $state<'' | 'copied' | 'failed'>('');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // the season picker's options carry the axes too, so a season change keeps them (the next view drops any it lacks)
+    const carryAxes = (ax: AxisMetric, ay: AxisMetric) => {
+        for (const o of document.querySelectorAll<HTMLOptionElement>('#nba-season option')) o.value = withAxes(o.value, ax, ay);
+    };
 
     onMount(() => {
         // a shared link's axes (any other value keeps the defaults)
@@ -24,28 +30,35 @@
         if (asked.x) x = asked.x;
         if (asked.y) y = asked.y;
         written = `${x}|${y}`;
+        if (asked.x || asked.y) carryAxes(x, y);
     });
     // the axes ride in the URL (replaceState: no history entry per pick), every other parameter kept
     $effect(() => {
         const ax = x, ay = y;
         if (!written || written === `${ax}|${ay}`) return;
         written = `${ax}|${ay}`;
-        const url = new URL(window.location.href);
-        url.searchParams.set('x', ax);
-        url.searchParams.set('y', ay);
-        history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+        history.replaceState(history.state, '', withAxes(window.location.pathname + window.location.search + window.location.hash, ax, ay));
+        carryAxes(ax, ay);
     });
     const extras = $derived(scatterExtras(props.points, x, y, props.subject, props.noun ?? 'player'));
     async function copy() {
-        try { await navigator.clipboard.writeText(window.location.href); copied = true; setTimeout(() => (copied = false), 2000); } catch { /* no clipboard: the address bar has it */ }
+        try { await navigator.clipboard.writeText(window.location.href); copyState = 'copied'; } catch { copyState = 'failed'; }
+        clearTimeout(timer);
+        timer = setTimeout(() => (copyState = ''), copyState === 'copied' ? 2000 : 8000);
     }
 </script>
 
 <div data-flag="bball-scatter-extras">
     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
         <h2 class="h6 mb-0" id="nba-scatter-title">{extras.title}</h2>
-        <button type="button" class="btn btn-sm btn-outline-secondary" onclick={copy} aria-live="polite">{copied ? 'Copied' : 'Copy link'}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick={copy} aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy link'}</button>
     </div>
+    {#if copyState === 'failed'}
+        <!-- ShareButton's fallback: no clipboard, so the link to copy by hand -->
+        <label class="d-block small text-muted mb-2">Copy this link:
+            <input type="text" class="form-control form-control-sm" readonly value={window.location.href} onfocus={(e) => e.currentTarget.select()} />
+        </label>
+    {/if}
     <ScatterExplorer {...props} bind:x bind:y quadrants={extras.quadrants} />
     <p class="small text-muted mb-0" id="nba-scatter-summary">{extras.summary}</p>
 </div>

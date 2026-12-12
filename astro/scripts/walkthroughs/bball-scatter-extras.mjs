@@ -11,15 +11,16 @@ export default async (page, base) => {
   await y.selectOption(ay);
   await page.waitForTimeout(600);
   await x.selectOption(ax);
-  await page.waitForTimeout(1200);
+  // bounded waits on the state itself, not a fixed sleep: the URL, then the title and summary naming both axes
+  await page.waitForFunction(([wx, wy]) => { const q = new URL(location.href).searchParams; return q.get('x') === wx && q.get('y') === wy; }, [ax, ay], { timeout: 15_000 });
   const url = new URL(page.url());
-  if (url.searchParams.get('x') !== ax || url.searchParams.get('y') !== ay) throw new Error(`URL did not follow the axes: ${page.url()}`);
-  const summary = await page.locator('#nba-scatter-summary').textContent();
-  if (!/\d+ players?\. Median /.test(summary ?? '')) throw new Error(`summary: ${summary}`);
+  const [lx, ly] = [await x.locator('option:checked').textContent(), await y.locator('option:checked').textContent()];
+  await page.waitForFunction(([tx, ty]) => document.querySelector('#nba-scatter-title')?.textContent?.startsWith(`${ty} vs ${tx}`), [lx, ly], { timeout: 15_000 });
+  const summary = (await page.locator('#nba-scatter-summary').textContent()) ?? '';
+  if (!summary.includes(`Median ${lx}:`) || !summary.includes(`Median ${ly}:`)) throw new Error(`summary does not follow the axes: ${summary}`);
   await page.mouse.wheel(0, 500);
   await page.waitForTimeout(1500);
   await page.goto(url.href, { waitUntil: 'networkidle', timeout: 90_000 });
-  await page.waitForTimeout(1200);
-  if ((await y.inputValue()) !== ay || (await x.inputValue()) !== ax) throw new Error('a shared link did not restore its axes');
+  await page.waitForFunction(([wx, wy]) => document.querySelector('select[name="x"]')?.value === wx && document.querySelector('select[name="y"]')?.value === wy, [ax, ay], { timeout: 15_000 });
   await page.waitForTimeout(1500);
 };
