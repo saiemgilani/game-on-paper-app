@@ -5,6 +5,8 @@ import { adminParams } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import NbaSeasonSelect from '../nba/NbaSeasonSelect.astro';
 import ScatterExplorer from '../nba/ScatterExplorer.svelte';
+import ScatterBuilder from '../nba/ScatterBuilder.svelte';
+import { isFeatureEnabled } from '../../utils/features';
 import type { NbaScatterParams } from '../../routes/nba/scatter';
 import { basketball, islandLeagueProps, seasonLabelFor } from '../../basketball/config';
 import { dashboardScope, isNcaaDashboards, NCAA_USAGE_NOTE } from '../../basketball/dashboards';
@@ -22,6 +24,8 @@ const label = seasonLabelFor(league, season);
 const scope = dashboardScope(league, season);
 const usageNote = isNcaaDashboards(league) ? NCAA_USAGE_NOTE : null;
 const ip = islandLeagueProps(league, season);
+// 'bball-scatter-extras' (ACC-2026-0360): football's chart-builder extras around the same explorer; off, the explorer alone
+const extras = isFeatureEnabled('bball-scatter-extras', Astro.locals);
 // D42 (college only): the conference filter; a chosen conference rides a season change (the loader falls back to that season's default)
 const conference = 'conference' in Astro.props.data ? Astro.props.data.conference : undefined;
 const keepConference = conference && Astro.url.searchParams.get('conference') === conference.selected ? { conference: conference.selected } : undefined;
@@ -79,7 +83,9 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
       <div class="col-12">
         {points.length === 0
           ? (view?.kind === 'teams' ? (<p class="text-muted" id="nba-teams-empty">{view.failed ? 'The team numbers are temporarily unavailable.' : `No ${name} team is rated for ${label} yet.`}</p>) : (<p class="text-muted">No {scope.adj} shots in {label} yet.</p>))
-          : (<ScatterExplorer client:load points={points} subject={`${name} ${label}`} {...('highlight' in ip ? { highlight: ip.highlight } : {})} {...(ip.minFga ? { minFga: ip.minFga } : {})} {...viewProps} />)}
+          : extras
+            ? (<ScatterBuilder client:load points={points} subject={`${name} ${label}`} {...('highlight' in ip ? { highlight: ip.highlight } : {})} {...(ip.minFga ? { minFga: ip.minFga } : {})} {...viewProps} />)
+            : (<ScatterExplorer client:load points={points} subject={`${name} ${label}`} {...('highlight' in ip ? { highlight: ip.highlight } : {})} {...(ip.minFga ? { minFga: ip.minFga } : {})} {...viewProps} />)}
       </div>
     </div>
   </div>

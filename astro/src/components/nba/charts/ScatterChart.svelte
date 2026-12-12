@@ -4,21 +4,21 @@
     // The zoom transform lives in a plain variable so redraws for other reasons (filter, axis,
     // resize) keep the view; a new resetKey returns to identity.
     import { zoomIdentity, type ZoomTransform } from 'd3-zoom';
-    import { describeScatter, renderScatter, SCATTER_VIEWBOX } from '../../../nba/charts/scatterChart';
+    import { describeScatter, renderScatter, SCATTER_VIEWBOX, type Quadrants } from '../../../nba/charts/scatterChart';
     import type { AxisMetric, ScatterPoint } from '../../../nba/scatterMetrics';
     import type { Draw } from '../chartFrame';
     import ChartSvg from './ChartSvg.svelte';
-    let { points, x, y, faces, filter, resetKey, title, highlight = 'Nets', minFga = 100, population }: { points: ScatterPoint[]; x: AxisMetric; y: AxisMetric; faces: boolean; filter: string; resetKey: number; title: string; highlight?: string | null; minFga?: number; population?: string } = $props();
+    let { points, x, y, faces, filter, resetKey, title, highlight = 'Nets', minFga = 100, population, quadrants }: { points: ScatterPoint[]; x: AxisMetric; y: AxisMetric; faces: boolean; filter: string; resetKey: number; title: string; highlight?: string | null; minFga?: number; population?: string; quadrants?: Quadrants } = $props();
     let canvas: HTMLCanvasElement | null = $state(null);
     let transform: ZoomTransform = zoomIdentity;
     // svelte-ignore state_referenced_locally -- the initial key is the baseline (blazing's useRef(resetKey)); later keys are read eagerly in the derived below
     let lastReset = resetKey;
     // read every input here, not inside the closure: that is what makes the derived change and Svelte call the action's update
     const draw: Draw = $derived.by(() => {
-        const p = points, ax = x, ay = y, f = faces, q = filter, key = resetKey, c = canvas;
+        const p = points, ax = x, ay = y, f = faces, q = filter, key = resetKey, c = canvas, qd = quadrants;
         return (svg, width, _animate) => {
             if (lastReset !== key) { lastReset = key; transform = zoomIdentity; }
-            return renderScatter(svg, p, { width, x: ax, y: ay, faces: f, filter: q, transform, onZoom: (t) => { transform = t; }, canvas: c });
+            return renderScatter(svg, p, { width, x: ax, y: ay, faces: f, filter: q, transform, onZoom: (t) => { transform = t; }, canvas: c, quadrants: qd });
         };
     });
 </script>

@@ -22,6 +22,27 @@ export interface ScatterOptions {
   onZoom: (t: ZoomTransform) => void;
   /** The canvas laid under the svg for faces (same CSS size). */
   canvas: HTMLCanvasElement | null;
+  /** 'bball-scatter-extras': what each corner of the median crosshair means, drawn in the plot's corners. */
+  quadrants?: Quadrants;
+}
+
+export interface Quadrants { topRight: string; topLeft: string; bottomRight: string; bottomLeft: string }
+
+/** Under this width two labels can't share an edge, so only top right and bottom left are drawn (football's builder does the same). */
+export const QUADRANT_ALL_MIN_WIDTH = 560;
+
+/** The corner labels to draw at `width`, each with its anchor; the plot's own frame, so zoom never moves them. */
+export function quadrantMarks(q: Quadrants, width: number) {
+  const top = M.top + 2 * FONT_PX + 6, bottom = H - M.bottom - 6, left = M.left + 6, right = width - M.right - 6;
+  const marks = [
+    { key: "topRight", text: q.topRight, x: right, y: top, anchor: "end" },
+    { key: "bottomLeft", text: q.bottomLeft, x: left, y: bottom, anchor: "start" },
+  ];
+  if (width >= QUADRANT_ALL_MIN_WIDTH) marks.push(
+    { key: "topLeft", text: q.topLeft, x: left, y: top, anchor: "start" },
+    { key: "bottomRight", text: q.bottomRight, x: right, y: bottom, anchor: "end" },
+  );
+  return marks;
 }
 
 const H = 460;
@@ -98,6 +119,11 @@ export function renderScatter(svg: SVGSVGElement, points: ScatterPoint[], opts: 
   root.append("defs").append("clipPath").attr("id", clip).append("rect").attr("x", M.left).attr("y", M.top).attr("width", W - M.left - M.right).attr("height", H - M.top - M.bottom);
 
   const grid = root.append("g").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted);
+  if (opts.quadrants) {
+    root.append("g").attr("class", "quadrants").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted).style("opacity", "0.8").style("pointer-events", "none")
+      .selectAll("text").data(quadrantMarks(opts.quadrants, W)).join("text")
+      .attr("x", (d) => d.x).attr("y", (d) => d.y).attr("text-anchor", (d) => d.anchor).text((d) => d.text);
+  }
   const plot = root.append("g").attr("clip-path", `url(#${clip})`);
   const medians = plot.append("g");
   const dots = plot
