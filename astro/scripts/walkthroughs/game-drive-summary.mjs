@@ -19,12 +19,15 @@ export default async (page, base) => {
   const values = await select.locator('option').evaluateAll((os) => os.map((o) => o.value));
   const span = values.includes('q2') ? 'q2' : values.find((v) => v !== 'all');
   if (!span) throw new Error('the span selector offers no quarter or half');
+  // a window's rows can arrive in a spans.json fetch ('lean-game-html'): poll, bounded, rather than a fixed delay
+  const until = async (ok, msg) => {
+    for (const end = Date.now() + 15_000; Date.now() < end; await page.waitForTimeout(250)) if (ok(await drives())) return;
+    throw new Error(msg);
+  };
   await select.selectOption(span);
-  await page.waitForTimeout(1000);
-  if ((await drives()) === whole) throw new Error(`the Drives row did not change for ${span}: ${whole}`);
+  await until((t) => t !== whole, `the Drives row did not change for ${span}: ${whole}`);
   await page.waitForTimeout(2000);
   await select.selectOption('all');
-  await page.waitForTimeout(1000);
-  if ((await drives()) !== whole) throw new Error('back to the full game, the Drives row did not return');
+  await until((t) => t === whole, 'back to the full game, the Drives row did not return');
   await page.waitForTimeout(2000);
 };
