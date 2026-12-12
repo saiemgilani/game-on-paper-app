@@ -8,7 +8,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 // time from player_season_stats. Real rows (fixtures/bball-season-search.json, captured 2026-12-12 from the Data API):
 // NBA seasons of 2,400+ points and 500+ assists, and WBB seasons of 780+ points (one athlete there has no name row).
 const fx = JSON.parse(readFileSync(new URL('./fixtures/bball-season-search.json', import.meta.url), 'utf8'));
-const st = vi.hoisted(() => ({ calls: [] as { table: string; q: Record<string, string>; timeoutMs?: number }[], league: 'nba', failSearch: false, failTeams: new Set<string>(), rows: null as unknown[] | null, inFlight: 0, maxInFlight: 0, delayMs: 0 }));
+const st = vi.hoisted(() => ({ calls: [] as { table: string; q: Record<string, string>; timeoutMs?: number }[], league: 'nba', failSearch: false, failTeams: new Set<string>(), rows: null as unknown[] | null, inFlight: 0, maxInFlight: 0, delayMs: 0, lateDone: false }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRowsFrom: async (_source: unknown, table: string, query: Record<string, string>, _ttl: number, _cache: boolean, timeoutMs?: number) => {
@@ -21,6 +21,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
             st.maxInFlight = Math.max(st.maxInFlight, ++st.inFlight);
             try {
                 if (st.delayMs) await new Promise((r) => setTimeout(r, st.delayMs));
+                if (query.team_id === '7777') st.lateDone = true;
                 if (st.failTeams.has(query.team_id)) throw new Error('timeout');
                 return fx[st.league].teams[query.team_id] ?? [];
             } finally { st.inFlight--; }
@@ -83,6 +84,19 @@ describe('the reads', () => {
         expect(res.degraded).toBe(true);
         expect(res.rows).toHaveLength(30);
         expect(st.calls.filter((c) => c.table === 'player_season_stats')).toHaveLength(6);
+    });
+
+    test('the budget covers a whole read, not just its fetch: a read still running at the deadline is dropped, degraded', async () => {
+        st.rows = [{ season: 2020, athlete_id: 1, team_id: 7777, games: 1, minutes: 1, pts: 100, reb: 0, ast: 0 }];
+        fx.mbb = { rows: [], teams: { 7777: [{ athlete_id: 1, athlete_display_name: 'Late Name' }] } };
+        st.lateDone = false;
+        st.delayMs = 80;  // a slow KV or meta read: the mock never honors the timeout it is given
+        try {
+            const res = (await retrieveBballSeasonSearch('mbb', { pts: 1 }, 25))!;
+            expect(st.lateDone).toBe(false);  // returned while the slow read was still running
+            expect(res.degraded).toBe(true);
+            expect(res.rows[0].name).toBeNull();
+        } finally { delete fx.mbb; }
     });
 
     test('a team read at the 2000-row cap is truncated: it fails loud (degraded), its names unused', async () => {

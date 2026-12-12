@@ -36,6 +36,16 @@ const NAME_POOL = 6;
 /** The name reads share one budget: past it the rest show by ESPN id and the page is degraded (never cached). */
 export const NAME_BUDGET_MS = 4000;
 
+/** The searched columns as read, before naming (the index signature above would make an `Omit` lose them). */
+type RawSeasonRow = Pick<BballSeasonRow, 'season' | 'athlete_id' | 'team_id' | 'games' | 'minutes' | 'pts' | 'reb' | 'ast'>;
+
+/** `p`, or a rejection once `ms` pass: the budget covers the whole read (meta, KV, fetch), not just its fetch. */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`past the ${ms} ms name budget`)), ms); });
+    return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
 export interface BballSeasonSearch {
     rows: BballSeasonRow[]
     /** a name read failed: the page renders, but is never cached (a day of "ESPN athlete <id>" for an outage) */
@@ -45,7 +55,7 @@ export interface BballSeasonSearch {
 /** The seasons at or above every threshold, named; `null` when the search read failed, so the page says so, not "none". */
 export async function retrieveBballSeasonSearch(league: BasketballLeague, filters: Record<string, number>, budgetMs = NAME_BUDGET_MS): Promise<BballSeasonSearch | null> {
     const source = BASKETBALL[league].gamesSource;
-    let rows: Omit<BballSeasonRow, 'name'>[];
+    let rows: RawSeasonRow[];
     try {
         rows = await retrieveRowsFrom(source, 'player_season_box_rates', { ...statSearchQuery(filters), select: SELECT }, TTL, true, NBA_READ_TIMEOUT_MS);
     } catch (err) {
@@ -65,8 +75,8 @@ export async function retrieveBballSeasonSearch(league: BasketballLeague, filter
             const left = deadline - Date.now();
             if (left <= 0) { skipped++; continue; }
             try {
-                const got = await retrieveRowsFrom<{ athlete_id: number | string; athlete_display_name: string | null }>(source, 'player_season_stats',
-                    { team_id: String(team), category: 'averages', stat_name: 'gamesPlayed', select: 'athlete_id,athlete_display_name', limit: TEAM_LIMIT }, TTL, true, Math.min(NBA_READ_TIMEOUT_MS, left));
+                const got = await within(retrieveRowsFrom<{ athlete_id: number | string; athlete_display_name: string | null }>(source, 'player_season_stats',
+                    { team_id: String(team), category: 'averages', stat_name: 'gamesPlayed', select: 'athlete_id,athlete_display_name', limit: TEAM_LIMIT }, TTL, true, Math.min(NBA_READ_TIMEOUT_MS, left)), left);
                 if (got.length >= Number(TEAM_LIMIT)) throw new Error(`team ${team} reached the ${TEAM_LIMIT}-row cap`);
                 for (const g of got) if (g.athlete_display_name) names.set(String(g.athlete_id), g.athlete_display_name);
             } catch (err) {

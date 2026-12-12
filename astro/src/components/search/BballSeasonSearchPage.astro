@@ -13,6 +13,7 @@ import { teamLogoUrl, type BasketballLeague } from "../../utils/league";
 import { roundNumber } from "../../utils/misc";
 import { BBALL_STAT_FILTERS } from "../../utils/bballSeasonSearch";
 import { STAT_SEARCH_LIMIT } from "../../utils/statSearch";
+import { keepPreviewSurface } from "../../utils/preview";
 import "../../styles/bootstrap-icons-subset.css";
 
 interface Props {
@@ -24,6 +25,8 @@ interface Props {
 
 const { league, filters, rows } = Astro.props;
 const pageUrl = `/${league}/search/seasons`;
+// a preview viewer's search stays on the uncached /preview surface (a clean URL can be the public page's cached copy)
+const formAction = keepPreviewSurface(pageUrl, Astro.originPathname ?? Astro.url.pathname);
 const sortKey = Object.keys(filters)[0];
 const teams = BASKETBALL[league].teams;
 const college = league === 'mbb' || league === 'wbb';
@@ -68,7 +71,7 @@ const cell = (v: unknown) => (v === null || v === undefined ? "-" : roundNumber(
                 <p class="m-0 mb-2 text-muted text-small">Player-seasons at or above every threshold you set, from season box score totals. {SCOPE[league]} Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>.</p>
             </div>
         </div>
-        <form class="row" method="get" action={pageUrl} id="season-search">
+        <form class="row" method="get" action={formAction} id="season-search">
             {Object.entries(BBALL_STAT_FILTERS).map(([key, label]) => (
                 <div class="col-6 col-md-3 col-lg-auto mb-3">
                     <label class="form-label text-muted text-small mb-0" for={`ss-${key}`}>{label} &ge;</label>

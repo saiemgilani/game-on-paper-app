@@ -256,8 +256,11 @@ describe('the /plus gate', () => {
             FLAGS['bball-season-search'] = 'off';
             expect((await run('/wbb/search/seasons', { preview: true })).rewrittenTo).toBe('/404');
         } finally { FLAGS['bball-season-search'] = was; }
-        // both on for a preview viewer: a Plus page, so the gate answers instead of the 404
-        expect((await run('/wbb/search/seasons', { preview: true })).rewrittenTo).not.toBe('/404');
+        // both on for a preview viewer: a Plus page, so the gate answers (to the Plus card, uncached) instead of the 404
+        const gated = await run('/wbb/search/seasons', { preview: true });
+        expect(gated.res.status).toBe(302);
+        expect(gated.res.headers.get('Location')).toBe('/pricing#plus');
+        expect(gated.res.headers.get('Cache-Control')).toBe('no-store');
     });
 
     test('a public page pays no KV read and gets no locals.plus', async () => {
