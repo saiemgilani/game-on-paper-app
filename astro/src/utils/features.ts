@@ -147,6 +147,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages
     // are the site's 404 and the Header is today's.
     'bball-bracketology': 'preview',
+    // Tournament odds on /<mbb|wbb>/bracketology (ACC-2026-0171 B): each team's chance to reach the Sweet 16 ..
+    // win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's.
+    'bball-bracketology-odds': 'preview',
     // Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each
     // league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official
     // standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change
@@ -513,6 +516,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is
     // under 16 air yards). Off: no read, and the page is today's.
     'nfl-pass-direction': 'preview',
+    // S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro)
+    // over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing
+    // row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's.
+    'player-pass-direction': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
     // expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no
@@ -727,6 +734,16 @@ export const FLAGS: Record<string, FeatureState> = {
     // (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. Off: a
     // 404, and the other boards are today's.
     'usage-leaderboard': 'preview',
+    // G2 (NM-0211): Team Stats gets a Drive Summary table under its "Show only" select, for the window it picks: how each
+    // team took over and how its drives ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and
+    // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
+    // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged.
+    'game-drive-summary': 'preview',
+    // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
+    // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
+    // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only
+    // with this on. Off, a final or pregame, or a payload without the time: nothing rendered.
+    'game-updated-stamp': 'preview',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.

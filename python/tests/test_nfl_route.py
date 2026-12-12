@@ -1,6 +1,7 @@
 import base64
 import importlib
 import json
+import re
 
 import pytest
 
@@ -150,6 +151,8 @@ def test_nfl_route_processes_and_reshapes(client):
     body = r.get_json()
     assert body["gameId"] == 401772944
     assert len(body["plays"]) == 3
+    # the build time, UTC ISO, for the game page's "Updated" line
+    assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", body["updatedAt"])
     p = body["plays"][0]
     assert p["clock"]["displayValue"] == "1:00" and "clock.displayValue" not in p
     assert p["modelInputs"]["start"]["down"] == 1

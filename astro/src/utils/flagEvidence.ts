@@ -146,6 +146,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: COLLEGE, routes: ['/mbb/bracketology', '/wbb/bracketology'],
         reads: stats(['season_sims', 'bracketology', 'team_resume'], COLLEGE), prs: [470], evidence: [596],
     },
+    'bball-bracketology-odds': {
+        leagues: COLLEGE, routes: ['/mbb/bracketology', '/wbb/bracketology'],
+        reads: stats(['season_sims'], COLLEGE), requires: ['bball-bracketology'], prs: [810],
+        todo: 'the round columns fill from the first daily snapshot after the sdv-db deploy and are null from the First Four on; the section hides while they are null',
+    },
     'bball-playoff-picture': {
         leagues: PRO, routes: ['/nba/standings', '/wnba/standings'],
         reads: stats(['season_sims', 'season_standings', 'lottery_odds'], PRO), prs: [470], evidence: [596],
@@ -455,6 +460,14 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: ['cfb/usage_players', 'cfb/team_summaries', 'nfl/usage_players'],
         gates: ['owner-decision'], prs: [813],
     },
+    'game-drive-summary': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary, driveSummarySpans)'],
+        gates: ['owner-decision'], prs: [812],
+    },
+    'game-updated-stamp': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL], reads: [], sources: ['processor: GET /{league}/{id}/process (updatedAt)'],
+        gates: ['live-game-check'], prs: [808], todo: 'renders only on a live game: the sample page is a final, so P3 needs a live game id',
+    },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
@@ -527,6 +540,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'nfl-pass-direction': {
         leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/espn_pbp?season={season}'],
         gates: ['owner-decision'], prs: [801],
+    },
+    'player-pass-direction': {
+        leagues: ['cfb', 'nfl'], routes: ['/players/5141629?season=2026', '/nfl/players/3139477?season=2025'],
+        reads: ['cfb/pbp?season={season}', 'nfl/espn_pbp?season={season}'], gates: ['owner-decision'], prs: [811],
     },
     'nfl-projected-schedule': {
         // the remaining games render only while the season is on; a past season shows its finals
