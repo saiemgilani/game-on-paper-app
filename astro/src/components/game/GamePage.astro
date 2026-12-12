@@ -46,6 +46,7 @@ import { adminParams, SOURCE_PARAM } from '../../utils/adminView';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
 import { footballWpLenses } from '../../utils/wpLenses';
+import { driveSummaryTables } from '../../utils/driveSummary';
 import GamePhoneLayout from './GamePhoneLayout.astro';
 import GamePhoneTabs from './GamePhoneTabs.astro';
 import GamePhoneTeams from './GamePhoneTeams.astro';
@@ -217,6 +218,11 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 // counts: a cookieless request is cache-keyed without it (utils/cacheKey.ts), so its render must not depend on it. Not on
 // a render from an older generation's copy either (a failed re-process, resources/python.ts): spans.json answers 409 there.
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
+// 'game-drive-summary' (preview, G2): Team Stats' Drive Summary under the "Show only" select, from the payload's
+// driveSummary / driveSummarySpans as display rows (a few KB of strings in the island's props). Off: no prop, unchanged.
+const driveRows = isFeatureEnabled('game-drive-summary', Astro.locals) ? driveSummaryTables(game, [game.teamInfo.away.id, game.teamInfo.home.id]) : {};
+// a payload without the summary (an older copy) gets no table and no note
+const driveProps = Object.keys(driveRows).length ? { driveRows } : {};
 const leanHtml = isFeatureEnabled('lean-game-html', Astro.locals) && isSettledFinal(game.header.competitions[0])
     && !(Astro.locals.adminAuthed === true && Astro.url.searchParams.has(SOURCE_PARAM)) && olderCopyMaxAge(game) === null;
 const leanSpans = leanHtml ? firstRenderSpans(teamStatsSpans) : null;
@@ -457,7 +463,7 @@ const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
                         {phoneLayout && <GamePhoneTabs slot="panel-body" />}
-                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps}>
+                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps} {...driveProps}>
                         </SituationalSection>
                         {/* outside the island, so its markup is main's with the flag off: after the last column (Turnovers
                             is the last table, so on a phone it sits right under it in the Drives tab) */}

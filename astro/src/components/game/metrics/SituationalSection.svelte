@@ -3,6 +3,7 @@ import { untrack } from 'svelte';
 import { parseSpan } from '../../../utils/span';
 import TeamMetricsTable from './TeamMetricsTable.svelte';
 import BinionBoxScore from './BinionBoxScore.svelte';
+import DriveSummaryTable from './DriveSummaryTable.svelte';
 import { OFFICIAL_TEAM_ROWS } from '../../../utils/officialBox';
 
 const EMPTY_PROCESSED_BOX_SCORE = {
@@ -22,7 +23,9 @@ const EMPTY_PROCESSED_BOX_SCORE = {
 // page's sticky "Show only" bar drives the span; omitted, the markup is unchanged
 // spanKeys, spansUrl: 'lean-game-html' (utils/leanGameHtml.ts) -- advBoxScoreSpans holds the Game box only, spanKeys
 // every span's key, and the rest load from spansUrl on the first pick; omitted, every span is in advBoxScoreSpans
-const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null } = $props();
+// driveRows: 'game-drive-summary' (G2) -- the Drive Summary table's rows per window (utils/driveSummary.ts), whole game
+// as 'all'; omitted, the island's props are unchanged
+const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null, driveRows = null } = $props();
 const tab = (t: string) => (phoneTabs ? t : undefined);
 const availableSpans = ((spanKeys ?? Object.keys(advBoxScoreSpans)) as string[]).map(parseSpan).filter(p => !!p)
 let spans: Record<string, any> = $state.raw(advBoxScoreSpans);
@@ -118,6 +121,19 @@ $effect(() => {
     </div>
     {/if}
 </div>
+{#if driveRows}
+<!-- the drives are every play's, so the Non-garbage view has no table rather than one that disagrees with it -->
+{@const rows = showingNonGarbage ? null : driveRows[selectedSpan]}
+<div class="row" aria-busy={pending ? 'true' : undefined} style:opacity={pending ? '0.5' : undefined}>
+    <div class="col-md-4">
+        {#if rows}
+        <DriveSummaryTable rows={rows} teamIds={teamIds} league={league} season={season} phoneTab={tab("drives")} />
+        {:else}
+        <p class="text-muted text-small" data-ptab={tab("drives")} data-flag="game-drive-summary">Drive Summary: {showingNonGarbage ? 'every play, so not in the Non-garbage view' : 'not available for this window'}.</p>
+        {/if}
+    </div>
+</div>
+{/if}
 {#snippet officialBox()}
     {#if officialTeam && selectedSpan == "all" && !showingNonGarbage}
     <TeamMetricsTable
