@@ -501,7 +501,11 @@ export async function retrieveBasketballGameAsPage(id: string, league: Basketbal
         return null;
     }
     const comp = (guarded.page as any)?.gamepackageJSON?.header?.competitions?.[0];
-    if (!comp?.status?.type || ['STATUS_SCHEDULED', 'STATUS_DELAYED', ...ESPN_INVALID_GAME_STATUS_NAMES].includes(comp.status.type.name)) return null;
+    if (!comp?.status?.type || ['STATUS_SCHEDULED', 'STATUS_DELAYED', ...ESPN_INVALID_GAME_STATUS_NAMES].includes(comp.status.type.name)) {
+        // a cached pregame page served through an outage may be stale (the game may have tipped since): an outage
+        if (guarded.fetchFailed) throw new Error('ESPN unavailable');
+        return null;
+    }
     const config = getBasketballGameCacheConfig(comp.date, comp.status, BASKETBALL[league].scoreboardRefresh, league);
     try {
         return fromProcessor(await retrieveNbaProcessedGame(id, config.maxAge || 30, league, undefined, isLiveGame(comp)), league);

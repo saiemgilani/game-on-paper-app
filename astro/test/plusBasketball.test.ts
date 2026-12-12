@@ -153,6 +153,9 @@ describe('retrieveBasketballGameAsPage: the game the page renders', () => {
         await expect(retrieveBasketballGameAsPage(GAME_ID, 'nba')).rejects.toThrow('ESPN unavailable');
         src.espn = { page: null, regressed: false };
         expect(await retrieveBasketballGameAsPage(GAME_ID, 'nba')).toBeNull();
+        // a cached pregame page served through an outage may be stale (the game may have tipped): an outage, not "not yet"
+        src.espn = { ...espnPage(false, 'STATUS_SCHEDULED'), fetchFailed: true };
+        await expect(retrieveBasketballGameAsPage(GAME_ID, 'nba')).rejects.toThrow('ESPN unavailable');
     });
 });
 
@@ -186,9 +189,13 @@ describe('the export route, basketball', () => {
         expect(plays.headers.get('Content-Type')).toContain('text/csv');
         expect(plays.headers.get('Cache-Control')).toBe('no-store');
         expect(plays.headers.get('Content-Disposition')).toContain(`gop-nba-${GAME_ID}-plays.csv`);
-        expect((await plays.text()).startsWith(BBALL_PLAYS_CSV_COLUMNS.join(','))).toBe(true);
+        const playRows = parseCsv(await plays.text());
+        expect(playRows[0]).toEqual([...BBALL_PLAYS_CSV_COLUMNS]);
+        expect(playRows.length - 1).toBe(fromProcessor(PROCESSOR, 'nba').plays.length);  // one data row per play, not a header alone
         const box = await call('nba', 'box.csv', flags);
-        expect((await box.text()).startsWith(BOX_CSV_COLUMNS.join(','))).toBe(true);
+        const boxRows = parseCsv(await box.text());
+        expect(boxRows[0]).toEqual([...BOX_CSV_COLUMNS]);
+        expect(new Set(boxRows.slice(1).map((r) => r[1]))).toEqual(new Set(['team', 'rates', 'player']));
         expect((await call('nba', 'plays.csv', flags, null)).status).toBe(403);
     });
 

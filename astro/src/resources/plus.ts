@@ -15,11 +15,12 @@ const kv = (): KVNamespace => (env as any).SESSION;
 const teamsKey = (email: string, league: SavedTeamLeague) => `plus:teams:${email}:${league}`;
 
 /** The stored lists, and the leagues ever saved (a key exists: an empty list there is a cleared list). */
-export async function readSavedState(email: string): Promise<SavedState> {
+/** `leagues`: the ones to read (the API passes those live for the request); any other reads as never saved, with no KV read. */
+export async function readSavedState(email: string, leagues: ReadonlySet<string> = new Set(SAVED_TEAM_LEAGUES)): Promise<SavedState> {
     const teams = {} as SavedTeams;
     const set: SavedTeamLeague[] = [];
     // one key per league, read together: six leagues one after another would be six KV round trips per scoreboard sync
-    const raws = await Promise.all(SAVED_TEAM_LEAGUES.map((lg) => (email ? kv().get(teamsKey(email, lg), 'json') : null)));
+    const raws = await Promise.all(SAVED_TEAM_LEAGUES.map((lg) => (email && leagues.has(lg) ? kv().get(teamsKey(email, lg), 'json') : null)));
     SAVED_TEAM_LEAGUES.forEach((lg, i) => {
         teams[lg] = parseSavedTeams({ [lg]: raws[i] })[lg];
         if (raws[i] !== null) set.push(lg);

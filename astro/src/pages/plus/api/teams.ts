@@ -6,8 +6,10 @@ import { BBALL_MY_TEAMS_FLAG, plusPieceLive, SAVED_TEAM_LEAGUES } from '../../..
 export const prerender = false;
 
 // 'gop-plus': a subscriber's saved teams, the scoreboard's "My teams" list.
-//   GET -> {ok, teams: {cfb: [...], nfl: [...]}, set: [leagues ever saved]}
-//   PUT application/json {cfb?: [...], nfl?: [...]} -> the stored state; only the leagues sent are written
+//   GET -> {ok, teams: {cfb: [...], nfl: [...], nba?: [...], ...}, set: [leagues ever saved]}
+//   PUT application/json {cfb?: [...], nfl?: [...], nba?: [...], ...} -> the stored state; only the leagues sent are written
+// A basketball league (nba, wnba, mbb, wbb) is read, written and answered only while its league flag and
+// 'bball-my-teams' are on for the request (ACC-2026-0360); sent while off, it is dropped and missing from `set`.
 // The middleware answers 401 without an entitlement and keeps this no-store. A PUT must come from this
 // site's own pages (Origin), as JSON, and small: the gop_pro cookie is SameSite=Lax, and this is the
 // second lock.
@@ -45,7 +47,8 @@ async function readCapped(request: Request, max: number): Promise<string | null>
 
 export const GET: APIRoute = async ({ locals }) => {
     if (!locals.plus) return Response.json({ ok: false, error: 'plus required' }, { status: 401, headers: NO_STORE });
-    const state = visible(await readSavedState(locals.plus.email), liveLeagues(locals));
+    const live = liveLeagues(locals);
+    const state = visible(await readSavedState(locals.plus.email, live), live);
     return Response.json({ ok: true, ...state }, { headers: NO_STORE });
 };
 
