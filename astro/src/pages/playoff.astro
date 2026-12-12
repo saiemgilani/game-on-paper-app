@@ -168,7 +168,8 @@ const subtitle = projection?.official
                 {showBoard && (
                     <BestDeservingBoard board={board} names={names} abbrs={abbrs}
                         fieldIds={(official?.field ?? committee?.field ?? projection.field).map((s) => s.team_id)}
-                        fieldName={official ? 'the bracket' : committee ? "the committee's field" : 'the projected field'} />
+                        fieldName={official ? 'the bracket' : committee ? "the committee's field" : 'the projected field'}
+                        cards={isFeatureEnabled('cfb-best-deserving-cards', Astro.locals)} />
                 )}
 
                 {!official && (<>

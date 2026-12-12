@@ -69,6 +69,24 @@ describe("flag off: the playoff page is byte for byte main's", () => {
         });
     }
 
+    test("'cfb-best-deserving-cards' on adds only the cards, under the board, each with both ranks; off, none", async () => {
+        const { default: Page } = await import('../src/pages/playoff.astro');
+        const render = async (on: boolean) => normalize(await page.renderToString(Page, {
+            request: new Request('https://gameonpaper.com/playoff'),
+            locals: { preview: true, flagOverrides: { 'cfb-best-deserving-cards': on } } as unknown as App.Locals,
+        }));
+        const [on, off] = [await render(true), await render(false)];
+        const start = on.indexOf('<section id="best-deserving-cards"');
+        const end = on.indexOf('</section>', start) + '</section>'.length;
+        expect(start).toBeGreaterThan(on.indexOf('id="best-deserving"'));
+        expect(end).toBeLessThan(on.indexOf('<h2 class="fs-5 mt-4">Contenders</h2>'));
+        expect(on.slice(0, start) + on.slice(end)).toBe(off);
+        expect(off).not.toContain('best-deserving-cards');
+        const cards = on.slice(start, end);
+        expect((cards.match(/<div class="card h-100" data-id="/g) ?? []).length).toBe(25);
+        expect((cards.match(/>Best<\/p><p class="h5 numeral mb-0">#\d+</g) ?? []).length).toBe(25);
+        expect((cards.match(/>Most Deserving<\/p><p class="h5 numeral mb-0">#\d+</g) ?? []).length).toBe(25);
+    });
     test("flag 'on': a public viewer (no preview, no overrides) sees the board", async () => {
         const { default: Page } = await import('../src/pages/playoff.astro');
         const html = await page.renderToString(Page, { request: new Request('https://gameonpaper.com/playoff'), locals: {} as App.Locals });
