@@ -148,7 +148,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-bracketology-odds': {
         leagues: COLLEGE, routes: ['/mbb/bracketology', '/wbb/bracketology'],
-        reads: stats(['season_sims'], COLLEGE), requires: ['bball-bracketology'], prs: [804],
+        reads: stats(['season_sims'], COLLEGE), requires: ['bball-bracketology'], prs: [810],
         todo: 'the round columns fill from the first daily snapshot after the sdv-db deploy and are null from the First Four on; the section hides while they are null',
     },
     'bball-playoff-picture': {
