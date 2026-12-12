@@ -18,8 +18,12 @@ export const BOARDS = ['impact', 'teams', 'lineups', 'value', 'poe'] as const;
 export type Board = (typeof BOARDS)[number];
 // the Header's Leaderboards menu names (basketball/config.ts BASKETBALL_NAV), so a board's tab reads as the entry that led to it
 export const BOARD_LABEL: Record<Board, string> = { impact: 'Impact (RAPM, SPM, BPM)', teams: 'Teams', lineups: 'Lineups', value: 'Wins Above Replacement', poe: 'Shot Making' };
-/** The board's label for a league: college impact is RAPM alone (IMPACT_COLLEGE), so it doesn't promise SPM and BPM. */
-export const boardLabel = (b: Board, pro: boolean): string => (b === 'impact' && !pro ? 'Impact (RAPM)' : BOARD_LABEL[b]);
+/**
+ * The board's label for a league: college impact is RAPM alone (IMPACT_COLLEGE), so it doesn't promise SPM and BPM; the
+ * pros' board without Plus once 'gop-plus' launched (`bpmOnly`) is BPM alone.
+ */
+export const boardLabel = (b: Board, pro: boolean, bpmOnly = false): string =>
+    (b !== 'impact' ? BOARD_LABEL[b] : !pro ? 'Impact (RAPM)' : bpmOnly ? 'Impact (BPM)' : BOARD_LABEL[b]);
 /** BB-G27's boards, behind 'bball-war-boards': WAR / VORP (sdv-db player_war) and points over expected (shot_quality_season). */
 export const WAR_BOARDS: readonly Board[] = ['value', 'poe'];
 /** The boards a request offers: BB-G8's three, plus BB-G27's two with 'bball-war-boards' on. */

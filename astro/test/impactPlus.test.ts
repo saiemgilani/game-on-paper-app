@@ -106,10 +106,13 @@ describe("launched: the pros' impact board", () => {
     test('Plus and Pro viewers get the same page', async () => {
         expect((await board('nba', '', 'plus', true)).html).toBe((await board('nba', '', 'pro', true)).html);
     });
-    test.each(['free', 'plus', 'pro'] as const)('%s: the picker lists the Plus boards marked, as the menu does; the impact board unmarked', async (who) => {
+    test.each(['free', 'plus', 'pro'] as const)('%s: the picker lists the Plus boards marked, as the menu does; the impact board unmarked, named for what it shows', async (who) => {
         const { html } = await board('nba', '', who, true);
-        expect(selectOptions(html, 'lb-board').map((o) => o.label)).toEqual(['Impact (RAPM, SPM, BPM)', 'Teams', 'Lineups (Plus)', 'Wins Above Replacement (Plus)', 'Shot Making (Plus)', 'Recent Form']);
-        expect(selectOptions(html, 'lb-impact').map((o) => o.label)).toEqual(['All measures', 'Season vs Current (Plus)']);
+        const free = who === 'free';
+        const impact = free ? 'Impact (BPM)' : 'Impact (RAPM, SPM, BPM)';
+        expect(selectOptions(html, 'lb-board').map((o) => o.label)).toEqual([impact, 'Teams', 'Lineups (Plus)', 'Wins Above Replacement (Plus)', 'Shot Making (Plus)', 'Recent Form']);
+        expect(selectOptions(html, 'lb-impact').map((o) => o.label)).toEqual([free ? 'BPM' : 'All measures', 'Season vs Current (Plus)']);
+        expect(html).toContain(`<title>NBA leaderboards: ${impact}, `);
     });
     test('a viewer without Plus asking for Season vs Current gets the BPM board (the middleware sends the URL to the Plus card first)', async () => {
         const { data } = await board('nba', '?impact=current', 'free', true);
@@ -150,6 +153,16 @@ describe('launched: the college impact board, RAPM alone, is a Plus page', () =>
         expect(data.controls.board).toBe('teams');
         expect(html).not.toMatch(/>RAPM</);
     });
+    test("a viewer without Plus: every link names its board, so a URL is the same board to a viewer with Plus", async () => {
+        const { html } = await board('mbb', '?group=factors', 'free', true);
+        const hrefs = ['lb-board', 'lb-group', 'lb-season'].flatMap((id) => selectOptions(html, id).map((o) => o.href)).filter((h) => h.includes('/mbb/leaderboards'));
+        expect(hrefs.length).toBeGreaterThan(5);
+        for (const h of hrefs) expect(h, h).toMatch(/[?&]board=(teams|impact|lineups|value|poe)\b/);
+        expect(html).toMatch(/<link rel="canonical" href="[^"]*board=teams/);
+        // a Plus viewer's links keep today's shape: the impact board is the bare URL
+        const plus = await board('mbb', '', 'plus', true);
+        expect(selectOptions(plus.html, 'lb-board').find((o) => o.label.startsWith('Impact'))!.href).not.toContain('board=');
+    });
     test('a viewer without Plus with a class filter: the teams board, no class select, no RAPM', async () => {
         const { data, html } = await board('mbb', '?class=fr', 'free', true);
         expect(data.controls.board).toBe('teams');
@@ -176,6 +189,12 @@ describe('launched: the pages the middleware sends to the Plus card', () => {
         expect(gated('/wnba/leaderboards', 'board=impact')).toBe(false);
         expect(gated('/mbb/leaderboards', '')).toBe(false);
         expect(gated('/mbb/leaderboards', 'board=teams')).toBe(false);
+        // the board the route resolves: a missing, empty or unknown ?board= is the impact board
+        expect(gated('/nba/leaderboards', 'board=&impact=current')).toBe(true);
+        expect(gated('/nba/leaderboards', 'board=IMPACT&impact=current')).toBe(true);
+        expect(gated('/nba/leaderboards', 'board=teams&impact=current')).toBe(false);
+        expect(gated('/nba/leaderboards', 'board=value&impact=current'), 'the WAR board, itself Plus').toBe(true);
+        expect(isPlusGatedPage('/nba/leaderboards', { ...localsFor('free', true), flagOverrides: { 'bball-leaderboards-v2': true, 'bball-war-boards': false, 'gop-plus': true } }, new URLSearchParams('board=value&impact=current')), "war boards off: ?board=value is the impact board").toBe(true);
     });
     test('not launched: none of them', () => {
         for (const [p, q] of [['/nba/leaderboards', 'impact=current'], ['/mbb/leaderboards', 'board=impact']]) {
