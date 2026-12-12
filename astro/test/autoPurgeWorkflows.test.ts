@@ -109,8 +109,8 @@ describe.runIf(bash)('what the generation step decides (deploy.yml)', { timeout:
         expect(r).toMatchObject({ status: 0, bumped: 'false' });
         expect(r.stdout).toMatch(/at red0000/);
     });
-    test('a run whose purge failed, or that stopped before the check, is not: the next deploy purges', () => {
-        for (const latest of [settled(5, 'red0000', 'failure', 'failure'),
+    test('a run whose purge failed or was cancelled, or that stopped before the check, is not: the next deploy purges', () => {
+        for (const latest of [settled(5, 'red0000', 'failure', 'failure'), settled(5, 'red0000', 'cancelled', 'cancelled'),
             { id: 5, sha: 'red0000', conclusion: 'failure', jobs: { 'deploy-web': 'failure', 'generation-bump': 'skipped' } }]) {
             const r = decide([latest, settled(4, 'old0000')], { old0000: '3\n', red0000: '4\n', new0000: '4\n' });
             expect(r).toMatchObject({ status: 0, bumped: 'true' });
