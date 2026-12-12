@@ -31,7 +31,8 @@ function decide(files: Record<string, string>, prev: string | undefined, sha = '
         writeFileSync(join(dir, 'gh'), [
             '#!/usr/bin/env bash',
             'case "$2" in',
-            `  */actions/workflows/deploy.yml/runs*) printf '%s\\n' "${prev ?? ''}" ;;`,
+            // the baseline is the newest successful deploy of main, nothing else
+            `  */actions/workflows/deploy.yml/runs\\?branch=main\\&status=success\\&*) printf '%s\\n' "${prev ?? ''}" ;;`,
             '  */contents/python/CACHE_GENERATION*) cat "$STUB_DIR/gen-${2##*ref=}" ;;',
             '  *) echo "unexpected gh call: $*" >&2; exit 9 ;;',
             'esac',
@@ -52,6 +53,8 @@ describe('deploy.yml purges every final game page after a CACHE_GENERATION bump'
     test('the workflow still has the step this test runs, after the Worker is out', () => {
         expect(genRun).toMatch(/^set -euo pipefail\n/);
         expect(job(deploy, 'generation-bump')).toMatch(/\n {4}needs: deploy-web\n/);
+        // the runs list needs actions: read once the job names its permissions
+        expect(job(deploy, 'generation-bump')).toMatch(/\n {4}permissions:\n {6}contents: read\n {6}actions: read\n/);
     });
     test('the purge runs only on a bump, through purge-game-cache with tags=game-completed', () => {
         const j = job(deploy, 'purge-after-generation-bump');
@@ -88,9 +91,10 @@ const purgeIf = purgeJob.match(/\n {4}if: >-\n((?: {6}.*\n)+)/)?.[1].replace(/\s
 function purges(stale: boolean | null, dryRun: boolean | null, code: string) {
     const js = purgeIf.replace(/always\(\)/g, 'true').replace(/inputs\.stale/g, String(stale)).replace(/inputs\.dry_run/g, String(dryRun))
         .replace(/needs\.build\.outputs\.code/g, JSON.stringify(code));
-    if (!/^[\w\s'"!=&|().]*$/.test(js)) throw new Error(`unexpected expression: ${js}`);
+    if (!/^[\w\s'"!=&|().,[\]]*$/.test(js)) throw new Error(`unexpected expression: ${js}`);
+    const contains = (list: string[], v: string) => list.includes(v);
     // GitHub reads a null or empty result as false
-    return Boolean(new Function(`return (${js});`)());
+    return Boolean(new Function('contains', 'fromJSON', `return (${js});`)(contains, JSON.parse));
 }
 
 describe('packs-backfill.yml purges every final game page once a --stale pass stops', () => {
@@ -101,6 +105,8 @@ describe('packs-backfill.yml purges every final game page once a --stale pass st
     });
     test('the purge job runs purge-game-cache with tags=game-completed after the builder', () => {
         expect(purgeJob).toMatch(/\n {4}needs: build\n/);
+        // without always() a builder that failed the build job (a traceback) would skip the purge
+        expect(purgeIf).toMatch(/^always\(\) && /);
         expect(purgeJob).toMatch(/\n {4}uses: \.\/\.github\/workflows\/purge-game-cache\.yml\n/);
         expect(purgeJob).toMatch(/\n {4}with:\n {6}tags: game-completed\n/);
         expect(purgeJob).toMatch(/\n {4}secrets: inherit/);
@@ -110,6 +116,8 @@ describe('packs-backfill.yml purges every final game page once a --stale pass st
         ...['0', '130', '4', '3', '1'].map((code) => [true, false, code, true] as const),
         // the builder never started: a refused login, another builder holding the lock; or the job never got a code
         [true, false, '2', false], [true, false, '75', false], [true, false, '', false],
+        // the builder may still be running on the host: a dropped session, or a kill the job saw first
+        [true, false, '255', false], [true, false, '137', false],
         // a dry run rewrites nothing; a plain or scheduled run (no inputs) rewrites no stale copy
         [true, true, '0', false], [false, false, '0', false], [null, null, '0', false],
     ])('stale=%s dry_run=%s builder exit %j: purge=%s', (stale, dryRun, code, want) => {
