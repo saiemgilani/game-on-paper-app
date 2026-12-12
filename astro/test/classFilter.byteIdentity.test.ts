@@ -89,7 +89,7 @@ describe("flag off: the boards are byte for byte main's, ?class=fr included", ()
             await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { flagOverrides: { 'leaderboard-class-filter': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'game-finder': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/cfb-2026-passing-${metric}.html`);
         });
         test(`CFB 2026 passing ?sort=${metric}, preview viewer with the flag overridden off`, async () => {
-            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { preview: true, flagOverrides: { 'leaderboard-class-filter': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'game-finder': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/preview-cfb-2026-passing-${metric}.html`);
+            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { preview: true, flagOverrides: { 'leaderboard-class-filter': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'game-finder': false, 'usage-leaderboard': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/preview-cfb-2026-passing-${metric}.html`);
         });
     }
 });

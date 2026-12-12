@@ -449,6 +449,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- football and shared ----
+    'usage-leaderboard': {
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/players/usage', '/nfl/year/2025/players/usage'],
+        // the college board also needs the season's FBS list (team_summaries): no list, no board
+        reads: ['cfb/usage_players', 'cfb/team_summaries', 'nfl/usage_players'],
+        gates: ['owner-decision'], prs: [813],
+    },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
