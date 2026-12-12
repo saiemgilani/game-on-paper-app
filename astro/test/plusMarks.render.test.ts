@@ -195,7 +195,9 @@ describe('the changelog notes what became Plus', () => {
     test('basketball, launched, WAR and impact each from their own flags', async () => {
         const at = (on: string[]) => bball({ flagOverrides: { 'gop-plus': true, nba: true, wnba: false, mbb: false, wbb: false, ...parts(on) } });
         expect(note(await at(['bball-impact']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes impact beyond BPM.');
-        expect(note(await at(['bball-war-boards', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes WAR and impact beyond BPM.');
+        expect(note(await at(['bball-war-boards', 'bball-leaderboards-v2', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes lineups, WAR and impact beyond BPM.');
+        // the WAR boards render only inside 'bball-leaderboards-v2': without it they name nothing
+        expect(note(await at(['bball-war-boards', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes impact beyond BPM.');
     });
     test('basketball, launched, one part live: one item', async () => {
         const on = { 'gop-plus': true, nba: false, wnba: true, mbb: false, wbb: true, ...parts(['bball-shot-filters']) };
