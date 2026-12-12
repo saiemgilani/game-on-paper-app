@@ -59,6 +59,11 @@ export async function retrieveCollegeSeasonImpact(league: BasketballLeague, seas
             { season: s, estimand: 'league', select: `player_id,off_poss,${Object.keys(NCAA_RAPM_AS).join(',')}`, limit: COLLEGE_PLAYER_LIMIT },
             TTL, true, NBA_READ_TIMEOUT_MS),
     ]);
+    // a read that fills its limit may have dropped rows (players shown unrated, or a false 'unmatched'): fail the view instead.
+    // 2019-2026 peaks: 5,791 crosswalk pairs, 4,974 ncaa_rapm rows a league-season.
+    for (const [table, rows] of [['ncaa_player_crosswalk', pairs], ['ncaa_rapm', rapm]] as const) {
+        if (rows.length >= Number(COLLEGE_PLAYER_LIMIT)) throw new Error(`${league} ${season} ${table} filled its ${COLLEGE_PLAYER_LIMIT}-row limit`);
+    }
     // both ids compared as strings: ncaa_player_id is text, espn_athlete_id a bigint (resources/ncaaPlayerCrosswalk.ts)
     const espnOf = new Map<string, string>();
     for (const p of pairs) if (p.ncaa_player_id != null && p.espn_athlete_id != null) espnOf.set(String(p.ncaa_player_id), String(p.espn_athlete_id));

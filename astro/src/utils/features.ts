@@ -797,13 +797,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player
     // view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting
     // axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings
-    // and four factors. Off: no read and the scatter page is today's, byte for byte. College has its own flag, next.
+    // and four factors. A season with nothing on the impact axes yet (no rows, or nobody at the possessions bar early in the
+    // season) opens on the shooting axes with a note saying which (routes/basketball/scatter.ts ImpactUnrated). Off: no read
+    // and the scatter page is today's, byte for byte. College has its own flag, next.
     'bball-impact-scatter': 'preview',
     // BB-G10's views on /mbb/scatter and /wbb/scatter (ACC-2026-0366), inside each league's flag: the player view adds
     // ncaa_rapm's league-wide O-, D- and net RAPM (joined to the page's ESPN ids through ncaa_player_crosswalk, season by
     // season) to the shooting axes and opens on O-RAPM against D-RAPM; `?view=teams` plots team_strength's ratings and four
-    // factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three. Off: no read and the
-    // scatter page is today's, byte for byte.
+    // factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three; a season with none
+    // yet opens on the shooting axes with a note, as the pros' do. Off: no read and the scatter page is today's, byte for byte.
     'bball-college-impact-scatter': 'preview',
     // The football game page's Team Stats panel gets a traditional "Box Score" table (first downs,
     // total / pass / rush yards, C/ATT, 3rd and 4th down, penalties, turnovers, possession) read from

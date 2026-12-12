@@ -1940,7 +1940,7 @@ one gzipped object (`captured_at`, `source`, `sec_espn_team_ids` and three array
 - `crosswalk`: `GET /v1/mbb/ncaa_player_crosswalk?season=2026&limit=9000`, kept to the 250 pairs whose `espn_team_id` is one
   of the 16 SEC teams of `mbb/dashboards/conferences_2026.json`.
 - `ncaa_rapm`: `GET /v1/mbb/ncaa_rapm?season=2026&estimand=league&limit=9000`, kept to the 227 rows whose `player_id` (the
-  stats.ncaa.org id) is in `crosswalk`; every `off_poss`, so the test's mock applies the read's `off_poss__gte` itself.
+  stats.ncaa.org id) is in `crosswalk`, every `off_poss` (the page reads them unfiltered and applies the bar itself).
 - `team_strength`: `GET /v1/mbb/team_strength?season=2026&limit=600` with the team view's columns (all 365 teams).
 
 **Used by:** `test/mbb/collegeImpactScatter.test.ts`.

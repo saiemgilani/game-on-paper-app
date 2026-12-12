@@ -125,6 +125,17 @@ describe('prepareBasketballScatter, BB-G10', () => {
         expect(t.cache).toContain(false);
     });
 
+    test('nothing on the impact axes: no rows is unpublished; rows with nobody at the 2,000 bar yet (2026-27 today) is early', async () => {
+        views.impact.mockResolvedValue([]);
+        expect((await prep('/nba/scatter?season=2026')).r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 2000, unrated: 'unpublished' });
+        // live 2026-27 on 2026-12-12: 492 rows, the most offensive possessions 1,684
+        views.impact.mockResolvedValue(IMPACT.map((x) => ({ ...x, off_poss: Math.min(Number(x.off_poss), 1684) })));
+        const early = await prep('/nba/scatter?season=2026');
+        expect(early.r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 2000, unrated: 'early' });
+        expect(early.r.points.every((p) => IMPACT_METRICS.every((m) => pointValue(p, m) === null))).toBe(true);
+        expect(early.cache).not.toContain(false); // a real state of the season, cached like any render
+    });
+
     test("WNBA reads its own league; college is unchanged with the pros' flag on (it has its own)", async () => {
         const w = await prep('/wnba/scatter?season=2025', ON, 'wnba');
         expect(w.r.view?.kind).toBe('players');
@@ -187,6 +198,15 @@ describe('/nba/scatter render, BB-G10', () => {
         const html = await render('/nba/scatter?season=2026&view=teams', ON);
         expect(html).toContain('The team numbers are temporarily unavailable.');
         expect(html).not.toContain('<desc>');
+    });
+
+    test('early season: the shooting axes and a note that says why, not "not published"', async () => {
+        views.impact.mockResolvedValue(IMPACT.map((x) => ({ ...x, off_poss: Math.min(Number(x.off_poss), 1684) })));
+        const html = await render('/nba/scatter?season=2026', ON);
+        expect(html).toContain('No player has reached 2,000 offensive possessions in 2025-26 yet; the shooting axes are shown.');
+        expect(html).not.toContain('not published');
+        expect(html).not.toMatch(/<option value="oRapm"/);
+        expect(html).not.toContain('impact, shooting');
     });
 
     test('flag off: no picker, no read', async () => {

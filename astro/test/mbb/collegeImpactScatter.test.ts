@@ -16,15 +16,14 @@ const FIX = readFix<{ sec_espn_team_ids: number[]; crosswalk: Pair[]; ncaa_rapm:
 const state = vi.hoisted(() => ({ crosswalk: [] as unknown[], rapm: [] as unknown[], teams: [] as unknown[], down: false, calls: [] as { schema: string; table: string; q: Record<string, string> }[] }));
 vi.mock('../../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/sdv')>()),
-    // the Data API's filters on the three tables, as the API applies them: season, off_poss__gte, select
+    // the Data API's select and limit on the three tables, as the API applies them (the fixture is one season already)
     retrieveRowsFrom: async (source: { schema: string }, table: string, q: Record<string, string>) => {
         state.calls.push({ schema: source.schema, table, q });
         if (state.down) throw new Error('down');
         const rows = (table === 'ncaa_player_crosswalk' ? state.crosswalk : table === 'ncaa_rapm' ? state.rapm : table === 'team_strength' ? state.teams : null) as Record<string, unknown>[] | null;
         if (!rows) throw new Error(`unexpected read ${table}`);
-        const min = q.off_poss__gte === undefined ? -Infinity : Number(q.off_poss__gte);
         const cols = q.select?.split(',');
-        return rows.filter((r) => r.off_poss === undefined || Number(r.off_poss) >= min)
+        return rows.slice(0, q.limit === undefined ? undefined : Number(q.limit))
             .map((r) => (cols ? Object.fromEntries(cols.filter((c) => c in r).map((c) => [c, r[c]])) : r));
     },
 }));
@@ -95,7 +94,7 @@ describe("the impact axes' possessions bar", () => {
 });
 
 describe('retrieveCollegeSeasonImpact', () => {
-    test("two season reads; ncaa_rapm's league estimand over the bar, re-keyed to the ESPN id, renamed to player_impact's columns", async () => {
+    test("two season reads; every ncaa_rapm league-estimand row, re-keyed to the ESPN id, renamed to player_impact's columns", async () => {
         const rows = await retrieveCollegeSeasonImpact('mbb', 2026);
         expect(state.calls.map((c) => [c.schema, c.table])).toEqual([['mbb', 'ncaa_player_crosswalk'], ['mbb', 'ncaa_rapm']]);
         expect(state.calls[0].q).toMatchObject({ season: '2026', select: 'ncaa_player_id,espn_athlete_id' });
@@ -131,6 +130,16 @@ describe('retrieveCollegeSeasonImpact', () => {
     test('strict: an outage rejects, never an empty season', async () => {
         state.down = true;
         await expect(retrieveCollegeSeasonImpact('wbb', 2026)).rejects.toThrow('down');
+    });
+
+    test('a read that fills its limit rejects (the view says unavailable) rather than dropping rows silently', async () => {
+        const pad = (n: number) => Array.from({ length: n }, (_, i) => ({ ...FIX.ncaa_rapm[0], player_id: `pad${i}` }));
+        state.rapm = [...FIX.ncaa_rapm, ...pad(9000 - FIX.ncaa_rapm.length)];
+        await expect(retrieveCollegeSeasonImpact('mbb', 2026)).rejects.toThrow(/ncaa_rapm.*9000/);
+        state.rapm = [...FIX.ncaa_rapm, ...pad(8999 - FIX.ncaa_rapm.length)];
+        await expect(retrieveCollegeSeasonImpact('mbb', 2026)).resolves.toHaveLength(8999);
+        state.crosswalk = Array.from({ length: 9000 }, (_, i) => ({ ncaa_player_id: `c${i}`, espn_athlete_id: i + 1, espn_team_id: 8 }));
+        await expect(retrieveCollegeSeasonImpact('mbb', 2026)).rejects.toThrow(/ncaa_player_crosswalk.*9000/);
     });
 });
 
