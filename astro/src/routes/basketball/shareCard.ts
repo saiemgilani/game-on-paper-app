@@ -22,6 +22,7 @@ import { CARD_VARIANTS, type CardVariant } from '../../utils/shareTags';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded } from '../../resources/espn';
 import { drawsGei, fromDataApi, fromProcessor, isTrue, type NbaGame } from '../../resources/nbaGame';
 import { retrieveGameExcitement, retrieveNbaGameRows, retrieveNbaProcessedGame, retrieveNbaSchedule } from '../../resources/nbaGames';
+import { isLiveGame } from '../../resources/liveCopy';
 import { ProcessorError, retrieveBasketballShareCard } from '../../resources/python';
 import { getBasketballGameCacheConfig } from '../../utils/config';
 import { isFeatureEnabled } from '../../utils/features';
@@ -92,7 +93,7 @@ async function card(league: BasketballLeague, id: string, cache: APIContext['cac
     // 3. the processor (the page's step 3), under the page's TTL; no plays before ESPN calls the game is "no card yet"
     let game: NbaGame;
     try {
-        game = fromProcessor(await retrieveNbaProcessedGame(id, config.maxAge || 30, league), league);
+        game = fromProcessor(await retrieveNbaProcessedGame(id, config.maxAge || 30, league, undefined, isLiveGame(comp)), league);
     } catch (e) {
         if (e instanceof ProcessorError && e.status === 404 && !espnCompleted) throw new NoCard();
         throw e;

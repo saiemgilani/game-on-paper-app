@@ -8,6 +8,7 @@ import { retrieveGameExcitement, retrieveNbaGameRows, retrieveNbaProcessedGame, 
 import { drawsGei, fromDataApi, fromProcessor, isTrue, requiredPeriods, scheduleRegulation, type DataApiGameRows, type NbaGame } from '../../resources/nbaGame';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../../resources/espn';
 import { ProcessorError, retrieveGameSources, type GameSources } from '../../resources/python';
+import { isLiveGame } from '../../resources/liveCopy';
 import { retrieveGameShotQuality } from '../../resources/shotQuality';
 import { getBasketballGameCacheConfig } from '../../utils/config';
 import { isFeatureEnabled } from '../../utils/features';
@@ -460,7 +461,7 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
         const ttl = config.maxAge || 30;
         const [payload, tools] = await Promise.all([
             // an admin source request holds a minute at most: a failed-over (ESPN) answer must not outlive the outage by a day
-            retrieveNbaProcessedGame(id, source ? Math.min(ttl, 60) : ttl, league, source),
+            retrieveNbaProcessedGame(id, source ? Math.min(ttl, 60) : ttl, league, source, isLiveGame(comp)),
             sourceSwitch ? sourceTools(id, league, ttl, source, registry) : undefined,
         ]);
         const game = fromProcessor(payload, league);

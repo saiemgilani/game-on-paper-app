@@ -31,6 +31,8 @@ services:
       # Sentry error monitoring (python/sentry_scrub.py), PII-scrubbed; unset = off
       - SENTRY_DSN=${SENTRY_DSN:-}
       - SENTRY_RELEASE=${SENTRY_RELEASE:-}
+      # 'live-shared-copy' (python/app.py live_games_capped): the box's live budget, a football game weighing 6
+      - GOP_LIVE_BUDGET=${GOP_LIVE_BUDGET:-150}
       - GOP_POOL=heavy
     ports:
       # Loopback only: nginx on the droplet proxies 127.0.0.1:3000. Docker-published ports bypass ufw, so the old
