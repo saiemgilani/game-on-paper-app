@@ -1,0 +1,60 @@
+/**
+ * The Data API reads behind basketball Season Search (ACC-2026-0360, 'bball-season-search'): the player-seasons of
+ * `{lg}.player_season_box_rates` at or above every threshold (football's statSearchQuery: one `<col>__gte` each, the
+ * first filter descending, STAT_SEARCH_LIMIT rows), then their names. The table carries none, and the generic route has
+ * no `__in` (sdv-db api/query.py: eq, ne, gt, lt, gte, lte, like), so names come one team at a time from
+ * `{lg}.player_season_stats` (each team's athletes across every season, ~400 rows; the same read for every search).
+ */
+import { retrieveRowsFrom } from './sdv';
+import { NBA_READ_TIMEOUT_MS } from './nbaGames';
+import { BASKETBALL } from '../basketball/config';
+import type { BasketballLeague } from '../utils/league';
+import { statSearchQuery } from '../utils/statSearch';
+
+export interface BballSeasonRow {
+    season: number
+    athlete_id: number | string
+    team_id: number | null
+    games: number | null
+    minutes: number | null
+    pts: number | null
+    reb: number | null
+    ast: number | null
+    name: string | null
+    [stat: string]: string | number | null
+}
+
+const TTL = 60 * 60 * 24;
+const SELECT = 'season,athlete_id,team_id,games,minutes,pts,reb,ast';
+// ponytail: one name read per team, capped; a list spanning more teams shows the rest by ESPN id. An `__in` operator on
+// sdv-db's generic route would make it one read.
+export const NAME_TEAM_CAP = 40;
+/** A team's athletes over every season: ~15 a season x ~25 seasons; a read at the cap is truncated, so it fails loud. */
+const TEAM_LIMIT = '2000';
+
+/** The seasons at or above every threshold, named; `null` when the search read failed, so the page says so, not "none". */
+export async function retrieveBballSeasonSearch(league: BasketballLeague, filters: Record<string, number>): Promise<BballSeasonRow[] | null> {
+    const source = BASKETBALL[league].gamesSource;
+    let rows: Omit<BballSeasonRow, 'name'>[];
+    try {
+        rows = await retrieveRowsFrom(source, 'player_season_box_rates', { ...statSearchQuery(filters), select: SELECT }, TTL, true, NBA_READ_TIMEOUT_MS);
+    } catch (err) {
+        console.error(`ERROR while searching ${league} player_season_box_rates: ${err}`);
+        return null;
+    }
+    // the teams in list order, so the top of the list is named first
+    const teams = [...new Set(rows.map((r) => r.team_id).filter((t): t is number => t !== null))].slice(0, NAME_TEAM_CAP);
+    const names = new Map<string, string>();
+    await Promise.all(teams.map(async (team) => {
+        try {
+            const got = await retrieveRowsFrom<{ athlete_id: number | string; athlete_display_name: string | null }>(source, 'player_season_stats',
+                { team_id: String(team), category: 'averages', stat_name: 'gamesPlayed', select: 'athlete_id,athlete_display_name', limit: TEAM_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
+            if (got.length >= Number(TEAM_LIMIT)) throw new Error(`team ${team} reached the ${TEAM_LIMIT}-row cap`);
+            for (const g of got) if (g.athlete_display_name) names.set(String(g.athlete_id), g.athlete_display_name);
+        } catch (err) {
+            // a missing name is shown as the ESPN id; the search itself stands
+            console.error(`ERROR while naming ${league} team ${team} for Season Search: ${err}`);
+        }
+    }));
+    return rows.map((r) => ({ ...r, name: names.get(String(r.athlete_id)) ?? null }));
+}

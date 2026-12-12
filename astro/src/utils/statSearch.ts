@@ -30,9 +30,9 @@ const THRESHOLD_RE = /^\d{1,6}$/;
  * `Number()` alone let `1e21` through as the string `1e+21`, which the API may refuse, and the page would then
  * say the search is unavailable instead of "no seasons".
  */
-export function parseStatFilters(q: URLSearchParams): Record<string, number> {
+export function parseStatFilters(q: URLSearchParams, whitelist: Record<string, string> = STAT_FILTERS): Record<string, number> {
     const out: Record<string, number> = {};
-    for (const key of Object.keys(STAT_FILTERS)) {
+    for (const key of Object.keys(whitelist)) {
         const raw = q.get(key)?.trim();
         if (raw && THRESHOLD_RE.test(raw)) out[key] = Number(raw);
     }

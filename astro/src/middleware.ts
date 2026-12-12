@@ -21,6 +21,7 @@ import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
 import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
+import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './utils/bballSeasonSearch';
 import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
@@ -218,6 +219,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   // The stat-threshold search (/search/seasons and the /nfl twin): same gate.
   if (isStatSearchPath(effectivePath) && !isFeatureEnabled('stat-search', context.locals)) {
+    previewRewrite = '/404';
+  }
+  // Basketball Season Search (/<league>/search/seasons, ACC-2026-0360): its own flag, inside the league's.
+  if (bballSeasonSearchLeague(effectivePath) && !isFeatureEnabled(BBALL_SEASON_SEARCH_FLAG, context.locals)) {
     previewRewrite = '/404';
   }
   // The model prediction tracker (/predictions and each league's /<league>/predictions): same gate, and the league's

@@ -19,6 +19,7 @@ import { isPlusBuilderMetric } from './chartBuilder';
 import { BBALL_PLUS_FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
 import { isAllTimePath } from './players';
 import { isStatSearchPath } from './statSearch';
+import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeasonSearch';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
 
@@ -143,7 +144,8 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     const on = (flag: string) => isFeatureEnabled(flag, locals);
     const board = plusTeamBoard(path);
     if (board) return teamBoardLive(board.slug, board.year, on, board.league);
-    return (isStatSearchPath(path) && on('stat-search')) || (isAllTimePath(path) && on('all-time-leaderboards'))
+    return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
+        || (isAllTimePath(path) && on('all-time-leaderboards'))
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on)
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }

@@ -6,6 +6,9 @@
 import type { AstroGlobal } from 'astro';
 import { parseStatFilters } from '../utils/statSearch';
 import { retrievePlayerSeasonsWide, type SDVPlayerSeasonWide } from '../resources/sdv';
+import { retrieveBballSeasonSearch, type BballSeasonRow } from '../resources/bballSeasonSearch';
+import { BBALL_STAT_FILTERS } from '../utils/bballSeasonSearch';
+import type { BasketballLeague } from '../utils/league';
 
 /** The season boards' policy: the table moves when a season does. */
 export const STAT_SEARCH_CACHE = { maxAge: 60 * 60 * 24, tags: ['season'] };
@@ -24,6 +27,24 @@ export async function loadStatSearch(Astro: AstroGlobal, league: 'cfb' | 'nfl'):
     Astro.locals.league = league;
     const filters = parseStatFilters(Astro.url.searchParams);
     const rows = Object.keys(filters).length ? await retrievePlayerSeasonsWide({ filters, league }) : undefined;
+    try { (Astro as any).cache?.set(rows === null ? false : STAT_SEARCH_CACHE); } catch { /* cache provider absent in dev */ }
+    if (rows === null) {
+        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    }
+    return { filters, rows };
+}
+
+export interface BballSeasonSearchLoad {
+    filters: Record<string, number>
+    /** undefined: no filters, so no read; null: a read failed */
+    rows: BballSeasonRow[] | null | undefined
+}
+
+/** Basketball's twin (ACC-2026-0360, 'bball-season-search'): the same cache policy over player_season_box_rates. */
+export async function loadBballSeasonSearch(Astro: AstroGlobal, league: BasketballLeague): Promise<BballSeasonSearchLoad> {
+    Astro.locals.league = league;
+    const filters = parseStatFilters(Astro.url.searchParams, BBALL_STAT_FILTERS);
+    const rows = Object.keys(filters).length ? await retrieveBballSeasonSearch(league, filters) : undefined;
     try { (Astro as any).cache?.set(rows === null ? false : STAT_SEARCH_CACHE); } catch { /* cache provider absent in dev */ }
     if (rows === null) {
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }

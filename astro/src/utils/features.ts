@@ -117,6 +117,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // download or share (basketball/shareGraphic.ts, components/nba/ShareGraphicBuilder.svelte). No API or Data API read
     // of its own. Off: the pages are today's, byte for byte.
     'bball-share-builder': 'preview',
+    // ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the
+    // football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games,
+    // minutes; ESPN's season totals, every game type), named from player_core and player_box. A Plus page once
+    // 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.
+    'bball-season-search': 'preview',
     // The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.
