@@ -13,10 +13,14 @@ export interface GeiExtras {
     boardHref: string | null;
 }
 
-/** The extras for a completed row; null when there is no row or the producer did not count the game as completed. */
-export function geiExtrasOf(row: GameExcitementRow | null, boardHref: string | null): GeiExtras | null {
+/**
+ * The extras for a completed row; null when there is no row or the producer did not count the game as completed.
+ * The rank links to `boardPath` for the row's own season.
+ */
+export function geiExtrasOf(row: GameExcitementRow | null, boardPath: string | null): GeiExtras | null {
     if (!row || row.completed !== true) return null;
-    return { leadChanges: row.lead_changes, maxSwingPts: row.max_swing_pts, rank: row.gei_rank, n: row.gei_n, boardHref: row.gei_rank != null ? boardHref : null };
+    const boardHref = row.gei_rank != null && boardPath && row.season != null ? `${boardPath}?season=${row.season}` : null;
+    return { leadChanges: row.lead_changes, maxSwingPts: row.max_swing_pts, rank: row.gei_rank, n: row.gei_n, boardHref };
 }
 
 /** The words the extras add to the line, for the CLS placeholder that repeats the chart's line invisibly. */

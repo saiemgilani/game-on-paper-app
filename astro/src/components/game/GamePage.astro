@@ -327,7 +327,7 @@ const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive
 // 'football-best-games' (ACC-2026-0363): a final game's lead changes, biggest WP swing and season rank (linked to the
 // season's Best Games board) beside the GEI, from sdv-db's game_excitement. A failed or empty read leaves the line as it was.
 const wpGeiExtras = (league === 'cfb' || league === 'nfl') && wpStatus.type.completed == true && isFeatureEnabled('football-best-games', Astro.locals)
-    ? geiExtrasOf(await retrieveGameExcitement(league, id).catch(() => null), `${leaguePath(league, '/best-games')}?season=${game.season.year}`)
+    ? geiExtrasOf(await retrieveGameExcitement(league, id).catch(() => null), leaguePath(league, '/best-games'))
     : null;
 ---
 <!DOCTYPE html>

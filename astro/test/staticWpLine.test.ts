@@ -29,6 +29,14 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveMatchupHistory: async () => [],
 }));
 
+// 'football-best-games' (ACC-2026-0363): the game's sdv-db game_excitement row, when a case serves one
+const excitement = vi.hoisted(() => ({ row: null as any, asked: [] as unknown[] }));
+vi.mock('../src/resources/footballBestGames', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/footballBestGames')>()),
+    retrieveGameExcitement: async (...a: unknown[]) => { excitement.asked.push(a); return excitement.row; },
+}));
+const EXCITEMENT_ROW = { game_id: GAME_ID, season: 2024, gei: 3.1, lead_changes: 4, max_swing_pts: 27.6, completed: true, gei_rank: 120, gei_pct: 0.87, gei_n: 940 };
+
 describe('geiRamp', () => {
     test('the ladder step, its colour class (none in the middle two), and the range', () => {
         expect(geiRamp([], 3)).toEqual({ pctl: null, ramp_class: null, min: null, mid: null, max: null });
@@ -130,6 +138,7 @@ describe('the server copy against the chart', () => {
             return { server, chart: dom(await renderChart(props)), props };
         } finally {
             ladder.rows = null;
+            excitement.row = null;
         }
     }
 
@@ -140,6 +149,10 @@ describe('the server copy against the chart', () => {
         ['a pick-em (PUSH)', (g) => { g.homeTeamSpread = 0; }, null, (c) => expect(c.line).toContain('Odds: PUSH,')],
         ['no odds listed: the note shows', (g) => { for (const p of g.plays) p.gameSpreadAvailable = false; }, null, (c) => expect(c.noteHidden).toBe(false)],
         ['no GEI ladder: no colour class, no "null"', () => {}, [], (c) => { expect(c.chipClass).toBe('px-1'); expect(c.chipTitle).toContain('%ile'); }],
+        ["'football-best-games': the game's lead changes, biggest swing and season rank", () => { excitement.row = EXCITEMENT_ROW; }, null,
+            (c) => expect(c.line).toContain('| Lead changes: 4 | Biggest WP swing: 28% | Season rank: 120 of 940 | Odds:')],
+        ["'football-best-games': a game the producer left open shows no extras", () => { excitement.row = { ...EXCITEMENT_ROW, completed: false, gei_rank: null }; }, null,
+            (c) => expect(c.line).not.toContain('Lead changes')],
     ];
     for (const [name, edit, rows, check] of CASES) {
         test(`reads the same as the chart: ${name}`, async () => {
@@ -164,6 +177,20 @@ describe('the server copy against the chart', () => {
             expect(wpIsland(html)).toContain('Win Probability</h2>');
         }
     }, 120_000);
+
+    test("'football-best-games': one read of the game's row, the rank linked to its season's board; flag off, no read", async () => {
+        excitement.asked.length = 0;
+        const { server } = await both(() => { excitement.row = EXCITEMENT_ROW; });
+        expect(excitement.asked).toEqual([['cfb', GAME_ID]]);
+        const a = [...server.querySelectorAll('a')].find((x) => x.textContent === '120 of 940')!;
+        expect(a.getAttribute('href')).toBe('/best-games?season=2024');
+        excitement.asked.length = 0;
+        excitement.row = EXCITEMENT_ROW;
+        const off = await page({ league: 'cfb', preview: true, flagOverrides: { 'football-best-games': false } });
+        excitement.row = null;
+        expect(excitement.asked).toEqual([]);
+        expect(off).not.toContain('Lead changes');
+    }, 60_000);
 
     test("the page's Download Chart link ships inert until the chart binds it; with staticHead the chart renders no head", async () => {
         const { server, props } = await both(() => {});
