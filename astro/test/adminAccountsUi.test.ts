@@ -584,6 +584,19 @@ describe('the account-change log in KV', () => {
         expect(audit[0]).toMatchObject({ detail: 'added jack (reviewer); account log not written', ok: true });
     });
 
+    test('a remove whose address delete fails still removes the account, and the audit says the address stayed', async () => {
+        const owner = await ownerLocals();
+        await act(owner, { action: 'add', user: 'jack', name: 'Jack', email: 'jack@example.com' });
+        const realDelete = h.kv.delete.bind(h.kv);
+        h.kv.delete = async (k: string) => { if (k === emailKey('jack')) throw new Error('kv write failed'); return realDelete(k); };
+        const { body, audit } = await act(owner, { action: 'remove', user: 'jack' });
+        expect(body.ok).toBe(true);
+        expect(h.kv.m.has(accountKey('jack'))).toBe(false);
+        expect(audit[0]).toMatchObject({ detail: 'removed jack; address not cleared', ok: true });
+        // the address left behind lists nothing: the account row is gone
+        expect((await list(owner)).body.accounts.map((a: any) => a.u)).toEqual(['saiem', 'rev']);
+    });
+
     test('the tab rows: an address or the secret\'s source, expiry, the set-email action; log rows are plain text', () => {
         const rows = accountRows([
             { u: 'saiem', name: 'Saiem', role: 'owner', source: 'secret' },

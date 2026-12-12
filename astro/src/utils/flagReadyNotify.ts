@@ -7,7 +7,9 @@
 // Recipients are the named admin accounts (ADMIN_ACCOUNTS) that have an address in the FLAG_REVIEW_EMAILS secret, a
 // JSON object of account name to address, e.g. {"saiem":"...","jack":"..."}, plus the reviewers the Accounts tab manages
 // (utils/adminAccounts.ts, flag 'admin-accounts' not 'off'), at the address the owner set for each (withUiReviewers).
-// No address is ever in code. With neither source set, nothing is sent.
+// No address is ever in code. With neither source set, nothing is sent. Records and votes are kept per account name, so
+// a name keeps them across a move from the secret to the tab; a removed name is not reused for another person, who
+// would inherit them.
 
 import { ADMIN_USERNAME_RE, type AdminAccount, type AdminRole } from './adminSession';
 import type { FeatureState } from './features';
@@ -22,7 +24,7 @@ export const FLAG_EVIDENCE_BASE = 'https://raw.githubusercontent.com/saiemgilani
 export const notifyKey = (flag: string, user: string) => `flagnotify:${flag}:${user}`;
 /**
  * The email being sent to a reviewer about one digest, written before its first attempt: `{digest, at, subject, text}`
- * (`at` for diagnosis; no address: those come from the secret each time). One per digest, so a newer digest never
+ * (`at` for diagnosis; no address: those are read from their sources each time). One per digest, so a newer digest never
  * replaces it. Until the record says mailed, every retry resends exactly this subject and text under
  * readyIdempotencyKey, and Resend sends a repeated key and body once in 24 hours. It has no age limit, so a later
  * night's text never reaches a retry. The bound: a retry more than 24 hours after an attempt whose outcome was
@@ -117,12 +119,13 @@ export const VOTE_PAGE_LIVE = true;
 /** the cron runs every minute; the emails go at :25 past each hour (of the scheduled time, never the delivery time) */
 export const flagNotifyDue = (scheduledTime: number) => new Date(scheduledTime).getUTCMinutes() === 25;
 
-/**
- * What the cron logs for a run: nothing while FLAG_REVIEW_EMAILS is unset (the expected state until the owner sets it),
- * a line for everything else, a misconfigured secret or names it ignored included. Names only, never an address.
- */
 /** the run's answer when nobody has an address: the quiet state, logged only when something was ignored */
 export const NO_REVIEWERS = 'no reviewer addresses (FLAG_REVIEW_EMAILS or the Accounts tab)';
+/**
+ * What the cron logs for a run: nothing while no source has an address (FLAG_REVIEW_EMAILS unset and no Accounts-tab
+ * address: the expected state until the owner sets one), a line for everything else, a misconfigured secret or names
+ * it ignored included. Names only, never an address.
+ */
 export function flagNotifyLog(r: { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number }): string | null {
     if (r.skipped === NO_REVIEWERS && !r.ignored?.length) return null;
     return `flag-ready emails: ${JSON.stringify(r)}`;

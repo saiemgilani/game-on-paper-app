@@ -87,7 +87,7 @@ function fillLog(table: HTMLTableElement, rows: string[][], unavailable = false)
     for (const h of LOG_HEAD) htr.appendChild(el('th', h));
     thead.appendChild(htr);
     const tbody = el('tbody');
-    if (!rows.length) { const tr = el('tr'); tr.appendChild(el('td', unavailable ? 'Unavailable: the account store could not be read.' : 'No changes yet.')); tbody.appendChild(tr); }
+    if (!rows.length) { const tr = el('tr'); tr.appendChild(el('td', unavailable ? 'Account changes could not be loaded.' : 'No changes yet.')); tbody.appendChild(tr); }
     for (const r of rows) {
         const tr = el('tr');
         r.forEach((c, i) => tr.appendChild(el('td', c, i === 0 ? 'mono' : undefined)));

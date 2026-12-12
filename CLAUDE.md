@@ -274,9 +274,11 @@ the screenshots, so a card republished incomplete can keep it). Throttle:
 Recipients are `ADMIN_ACCOUNTS` names with an address in the `FLAG_REVIEW_EMAILS` secret, a JSON object of
 account name to address, plus the Accounts tab's reviewers (`admin:account:<user>` in `GOP_ADMIN`, flag
 `admin-accounts` not `off`) at the address the owner set for them (`admin:account-email:<user>`, `withUiReviewers`). A
-UI account is skipped while its name is in the secret (shadowed) or its first sign-in is pending; any name whose
+UI account is skipped while its name is in the secret (shadowed) or until it has chosen its password (after an add or
+a reset); any name whose
 address is already a recipient is skipped, so each address gets one email; a UI list that fails leaves the secret's reviewers mailed. Moving a reviewer from the secret to the tab
-keeps their name, so their `flagnotify:*` records and votes carry over. No address lives in code. With neither
+keeps their name, so their `flagnotify:*` records and votes carry over; for the same reason a removed name is not
+reused for another person. A malformed `FLAG_REVIEW_EMAILS` stops the whole run, the tab's reviewers included. No address lives in code. With neither
 source set, nothing is sent. A misconfigured
 value is logged by name, never by address. It sends through `sendEmail` (Resend, `RESEND_API_KEY`). The
 Flags tab takes votes (`VOTE_PAGE_LIVE`, on since 2026-12-05), so the email links to it and asks for no reply;

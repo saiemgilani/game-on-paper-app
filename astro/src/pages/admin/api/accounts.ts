@@ -117,10 +117,11 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
         if (action === 'remove') {
             // the row going is what stops its cookies (they verify only while it exists); the bump is belt and braces
             if (!(await deleteUiAccount(user))) return refuse('the account store is unavailable', 503);
-            // the address goes too (a later account by this name sets its own); a miss is cleared by that add
-            await writeUiEmail(user, '');
+            // the address goes too; one left behind is never mailed (the notifier lists account rows) and a later add
+            // by this name replaces it, but the audit says so
+            const cleared = await writeUiEmail(user, '');
             const ended = await bumpSessVer(user, 'ui');
-            await done(ended ? `removed ${user}` : `removed ${user}; session version not bumped (the account no longer verifies)`);
+            await done(`removed ${user}${ended ? '' : '; session version not bumped (the account no longer verifies)'}${cleared ? '' : '; address not cleared'}`);
             return json({ ok: true });
         }
         // sessions end first; the new password is written only once they have

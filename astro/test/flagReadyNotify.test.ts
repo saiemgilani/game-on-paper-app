@@ -947,8 +947,12 @@ describe('the hourly run', () => {
     test('with the flag off no account row is read; with FLAG_REVIEW_EMAILS unset a UI reviewer alone is mailed', async () => {
         const kv = fakeKv(); const box = mailbox();
         await putUi(kv, 'erin', 'Erin', { email: 'erin@example.com' });
+        const listed: string[] = [];
+        const realList = kv.list.bind(kv);
+        (kv as any).list = async (o: { prefix: string }) => { listed.push(o.prefix); return realList(o as any); };
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({ sent: 3, failed: 0, ready: 1 });
         expect(box.sent.map((m) => m.to)).not.toContain('erin@example.com');
+        expect(listed.filter((p) => p.startsWith('admin:account'))).toEqual([]);
         const kv2 = fakeKv(); const box2 = mailbox();
         await putUi(kv2, 'erin', 'Erin', { email: 'erin@example.com' });
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv2), send: box2.send, flags: WITH_TAB, emailsRaw: undefined }))).toEqual({ sent: 1, failed: 0, ready: 1 });
