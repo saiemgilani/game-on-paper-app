@@ -324,7 +324,10 @@ STUB_NGINX_T=1 deploy legacy && fail "low-memory legacy with a failed switch exi
 echo "MemAvailable:   9971712 kB" > "$T/meminfo"
 grep -q "the API is down until 'sudo .*gop-api-switch blue' works" "$T/out" && [ "$(slot_inc)" = green ] \
   || fail "low-memory legacy, failed switch: wrong message or state"
-ok "legacy on low memory, failed switch: says the API is down"
+reset blue gop-api-blue
+STUB_NGINX_T=1 deploy legacy && fail "legacy from blue with a failed switch exited 0"
+grep -q "it still serves what it did" "$T/out" && ! grep -q "the API is down" "$T/out" || fail "legacy from blue: wrong message"
+ok "legacy on low memory, failed switch: says the API is down (and only then)"
 
 # 15b4. legacy whose switch cannot run (no sudo rule or helper): refused before anything is taken down
 reset green gop-api-green

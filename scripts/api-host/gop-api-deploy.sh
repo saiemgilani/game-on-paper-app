@@ -134,7 +134,7 @@ finish() {
 
 legacy() {
   prepare
-  local has_switch=0
+  local has_switch=0 stopped_green=0
   if grep -Fqs "include $NGINX_UPSTREAMS;" "$NGINX_SITE"; then
     has_switch=1
     # The switch to blue at the end must be able to run, or nginx is left on a slot this run removes: prove the sudo
@@ -154,6 +154,7 @@ legacy() {
     # no room for green and the new gop-api together: green goes first, as legacy deploys always did (an outage)
     log "only ${avail:-?} MB available: stopping the green slot before gop-api starts"
     down_project gop-api-green
+    stopped_green=1
   fi
   # no --pull always: the image is local, and a second pull could race a compose file a later run rewrote
   run dc gop-api up -d
@@ -162,7 +163,7 @@ legacy() {
   if [ "$has_switch" = 1 ]; then
     # the setup moved nginx's upstreams to gop-api-switch: 3000/3001 is blue, point nginx there and record it
     if ! run sudo -n "$SWITCH" blue; then
-      [ -n "$(docker ps -q --filter label=com.docker.compose.project=gop-api-green)" ] \
+      [ "$stopped_green" = 0 ] \
         || die "the API is up on 3000/3001 but nginx could not be pointed at it and still points at the green slot, which low memory stopped: the API is down until 'sudo $SWITCH blue' works"
       die "the API is up on 3000/3001 but nginx could not be pointed at it (it still serves what it did): run 'sudo $SWITCH blue'"
     fi
