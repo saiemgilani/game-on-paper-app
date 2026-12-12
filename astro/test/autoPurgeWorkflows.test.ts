@@ -25,20 +25,25 @@ const genRun = runOf(genJob, 'CACHE_GENERATION since the last deploy');
 // the step pipes through jq and base64 as ubuntu-latest does
 const bash = spawnSync('bash', ['-c', 'command -v jq >/dev/null && command -v base64 >/dev/null && echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
 
-type Run = { id: number; sha: string; conclusion: string; jobs?: Record<string, string> };
+type Job = { name: string; conclusion: string; steps?: { name: string }[] };
+type Run = { id: number; sha: string; conclusion: string; jobs?: Job[] };
 /**
  * Run the step with `gh` answering like the API: `runs` are the earlier completed deploy runs, newest first, each with
  * its jobs' conclusions (none for a run from before the check existed); `files` is python/CACHE_GENERATION at each
  * sha (a sha without one is a 404). `--jq` is applied as gh applies it. Returns the exit status, `bumped` and output.
  */
-function decide(runs: Run[] | null, files: Record<string, string>, sha = 'new0000') {
+function decide(runs: Run[] | null, files: Record<string, string>, sha = 'new0000', fail: Record<string, string> = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'gop-gen-'));
     try {
         const put = (name: string, v: unknown) => writeFileSync(join(dir, name), JSON.stringify(v));
         // the run in progress is listed too: the step must skip it
         // null: the runs list itself fails
-        if (runs) put('runs.json', { workflow_runs: [{ id: 999, head_sha: sha, conclusion: null }, ...runs.map((r) => ({ id: r.id, head_sha: r.sha, conclusion: r.conclusion }))] });
-        for (const r of runs ?? []) put(`jobs-${r.id}.json`, { jobs: Object.entries(r.jobs ?? { 'deploy-web': r.conclusion }).map(([name, conclusion]) => ({ name, conclusion })) });
+        // listed newest-created first, as the API lists them; started in order unless a run says otherwise
+        const started = (r: Run & { started?: number }, i: number) => new Date(Date.UTC(2026, 11, 1) + (r.started ?? 1000 - i) * 60_000).toISOString();
+        if (runs) put('runs.json', { workflow_runs: [{ id: 999, head_sha: sha, conclusion: null, run_started_at: started({ started: 2000 } as never, 0) },
+            ...runs.map((r, i) => ({ id: r.id, head_sha: r.sha, conclusion: r.conclusion, run_started_at: started(r, i) }))] });
+        for (const r of runs ?? []) put(`jobs-${r.id}.json`, { jobs: r.jobs ?? [{ name: 'deploy-web', conclusion: r.conclusion }] });
+        for (const [ref, msg] of Object.entries(fail)) writeFileSync(join(dir, `gen-${ref}.json.err`), msg);
         // the contents API wraps its base64 at 60 columns
         for (const [ref, body] of Object.entries(files)) put(`gen-${ref}.json`, { content: Buffer.from(body).toString('base64').replace(/.{60}/g, '$&\n') });
         writeFileSync(join(dir, 'gh'), [
@@ -51,6 +56,7 @@ function decide(runs: Run[] | null, files: Record<string, string>, sha = 'new000
             '  */contents/python/CACHE_GENERATION\\?ref=*) f=gen-${2##*ref=}.json ;;',
             '  *) echo "unexpected gh call: $*" >&2; exit 9 ;;',
             'esac',
+            '[ ! -f "$STUB_DIR/$f.err" ] || { echo "gh: $(cat "$STUB_DIR/$f.err")" >&2; exit 1; }',
             '[ -f "$STUB_DIR/$f" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }',
             // tr: a Windows jq ends its lines with CRLF; gh on the runner does not
             'if [ "$3" = --jq ]; then jq -r "$4" "$STUB_DIR/$f" | tr -d "\\r"; else cat "$STUB_DIR/$f"; fi',
@@ -67,9 +73,13 @@ function decide(runs: Run[] | null, files: Record<string, string>, sha = 'new000
         rmSync(dir, { recursive: true, force: true });
     }
 }
-/** an earlier run with this job: its check succeeded and its purge (when there was one) ended as given */
-const settled = (id: number, sha: string, purgeConclusion = 'skipped', conclusion = 'success'): Run =>
-    ({ id, sha, conclusion, jobs: { 'deploy-web': 'success', 'generation-bump': 'success', 'purge-after-generation-bump / purge': purgeConclusion } });
+/** an earlier run with this job: its check succeeded, recorded a bump when its purge ran, and the purge ended as given */
+const settled = (id: number, sha: string, purgeConclusion = 'skipped', conclusion = 'success', bumped = purgeConclusion !== 'skipped'): Run =>
+    ({ id, sha, conclusion, jobs: [
+        { name: 'deploy-web', conclusion: 'success' },
+        { name: 'generation-bump', conclusion: 'success', steps: [{ name: 'Set up job' }, { name: 'CACHE_GENERATION since the last deploy' }, { name: `bumped=${bumped}` }] },
+        { name: bumped ? 'purge-after-generation-bump / purge' : 'purge-after-generation-bump', conclusion: purgeConclusion },
+    ] });
 
 describe('deploy.yml purges every final game page after a CACHE_GENERATION bump', () => {
     test('the workflow still has the step this test runs, after the Worker is out, and hands its answer on', () => {
@@ -80,6 +90,8 @@ describe('deploy.yml purges every final game page after a CACHE_GENERATION bump'
         expect(genJob).toMatch(/\n {4}outputs:\n {6}bumped: \$\{\{ steps\.gen\.outputs\.bumped \}\}\n/);
         expect(genJob).toMatch(/\n {6}- name: CACHE_GENERATION since the last deploy\n {8}id: gen\n/);
         expect(genJob).toMatch(/\n {10}RUN_ID: \$\{\{ github\.run_id \}\}\n/);
+        // the decision a later deploy reads back
+        expect(genJob).toMatch(/\n {6}- name: bumped=\$\{\{ steps\.gen\.outputs\.bumped \}\}\n {8}run: "true"\n/);
     });
     test('the purge runs only on a bump, through purge-game-cache with tags=game-completed', () => {
         const j = job(deploy, 'purge-after-generation-bump');
@@ -113,7 +125,9 @@ describe.runIf(bash)('what the generation step decides (deploy.yml)', { timeout:
     test('a run whose purge failed, was cancelled or timed out, or that stopped before the check, is not: the next deploy purges', () => {
         for (const latest of [settled(5, 'red0000', 'failure', 'failure'), settled(5, 'red0000', 'cancelled', 'cancelled'),
             settled(5, 'red0000', 'timed_out', 'failure'),
-            { id: 5, sha: 'red0000', conclusion: 'failure', jobs: { 'deploy-web': 'failure', 'generation-bump': 'skipped' } }]) {
+            // cancelled after the check said bumped=true: the purge never ran
+            settled(5, 'red0000', 'skipped', 'cancelled', true),
+            { id: 5, sha: 'red0000', conclusion: 'failure', jobs: [{ name: 'deploy-web', conclusion: 'failure' }, { name: 'generation-bump', conclusion: 'skipped' }] }]) {
             const r = decide([latest, settled(4, 'old0000')], { old0000: '3\n', red0000: '4\n', new0000: '4\n' });
             expect(r).toMatchObject({ status: 0, bumped: 'true' });
             expect(r.stdout).toMatch(/^CACHE_GENERATION 3 at old0000$/m);
@@ -135,11 +149,27 @@ describe.runIf(bash)('what the generation step decides (deploy.yml)', { timeout:
         expect(r).toMatchObject({ status: 0, bumped: 'true' });
         expect(r.stdout).toMatch(/^::warning::no settled deploy/m);
     });
-    test('a past value it cannot read purges rather than staying red on every deploy', () => {
+    test('a past value that is gone (404) purges once rather than failing every deploy', () => {
         // the baseline's file is a 404 (a sha force-pushed away)
         const r = decide([settled(5, 'gone000')], { new0000: '4\n' });
         expect(r).toMatchObject({ status: 0, bumped: 'true' });
-        expect(r.stdout).toMatch(/^::warning::CACHE_GENERATION at gone000 could not be read/m);
+        expect(r.stdout).toMatch(/^::warning::CACHE_GENERATION at gone000 is gone/m);
+    });
+    test('any other failure reading a past value fails the step and decides nothing', () => {
+        const r = decide([settled(5, 'err0000')], { new0000: '4\n' }, 'new0000', { err0000: 'HTTP 502' });
+        expect(r.status).not.toBe(0);
+        expect(r.bumped).toBeUndefined();
+    });
+    test('a run that never started (superseded while pending) is neither settled nor compared', () => {
+        const r = decide([{ id: 6, sha: 'skip000', conclusion: 'cancelled', jobs: [] }, settled(5, 'old0000')], { old0000: '3\n', skip000: '9\n', new0000: '3\n' });
+        expect(r).toMatchObject({ status: 0, bumped: 'false' });
+        expect(r.stdout).not.toMatch(/skip000/);
+    });
+    test('a re-run of an old deploy counts from when it started: the next deploy compares with what it shipped', () => {
+        // old0000 (3) was re-run after mid0000 (4) settled: production went back to 3, and the pages cached then are 3's
+        const r = decide([settled(6, 'mid0000'), { ...settled(5, 'old0000', 'success'), started: 5000 } as Run], { old0000: '3\n', mid0000: '4\n', new0000: '4\n' });
+        expect(r).toMatchObject({ status: 0, bumped: 'true' });
+        expect(r.stdout).toMatch(/^CACHE_GENERATION 3 at old0000$/m);
     });
     test('a runs list it cannot read fails the step and decides nothing', () => {
         const r = decide(null, { new0000: '4\n' });
@@ -193,6 +223,8 @@ describe('packs-backfill.yml purges every final game page once a --stale pass th
         ['2026-12-12T08:00:00Z cfb: 2025 401752759:fresh,401752738:failed | built 0 failed 1 of 40\n', 'false'],
         // a request whose answer was lost may have written its batch
         ['2026-12-12T08:00:00Z cfb: batch 401752759.. failed: timed out; this league stops\n', 'true'],
+        // a retried request may have written its batch before its answer was lost; the retry then reads it as fresh
+        ['2026-12-12T08:00:00Z admin API: HTTP Error 502: Bad Gateway; retry 1 of 3\n2026-12-12T08:01:00Z cfb: 2025 401752759:fresh | built 0 failed 0 of 1\n', 'true'],
         // the summary line alone is no rewrite
         ['2026-12-12T08:00:00Z cfb: copies for 40/40 finals (100.0%; 0 without pbp skipped), built 0, failed 0\n', 'false'],
         ['', 'false'],

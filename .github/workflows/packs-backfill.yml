@@ -138,9 +138,11 @@ jobs:
           code=${PIPESTATUS[1]}
           set -e
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          # a batch line names each game's state (`<league>: <season> <id>:built,<id>:fresh | built N ...`); a batch
-          # whose request failed (`<league>: batch <id>.. failed: ...`) may have written copies before its answer was lost
-          rewrote=false; grep -qE '[0-9]:built([, ]|$)|: batch [0-9]+\.\. failed: ' build.log && rewrote=true
+          # a batch line names each game's state (`<league>: <season> <id>:built,<id>:fresh | built N ...`). A request
+          # that failed or was retried (`<league>: batch <id>.. failed: ...`, `admin API: ...; retry N of 3`) may have
+          # written copies before its answer was lost, and a retry then reads them as fresh: those count too (a refused
+          # 429 or a retried coverage read purges for nothing, at most once a run)
+          rewrote=false; grep -qE '[0-9]:built([, ]|$)|: batch [0-9]+\.\. failed: |^[^ ]+ admin API: .*; retry [0-9]+ of 3$' build.log && rewrote=true
           echo "rewrote=$rewrote" >> "$GITHUB_OUTPUT"
           # take the manifests and clean up only once no builder holds the lock (one still running keeps its dir)
           ssh -n "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" \

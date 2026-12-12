@@ -287,12 +287,13 @@ jobs:
     # A deploy that changes the python/CACHE_GENERATION value re-keys every settled final's processed copy, and a cached
     # lean page's spans.json is bound to the copy it read ('lean-game-html', astro/src/routes/gameSpans.ts): every final
     # game page is purged once the Worker is out (after deploy-web, its smoke check included). The value, read as
-    # astro/src/resources/python.ts reads it, is compared with the one the last settled deploy shipped (the newest
-    # earlier run whose check here succeeded and whose purge succeeded or was not needed) and with every run since.
-    # So a comment edit purges nothing; a bump whose run was superseded or failed before this job is still seen; a
-    # purge that did not succeed is tried again by the next deploy, a revert to the settled value included; a run that
-    # went red elsewhere after its purge is not purged again. A past value it cannot read, or no settled run to compare
-    # with, purges (that run then settles), so it can neither skip a purge nor stay red on every deploy.
+    # astro/src/resources/python.ts reads it, is compared with the one the last settled deploy shipped and with every
+    # deploy since. A settled deploy is the latest-started earlier run whose check here succeeded and either recorded no
+    # bump (its `bumped=` step) or purged successfully; a run from before this job counts when it succeeded. So a
+    # comment edit purges nothing; a bump whose run was superseded or failed before this job is still seen; a purge
+    # that did not succeed is tried again by the next deploy, a revert to the settled value or a re-run of an old
+    # deploy included; a run that went red elsewhere after its purge is not purged again. A past value that is gone
+    # (404), or no settled run to compare with, purges once, so it can neither skip a purge nor fail every deploy.
     needs: deploy-web
     runs-on: ubuntu-latest
     permissions:
@@ -315,17 +316,19 @@ jobs:
             gh api "repos/$REPO/contents/python/CACHE_GENERATION?ref=$1" --jq .content | base64 -d \
               | awk '{ gsub(/^[ \t\r]+|[ \t\r]+$/, "") } !seen && $0 != "" && substr($0, 1, 1) != "#" { print; seen = 1 }'
           }
-          # every deploy.yml run deploys production, whatever its branch or trigger, newest first. A run from before
-          # this job existed counts when the whole run succeeded.
+          # every deploy.yml run deploys production, whatever its branch or trigger, when it (or its re-run) starts:
+          # latest start first
           runs="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?status=completed&per_page=100" \
-            --jq ".workflow_runs[] | select(.id != $RUN_ID) | \"\(.id) \(.head_sha) \(.conclusion)\"")"
+            --jq ".workflow_runs | sort_by(.run_started_at) | reverse | .[] | select(.id != $RUN_ID) | \"\(.id) \(.head_sha) \(.conclusion)\"")"
           prev=""; since=()
           while read -r id sha conclusion; do
             [ -n "$id" ] || continue
-            jobs="$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[] | {name, conclusion}]')"
+            jobs="$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[] | {name, conclusion, steps: [(.steps // [])[].name]}]')"
+            [ "$jobs" != "[]" ] || continue  # never started (superseded while pending): it shipped nothing
             check="$(jq -r '[.[] | select(.name == "generation-bump")][0].conclusion // empty' <<<"$jobs")"
+            said="$(jq -r '[.[] | select(.name == "generation-bump") | .steps[] | select(startswith("bumped="))][0] // empty' <<<"$jobs")"
             purge="$(jq -r '[.[] | select(.name | startswith("purge-after-generation-bump"))][0].conclusion // empty' <<<"$jobs")"
-            if { [ "$check" = success ] && { [ "$purge" = success ] || [ "$purge" = skipped ]; }; } \
+            if { [ "$check" = success ] && { [ "$said" = bumped=false ] || [ "$purge" = success ]; }; } \
               || { [ -z "$check" ] && [ "$conclusion" = success ]; }; then prev="$sha"; break; fi
             since+=("$sha")  # shipped, or tried to, after the settled one without settling
           done <<<"$runs"
@@ -335,13 +338,23 @@ jobs:
             echo "::warning::no settled deploy among the last 100 runs to compare CACHE_GENERATION with: purging"
             bumped=true
           fi
+          err="$(mktemp)"
           for ref in $prev ${since[@]+"${since[@]}"}; do
-            if was="$(gen "$ref")"; then was="${was:-0}"; else was='?'; echo "::warning::CACHE_GENERATION at $ref could not be read: purging"; fi
+            if was="$(gen "$ref" 2>"$err")"; then
+              was="${was:-0}"
+            elif grep -q 'HTTP 404' "$err"; then
+              was='?'; echo "::warning::CACHE_GENERATION at $ref is gone: purging"
+            else
+              cat "$err" >&2; exit 1  # anything else (a 5xx, a rate limit) decides nothing; the next deploy reads it again
+            fi
             [ "$was" = "$now" ] || bumped=true
             echo "CACHE_GENERATION $was at ${ref:0:7}"
           done
           echo "CACHE_GENERATION $now at ${SHA:0:7}: bumped=$bumped"
           echo "bumped=$bumped" >> "$GITHUB_OUTPUT"
+      # what it decided, where the jobs API shows it: a later deploy reads this to know whether this run needed a purge
+      - name: bumped=${{ steps.gen.outputs.bumped }}
+        run: "true"
 
   purge-after-generation-bump:
     needs: generation-bump
