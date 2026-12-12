@@ -94,15 +94,15 @@ describe('prepareUsageRead', () => {
     test('rows: cacheable; a failed or empty read: no-store', async () => {
         const { prepareUsageRead } = await import('../src/routes/leaderboards');
         const a = astro();
-        expect(await prepareUsageRead(a, 'nfl', 2025, 'touch_share')).toHaveLength(150);
+        expect((await prepareUsageRead(a, 'nfl', 2025, 'touch_share')).rows).toHaveLength(150);
         expect(a.response.headers.get('Cache-Control')).toBeNull();
         respond = () => new Response('nope', { status: 500 });
         const b = astro();
-        expect(await prepareUsageRead(b, 'nfl', 2021, 'touch_share')).toBeNull();
+        expect((await prepareUsageRead(b, 'nfl', 2021, 'touch_share')).rows).toBeNull();
         expect(b.response.headers.get('Cache-Control')).toBe('no-store');
         respond = () => json([]);
         const c = astro();
-        expect(await prepareUsageRead(c, 'nfl', 2020, 'touch_share')).toEqual([]);
+        expect((await prepareUsageRead(c, 'nfl', 2020, 'touch_share')).rows).toEqual([]);
         expect(c.response.headers.get('Cache-Control')).toBe('no-store');
     });
 });
@@ -117,6 +117,20 @@ describe('preparePlayerCategory', () => {
         expect(preparePlayerCategory(astro('cfb', true), 'cfb')).toMatchObject({ season: 2025, category: 'usage', metric: 'touch_share' });
         expect(preparePlayerCategory(astro('nfl', true, '?sort=rz_touches'), 'nfl')).toMatchObject({ category: 'usage', metric: 'rz_touches' });
         expect(preparePlayerCategory(astro('cfb', true, '?sort=TEPA'), 'cfb')).toMatchObject({ metric: 'touch_share' });
+    });
+    test('the sitemap lists the boards only once the flag is on, from 2005', async () => {
+        const { FLAGS } = await import('../src/utils/features');
+        const { GET } = await import('../src/pages/sitemap.xml');
+        const xml = async () => (await ((GET as any)({} as any) as Response)).text();
+        expect(await xml()).not.toContain('/players/usage');
+        const was = FLAGS['usage-leaderboard'];
+        (FLAGS as any)['usage-leaderboard'] = 'on';
+        try {
+            const on = await xml();
+            expect(on).toContain('/year/2005/players/usage</loc>');
+            expect(on).toContain('/nfl/year/2025/players/usage</loc>');
+            expect(on).not.toContain('/year/2004/players/usage</loc>');
+        } finally { (FLAGS as any)['usage-leaderboard'] = was; }
     });
     test('before 2005 (targets credited only on a catch): a 404', async () => {
         const { preparePlayerCategory } = await import('../src/routes/leaderboards');
@@ -183,10 +197,15 @@ describe('the Usage board page', () => {
         vi.doMock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()),
             retrievePlayerSummaries: async () => [], retrieveSeasonConferences: async () => [], retrievePercentiles: async () => [], sdvIngestStamp: async () => undefined }));
         const { default: Board } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
-        const render = (on: boolean) => container.renderToString(Board, { props: { season: 2025, category: 'rushing', metric: 'EPAplay' },
-            request: new Request('https://gameonpaper.com/year/2025/players/rushing'), locals: { league: 'cfb', flagOverrides: { 'usage-leaderboard': on } } as any });
+        const render = (on: boolean, { league = 'cfb', week, query = '' }: { league?: string; week?: number; query?: string } = {}) => container.renderToString(Board, {
+            props: { season: 2025, category: 'rushing', metric: 'EPAplay', ...(week ? { weekRead: { weeks: [week], week, read: null } } : {}) },
+            request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/year/2025/players/rushing${query}`), locals: { league, flagOverrides: { 'usage-leaderboard': on } } as any });
         expect(await render(true)).toContain('<a href="/year/2025/players/usage">Usage board</a>');
         expect(await render(false)).not.toContain('usage-leaderboard');
+        // the NFL's says playoffs count; an admin's override rides along; a week's board has no link
+        expect(await render(true, { league: 'nfl' })).toMatch(/<a href="\/nfl\/year\/2025\/players\/usage">Usage board<\/a>[^<]*playoffs included/);
+        expect(await render(true, { query: '?admin_view=preview&flags=usage-leaderboard:on' })).toContain('<a href="/year/2025/players/usage?admin_view=preview&amp;flags=usage-leaderboard%3Aon">Usage board</a>');
+        expect(await render(true, { week: 3 })).not.toContain('usage-leaderboard');
         vi.doUnmock('../src/resources/sdv');
     });
     test('a failed read says so; an empty one says nothing qualifies', async () => {

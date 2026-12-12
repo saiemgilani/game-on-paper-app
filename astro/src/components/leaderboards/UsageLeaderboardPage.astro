@@ -7,22 +7,29 @@
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import DarkModeLogos from "../DarkModeLogos.astro";
 import PlayerLink from "../player/PlayerLink.astro";
-import { SELECT_NAV } from "../../utils/adminView";
+import FreshnessStamp from "../FreshnessStamp.astro";
+import type { SdvPin } from "../../resources/sdv";
+import { SELECT_NAV, adminParams } from "../../utils/adminView";
+import { freshnessStamp } from "../../utils/freshness";
 import { PLAYER_LEADERBOARD_CATEGORIES } from "../../utils/seo";
 import { LEAGUES, espnLogoLeague, leaguePath } from "../../utils/league";
 import { USAGE, USAGE_FIRST_SEASON, USAGE_METRICS, USAGE_MINIMUM_LABEL, formatUsage, type UsageRow } from "../../utils/usageBoard";
 import PhoneFold from "./PhoneFold.astro";
 import "../../styles/bootstrap-icons-subset.css";
 
-interface Props { season: number; metric: string; rows: UsageRow[] | null }
-const { season, metric, rows } = Astro.props;
+interface Props { season: number; metric: string; rows: UsageRow[] | null; pin?: SdvPin }
+const { season, metric, rows, pin } = Astro.props;
+// stamped only when every read confirmed the pinned ingest (as the other season boards)
+const stamp = pin?.held ? freshnessStamp(pin.version) : null;
 const league = Astro.locals.league ?? 'cfb';
 const seasons = LEAGUES[league].seasons.filter((s) => s >= USAGE_FIRST_SEASON);
 // phones (below md): the sorted column sits right after Player there and the original hides, as on the other boards
 const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 const pageUrl = leaguePath(league, `/year/${season}/players/${USAGE}`);
-const sortUrl = (k: string) => `${pageUrl}?sort=${k}`;
+// an admin's ?admin_view= / ?flags= ride along (the /preview surface is kept by Footer.astro at click time)
+const keep = adminParams(Astro.url.search).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
+const sortUrl = (k: string) => `${pageUrl}?sort=${k}${keep}`;
 const title = `${season} ${league === 'nfl' ? 'NFL' : 'College Football'} Player Usage Leaders | Game on Paper`;
 const h1 = `${season} Player Usage Leaders`;
 const description = `${season} ${league === 'nfl' ? 'NFL' : 'FBS'} players by their share of their team's touches, targets and first downs, with red-zone touches and EPA per opportunity.`;
@@ -46,6 +53,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                 <PhoneFold>
                 <p class="m-0 mb-2 text-muted text-small">A player's share of his team's touches (carries plus catches), targets and first downs in the games he played, from <a href="https://www.sportsdataverse.org">Sportsdataverse</a> play-by-play, so a player with few games can rank high: Games says how many. Opps = carries plus targets. To qualify, {USAGE_MINIMUM_LABEL}.</p>
                 </PhoneFold>
+                <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
                 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">

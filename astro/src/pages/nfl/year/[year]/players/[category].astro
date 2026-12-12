@@ -15,9 +15,9 @@ if ('redirect' in r) {
 // USAGE-LB: the Usage board (preparePlayerCategory admits it only with 'usage-leaderboard' on) has its own page and read
 const usage = r.category === USAGE;
 const weekRead = usage ? undefined : await prepareWeekRead(Astro, 'nfl', r.season, r.category ?? "passing");
-const usageRows = usage ? await prepareUsageRead(Astro, 'nfl', r.season, r.metric!) : null;
+const usageRead = usage ? await prepareUsageRead(Astro, 'nfl', r.season, r.metric!) : null;
 ---
 
 {usage
-    ? <UsageLeaderboardPage season={r.season} metric={r.metric!} rows={usageRows} />
+    ? <UsageLeaderboardPage season={r.season} metric={r.metric!} rows={usageRead?.rows ?? null} pin={usageRead?.pin} />
     : <PlayerLeaderboardPage season={r.season} category={r.category} metric={r.metric} {...(weekRead ? { weekRead } : {})} />}

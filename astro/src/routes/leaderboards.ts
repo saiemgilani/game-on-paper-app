@@ -135,7 +135,8 @@ export function preparePlayerCategory(Astro: AstroGlobal, league: League): Leade
     const season = seasonOf(Astro);
     if (season === null || (usage && season < USAGE_FIRST_SEASON)) return { notFound: true };
     if (season === CURRENT_YEAR && METRIC_YEAR != CURRENT_YEAR) {
-        return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/players/${category}`) };
+        // the Usage board keeps its ?sort= (its Season select carries it)
+        return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/players/${category}`) + (usage ? Astro.url.search : '') };
     }
     const metric = usage ? usageSort(Astro.url.searchParams.get("sort")) : Astro.url.searchParams.get("sort") || "TEPA";
     return { season, category, metric };
@@ -148,13 +149,16 @@ export function usageBoardOn(league: League, locals: AstroGlobal['locals']): boo
 
 /**
  * USAGE-LB: the Usage board's rows, read in the page's frontmatter so a failed or empty read marks the response
- * uncacheable in time (as prepareTeamBoardRead). Null when the read failed.
+ * uncacheable in time (as prepareTeamBoardRead). `rows` is null when the read failed; the page stamps the render
+ * with `pin` while it held.
  */
-export async function prepareUsageRead(Astro: AstroGlobal, league: League, season: number, sort: string): Promise<UsageRow[] | null> {
+export interface UsageRead { rows: UsageRow[] | null; pin: SdvPin | undefined }
+export async function prepareUsageRead(Astro: AstroGlobal, league: League, season: number, sort: string): Promise<UsageRead> {
     // pinned to the table's ingest stamp, like the other season boards: a new ingest is a new cache key
-    const rows = await retrieveUsageLeaders(season, sort, league, 150, sdvPin(await sdvIngestStamp(league, 'usage_players')));
+    const pin = sdvPin(await sdvIngestStamp(league, 'usage_players'));
+    const rows = await retrieveUsageLeaders(season, sort, league, 150, pin);
     if (!rows?.length) uncacheable(Astro);
-    return rows;
+    return { rows, pin };
 }
 
 export interface CoachBoardParams {

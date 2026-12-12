@@ -14,10 +14,10 @@ if ('redirect' in r) {
 // USAGE-LB: the Usage board (preparePlayerCategory admits it only with 'usage-leaderboard' on) has its own page and read
 const usage = r.category === USAGE;
 // independent reads, both before the headers are built: in parallel
-const [classRead, weekRead, usageRows] = usage ? [undefined, undefined, await prepareUsageRead(Astro, 'cfb', r.season, r.metric!)]
+const [classRead, weekRead, usageRead] = usage ? [undefined, undefined, await prepareUsageRead(Astro, 'cfb', r.season, r.metric!)]
     : [...await Promise.all([prepareClassRead(Astro, 'cfb', r.season), prepareWeekRead(Astro, 'cfb', r.season, r.category ?? "passing")]), null];
 ---
 
 {usage
-    ? <UsageLeaderboardPage season={r.season} metric={r.metric!} rows={usageRows ?? null} />
+    ? <UsageLeaderboardPage season={r.season} metric={r.metric!} rows={usageRead?.rows ?? null} pin={usageRead?.pin} />
     : <PlayerLeaderboardPage season={r.season} category={r.category} metric={r.metric} {...(classRead ? { classRead } : {})} {...(weekRead ? { weekRead } : {})} />}
