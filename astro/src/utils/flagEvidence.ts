@@ -572,7 +572,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'admin-only control: a preview viewer sees nothing, so the live check has no root to find',
     },
     'about-page': {
-        leagues: ['site'], routes: ['/about'], reads: [], sources: ["the page's own copy"], gates: ['all-bios-in'], prs: [376],
+        leagues: ['site'], routes: ['/about'], reads: [], sources: ["the page's own copy"], gates: ['owner-decision'], prs: [376],
     },
     'agent-demo': {
         leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],
