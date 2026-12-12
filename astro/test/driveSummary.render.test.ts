@@ -71,7 +71,9 @@ describe('driveSummaryRows on real payloads (away, home)', () => {
         // the select picks advBoxScoreSpans keys (parseSpan): every one the select offers has a table under the same key
         const offered = Object.keys(g.advBoxScoreSpans).map(parseSpan).filter((x) => !!x).map((x) => x!.key);
         expect(offered.length).toBeGreaterThan(0);
-        for (const k of offered) expect(tables[k], k).toBeTruthy();
+        // each with real rows: its own drive count, which adds up to the half's
+        for (const k of offered) expect(row(tables[k], 'Drives'), k).toEqual(expect.arrayContaining([expect.stringMatching(/^\d+$/)]));
+        expect(['q1', 'q2'].map((q) => Number(row(tables[q], 'Drives')[0])).reduce((a, b) => a + b)).toBe(Number(row(tables.h1, 'Drives')[0]));
         expect(row(tables.q2, 'Drives')).toEqual(['2', '3']);
         expect(row(tables.q2, 'Time of possession')).toEqual(['8:26', '4:22']);
         expect(tables.q2.filter((r) => r.label.startsWith('Drives started in')).map((r) => r.label)).toEqual(['Drives started in Q2']);
