@@ -898,6 +898,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // among the board's FBS teams (components/BestDeservingBoard.astro, utils/bestDeserving.ts dualCards). The board's own
     // static snapshot, no read of its own. Off: the playoff page is today's. On (owner 2026-12-12 05:00 ET, "If they're not
     // meant for the plus/pro tier, promote it"): /playoff and its board are free (utils/plus.ts gates neither), so are the cards.
+    // Like the board, they show only while the snapshot's season is CURRENT_YEAR (utils/constants.ts).
     'cfb-best-deserving-cards': 'on',
     // The football game page on phones (#540 review, follow-up 4): under 768px, one sticky "Show only" bar drives Team
     // Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set

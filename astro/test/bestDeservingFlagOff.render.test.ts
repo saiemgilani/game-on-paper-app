@@ -96,7 +96,7 @@ describe("flag off: the playoff page is byte for byte main's", () => {
             expect(got.map((c) => c.split('"')[0])).toEqual(want.map((c) => c.team_id));
             got.forEach((c, i) => {
                 expect(column(c, 'Best')).toBe(want[i].bestRank);
-                expect(column(c, 'Most Deserving')).toBe(want[i].deservingRank);
+                expect(column(c, 'Most Deserving</span>')).toBe(want[i].deservingRank); // 'Deserving' below md
             });
             expect(html).toContain(`Ranks are among ${shown.length} FBS teams.`);
         };
