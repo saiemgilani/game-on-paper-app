@@ -45,6 +45,7 @@ describe('the reads', () => {
         const teams = st.calls.slice(1);
         expect(teams.map((c) => c.table)).toEqual(Array(teams.length).fill('player_season_stats'));
         expect(new Set(teams.map((c) => c.q.team_id))).toEqual(new Set(fx.nba.rows.map((r: any) => String(r.team_id))));
+        expect(teams).toHaveLength(new Set(fx.nba.rows.map((r: any) => r.team_id)).size);  // one read per team, never twice
         expect(teams[0].q).toMatchObject({ category: 'averages', stat_name: 'gamesPlayed', select: 'athlete_id,athlete_display_name' });
         expect(rows.map((r) => [r.season, r.name, r.pts])).toEqual([[2019, 'James Harden', 2830], [2017, 'Russell Westbrook', 2599], [2006, 'LeBron James', 2478], [2016, 'Stephen Curry', 2401]]);
     });
@@ -63,7 +64,8 @@ describe('the reads', () => {
         const again = res.rows;
         expect(again).toHaveLength(fx.wbb.rows.length);
         expect(again.filter((r) => String(r.team_id) === usc).every((r) => r.name === null)).toBe(true);
-        expect(again.filter((r) => String(r.team_id) !== usc && r.name !== null).length).toBe(rows.filter((r) => String(r.team_id) !== usc && r.name !== null).length);
+        const named = (list: typeof rows) => list.filter((r) => String(r.team_id) !== usc).map((r) => [r.season, r.athlete_id, r.name]);
+        expect(named(again)).toEqual(named(rows));  // every other team's rows keep the very names they had
     });
 
     test('name reads run six at a time, each cut to what is left of one shared budget; past it the rest are skipped, degraded', async () => {
@@ -181,7 +183,9 @@ describe('the page', () => {
         st.league = 'wbb';
         const html = await render('wbb', '?pts=780');
         expect(bodyRows(html)).toHaveLength(fx.wbb.rows.length);
-        expect(html.match(/ESPN athlete \d+/g)).toHaveLength(1);
+        const unnamed = fx.wbb.rows.filter((r: any) => !Object.values(fx.wbb.teams).flat().some((t: any) => String(t.athlete_id) === String(r.athlete_id) && t.athlete_display_name));
+        expect(unnamed).toHaveLength(1);
+        expect(html.match(/ESPN athlete \d+/g)).toEqual([`ESPN athlete ${unnamed[0].athlete_id}`]);
         expect(html).toContain('https://a.espncdn.com/i/teamlogos/ncaa/500/');
     }, 60_000);
 
@@ -200,6 +204,24 @@ describe('the page', () => {
         expect(rows[0]).not.toContain('teamlogos/wnba/500/4.png');
         expect(rows[0]).toContain('2005');
         expect(html).toContain('Regular season games (the All-Star Game included), 2003 on.');
+        // dark mode: each era's own logo, keyed by the season's logo key, never one rule per id for every era
+        expect(rows[1]).toContain('team-logo-wnba-');
+        const darkRules = [...html.matchAll(/img\.(team-logo-wnba-\w+)\{content:url\('([^']+)'\)\}/g)].map((m) => [m[1], m[2]]);
+        expect(new Set(darkRules.map(([k]) => k)).size).toBe(darkRules.length);
+        const keyOf = (row: string) => /team-logo-wnba-(\w+)/.exec(row)![1];
+        expect(keyOf(rows[1])).not.toBe(keyOf(rows[2]));  // Detroit 2008 and Dallas 2024 share ESPN id 3, not a logo
+        expect(darkRules.some(([k]) => k === `team-logo-wnba-${keyOf(rows[2])}`)).toBe(true);
+        expect(html).not.toMatch(/img\.team-logo-3\s*\{/);
+    }, 60_000);
+
+    test('wnba: the 2000-02 Fire, which ESPN files under the 2026 Fire\'s 132052, reads POR then and PDX now', async () => {
+        st.rows = [
+            { season: 2002, athlete_id: 1, team_id: 132052, games: 32, minutes: 1000, pts: 500, reb: 100, ast: 50 },
+            { season: 2026, athlete_id: 2, team_id: 132052, games: 40, minutes: 1100, pts: 520, reb: 120, ast: 60 },
+        ];
+        const rows = bodyRows(await render('wnba', '?pts=500'));
+        expect(rows[0]).toContain('<span>POR</span>');
+        expect(rows[1]).toContain('<span>PDX</span>');
     }, 60_000);
 
     test('no thresholds: the form alone and no read; a failed read says so', async () => {

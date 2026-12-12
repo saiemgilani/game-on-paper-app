@@ -8,7 +8,7 @@ import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astr
 import DarkModeLogos from "../DarkModeLogos.astro";
 import type { BballSeasonRow } from "../../resources/bballSeasonSearch";
 import { BASKETBALL, seasonLabelFor } from "../../basketball/config";
-import { WNBA_DEFUNCT, wnbaEraTricode } from "../../nba/data/wnbaTeams";
+import { WNBA_DEFUNCT, wnbaEraTricode, wnbaLogoId } from "../../nba/data/wnbaTeams";
 import { teamLogoUrl, type BasketballLeague } from "../../utils/league";
 import { roundNumber } from "../../utils/misc";
 import { BBALL_STAT_FILTERS } from "../../utils/bballSeasonSearch";
@@ -28,7 +28,9 @@ const sortKey = Object.keys(filters)[0];
 const teams = BASKETBALL[league].teams;
 const college = league === 'mbb' || league === 'wbb';
 // the team as it was that season: a folded or relocated WNBA franchise's tricode, a college program's season list, else today's
-const wnbaThen = (id: number, season: number) => WNBA_DEFUNCT.find((d) => d.espn_id === id && season <= d.through)?.tricode ?? wnbaEraTricode(id, season);
+// (by the season's logo key, so the 2000-02 Fire ESPN files under the 2026 Fire's 132052 reads POR)
+const wnbaThen = (id: number, season: number) => WNBA_DEFUNCT.find((d) => String(d.espn_id) === wnbaLogoId(id, season) && season <= d.through)?.tricode
+    ?? wnbaEraTricode(id, season);
 const abbr = (id: number, season: number) => (league === 'wnba' ? wnbaThen(id, season) : undefined)
     ?? (college ? teams.inSeason(id, season)?.tricode : undefined) ?? teams.byEspnId(id)?.tricode ?? null;
 // what the table covers (sdv-db season_products: the pros' regular season, with the All-Star Game; every college game)
@@ -38,6 +40,19 @@ const SCOPE: Record<BasketballLeague, string> = {
     mbb: "All games, postseason included, 2004-05 on.",
     wbb: "All games, postseason included, 2013-14 on.",
 };
+// Dark logos. A WNBA id draws a different logo by era (3 is Detroit, Tulsa, then Dallas), so its rows are classed by the
+// season's logo key and get a rule only where the dark logo differs (a site-hosted logo serves both modes); the other
+// leagues' logos are keyed by id alone (DarkModeLogos).
+const wnbaKey = (id: number, season: number) => `team-logo-wnba-${wnbaLogoId(id, season).replace(/[^a-z0-9]/gi, "")}`;
+const wnbaDarkCss = league !== "wnba" || !rows ? "" : [...new Map(rows.filter((r) => r.team_id !== null).map((r) => {
+    const dark = teamLogoUrl(league, r.team_id!, true, r.season);
+    return [wnbaKey(r.team_id!, r.season), dark === teamLogoUrl(league, r.team_id!, false, r.season) ? null : dark] as const;
+}))].filter(([, dark]) => dark).map(([key, dark]) => {
+    // through ESPN's resizing combiner, as DarkModeLogos does
+    const src = dark!.startsWith("/") ? dark : `https://a.espncdn.com/combiner/i?img=${new URL(dark!).pathname}&h=120&w=120`;
+    return `img.${key}{content:url('${src}')}`;
+}).join("");
+const darkIds = league === "wnba" || !rows ? [] : [...new Set(rows.map((r) => r.team_id).filter((t): t is number => t !== null))];
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "Tools", active: false },
     { title: "Season Search", url: pageUrl, active: true },
@@ -70,7 +85,8 @@ const cell = (v: unknown) => (v === null || v === undefined ? "-" : roundNumber(
     )}
     {rows && (
         <Fragment>
-        <DarkModeLogos teamIds={rows.map((r) => r.team_id).filter((t) => t !== null)} league={league} />
+        {darkIds.length > 0 && <DarkModeLogos teamIds={darkIds} league={league} />}
+        {wnbaDarkCss && <style set:html={`@media (prefers-color-scheme: dark) { ${wnbaDarkCss} }`}></style>}
         <div class="container">
             <p class="m-0 mb-2 text-muted text-small" id="season-search-count">
                 {rows.length === 0 ? "No player-seasons meet every threshold."
@@ -98,10 +114,10 @@ const cell = (v: unknown) => (v === null || v === undefined ? "-" : roundNumber(
                                             <td class="text-left text-nowrap" colspan="1"><strong>{r.name ?? `ESPN athlete ${r.athlete_id}`}</strong></td>
                                             <td class="text-center numeral text-nowrap" colspan="1">{seasonLabelFor(league, r.season)}</td>
                                             <td class="text-left text-nowrap" colspan="1">{r.team_id === null ? "-" : (
-                                                <Fragment><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.team_id, false, r.season)} alt={`ESPN team id ${r.team_id} ${abbr(r.team_id, r.season) ?? ""}`} title={abbr(r.team_id, r.season) ?? undefined} /><span>{abbr(r.team_id, r.season) ?? `ESPN team ${r.team_id}`}</span></Fragment>
+                                                <Fragment><img class={`img-fluid team-logo-${r.team_id}${league === "wnba" ? ` ${wnbaKey(r.team_id, r.season)}` : ""} me-2`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.team_id, false, r.season)} alt={`ESPN team id ${r.team_id} ${abbr(r.team_id, r.season) ?? ""}`} title={abbr(r.team_id, r.season) ?? undefined} /><span>{abbr(r.team_id, r.season) ?? `ESPN team ${r.team_id}`}</span></Fragment>
                                             )}</td>
                                             {Object.keys(BBALL_STAT_FILTERS).map((k) => (
-                                                <td class="text-center numeral" colspan="1">{cell(r[k])}</td>
+                                                <td class="text-center numeral" colspan="1" data-stat={k}>{cell(r[k])}</td>
                                             ))}
                                         </tr>
                                     ))}
