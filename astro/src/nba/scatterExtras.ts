@@ -12,7 +12,9 @@ const UNRANKED: ReadonlySet<AxisMetric> = new Set<AxisMetric>(['fgaPg', 'min', '
 
 /** utils/chartBuilder.ts quadrantLabels. Better is always up and right: an inverted metric's axis runs the other way. */
 export function scatterQuadrants(x: AxisMetric, y: AxisMetric): Quadrants {
-    const xt = SCATTER_INFO[x].label, yt = SCATTER_INFO[y].label;
+    // the axis already runs an inverted metric the other way, so the corners drop its "(reversed)"
+    const corner = (m: AxisMetric) => SCATTER_INFO[m].label.replace(/ \(reversed\)$/, '');
+    const xt = corner(x), yt = corner(y);
     const [up, down] = UNRANKED.has(y) ? ['High', 'Low'] : ['Better', 'Worse'];
     const [right, left] = UNRANKED.has(x) ? ['High', 'Low'] : ['Better', 'Worse'];
     return {

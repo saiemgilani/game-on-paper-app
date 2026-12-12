@@ -11,9 +11,9 @@ vi.mock('../../src/resources/nbaShots', async (orig) => ({
     retrieveSeasonPlayerRows: async () => apiSeasonPlayerRows(),
 }));
 
-import { QUADRANT_ALL_MIN_WIDTH, quadrantMarks, scatterLayout } from '../../src/nba/charts/scatterChart';
+import { labelWidth, quadrantMarks, scatterLayout } from '../../src/nba/charts/scatterChart';
 import { axesFromQuery, scatterExtras, scatterQuadrants } from '../../src/nba/scatterExtras';
-import { SCATTER_METRICS, TEAM_METRICS, type ScatterPoint } from '../../src/nba/scatterMetrics';
+import { IMPACT_METRICS, SCATTER_METRICS, TEAM_METRICS, type AxisMetric, type ScatterPoint } from '../../src/nba/scatterMetrics';
 import { withoutRoot } from '../helpers/astroRoot';
 
 describe('the helpers', () => {
@@ -23,15 +23,45 @@ describe('the helpers', () => {
             bottomRight: 'Worse PTS/g / Better TS%', bottomLeft: 'Worse PTS/g / Worse TS%',
         });
         expect(scatterQuadrants('fgaPg', 'usgPct').topRight).toBe('High USG% / High FGA/g');
-        expect(scatterQuadrants('defRtg', 'offRtg').topRight).toBe('Better Off rating / Better Def rating (reversed)');
+        expect(scatterQuadrants('defRtg', 'offRtg').bottomLeft).toBe('Worse Off rating / Worse Def rating');
     });
 
-    test('a phone-width chart draws only top right and bottom left; a wide one all four, inside the plot', () => {
-        const q = scatterQuadrants('tsPct', 'ptsPg');
-        expect(quadrantMarks(q, 390).map((m) => m.key)).toEqual(['topRight', 'bottomLeft']);
-        const wide = quadrantMarks(q, QUADRANT_ALL_MIN_WIDTH);
-        expect(wide.map((m) => m.key).sort()).toEqual(['bottomLeft', 'bottomRight', 'topLeft', 'topRight']);
-        for (const m of wide) expect(m.x > 0 && m.x < QUADRANT_ALL_MIN_WIDTH && m.y > 0 && m.y < 460).toBe(true);
+    test('corners drop "(reversed)": the axis already runs the other way', () => {
+        expect(scatterQuadrants('defRtg', 'offRtg').topRight).toBe('Better Off rating / Better Def rating');
+    });
+
+    // the plot's inner width at a chart width (scatterChart.ts M: left 54, right 16; 12 px of padding)
+    const inner = (w: number) => w - 54 - 16 - 12;
+    const pairs = (ms: readonly AxisMetric[]) => ms.flatMap((x) => ms.filter((y) => y !== x).map((y) => [x, y] as const));
+    const VIEWS = [[...SCATTER_METRICS], [...SCATTER_METRICS, ...IMPACT_METRICS], [...TEAM_METRICS]];
+
+    test('every corner of every axis pair fits inside the plot on a 350 px phone and a desktop, on two lines if need be', () => {
+        for (const w of [350, 600, 1000]) for (const ms of VIEWS) for (const [x, y] of pairs(ms)) {
+            for (const m of quadrantMarks(scatterQuadrants(x, y), w)) {
+                for (const line of m.lines) expect(labelWidth(line), `${w} ${x} ${y} ${line}`).toBeLessThanOrEqual(inner(w));
+                const span = m.anchor === 'end' ? [m.x - m.width, m.x] : [m.x, m.x + m.width];
+                expect(span[0] >= 54 && span[1] <= w - 16, `${w} ${x} ${y} ${m.key}`).toBe(true);
+            }
+        }
+    });
+
+    test('the two corners on an edge never overlap: all four only where each pair fits, else top right and bottom left', () => {
+        let four = 0, two = 0;
+        for (const w of [350, 600, 1000]) for (const ms of VIEWS) for (const [x, y] of pairs(ms)) {
+            const marks = quadrantMarks(scatterQuadrants(x, y), w);
+            const at = (k: string) => marks.find((m) => m.key === k);
+            expect(at('topRight') && at('bottomLeft')).toBeTruthy();
+            if (marks.length === 2) { two++; continue; }
+            four++;
+            for (const [l, r] of [['topLeft', 'topRight'], ['bottomLeft', 'bottomRight']]) {
+                expect(at(l)!.x + at(l)!.width + 12, `${w} ${x} ${y} ${l}`).toBeLessThanOrEqual(at(r)!.x - at(r)!.width);
+            }
+        }
+        expect(two).toBeGreaterThan(0);
+        expect(four).toBeGreaterThan(0);
+        // a phone always gets two: short pairs included
+        expect(quadrantMarks(scatterQuadrants('tsPct', 'ptsPg'), 350)).toHaveLength(2);
+        expect(quadrantMarks(scatterQuadrants('tsPct', 'ptsPg'), 1000)).toHaveLength(4);
     });
 
     test('title and summary from the plotted points: the count and both medians are the chart\'s own', async () => {

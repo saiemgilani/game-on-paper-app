@@ -28,21 +28,28 @@ export interface ScatterOptions {
 
 export interface Quadrants { topRight: string; topLeft: string; bottomRight: string; bottomLeft: string }
 
-/** Under this width two labels can't share an edge, so only top right and bottom left are drawn (football's builder does the same). */
-export const QUADRANT_ALL_MIN_WIDTH = 560;
+/** A generous estimate of a label's width at FONT_PX (the chart font's average glyph is narrower than this). */
+export const labelWidth = (text: string) => Math.ceil(text.length * FONT_PX * 0.6);
 
-/** The corner labels to draw at `width`, each with its anchor; the plot's own frame, so zoom never moves them. */
-export function quadrantMarks(q: Quadrants, width: number) {
+export interface QuadrantMark { key: keyof Quadrants; lines: string[]; x: number; y: number; anchor: "start" | "end"; width: number }
+
+/**
+ * The corner labels to draw at `width`, in the plot's own frame (zoom never moves them). A label wider than the plot
+ * breaks at its " / " into two lines (y metric over x metric). Top right and bottom left are always drawn; the other
+ * two only where each edge's pair fits side by side, as football's builder does on a phone.
+ */
+export function quadrantMarks(q: Quadrants, width: number): QuadrantMark[] {
+  const inner = width - M.left - M.right - 12;
+  const lines = (text: string) => (labelWidth(text) <= inner ? [text] : text.split(" / "));
   const top = M.top + 2 * FONT_PX + 6, bottom = H - M.bottom - 6, left = M.left + 6, right = width - M.right - 6;
-  const marks = [
-    { key: "topRight", text: q.topRight, x: right, y: top, anchor: "end" },
-    { key: "bottomLeft", text: q.bottomLeft, x: left, y: bottom, anchor: "start" },
-  ];
-  if (width >= QUADRANT_ALL_MIN_WIDTH) marks.push(
-    { key: "topLeft", text: q.topLeft, x: left, y: top, anchor: "start" },
-    { key: "bottomRight", text: q.bottomRight, x: right, y: bottom, anchor: "end" },
-  );
-  return marks;
+  const mark = (key: keyof Quadrants, x: number, y: number, anchor: "start" | "end"): QuadrantMark => {
+    const l = lines(q[key]);
+    return { key, lines: l, x, y, anchor, width: Math.max(...l.map(labelWidth)) };
+  };
+  const tr = mark("topRight", right, top, "end"), tl = mark("topLeft", left, top, "start");
+  const bl = mark("bottomLeft", left, bottom, "start"), br = mark("bottomRight", right, bottom, "end");
+  const fits = (a: QuadrantMark, b: QuadrantMark) => a.width + b.width + 24 <= inner;
+  return [tr, bl, ...(fits(tl, tr) && fits(bl, br) ? [tl, br] : [])];
 }
 
 const H = 460;
@@ -122,7 +129,11 @@ export function renderScatter(svg: SVGSVGElement, points: ScatterPoint[], opts: 
   if (opts.quadrants) {
     root.append("g").attr("class", "quadrants").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted).style("opacity", "0.8").style("pointer-events", "none")
       .selectAll("text").data(quadrantMarks(opts.quadrants, W)).join("text")
-      .attr("x", (d) => d.x).attr("y", (d) => d.y).attr("text-anchor", (d) => d.anchor).text((d) => d.text);
+      .attr("class", (d) => `quadrant ${d.key}`).attr("text-anchor", (d) => d.anchor)
+      // a two-line bottom label grows upward, a top one downward
+      .attr("y", (d) => (d.y < H / 2 ? d.y : d.y - (d.lines.length - 1) * (FONT_PX + 2)))
+      .selectAll("tspan").data((d) => d.lines.map((line) => ({ line, x: d.x }))).join("tspan")
+      .attr("x", (t) => t.x).attr("dy", (_, i) => (i === 0 ? 0 : FONT_PX + 2)).text((t) => t.line);
   }
   const plot = root.append("g").attr("clip-path", `url(#${clip})`);
   const medians = plot.append("g");

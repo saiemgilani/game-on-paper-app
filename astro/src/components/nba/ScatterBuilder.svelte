@@ -14,7 +14,8 @@
     let x = $state<AxisMetric>((props.initial ?? SCATTER_DEFAULT).x);
     // svelte-ignore state_referenced_locally
     let y = $state<AxisMetric>((props.initial ?? SCATTER_DEFAULT).y);
-    let ready = false;
+    // the axes last in the URL (or opened with): nothing is written until a pick changes them
+    let written = '';
     let copied = $state(false);
 
     onMount(() => {
@@ -22,12 +23,13 @@
         const asked = axesFromQuery(window.location.search, metrics);
         if (asked.x) x = asked.x;
         if (asked.y) y = asked.y;
-        ready = true;
+        written = `${x}|${y}`;
     });
     // the axes ride in the URL (replaceState: no history entry per pick), every other parameter kept
     $effect(() => {
         const ax = x, ay = y;
-        if (!ready) return;
+        if (!written || written === `${ax}|${ay}`) return;
+        written = `${ax}|${ay}`;
         const url = new URL(window.location.href);
         url.searchParams.set('x', ax);
         url.searchParams.set('y', ay);
