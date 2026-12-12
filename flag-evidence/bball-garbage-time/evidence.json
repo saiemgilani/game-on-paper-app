@@ -1,6 +1,6 @@
 {
  "flag": "bball-garbage-time",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -125,7 +125,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (3 loads reported ResizeObserver loop completed with undelivered notifications. x3, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909279?garbage=out",
@@ -161,7 +161,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/wbb/game/401919954?garbage=out",
@@ -181,22 +187,22 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909279?garbage=out: CLS 0.000, LCP 2815 ms; /wbb/game/401919954?garbage=out: CLS 0.000, LCP 4528 ms",
+   "reason": "/nba/game/401909279?garbage=out: CLS 0.000, LCP 2792 ms; /wbb/game/401919954?garbage=out: CLS 0.000, LCP 4393 ms",
    "routes": [
     {
      "route": "/nba/game/401909279?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2815.2881500000003,
+     "lcp_ms": 2792.0775000000003,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/wbb/game/401919954?garbage=out",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 4528.0691,
+     "lcp_ms": 4392.564399999999,
      "runs": 3,
-     "cls_observed": 0.0003201394777183801,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     }
    ]
@@ -229,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

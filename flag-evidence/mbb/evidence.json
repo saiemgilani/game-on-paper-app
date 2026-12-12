@@ -1,6 +1,6 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -108,7 +108,7 @@
      "read": "mbb/shot_rows",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-12T09:04:24.783952+00:00",
+     "ingested_at": "2026-12-12T10:48:40.587942+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -116,7 +116,7 @@
      "read": "mbb/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-12T09:05:48.940756+00:00",
+     "ingested_at": "2026-12-12T10:49:58.882997+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -124,7 +124,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-12T09:05:30.879148+00:00",
+     "ingested_at": "2026-12-12T10:49:42.181357+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -132,7 +132,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-12T09:06:03.165164+00:00",
+     "ingested_at": "2026-12-12T10:50:13.866309+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -140,7 +140,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-12T09:04:44.700520+00:00",
+     "ingested_at": "2026-12-12T10:49:00.097704+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -148,7 +148,7 @@
      "read": "mbb/shot_coverage",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-12T09:04:26.093685+00:00",
+     "ingested_at": "2026-12-12T10:48:41.858518+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -216,7 +216,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2312.5762499999996,
+     "lcp_ms": 2300.5483,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -224,7 +224,7 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2315.8339,
+     "lcp_ms": 2302.8165000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -456,7 +456,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

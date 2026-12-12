@@ -1,6 +1,6 @@
 {
  "flag": "nfl-deserved-wins",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/deserved-wins: CLS 0.000, LCP 2726 ms; /nfl/year/2010/teams/deserved-wins: CLS 0.000, LCP 3327 ms",
+   "reason": "/nfl/year/2025/teams/deserved-wins: CLS 0.000, LCP 2882 ms; /nfl/year/2010/teams/deserved-wins: CLS 0.000, LCP 3333 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/deserved-wins",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2725.7663,
+     "lcp_ms": 2881.9187727723806,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -93,7 +93,7 @@
     {
      "route": "/nfl/year/2010/teams/deserved-wins",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3326.5165499999994,
+     "lcp_ms": 3332.5216999999993,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -125,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

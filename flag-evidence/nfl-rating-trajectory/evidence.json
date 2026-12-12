@@ -1,6 +1,6 @@
 {
  "flag": "nfl-rating-trajectory",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -98,20 +98,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2026/team/12: CLS 0.000, LCP 2732 ms; /nfl/year/2025/team/26: CLS 0.000, LCP 2727 ms",
+   "reason": "/nfl/year/2026/team/12: CLS 0.000, LCP 2731 ms; /nfl/year/2025/team/26: CLS 0.000, LCP 2731 ms",
    "routes": [
     {
      "route": "/nfl/year/2026/team/12",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2732.0830999999994,
+     "lcp_ms": 2730.6181500000002,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00003495665165070473,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/team/26",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2726.5269,
+     "lcp_ms": 2730.92355,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -119,7 +119,7 @@
     {
      "route": "/nfl/year/2010/team/14",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2425.3353276336825,
+     "lcp_ms": 2430.00105,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -152,7 +152,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

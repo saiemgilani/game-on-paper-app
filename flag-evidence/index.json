@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
  "flags": {
   "nba": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
@@ -26,7 +26,7 @@
    "verdict_digest": "0fd2a280e2c4bcffdacab0fccc39c84805b775c0677d74857b0d34bec43f1674"
   },
   "wnba": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
@@ -47,7 +47,7 @@
    "verdict_digest": "6e08f8731409ef4c6295510b2a9df57b455c2d1a04e35b34eae7d8e3e7943b51"
   },
   "mbb": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
@@ -68,7 +68,7 @@
    "verdict_digest": "da2b2af7407e766cf7c51f090b6cc0fa902e1d7bb0dc5f5010bd359e0db46655"
   },
   "wbb": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
@@ -89,7 +89,7 @@
    "verdict_digest": "3ca0fb4adc05b83aca943ed6d8ddaddf8d903e4c76466ce8fce64ad8d509d150"
   },
   "bball-hub": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams index), byte for byte, and no game_lines read is made. On, the NBA's Nets landing moves to /nba/roster (Nov 17, #458; /nba?season= redirects there), a new public URL on promotion: smoke it, and purge /nba/roster's cached 404 and the cached /nba landing (tag `nba`, held six hours; the ingest purge does not clear it).",
@@ -112,7 +112,7 @@
    "verdict_digest": "bdf9ea408ded47ed6d0215e87c8d7f2e175a588018f36ff670feda1ad20b7acc"
   },
   "bball-hub-tonight": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
@@ -133,7 +133,7 @@
    "verdict_digest": "02c011a76697e188484a4bb7c72a491574f4a3f405f7198af83fd4dc7fe45fb8"
   },
   "bball-hub-dashboards": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the league's stats schema) and \"follow a team\", a picker whose choice the browser keeps (localStorage, no account, no new route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section, byte for byte, and no player_war or schedule read.",
@@ -154,7 +154,7 @@
    "verdict_digest": "c466fcdf1e023f1827863b116c5d8313aa99b908e5de3b649eca61713c3b9f92"
   },
   "bball-best-games": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
@@ -175,7 +175,7 @@
    "verdict_digest": "c751e5da913f8378ed82c42609e89d4156097e1177e12dfc06e0651a2c83b271"
   },
   "bball-bracketology": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages are the site's 404 and the Header is today's.",
@@ -196,7 +196,7 @@
    "verdict_digest": "3dd34f3138bb9eb1c7517c0b8e5b496a7cd823d31f30241d20001057854b7a61"
   },
   "bball-playoff-picture": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change since the Monday snapshot), the NBA's divisions, the first round on the CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.",
@@ -217,7 +217,7 @@
    "verdict_digest": "edbb9795e7f70a86f5868ffae92cffaa63d81fa61fbb25fe6788eb1a9a4503db"
   },
   "bball-nba-cup": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the standings page and the Header have no link.",
@@ -239,7 +239,7 @@
    "verdict_digest": "73dbc5d321d334450f0f9fbbd370f0e9b695397c9aa40ce78f4379a52cdefdbb"
   },
   "bball-leaderboards-v2": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
@@ -260,7 +260,7 @@
    "verdict_digest": "53a883da9ee219d245c81a48e48976fcea648ca94806f5077752ee96e5b29bed"
   },
   "bball-war-boards": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G27's boards inside 'bball-leaderboards-v2': \"Wins Above Replacement\" (WAR and VORP from sdv-db's player_war, BB-D26; WAR always with its 90% interval) and \"Shot Making\" (points over expected, shot_quality_season, BB-D9); the impact board keeps player_impact's WAR. Off: the board select and every board are today's, byte for byte.",
@@ -281,7 +281,7 @@
    "verdict_digest": "bb1ee6b9a80633ed20c1b571077999a0bf326f09803d74192a86a1728e4778da"
   },
   "bball-metric-help": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The basketball leaderboards' metric help: a \"?\" beside each column the glossary defines, opening the entry in a popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS, components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.",
@@ -302,7 +302,7 @@
    "verdict_digest": "dd782a7ab38059c46adaeeb773253a342856ffcb49f64a22161ad986d34ce509"
   },
   "bball-impact-scatter": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.",
@@ -324,7 +324,7 @@
    "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
   },
   "bball-league-shots": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
@@ -345,7 +345,7 @@
    "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
   },
   "bball-rolling-movers": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Rolling leaders' improvers and decliners (BB-G11): a \"Most declined\" board beside \"Most improved\" on /<league>/leaders (nba, wnba, mbb, wbb), the same change (window eFG% minus the season eFG%) ranked from the largest drop, and the change's definition on the page. Off: the boards, the island's props and the page are today's.",
@@ -367,7 +367,7 @@
    "verdict_digest": "3e25ef3c50caa1e435a151008d22d8f5f023a2285f540c1629d2a9ac7db8847b"
   },
   "bball-coaches": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Head-coach boards (BB-G9): /nba/coaches and /wnba/coaches and their Header entry, inside each league's flag. Football's coach boards on sdv-db's coach_seasons / coach_careers: Career or a season, Ratings or Four Factors, the producer's ranks and percentiles, with the partial-coverage notice. College waits on an NCAA coach release. Off: the pages are the site's 404 and the Header is today's.",
@@ -388,7 +388,7 @@
    "verdict_digest": "edbb9795e7f70a86f5868ffae92cffaa63d81fa61fbb25fe6788eb1a9a4503db"
   },
   "bball-series": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from tournament_run_games / _teams / _players.",
@@ -410,7 +410,7 @@
    "verdict_digest": "531540ad70d493d832068fc92040a6fa1529de508ddc4548beb57e5a47d0af46"
   },
   "game-finder": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for the NBA, WNBA and NFL, the leagues with a head coach of record per game. While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
@@ -433,7 +433,7 @@
    "verdict_digest": "f1ca32ba52e66cbc1857c9f737c0a6be4420e3613fb5236e3be2a4ba28b5c4f8"
   },
   "bball-team-compare": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the producer's ranks and percentiles. Off: the route is the site's 404.",
@@ -454,7 +454,7 @@
    "verdict_digest": "cd67e8181ee689220aa6506af38b312792323acfa23263c042ac0d569455b253"
   },
   "bball-compare": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Basketball player compare (BB-G13) inside each league's flag: /<league>/players/compare?ids=a,b&season=N, football's compare page ('player-compare', #359) with up to four cards of the Impact, Value and shooting rows the player page reads, plus the Compare button on /<league>/players/[id]. Off: the page is the site's 404 and the player page is today's, byte for byte.",
@@ -462,20 +462,20 @@
     "/nba/players/compare?ids=1629008,1641730&season=2026",
     "/nba/players/1629029?season=2027"
    ],
-   "automated_state": "failing",
+   "automated_state": "passing",
    "statuses": {
     "E1": "n/a",
     "E2": "pass",
-    "E3": "fail",
+    "E3": "warn",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "e4a3f206b46b9d5b491dd1f86252579882fd726383e61fb020ee9eb1341550db"
+   "verdict_digest": "bc7b76bca94617585d0c1633dae6109cc30a2466e615260d082e763234622c75"
   },
   "bball-team-season": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The team season block (BB-G5) on /<league>/team/[id], inside each league's flag: the record, the season rates with ranks, the all / home / away / close / clutch splits and the schedule with each game's four factors (sdv-db's team_season_rates, team_strength and game_team_rates); college adds adjusted efficiency margin and tempo. Off: no read and the team page is today's, byte for byte.",
@@ -497,7 +497,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-team-strength": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Team strength (BB-G24) inside the season block, so it needs 'bball-team-season' too: adjusted net rating, strength of schedule, strength of victory and pace, each with its league rank (sdv-db's team_strength, BB-D19). Off: the block is BB-G5's, byte for byte.",
@@ -518,7 +518,7 @@
    "verdict_digest": "8e251d16df1e1fca796e9236fe8b92b26616c0d79eebf1691af1747f1c2059aa"
   },
   "bball-game-set": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G14: the game-set filter (?games=all|home|away|close|clutch|conference|playoffs|wins|losses|last5|last10|last20) on /<league>/team/[id], inside 'bball-team-season' (All / Home / Away / Close / Clutch are that block's producer split rows; Wins / Losses / last N / college Conference games sum the team's team_game_possessions rows, read only for those sets), and on /<league>/players/[id] over the page's own per-game shot rows (no extra read; the explorer starts from the set). Off: ?games= is never read, the pages and their requests are unchanged.",
@@ -540,7 +540,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-game-logs": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G50: advanced game logs. /<league>/players/[id]: each game's box with TS%, usage, on-court possessions, +/- and ratings, points over expected and EPV added (game_player_rates, shot_quality_game, game_player_impact, epv_player_games; college reaches the last two through ncaa_player_crosswalk). /<league>/team/[id], inside 'bball-team-season': each game's four factors and ratings plus game_flow. Cells shaded against the season, a consistency line, and under 'bball-game-set' the chosen set's games. Off: no read and both pages unchanged.",
@@ -562,7 +562,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-schedule-context": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G53: schedule context and rotation on /<league>/team/[id], inside 'bball-team-season'. The schedule gains each game's rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.",
@@ -583,7 +583,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-team-trend": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22; college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.",
@@ -605,7 +605,7 @@
    "verdict_digest": "b07a4c1f10fa26026524870d1e40dc8edce2ab9c01600c9c8cfad61e3fe915d8"
   },
   "bball-factor-points": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.",
@@ -626,7 +626,7 @@
    "verdict_digest": "02657781c99925283bc0569256e2d3bacecdc4bc89b5ea31df673352fe3310b5"
   },
   "bball-lineups": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The team page's Lineups tab (BB-G3) on /<league>/team/[id], inside each league's flag: the team's 5-, 3- and 2-man units over a possession gate, per 100 possessions or in totals (sdv-db's lineup_seasons). Off: no read and the team page is today's, byte for byte.",
@@ -647,7 +647,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-on-off": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The team page's On/Off and WOWY section (BB-G4) on /<league>/team/[id], inside each league's flag: each player's team on and off the floor and one player's teammate pairs (sdv-db's player_on_off and player_wowy). Off: no read and the team page is today's, byte for byte.",
@@ -668,7 +668,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-lineup-shotchart": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The team page's lineup shot chart (BB-G52) on /<league>/team/[id], inside each league's flag: the team's offense or defense season shots with up to five of its players on or off the floor, by square or zone against the league (sdv-db's shot_lineups, filtered in the route). Off: no read and the team page is today's, byte for byte.",
@@ -690,7 +690,7 @@
    "verdict_digest": "67a39173681ec50ff1f0f7f9f38efe06b5001ff3f3c8586bc45bc4db44b0a733"
   },
   "bball-rank-neighbors": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Nearby ranks on the basketball team pages (BB-G12, football's 'rank-neighbors'), inside each league's flag: for each of twelve measures, the teams ranked within five places, the page's own row marked, by team_strength's ranks (all four leagues). Player lists wait for a producer-ranked player table with a minimum. Off: no read, the page is today's.",
@@ -711,7 +711,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-depth-ladder": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G61: a Depth ladder section on /<league>/team/[id]: the team's players on the producer's WAR tiers (sdv-db's roster_tiers: Star, Starter, Rotation, Bench, Fringe by WAR percentile among the players over a possession floor, a traded player on each of his teams; sdv-py BB-G61; college ?tiers=d1|conference) beside the league's median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section. Off: no read, no section.",
@@ -732,7 +732,7 @@
    "verdict_digest": "62af18253f423a89b317e62e5c9bd99def6d0647be94c92d22b8544d672fd9bf"
   },
   "bball-shot-profile": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The player and team pages' Shot profile (BB-G51) inside each league's flag: rim / mid-range / corner 3 / above-the-break 3 attempts, share, FG% and assisted share with the producer's ranks, from sdv-db's player_shot_zones / team_shot_zones (BB-D35), the team's allowed side, and where the points come from. Off: no read, today's pages byte for byte.",
@@ -754,7 +754,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-play-styles": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Play-style archetype chips (BB-G17) inside each league's flag, from sdv-db's player_play_styles / team_play_styles (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its runner-up on /nba/team/[id]. No WNBA table and no team offense archetype. Off: no read and both pages are today's, byte for byte.",
@@ -775,7 +775,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-poe": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Points over expected (BB-G15) inside each league's flag: a table in the game page's Four factors panel (each team), a section on /<league>/team/[id] (the team and its shooters) and a line on /<league>/players/[id], from sdv-db's shot_quality_game / shot_quality_season (BB-D9). Off: no read and the three pages are today's, byte for byte.",
@@ -797,7 +797,7 @@
    "verdict_digest": "801fc6844969d181d3a4d09da569d203827dc67248248567a0f9657a9105ba5d"
   },
   "bball-situational": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The Situations sections (BB-G25) on /<league>/team/[id] and /<league>/players/[id], inside each league's flag: one Situation select of URLs (All / Clutch / by period / Leading / Tied / Trailing / Home / Away / Transition / Half court / Garbage time out / vs top N) over the team, its players and its five-man units, or over the player's own rows (sdv-db's situational_team / _player / _lineup); and on /<league>/game/[id] for a final, a Situations panel over both teams' rows in the game (situational_team_games). Off: no read and the pages are today's, byte for byte.",
@@ -819,7 +819,7 @@
    "verdict_digest": "801fc6844969d181d3a4d09da569d203827dc67248248567a0f9657a9105ba5d"
   },
   "bball-impact": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The player page's Impact panel (BB-G6) inside each league's flag: RAPM, adjusted RAPM, SPM, BPM, BOBAN and WAR with their possessions from sdv-db's player_impact (NBA/WNBA). Off: no read and the player page is today's, byte for byte. player_impact's <m>_rank / <m>_pct have shipped (#408, landed in #470): nba 2026 and 2027 and wnba 2026 each carry 16 _rank columns with _pct twins, so the Rank columns and shading render with no GOP change. The flag is still held at 'preview' pending promotion. College's panel: RAPM (ncaa_rapm, through ncaa_player_crosswalk) and box BPM.",
@@ -840,7 +840,7 @@
    "verdict_digest": "934fbf5db919645a5e606fe54adee51b7851f438470ec31b65024f16014df0f2"
   },
   "bball-current-impact": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption. NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.",
@@ -860,7 +860,7 @@
    "verdict_digest": "a6073dc1e6fb3a79fc431ff11f76e5bfc04c86d7418fb1dc69cdce948ab846cd"
   },
   "bball-war": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90% interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads \"Impact WAR\". Off: no read and the player page is today's, byte for byte.",
@@ -881,7 +881,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-career": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The player page's Career panel (BB-G54) inside each league's flag: one row per season of sdv-db's player_war (rating, WAR, VORP; all four leagues) and, for the NBA/WNBA, player_impact's RAPM and BPM. A click on a ranked number opens its producer rank, cohort, percentile and sample; the foot row is his percentile by season. Off: no read, today's page.",
@@ -902,7 +902,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-player-on-off": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The player page's On/Off section (BB-G7) on /<league>/players/[id], inside each league's flag: his team on and off the floor and his top teammates with and without him (sdv-db's player_on_off and player_wowy). College's rows are keyed by stats.ncaa.org ids and go through ncaa_player_crosswalk (BB-D37). Off: no read and the player page is today's, byte for byte.",
@@ -923,7 +923,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-play-types": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The NBA player page's Play types and Defense panels (BB-G19), from 2015-16: his Synergy play types at both ends with stats.nba.com's frequency, PPP and percentile (sdv-db nba_stats.synergy), his hustle line (hustle_player) and, from 2017-18, his matchups by position and the players he guarded most (matchups_rollup, matchups). Off: no read and the player page is today's, byte for byte.",
@@ -944,7 +944,7 @@
    "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
   },
   "bball-inside-the-game": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "nba.com's Inside the Game numbers inside each league's flag (resources/insideTheGame.ts): on the NBA player page his shot quality, gravity, leverage, best handle scores and dunk scores (2025-26 on; dunks 2024-25 on), and on the NBA team page zone defense and the team's leaders. The WNBA player panel and the NBA game report (2026-27 on) are built but held off by SERVED in resources/insideTheGame.ts until sdv-db serves their routes. Off: no read, today's pages byte for byte.",
@@ -965,7 +965,7 @@
    "verdict_digest": "9492d95af35e366efb1db2e6cb96339e41d6966d38a79b34de97879341abff3d"
   },
   "bball-gei": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The game excitement index on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag): the GEI (sdv-py game_excitement: the processor's, python/nba_game.py, or on a Data API-served final sdv-db's `{lg}.game_excitement` row) on the WP chart's line, as football prints it for a final, with its lead changes and biggest WP swing beside it. Off: the chart island's props are today's, and no game_excitement read. A Data API final without a row it draws from is not held the final's year. On promotion, if the leagues went public before it, purge the basketball pages and cards cached while it was off (purge-game-cache, tags=nba,wnba,mbb,wbb,share-card).",
@@ -986,7 +986,7 @@
    "verdict_digest": "5c2c574408aa83445458ac3412cbfe02d98060aef0f25beb2b42678625956032"
   },
   "bball-share-card": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football: a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/ shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI. G-R5: the player and team pages too: og:image is the season card (`/<league>/players/<id>/card.png`, `/<league>/team/<id>/card.png`, routes/basketball/statCard.ts, render_basketball_stats) from the producer's shot_season_players / team_strength row and its ranks, plus a Share button beside the season select. A game page's ?spoilers=off shares the spoiler-free card (variant=spoilerfree: the matchup, Final or Live, the date, a final's GEI; no score, detail or WP line) and a head with no score. With 'bball-series', a series page's og:image is the series card (`/<league>/series/<id>/card.png`, routes/basketball/seriesCard.ts, render_basketball_series), its ?spoilers=off variant the matchup and round only. Off: the heads and pages are today's, byte for byte. The card endpoints are not gated (a crawler carries no cookie).",
@@ -1009,7 +1009,7 @@
    "verdict_digest": "2c91debd6636538638bb230af8c2aa409cca1011405c88450db754d8c9dd1cad"
   },
   "bball-share-builder": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0171 (A): a \"Graphic\" button on the basketball player, team and final game pages (nba/wnba/mbb/wbb, so inside each league's flag) that builds a 1080x1350 portrait graphic in the browser from the page's own numbers: the shooting card, the team's ratings card (with 'bball-team-season''s row) or a final's score, light or dark, to download or share (basketball/shareGraphic.ts, components/nba/ShareGraphicBuilder.svelte). No API or Data API read of its own. Off: the pages are today's, byte for byte.",
@@ -1032,7 +1032,7 @@
    "verdict_digest": "64972bd866508fa915695e03b6adbe9dfed7674e4f20fa5c95b18e0633d554c3"
   },
   "bball-csv-export": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0360: Plus's CSV export on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag), as football's: a \"Download CSV\" line under the header of a game with plays, linking /plus/export/<league>/<id>/plays.csv and box.csv (the page's play-by-play and its team and player box, utils/plus.ts bballPlaysCsv / bballBoxCsv), read the way the page reads the game (an ingested final from the Data API, else the processor). The downloads are Plus's (the middleware gates /plus/**). Off: the pages are today's, byte for byte, and the export is a 404.",
@@ -1053,7 +1053,7 @@
    "verdict_digest": "9961673e66c0f0eac8035940baaa8fad66dc42f79356efaed42862c8bf8d2ef9"
   },
   "bball-my-teams": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0360: Plus's \"My teams\" on the basketball scoreboards (nba/wnba/mbb/wbb), football's MyTeamsFilter: star teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key per league). Off: the scoreboards are today's, byte for byte.",
@@ -1074,7 +1074,7 @@
    "verdict_digest": "5df57ddac1b593c8b6f1b6098c86381a670c72acecb72766aa321698339b3adf"
   },
   "bball-season-search": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games, minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from player_season_stats (the generic route has no __in). A Plus page once 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.",
@@ -1096,7 +1096,7 @@
    "verdict_digest": "c9e9c1550f1badb90b0fa6a82a758b8a78073217649086aac6e3a3e20abff7b9"
   },
   "bball-pregame-projection": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G18's pregame projection: on /<league>/game/[id] before tip, a Projection card (the favourite, the expected margin and its win chance) read as published from the game's {lg}.rated_priors row (sdv-py#1193, sdv-db#229; the pros' rated prior, the wp_prior_* columns, sdv-db#236); no card when the row is missing or its prediction is null. The bracketology bracket keeps its bid chances. Off: no read, and the pregame page is today's, byte for byte.",
@@ -1117,7 +1117,7 @@
    "verdict_digest": "4efd33fbfe8122a644c67bdc1e5c2cd5f4a26813f1c56fde4817e3a7e67ad4c3"
   },
   "bball-impact-box": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The game page's Impact box and Lineups used (BB-G1) on /<league>/game/[id] for a final, inside each league's flag: each side's on-court minutes, possessions, +/- and ratings and its five most-used units (sdv-db's game_player_impact and game_lineups_used, BB-D6). Names link to player pages: a pro's stats id is his page's id; college maps through ncaa_player_crosswalk (BB-D37) and leaves a player with no pair unlinked. Off: no read and the game page is today's, byte for byte.",
@@ -1138,7 +1138,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-ingame-lineups": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G37's in-game lineups inside the game page's Impact box (so only with 'bball-impact-box' on too): every 1- to 5-man unit with a size selector and a small-sample toggle, each player's on/off, and an on/off picker that splits the game by up to five players on or off (sdv-db game_units / game_on_off, BB-D32). Off: no read and the Impact box is BB-G1's.",
@@ -1159,7 +1159,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-garbage-time": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G2's garbage-time toggle on /<league>/game/[id] for a final, beside the Impact box (so only with 'bball-impact-box' on too): `?garbage=out` re-shows the four factors, the pros' team box rows and the Impact box from the game's possession log without the producer's garbage-time possessions (BB-D7's is_garbage_time; bigballR's in college). No toggle when the log has no flag (a release from before BB-D7) or no garbage time. Off: no read, `?garbage=` is ignored, and the game page is today's, byte for byte.",
@@ -1180,7 +1180,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-game-flow": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G28's Game flow: on /<league>/game/[id] for a final, the panel in football's drive-chart slot (a lead chart from the play-by-play with its lead changes and 10-0 runs, and sdv-db's game_flow totals: time leading, runs, droughts, stops, kills, game control). The season board is the leaderboards' Teams board (BB-G8). Off: no read and the game page is today's.",
@@ -1201,7 +1201,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-game-shooting": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G39's shooting signature and FG% distance bars beside each team's shot chart on /<league>/game/[id] for a final: the game's shots by distance against the season's league curve (sdv-db's shot_league_context, BB-D1), linked to the shot chart (hover or click a distance and the shots outside it fade). Off: no read and the game page is today's.",
@@ -1222,7 +1222,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-shift-chart": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G36's shift chart on a final's /<league>/game/[id]: a row per player, a bar per stint on the floor coloured by its +/- with its clock, score and possessions on hover (sdv-db's game_stints, BB-D32); `?shift_on=<ESPN ids>` highlights a unit and its shared minutes (BB-G37's link). Off: no read and the game page is today's.",
@@ -1243,7 +1243,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-shot-filters": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G38's shot filters on /<league>/game/[id], live or final: one bar over both teams' shot charts (team, player, period, made/missed, zone, shot type, the pros' shot move, assisted/unassisted makes, and for a final with sdv-db's game_stints, BB-D32, shots while a chosen player was on or off the floor), kept in the URL (`?shot_*=`), with the filtered set's FG line; with 'bball-game-shooting' the signature and distance bars follow the team and shooter menus only (a chosen player's whole game). Off: no read and the game page is today's, byte for byte.",
@@ -1264,7 +1264,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-epv": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G26's EPV box: on /<league>/game/[id] for a final from 2021-22 on, each side's EPV added with the ball and allowed and each player's EPV added on their own events and on-court EPV +/- (sdv-db's epv_player_games / epv_team_games, BB-D24). All four leagues (BB-G46 added the WNBA and college). Off: no read and the game page is today's, byte for byte.",
@@ -1285,7 +1285,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-wp-lenses": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G45's WP lenses and game-flow extras on /<league>/game/[id]: the WP chart switches between our model, a score-and-clock model (prior 0.5) and a market-anchored one (closing-line prior), both sdv-db play_wp variants (sdv-db #217) read for a final, each lens shown only when it covers every play; a margin line under the WP line (hover reads a moment, click pins it, drag reads a stretch); and under the chart the 8-0 runs, the longest drought, the last 5:00, each side's peak WP, the largest swing and the winner's lowest WP. Off: no read, and the game page is today's, byte for byte.",
@@ -1306,7 +1306,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-game-leaders": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G35's Leaders panel on /<league>/game/[id], live or final: each side's leader by category (from the box), the assist web (who assisted whom, from the play-by-play's assister on made shots; assisted and unassisted points by zone) and, for a final, the players over and under their season scoring average (player_season_stats). Off: no read, no panel, and the game page is today's, byte for byte.",
@@ -1327,7 +1327,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-team-grid": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G32's team stats grid on /<league>/game/[id], live or final: the four factors and the team box in one panel, two columns at lg; the better side tinted with the gap printed, sdv-py's counted possessions (BB-D31, the processor only) beside the box estimate, each team's season rates under its game's (sdv-db team_season_rates, split all) and the four-factor point accounting against that season's league average. Off: no read, the game page is today's, byte for byte. `?garbage=out` keeps BB-G2's split tables.",
@@ -1348,7 +1348,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-situational-box": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G33's possession factors on /<league>/game/[id], live or final: one panel of sdv-py's BB-D31 team splits for both teams (situations with possessions, share and PPP; shot zones with corner vs above-the-break threes and eFG%; live vs dead-ball turnovers and the points off each, shot mix, bench, leads, runs), the better side tinted. The splits come with the processor payload, so no read; a Data API final has no splits until {lg}.game_team_splits is published. BB-D40's expected points (situation and zone points over expected, zone xPPP, expected TS% and DRtg) come with the processor payload too (priced against the league's shot cells, python/shot_cells.py); a Data API final reads one {lg}.game_team_expected row a team. A season not built, or no cells, hides the expected columns with a note. Off: no read, the game page is today's, byte for byte. Hidden beside `?garbage=out`.",
@@ -1369,7 +1369,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-player-box-views": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G34's player box views on /<league>/game/[id], live or final: Basic / Advanced / Shooting / Vs average, each cell shaded against everyone who played. Advanced's possession columns and Shooting come from sdv-py's BB-D31 player splits (the processor only); Vs average reads sdv-db player_season_stats. Also the box's visual fixes (no wrapped made-attempted cells, a visible bench rule, short names on phones, the teams stacked rather than overflowing two up). Off: no read, the game page is today's, byte for byte.",
@@ -1390,7 +1390,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-game-info": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G42's Game info on /<league>/game/[id], pregame, live and final: the officiating crew with each official's season profile (official_seasons, BB-D34) against the league's games-weighted average, and availability: the pros' injury report (ESPN's, pregame and live; the day's espn_injuries snapshot for a final) and the box's DNPs with their reasons. Off: no read, and the pregame and game pages are today's.",
@@ -1411,7 +1411,7 @@
    "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
   },
   "bball-props": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G44's player props panel on /<league>/game/[id] for a final or live nba/wnba/mbb game (women's college has no props upstream: no read, no panel): each player's closing line per stat with the no-vig over probability (sdv-db's player_props, BB-D33), beside the box score's count, O / U after the final and progress toward the line live. No panel when the game has no matched lines. Off: no read and the game page is today's, byte for byte. A Pro panel (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads only for a viewer whose entitlement opens /pro/odds, or a signed-in admin.",
@@ -1432,7 +1432,7 @@
    "verdict_digest": "b1a6aeac48fb76772492132babb0988bbae20681161af411ac7c5f0c12bb87ec"
   },
   "bball-lines": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G43's Lines and markets on /<league>/game/[id], pregame, live and final: the game's open and close spread, total and moneylines with the no-vig market win % (sdv-db game_lines, BB-D33) side by side with ours (the game's rated_priors row, BB-G18's number, #459); a final's cover, total and upset; a live game's \"at this pace\" projection against the line. A game with no row (the current season is mostly unmapped) gets no panel. Off: no read, and the pregame and game pages are today's. A Pro panel (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads, ours included, only for a viewer whose entitlement opens /pro/odds or a signed-in admin; our win chance stays free on BB-G18's pregame card ('bball-pregame-projection').",
@@ -1453,7 +1453,7 @@
    "verdict_digest": "84990f53cf4fa4f4f2b5eb534c88a313f9e3c5e86f9bcfecec1cbb2ec5a673db"
   },
   "bball-pbp-controls": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G40's play-by-play controls on /<league>/game/[id]: filters (event type, team, period, player, big WP swings only), a points column and WPA beside home WP, and a sort toggle kept in `?order=` (newest first while live, oldest first otherwise). Off: `?order=` is ignored and the plays table is today's, byte for byte.",
@@ -1474,7 +1474,7 @@
    "verdict_digest": "fda13dbccab73272a3a57d8d56486c362a37f4309e0a29a09dbac8449578b562"
   },
   "bball-latest-strip": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "BB-G41's Latest strip on /<league>/game/[id] for a live game only (in progress, halftime, end of a period): the last five plays newest first with their WP change, beside a half court drawing the last few located shots with the older ones faded. No read: it is the page's own plays, and while live a script refetches the page every 30 s to swap the strip in, stopping at the final. Off, or a final: the game page is today's, byte for byte.",
@@ -1494,7 +1494,7 @@
    "verdict_digest": "6176bd9d22aa670ce2016c5914702c534609a5d2794dfc1a18ad27be8429c4e7"
   },
   "slate-sorts": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.",
@@ -1516,7 +1516,7 @@
    "verdict_digest": "dfcc1807073218742bbc8795041fef24f7b21e66c7900c387636cf7772a3ae91"
   },
   "nfl-turnover-luck": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs, third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES). While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the category menu does not offer them, as today. Promoting 'nfl-turnover-luck' while 'gop-plus' is already on: the NFL season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.",
@@ -1537,7 +1537,7 @@
    "verdict_digest": "10fd3fe6ba9bf7ad97dce938c681b6697974eeb94dd9c59665b444456637e9ee"
   },
   "nfl-weekly-leaders": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "N8 (parity Q3, owner 2026-12-10): 'weekly-leaders' for the NFL. A Week select on /nfl/year/N/players[/category] whose ?week=N board ranks that regular-season week's player games (per-game adv_passing / adv_rushing / adv_receiving, linked to ESPN athlete ids through the week's espn_player_box, or to the season tables' gsis ids where the rows carry nflverse short names, 2002-2013), and a Top performances list under the NFL scoreboard and week pages. A rusher's count is his rushes less kneel-downs, which the NFL box score counts and the EPA leaves out. Off: ?week= is never read on the NFL, the boards and the scoreboard are today's byte for byte (test/nflPlayerBoards.render.test.ts).",
@@ -1560,7 +1560,7 @@
    "verdict_digest": "c6158d84180382f61529a4c445c979559e99b6fd9399a1266dedb4e5cec00fa7"
   },
   "nfl-leaderboard-consistency": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.",
@@ -1582,7 +1582,7 @@
    "verdict_digest": "c6158d84180382f61529a4c445c979559e99b6fd9399a1266dedb4e5cec00fa7"
   },
   "nfl-leaderboard-division-filter": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "N10 (parity Q3, \"also add the division filter\"): an All NFL / AFC / NFC / division select on the NFL season and week player boards, read from ?conference=<slug> as the college filter is (utils/conferenceFilter.ts: a division option filters the rows' `division` column), each row's conference and division in that season. Off: the parameter is not read on the NFL and the boards and their reads are today's.",
@@ -1604,7 +1604,7 @@
    "verdict_digest": "c6158d84180382f61529a4c445c979559e99b6fd9399a1266dedb4e5cec00fa7"
   },
   "nfl-ngs": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The NFL Next Gen Stats player boards (ACC-2026-0181, owner 2026-12-06): /nfl/year/<y>/ngs/<passing|receiving|rushing> from the Data API's nfl.ngs_passing / ngs_receiving / ngs_rushing, 2016 on (utils/ngs.ts). The season board is free; a week's board (?week=N) is a Plus page while 'gop-plus' is on (utils/plus.ts isPlusGatedPage). NGS is NFL-owned data: do not promote this with 'gop-plus' on before counsel answers whether Plus may show NGS-derived boards (ACC-2026-0185). Off: the routes 404 and the NFL player boards do not link them, as today.",
@@ -1626,7 +1626,7 @@
    "verdict_digest": "8447f955d6d22bf2eaf0da90503c33318cf2ddf5fe318ac1cab3f83950f41225"
   },
   "nfl-playoff-picture": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "GoP N15 (owner 2026-12-10, \"build it now\"): the NFL playoff picture at /nfl/playoff-picture, the NBA standings page's layout on sdv-db's daily NFL season snapshots (nfl.season_sims and nfl.season_standings: sdv-py's nflseedR port and the official tiebreakers). Views: the standings with division / bye / playoff / title odds, the seed distribution, the divisions, each round's odds, the wild-card bracket and the draft order; /nfl/standings links it. Off: the page is the site's 404 and /nfl/standings is today's.",
@@ -1635,20 +1635,20 @@
     "/nfl/playoff-picture?view=seeds",
     "/nfl/playoff-picture?view=bracket"
    ],
-   "automated_state": "failing",
+   "automated_state": "passing",
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "fail",
+    "E3": "warn",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "328e4d40be8349711f33d1f1d14e5a6c3c74ebbdc01b82d5660abd0247868dc8"
+   "verdict_digest": "658e1f2f5bcdbee1109729e0f6c536029d7f4fe4f636b86abf58dc61fa57a688"
   },
   "nfl-situational": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": null,
@@ -1669,7 +1669,7 @@
    "verdict_digest": "10fd3fe6ba9bf7ad97dce938c681b6697974eeb94dd9c59665b444456637e9ee"
   },
   "nfl-defense-vs-position": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The college Plus boards' NFL twins (owner 2026-12-10, parity Q2 \"All three + Drive Efficiency\"), Plus pages while 'gop-plus' is on like the two above (utils/plus.ts PLUS_NFL_TEAM_BOARDS); off, the route 404s and the menu does not offer it. 'nfl-defense-vs-position': /nfl/year/<y>/teams/position-defense from nfl.defense_vs_position (every team, postseason included). 'nfl-deserved-wins': /nfl/year/<y>/teams/deserved-wins from nfl.team_summaries' Paper Index columns, 2008 on (wins are deserved_wins + luck_wins; resources/sdv.ts retrieveDeservedWins). 'nfl-drive-efficiency': /nfl/year/<y>/teams/drive-efficiency, points per drive (nfl.team_tendencies) and drives and strength faced (nfl.team_summaries), without the opponent-adjusted drive rating the NFL does not publish yet. 'nfl-disagreed-results': the NFL week page's \"Where the numbers disagreed\" (components/schedule/DisagreedResults.astro) from nfl.paper_index_games, 2008 on; free on the week page as the college section is.",
@@ -1690,7 +1690,7 @@
    "verdict_digest": "8888615968c65dcd2d6a77ef56342c2bfdfc22455e617082d291156cbfbb6665"
   },
   "nfl-deserved-wins": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": null,
@@ -1711,7 +1711,7 @@
    "verdict_digest": "8888615968c65dcd2d6a77ef56342c2bfdfc22455e617082d291156cbfbb6665"
   },
   "nfl-drive-efficiency": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": null,
@@ -1732,7 +1732,7 @@
    "verdict_digest": "8888615968c65dcd2d6a77ef56342c2bfdfc22455e617082d291156cbfbb6665"
   },
   "nfl-rating-trajectory": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0361 (owner 2026-12-12, NFL team-page parity): the NFL team-season page's Rating Trajectory panel, the college panel on nfl-data's weekly ratings (nfl/ratings_weekly, keyed by the nflverse abbreviation, postseason games through the conference championships; utils/ratingTrajectory.ts nflRatingWeeks), its league rank on a toggle and every week in a table. Off: no read, and the page is today's.",
@@ -1754,7 +1754,7 @@
    "verdict_digest": "076d1c96089f67595f7bb45a13c37b27dd70fb33fd148ddd5bbcf0d95d1f106c"
   },
   "nfl-pass-direction": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0361: the NFL team-season page's Passing Direction panel, the college panel on the team's and its opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is under 16 air yards). Off: no read, and the page is today's.",
@@ -1776,7 +1776,7 @@
    "verdict_digest": "0ba3340dff37e95abdc9664d05b18692194eb676132def818f78930dab917497"
   },
   "nfl-projected-schedule": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no read, and the page is today's.",
@@ -1798,7 +1798,7 @@
    "verdict_digest": "42ec8024922e8704b02f19b61803c4e7c5a5dc0a9f8baf7b8759ef7f9e9858ea"
   },
   "nfl-slate-sorts": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0361: the NFL scoreboard's sort row and \"red zone now\" strip (the college 'slate-sorts': live first, closest projected margin, closest win %, game quality) from the NFL pregame projection on this season's ratings. Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's.",
@@ -1811,16 +1811,16 @@
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "79560c8b28f30e1ab3d92723a3e854cd3427569f1e8950171dbd5d48257a07fd"
+   "verdict_digest": "375e95d70d9406ba4905dc8b41de36e20663ebabc9dc5f9dfe2925880c3822b7"
   },
   "nfl-disagreed-results": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": null,
@@ -1832,16 +1832,16 @@
    "statuses": {
     "E1": "pass",
     "E2": "fail",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "78f0de3dfc6c31ce4c4cff468874ed5e327698ed6d6b91d50cd1e1d79c93a212"
+   "verdict_digest": "0b03cdc188330ea61f9cfbb589951846a5ff3cbc8ff88ae62b35bfbe1c2df4fe"
   },
   "cfb-best-deserving-cards": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0171 (C): under the Best and Most Deserving board, a card per team (the 25 highest at the board's equal weight) with its Best (points rating) and Most Deserving (wins above the bubble) side by side, each with its rank among the board's FBS teams (components/BestDeservingBoard.astro, utils/bestDeserving.ts dualCards). The board's own static snapshot, no read of its own. Off: the playoff page is today's.",
@@ -1861,7 +1861,7 @@
    "verdict_digest": "8384ee4e0b3e4950da8e6ad69d439b22088b56516ccb2c37a4762c5a67bb0264"
   },
   "cfb-turnover-luck": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.",
@@ -1882,7 +1882,7 @@
    "verdict_digest": "3f592b7db315fdc3f3a1e3427ebf0e3cc1f701ebcb2fcd5dbd2546691d9f083d"
   },
   "cfb-situational": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The college twins of two NFL boards (parity Q4, owner 2026-12-10 \"All four now\"). 'cfb-situational': /year/<y>/teams/situational, the NFL Situational board's columns from cfb.team_summaries (every season carries them, with ranks), a Plus page while 'gop-plus' is on (utils/plus.ts PLUS_TEAM_BOARDS). 'cfb-fourth-downs': /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and the category menu does not offer them, as today.",
@@ -1903,7 +1903,7 @@
    "verdict_digest": "96ca32457b85fbdba6feff592b97efb2c04554ae525d8f3e6fe093d564fd8f5e"
   },
   "cfb-fourth-downs": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": null,
@@ -1924,7 +1924,7 @@
    "verdict_digest": "96ca32457b85fbdba6feff592b97efb2c04554ae525d8f3e6fe093d564fd8f5e"
   },
   "cfb-plus-fourth-downs": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
@@ -1944,7 +1944,7 @@
    "verdict_digest": "a060e5de12110958db2b967cc51f62ea2b7125a5f74594b44afacac63543e783"
   },
   "plus-teasers": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "SEO for the Plus-gated boards (owner, 2026-12-11: plan option B): once 'gop-plus' is on, a reader without Plus on a Plus team board or an all-time board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place of the rest (utils/plus.ts plusTeaserPage, components/plus/PlusTeaser.astro), marked isAccessibleForFree: false, instead of the 302 to /pricing#plus, and the sitemap keeps those URLs. Off: the 302 as before, and nothing renders differently. It changes nothing while 'gop-plus' is off.",
@@ -1966,7 +1966,7 @@
    "verdict_digest": "1f41e206588efe4b58653c4ec619bb27e6ce31c5cd1705a4e0a46dd632ff700d"
   },
   "prediction-tracker": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each league's pregame projection as its pregame page shows it (football: Net Adj EPA/play margin and win probability, GameEssentials; basketball: the pregame card's rated_priors numbers) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week (basketball: month). A league whose pregame number is behind a flag that is off ('nfl-pregame-projection', 'bball-pregame-projection') records nothing. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
@@ -1980,16 +1980,16 @@
    "statuses": {
     "E1": "pass",
     "E2": "pass",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "9e491c61313faae1a47cf6a44bcc9f19fcf71dc2a4a26953ca4812fac19f371b"
+   "verdict_digest": "6d7f4b0b8ffba8075afe1a093123f2b97d595da09a61bf8977d4f08a41c38578"
   },
   "source-switch": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The play processor's source switch (football-sources Stage 4): the game page may ask the API to process a game from an alternate feed (?source=shield|cbs|yahoo|fox|ncaa, the sportsdataverse-py contract's registry) and renders from the API's own header when ESPN's cdn is down. Nothing public changes while this is 'preview': only this path sends `?source=` to the API, so the request, its cache key and the response are exactly what they are today for every other viewer. Promote to 'on' once an alternate adapter is trusted end to end. The basketball game pages (nba/wnba/mbb/wbb, routes/basketball/game.ts) take the same `?source=` under the same flag and admin session, with no header fallback.",
@@ -2010,7 +2010,7 @@
    "verdict_digest": "da8ae050ae157ac1d49344ac27987e51979f026e943b24ee0dd6be35d6e05ac5"
   },
   "about-page": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The About page (/about): who builds the site, with each person's bio. Stays in preview until all three bios are in; promote to 'on' to publish the URL and the footer link.",
@@ -2030,7 +2030,7 @@
    "verdict_digest": "e01f025a8a0a45bc363f1884e5fe43e11d8fee6cb6480ad6f0bd1ef372b06bbd"
   },
   "agent-demo": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "/for/agents: a guided tour of the free player and team pages with talking points for a player's representatives (the TBA call). Links follow ?player=&season=&team=. No reads, no header link.",
@@ -2051,7 +2051,7 @@
    "verdict_digest": "2e29727502b7e7b14b69850926ab9f264ed1c138e2eb0dd2595a2022f4f6dd76"
   },
   "pro": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
@@ -2062,16 +2062,16 @@
    "statuses": {
     "E1": "fail",
     "E2": "fail",
-    "E3": "warn",
+    "E3": "pass",
     "E4": "pass",
     "E6": "n/a",
     "E10": "pass",
     "E5": "n/a"
    },
-   "verdict_digest": "43024b85f212481ee2cad8d3ca6e1814eb185ae04a5dcb81bd2aefbe6f3c151f"
+   "verdict_digest": "4358afc1e5f1f8bfeb9c960a8760404db4847394e619b2a08613273f1d74c513"
   },
   "pro-odds": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "The Pro odds board (/pro/odds, ACC-2026-0066): every book's moneyline per upcoming game, its hold and no-vig fair %, the consensus and the best price per side, read from gop-pro odds.py's pro/odds/odds.json. Inside 'pro' (and its entitlement); off, the page is the site's 404 and ProNav has no Odds link. Promote once reviewed.",
@@ -2091,7 +2091,7 @@
    "verdict_digest": "9a4da4e05d09c4176d0cba1751357e74e6ddeeaf880c5352d88d69c6bfc812b4"
   },
   "lean-game-html": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against; the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404. spans.json is bound to the spans the page read (generation, source, digest; 409 otherwise) and cached as the page is. Demoting this needs purge-game-cache with tags=game-completed once the deploy is out (CLAUDE.md, Feature flags).",
@@ -2112,7 +2112,7 @@
    "verdict_digest": "d01e95ea710e2a1d27f9f7143b7f05bfaf3129ac66b9441b2d7e1fb05df943c9"
   },
   "deserved-wins-sort": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "G25 (ACC-2026-0188): the deserved-wins board offers Wins and Deserved Wins as sorts. The producer ranks neither (SDV_TEAM_UNRANKED_COLUMNS), so the page ranks them itself (SDV_TEAM_SITE_RANKED_COLUMNS, routes/leaderboards.ts siteRankedColumns, components/leaderboards/TeamLeaderboardTable.astro): the same teams as the default sort, ties share a rank (T-n), a team without the value sorts last unranked. Off: neither is offered and ?sort= falls back.",
@@ -2133,7 +2133,7 @@
    "verdict_digest": "e836b8d630f94fdb64ceb3bafb6b762f2bc50356b76d7b7dba524cf86381d5dd"
   },
   "game-drive-filters": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "G23 (ACC-2026-0152): the game page's Drives section gets a filter and sort bar (components/game/drives/ DriveFilterBar.astro, utils/driveFilters.ts): offense, period (a quarter, a half or overtime) and result (the shading guide's scoring and turnover groups, then each result the game has); sort by success rate, total EPA or EPA/play, best first, or game order. A page script hides and reorders the row pairs; no request. Both leagues. Off: no bar and the rows carry no data attributes, so the section is byte-for-byte today's.",
@@ -2154,7 +2154,7 @@
    "verdict_digest": "e836b8d630f94fdb64ceb3bafb6b762f2bc50356b76d7b7dba524cf86381d5dd"
   },
   "decision-in-team-stats": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel, after the island's last table (Turnovers): in the phone layout's Drives tab right under it, on desktop across the panel's foot (GamePage.astro, DecisionSummary.astro `embedded`). A sibling of the island, never a slot in it, so the island's markup never changes. Its own panel goes; it keeps the #decision-summary-panel anchor (a phone jump to it switches tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues. Off: the panel as before, byte-for-byte.",
@@ -2175,7 +2175,7 @@
    "verdict_digest": "e836b8d630f94fdb64ceb3bafb6b762f2bc50356b76d7b7dba524cf86381d5dd"
   },
   "static-wp-line": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win Probability heading, the no-odds note and the GEI / odds / Download Chart line render with the page (components/game/WinProbabilityHead.astro) instead of inside the client:only chart, so that line, the phone LCP element, paints with the page instead of after the chart's script. The chart gets staticHead and leaves them out. Same markup and colours as the chart's (utils/geiRamp.ts is shared). A live game or a game with no plays is unchanged. Off: the page and the chart's props are byte-for-byte today's.",
@@ -2196,7 +2196,7 @@
    "verdict_digest": "cc9b3b004605461c2eaa864ca28d368571cff6455119718e6fa6375c628c928a"
   },
   "gop-plus": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374), and the changelog gains the basketball Plus note (ContentPage.astro plusBasketball; also purge after a basketball league or part flag changes). Rolling back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in preview closes to the public.",
@@ -2219,7 +2219,7 @@
    "verdict_digest": "8c1c10e0fa1a2098b085066e484206d4fc8f0efddd9ee21111973ec129869e4c"
   },
   "admin-accounts": {
-   "generated_at": "2026-12-12T09:09:22.434Z",
+   "generated_at": "2026-12-12T11:13:19.123Z",
    "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
    "method": "production-preview",
    "summary": "ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>, utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name. Not 'off': those reviewers can sign in (sign-in can't wait on a preview cookie), a new one must choose a password first (/admin/password), and the owner gets the Accounts tab (with the preview cookie while 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).",

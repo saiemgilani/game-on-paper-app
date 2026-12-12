@@ -1,6 +1,6 @@
 {
  "flag": "nfl-ngs",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -130,7 +130,7 @@
     {
      "route": "/nfl/year/2025/ngs/passing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2453.962,
+     "lcp_ms": 2150.9239499999994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -138,7 +138,7 @@
     {
      "route": "/nfl/year/2025/ngs/receiving",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2322.1802000000002,
+     "lcp_ms": 2303.7297999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -146,7 +146,7 @@
     {
      "route": "/nfl/year/2019/ngs/rushing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2303.6407999999997,
+     "lcp_ms": 2135.5159999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

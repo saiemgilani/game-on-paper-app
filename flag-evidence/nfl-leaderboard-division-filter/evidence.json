@@ -1,6 +1,6 @@
 {
  "flag": "nfl-leaderboard-division-filter",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -123,12 +123,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?conference=afc-east: CLS 0.000, LCP 2726 ms; /nfl/year/2025/players/receiving?conference=nfc: CLS 0.000, LCP 2880 ms; /nfl/year/2002/players/rushing?conference=nfc-south: CLS 0.000, LCP 3031 ms",
+   "reason": "/nfl/year/2025/players/passing?conference=afc-east: CLS 0.000, LCP 2731 ms; /nfl/year/2025/players/receiving?conference=nfc: CLS 0.000, LCP 2807 ms; /nfl/year/2002/players/rushing?conference=nfc-south: CLS 0.000, LCP 3181 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?conference=afc-east",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2726.2456999999995,
+     "lcp_ms": 2731.04205,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -136,15 +136,15 @@
     {
      "route": "/nfl/year/2025/players/receiving?conference=nfc",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2879.8655499999995,
+     "lcp_ms": 2807.1315749999994,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2002/players/rushing?conference=nfc-south",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 3030.75555,
+     "cls": 0,
+     "lcp_ms": 3180.7514,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -178,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

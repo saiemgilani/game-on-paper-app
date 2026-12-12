@@ -1,6 +1,6 @@
 {
  "flag": "nfl-slate-sorts",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -98,13 +98,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nfl?sort=wp: CLS 0.000, LCP 2579 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
    "routes": [
     {
      "route": "/nfl",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2429.7456500000003,
+     "lcp_ms": 1984.4904000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,7 +112,7 @@
     {
      "route": "/nfl?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2326.0925,
+     "lcp_ms": 2322.8439,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,10 +120,10 @@
     {
      "route": "/nfl?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2579.3787,
+     "lcp_ms": 2285.4287000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -150,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",
@@ -232,5 +232,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "79560c8b28f30e1ab3d92723a3e854cd3427569f1e8950171dbd5d48257a07fd"
+ "verdict_digest": "375e95d70d9406ba4905dc8b41de36e20663ebabc9dc5f9dfe2925880c3822b7"
 }

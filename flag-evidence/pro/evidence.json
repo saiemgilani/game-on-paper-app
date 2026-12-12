@@ -1,6 +1,6 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -36,7 +36,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/pricing",
@@ -57,34 +57,23 @@
      "route": "/pricing",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/pricing: CLS 0.058, LCP 2303 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0.05806605835970177,
-     "lcp_ms": 2303.1127500000002,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2300.55645,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -159,7 +148,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",
@@ -193,5 +182,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "43024b85f212481ee2cad8d3ca6e1814eb185ae04a5dcb81bd2aefbe6f3c151f"
+ "verdict_digest": "4358afc1e5f1f8bfeb9c960a8760404db4847394e619b2a08613273f1d74c513"
 }

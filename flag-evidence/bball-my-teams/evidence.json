@@ -1,6 +1,6 @@
 {
  "flag": "bball-my-teams",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -81,7 +81,7 @@
     {
      "route": "/nba/scoreboard",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2314.5222999999996,
+     "lcp_ms": 2080.022675,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -89,9 +89,9 @@
     {
      "route": "/mbb/scoreboard",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2315.3736,
+     "lcp_ms": 2303.6358,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

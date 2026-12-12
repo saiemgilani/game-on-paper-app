@@ -1,6 +1,6 @@
 {
  "flag": "cfb-turnover-luck",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/turnover-luck: CLS 0.000, LCP 3027 ms; /year/2012/teams/turnover-luck: CLS 0.000, LCP 2726 ms",
+   "reason": "/year/2025/teams/turnover-luck: CLS 0.000, LCP 3181 ms; /year/2012/teams/turnover-luck: CLS 0.000, LCP 3182 ms",
    "routes": [
     {
      "route": "/year/2025/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3026.7294500000007,
+     "lcp_ms": 3181.3152000000005,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -93,7 +93,7 @@
     {
      "route": "/year/2012/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2725.5967000000005,
+     "lcp_ms": 3182.2092500000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

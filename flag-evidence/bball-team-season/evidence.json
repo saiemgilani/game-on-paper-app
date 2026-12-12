@@ -1,6 +1,6 @@
 {
  "flag": "bball-team-season",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -171,7 +171,7 @@
      "read": "wbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T15:52:08.557859+00:00",
+     "ingested_at": "2026-12-12T10:47:13.270901+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -180,7 +180,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x9, not counted)",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -192,7 +192,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -220,7 +220,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -248,7 +248,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     },
@@ -262,7 +262,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     }
@@ -270,20 +270,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2729 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2621 ms; /wnba/team/1611661328?season=2026: CLS 0.000, LCP 2735 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2604 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2625 ms; /wnba/team/1611661328?season=2026: CLS 0.000, LCP 2885 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2729.1922999999997,
+     "lcp_ms": 2604.3528000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0,
-     "lcp_ms": 2621.016600000001,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2624.7461999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -291,7 +291,7 @@
     {
      "route": "/wnba/team/1611661328?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2735.0073,
+     "lcp_ms": 2884.6574,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -349,7 +349,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

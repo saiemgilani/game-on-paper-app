@@ -1,6 +1,6 @@
 {
  "flag": "bball-best-games",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -90,7 +90,7 @@
      "read": "wbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T15:52:09.090200+00:00",
+     "ingested_at": "2026-12-12T10:47:13.784317+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -149,12 +149,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/best-games: CLS 0.000, LCP 2920 ms; /mbb/best-games: CLS 0.000, LCP 2601 ms",
+   "reason": "/nba/best-games: CLS 0.000, LCP 2731 ms; /mbb/best-games: CLS 0.000, LCP 3630 ms",
    "routes": [
     {
      "route": "/nba/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2920.3961,
+     "lcp_ms": 2731.2468000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -162,7 +162,7 @@
     {
      "route": "/mbb/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2600.8347,
+     "lcp_ms": 3629.88220985422,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -205,7 +205,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

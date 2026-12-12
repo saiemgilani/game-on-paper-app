@@ -1,6 +1,6 @@
 {
  "flag": "nfl-situational",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/situational: CLS 0.000, LCP 3326 ms; /nfl/year/2021/teams/situational: CLS 0.000, LCP 3178 ms",
+   "reason": "/nfl/year/2025/teams/situational: CLS 0.000, LCP 3334 ms; /nfl/year/2021/teams/situational: CLS 0.000, LCP 3184 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3326.0131,
+     "lcp_ms": 3334.1318767781804,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -93,7 +93,7 @@
     {
      "route": "/nfl/year/2021/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3177.8796999999995,
+     "lcp_ms": 3184.4201000000007,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",

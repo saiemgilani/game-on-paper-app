@@ -1,6 +1,6 @@
 {
  "flag": "nfl-turnover-luck",
- "generated_at": "2026-12-12T09:09:22.434Z",
+ "generated_at": "2026-12-12T11:13:19.123Z",
  "base": "https://gameonpaper.com",
  "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/turnover-luck: CLS 0.000, LCP 3492 ms; /nfl/year/2021/teams/turnover-luck: CLS 0.000, LCP 2879 ms",
+   "reason": "/nfl/year/2025/teams/turnover-luck: CLS 0.000, LCP 3782 ms; /nfl/year/2021/teams/turnover-luck: CLS 0.000, LCP 2883 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3492.0241,
+     "lcp_ms": 3781.9477,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -93,9 +93,9 @@
     {
      "route": "/nfl/year/2021/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2878.9901,
+     "lcp_ms": 2883.3458,
      "runs": 3,
-     "cls_observed": 0.00032527966221212806,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     }
    ]
@@ -133,7 +133,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T09:09:22.434Z"
+   "generated_at": "2026-12-12T11:13:19.123Z"
   },
   "E5": {
    "status": "n/a",
