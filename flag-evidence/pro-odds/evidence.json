@@ -1,8 +1,8 @@
 {
  "flag": "pro-odds",
- "generated_at": "2026-12-12T04:46:41.145Z",
+ "generated_at": "2026-12-12T06:14:12.300Z",
  "base": "https://gameonpaper.com",
- "commit": "0724df03e8afe41db3b08130cbe274874592e801",
+ "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
  "method": "production-preview",
  "summary": "The Pro odds board (/pro/odds, ACC-2026-0066): every book's moneyline per upcoming game, its hold and no-vig fair %, the consensus and the best price per side, read from gop-pro odds.py's pro/odds/odds.json. Inside 'pro' (and its entitlement); off, the page is the site's 404 and ProNav has no Odds link. Promote once reviewed.",
  "manifest": {
@@ -70,19 +70,23 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "1 tests turn it on",
+   "reason": "3 tests turn it on",
    "covering": [
-    "astro/test/proOdds.test.ts"
+    "astro/test/proOdds.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts"
    ],
    "naming": [
     "astro/test/flagReadyNotify.test.ts",
     "astro/test/localStoreFixtures.test.ts",
-    "astro/test/proOdds.test.ts"
+    "astro/test/proOdds.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
+    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
    }
   },
   "E6": {
@@ -94,7 +98,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T04:46:41.145Z"
+   "generated_at": "2026-12-12T06:14:12.300Z"
   },
   "E5": {
    "status": "n/a",

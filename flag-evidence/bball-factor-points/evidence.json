@@ -1,8 +1,8 @@
 {
  "flag": "bball-factor-points",
- "generated_at": "2026-12-12T04:46:41.145Z",
+ "generated_at": "2026-12-12T06:14:12.300Z",
  "base": "https://gameonpaper.com",
- "commit": "0724df03e8afe41db3b08130cbe274874592e801",
+ "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
  "method": "production-preview",
  "summary": "BB-G58: four-factor point accounting, inside 'bball-team-season' (the season block's factor-points table) and 'bball-lineups' (a Four-factor points basis): the net rating per 100 split into eFG, turnover, rebounding and free-throw points against the league average, for offense and defense, read from sdv-db's team_season_rates and lineup_seasons (sdv-py BB-D42; the parts add up to the net rating). Off: the block and tab are unchanged.",
  "manifest": {
@@ -173,12 +173,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2607 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.000, LCP 2886 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2717 ms; /nba/team/1610612750?season=2026&basis=points#lineups: CLS 0.000, LCP 3014 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2607.074699999999,
+     "cls": 0,
+     "lcp_ms": 2716.7583017146558,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -186,7 +186,7 @@
     {
      "route": "/nba/team/1610612750?season=2026&basis=points#lineups",
      "cls": 0,
-     "lcp_ms": 2886.446312105848,
+     "lcp_ms": 3013.8632468815667,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -204,8 +204,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
+    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T04:46:41.145Z"
+   "generated_at": "2026-12-12T06:14:12.300Z"
   },
   "E5": {
    "status": "n/a",

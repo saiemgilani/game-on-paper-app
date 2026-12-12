@@ -1,8 +1,8 @@
 {
  "flag": "nfl-defense-vs-position",
- "generated_at": "2026-12-12T04:46:41.145Z",
+ "generated_at": "2026-12-12T06:14:12.300Z",
  "base": "https://gameonpaper.com",
- "commit": "0724df03e8afe41db3b08130cbe274874592e801",
+ "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
  "method": "production-preview",
  "summary": "The college Plus boards' NFL twins (owner 2026-12-10, parity Q2 \"All three + Drive Efficiency\"), Plus pages while 'gop-plus' is on like the two above (utils/plus.ts PLUS_NFL_TEAM_BOARDS); off, the route 404s and the menu does not offer it. 'nfl-defense-vs-position': /nfl/year/<y>/teams/position-defense from nfl.defense_vs_position (every team, postseason included). 'nfl-deserved-wins': /nfl/year/<y>/teams/deserved-wins from nfl.team_summaries' Paper Index columns, 2008 on (wins are deserved_wins + luck_wins; resources/sdv.ts retrieveDeservedWins). 'nfl-drive-efficiency': /nfl/year/<y>/teams/drive-efficiency, points per drive (nfl.team_tendencies) and drives and strength faced (nfl.team_summaries), without the opponent-adjusted drive rating the NFL does not publish yet. 'nfl-disagreed-results': the NFL week page's \"Where the numbers disagreed\" (components/schedule/DisagreedResults.astro) from nfl.paper_index_games, 2008 on; free on the week page as the college section is.",
  "manifest": {
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/position-defense: CLS 0.000, LCP 3337 ms; /nfl/year/2012/teams/position-defense: CLS 0.000, LCP 3325 ms",
+   "reason": "/nfl/year/2025/teams/position-defense: CLS 0.000, LCP 3469 ms; /nfl/year/2012/teams/position-defense: CLS 0.000, LCP 3321 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/position-defense",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3337.04925,
+     "lcp_ms": 3468.6161500000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -93,9 +93,9 @@
     {
      "route": "/nfl/year/2012/teams/position-defense",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3324.5306606199565,
+     "lcp_ms": 3320.7715699509054,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0,
      "status": "warn"
     }
    ]
@@ -113,8 +113,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
+    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
    }
   },
   "E6": {
@@ -125,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T04:46:41.145Z"
+   "generated_at": "2026-12-12T06:14:12.300Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "nfl-disagreed-results",
- "generated_at": "2026-12-12T04:46:41.145Z",
+ "generated_at": "2026-12-12T06:14:12.300Z",
  "base": "https://gameonpaper.com",
- "commit": "0724df03e8afe41db3b08130cbe274874592e801",
+ "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -94,13 +94,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nfl/year/2024/type/3/week/1: CLS 0.000, LCP 2572 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/type/2/week/10",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2140.8165499999996,
+     "lcp_ms": 1983.5947,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -108,10 +108,10 @@
     {
      "route": "/nfl/year/2024/type/3/week/1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2304.7457999999992,
+     "lcp_ms": 2571.812049999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -126,8 +126,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
+    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
    }
   },
   "E6": {
@@ -138,7 +138,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T04:46:41.145Z"
+   "generated_at": "2026-12-12T06:14:12.300Z"
   },
   "E5": {
    "status": "n/a",
@@ -196,5 +196,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "0b03cdc188330ea61f9cfbb589951846a5ff3cbc8ff88ae62b35bfbe1c2df4fe"
+ "verdict_digest": "78f0de3dfc6c31ce4c4cff468874ed5e327698ed6d6b91d50cd1e1d79c93a212"
 }

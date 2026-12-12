@@ -1,10 +1,10 @@
 {
  "flag": "bball-lines",
- "generated_at": "2026-12-12T04:46:41.145Z",
+ "generated_at": "2026-12-12T06:14:12.300Z",
  "base": "https://gameonpaper.com",
- "commit": "0724df03e8afe41db3b08130cbe274874592e801",
+ "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
  "method": "production-preview",
- "summary": "BB-G43's Lines and markets on /<league>/game/[id], pregame, live and final: the game's open and close spread, total and moneylines with the no-vig market win % (sdv-db game_lines, BB-D33) side by side with ours (the game's rated_priors row, BB-G18's number, #459); a final's cover, total and upset; a live game's \"at this pace\" projection against the line. A game with no row (the current season is mostly unmapped) gets no panel. Off: no read, and the pregame and game pages are today's. A Pro panel (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads, ours included, only for a viewer whose entitlement opens /pro/odds; our win chance stays free on BB-G18's pregame card ('bball-pregame-projection').",
+ "summary": "BB-G43's Lines and markets on /<league>/game/[id], pregame, live and final: the game's open and close spread, total and moneylines with the no-vig market win % (sdv-db game_lines, BB-D33) side by side with ours (the game's rated_priors row, BB-G18's number, #459); a final's cover, total and upset; a live game's \"at this pace\" projection against the line. A game with no row (the current season is mostly unmapped) gets no panel. Off: no read, and the pregame and game pages are today's. A Pro panel (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads, ours included, only for a viewer whose entitlement opens /pro/odds or a signed-in admin; our win chance stays free on BB-G18's pregame card ('bball-pregame-projection').",
  "manifest": {
   "leagues": [
    "nba",
@@ -29,10 +29,7 @@
   "prs": [
    470
   ],
-  "requires": [
-   "pro"
-  ],
-  "todo": "a Pro panel: renders only for a viewer whose entitlement opens /pro/odds, so the live check finds no root until the evidence job loads the game page with a Pro session"
+  "todo": "a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session"
  },
  "checks": {
   "E1": {
@@ -118,7 +115,13 @@
      "problems": [
       "no [data-flag=\"bball-lines\"]"
      ],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/game/401909088",
@@ -172,20 +175,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4491 ms; /mbb/game/401920536: CLS 0.000, LCP 2779 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4702 ms; /mbb/game/401920536: CLS 0.000, LCP 3040 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 4491.422700000001,
+     "lcp_ms": 4701.868799999998,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2778.5521999999996,
+     "lcp_ms": 3039.5833499999994,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -194,13 +197,15 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "11 tests turn it on",
+   "reason": "13 tests turn it on",
    "covering": [
     "astro/test/gameFlow.test.ts",
     "astro/test/gameLines.test.ts",
     "astro/test/garbageTime.test.ts",
     "astro/test/impactBox.test.ts",
     "astro/test/pregameProjection.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
     "astro/test/mbb/game.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
@@ -214,6 +219,7 @@
     "astro/test/garbageTime.test.ts",
     "astro/test/impactBox.test.ts",
     "astro/test/pregameProjection.test.ts",
+    "astro/test/proOddsCopy.test.ts",
     "astro/test/proPanelsCache.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
     "astro/test/mbb/game.render.test.ts",
@@ -224,8 +230,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
+    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
    }
   },
   "E6": {
@@ -239,7 +245,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T04:46:41.145Z"
+   "generated_at": "2026-12-12T06:14:12.300Z"
   },
   "E5": {
    "status": "n/a",

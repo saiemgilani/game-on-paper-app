@@ -1,8 +1,8 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-12T04:46:41.145Z",
+ "generated_at": "2026-12-12T06:14:12.300Z",
  "base": "https://gameonpaper.com",
- "commit": "0724df03e8afe41db3b08130cbe274874592e801",
+ "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -189,8 +189,8 @@
    "routes": [
     {
      "route": "/nba",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2309.6390000000006,
+     "cls": 0,
+     "lcp_ms": 2365.252425,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,7 +198,7 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2006.24325,
+     "lcp_ms": 2137.17315,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -207,7 +207,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "89 tests turn it on",
+   "reason": "91 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -262,6 +262,8 @@
     "astro/test/plusCard.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts",
     "astro/test/seriesCard.test.ts",
     "astro/test/shiftChart.test.ts",
     "astro/test/shotFilters.test.ts",
@@ -364,6 +366,7 @@
     "astro/test/plusCard.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
+    "astro/test/proOddsCopy.test.ts",
     "astro/test/proPanelsCache.test.ts",
     "astro/test/purgeGame.test.ts",
     "astro/test/seriesCard.test.ts",
@@ -455,8 +458,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
+    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
    }
   },
   "E6": {
@@ -471,7 +474,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T04:46:41.145Z"
+   "generated_at": "2026-12-12T06:14:12.300Z"
   },
   "E5": {
    "status": "n/a",
