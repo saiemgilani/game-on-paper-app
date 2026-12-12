@@ -101,6 +101,23 @@ describe('the middleware renders the panels for Pro only, and never caches that 
         expect(plus.locals.pro).toBeNull();
         expect(isFeatureEnabled('bball-props', plus.locals)).toBe(false);
     });
+    test('a failed entitlement read: the page renders without the panels, cacheable, never a 500', async () => {
+        FLAGS['nba'] = 'on'; FLAGS['bball-lines'] = 'on';
+        const kvGet = SESSION.get;
+        SESSION.get = (async (k: string, ...rest: any[]) => { if (k.startsWith('pro:ent:')) throw new Error('KV down'); return (kvGet as any)(k, ...rest); }) as any;
+        try {
+            const r = await run(GAME, 'scout@example.edu');
+            expect(r.res.status).toBe(200);
+            expect(r.locals.pro).toBeNull();
+            expect(r.res.headers.get('Cache-Control')).toBeNull();
+        } finally { SESSION.get = kvGet; }
+    });
+    test("a league the viewer cannot open (the site's 404): no entitlement read", async () => {
+        FLAGS['nba'] = 'preview'; FLAGS['bball-lines'] = 'on'; // no preview cookie: /nba/** is the 404
+        const r = await run(GAME, 'coach@example.edu');
+        expect(r.locals.pro).toBeUndefined();
+        expect(sessionGets).toEqual([]);
+    });
     test('flags off for the viewer, or another page: no entitlement read and no locals.pro', async () => {
         FLAGS['nba'] = 'on';
         FLAGS['bball-lines'] = 'preview'; FLAGS['bball-props'] = 'preview'; // no preview cookie: not live for this viewer
@@ -135,6 +152,7 @@ describe('which game-page requests skip Workers Caching (worker.ts)', () => {
         FLAGS['bball-props'] = 'on';
         expect(await rendersForPro(await req(GAME, 'coach@example.edu'), isPro)).toBe(true);
         expect(await rendersForPro(await req('/wbb/game/401911739', 'coach@example.edu'), isPro)).toBe(true);
+        expect(await rendersForPro(await req(GAME, 'coach@example.edu', 'HEAD'), isPro), 'HEAD').toBe(true);
         asks.length = 0;
         expect(await rendersForPro(await req(GAME), isPro), 'anonymous').toBe(false);
         expect(await rendersForPro(await req('/nba/team/2', 'coach@example.edu'), isPro), 'not a game page').toBe(false);

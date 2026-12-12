@@ -181,7 +181,8 @@ describe('prepareBasketballGame', () => {
             api.rows = [row(401809235)]; api.prior = FX.rated_priors['401766458']; ingested();
             const { astro, cache, headers } = fakeAstro({ preview: true, ...viewer });
             const r = await prepareBasketballGame(astro, 'nba');
-            expect('game' in r && ('lines' in r || 'ourHomeWp' in r)).toBe(false);
+            expect('game' in r).toBe(true);
+            expect('lines' in r || 'ourHomeWp' in r).toBe(false);
             expect(api.calls).toEqual([]); // neither game_lines nor rated_priors: no market data reaches the page
             expect((cache.at(-1) as any).maxAge).toBeGreaterThan(YEAR); // the free final keeps its year, as with the flag off
             expect(headers.get('Cache-Control')).toBeNull();
