@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 // kept an hour at most: a crawler revisiting 46k such ids asked sdv-db again almost every time (2026-12-12). The
 // seasons and splits routes are now keyed by the ingest stamps of the tables they read (resources/sdv.ts
 // PLAYER_ROUTE_TABLES), so the 404 is kept a day and dropped the moment one of those tables ingests. A percentile
-// ladder's empty cohort is cached an hour, as long as sdv-db keeps the ladder itself; the ladders' keys are unchanged.
+// ladder's empty cohort is cached half an hour; the ladders' keys are unchanged.
 const META = 'https://data.sportsdataverse.org/v1/meta';
 const STAMPS = {
     'cfb.passing': '2026-12-11T15:37:00+00:00', 'cfb.rushing': '2026-12-11T15:38:00+00:00',
@@ -117,12 +117,34 @@ describe('player seasons and splits are keyed by the tables they read', () => {
         await sdv.retrievePlayerSplits('15960', 2026, 'nfl');
         expect(tableCalls()).toBe(4);
     });
-    test('a 404 sdv-db answered from its own miss cache (X-SDV-Cache: hit) is held an hour, not the day', async () => {
+    test('a 404 sdv-db answered from its own miss cache (X-SDV-Cache: hit) is held 15 minutes (sdv-db\'s own window), not the day', async () => {
         notFoundBody = '{"detail":"no cfb season rows for ESPN id 8"}';
         notFoundHeaders = { 'X-SDV-Cache': 'hit' };
         const sdv = await load();
         await sdv.retrievePlayerSeasons('8');
-        expect(tablePuts()).toEqual([3_600]);
+        expect(tablePuts()).toEqual([900]);
+    });
+    test.each([['nfl.passing', 1], ['nfl.rushing', 1], ['nfl.receiving', 1], ['nfl.pbp', 0]] as const)(
+        'NFL seasons keep their own season tables too: a %s ingest re-asks %i time(s)', async (table, more) => {
+            notFoundBody = '{"detail":"no nfl season rows for ESPN id 15961"}';
+            let sdv = await load();
+            await sdv.retrievePlayerSeasons('15961', 'nfl');
+            sdv = await ingest({ [table]: '2026-12-12T22:00:00+00:00' });
+            await sdv.retrievePlayerSeasons('15961', 'nfl');
+            expect(tableCalls()).toBe(1 + more);
+        });
+    test('NFL splits keep pbp too: a pbp ingest moves the key', async () => {
+        notFoundBody = '{"detail":"no nfl plays for ESPN id 15962 in 2026"}';
+        let sdv = await load();
+        await sdv.retrievePlayerSplits('15962', 2026, 'nfl');
+        sdv = await ingest({ 'nfl.pbp': '2026-12-12T22:00:00+00:00' });
+        await sdv.retrievePlayerSplits('15962', 2026, 'nfl');
+        expect(tableCalls()).toBe(2);
+    });
+    test('splits without a season read more tables, so they stay unversioned', async () => {
+        const sdv = await load();
+        expect(await sdv.endpointStamp('cfb', 'players/1/splits')).toBeUndefined();
+        expect(await sdv.endpointStamp('cfb', 'players/1/splits', new URLSearchParams({ season: '2026' }))).toBe(STAMPS['cfb.pbp']);
     });
     test('meta missing one of the tables: the unversioned key, an hour at most, as before', async () => {
         notFoundBody = '{"detail":"no cfb season rows for ESPN id 2"}';
@@ -139,13 +161,13 @@ describe('player seasons and splits are keyed by the tables they read', () => {
         expect(tablePuts()).toEqual([3_600]);
     });
 });
-describe('a percentile ladder\'s empty cohort is cached an hour', () => {
+describe('a percentile ladder\'s empty cohort is cached half an hour', () => {
     const empties = [
         '{"detail":"no cfb player-games for {\'season\': 2026}"}',
         '{"detail":"only 12 cfb player-games for {\'season\': 2026, \'position_group\': \'TE\', \'min_plays\': 5} (< 30)"}',
         '{"detail":"no cfb split with >= 30 player-seasons for {\'season\': 2026, \'min_plays\': 10}"}',
     ];
-    test.each(empties)('%s: one call, kept an hour', async (body) => {
+    test.each(empties)('%s: one call, kept half an hour', async (body) => {
         notFoundBody = body;
         const sdv = await load();
         const read = () => body.includes('split with')
@@ -154,7 +176,7 @@ describe('a percentile ladder\'s empty cohort is cached an hour', () => {
         expect(await read()).toEqual({});
         expect(await read()).toEqual({});
         expect(tableCalls()).toBe(1);
-        expect(tablePuts()).toEqual([3_600]);
+        expect(tablePuts()).toEqual([1_800]);
     });
     test('the ladders keep their key: a pbp or rosters ingest does not re-ask', async () => {
         notFoundBody = empties[0];
