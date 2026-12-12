@@ -205,13 +205,13 @@ describe('the team-season page', () => {
 });
 
 // 'cfb-projected-schedule' is public, and its season read (stubbed empty here) keeps a render out of the cache, so it is turned off by override
-const fakeAstro = (flag: boolean) => ({
-    params: { year: '2026', id: '333' }, locals: { flagOverrides: { 'cfb-rating-trajectory': flag, 'cfb-projected-schedule': false, 'game-set-filter': false, 'season-target-tree': false } } as any,
+const fakeAstro = (flag: boolean, more: Record<string, boolean> = {}) => ({
+    params: { year: '2026', id: '333' }, locals: { flagOverrides: { 'cfb-rating-trajectory': flag, 'cfb-projected-schedule': false, 'game-set-filter': false, 'season-target-tree': false, ...more } } as any,
     url: new URL('https://gameonpaper.com/year/2026/team/333'), cache: { set: () => {} },
 }) as any;
 
 describe('loadSeasonTeam behind cfb-rating-trajectory', () => {
-    test('on: one read for the team-season; off or the NFL: no read', async () => {
+    test("on: one read for the team-season; off, or the NFL with only the college flag on: no read; the NFL's own flag (public since NM-0397): its own read", async () => {
         const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
         reads.length = 0;
         answer = () => rowsOf(333);
@@ -220,10 +220,14 @@ describe('loadSeasonTeam behind cfb-rating-trajectory', () => {
         expect(on.ratingWeeks).toHaveLength(13);
         reads.length = 0;
         const off: any = await loadSeasonTeam(fakeAstro(false), 'cfb');
-        const nfl: any = await loadSeasonTeam(fakeAstro(true), 'nfl');
+        const nfl: any = await loadSeasonTeam(fakeAstro(true, { 'nfl-rating-trajectory': false }), 'nfl');
         expect(reads).toEqual([]);
         expect(off.ratingWeeks).toBeNull();
         expect(nfl.ratingWeeks).toBeNull();
+        // 'nfl-rating-trajectory' is 'on': an anonymous NFL load reads the NFL's own rows, whatever the college flag says
+        const nflPublic: any = await loadSeasonTeam(fakeAstro(false), 'nfl');
+        expect(reads).toEqual([[2026, '333', 'nfl']]);
+        expect(nflPublic.ratingWeeks).not.toBeNull();
     });
 
     test('a failed read is kept out of the cache; an empty one is not', async () => {
