@@ -165,7 +165,7 @@ const monthOf = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'A
 export function periodOf(r: Pick<PredictionRecord, 'league' | 'seasonType' | 'week' | 'kickoff'>): { key: string; label: string } {
     if (isFootballTracker(r.league)) {
         const label = r.seasonType === 3 ? (r.week != null ? `Post ${r.week}` : 'Post') : r.week != null ? `Week ${r.week}` : '';
-        return { key: `${r.seasonType}:${String(r.week ?? 0).padStart(3, '0')}`, label };
+        return { key: `${r.seasonType}:${r.week == null ? '' : String(r.week).padStart(3, '0')}`, label };
     }
     const m = monthOf(r.kickoff);
     const label = new Date(Date.UTC(Number(m.year), Number(m.month) - 1, 15)).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });

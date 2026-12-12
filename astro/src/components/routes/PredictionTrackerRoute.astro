@@ -31,7 +31,10 @@ const basisText = football
 const score = scorePredictions(records);
 const first = records.reduce<number | null>((m, r) => (m === null || r.at < m ? r.at : m), null);
 const firstLabel = first === null ? null : new Date(first).toISOString().slice(0, 10);
-const games = [...records].sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
+// the newest games only: a college basketball season holds ~6,000 (the scores above cover every one); a football season fits
+const GAMES_SHOWN = 1000;
+const allGames = [...records].sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
+const games = allGames.slice(0, GAMES_SHOWN);
 const teamIds = [...new Set(records.flatMap((r) => [r.home.id, r.away.id]))];
 const pct = (v: number | null) => (v === null ? '' : `${roundNumber(v * 100, 1, 1)}%`);
 // named as the pregame page names it (GameEssentials: the home team at a margin of 0). Scoring differs on purpose: an
@@ -85,7 +88,7 @@ const leagueName = LEAGUES[league].name;
         {/* outside the scored branch: a season whose every record was excluded still says why nothing is scored */}
         {score.excluded > 0 && <p class="text-muted text-small" id="prediction-excluded">{score.excluded} {score.excluded === 1 ? 'game recorded at or after its start is' : 'games recorded at or after their start are'} left out.</p>}
         {score.scored === 0
-            ? <p id="prediction-empty">No games scored yet. Projections are recorded before {start} from the day this page went live, so the first scores appear once those games end.</p>
+            ? <p id="prediction-empty">No games scored yet. Projections are recorded before {start} from the day this page went live, so the first scores appear {football ? "after that week's games end" : 'once those games end'}.</p>
             : (
             <Fragment>
             <div class="table-responsive">
@@ -184,6 +187,7 @@ const leagueName = LEAGUES[league].name;
         {games.length > 0 && (
             <Fragment>
             <h2 class="fs-4 mt-4">Games</h2>
+            {allGames.length > games.length && <p class="text-muted text-small" id="prediction-games-cut">The latest {games.length} of {allGames.length} games; the scores above count every one.</p>}
             <div class="table-responsive">
                 <table class="table table-sm" id="prediction-games">
                     <thead>

@@ -441,13 +441,16 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         ];
         // a game still 'pre' on the day before (postponed) is never recorded from that board
         board.before.events = [event('505', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 })];
-        board.priors.push({ game_id: 505, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 });
+        board.priors.push({ game_id: 505, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 }, { game_id: 504, home_team_id: 30, exp_home_margin: 2, rated_home_prob: 0.6 });
         expect(await runPredictionSnapshot('mbb', () => NOW)).toEqual({ recorded: 1, settled: 0 });
         expect(board.dayArgs[0]).toEqual(['mbb', null, { group: '50' }]);
-        expect(board.dayArgs[1]).toEqual(['mbb', '20261211', { group: '50', pastDay: true }]);
+        // never held a day: a copy read while a late game was on would never show its final
+        expect(board.dayArgs[1]).toEqual(['mbb', '20261211', { group: '50' }]);
         expect(board.priorQueries).toHaveLength(1);
         expect(board.priorQueries[0]).toMatchObject({ source: 'mbb', table: 'rated_priors', q: { season: '2027', select: 'game_id,home_team_id,exp_home_margin,rated_home_prob' } });
-        const [r] = await listPredictions('mbb', 2027);
+        const list = await listPredictions('mbb', 2027);
+        expect(list).toHaveLength(1);
+        const [r] = list;
         expect(r).toMatchObject({ league: 'mbb', gameId: '501', margin: 4.5, pHome: 0.66, week: null, basis: 2027, season: 2027 });
         // the next day: today's board has moved on and the game is final on the day before
         board.today = { day: '2026-11-29', events: [], degraded: false };

@@ -40,10 +40,22 @@ async function put(r: PredictionRecord): Promise<void> {
     await kv().put(predictionKey(r.league, r.season, r.gameId), JSON.stringify(r), { metadata: r });
 }
 
-/** team id -> net_adj_epa for one summary season, the column the pregame page's projection reads; the NFL's also carries
- * `valid_games` and keeps only that season's own rows (PreGamePage.astro). A null or empty value is no number (the page
- * shows no projection then), never a 0. */
-export async function netAdjEpaBySeason(league: FootballTracker, season: number): Promise<Map<string, number | { net: number; games: number | null }>> {
+/** team id -> net_adj_epa for one summary season, the column the pregame page's projection reads (routes/scoreboard.ts's
+ * slate sort reads it too). A null or empty value is no number (the page shows no projection then), never a 0. */
+export async function netAdjEpaBySeason(league: FootballTracker, season: number): Promise<Map<string, number>> {
+    const m = new Map<string, number>();
+    for (const r of await summaryRows(league, season)) m.set(r.id, r.net);
+    return m;
+}
+
+/** The NFL's: also the games behind each rating (`valid_games`), and only the season's own rows, as PreGamePage.astro. */
+export async function nflRatingsBySeason(season: number): Promise<Map<string, { net: number; games: number | null }>> {
+    const m = new Map<string, { net: number; games: number | null }>();
+    for (const r of await summaryRows('nfl', season)) if (r.season === season) m.set(r.id, { net: r.net, games: r.games });
+    return m;
+}
+
+async function summaryRows(league: FootballTracker, season: number): Promise<{ id: string; net: number; season: number; games: number | null }[]> {
     const nfl = league === 'nfl';
     const rows = await retrieveTeamSummaries({ season, league, maxLookback: season, columns: ['net_adj_epa'], ...(nfl ? { withGames: true } : {}) });
     // the bulk read is one 150-row page (resources/sdv.ts retrieveTeamSummaries); a full page may be cut short, and a
@@ -52,20 +64,16 @@ export async function netAdjEpaBySeason(league: FootballTracker, season: number)
         console.warn(`prediction snapshot ${league} ${season}: team_summaries returned ${rows.length} rows, the page limit; teams past it get no projection`);
     }
     const num = (raw: unknown) => (raw === null || raw === undefined || raw === '' ? NaN : Number(raw));
-    const m = new Map<string, number | { net: number; games: number | null }>();
-    for (const r of rows ?? []) {
-        const v = num((r as any).net_adj_epa);
-        if (r.team_id == null || !Number.isFinite(v)) continue;
-        if (!nfl) { m.set(String(r.team_id), v); continue; }
-        if (Number((r as any).season) !== season) continue;
-        const g = num((r as any).valid_games);
-        m.set(String(r.team_id), { net: v, games: Number.isFinite(g) ? g : null });
-    }
-    return m;
+    return (rows ?? []).flatMap((r) => {
+        const v = num((r as any).net_adj_epa), g = num((r as any).valid_games);
+        return r.team_id == null || !Number.isFinite(v) ? []
+            : [{ id: String(r.team_id), net: v, season: Number((r as any).season), games: Number.isFinite(g) ? g : null }];
+    });
 }
 
 /** game id -> its rated_priors row as the pregame card reads it: the pros' rated prior, college's own columns
- * (resources/pregameProjection.ts servedPrior). One season-wide read, held as long as the card's. */
+ * (resources/pregameProjection.ts servedPrior). One season-wide read, held as long as the card's; the card reads the
+ * game's row under its own key, so the two can sit a nightly rebuild apart for up to that hold. */
 export async function priorsBySeason(league: BasketballLeague, season: number): Promise<Map<string, PriorRow>> {
     const pro = PRO_LEAGUES.includes(league);
     const [margin, prob] = pro ? ['wp_prior_exp_home_margin', 'wp_prior_home_prob'] : ['exp_home_margin', 'rated_home_prob'];
@@ -90,7 +98,10 @@ async function gamesFor(league: PredictionLeague): Promise<{ events: ESPNSchedul
     const opts = group ? { group } : {};
     const today = await getScoreboardForDay(league, null, opts);
     if (today.degraded) throw new Error(`the ${league} scoreboard is unavailable`);
-    const before = await getScoreboardForDay(league, dayBefore(today.day), { ...opts, pastDay: true });
+    // not `pastDay`: that holds the board a day, and a copy read while a late game was still on would never show its final.
+    // shortcut: a scoreboard page that asks for this day with pastDay first holds it a day all the same; such a game
+    // stays pending (the page says "No result" after two days). Settle from the game's own page if that shows up.
+    const before = await getScoreboardForDay(league, dayBefore(today.day), opts);
     const seen = new Set(today.events.map((e) => String(e.id)));
     return { events: today.events, settleOnly: before.events.filter((e) => !seen.has(String(e.id))) };
 }
@@ -115,7 +126,7 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
             const basis = summaryYearFor(season);
             // the NFL page projects only from the game's own season (PreGamePage.astro nflGamesPlayed)
             if (league === 'nfl' && basis !== season) return () => null;
-            return epaProjector(league, await netAdjEpaBySeason(league, basis));
+            return epaProjector(league, league === 'nfl' ? await nflRatingsBySeason(basis) : await netAdjEpaBySeason(league, basis));
         }
         return priorProjector(await priorsBySeason(league, season));
     };
@@ -138,8 +149,9 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
         if (settleOnlyIds.has(String(e.id))) continue;
         const season = Number(e.season?.year);
         const status: any = e.competitions?.[0]?.status ?? e.status;
-        // a season before the league's first tracked one (a WNBA preseason board, say) is never recorded
-        if (!Number.isInteger(season) || status?.type?.state !== 'pre' || !trackedSeasons(league).includes(season)) continue;
+        if (!Number.isInteger(season) || status?.type?.state !== 'pre') continue;
+        // basketball: a season before the league's first tracked one (a WNBA preseason board, say) is never recorded
+        if (!isFootballTracker(league) && !trackedSeasons(league).includes(season)) continue;
         if (!projectors.has(season)) projectors.set(season, await projectorFor(season));
         const next = buildPrediction(e, league, projectors.get(season)!, clock());
         if (!next || (prior && (prior.final || sameProjection(prior, next)))) continue;
