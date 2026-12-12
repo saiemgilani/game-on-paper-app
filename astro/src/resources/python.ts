@@ -1717,8 +1717,9 @@ async function requestProcessLive(gameId: string | number, cacheTTL: number, lea
  * rather than PROCESSOR_VERSION. The edge cache above is per data centre and evictable, and re-keys on
  * every python/ or sportsdataverse-py change; on 2026-11-16 a crawl from ~4,200 IPs re-processed old
  * games colo by colo. This copy is global and outlives deploys: bump CACHE_GENERATION to re-key it. A bump, or a
- * packs-backfill --stale pass, also needs purge-game-cache tags=game-completed once it is out: a cached lean page's
- * spans.json is bound to the copy it read ('lean-game-html', routes/gameSpans.ts; CLAUDE.md, Feature flags).
+ * packs-backfill --stale pass, is followed by purge-game-cache tags=game-completed, run by deploy.yml and
+ * packs-backfill.yml themselves: a cached lean page's spans.json is bound to the copy it read ('lean-game-html',
+ * routes/gameSpans.ts; CLAUDE.md, Feature flags).
  * ponytail: lives in the PRO_BUCKET under `processed/`; a bucket of its own is a wrangler.jsonc entry.
  */
 export const CACHE_GENERATION = cacheGenerationFile.split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#')) ?? '0';
