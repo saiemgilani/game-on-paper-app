@@ -512,11 +512,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'nfl-projected-schedule': {
         // the remaining games render only while the season is on; a past season shows its finals
         leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2026/team/26', '/nfl/year/2025/team/12'], reads: ['nfl/team_summaries'],
-        sources: ['ESPN schedule'], gates: ['owner-decision', 'live-game-check'], prs: [799],
+        sources: ['ESPN schedule'], gates: ['owner-decision', 'live-game-check'], prs: [803],
     },
     'nfl-slate-sorts': {
         leagues: ['nfl'], routes: ['/nfl', '/nfl?sort=quality', '/nfl?sort=wp'], reads: ['nfl/team_summaries'],
-        sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [799],
+        sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [803],
     },
     'nfl-disagreed-results': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
