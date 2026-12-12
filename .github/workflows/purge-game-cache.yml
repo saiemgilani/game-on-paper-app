@@ -16,6 +16,11 @@
 #                                   its old Header until it expires, a year for a final game.
 #   game_ids=401856766,...          specific games only (also resets their regression mark); no tag
 #                                   is added, so ids alone never purge every final game
+#
+# Also called (workflow_call, same inputs) with tags=game-completed by deploy.yml once a deploy that changed the
+# python/CACHE_GENERATION value is out, and by packs-backfill.yml once a --stale pass stops: either one changes the
+# settled copy a cached final was rendered from, and a lean page's spans.json is bound to that copy
+# ('lean-game-html', astro/src/routes/gameSpans.ts).
 name: purge-game-cache
 
 on:
@@ -29,6 +34,16 @@ on:
         default: ""
       game_ids:
         description: "ESPN game ids, comma-separated (optional when tags are given)"
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      tags:
+        type: string
+        required: false
+        default: ""
+      game_ids:
+        type: string
         required: false
         default: ""
 

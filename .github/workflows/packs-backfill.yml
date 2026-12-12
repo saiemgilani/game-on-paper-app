@@ -11,7 +11,11 @@
 # reads only.
 #
 #   dry_run: coverage only, the per-league launch gate (every settled final of the current and previous season)
-#   stale:   also rewrite copies another processor wrote (run only after a change that alters payloads)
+#   stale:   also rewrite copies another processor wrote (run only after a change that alters payloads). Once the
+#            builder stops, the purge job runs purge-game-cache with tags=game-completed: a cached lean page's
+#            spans.json is bound to the copy it read ('lean-game-html'), so a rewritten copy needs its page re-rendered.
+#            Only when the log shows a copy built, and never after a dropped session (255), which can leave the builder
+#            still running on the host: purge by hand once it is done
 #
 # Exit codes from the builder: 0 done, 130 its time ran out (a scheduled run: the window's end), 4 some games failed
 # or could not be read (a warning here), 3 deploy mid-run (a notice), 2 a refused login (admin API or Data API),
@@ -57,6 +61,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 195
+    outputs:
+      code: ${{ steps.build.outputs.code }}
+      rewrote: ${{ steps.build.outputs.rewrote }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,6 +78,7 @@ jobs:
           # in deploy.yml and in purge-game-cache.yml (grep gop-api).
           echo "gop-api ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtbUCULJ6s6NsqIFsDujPRg4JZD7tKhSZQuCqNPBKwF" > ~/.ssh/known_hosts
       - name: Build packs from the API host
+        id: build
         env:
           SSH_HOST: ${{ secrets.API_HOST }}
           SSH_USER: ${{ secrets.API_USERNAME }}
@@ -129,6 +137,13 @@ jobs:
              $window $DRY_RUN $STALE 2>&1" | tee build.log
           code=${PIPESTATUS[1]}
           set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # a batch line names each game's state (`<league>: <season> <id>:built,<id>:fresh | built N ...`). A request
+          # that failed or was retried (`<league>: batch <id>.. failed: ...`, `admin API: ...; retry N of 3`) may have
+          # written copies before its answer was lost, and a retry then reads them as fresh: those count too (a refused
+          # 429 or a retried coverage read purges for nothing, at most once a run)
+          rewrote=false; grep -qE '[0-9]:built([, ]|$)|: batch [0-9]+\.\. failed: |^[^ ]+ admin API: .*; retry [0-9]+ of 3$' build.log && rewrote=true
+          echo "rewrote=$rewrote" >> "$GITHUB_OUTPUT"
           # take the manifests and clean up only once no builder holds the lock (one still running keeps its dir)
           ssh -n "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" \
             "if flock -n $lock true; then ls '$RUN_DIR'/out/manifest-*.json >/dev/null 2>&1 && tar cz -C '$RUN_DIR' out; rm -rf '$RUN_DIR'; fi" > manifests.tgz || true
@@ -150,3 +165,19 @@ jobs:
           path: manifests.tgz
           if-no-files-found: ignore
           retention-days: 14
+
+  purge:
+    # after a --stale pass that built a copy (or sent a batch whose answer was lost), whatever its exit (done, out of
+    # time, a refused login or a kill partway). A purge that fails is not tried again by a later run: the run goes red,
+    # and purge-game-cache tags=game-completed is run by hand.
+    # the copies it rewrote need their pages re-rendered. Not when it built none (outside its window, every copy
+    # fresh, a held lock), nor when the builder may still be running on the host (255, a dropped session; or no exit
+    # code at all): a purge then would come before its last rewrites. A dry run rewrites nothing.
+    needs: build
+    if: >-
+      always() && inputs.stale && !inputs.dry_run && needs.build.outputs.rewrote == 'true'
+      && needs.build.outputs.code != '' && needs.build.outputs.code != '255'
+    uses: ./.github/workflows/purge-game-cache.yml
+    with:
+      tags: game-completed
+    secrets: inherit
