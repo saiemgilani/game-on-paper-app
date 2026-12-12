@@ -274,6 +274,27 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/sleep"; rm -f "$T/killed"
   || fail "cut off after the switch: rc=$rc projects=$(ls "$T/projects")"
 ok "cut off after the switch: old slot drained and removed, the run still fails"
 
+# 13j. the same after a dropped SSH session (SIGHUP): output goes to the host's log, the old slot still goes. Skipped
+# where this shell started with SIGHUP ignored (bash cannot trap it then).
+if [ $(( 0x$(awk '/^SigIgn:/ { print $2 }' /proc/$$/status 2>/dev/null || echo 1) & 1 )) = 0 ]; then
+  reset blue gop-api-blue
+  cat > "$T/bin/sleep" <<'EOF'
+#!/usr/bin/env bash
+grep -q gop-api-deploy "/proc/$PPID/cmdline" && [ ! -f "$STUB/killed" ] && { touch "$STUB/killed"; kill -HUP "$PPID"; }
+exit 0
+EOF
+  rm -f "$T/home/gop-api-deploy.log"
+  rc=0; STUB_ESTABLISHED=3000 GOP_API_DRAIN_MAX=10 deploy bluegreen || rc=$?
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/sleep"; rm -f "$T/killed"
+  [ "$rc" = 129 ] && running gop-api-green && ! running gop-api-blue \
+    && grep -q "the SSH session ended (exit 129)" "$T/home/gop-api-deploy.log" \
+    && grep -q "stopped after the nginx switch: green serves; draining and removing the blue slot" "$T/home/gop-api-deploy.log" \
+    || fail "SIGHUP after the switch: rc=$rc projects=$(ls "$T/projects")"
+  ok "SSH session lost after the switch: logged on the host, old slot drained and removed"
+else
+  echo "skip - SIGHUP after the switch (SIGHUP is ignored in this shell)"
+fi
+
 # 14. gop-api-switch: a reload that logs [emerg] is undone and exits 1
 reset blue
 cat > "$T/bin/nginx" <<'EOF'

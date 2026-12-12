@@ -23,8 +23,8 @@ NGINX_SITE=${GOP_API_NGINX_SITE:-/etc/nginx/sites-enabled/api.gameonpaper.com}
 NGINX_UPSTREAMS=${GOP_API_NGINX_UPSTREAMS:-/etc/nginx/gop-api-upstream.conf}
 MEMINFO=${GOP_API_MEMINFO:-/proc/meminfo}
 # A second slot has to fit beside the serving one at its full memory limits (docker-compose.do.yml mem_limit: heavy
-# 5888 + light 1536 MB), plus 512 MB for the serving slot's growth while both run. test_blue_green.sh fails when this
-# and the compose limits drift apart.
+# 5632 + light 1792 MiB), plus 512 MiB for the rest of the host. The serving slot's own growth is held by its limits:
+# two slots at their limits fit the droplet. test_blue_green.sh fails when this and the compose limits drift apart.
 MIN_AVAIL_MB=${GOP_API_MIN_AVAIL_MB:-7936}
 # How long the old slot may keep requests nginx already sent it. nginx gives up on an upstream that sends nothing for
 # 120 s (proxy_read_timeout, conf.d/proxy-common.conf) and a /process call takes seconds, so this covers any request

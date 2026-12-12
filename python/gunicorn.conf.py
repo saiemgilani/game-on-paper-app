@@ -164,20 +164,27 @@ def _recycle_share(mem_mb, n_workers):
     return max(int(mem_mb * MEM_FRACTION / n_workers), _RSS_FLOOR_MB)
 
 
-def _pool_recycle_share(share_mb, limit_mb, n_workers):
-    """A split pool's caps inside its container limit: never above the host share, and adding up to the limit.
-    Caps are on each worker's RSS, which counts the pages a worker shares with the master and its siblings once per
-    worker while the cgroup counts them once, so caps summing to the limit leave that overlap (~190 MB a heavy
-    worker, 2026-12-12) as slack for a request that grows a worker past its cap (post_request checks after it)."""
+# A threaded pool's caps leave this much of its container limit for the requests in flight past a cap (post_request
+# checks after a response): the light pool runs 16 at once.
+THREADED_RESERVE_MB = 256
+
+
+def _pool_recycle_share(share_mb, limit_mb, n_workers, n_threads=1):
+    """A split pool's caps inside its container limit: never above the host share, and adding up to the limit (less
+    THREADED_RESERVE_MB for a threaded pool). Caps are on each worker's RSS, which counts the pages a worker shares
+    with the master and its siblings once per worker while the cgroup counts them once, so caps summing to the limit
+    leave that overlap (~190 MB a heavy worker, 2026-12-12) as slack for the one request a heavy worker runs past
+    its cap."""
     if not share_mb or not limit_mb:
         return share_mb
+    usable = limit_mb - (THREADED_RESERVE_MB if n_threads > 1 else 0)
     # ponytail: a limit under n_workers * the floor keeps the floor, and the cgroup kills workers instead
-    return max(min(share_mb, int(limit_mb / n_workers)), _RSS_FLOOR_MB)
+    return max(min(share_mb, int(usable / n_workers)), _RSS_FLOOR_MB)
 
 
 _pool_limit = _cgroup_limit_mb() if POOL else None  # one pool alone already sized from its limit
 # a share of the host's budget, whichever pool, held inside the pool's own container limit
-RECYCLE_RSS_MB = _pool_recycle_share(_recycle_share(_mem_found, _box_workers), _pool_limit, workers)
+RECYCLE_RSS_MB = _pool_recycle_share(_recycle_share(_mem_found, _box_workers), _pool_limit, workers, threads)
 accesslog = "-"
 loglevel = "info"
 

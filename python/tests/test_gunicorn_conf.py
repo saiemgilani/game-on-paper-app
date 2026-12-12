@@ -2,6 +2,7 @@
 import importlib.util
 import logging
 import os
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -143,13 +144,13 @@ def test_a_small_host_stays_within_its_budget_and_keeps_two_heavy_workers():
 
 
 def test_a_split_pools_container_limit_bounds_its_recycle_caps():
-    # docker-compose.do.yml (NM-0297): heavy 5888 MB over 6 workers, light 1536 MB over 2
-    assert conf._pool_recycle_share(1399, 5888.0, 6) == 981
-    assert conf._pool_recycle_share(1399, 1536.0, 2) == 768
+    # docker-compose.do.yml (NM-0297): heavy 5632 MiB over 6 single-thread workers, light 1792 over 2 threaded ones
+    assert conf._pool_recycle_share(1399, 5632.0, 6) == 938
+    assert conf._pool_recycle_share(1399, 1792.0, 2, 8) == 768  # less THREADED_RESERVE_MB for requests in flight
     assert conf._pool_recycle_share(1399, 64000.0, 6) == 1399  # a roomy limit never raises the host share
     assert conf._pool_recycle_share(1399, 2000.0, 6) == conf.WORKER_RSS_MB  # never below one loaded worker
     assert conf._pool_recycle_share(1399, None, 6) == 1399
-    assert conf._pool_recycle_share(None, 5888.0, 6) is None
+    assert conf._pool_recycle_share(None, 5632.0, 6) is None
 
 
 def test_a_split_pool_sizes_the_box_from_the_host_not_its_own_limit(monkeypatch):
@@ -160,3 +161,27 @@ def test_a_split_pool_sizes_the_box_from_the_host_not_its_own_limit(monkeypatch)
     for pool, want in [("heavy", 8), ("light", 8), ("", 5)]:
         monkeypatch.setattr(conf, "POOL", pool)
         assert conf._pick_workers()[0] == want, pool
+
+
+_WIRING = """
+import builtins, io, os, runpy, sys
+real_open = builtins.open
+fake = {"/sys/fs/cgroup/memory.max": sys.argv[2] + "\\n", "/proc/meminfo": "MemTotal:       16375628 kB\\n"}
+builtins.open = lambda p, *a, **k: io.StringIO(fake[p]) if p in fake else real_open(p, *a, **k)
+os.sched_getaffinity = lambda pid: set(range(8))
+g = runpy.run_path(sys.argv[1])
+print(g["workers"], g["_box_workers"], g["RECYCLE_RSS_MB"])
+"""
+
+
+@pytest.mark.parametrize("pool, limit_bytes, want", [
+    ("heavy", 5632 * 1024 * 1024, "6 8 938"),  # the production droplet: 8 cores, 15991 MB, docker-compose.do.yml
+    ("light", 1792 * 1024 * 1024, "2 8 768"),
+    ("heavy", "max", "6 8 1399"),  # no limit: as before NM-0297
+    ("", 4096 * 1024 * 1024, "4 4 716"),  # one pool alone still sizes from its limit
+])
+def test_the_module_wires_a_pools_limit_into_its_workers_and_caps(pool, limit_bytes, want):
+    path = str(Path(__file__).parents[1] / "gunicorn.conf.py")
+    out = subprocess.run([sys.executable, "-c", _WIRING, path, str(limit_bytes)], capture_output=True, text=True,
+                         env={**os.environ, "GOP_POOL": pool}, check=True).stdout.split("\n")[-2]
+    assert out == want
