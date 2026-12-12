@@ -7,12 +7,12 @@ if (!isFeatureEnabled('about-page', Astro.locals)) {
 }
 Astro.cache.set({ maxAge: 86400, swr: 86400, tags: ["about"] });
 
-// Each bio is its owner's to write; the page stays in preview until all three are in.
+// Each bio is its owner's to write.
 const team = [
     {
         name: 'Akshay Easwaran',
         role: 'Co-creator',
-        bio: 'Bio to come.',
+        bio: "Akshay is a software engineer and a co-creator of Game on Paper. A Georgia Tech alum, he built the original site to bring play-by-play advanced stats like EPA and win probability to every college football game. Along with Jack, Akshay hosts the weekly Georgia Tech sports podcast Scions of the Southland.",
         links: [
             { label: 'Bluesky', href: 'https://bsky.app/profile/akeaswaran.me' },
             { label: 'GitHub', href: 'https://github.com/akeaswaran' },
