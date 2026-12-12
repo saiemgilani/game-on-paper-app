@@ -44,7 +44,10 @@ export function gameSpansRoute(league: League): APIRoute {
         const noStore = { 'Cache-Control': 'no-store' };
         if (!isFeatureEnabled('lean-game-html', locals) || !isGameId(params.id)) return new Response('Not found', { status: 404, headers: noStore });
         const stale = () => new Response('This page is older than its spans: reload it', { status: 409, headers: noStore });
-        if (url.searchParams.get(SPANS_GEN_PARAM) !== CACHE_GENERATION) return stale();
+        // one of each at most: the cache key keeps repeats (utils/cacheKey.ts), so `?gen=3&gen=3` would be another
+        // cached copy, and another full read, of the same answer
+        if (url.searchParams.getAll(SPANS_GEN_PARAM).length !== 1 || url.searchParams.getAll(SPANS_SOURCE_PARAM).length > 1
+            || url.searchParams.get(SPANS_GEN_PARAM) !== CACHE_GENERATION) return stale();
         let game;
         let pinUnknown;
         try {

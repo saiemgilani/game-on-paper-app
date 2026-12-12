@@ -71,6 +71,9 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
  *  `?source=`), so a request without the admin cookie is keyed without them. */
 const ADMIN_ONLY_PARAMS: ReadonlySet<string> = new Set([VIEW_PARAM, FLAGS_PARAM, SOURCE_PARAM]);
 
+/** Read only by spans.json (routes/gameSpans.ts), so any other path is keyed without them: `/game/<id>?gen=1` is the page. */
+const SPANS_ONLY_PARAMS: ReadonlySet<string> = new Set(['gen', 'src']);
+
 /** Left exactly as requested: Astro's own endpoints (server islands, actions, images) and the private,
  *  uncached /admin, /pro and /plus trees, which read or forward query strings wholesale, also as the admin
  *  preview surface's /preview/admin, /preview/pro and /preview/plus (middleware.ts rewrites those onto the trees);
@@ -86,7 +89,9 @@ export function keyedRequest(request: Request): Request {
     // for everyone else the middleware never reads them, so a shared ?admin_view= link is keyed as the clean URL
     const admin = !!readCookie(request.headers.get('cookie'), ADMIN_COOKIE);
     // sort is stable, so a repeated name (`?p=1&p=2`) keeps its order
-    const kept = [...url.searchParams].filter(([k]) => CACHE_KEY_PARAMS.has(k) && (admin || !ADMIN_ONLY_PARAMS.has(k))).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const spans = url.pathname.endsWith('/spans.json');
+    const kept = [...url.searchParams].filter(([k]) => CACHE_KEY_PARAMS.has(k) && (admin || !ADMIN_ONLY_PARAMS.has(k)) && (spans || !SPANS_ONLY_PARAMS.has(k)))
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     url.search = new URLSearchParams(kept).toString();
     return new Request(url, request);
 }

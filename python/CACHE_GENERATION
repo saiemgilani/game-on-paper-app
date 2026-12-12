@@ -1,5 +1,7 @@
 # Bump the number to re-key every cached processed game, e.g. after ESPN corrects
 # finished games: the API-layer cache keys on the python/ tree (deploy.yml, Processor version).
+# Once the bump's deploy is out, run purge-game-cache with tags=game-completed: a final page cached before it keeps the
+# old numbers, and with 'lean-game-html' on its span picks get a 409 from spans.json (bound to the old generation).
 # 2 (2026-12-02): settled-final copies kept in R2 before the 2026-12-01 retrained CFB models
 # (sportsdataverse-py #1448/#1449; NFL #1443/#1450 too) kept the old EPA / WP / Deserved Win %, unlike the
 # republished season data. A final that cannot be processed again renders from its g1 copy (python.ts).

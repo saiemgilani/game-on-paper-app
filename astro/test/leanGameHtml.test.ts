@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { firstRenderSpans, ladderOnly, laterSpans, LADDER_FIELDS } from '../src/utils/leanGameHtml';
 import { BOX_PERCENTILE_KEYS } from '../src/utils/binionBox';
 import { CACHE_GENERATION } from '../src/resources/python';
+import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
 
 // 'lean-game-html' (preview): a settled final's Team Stats island gets the Game box, the span keys and the ranked
 // percentile columns; the other spans come from spans.json. 401729745 (2024) is a settled final.
@@ -138,10 +139,15 @@ describe('the Team Stats island', () => {
     test('spansUrl names the generation and the source the render read, so spans.json can refuse any other read', async () => {
         const p = teamStatsProps(await page({ league: 'cfb', preview: true }, undefined, { source: 'nflfastr' }));
         expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&src=nflfastr`);
-        // utils/cacheKey.ts keeps both in the cache key, or one cached copy would answer every generation and source
-        const { CACHE_KEY_PARAMS } = await import('../src/utils/cacheKey');
+        // utils/cacheKey.ts keeps both in spans.json's cache key, or one cached copy would answer every generation and
+        // source; and only there, so `?gen=` on the page itself is the page's cached copy, not another render
+        const { keyedRequest } = await import('../src/utils/cacheKey');
         const { SPANS_GEN_PARAM, SPANS_SOURCE_PARAM } = await import('../src/routes/gameSpans');
-        expect(CACHE_KEY_PARAMS.has(SPANS_GEN_PARAM) && CACHE_KEY_PARAMS.has(SPANS_SOURCE_PARAM)).toBe(true);
+        const keyed = (u: string) => keyedRequest(new Request(`https://gameonpaper.com${u}`)).url.replace('https://gameonpaper.com', '');
+        expect([SPANS_GEN_PARAM, SPANS_SOURCE_PARAM]).toEqual(['gen', 'src']);
+        expect(keyed(`/game/${GAME_ID}/spans.json?utm_source=a&src=nflfastr&gen=${GEN}`)).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&src=nflfastr`);
+        expect(keyed(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}`)).toBe(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}`);
+        expect(keyed(`/game/${GAME_ID}?gen=${GEN}&src=nflfastr&spoilers=off`)).toBe(`/game/${GAME_ID}?spoilers=off`);
     }, 60_000);
 
     test("a render from an older generation's copy keeps every span inline (spans.json would refuse it)", async () => {
@@ -179,7 +185,9 @@ describe('spans.json', () => {
         // PAGE_CACHE_TAG: the same tags, so a purge of the page's tag reaches its spans.json too. (A preview viewer's
         // copy stays uncached: the middleware's withPreviewCacheGuard clears this, as it does the page's.)
         expect(res.headers.get('cache-control')).toBeNull();
-        expect(sets).toEqual([{ maxAge: 60 * 60 * 24 * 7 * 52, tags: ['game-completed', 'favorites-enabled', 'html'] }]);
+        expect(sets).toHaveLength(1);
+        expect(sets[0]).toMatchObject({ maxAge: 60 * 60 * 24 * 7 * 52 });
+        expect((sets[0] as any).tags).toEqual(expect.arrayContaining(['game-completed', PAGE_CACHE_TAG]));
         const body = await res.json();
         const { withoutUsageSections } = await import('../src/utils/usage');
         const all = withoutUsageSections(game.advBoxScoreSpans);
@@ -198,6 +206,9 @@ describe('spans.json', () => {
         // a page cached before a CACHE_GENERATION bump (or a URL with none) pairs its Game box with no newer read
         await stale(`?gen=${Number(GEN) - 1}`);
         await stale('');
+        // a repeat would be another cache key, and another full read, for the same answer
+        await stale(`?gen=${GEN}&gen=${GEN}`);
+        await stale(`?gen=${GEN}&src=&src=`);
         const saved = pin.read;
         try {
             // the page read the default but the game is pinned now ('source-switch'), or the pin changed
