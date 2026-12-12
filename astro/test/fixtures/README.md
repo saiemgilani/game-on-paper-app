@@ -1932,6 +1932,21 @@ Live Data API reads, unedited apart from the column selection.
 
 **To regenerate:** repeat the two reads (season filter, `limit=40`) and write each response's `data` array.
 
+## College scatter views (`mbb/dashboards/college_impact_2026_sec.json.gz`)
+
+ACC-2026-0366 ('bball-college-impact-scatter'). Live Data API reads on 2026-12-12, unedited apart from the row filter, as
+one gzipped object (`captured_at`, `source`, `sec_espn_team_ids` and three arrays):
+
+- `crosswalk`: `GET /v1/mbb/ncaa_player_crosswalk?season=2026&limit=9000`, kept to the 250 pairs whose `espn_team_id` is one
+  of the 16 SEC teams of `mbb/dashboards/conferences_2026.json`.
+- `ncaa_rapm`: `GET /v1/mbb/ncaa_rapm?season=2026&estimand=league&limit=9000`, kept to the 227 rows whose `player_id` (the
+  stats.ncaa.org id) is in `crosswalk`, every `off_poss` (the page reads them unfiltered and applies the bar itself).
+- `team_strength`: `GET /v1/mbb/team_strength?season=2026&limit=600` with the team view's columns (all 365 teams).
+
+**Used by:** `test/mbb/collegeImpactScatter.test.ts`.
+
+**To regenerate:** repeat the three reads, apply the same filters, write the object and gzip it (`gzip -9 -n`).
+
 ## `official-box-2026.json.gz`
 
 Real `advBoxScore` sections for two 2026 games: 401856889 Alabama at Vanderbilt (CFB, 2026-11-14) and

@@ -486,13 +486,17 @@ export function rankMins(league: BasketballLeague, season: number): RankMins {
  * scaled by the season's games like the FGA bar. About a 10th man's share of his team's possessions: in 2025-26 a team's
  * median 10th man had 2,094 (NBA) and 678 (WNBA) and a team about 8,100 / 3,500, so 2,000 / 800 keep 286 NBA and 136
  * WNBA players, about nine a team. The same bar as the leaderboards' Impact qualifier.
+ * College ('bball-college-impact-scatter', ACC-2026-0366): 450 over the season's games in scope (33 MBB / 32 WBB in
+ * 2025-26), scaled like the college FGA bar (rankMins). In 2025-26 ncaa_rapm's median team had 2,150 (MBB) / 2,167 (WBB)
+ * offensive possessions and its 9th man 470 / 454, so 450 keeps 3,154 / 3,056 D-I players, eight or nine a team.
  */
-const IMPACT_MIN_OFF_POSS: Partial<Record<BasketballLeague, { poss: number; games: number }>> = {
-    nba: { poss: 2000, games: NBA_SEASON_GAMES }, wnba: { poss: 800, games: 44 },
+const IMPACT_MIN_OFF_POSS: Record<BasketballLeague, { poss: number; games: number }> = {
+    nba: { poss: 2000, games: NBA_SEASON_GAMES }, wnba: { poss: 800, games: 44 }, mbb: { poss: 450, games: 33 }, wbb: { poss: 450, games: 32 },
 };
-export function impactPossMin(league: BasketballLeague, season: number): number | null {
+export function impactPossMin(league: BasketballLeague, season: number): number {
     const bar = IMPACT_MIN_OFF_POSS[league];
-    return bar ? Math.round((bar.poss * BASKETBALL[league].regularSeasonGames(season)) / bar.games) : null;
+    const cfg = BASKETBALL[league];
+    return Math.round((bar.poss * (cfg.gamesInScope ?? cfg.regularSeasonGames)(season)) / bar.games);
 }
 
 export interface IslandLeagueProps { highlight?: string | null; minFga?: number; pronoun?: Pronoun; leaderBars?: LeaderBars }

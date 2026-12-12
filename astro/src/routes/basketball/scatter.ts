@@ -10,9 +10,9 @@ import { defaultScatterConference, filterByConference, isNcaaDashboards, scatter
 import { headshotsFromRows, playerSeasonsFromRows } from '../../nba/adapters';
 import type { RankMins } from '../../nba/data/ranks';
 import { scatterPoints, teamPoints, withImpact } from '../../nba/data/scatter';
-import type { ScatterPoint } from '../../nba/scatterMetrics';
+import { IMPACT_METRICS, pointValue, type ScatterPoint } from '../../nba/scatterMetrics';
 import { retrieveConferenceRows } from '../../resources/nbaShots';
-import { retrieveSeasonImpact, retrieveSeasonTeamStrength } from '../../resources/scatterViews';
+import { retrieveCollegeSeasonImpact, retrieveSeasonImpact, retrieveSeasonTeamStrength } from '../../resources/scatterViews';
 import { isFeatureEnabled } from '../../utils/features';
 import { leaguePath, PRO_LEAGUES, teamLogoUrl, type BasketballLeague } from '../../utils/league';
 import { uncacheable } from './cache';
@@ -31,14 +31,27 @@ export interface BasketballScatterParams {
     /** college: the conference filter (D42) */
     conference?: { options: ConferenceOption[]; selected: string };
     /**
-     * BB-G10, only with 'bball-impact-scatter' on (NBA/WNBA): the view (`?view=teams`, else players) and whether its read
+     * BB-G10, only with the league's view flag on (scatterViewFlag): the view (`?view=teams`, else players) and whether its read
      * failed. Players: `points` carry the impact values too (a failed read leaves the shooting points). Teams: `points` are the
-     * season's teams (none when the read failed). `minOffPoss` (players, read): the impact axes' possessions bar.
+     * season's teams (none when the read failed; college: the chosen conference's). `minOffPoss` (players, read): the impact
+     * axes' possessions bar. `unrated` (players, read): no point has an impact value, so the page keeps the shooting axes
+     * and says why (ImpactUnrated).
      */
-    view?: { kind: ScatterView; failed: boolean; minOffPoss?: number };
+    view?: { kind: ScatterView; failed: boolean; minOffPoss?: number; unrated?: ImpactUnrated };
 }
 
 export type ScatterView = 'players' | 'teams';
+/**
+ * Why a players view has nothing on its impact axes: `unpublished`, the producer has no row for the season yet;
+ * `early`, some of the points shown have rows but none has reached the possessions bar (a full-season number) yet;
+ * `unmatched`, the producer has rows but none of them is one of the points shown (a crosswalk that pairs nobody).
+ */
+export type ImpactUnrated = 'unpublished' | 'early' | 'unmatched';
+
+/** The flag behind a league's scatter views: BB-G10's for the NBA/WNBA, ACC-2026-0366's for college. */
+export function scatterViewFlag(league: BasketballLeague): 'bball-impact-scatter' | 'bball-college-impact-scatter' {
+    return PRO_LEAGUES.includes(league) ? 'bball-impact-scatter' : 'bball-college-impact-scatter';
+}
 
 export type BasketballScatterPrep = { unavailable: true } | BasketballScatterParams;
 
@@ -50,9 +63,13 @@ export async function prepareBasketballScatter(Astro: AstroGlobal, league: Baske
     const coverageP = readCoverageNote(league, resolved.season);
     const confP = isNcaaDashboards(league) ? retrieveConferenceRows(resolved.season, league) : undefined;
     confP?.catch(() => {});
-    const kind: ScatterView | undefined = PRO_LEAGUES.includes(league) && isFeatureEnabled('bball-impact-scatter', Astro.locals)
+    const pro = PRO_LEAGUES.includes(league);
+    const kind: ScatterView | undefined = isFeatureEnabled(scatterViewFlag(league), Astro.locals)
         ? (Astro.url.searchParams.get('view') === 'teams' ? 'teams' : 'players') : undefined;
-    const viewP = kind === 'players' ? retrieveSeasonImpact(league, resolved.season) : kind === 'teams' ? retrieveSeasonTeamStrength(league, resolved.season) : undefined;
+    // Q30: the impact axes' own bar, offensive possessions (the shooting axes keep the FGA bar)
+    const minOffPoss = impactPossMin(league, resolved.season);
+    const viewP = kind === 'players' ? (pro ? retrieveSeasonImpact(league, resolved.season) : retrieveCollegeSeasonImpact(league, resolved.season))
+        : kind === 'teams' ? retrieveSeasonTeamStrength(league, resolved.season) : undefined;
     viewP?.catch(() => {});
     const rows = await readBasketballSeasonRows(Astro, league, resolved.season, leaguePath(league, '/scatter'));
     if (rows === null) return { unavailable: true };
@@ -60,6 +77,8 @@ export async function prepareBasketballScatter(Astro: AstroGlobal, league: Baske
     // D42/D46 (R2): the college scatter shows one conference (computed default) or All D-I; only the chosen rows become points
     let conference: { options: ConferenceOption[]; selected: string } | undefined;
     let shown = rows;
+    // college: the season's conference rows, which the team view filters by too
+    let confTeams: Parameters<typeof filterByConference>[1] | undefined;
     if (confP) {
         try {
             const c = await confP;
@@ -67,6 +86,7 @@ export async function prepareBasketballScatter(Astro: AstroGlobal, league: Baske
             const asked = Astro.url.searchParams.get('conference');
             const selected = asked === 'all' || options.some((o) => o.slug === asked) ? asked! : defaultScatterConference(rows, c.teams, resolved.season, league);
             conference = { options, selected };
+            confTeams = c.teams;
             shown = filterByConference(rows, c.teams, selected);
         } catch (e: any) {
             console.error(`ERROR while loading the ${league} conferences for the ${resolved.season} scatter: ${e}, ${e?.stack}`);
@@ -75,14 +95,24 @@ export async function prepareBasketballScatter(Astro: AstroGlobal, league: Baske
     }
     let points = scatterPoints(playerSeasonsFromRows(shown), headshotsFromRows(shown), ft?.statsTeamId ?? null, { colorOf: (id) => cfg.teams.inSeason(id, resolved.season)?.color, min });
     let view: BasketballScatterParams['view'];
-    // Q30: the impact axes' own bar, offensive possessions (the shooting axes keep the FGA bar)
-    const minOffPoss = impactPossMin(league, resolved.season) ?? 0;
     if (kind && viewP) {
         try {
             const viewRows = await viewP;
-            points = kind === 'players' ? withImpact(points, viewRows, minOffPoss)
-                : teamPoints(viewRows, (id) => cfg.teams.inSeason(id, resolved.season), ft?.statsTeamId ?? null, (t) => teamLogoUrl(league, t.espn_id, false, resolved.season));
-            view = kind === 'players' ? { kind, failed: false, minOffPoss } : { kind, failed: false };
+            if (kind === 'players') {
+                points = withImpact(points, viewRows, minOffPoss);
+                // nothing to plot on the impact axes: the shooting axes, and the page says which case it is, judged on the
+                // points shown (a chosen conference can be all under the bar while another conference is not)
+                const rated = points.some((p) => IMPACT_METRICS.some((m) => pointValue(p, m) !== null));
+                const matched = new Set(viewRows.filter((r) => r.player_id != null).map((r) => Number(r.player_id)));
+                const unrated: ImpactUnrated | undefined = rated ? undefined : viewRows.length === 0 ? 'unpublished'
+                    : points.some((p) => matched.has(p.person_id)) ? 'early' : 'unmatched';
+                view = unrated ? { kind, failed: false, minOffPoss, unrated } : { kind, failed: false, minOffPoss };
+            } else {
+                points = teamPoints(viewRows, (id) => cfg.teams.inSeason(id, resolved.season), ft?.statsTeamId ?? null, (t) => teamLogoUrl(league, t.espn_id, false, resolved.season));
+                // college: the conference picked above (a failed conference read leaves All D-I)
+                if (conference && confTeams) points = filterByConference(points, confTeams, conference.selected);
+                view = { kind, failed: false };
+            }
         } catch (e: any) {
             console.error(`ERROR while loading the ${league} ${resolved.season} scatter's ${kind} view: ${e}, ${e?.stack}`);
             uncacheable(Astro); // players keep the shooting axes; teams say the numbers are unavailable

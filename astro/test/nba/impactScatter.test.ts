@@ -11,8 +11,8 @@ const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/
 const IMPACT: Record<string, unknown>[] = read('player_impact_2026_bkn');
 const STRENGTH: Record<string, unknown>[] = read('team_strength_2026');
 
-const views = vi.hoisted(() => ({ impact: vi.fn(), teams: vi.fn() }));
-vi.mock('../../src/resources/scatterViews', () => ({ retrieveSeasonImpact: views.impact, retrieveSeasonTeamStrength: views.teams }));
+const views = vi.hoisted(() => ({ impact: vi.fn(), teams: vi.fn(), college: vi.fn() }));
+vi.mock('../../src/resources/scatterViews', () => ({ retrieveSeasonImpact: views.impact, retrieveSeasonTeamStrength: views.teams, retrieveCollegeSeasonImpact: views.college }));
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
     retrieveSeasonPlayerRows: async () => apiSeasonPlayerRows(),
@@ -125,16 +125,33 @@ describe('prepareBasketballScatter, BB-G10', () => {
         expect(t.cache).toContain(false);
     });
 
-    test('WNBA reads its own league; college is unchanged with the flag on', async () => {
+    test('nothing on the impact axes: no rows is unpublished; rows with nobody at the 2,000 bar yet (2026-27 today) is early', async () => {
+        views.impact.mockResolvedValue([]);
+        expect((await prep('/nba/scatter?season=2026')).r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 2000, unrated: 'unpublished' });
+        // live 2026-27 on 2026-12-12: 492 rows, the most offensive possessions 1,684
+        views.impact.mockResolvedValue(IMPACT.map((x) => ({ ...x, off_poss: Math.min(Number(x.off_poss), 1684) })));
+        const early = await prep('/nba/scatter?season=2026');
+        expect(early.r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 2000, unrated: 'early' });
+        expect(early.r.points.every((p) => IMPACT_METRICS.every((m) => pointValue(p, m) === null))).toBe(true);
+        expect(early.cache).not.toContain(false); // a real state of the season, cached like any render
+    });
+
+    test("WNBA reads its own league; college is unchanged with the pros' flag on (it has its own)", async () => {
         const w = await prep('/wnba/scatter?season=2025', ON, 'wnba');
         expect(w.r.view?.kind).toBe('players');
         expect(views.impact).toHaveBeenCalledWith('wnba', 2025);
         expect(w.r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 800 });
         views.impact.mockClear();
-        const { astro } = fakeAstro('/mbb/scatter?view=teams', ON);
-        await prepareBasketballScatter(astro, 'mbb').catch(() => null);
+        // college, both views, with the pros' flag on: no view and no view read of any kind (nothing swallowed)
+        for (const path of ['/mbb/scatter', '/mbb/scatter?view=teams']) {
+            vi.spyOn(console, 'error').mockImplementation(() => {}); // the unmocked college conference read is refused here
+            const { astro } = fakeAstro(path, ON);
+            const m = await prepareBasketballScatter(astro, 'mbb');
+            expect('view' in m ? m.view : undefined).toBeUndefined();
+        }
         expect(views.impact).not.toHaveBeenCalled();
         expect(views.teams).not.toHaveBeenCalled();
+        expect(views.college).not.toHaveBeenCalled();
     });
 });
 
@@ -144,7 +161,7 @@ describe("Q30: the impact axes' possessions bar", () => {
         expect(impactPossMin('wnba', 2026)).toBe(800); // 44 games
         expect(impactPossMin('wnba', 2024)).toBe(727); // 40 games
         expect(impactPossMin('wnba', 2020)).toBe(400); // the 22-game season
-        expect(impactPossMin('mbb', 2026)).toBeNull();
+        expect(impactPossMin('mbb', 2026)).toBe(450); // college's own bar (test/mbb/collegeImpactScatter.test.ts)
     });
 });
 
@@ -187,6 +204,15 @@ describe('/nba/scatter render, BB-G10', () => {
         const html = await render('/nba/scatter?season=2026&view=teams', ON);
         expect(html).toContain('The team numbers are temporarily unavailable.');
         expect(html).not.toContain('<desc>');
+    });
+
+    test('early season: the shooting axes and a note that says why, not "not published"', async () => {
+        views.impact.mockResolvedValue(IMPACT.map((x) => ({ ...x, off_poss: Math.min(Number(x.off_poss), 1684) })));
+        const html = await render('/nba/scatter?season=2026', ON);
+        expect(html).toContain('No player shown has reached 2,000 offensive possessions in 2025-26 yet; the shooting axes are shown.');
+        expect(html).not.toContain('not published');
+        expect(html).not.toMatch(/<option value="oRapm"/);
+        expect(html).not.toContain('impact, shooting');
     });
 
     test('flag off: no picker, no read', async () => {
