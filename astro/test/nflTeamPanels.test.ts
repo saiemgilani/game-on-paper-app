@@ -162,9 +162,28 @@ describe('the NFL team-season page', () => {
             expect(summaryReqs.some((r) => r.withGames)).toBe(false);
             const on = await render({ flagOverrides: { 'nfl-projected-schedule': true } }, '2026');
             expect(on).toContain('<div class="container mb-3" data-flag="nfl-projected-schedule">');
-            expect(on).toMatch(/id="projected-schedule-summary">Kansas City is \d+-\d+/);
+            // by the real clock: "is 9-3 with ..." while the 2026 season runs, "finished ..." after it
+            expect(on).toMatch(/id="projected-schedule-summary">Kansas City (is|finished) \d+-\d+/);
             expect(on).not.toContain('Proj. score');
             expect(summaryReqs.some((r) => r.team_id == null && r.withGames === true)).toBe(true);
+            // the page's cache: the NFL panel reads no splits, so with ratings present it never takes college's
+            // one-hour "failed read" retry (PROJ_RETRY_TTL_S)
+            const cacheCalls = async (year: string) => {
+                const calls: unknown[] = [];
+                const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+                await loadSeasonTeam({
+                    params: { year, id: '12' }, url: new URL(`https://gameonpaper.com/nfl/year/${year}/team/12`),
+                    // the two public flags that read the season splits off, so the only splits read would be this panel's
+                    locals: { league: 'nfl', flagOverrides: { 'nfl-projected-schedule': true, 'game-set-filter': false, 'season-target-tree': false } } as any,
+                    cache: { set: (v: unknown) => calls.push(v) }, response: { headers: new Headers() },
+                } as any, 'nfl');
+                return calls;
+            };
+            const { PROJ_RETRY_TTL_S } = await import('../src/utils/projectedSchedule');
+            const calls = await cacheCalls('2026');
+            expect(calls).not.toContainEqual(expect.objectContaining({ maxAge: PROJ_RETRY_TTL_S }));
+            // with games left to play (the real clock, before 2027-01-11): until a few hours after the next kickoff
+            if (fx.events['12'].some((g: any) => Date.parse(g.start_date) > Date.now())) expect(calls).toEqual([expect.objectContaining({ tags: ['season'] })]);
             // the NFL pregame projection off: no panel, whatever this flag says
             expect(await render({ flagOverrides: { 'nfl-projected-schedule': true, 'nfl-pregame-projection': false } }, '2026')).not.toContain('projected-schedule');
         } finally {

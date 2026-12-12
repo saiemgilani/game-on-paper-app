@@ -2414,8 +2414,9 @@ The NFL Schedule panel's and scoreboard sort's golden test (ACC-2026-0361, `nflP
 2026-12-12: `events` holds Kansas City's (12) and Seattle's (26) 2026 `nfl/espn_schedule` rows (home and away reads, as
 `retrieveTeamSchedule` makes them; 17 games each, 12 final), cut to the columns the panel reads; `summaries` every team's
 2026 `nfl/team_summaries` `team_id`, `season`, `valid_games`, `net_adj_epa`, `net_adj_epa_rank` (32 rows). The expected
-wins (3.50898, 2.848724) and the week-13 scoreboard's closest-margin order were computed from it by a separate Python
-script with the NFL fit's constants (NFL_PREGAME_PREDICTION), as of 2026-12-12T12:00Z.
+wins (3.50898, 2.848724) and the week-13 scoreboard's closest-margin order were computed from it by
+`test/fixtures/nfl-projected-schedule-golden.py` with the NFL fit's constants (NFL_PREGAME_PREDICTION), as of
+2026-12-12T12:00Z; run it from `astro/`.
 
 ## `wp-plays-cfb-401860911.json`
 The Win Probability chart's input for Boise State at Colorado State (2026 week 10, Final 64-38): the 125 charted

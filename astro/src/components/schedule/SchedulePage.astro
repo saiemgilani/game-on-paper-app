@@ -162,7 +162,9 @@ const SLATE_NOTES: Record<string, string> = {
     quality: "Game quality, 0-100, from current ratings: how highly both teams rate this season and how even the projection is; best first.",
 };
 // the NFL fit projects nothing until both teams have 4 rated games (resources/sdv.ts NFL_PREGAME_PREDICTION)
-const slateNote = SLATE_NOTES[slateSort] && (league === 'nfl' ? `${SLATE_NOTES[slateSort]} A game with a team under 4 rated games has no projection and goes last.` : SLATE_NOTES[slateSort]);
+const slateNote = SLATE_NOTES[slateSort] && (league === 'nfl'
+    ? `${SLATE_NOTES[slateSort]} A game${slateSort === 'wp' ? ' not under way' : ''} with a team under 4 rated games has no projection and goes last.`
+    : SLATE_NOTES[slateSort]);
 const redZone = slateOn ? redZoneNow(games) : [];
 const etFmt = (d: string, opts: Intl.DateTimeFormatOptions) => {
     try {

@@ -17,16 +17,19 @@ import { prepareSlate } from '../src/routes/scoreboard';
 import ProjectedSchedule from '../src/components/team/ProjectedSchedule.astro';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
-const { nflCalls, cfbCalls } = vi.hoisted(() => ({ nflCalls: [] as unknown[][], cfbCalls: [] as unknown[][] }));
+const { nflCalls, cfbCalls, nflEmpty } = vi.hoisted(() => ({ nflCalls: [] as unknown[][], cfbCalls: [] as unknown[][], nflEmpty: { on: false } }));
+// METRIC_YEAR a season behind CURRENT_YEAR (as in a new season's first weeks): college's slate reads summaryYearFor's
+// year, the NFL's must still read the games' own season
+vi.mock('../src/utils/constants', async (orig) => ({ ...(await orig<typeof import('../src/utils/constants')>()), METRIC_YEAR: 2025 }));
 const SUMMARIES = (fixture as any).summaries as { team_id: number; net_adj_epa: number; net_adj_epa_rank: number; valid_games: number }[];
 vi.mock('../src/resources/predictions', async () => {
     const fx = (await import('./fixtures/projected-schedule-nfl-2026.json')).default as any;
     return {
-        nflRatingsBySeason: async (...a: unknown[]) => { nflCalls.push(a); return new Map(fx.summaries.map((r: any) => [String(r.team_id), { net: r.net_adj_epa, games: r.valid_games }])); },
+        nflRatingsBySeason: async (...a: unknown[]) => { nflCalls.push(a); if (nflEmpty.on) return new Map(); return new Map(fx.summaries.map((r: any) => [String(r.team_id), { net: r.net_adj_epa, games: r.valid_games }])); },
         netAdjEpaBySeason: async (...a: unknown[]) => { cfbCalls.push(a); return new Map(); },
     };
 });
-beforeEach(() => { nflCalls.length = 0; cfbCalls.length = 0; });
+beforeEach(() => { nflCalls.length = 0; cfbCalls.length = 0; nflEmpty.on = false; });
 
 const events = (id: '12' | '26') => (fixture as any).events[id] as SDVGame[];
 const NOW = Date.parse('2026-12-12T12:00:00Z');
@@ -57,7 +60,7 @@ describe('Schedule panel: the NFL projection', () => {
         expect([s.projected, s.unprojected]).toEqual([4, 1]);
         const wk16 = s.remaining.find((g) => g.week === 16)!;
         expect([wk16.margin, wk16.p, wk16.opp?.games]).toEqual([null, null, 3]);
-        expect(scheduleSummary('Kansas City', s, 'nfl')).toMatch(/^Kansas City is 9-3 with 5 games to play\. Expected wins in the 4 games with a projection: \d\.\d\d, the sum of the win probabilities, for a projected \d+\.\d wins before the unprojected game\. 1 game has no projection, since a team in it has fewer than 4 rated games, and is not counted\.$/);
+        expect(scheduleSummary('Kansas City', s, 'nfl')).toMatch(/^Kansas City is 9-3 with 5 games to play\. Expected wins in the 4 games with a projection: \d\.\d\d, the sum of the win probabilities, for a projected \d+\.\d wins before the unprojected game\. 1 game has no projection, since a team in it has no rating yet or fewer than 4 rated games, and is not counted\.$/);
         // a missing count is no projection either, as the pregame page
         const none = ratingsByTeam(SUMMARIES.map((r) => ({ ...r, valid_games: null as unknown as number })));
         expect(projectedSchedule(events('12'), '12', none, null, NOW, 'nfl')!.projected).toBe(0);
@@ -74,7 +77,7 @@ describe('Schedule panel: the NFL projection', () => {
         const html = await container.renderToString(ProjectedSchedule, { props: { team: 'Kansas City', schedule: projectedSchedule(events('12'), '12', ratings(), null, NOW, 'nfl')!, league: 'nfl' } });
         expect(html).toContain("the margin is 1.80 points with 4-5, 2.25 with 6-8 and 2.95 with 9 or more rated games (the fewer of the two teams'), for every 0.10 of difference");
         expect(html).toContain('plus 2.12 to the home team off a neutral site');
-        expect(html).toContain('a standard deviation of 12.77 points. No projection until both teams have 4 rated games.');
+        expect(html).toContain('the normal curve at the margin over 12.77 points, a scale fit on which team won. No projection until both teams have 4 rated games.');
         expect(html).toContain('fit with a home-field term in regular season games');
         expect(html).toContain('title="The opponent\'s season-to-date Net Adj EPA/Play and its league rank"');
         expect(html).not.toContain('Proj. score');
@@ -97,6 +100,15 @@ describe('slate sorts: the NFL', () => {
         expect(NFL_W13.map((g) => slateMetrics(g, thin, 'nfl')).every((x) => x.margin === null && x.quality === null)).toBe(true);
     });
 
+    test("the slope is the fewer games' bucket: one side on 5 games takes the 4-5 slope (17.9739)", () => {
+        const g = NFL_W13[0], c = g.competitions[0];
+        const home = String(c.competitors.find((x: any) => x.homeAway === 'home').id), away = String(c.competitors.find((x: any) => x.homeAway === 'away').id);
+        const r = nflRatings();
+        const mixed = new Map(r).set(home, { ...r.get(home)!, games: 5 }).set(away, { ...r.get(away)!, games: 12 });
+        const expected = 17.9739 * (r.get(home)!.net - r.get(away)!.net) + (c.neutralSite ? 0 : 2.1231);
+        expect(slateMetrics(g, mixed, 'nfl').margin).toBeCloseTo(expected, 9);
+    });
+
     const pageAstro = (path: string, overrides: Record<string, boolean>) => ({
         url: new URL(`https://gameonpaper.com${path}`), locals: { league: 'nfl', flagOverrides: overrides } as any,
         cache: { set: () => {} }, response: { headers: new Headers() },
@@ -110,8 +122,18 @@ describe('slate sorts: the NFL', () => {
         expect(await prepareSlate(pageAstro('/nfl', { 'nfl-slate-sorts': true }) as any, 'nfl', 2026, NFL_W13)).toEqual({ sort: 'live', ratings: null, unavailable: false });
         const on = await prepareSlate(pageAstro('/nfl?sort=margin', { 'nfl-slate-sorts': true }) as any, 'nfl', 2026, NFL_W13);
         expect([on?.sort, on?.unavailable, on?.ratings?.size]).toEqual(['margin', false, 32]);
+        // the games' own 2026, not summaryYearFor(2026) = 2025 under the mocked METRIC_YEAR
         expect(nflCalls).toEqual([[2026]]);
         expect(cfbCalls).toEqual([]);
+    });
+
+    test('no NFL ratings yet (a read that worked and found none): the live-first order, not "unavailable", and cacheable', async () => {
+        nflEmpty.on = true;
+        const calls: unknown[] = [];
+        const page = { ...pageAstro('/nfl?sort=margin', { 'nfl-slate-sorts': true }), cache: { set: (c: unknown) => { calls.push(c); } } };
+        expect(await prepareSlate(page as any, 'nfl', 2026, NFL_W13)).toEqual({ sort: 'live', ratings: null, unavailable: false });
+        expect(calls).toEqual([]);
+        expect(page.response.headers.get('Cache-Control')).toBeNull();
     });
 
     test('the NFL scoreboard sorted by margin: its own flag on the row, the under-4-games note, the Python order', async () => {

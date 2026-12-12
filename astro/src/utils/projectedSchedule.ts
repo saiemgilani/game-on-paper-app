@@ -147,9 +147,9 @@ export function scheduleSummary(team: string, s: ProjectedSchedule, league: Leag
     if (s.remaining.length === 0) return `${team} finished ${recordOf(s)}.`;
     const left = `${team} is ${recordOf(s)} with ${games(s.remaining.length)} to play.`;
     const one = s.unprojected === 1;
-    // the NFL rates every team: a game goes unprojected only while a side has fewer than 4 games (or no rating yet)
+    // an NFL game goes unprojected while a side has no rating (or game count) yet or fewer than 4 rated games
     const unrated = !s.unprojected ? ''
-        : league === 'nfl' ? ` ${games(s.unprojected)} ${one ? 'has' : 'have'} no projection, since a team in ${one ? 'it' : 'them'} has fewer than 4 rated games, and ${one ? 'is' : 'are'} not counted.`
+        : league === 'nfl' ? ` ${games(s.unprojected)} ${one ? 'has' : 'have'} no projection, since a team in ${one ? 'it' : 'them'} has no rating yet or fewer than 4 rated games, and ${one ? 'is' : 'are'} not counted.`
         : ` ${games(s.unprojected)} against an unrated opponent ${one ? 'has' : 'have'} no projection and ${one ? 'is' : 'are'} not counted.`;
     if (!s.projected) return `${left}${unrated}`;
     // with an unrated game left, the total is said to leave it out: it is not a season projection then

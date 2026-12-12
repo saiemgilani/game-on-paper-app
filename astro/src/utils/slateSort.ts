@@ -61,7 +61,7 @@ export function slateMetrics(e: ESPNScheduleEvent, ratings: ReadonlyMap<string, 
     const rh = home ? ratings.get(String(home.id)) : undefined;
     const ra = away ? ratings.get(String(away.id)) : undefined;
     const h = netOf(rh), a = netOf(ra);
-    // the NFL's slope follows the fewer games of the two, as its pregame page (utils/predictions.ts epaProjector)
+    // the NFL's slope follows the fewer games of the two, as its pregame page (PreGamePage.astro nflGamesPlayed)
     const gh = gamesOf(rh), ga = gamesOf(ra);
     const gamesPlayed = league === 'nfl' ? (gh == null || ga == null ? null : Math.min(gh, ga)) : undefined;
     const margin = calculatePredictedPointMargin(a, h, comp?.neutralSite === true, league, gamesPlayed);

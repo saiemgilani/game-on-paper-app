@@ -139,7 +139,7 @@ const breadcrumbs: PageBreadcrumb[] = [
             <RatingTrajectory team={cleanLocation(team)} rows={ratingWeeks} league={league} />
         </div>
     )}
-    {/* projSchedule is built only with 'cfb-projected-schedule' on; a team with no rating this season has no panel */}
+    {/* projSchedule is built only with 'cfb-projected-schedule' (NFL: 'nfl-projected-schedule') on; a team with no rating this season has no panel */}
     {projSchedule && (
         <div class="container mb-3" data-flag={league === 'nfl' ? 'nfl-projected-schedule' : undefined}>
             <ProjectedSchedule team={cleanLocation(team)} schedule={projSchedule} league={league} />
