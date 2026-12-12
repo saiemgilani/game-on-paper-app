@@ -13,7 +13,7 @@ interface Props {
     /** the field to ring: the committee's when it has ranked, else the projection's */
     fieldIds: string[]
     fieldName: string
-    /** 'cfb-best-deserving-cards' (preview): a card per team under the board, Best and Most Deserving side by side */
+    /** 'cfb-best-deserving-cards' (on): a card per team under the board, Best and Most Deserving side by side */
     cards?: boolean
 }
 
@@ -122,10 +122,10 @@ const dual = cards ? dualCards(teams, CARDS) : [];
         {dual.map((c) => (
             <div class="col">
                 <div class="card h-100" data-id={c.team_id}><div class="card-body p-2 small">
-                    <p class="d-flex align-items-center gap-2 mb-2"><img class={`team-logo-${c.team_id}`} width="24" height="24" src={teamLogoUrl('cfb', c.team_id, false)} alt="" /><a href={`/team/${c.team_id}`} class="fw-bold text-truncate" title={names[c.team_id]}>{names[c.team_id]}</a><span class="text-muted numeral ms-auto">{c.record[0]}-{c.record[1]}</span></p>
+                    <p class="d-flex align-items-center gap-2 mb-2"><img class={`team-logo-${c.team_id}`} width="24" height="24" src={teamLogoUrl('cfb', c.team_id, false)} alt="" /><a href={`/team/${c.team_id}`} class="fw-bold text-truncate" title={names[c.team_id]}><span class="d-md-none">{abbrs[c.team_id] ?? names[c.team_id]}</span><span class="d-none d-md-inline">{names[c.team_id]}</span></a><span class="text-muted numeral ms-auto">{c.record[0]}-{c.record[1]}</span></p>
                     <div class="row g-0 text-center">
                         <div class="col border-end"><p class="text-muted mb-0">Best</p><p class="h5 numeral mb-0">#{c.bestRank}</p><p class="numeral mb-0">{sign(c.best)} pts</p></div>
-                        <div class="col"><p class="text-muted mb-0">Most Deserving</p><p class="h5 numeral mb-0">#{c.deservingRank}</p><p class="numeral mb-0">{sign(c.deserving)} wins</p></div>
+                        <div class="col"><p class="text-muted mb-0"><span class="d-md-none">Deserving</span><span class="d-none d-md-inline">Most Deserving</span></p><p class="h5 numeral mb-0">#{c.deservingRank}</p><p class="numeral mb-0">{sign(c.deserving)} wins</p></div>
                     </div>
                 </div></div>
             </div>
