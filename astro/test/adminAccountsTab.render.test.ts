@@ -35,12 +35,18 @@ describe('the Accounts tab', () => {
         expect(html).toContain('data-t="accounts"');
         expect(html).toContain('data-flag="admin-accounts"');
         expect(html).toContain('id="acct-add"');
+        // M2: the address field, the grant warning (owner 2026-12-12, Q3), the change list and the invite lifetime
+        expect(html).toContain('name="email"');
+        expect(html).toContain('A reviewer can grant paid access (any tier) and vote on flags');
+        expect(html).toContain('id="t-account-log"');
+        expect(html).toContain('good for 14 days');
     });
     test('a reviewer, or the owner without the preview, gets neither', async () => {
         for (const locals of [{ adminUser: JACK, preview: true }, { adminUser: REV, preview: true }, { adminUser: OWNER, preview: false }]) {
             const html = await admin(locals);
             expect(html).not.toContain('data-t="accounts"');
             expect(html).not.toContain('id="acct-add"');
+            expect(html).not.toContain('id="t-account-log"');
         }
     });
     test('a UI account gets a Change password link; a secret account does not', async () => {

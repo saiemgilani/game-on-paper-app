@@ -31,8 +31,11 @@ import { GET as listAccounts, POST as accountsApi } from '../src/pages/admin/api
 import { POST as passwordApi } from '../src/pages/admin/api/password';
 import { POST as logoutApi } from '../src/pages/admin/api/logout';
 import { ADMIN_COOKIE, pbkdf2 } from '../src/utils/adminSession';
-import { accountKey, generatePassword, GENERATED_LEN, newPasswordProblem, parseUiAccount } from '../src/utils/adminAccounts';
-import { accountRows } from '../src/utils/adminAccountsTab';
+import {
+    ACCOUNT_LOG_PREFIX, ACCOUNT_LOG_TTL_S, accountKey, accountLogKey, generatePassword, GENERATED_LEN, INVITE_TTL_DAYS, inviteExpired,
+    newPasswordProblem, parseUiAccount,
+} from '../src/utils/adminAccounts';
+import { accountRows, logRows } from '../src/utils/adminAccountsTab';
 import { createCollector, gopStorage } from '../src/utils/telemetry';
 
 const SESSION_SECRET = 'x'.repeat(40);
@@ -162,7 +165,7 @@ describe('helpers', () => {
         // the owner can't end their own sessions here; secret accounts can't be reset or removed here
         expect(by.saiem.actions).toEqual([]);
         expect(by.rev.actions.map((a) => a.action)).toEqual(['end-sessions']);
-        expect(by.jack.actions.map((a) => a.action)).toEqual(['reset', 'end-sessions', 'remove']);
+        expect(by.jack.actions.map((a) => a.action)).toEqual(['reset', 'set-email', 'end-sessions', 'remove']);
     });
 });
 
@@ -336,7 +339,7 @@ describe('the secret stays in charge', () => {
         expect((await mw('/admin', cookie)).locals.adminAuthed).toBe(true);
     });
 
-    test('KV down: UI accounts fail closed, the owner still signs in', async () => {
+    test('KV down: UI accounts fail closed, and the owner gets "unavailable" until KV is back', async () => {
         const owner = await ownerLocals();
         await onboardJack(owner);
         h.kvDown = true;
@@ -406,5 +409,186 @@ describe('session versions and sign-out', () => {
         expect(out.headers.get('Location')).toBe('/admin/login');
         expect(audit).toEqual([{ actor: 'jack', action: 'admin-logout', detail: 'all sessions ended', ok: true }]);
         expect((await mw('/admin/password', b)).locals.adminPending).toBeUndefined();
+    });
+});
+
+// M2 (ACC-2026-0141, owner 2026-12-12): a reviewer address on each UI account, invites that expire after 14 days, and a
+// KV copy of every account change for the tab's "Account changes" list.
+const DAY = 86_400_000;
+const logKeys = () => [...h.kv.m.keys()].filter((k: string) => k.startsWith(ACCOUNT_LOG_PREFIX));
+const logMeta = () => logKeys().map((k: string) => h.kv.m.get(k).meta);
+
+describe('reviewer email on a UI account', () => {
+    test('add takes an optional address, lowercased; a bad one is refused; the audit never carries it', async () => {
+        const owner = await ownerLocals();
+        expect((await act(owner, { action: 'add', user: 'eve', name: 'Eve', email: 'not an address' })).res.status).toBe(400);
+        expect(h.kv.m.has(accountKey('eve'))).toBe(false);
+        const { body, audit } = await act(owner, { action: 'add', user: 'jack', name: 'Jack', email: ' Jack@Example.com ' });
+        expect(body.ok).toBe(true);
+        expect(JSON.parse(h.kv.m.get(accountKey('jack')).v).email).toBe('jack@example.com');
+        expect(audit[0].detail).toBe('added jack (reviewer), with an email');
+        expect(JSON.stringify(audit)).not.toContain('example.com');
+        expect(JSON.stringify(logMeta())).not.toContain('example.com');
+        const listed = (await list(owner)).body.accounts.find((a: any) => a.u === 'jack');
+        expect(listed.email).toBe('jack@example.com');
+        // no address: the row has none
+        await act(owner, { action: 'add', user: 'akshay', name: 'Akshay' });
+        expect(JSON.parse(h.kv.m.get(accountKey('akshay')).v)).not.toHaveProperty('email');
+    });
+
+    test('set-email sets and clears it, never on a secret account, and never extends an invite', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+        const owner = await ownerLocals();
+        await act(owner, { action: 'add', user: 'jack', name: 'Jack' });
+        const invited = JSON.parse(h.kv.m.get(accountKey('jack')).v).invited;
+        vi.setSystemTime(new Date('2026-12-10T00:00:00Z'));
+        const set = await act(owner, { action: 'set-email', user: 'jack', email: 'jack@example.com' });
+        expect(set.body.ok).toBe(true);
+        expect(set.audit[0].detail).toBe('set email for jack');
+        const row = JSON.parse(h.kv.m.get(accountKey('jack')).v);
+        expect(row).toMatchObject({ email: 'jack@example.com', invited, updated: '2026-12-10T00:00:00.000Z' });
+        expect((await act(owner, { action: 'set-email', user: 'jack', email: 'nope' })).res.status).toBe(400);
+        const cleared = await act(owner, { action: 'set-email', user: 'jack', email: '' });
+        expect(cleared.audit[0].detail).toBe('cleared email for jack');
+        expect(JSON.parse(h.kv.m.get(accountKey('jack')).v)).not.toHaveProperty('email');
+        expect((await act(owner, { action: 'set-email', user: 'rev', email: 'rev@example.com' })).res.status).toBe(409);
+        expect((await act(owner, { action: 'set-email', user: 'ghost', email: 'g@example.com' })).res.status).toBe(404);
+    });
+
+    test('a reviewer cannot set an address, theirs or anyone\'s', async () => {
+        const owner = await ownerLocals();
+        const { cookie } = await onboardJack(owner);
+        const jack = { ...(await mw('/admin/api/accounts', cookie)).locals, preview: true };
+        expect((await act(jack, { action: 'set-email', user: 'jack', email: 'jack@example.com' })).res.status).toBe(403);
+    });
+});
+
+describe('invites expire after 14 days', () => {
+    test(`a temporary password past ${INVITE_TTL_DAYS} days is refused as expired, counts no failure; a reset opens it again`, async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        const t0 = Date.parse('2026-12-01T00:00:00Z');
+        vi.setSystemTime(t0);
+        const owner = await ownerLocals();
+        const temp = invitePassword((await act(owner, { action: 'add', user: 'jack', name: 'Jack' })).body.invite);
+        // the last day still works
+        vi.setSystemTime(t0 + INVITE_TTL_DAYS * DAY - 60_000);
+        expect((await signIn('jack', temp)).location).toBe('/admin/password');
+        vi.setSystemTime(t0 + INVITE_TTL_DAYS * DAY + 60_000);
+        const { out: res, audit } = await audited(async () => {
+            const form = new FormData(); form.set('username', 'jack'); form.set('password', temp);
+            const request = new Request(`${ORIGIN}/admin/api/login`, { method: 'POST', body: form, headers: { 'cf-connecting-ip': '203.0.113.9' } });
+            return (login as any)({ request, locals: {} }) as Promise<Response>;
+        });
+        expect(res.headers.get('Location')).toBe('/admin/login?err=expired');
+        expect(res.headers.get('Set-Cookie')).toBeNull();
+        expect(audit).toEqual([{ actor: 'jack', action: 'admin-login', detail: 'invite expired', ok: false }]);
+        expect([...h.kv.m.keys()].filter((k: string) => k.startsWith('admin:fail:'))).toEqual([]);
+        // a wrong password is still just a failure, so an expired account says nothing to a guesser
+        expect((await signIn('jack', 'a wrong password')).location).toBe('/admin/login?err=1');
+        const owner2 = await ownerLocals();
+        expect((await list(owner2)).body.accounts.find((a: any) => a.u === 'jack').expired).toBe(true);
+        const fresh = invitePassword((await act(owner2, { action: 'reset', user: 'jack' })).body.invite);
+        expect((await signIn('jack', fresh)).location).toBe('/admin/password');
+        expect((await list(owner2)).body.accounts.find((a: any) => a.u === 'jack').expired).toBeUndefined();
+    });
+
+    test('a pending session from before the expiry stops working after it; a chosen password never expires', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        const t0 = Date.parse('2026-12-01T00:00:00Z');
+        vi.setSystemTime(t0);
+        const owner = await ownerLocals();
+        const temp = invitePassword((await act(owner, { action: 'add', user: 'jack', name: 'Jack' })).body.invite);
+        vi.setSystemTime(t0 + INVITE_TTL_DAYS * DAY - 3_600_000);
+        const pending = (await signIn('jack', temp)).cookie!;
+        expect((await mw('/admin/password', pending)).locals.adminPending).toMatchObject({ user: 'jack' });
+        vi.setSystemTime(t0 + INVITE_TTL_DAYS * DAY + 3_600_000);
+        const after = await mw('/admin/password', pending);
+        expect(after.locals.adminPending).toBeUndefined();
+        expect(after.res.headers.get('Location')).toBe('/admin/login');
+        // akshay chose his password on day 1: a year later he still signs in
+        vi.setSystemTime(t0);
+        const owner2 = await ownerLocals();
+        const t2 = invitePassword((await act(owner2, { action: 'add', user: 'akshay', name: 'Akshay' })).body.invite);
+        await changePassword((await signIn('akshay', t2)).cookie!, t2, 'akshays own password');
+        vi.setSystemTime(t0 + 365 * DAY);
+        expect((await signIn('akshay', 'akshays own password')).location).toBe('/admin');
+    });
+
+    test('inviteExpired: only pending rows; `updated` stands in on an older row; an unreadable stamp is expired', () => {
+        const now = Date.parse('2026-12-20T00:00:00Z');
+        expect(inviteExpired({ mustChange: false, invited: '', updated: '' }, now)).toBe(false);
+        expect(inviteExpired({ mustChange: true, invited: '2026-12-10T00:00:00Z', updated: '2026-11-01T00:00:00Z' }, now)).toBe(false);
+        expect(inviteExpired({ mustChange: true, invited: '', updated: '2026-12-10T00:00:00Z' }, now)).toBe(false);
+        expect(inviteExpired({ mustChange: true, invited: '', updated: '2026-12-01T00:00:00Z' }, now)).toBe(true);
+        expect(inviteExpired({ mustChange: true, invited: '', updated: '' }, now)).toBe(true);
+        // a row written before this field parses with invited ''
+        expect(parseUiAccount({ u: 'x1', name: 'X', role: 'reviewer', salt: btoa('a'.repeat(16)), hash: btoa('b'.repeat(32)), iter: 100_000 }, 'x1')?.invited).toBe('');
+    });
+});
+
+describe('the account-change log in KV', () => {
+    test('each change that lands is kept, newest first, with no secret in it; refusals are not', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        let t = Date.parse('2026-12-01T00:00:00Z');
+        const tick = () => vi.setSystemTime((t += 60_000));
+        tick();
+        const owner = await ownerLocals();
+        tick(); const add = await act(owner, { action: 'add', user: 'jack', name: 'Jack', email: 'jack@example.com' });
+        const temp = invitePassword(add.body.invite);
+        tick(); await act(owner, { action: 'add', user: 'rev', name: 'Refused' });  // 409: not logged
+        tick(); await changePassword((await signIn('jack', temp)).cookie!, temp, 'jacks own password');
+        tick(); await act(owner, { action: 'set-email', user: 'jack', email: 'j2@example.com' });
+        tick(); const reset = await act(owner, { action: 'reset', user: 'jack' });
+        tick(); await act(owner, { action: 'end-sessions', user: 'rev' });
+        tick(); await act(owner, { action: 'remove', user: 'jack' });
+        const { log } = (await list(owner)).body;
+        expect(log.map((e: any) => `${e.actor}: ${e.detail}`)).toEqual([
+            'saiem: removed jack', 'saiem: ended sessions for rev', 'saiem: reset password for jack', 'saiem: set email for jack',
+            'jack: password changed', 'saiem: added jack (reviewer), with an email',
+        ]);
+        expect(log[0].ts).toBe(new Date(t).toISOString());
+        const all = JSON.stringify(logMeta());
+        for (const secret of [temp, invitePassword(reset.body.invite), 'jacks own password', 'example.com']) expect(all).not.toContain(secret);
+        // kept 400 days, then gone
+        vi.setSystemTime(t + ACCOUNT_LOG_TTL_S * 1000 + 1);
+        expect((await list(owner)).body.log).toEqual([]);
+    });
+
+    test('keys sort newest first; the list shows the latest 50', async () => {
+        expect(accountLogKey(2_000, 'a') < accountLogKey(1_000, 'a')).toBe(true);
+        expect(accountLogKey(Date.parse('2100-01-01'), 'a')).toMatch(/^admin:account-log:\d{16}:a$/);
+        const owner = await ownerLocals();
+        for (let i = 0; i < 55; i++) await h.kv.put(accountLogKey(1_000 + i, `r${i}`), '', { metadata: { ts: `t${i}`, actor: 'saiem', detail: `change ${i}` } });
+        const { log } = (await list(owner)).body;
+        expect(log).toHaveLength(50);
+        expect(log[0].detail).toBe('change 54');
+    });
+
+    test('a log write that fails: the change still lands and its audit row says so', async () => {
+        const owner = await ownerLocals();
+        const realPut = h.kv.put.bind(h.kv);
+        h.kv.put = async (k: string, ...rest: unknown[]) => {
+            if (k.startsWith(ACCOUNT_LOG_PREFIX)) throw new Error('kv write failed');
+            return (realPut as any)(k, ...rest);
+        };
+        const { body, audit } = await act(owner, { action: 'add', user: 'jack', name: 'Jack' });
+        expect(body.ok).toBe(true);
+        expect(h.kv.m.has(accountKey('jack'))).toBe(true);
+        expect(audit[0]).toMatchObject({ detail: 'added jack (reviewer); account log not written', ok: true });
+    });
+
+    test('the tab rows: an address or the secret\'s source, expiry, the set-email action; log rows are plain text', () => {
+        const rows = accountRows([
+            { u: 'saiem', name: 'Saiem', role: 'owner', source: 'secret' },
+            { u: 'jack', name: 'Jack', role: 'reviewer', source: 'ui', email: 'jack@example.com', mustChange: false },
+            { u: 'eve', name: 'Eve', role: 'reviewer', source: 'ui', mustChange: true, expired: true },
+        ], 'saiem');
+        expect(rows.map((r) => r.cells[4])).toEqual(['FLAG_REVIEW_EMAILS', 'jack@example.com', 'none: no flag-ready emails']);
+        expect(rows[2].state).toEqual({ cls: 'crit', label: 'invite expired: reset it' });
+        expect(rows[1].actions.map((a) => a.action)).toEqual(['reset', 'set-email', 'end-sessions', 'remove']);
+        expect(rows[0].actions.map((a) => a.action)).toEqual([]);
+        expect(logRows([{ ts: '2026-12-12T09:30:00.000Z', actor: 'saiem', detail: 'added jack (reviewer)' }]))
+            .toEqual([['2026-12-12 09:30', 'saiem', 'added jack (reviewer)']]);
     });
 });

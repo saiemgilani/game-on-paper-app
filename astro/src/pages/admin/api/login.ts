@@ -7,6 +7,7 @@ import {
 import { adminAuthConfig, signInCandidates, failBuckets, firstThrottleInWindow, loginIp, loginLocked, readSessVer, recordLoginFailure } from '../../../utils/adminAuth';
 import { sessionCookie } from '../../../utils/preview';
 import { auditAdmin } from '../../../utils/telemetry';
+import { inviteExpired } from '../../../utils/adminAccounts';
 
 export const prerender = false;
 
@@ -58,6 +59,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (acct && cand.ui && acct.u === cand.ui.u && cand.ui.mustChange) location = '/admin/password';
         // the UI store could not be read: say so, and don't count it as a wrong password
         if (cand.unavailable) { audit(actor, 'account store unavailable', false); return back('unavailable'); }
+        // the right temporary password, past its INVITE_TTL_DAYS: not a failed guess (nothing counted), but no session;
+        // the owner resets the account for a new invite
+        if (acct && cand.ui && acct.u === cand.ui.u && inviteExpired(cand.ui)) { audit(actor, 'invite expired', false); return back('expired'); }
         if (acct) {
             const ver = await readSessVer(acct.u, cand.ui && acct.u === cand.ui.u ? 'ui' : 'secret');
             if (ver === null) { audit(actor, 'session store unavailable', false); return back('unavailable'); }

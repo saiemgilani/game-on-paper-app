@@ -8,10 +8,11 @@
 // bound is spelled out at pendingKey).
 
 import { parseAdminAccounts } from '../utils/adminSession';
+import { listUiAccountsIn } from '../utils/adminAccounts';
 import type { FeatureState } from '../utils/features';
 import {
     BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, backingOff, downKey, FAILED_KEPT_S, failedAt, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN,
-    notifyKey, parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, readyIdempotencyKey, overrideKeyPrefix, replyInstruction, reusablePending, voteKeyPrefix,
+    notifyKey, parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, readyIdempotencyKey, overrideKeyPrefix, replyInstruction, reusablePending, voteKeyPrefix,
     type EvidenceIndex, type PendingMail,
 } from '../utils/flagReadyNotify';
 
@@ -53,9 +54,19 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     if (!kv) return { sent: 0, failed: 0, skipped: 'the GOP_ADMIN KV namespace is not bound' };
     const parsed = parseAdminAccounts(d.accountsRaw);
     if (!parsed || 'error' in parsed) return { sent: 0, failed: 0, skipped: 'no named admin accounts (ADMIN_ACCOUNTS)' };
-    const { reviewers, ignored, error } = parseReviewerEmails(d.emailsRaw, parsed.accounts);
-    if (error) return { sent: 0, failed: 0, skipped: error };
-    if (!reviewers.length) return { sent: 0, failed: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS)', ignored };
+    const fromSecret = parseReviewerEmails(d.emailsRaw, parsed.accounts);
+    if (fromSecret.error) return { sent: 0, failed: 0, skipped: fromSecret.error };
+    // the Accounts tab's reviewers, at their own addresses, unless the flag is 'off' (then no KV row is read, as at
+    // sign-in). A list that fails leaves the secret's reviewers to be mailed, and says so.
+    let ui: Awaited<ReturnType<typeof listUiAccountsIn>> = [];
+    if ((d.flags['admin-accounts'] ?? 'off') !== 'off') {
+        ui = await listUiAccountsIn(kv);
+        if (ui === null) console.error('flag-ready: the Accounts tab\'s reviewers could not be read; mailing the secret\'s only');
+    }
+    const merged = withUiReviewers(fromSecret.reviewers, parsed.accounts, ui ?? []);
+    const reviewers = merged.reviewers;
+    const ignored = [...fromSecret.ignored, ...merged.ignored];
+    if (!reviewers.length) return { sent: 0, failed: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS or the Accounts tab)', ignored };
     const owner = reviewers.find((r) => r.role === 'owner');
 
     // a vote on this evidence, or a block that stands, means the flag is past "ready to proof" (votes are one key per

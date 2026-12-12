@@ -1,7 +1,13 @@
 // UI-managed admin accounts (ACC-2026-0141, flag 'admin-accounts'): reviewer accounts the owner adds, resets and
 // removes from the Accounts tab in /admin, kept in the GOP_ADMIN KV namespace beside the ADMIN_ACCOUNTS secret.
 //
-//   admin:account:<user>  ->  {u, name, role: 'reviewer', salt, hash, iter, mustChange, created, createdBy, updated, updatedBy}
+//   admin:account:<user>  ->  {u, name, role: 'reviewer', salt, hash, iter, mustChange, invited, email?, created, createdBy,
+//                              updated, updatedBy}
+//   admin:account-log:<9e15 - ms>:<rand>  ->  '' with metadata {ts, actor, detail}: each account change, newest first
+//
+// `invited` is when the current temporary password was made (add or reset): a first sign-in more than INVITE_TTL_DAYS
+// later is refused, and the owner resets the account for a new invite. `email` (optional, set by the owner) is where
+// flag-ready emails go (resources/flagReadyNotify.ts), beside FLAG_REVIEW_EMAILS for the secret's accounts.
 //
 // The secret stays the source of the owner (and of any reviewer the script made) and always wins on a name, so a KV
 // write can never shadow or mint an owner: a row must pass the secret's own entry checks (adminSession.ts
@@ -10,12 +16,17 @@
 // 'off' turns all of this off (kvAccountsLive): sign-in and the middleware never read these keys.
 import { env } from 'cloudflare:workers';
 import { FLAGS } from './features';
+import { isEmail } from './pro';
 import { pbkdf2, validateAccountEntry, PBKDF2_ITER, type AdminAccount } from './adminSession';
 
 export type UiAccount = AdminAccount & {
     role: 'reviewer';
     /** true until the person chooses their own password at /admin/password (a new or reset account) */
     mustChange: boolean;
+    /** when the current temporary password was made; '' on a row older than this field (its `updated` stands in) */
+    invited: string;
+    /** where flag-ready emails go (lowercased); absent when the owner hasn't set one */
+    email?: string;
     created: string; createdBy: string;
     updated: string; updatedBy: string;
 };
@@ -25,6 +36,9 @@ export type AccountView = {
     u: string; name: string; role: 'owner' | 'reviewer'; source: 'secret' | 'ui';
     /** a UI row whose name the secret also has: it never signs in, and can only be removed */
     shadowed?: boolean;
+    /** a first sign-in still pending whose invite is past INVITE_TTL_DAYS: it can't sign in until reset */
+    expired?: boolean;
+    email?: string;
     mustChange?: boolean; created?: string; createdBy?: string; updated?: string; updatedBy?: string;
 };
 
@@ -33,6 +47,8 @@ export const accountKey = (u: string) => `${ACCOUNT_PREFIX}${u}`;
 /** the Accounts tab shows a handful of rows; a hard cap keeps a list bounded whatever is in KV */
 export const MAX_UI_ACCOUNTS = 50;
 export const MIN_PASSWORD_LEN = 12;
+/** a temporary password (add or reset) signs in for this long; after it, only a reset helps (owner 2026-12-12: 14 days) */
+export const INVITE_TTL_DAYS = 14;
 
 /**
  * Whether sign-in and the middleware read UI accounts at all: the flag is not 'off'. Deliberately not
@@ -57,6 +73,8 @@ export function parseUiAccount(raw: unknown, u: string): UiAccount | null {
     return {
         ...v.account, role: 'reviewer',
         mustChange: r.mustChange !== false,  // anything but an explicit false makes them choose a password
+        invited: isStamp(r.invited) ? r.invited : '',
+        ...(typeof r.email === 'string' && isEmail(r.email) ? { email: r.email } : {}),
         created: isStamp(r.created) ? r.created : '', createdBy: isActor(r.createdBy) ? r.createdBy : '',
         updated: isStamp(r.updated) ? r.updated : '', updatedBy: isActor(r.updatedBy) ? r.updatedBy : '',
     };
@@ -75,10 +93,25 @@ export async function readUiAccount(u: string): Promise<UiAccount | null | 'unav
     }
 }
 
+/**
+ * Whether a pending first sign-in has outlived its invite: more than INVITE_TTL_DAYS since the temporary password was
+ * made (`invited`, or `updated` on a row older than that field). A stamp that can't be read counts as expired: the
+ * owner resets the account rather than an invite of unknown age signing in.
+ */
+export function inviteExpired(a: Pick<UiAccount, 'mustChange' | 'invited' | 'updated'>, nowMs = Date.now()): boolean {
+    if (!a.mustChange) return false;
+    const at = Date.parse(a.invited || a.updated);
+    return !Number.isFinite(at) || nowMs - at > INVITE_TTL_DAYS * 86_400_000;
+}
+
 /** Every UI account, by username; null when KV can't answer. */
 export async function listUiAccounts(): Promise<UiAccount[] | null> {
+    return listUiAccountsIn(kv());
+}
+
+/** listUiAccounts against a given namespace (the Worker's cron passes its own binding). */
+export async function listUiAccountsIn(store: KVNamespace | undefined): Promise<UiAccount[] | null> {
     try {
-        const store = kv();
         if (!store) return null;
         const page = await store.list({ prefix: ACCOUNT_PREFIX, limit: MAX_UI_ACCOUNTS });
         const rows = await Promise.all(page.keys.map(async (k) => {
@@ -108,6 +141,50 @@ export async function deleteUiAccount(u: string): Promise<boolean> {
         await store.delete(accountKey(u));
         return true;
     } catch { return false; }
+}
+
+export const ACCOUNT_LOG_PREFIX = 'admin:account-log:';
+/** how long a change stays on the Accounts tab's list (Postgres gop.admin_audit keeps everything) */
+export const ACCOUNT_LOG_TTL_S = 400 * 86_400;
+export const ACCOUNT_LOG_SHOWN = 50;
+export type AccountLogEntry = { ts: string; actor: string; detail: string };
+/** newest first under KV's ascending list order: the key counts down from 9e15 ms */
+export const accountLogKey = (nowMs: number, rand: string) =>
+    `${ACCOUNT_LOG_PREFIX}${String(9e15 - nowMs).padStart(16, '0')}:${rand}`;
+
+/**
+ * Keep one account change (a detail that names no password and no address) where the Accounts tab can list it. The
+ * entry rides in the key's metadata, so the list is one call. False when KV refused: the caller still made the change
+ * and says so in its audit row.
+ */
+export async function logAccountChange(actor: string, detail: string, nowMs = Date.now()): Promise<boolean> {
+    try {
+        const store = kv();
+        if (!store) return false;
+        const entry: AccountLogEntry = { ts: new Date(nowMs).toISOString(), actor: actor.slice(0, 64), detail: detail.slice(0, 300) };
+        await store.put(accountLogKey(nowMs, crypto.randomUUID().slice(0, 8)), '', { metadata: entry, expirationTtl: ACCOUNT_LOG_TTL_S });
+        return true;
+    } catch { return false; }
+}
+
+/** The latest account changes, newest first; null when KV can't answer. */
+export async function listAccountLog(limit = ACCOUNT_LOG_SHOWN): Promise<AccountLogEntry[] | null> {
+    try {
+        const store = kv();
+        if (!store) return null;
+        const page = await store.list<AccountLogEntry>({ prefix: ACCOUNT_LOG_PREFIX, limit });
+        return page.keys.slice(0, limit).flatMap((k) => {
+            const m = k.metadata as Partial<AccountLogEntry> | undefined;
+            return m && typeof m.ts === 'string' && typeof m.actor === 'string' && typeof m.detail === 'string'
+                ? [{ ts: m.ts, actor: m.actor, detail: m.detail }] : [];
+        });
+    } catch { return null; }
+}
+
+/** An owner-typed reviewer address, lowercased; '' clears it; null when it isn't an address. */
+export function normalizeReviewerEmail(raw: string): string | null {
+    const e = raw.trim().toLowerCase();
+    return e === '' || isEmail(e) ? e : null;
 }
 
 // no 0/O, 1/l/I: the invite is read off a screen and typed

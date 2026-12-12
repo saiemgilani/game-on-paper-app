@@ -272,7 +272,12 @@ the screenshots, so a card republished incomplete can keep it). Throttle:
   `production-preview` cards, every flag counts as new evidence once.
 
 Recipients are `ADMIN_ACCOUNTS` names with an address in the `FLAG_REVIEW_EMAILS` secret, a JSON object of
-account name to address; no address lives in code. Unset, nothing is read, sent or logged. A misconfigured
+account name to address, plus the Accounts tab's reviewers (`admin:account:<user>` in `GOP_ADMIN`, flag
+`admin-accounts` not `off`) at the address the owner set on their row (`withUiReviewers`). A UI row is skipped while
+its name is in the secret (shadowed), while its first sign-in is pending, or when its address is already a
+recipient; a UI list that fails leaves the secret's reviewers mailed. Moving a reviewer from the secret to the tab
+keeps their name, so their `flagnotify:*` records and votes carry over. No address lives in code. With neither
+source set, nothing is sent. A misconfigured
 value is logged by name, never by address. It sends through `sendEmail` (Resend, `RESEND_API_KEY`). The
 Flags tab takes votes (`VOTE_PAGE_LIVE`, on since 2026-12-05), so the email links to it and asks for no reply;
 set it false only if the tab is taken down, and the email asks for the verdict by reply to the owner again.

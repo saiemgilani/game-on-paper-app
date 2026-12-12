@@ -14,7 +14,7 @@ import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
     backingOff, BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, downKey, FAILED_BACKOFF_MS, FAILED_KEPT_S, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
-    parseReviewerEmails, PENDING_TTL_S, pendingKey, previewFlags, previewShots, previewUrl, readyFlags, readyIdempotencyKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
+    parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, previewShots, previewUrl, readyFlags, readyIdempotencyKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
 const INDEX: EvidenceIndex = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url))).toString());
@@ -900,7 +900,7 @@ describe('the hourly run', () => {
     });
     test('nothing is read or sent until FLAG_REVIEW_EMAILS is set, or without named accounts or the namespace', async () => {
         const fetchFn = fakeFetch();
-        expect(await runFlagReadyNotify(deps({ emailsRaw: undefined, fetchFn }))).toMatchObject({ sent: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS)' });
+        expect(await runFlagReadyNotify(deps({ emailsRaw: undefined, fetchFn }))).toMatchObject({ sent: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS or the Accounts tab)' });
         expect(await runFlagReadyNotify(deps({ accountsRaw: undefined, fetchFn }))).toMatchObject({ skipped: 'no named admin accounts (ADMIN_ACCOUNTS)' });
         expect(await runFlagReadyNotify(deps({ kv: undefined, fetchFn }))).toMatchObject({ skipped: 'the GOP_ADMIN KV namespace is not bound' });
         expect(fetchFn.urls).toEqual([]);
@@ -913,5 +913,69 @@ describe('the hourly run', () => {
     test('an unreadable index fails the run loudly', async () => {
         const fetchFn = (async () => new Response('', { status: 503 })) as unknown as typeof fetch;
         await expect(runFlagReadyNotify(deps({ fetchFn }))).rejects.toThrow(/index\.json: HTTP 503/);
+    });
+
+    // M2 (ACC-2026-0141): the Accounts tab's reviewers at their own row's address, beside FLAG_REVIEW_EMAILS
+    const uiRow = async (u: string, name: string, o: Record<string, unknown> = {}) => {
+        const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+        return JSON.stringify({ u, name, role: 'reviewer', salt, hash: await pbkdf2('pw-' + u, salt, 100_000), iter: 100_000,
+            mustChange: false, invited: '2026-12-01T00:00:00.000Z', created: '', createdBy: 'saiem', updated: '', updatedBy: 'saiem', ...o });
+    };
+    const WITH_TAB = { ...ONLY, 'admin-accounts': 'preview' } as Record<string, FeatureState>;
+    test('a UI reviewer with an address is mailed beside the secret\'s; pending, shadowed and duplicate rows are not', async () => {
+        const kv = fakeKv(); const box = mailbox();
+        kv.m.set('admin:account:erin', await uiRow('erin', 'Erin', { email: 'erin@example.com' }));
+        kv.m.set('admin:account:finn', await uiRow('finn', 'Finn', { email: 'finn@example.com', mustChange: true }));
+        kv.m.set('admin:account:gus', await uiRow('gus', 'Gus'));  // no address: nothing to say
+        kv.m.set('admin:account:jack', await uiRow('jack', 'Jack shadow', { email: 'shadow@example.com' }));  // the secret has jack
+        kv.m.set('admin:account:hal', await uiRow('hal', 'Hal', { email: 'AKSHAY@example.com' }));  // akshay's address already
+        const r = await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, flags: WITH_TAB }));
+        expect(r).toEqual({ sent: 4, failed: 0, ready: 1, ignored: ['finn (first sign-in pending)', 'hal (address already a recipient)'] });
+        expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com', 'akshay@example.com', 'erin@example.com', 'jack@example.com']);
+        expect(mailedDigestsOf(kv, 'erin')).toEqual([DIGEST]);
+        expect(box.sent.map((m) => m.to)).not.toContain('shadow@example.com');
+    });
+    test('with the flag off no account row is read; with FLAG_REVIEW_EMAILS unset a UI reviewer alone is mailed', async () => {
+        const kv = fakeKv(); const box = mailbox();
+        kv.m.set('admin:account:erin', await uiRow('erin', 'Erin', { email: 'erin@example.com' }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({ sent: 3, failed: 0, ready: 1 });
+        expect(box.sent.map((m) => m.to)).not.toContain('erin@example.com');
+        const kv2 = fakeKv(); const box2 = mailbox();
+        kv2.m.set('admin:account:erin', await uiRow('erin', 'Erin', { email: 'erin@example.com' }));
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv2), send: box2.send, flags: WITH_TAB, emailsRaw: undefined }))).toEqual({ sent: 1, failed: 0, ready: 1 });
+        expect(box2.sent.map((m) => m.to)).toEqual(['erin@example.com']);
+    });
+    test('moving a reviewer from the secret to the tab keeps their name, so nobody is mailed twice for one digest', async () => {
+        const kv = fakeKv(); const box = mailbox();
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, flags: WITH_TAB }))).toMatchObject({ sent: 3 });
+        // jack leaves the secret and FLAG_REVIEW_EMAILS, and comes back as a UI account at the same address
+        const moved = JSON.stringify(ACCOUNTS.filter((a) => a.u !== 'jack'));
+        kv.m.set('admin:account:jack', await uiRow('jack', 'Jack', { email: 'jack@example.com' }));
+        const r = await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, flags: WITH_TAB, accountsRaw: moved,
+            emailsRaw: JSON.stringify({ saiem: 'owner@example.com', akshay: 'akshay@example.com' }) }));
+        expect(r).toEqual({ sent: 0, failed: 0, ready: 1 });
+        // ...and a new digest reaches him at the row's address
+        const B = 'e'.repeat(64);
+        await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, flags: WITH_TAB, accountsRaw: moved,
+            emailsRaw: JSON.stringify({ saiem: 'owner@example.com', akshay: 'akshay@example.com' }), fetchFn: fakeFetch(indexOf({ 'slate-sorts': { verdict_digest: B } })) }));
+        expect(box.sent.slice(3).map((m) => m.to)).toEqual(['owner@example.com', 'akshay@example.com', 'jack@example.com']);
+    });
+    test('an account list that fails leaves the secret\'s reviewers mailed', async () => {
+        const kv = fakeKv(); const box = mailbox();
+        const realList = kv.list.bind(kv);
+        (kv as any).list = async (o: { prefix: string }) => { if (o.prefix === 'admin:account:') throw new Error('kv down'); return realList(o as any); };
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, flags: WITH_TAB }))).toEqual({ sent: 3, failed: 0, ready: 1 });
+        expect(err.mock.calls.flat().join(' ')).toContain("Accounts tab's reviewers could not be read");
+        err.mockRestore();
+    });
+    test('withUiReviewers: owner first, then by name; an invalid address is named, never shown', () => {
+        const { reviewers: fromSecret } = parseReviewerEmails(EMAILS, ACCOUNTS);
+        const out = withUiReviewers(fromSecret, ACCOUNTS, [
+            { u: 'zed', name: 'Zed', email: 'zed@example.com', mustChange: false },
+            { u: 'bob', name: 'Bob', email: 'not-an-address', mustChange: false },
+        ]);
+        expect(out.reviewers.map((r) => r.user)).toEqual(['saiem', 'akshay', 'jack', 'zed']);
+        expect(out.ignored).toEqual(['bob']);
     });
 });

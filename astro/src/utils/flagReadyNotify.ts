@@ -7,6 +7,8 @@
 // Recipients are the named admin accounts (ADMIN_ACCOUNTS) that have an address in the FLAG_REVIEW_EMAILS secret, a
 // JSON object of account name to address, e.g. {"saiem":"...","jack":"..."}. No address is ever in code; an unset
 // secret means no email at all, so setting it with the owner's address alone is the staged first send.
+// Reviewers the Accounts tab manages (utils/adminAccounts.ts, flag 'admin-accounts' not 'off') carry their own address
+// on their KV row instead (withUiReviewers); the secret's accounts keep theirs in FLAG_REVIEW_EMAILS.
 
 import { ADMIN_USERNAME_RE, type AdminAccount, type AdminRole } from './adminSession';
 import type { FeatureState } from './features';
@@ -150,6 +152,32 @@ export function parseReviewerEmails(raw: string | undefined | null, accounts: Ad
         reviewers.push({ user, name: account.name, role: account.role, email });
     }
     // owner first, then by account name: a stable order, so a capped run always reaches the same people first
+    reviewers.sort((a, b) => (a.role === 'owner' ? 0 : 1) - (b.role === 'owner' ? 0 : 1) || a.user.localeCompare(b.user));
+    return { reviewers, ignored };
+}
+
+/**
+ * The secret's reviewers plus the Accounts tab's: a UI account is mailed at its own row's address once it has chosen
+ * its password, unless the secret has its name (a shadowed row never signs in) or the address is already a
+ * recipient (one email per address). Skipped ones are named in `ignored`, never by address. Same order rule as
+ * parseReviewerEmails: owner first, then by account name.
+ */
+export function withUiReviewers(fromSecret: Reviewer[], secretAccounts: AdminAccount[],
+                                ui: { u: string; name: string; email?: string; mustChange: boolean }[]):
+    { reviewers: Reviewer[]; ignored: string[] } {
+    const secretNames = new Set(secretAccounts.map((a) => a.u));
+    const addresses = new Set(fromSecret.map((r) => r.email));
+    const reviewers = [...fromSecret];
+    const ignored: string[] = [];
+    for (const a of ui) {
+        if (secretNames.has(a.u) || !a.email) continue;  // shadowed, or no address set: nothing to say
+        if (a.mustChange) { ignored.push(`${a.u} (first sign-in pending)`); continue; }
+        const email = a.email.trim().toLowerCase();
+        if (!isEmail(email)) { ignored.push(a.u); continue; }
+        if (addresses.has(email)) { ignored.push(`${a.u} (address already a recipient)`); continue; }
+        addresses.add(email);
+        reviewers.push({ user: a.u, name: a.name, role: 'reviewer', email });
+    }
     reviewers.sort((a, b) => (a.role === 'owner' ? 0 : 1) - (b.role === 'owner' ? 0 : 1) || a.user.localeCompare(b.user));
     return { reviewers, ignored };
 }

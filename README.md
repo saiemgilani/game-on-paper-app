@@ -111,10 +111,16 @@ made themselves (below), and `-DryRun` builds and validates the list and changes
 **Accounts tab (preview, flag `admin-accounts`, ACC-2026-0141).** The owner can also manage
 reviewers from `/admin` → *Accounts* (with the preview cookie while the flag is `preview`): add a
 reviewer (a generated password, shown once as a ready-to-send invite), reset a password, remove
-someone, or end anyone's sessions. Those reviewers live in KV (`GOP_ADMIN` `admin:account:<user>`,
-hashes only), beside the secret, which keeps the owner and wins on any name; a new or reset reviewer
-must choose their own password at `/admin/password` before anything else in `/admin` opens, and can
-change it there later. Every change is an `admin-account` row in the Audit tab. Accounts in the secret
+someone, set the address their flag-ready emails go to, or end anyone's sessions. Those reviewers live
+in KV (`GOP_ADMIN` `admin:account:<user>`, hashes only), beside the secret, which keeps the owner and
+wins on any name; a new or reset reviewer must choose their own password at `/admin/password` before
+anything else in `/admin` opens, and can change it there later. An invite's temporary password works
+for 14 days; after that sign-in says the invite expired and the owner presses *Reset password* for a
+new one. Every change is an `admin-account` row in the Audit tab, and the latest 50 are also kept in KV
+(`admin:account-log:*`, 400 days) and listed under *Account changes* on the tab. A UI reviewer's
+flag-ready emails go to the address on their row; the secret's accounts keep theirs in
+`FLAG_REVIEW_EMAILS`. Every admin, a UI reviewer included, can grant paid access: the Add form says
+so (owner 2026-12-12; a per-account "can grant" box comes before a 4th person is added). Accounts in the secret
 are changed with the script as before. Setting the flag to `off` ignores every KV account. When it is
 promoted, the script becomes break-glass only: it is still how the owner is set up or recovered.
 
