@@ -468,7 +468,12 @@ Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `t
   `astro/scripts/lib/smoke-checks.mjs`: status, a known string, a time limit, sent with `CF_EVIDENCE_BYPASS`), and
   `smoke-api` runs `scripts/api-host/gop-api-smoke.sh` on the API host over SSH (nginx, both pools, one `/process`).
   The Cloudflare skip rule covers `gameonpaper.com` only, which is why the API is checked on the host. A red smoke
-  step means the deploy is live and wrong: read the step summary; it rolls nothing back.
+  step means the deploy is live and wrong: read the step summary; it rolls nothing back. The game checks use
+  settled finals (CFB and NFL) and still read ESPN on a cache miss, so an ESPN outage is a SKIP with a warning, not
+  a failure: a failing game page asks ESPN, and is skipped only when ESPN is down (a 403/429 refuses the runner, it
+  is not an outage) and the page's answer is the 503 or "Game Not Found" page an outage causes (else one more try,
+  then FAIL); `/process`'s "ESPN is unavailable" 503 is a SKIP only when ESPN fails the API host too. A SKIP is a
+  `::warning` on the run. During an outage neither half checks the processor: read the warnings.
 - **Nightly signed-in journey** (`journey.yml`, 10:30 UTC): signs in as the test customer through
   `POST /api/journey-token` and the real `/pro/auth` steps, then opens `/account` and `/plus`. Secrets: Worker
   `JOURNEY_KEY` + `JOURNEY_EMAIL`, repo `JOURNEY_KEY` (same value) and `DISCORD_ALERT_WEBHOOK_URL`. With the repo
