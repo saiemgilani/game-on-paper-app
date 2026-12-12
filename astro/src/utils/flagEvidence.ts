@@ -444,6 +444,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- football and shared ----
+    'game-drive-summary': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary, driveSummarySpans)'],
+        gates: ['owner-decision'], prs: [812],
+    },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
