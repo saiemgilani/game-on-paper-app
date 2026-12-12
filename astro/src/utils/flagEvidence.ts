@@ -335,13 +335,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // the line reads nothing of its own; the download reads the game the page reads (an ingested final's rows, else
         // the processor), behind the Plus entitlement
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: [], requires: ['gop-plus'],
-        sources: ["the page's own game (Data API final rows or the processor) for /plus/export"], prs: [],
+        sources: ["the page's own game (Data API final rows or the processor) for /plus/export"], prs: [799],
         todo: "the download needs a Plus session; the line itself renders for any preview viewer with 'gop-plus' on",
     },
     'bball-my-teams': {
         // the bar reads nothing on the server; the browser syncs a Plus viewer's list with /plus/api/teams (SESSION KV)
         leagues: BB, routes: ['/nba/scoreboard', '/mbb/scoreboard'], reads: [], requires: ['gop-plus'],
-        sources: ['ESPN scoreboard', 'SESSION KV plus:teams:<email>:<league> (Plus viewers)'], prs: [],
+        sources: ['ESPN scoreboard', 'SESSION KV plus:teams:<email>:<league> (Plus viewers)'], prs: [799],
         todo: 'the bar needs a day with games; an empty day renders none',
     },
     'bball-pregame-projection': {
