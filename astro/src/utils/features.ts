@@ -900,14 +900,18 @@ export const FLAGS: Record<string, FeatureState> = {
     // stylesheet, public/assets/css/game-lean.css, in place of bootstrap.min, base, nav-header and dark-game. It holds
     // those four sheets' rules in the same order, less the rules no file the page renders can match
     // (scripts/lean-css.mjs, a PurgeCSS token scan; test/leanCss.test.ts fails when it is stale, and the deploy
-    // regenerates it). 261 KB of render-blocking CSS becomes 93 KB; on the wire about 46 KB becomes about 21 KB.
-    // Off: the four links, and the page is byte-for-byte main's. Before promotion, see the flag's todo in flagEvidence.ts.
+    // regenerates it, adding rules only, so a year-cached page's old sheet hash still styles it). 261 KB of render-blocking
+    // CSS becomes 93 KB; on the wire about 46 KB becomes about 21 KB.
+    // Off: the four links, and the page is byte-for-byte main's. Before promotion, see the flag's todo in flagEvidence.ts;
+    // a pruned or removed sheet needs the purge in CLAUDE.md (Feature flags).
     'lean-game-css': 'preview',
     // Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team
     // Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against;
     // the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked
     // (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an
     // admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404.
+    // spans.json is bound to the page's generation and source (409 otherwise) and cached as the page is. Demoting this
+    // needs purge-game-cache with tags=game-completed once the deploy is out (CLAUDE.md, Feature flags).
     'lean-game-html': 'preview',
     // Phone LCP step 3 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a football game that is not live, the Win
     // Probability heading, the no-odds note and the GEI / odds / Download Chart line render with the page

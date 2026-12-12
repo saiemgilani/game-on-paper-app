@@ -292,6 +292,21 @@ game page caches for a year), so without the purge the new league is missing
 from the league switch on most pages. The preset purges every cached HTML page
 (the middleware tags each one `html`) and the sitemaps.
 
+Demoting a game-page flag that changes what a cached final page loads needs the
+same kind of purge, since a final game page keeps its markup for a year. After
+the demoting deploy has fully rolled out, run `purge-game-cache` with
+`tags=game-completed` (every final game page and its cached `spans.json`; run it
+again if a page still shows the old markup):
+- `'lean-game-html'` (or removing `/game/<id>/spans.json`): a cached final's span
+  picks load `spans.json`, which answers 404 with the flag off, so without the
+  purge they fall back to the Game box. `spans.json` is cached as its page is and
+  bound to the page's generation and source (`astro/src/routes/gameSpans.ts`).
+- `'lean-game-css'`: no purge while `public/assets/css/game-lean.css` stays, since
+  cached pages keep loading it. Removing the sheet, or regenerating it with
+  `node scripts/lean-css.mjs --prune` (the generator only adds rules otherwise),
+  needs the purge once that deploy is out: an old sheet's hash is answered with
+  the current sheet (`astro/src/utils/assetUrl.ts`).
+
 **Admin tools are a different thing and are never promoted.** They render only
 for a request the middleware authenticated with the `gop_admin` session cookie
 (`astro/src/utils/adminSession.ts`), which is distinct from the `gop_preview`
