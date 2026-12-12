@@ -10,8 +10,10 @@ import { PLUS_GATED_CLASS } from "../../utils/seo";
 interface Props {
     /** what the rest is, in a few words: "the rest of the 2025 rankings" */
     rest: string
+    /** inside a panel on a free page (the player page's Passing Direction): no page container, and not the board teaser's flag root */
+    inPanel?: boolean
 }
-const { rest } = Astro.props;
+const { rest, inPanel = false } = Astro.props;
 // the path the visitor asked for: on /preview/<path> the render's own URL is the rewrite target
 const here = Astro.originPathname ?? Astro.url.pathname;
 ---
@@ -19,7 +21,7 @@ const here = Astro.originPathname ?? Astro.url.pathname;
     import { track } from "../../utils/track";
     track('Paywall Seen');
 </script>
-<div class="container mb-4" data-flag="plus-teasers">
+<div class={inPanel ? undefined : "container mb-4"} data-flag={inPanel ? undefined : "plus-teasers"}>
     <div class={`${PLUS_GATED_CLASS} border rounded p-3`} id="plus-teaser">
         <p class="mb-2"><strong>See {rest} with Game on Paper Plus.</strong></p>
         <p class="mb-0"><a class="btn btn-sm btn-outline-secondary me-2" href={keepPreviewSurface('/pricing#plus', here)}>See Plus plans</a><span class="text-small text-muted">Already subscribed? <a href={keepPreviewSurface('/pro/login', here)}>Sign in</a></span></p>

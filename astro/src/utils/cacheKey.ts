@@ -13,7 +13,7 @@ import { ADMIN_COOKIE } from './adminSession';
 import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from './adminView';
 import { BBALL_PRO_FLAGS, FLAGS } from './features';
 import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from './gameFinder';
-import { isBasketballPath, isPlusGatedPage } from './plus';
+import { isBasketballPath, isFootballPlayerPath, isPlusGatedPage } from './plus';
 import { readCookie } from './preview';
 import { isBasketballGamePath } from './pro';
 import { STAT_FILTERS } from './statSearch';
@@ -133,7 +133,9 @@ export function skipsCache(request: Request): boolean {
 export async function rendersForPlus(request: Request, isPlus: (cookieHeader: string) => Promise<boolean>): Promise<boolean> {
     if (FLAGS['gop-plus'] !== 'on' || (request.method !== 'GET' && request.method !== 'HEAD')) return false;
     const cookie = request.headers.get('cookie');
-    if (!cookie || !isBasketballPath(new URL(request.url).pathname)) return false;
+    const path = new URL(request.url).pathname;
+    // the football player page's Passing Direction panel is a Plus section once its flag is public (utils/plus.ts isFootballPlayerPath)
+    if (!cookie || !(isBasketballPath(path) || (FLAGS['player-pass-direction'] === 'on' && isFootballPlayerPath(path)))) return false;
     return isPlus(cookie);
 }
 

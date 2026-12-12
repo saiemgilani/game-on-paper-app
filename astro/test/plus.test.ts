@@ -1272,6 +1272,49 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
     });
 });
 
+describe("the football player page's Passing Direction panel (S2, owner 2026-12-12: Plus with teaser)", () => {
+    test('once gop-plus is on and the flag is live, the middleware reads a signed-in visitor\'s entitlement on player pages only', async () => {
+        const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['player-pass-direction']];
+        FLAGS['gop-plus'] = 'on';
+        FLAGS['player-pass-direction'] = 'on';
+        try {
+            for (const p of ['/players/4433971', '/nfl/players/3139477/']) {
+                const fan = await run(p, { email: 'fan@example.com' });
+                expect(fan.locals.plus, p).toMatchObject({ email: 'fan@example.com' });
+                expect(fan.res.status, p).toBe(200);
+                expect((await run(p, { email: 'lapsed@example.com' })).locals.plus, p).toBeFalsy();
+                // never a redirect: the free page, with the panel's header and the Plus card
+                expect((await run(p)).res.status, p).toBe(200);
+            }
+            expect((await run('/players/compare', { email: 'fan@example.com' })).locals.plus, 'not a player page').toBeUndefined();
+            FLAGS['player-pass-direction'] = 'off';
+            expect((await run('/players/4433971', { email: 'fan@example.com' })).locals.plus, 'flag off: no read').toBeUndefined();
+            FLAGS['player-pass-direction'] = 'on';
+            FLAGS['gop-plus'] = 'preview';
+            expect((await run('/players/4433971', { email: 'fan@example.com' })).locals.plus, 'Plus not launched: no read').toBeUndefined();
+        } finally { FLAGS['gop-plus'] = plusState; FLAGS['player-pass-direction'] = flag; }
+    });
+
+    test('a Plus reader\'s player page skips the shared cache only once the flag is public (utils/cacheKey.ts rendersForPlus)', async () => {
+        const { rendersForPlus } = await import('../src/utils/cacheKey');
+        const { plusViewer } = await import('../src/resources/pro');
+        const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
+        const req = async (path: string, email?: string) => new Request(`https://gameonpaper.com${path}`, { headers: email ? { cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` } : {} });
+        const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['player-pass-direction']];
+        FLAGS['gop-plus'] = 'on';
+        try {
+            FLAGS['player-pass-direction'] = 'preview';
+            expect(await rendersForPlus(await req('/players/4433971', 'fan@example.com'), isPlus), 'flag in preview').toBe(false);
+            FLAGS['player-pass-direction'] = 'on';
+            expect(await rendersForPlus(await req('/players/4433971', 'fan@example.com'), isPlus)).toBe(true);
+            expect(await rendersForPlus(await req('/nfl/players/3139477', 'fan@example.com'), isPlus)).toBe(true);
+            expect(await rendersForPlus(await req('/players/4433971', 'lapsed@example.com'), isPlus)).toBe(false);
+            expect(await rendersForPlus(await req('/players/4433971'), isPlus)).toBe(false);
+            expect(await rendersForPlus(await req('/team/333', 'fan@example.com'), isPlus)).toBe(false);
+        } finally { FLAGS['gop-plus'] = plusState; FLAGS['player-pass-direction'] = flag; }
+    });
+});
+
 // NM-0071 (before 'gop-plus' turns on): the gate remembers the page a reader without Plus was sent away from, and the
 // sign-in that follows lands back on it instead of /plus.
 describe('return-to after sign-in', () => {
