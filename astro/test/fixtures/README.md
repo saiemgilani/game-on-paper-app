@@ -2113,6 +2113,15 @@ from Week 9 on (238 of 525). The test's expected numbers were computed from thes
 
 **Used by:** `test/passDirection.render.test.ts`.
 
+## `pass-plays-cfb-2026-passer-5141629.json.gz`, `pass-plays-nfl-2025-passer-3139477.json.gz`
+The player page's Passing Direction panel ('player-pass-direction', S2): one passer's season of pass attempts, Keelon
+Russell (Alabama, ESPN 5141629) in 2026 from `cfb.pbp` and Patrick Mahomes (ESPN 3139477) in 2025 from `nfl.espn_pbp`,
+each the gzipped body of `/v1/<league>/<table>?season=<season>&passer_player_id=<id>&pass_attempt=true&select=game_id,sack,completion,pass_direction,pass_depth,air_yards,EPA,EPA_success&limit=3000`
+(`PASS_PLAY_COLUMNS`), read 2026-12-12: 314 and 502 rows, `next` null. Russell charts 273 of 313 attempts (one sack),
+Mahomes 500 of 502. The test's expected numbers were computed from these files in Python. Nothing is edited.
+
+**Used by:** `test/playerPassDirection.render.test.ts`.
+
 ## `pass-plays-nfl-2025-12-{off,def}.json.gz`
 The NFL Passing Direction panel ('nfl-pass-direction', ACC-2026-0361): Kansas City's (ESPN 12) 2025 pass attempts from
 the Data API's `nfl.espn_pbp` table, its own (`pos_team_id=12`) and its opponents' (`def_pos_team_id=12`), each the
