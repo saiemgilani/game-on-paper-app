@@ -346,7 +346,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-scatter-extras': {
         leagues: BB, routes: ['/nba/scatter?x=tsPct&y=usgPct', '/wbb/scatter'], reads: [], sources: ['the scatter page\'s own reads'],
-        prs: [0],
+        prs: [804],
     },
     'bball-season-search': {
         leagues: BB, routes: ['/nba/search/seasons?pts=2000&ast=500', '/wnba/search/seasons?pts=500', '/wbb/search/seasons?pts=700'],
