@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 // @ts-ignore -- plain .mjs helper shared with scripts/smoke-check.mjs
-import { gradeResponse, smokeSummary, SMOKE_MAX_MS, SMOKE_ROUTES } from '../scripts/lib/smoke-checks.mjs';
+import { checkRoute, ESPN_RETRY_PAUSE_MS, espnDown, gradeResponse, smokeSummary, SMOKE_MAX_MS, SMOKE_ROUTES } from '../scripts/lib/smoke-checks.mjs';
 
 const route = { path: '/team/333', expect: 'Alabama | EPA per play' };
 const ok = { status: 200, ms: 400, body: '<title>Alabama | EPA per play &amp; advanced stats</title>', headers: {} };
@@ -43,6 +43,104 @@ describe('the post-deploy smoke check', () => {
         expect(md).toContain('1 of 2 routes failed');
         expect(md).toContain('| `/` | 200 | 120 | 1 | ok |');
         expect(md).toContain('FAIL: the page lacks "<title>NFL \\| Game on Paper</title>"');
-        expect(smokeSummary('x', [{ path: '/', status: 200, ms: 1, attempts: 1, problem: null }])).toContain('all 1 routes ok');
+        expect(smokeSummary('x', [{ path: '/', status: 200, ms: 1, attempts: 1, problem: null }])).toContain('all 1 routes checked ok');
+        const skip = smokeSummary('x', [
+            { path: '/', status: 200, ms: 1, attempts: 1, problem: null },
+            { path: '/game/1', status: 503, ms: 1, attempts: 3, problem: null, skipped: 'ESPN is unavailable (HTTP 502), so the page could not be checked: HTTP 503, expected 200' },
+        ]);
+        expect(skip).toContain('all 1 routes checked ok, 1 skipped (ESPN unavailable)');
+        expect(skip).toContain('| `/game/1` | 503 | 1 | 3 | SKIP: ESPN is unavailable (HTTP 502)');
+    });
+});
+
+describe('a game page when ESPN is down (checkRoute)', () => {
+    const game = SMOKE_ROUTES.find((r: { path: string }) => r.path === '/game/401856682');
+    const page = { status: 200, ms: 900, body: `<html><head>${game.expect}</head></html>`, headers: {} };
+    const errorPage = { status: 200, ms: 300, body: '<title>Not Found</title>', headers: {} };
+    const unavailable = { status: 503, ms: 300, body: '<title>Not Found</title>', headers: {} };
+    const crashed = { status: 500, ms: 300, body: 'Internal Server Error', headers: {} };
+
+    /** `answers`: the site's answer per try (the last repeats); `espn`: what espnDown says. Counts every call. */
+    function run(answers: any[], espn: string | null, route: any = game) {
+        const calls = { site: 0, espn: 0, waits: [] as number[] };
+        const deps = {
+            site: async () => answers[Math.min(calls.site++, answers.length - 1)],
+            espnDown: async () => { calls.espn++; return espn; },
+            wait: async (ms: number) => { calls.waits.push(ms); },
+        };
+        return checkRoute(route, deps).then((r: any) => ({ r, calls }));
+    }
+
+    test('the game routes are settled finals per football league, each with the ESPN read and its scored title', () => {
+        const games = SMOKE_ROUTES.filter((r: any) => /\/game\/\d+$/.test(r.path));
+        expect(games.map((r: any) => r.path)).toEqual(['/game/401856682', '/nfl/game/401772944']);
+        for (const r of games) {
+            expect(r.espn).toBe(`https://cdn.espn.com/core/${r.path.startsWith('/nfl') ? 'nfl' : 'college-football'}/playbyplay?gameId=${r.path.split('/').pop()}&xhr=1&render=false&userab=18`);
+            // GamePage's title (a processed final), never the pregame "preview" or the error page's
+            expect(r.expect).toMatch(/^<title>.+ \d+, .+ \d+ \| .+ EPA &amp; advanced box score \| Game on Paper<\/title>$/);
+        }
+    });
+
+    test('a working page passes on its first try and never asks ESPN', async () => {
+        const { r, calls } = await run([page], 'HTTP 502');
+        expect(r).toMatchObject({ problem: null, attempts: 1 });
+        expect(r.skipped).toBeUndefined();
+        expect(calls.espn).toBe(0);
+    });
+
+    test('ESPN down: the 503 it causes is skipped, named, not failed', async () => {
+        const { r, calls } = await run([unavailable], 'HTTP 502');
+        expect(r.problem).toBeNull();
+        expect(r.skipped).toBe('ESPN is unavailable (HTTP 502), so the page could not be checked: HTTP 503, expected 200');
+        expect(r.attempts).toBe(3);
+        expect(calls.espn).toBe(1);
+    });
+
+    test('ESPN down: the error page in place of the game is skipped too', async () => {
+        const { r } = await run([errorPage], 'TimeoutError');
+        expect(r.problem).toBeNull();
+        expect(r.skipped).toMatch(/^ESPN is unavailable \(TimeoutError\).*the page lacks/);
+    });
+
+    test('ESPN down never excuses a 500, a slow page or no answer', async () => {
+        for (const answer of [crashed, { ...page, ms: 61_000 }]) {
+            const { r } = await run([answer], 'HTTP 502');
+            expect(r.problem).toBeTruthy();
+            expect(r.skipped).toBeUndefined();
+        }
+        const calls = { n: 0 };
+        const r = await checkRoute(game, { site: async () => { calls.n++; throw new Error('socket hang up'); }, espnDown: async () => 'HTTP 502', wait: async () => {} });
+        expect(r.problem).toMatch(/^no answer/);
+        expect(r.skipped).toBeUndefined();
+    });
+
+    test('ESPN answering: a broken final page gets one more try after a short pause, then fails', async () => {
+        const { r, calls } = await run([unavailable], null);
+        expect(r.problem).toBe('HTTP 503, expected 200');
+        expect(r.skipped).toBeUndefined();
+        expect(r.attempts).toBe(4);
+        expect(calls.waits).toEqual([10_000, 10_000, ESPN_RETRY_PAUSE_MS]);
+        const missing = await run([errorPage], null);
+        expect(missing.r.problem).toBe(`the page lacks ${JSON.stringify(game.expect)}`);
+    });
+
+    test('ESPN answering again: the one more try passes a page ESPN had held up', async () => {
+        const { r } = await run([unavailable, unavailable, unavailable, page], null);
+        expect(r).toMatchObject({ problem: null, attempts: 4, status: 200 });
+    });
+
+    test('a route without an ESPN read never asks ESPN, and its failure stands', async () => {
+        const { r, calls } = await run([crashed], 'HTTP 502', { path: '/team/333', expect: 'Alabama | EPA per play' });
+        expect(r.problem).toBe('HTTP 500, expected 200');
+        expect(calls.espn).toBe(0);
+        expect(r.attempts).toBe(3);
+    });
+
+    test('espnDown: JSON is up; a non-2xx, HTML in its place or a thrown fetch is down, named', async () => {
+        const answer = (status: number, text: string) => async () => ({ ok: status < 300, status, text: async () => text });
+        expect(await espnDown('u', answer(200, '{"gamepackageJSON":{}}'))).toBeNull();
+        expect(await espnDown('u', answer(503, ''))).toBe('HTTP 503');
+        expect(await espnDown('u', answer(200, '<html>scoreboard</html>'))).toMatch(/^SyntaxError/);
+        expect(await espnDown('u', async () => { throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }); })).toBe('TimeoutError timed out');
     });
 });

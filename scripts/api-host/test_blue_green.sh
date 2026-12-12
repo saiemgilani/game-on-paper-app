@@ -384,10 +384,11 @@ out=""; prev=""
 for a in "$@"; do [ "$prev" = -o ] && out=$a; prev=$a; done
 url=${*: -1}
 echo "curl $url" >> "$STUB/calls"
-body='{"status":"ok","plays":[]}'
+body=${STUB_BODY-'{"status":"ok"}'}
 code=200
-case "$url" in */process) code=${STUB_PROCESS_CODE:-200} ;; esac
-[ -n "$out" ] && printf '%s' "${STUB_BODY-$body}" > "$out"
+# the processor's compact JSON for a final: a non-empty plays list and the advanced box score
+case "$url" in */process) code=${STUB_PROCESS_CODE:-200}; body=${STUB_PROCESS_BODY-'{"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'} ;; esac
+[ -n "$out" ] && printf '%s' "$body" > "$out"
 printf '%s 0.01' "$code"
 STUBEOF
 # no gop-api-switch here unless a test makes one: the slot file decides
@@ -434,6 +435,23 @@ STUB_PROCESS_CODE=503 smoke && fail "smoke: a 503 data route passed"
 [ "$(grep -c '/process$' "$T/calls")" = 3 ] || fail "smoke: the data route is not tried 3 times"
 grep -qF "process (green, 3010) -> HTTP 503, expected 200" "$T/out" && grep -qx "1 API smoke check(s) failed" "$T/out" || fail "smoke: 503 not reported"
 ok "smoke: a data route still 503 after 3 tries fails the check"
+
+ESPN_DOWN='{"status":"bad","message":"ESPN is unavailable. Try again shortly."}'
+STUB_PROCESS_CODE=503 STUB_PROCESS_BODY=$ESPN_DOWN smoke || fail "smoke: ESPN's outage failed the check"
+[ "$(grep -c '/process$' "$T/calls")" = 3 ] || fail "smoke: an ESPN outage is not retried 3 times"
+grep -q "^SKIP /cfb/401856682/process (green, 3010) -> ESPN is unavailable" "$T/out" && grep -qx "all API smoke checks passed" "$T/out" \
+  || fail "smoke: an ESPN outage is not named as a skip"
+ok "smoke: the processor's ESPN-outage 503 is a named skip, not a failure"
+
+STUB_PROCESS_CODE=500 STUB_PROCESS_BODY=$ESPN_DOWN smoke && fail "smoke: a 500 passed as an ESPN outage"
+grep -qF "process (green, 3010) -> HTTP 500, expected 200" "$T/out" || fail "smoke: the 500 not reported"
+ok "smoke: only the 503 is ESPN's; a 500 that mentions ESPN still fails"
+
+STUB_PROCESS_BODY='{"plays":[],"advBoxScore":{}}' smoke && fail "smoke: a final with no plays passed"
+grep -qF "process (green, 3010) -> the answer lacks '\"plays\":[{'" "$T/out" || fail "smoke: empty plays not named"
+STUB_PROCESS_BODY='{"plays":[{"id":"1"}],"advBoxScore":null}' smoke && fail "smoke: a final with no box score passed"
+grep -qF "process (green, 3010) -> the answer lacks '\"advBoxScore\":{'" "$T/out" || fail "smoke: missing box score not named"
+ok "smoke: a final's /process needs non-empty plays and the box score"
 
 : > "$T/home/.env"
 smoke && fail "smoke: passed with no API token"

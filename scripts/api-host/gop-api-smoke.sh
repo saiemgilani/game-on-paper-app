@@ -8,7 +8,8 @@
 #
 #   1. nginx, locally:          https://api.gameonpaper.com/healthz answers 200
 #   2. the serving slot's app:  /healthcheck says ok on the heavy and the light pool
-#   3. one data route:          /cfb/<game>/process, with the API token, returns the game's plays
+#   3. one data route:          /cfb/<game>/process, with the API token, returns the game's plays and box score
+#                               (the processor's ESPN-outage 503 is a SKIP: ESPN down says nothing about the deploy)
 #
 # Each check wants HTTP 200, a known string in the answer, and the answer inside its time limit. Every failure is
 # printed; exit 1 when any check failed. Reads the token from the deployed .env and never prints it.
@@ -41,10 +42,12 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 FAILS=0
 
-# check NAME MAX_SECONDS EXPECT CURL_ARGS...: HTTP 200, EXPECT in the body (when not empty), answered within
-# MAX_SECONDS. TRIES=n retries a failure after 10 s (the processor answers 503 "busy" while a game holds its worker).
+# check NAME MAX_SECONDS EXPECT CURL_ARGS...: HTTP 200, every line of EXPECT in the body (when not empty), answered
+# within MAX_SECONDS. TRIES=n retries a failure after 10 s (the processor answers 503 "busy" while a game holds its
+# worker). ESPN_MAY_BE_DOWN=1: a last answer that is the processor's own ESPN-outage 503 (python/app.py
+# AssetFetchError: "ESPN is unavailable") is a SKIP, not a failure, since it says nothing about the deploy.
 check() {
-    local name=$1 max=$2 expect=$3 out code secs problem i
+    local name=$1 max=$2 expect=$3 out code secs problem i want
     shift 3
     for i in $(seq 1 "${TRIES:-1}"); do
         [ "$i" = 1 ] || sleep 10
@@ -56,12 +59,16 @@ check() {
             problem="no answer within ${max}s ($(head -c 200 "$TMP/err" | tr '\n' ' '))"
         elif [ "$code" != 200 ]; then
             problem="HTTP $code, expected 200"
-        elif [ -n "$expect" ] && ! grep -qF -- "$expect" "$TMP/body"; then
-            problem="the answer lacks '$expect'"
+        elif [ -n "$expect" ]; then
+            while IFS= read -r want; do
+                grep -qF -- "$want" "$TMP/body" || { problem="the answer lacks '$want'"; break; }
+            done <<< "$expect"
         fi
         [ -n "$problem" ] || break
     done
-    if [ -n "$problem" ]; then
+    if [ -n "$problem" ] && [ -n "${ESPN_MAY_BE_DOWN:-}" ] && [ "$code" = 503 ] && grep -qF 'ESPN is unavailable' "$TMP/body"; then
+        echo "SKIP $name -> ESPN is unavailable (the processor's 503 after ${TRIES:-1} tries): the processor could not be checked"
+    elif [ -n "$problem" ]; then
         FAILS=$((FAILS + 1))
         echo "FAIL $name -> $problem"
     else
@@ -76,14 +83,17 @@ check "app /healthcheck ($SLOT heavy, $HEAVY_PORT)" 30 '"ok"' "http://127.0.0.1:
 check "app /healthcheck ($SLOT light, $LIGHT_PORT)" 10 '"ok"' "http://127.0.0.1:${LIGHT_PORT}/healthcheck"
 
 # The data route: a full process of one final game (ESPN fetch, sportsdataverse-py, the response the game page
-# renders). The token goes to curl in a header file, never on a command line another user could read.
+# renders), wanting plays and the advanced box score (orjson's compact JSON: a non-empty list, an object). The
+# processor always fetches ESPN, so an ESPN outage is its own 503, skipped. The token goes to curl in a header file,
+# never on a command line another user could read.
 token=$(grep -E '^PYTHON_HTTP_TOKEN=' "$DIR/.env" 2>/dev/null | head -1 | cut -d= -f2-)
 if [ -z "$token" ]; then
     FAILS=$((FAILS + 1))
     echo "FAIL /cfb/$GAME_ID/process -> no PYTHON_HTTP_TOKEN in $DIR/.env"
 else
     (umask 077; printf 'Authorization: Bearer %s\n' "$(printf '%s' "$token" | base64 | tr -d '\n')" > "$TMP/auth")
-    TRIES=3 check "/cfb/$GAME_ID/process ($SLOT, $HEAVY_PORT)" 120 '"plays"' -H "@$TMP/auth" "http://127.0.0.1:${HEAVY_PORT}/cfb/${GAME_ID}/process"
+    TRIES=3 ESPN_MAY_BE_DOWN=1 check "/cfb/$GAME_ID/process ($SLOT, $HEAVY_PORT)" 120 $'"plays":[{\n"advBoxScore":{' \
+        -H "@$TMP/auth" "http://127.0.0.1:${HEAVY_PORT}/cfb/${GAME_ID}/process"
 fi
 
 if [ "$FAILS" -gt 0 ]; then

@@ -104,7 +104,8 @@ jobs:
             node scripts/lean-css.mjs
             npm run build
       # The web half of the post-deploy smoke check (astro/scripts/smoke-check.mjs): about ten real routes, each
-      # wanting its status, a known string and an answer inside its time limit, up to three tries each. The Worker
+      # wanting its status, a known string and an answer inside its time limit, up to three tries each (a final game
+      # page that ESPN's outage broke is a warning, not a failure: lib/smoke-checks.mjs checkRoute). The Worker
       # is already live here, so a failure fails this run loudly and rolls nothing back (and no flag-evidence run
       # follows a failed deploy). The API half is the smoke-api job.
       - name: Smoke check the site
