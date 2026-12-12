@@ -138,7 +138,8 @@ export async function rendersForPlus(request: Request, isPlus: (cookieHeader: st
  * Once 'bball-lines' or 'bball-props' is 'on', a basketball game page renders those market panels (features.ts
  * BBALL_PRO_FLAGS) for a Pro viewer only, so a Pro viewer's game-page request skips Workers Caching: a HIT would serve them
  * the free copy. Everyone else, signed in or not, gets the cached free page, which never carries the panels: the
- * middleware renders them only with `locals.pro`, and withPreviewCacheGuard marks that render no-store. `isPro` is the
+ * middleware renders them only with `locals.pro` or for a signed-in admin (whose request skipsCache sends past the cache
+ * anyway), and withPreviewCacheGuard marks either render no-store. `isPro` is the
  * odds board's entitlement check (worker.ts: resources/pro.ts proOddsViewer, never rejecting), asked only for a GET or
  * HEAD with cookies on a basketball game page. While both flags are 'preview' this is false: a preview viewer's render is
  * no-store anyway, and their surface is /preview/<path>, as for every preview feature.

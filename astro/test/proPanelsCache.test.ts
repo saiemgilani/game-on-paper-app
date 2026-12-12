@@ -25,6 +25,8 @@ import { rendersForPro, skipsCache } from '../src/utils/cacheKey';
 import { FLAGS, isFeatureEnabled } from '../src/utils/features';
 import { isBasketballGamePath, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { clearPlusViewerMemo, proOddsViewer } from '../src/resources/pro';
+import { ADMIN_COOKIE, mintAdminCookie } from '../src/utils/adminSession';
+import { PLUS_VIEWER, PRO_VIEWER } from './helpers/viewers';
 import { gopStorage } from '../src/utils/telemetry';
 
 const DAY = 86_400_000;
@@ -34,7 +36,8 @@ const sessionGets: string[] = [];
 const get = SESSION.get.bind(SESSION);
 SESSION.get = (async (k: string, ...rest: any[]) => { sessionGets.push(k); return (get as any)(k, ...rest); }) as any;
 const cookie = async (email: string) => `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}`;
-const saved = { 'bball-lines': FLAGS['bball-lines'], 'bball-props': FLAGS['bball-props'], nba: FLAGS['nba'], 'gop-plus': FLAGS['gop-plus'] };
+const saved = { 'bball-lines': FLAGS['bball-lines'], 'bball-props': FLAGS['bball-props'], nba: FLAGS['nba'], 'gop-plus': FLAGS['gop-plus'], pro: FLAGS['pro'], 'pro-odds': FLAGS['pro-odds'] };
+const adminCookie = async () => `${ADMIN_COOKIE}=${await mintAdminCookie('test-secret')}`;
 
 beforeEach(async () => {
     SESSION.m.clear();
@@ -47,11 +50,12 @@ beforeEach(async () => {
 });
 afterEach(() => { for (const [k, v] of Object.entries(saved)) FLAGS[k] = v; });
 
-async function run(path: string, email?: string) {
+async function run(path: string, email?: string, extraCookie?: string) {
     const locals: Record<string, any> = {};
     let memo: boolean | undefined;
+    const cookies = [email && await cookie(email), extraCookie].filter(Boolean).join('; ');
     const ctx: any = {
-        request: new Request(`https://gameonpaper.com${path}`, { headers: email ? { cookie: await cookie(email) } : {} }),
+        request: new Request(`https://gameonpaper.com${path}`, { headers: cookies ? { cookie: cookies } : {} }),
         locals,
         cache: { set: vi.fn() },
         redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
@@ -134,6 +138,71 @@ describe('the middleware renders the panels for Pro only, and never caches that 
     });
 });
 
+describe('who sees the panels: free, Plus, Pro and admin, with the flags off, preview and on', () => {
+    const VIEWERS = {
+        free: {}, plus: { plus: PLUS_VIEWER }, pro: { pro: PRO_VIEWER }, admin: { adminAuthed: true },
+        'plus and admin': { plus: PLUS_VIEWER, adminAuthed: true }, 'admin not verified': { adminAuthed: false },
+    } as const;
+    const sees = { free: false, plus: false, pro: true, admin: true, 'plus and admin': true, 'admin not verified': false } as const;
+    test.each(['bball-lines', 'bball-props'])('%s', (flag) => {
+        for (const [who, locals] of Object.entries(VIEWERS) as [keyof typeof VIEWERS, object][]) {
+            FLAGS[flag] = 'off';
+            expect(isFeatureEnabled(flag, { ...locals, preview: true }), `${who}, off`).toBe(false);
+            FLAGS[flag] = 'preview';
+            expect(isFeatureEnabled(flag, locals), `${who}, preview, no preview cookie`).toBe(false);
+            expect(isFeatureEnabled(flag, { ...locals, preview: true }), `${who}, preview`).toBe(sees[who]);
+            FLAGS[flag] = 'on';
+            expect(isFeatureEnabled(flag, locals), `${who}, on`).toBe(sees[who]);
+            expect(isFeatureEnabled(flag, { ...locals, flagOverrides: { [flag]: false } }), `${who}, on, toggled off`).toBe(false);
+        }
+    });
+    test("the admin rule is the panels' alone: no Plus section or other flag opens for an admin by it", () => {
+        FLAGS['gop-plus'] = 'on';
+        expect(isFeatureEnabled('bball-war', { adminAuthed: true, preview: true }), 'a Plus section once Plus launched').toBe(false);
+        expect(isFeatureEnabled('bball-war', { adminAuthed: true, preview: true, plus: PLUS_VIEWER })).toBe(true);
+        FLAGS['pro-odds'] = 'preview';
+        expect(isFeatureEnabled('pro-odds', { adminAuthed: true }), "the odds board's own flag: no preview, no board").toBe(false);
+    });
+});
+
+describe('an admin counts as Pro for the panels, and that render is never shared', () => {
+    test('flag on: an admin without Pro gets the panels, a no-store render, and skips Workers Caching', async () => {
+        FLAGS['nba'] = 'on'; FLAGS['bball-lines'] = 'on'; FLAGS['bball-props'] = 'on';
+        const a = await run(GAME, undefined, await adminCookie());
+        expect(a.locals.adminAuthed).toBe(true);
+        expect(a.locals.pro, 'no Pro cookie: no entitlement').toBeNull();
+        expect(isFeatureEnabled('bball-lines', a.locals)).toBe(true);
+        expect(isFeatureEnabled('bball-props', a.locals)).toBe(true);
+        expect(a.res.headers.get('Cache-Control')).toBe('no-store');
+        expect(a.cacheSets.at(-1), 'Workers Caching told not to store it').toBe(false);
+        expect(skipsCache(new Request(`https://gameonpaper.com${GAME}`, { headers: { cookie: await adminCookie() } }))).toBe(true);
+        // a forged admin cookie is no admin: no panels (any gop_admin cookie still skips the cache)
+        const forged = await run(GAME, undefined, `${ADMIN_COOKIE}=v1.9999999999.deadbeef`);
+        expect(forged.locals.adminAuthed).not.toBe(true);
+        expect(isFeatureEnabled('bball-lines', forged.locals)).toBe(false);
+    });
+    test('the admin flag toggle: ?flags= turns a panel off for an admin, and on while its flag is off', async () => {
+        FLAGS['nba'] = 'on'; FLAGS['bball-lines'] = 'on'; FLAGS['bball-props'] = 'off';
+        const off = await run(`${GAME}?flags=bball-lines:off`, undefined, await adminCookie());
+        expect(isFeatureEnabled('bball-lines', off.locals)).toBe(false);
+        const on = await run(`${GAME}?flags=bball-props:on`, undefined, await adminCookie());
+        expect(isFeatureEnabled('bball-props', on.locals)).toBe(true);
+        expect(on.res.headers.get('Cache-Control')).toBe('no-store');
+        // the same parameter from anyone else is inert
+        const free = await run(`${GAME}?flags=bball-props:on`);
+        expect(isFeatureEnabled('bball-props', free.locals)).toBe(false);
+    });
+    test('not widened: an admin without an entitlement is still sent from the Pro pages to /pricing', async () => {
+        FLAGS['pro'] = 'on'; FLAGS['pro-odds'] = 'on';
+        for (const path of ['/pro', '/pro/odds']) {
+            const r = await run(path, undefined, await adminCookie());
+            expect(r.locals.adminAuthed, path).toBe(true);
+            expect(r.res.status, path).toBe(302);
+            expect(r.res.headers.get('Location'), path).toMatch(/^\/pricing/);
+        }
+    });
+});
+
 describe('which game-page requests skip Workers Caching (worker.ts)', () => {
     const req = async (path: string, email?: string, method = 'GET') =>
         new Request(`https://gameonpaper.com${path}`, { method, headers: email ? { cookie: await cookie(email) } : {} });
@@ -184,10 +253,13 @@ describe('which game-page requests skip Workers Caching (worker.ts)', () => {
             expect(await go('coach@example.edu')).toBe('rendered');
             expect(await go('fan@example.com')).toBe('site');
             expect(await go()).toBe('site');
+            const admin = await worker.fetch!(new Request(`https://gameonpaper.com${GAME}`, { headers: { cookie: await adminCookie() } }) as any,
+                { PRO_COOKIE_SECRET: 'pro-secret' } as any, { exports: { Site: { fetch: site } } } as any);
+            expect(await admin.text(), 'an admin: the uncached render').toBe('rendered');
             const kvGet = SESSION.get;
             SESSION.get = (async (k: string) => { if (k.startsWith('pro:ent:')) throw new Error('KV down'); return (kvGet as any)(k); }) as any;
             try { expect(await go('scout@example.edu'), 'KV down: the free page').toBe('site'); } finally { SESSION.get = kvGet; }
-            expect(handle).toHaveBeenCalledTimes(1);
+            expect(handle).toHaveBeenCalledTimes(2);
         } finally { F['bball-lines'] = was; }
     });
 });

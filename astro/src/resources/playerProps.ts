@@ -8,7 +8,6 @@ import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import type { BasketballLeague } from '../utils/league';
 
-export const PROPS_LEAGUES: readonly BasketballLeague[] = ['nba', 'wnba', 'mbb'];
 export type PropStat = 'points' | 'rebounds' | 'assists' | 'threes' | 'pra';
 export interface PropRow {
     athlete_id: number | null; team_id: number | null; player_name: string; stat: PropStat | string
