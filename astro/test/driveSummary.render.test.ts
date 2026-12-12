@@ -4,9 +4,10 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { loadGzJson } from './helpers/tables';
 import { driveSummaryRows, driveSummaryTables } from '../src/utils/driveSummary';
+import { parseSpan } from '../src/utils/span';
 
 // G2, 'game-drive-summary': Team Stats' Drive Summary from the /process payload's driveSummary / driveSummarySpans, on
-// real offline payloads (fixtures/README.md): CMU (2117) at OKST (197) 2016 and JAX (30) at CLE (5) 2026. The expected
+// real offline payloads (fixtures/README.md): CMU (2117) at OKST (197) 2016 and CLE (5) at JAX (30) 2026. The expected
 // numbers were read from the same files in Python, apart from this code (2026-12-12).
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 const FIXTURES = { cfb: 'usage-cfb-400869270.json.gz', nfl: 'usage-nfl-401872922.json.gz' } as const;
@@ -36,9 +37,9 @@ describe('driveSummaryRows on real payloads (away, home)', () => {
         const rows = driveSummaryRows(g.driveSummary, ids(g))!;
         expect(row(rows, 'Drives')).toEqual(['13', '13']);
         // how drives began, from the drive chart: Kickoff, Punt, Interception, Fumble, Downs (a row nobody has is left out)
-        const began = rows.slice(rows.findIndex((r) => r.label === 'Obtained by') + 1, rows.findIndex((r) => r.label === 'Ended by'));
+        const began = rows.slice(rows.findIndex((r) => r.label === 'Took over on') + 1, rows.findIndex((r) => r.label === 'Ended in'));
         expect(began.map((r) => [r.label, ...r.values])).toEqual([['Kickoff', '6', '5'], ['Punt', '5', '6'], ['Interception', '1', '1'], ['Fumble', '0', '1'], ['Downs', '1', '0']]);
-        const ended = rows.slice(rows.findIndex((r) => r.label === 'Ended by') + 1, rows.findIndex((r) => r.label === 'Three-and-outs forced'));
+        const ended = rows.slice(rows.findIndex((r) => r.label === 'Ended in') + 1, rows.findIndex((r) => r.label === 'Three-and-outs forced'));
         expect(ended.map((r) => [r.label, ...r.values])).toEqual([['Touchdown', '4', '3'], ['Field goal', '1', '2'], ['Punt', '6', '5'],
             ['Interception', '1', '1'], ['Fumble', '1', '0'], ['Downs', '0', '1'], ['End of half', '0', '1']]);
         // each side's drives add up both ways
@@ -52,7 +53,7 @@ describe('driveSummaryRows on real payloads (away, home)', () => {
         expect(row(rows, 'Largest lead')).toEqual(['4', '14']);
         expect(row(rows, 'Time in lead')).toEqual(['4:28', '45:21']);
         expect(row(rows, 'Time of possession')).toEqual(['35:12', '25:08']);
-        expect([row(rows, 'Q1'), row(rows, 'Q4')]).toEqual([['9:40', '8:02'], ['6:22', '7:30']]);
+        expect([row(rows, 'Drives started in Q1'), row(rows, 'Drives started in Q4')]).toEqual([['9:40', '8:02'], ['6:22', '7:30']]);
     });
     test('NFL: an End of game, and a team that never led', () => {
         const g = game('nfl');
@@ -67,9 +68,13 @@ describe('driveSummaryRows on real payloads (away, home)', () => {
         const g = game('cfb');
         const tables = driveSummaryTables(g, ids(g));
         expect(Object.keys(tables)).toEqual(['all', 'q1', 'q2', 'q3', 'q4', 'h1', 'h2']);
+        // the select picks advBoxScoreSpans keys (parseSpan): every one the select offers has a table under the same key
+        const offered = Object.keys(g.advBoxScoreSpans).map(parseSpan).filter((x) => !!x).map((x) => x!.key);
+        expect(offered.length).toBeGreaterThan(0);
+        for (const k of offered) expect(tables[k], k).toBeTruthy();
         expect(row(tables.q2, 'Drives')).toEqual(['2', '3']);
         expect(row(tables.q2, 'Time of possession')).toEqual(['8:26', '4:22']);
-        expect(tables.q2.filter((r) => /^Q\d$/.test(r.label)).map((r) => r.label)).toEqual(['Q2']);
+        expect(tables.q2.filter((r) => r.label.startsWith('Drives started in')).map((r) => r.label)).toEqual(['Drives started in Q2']);
     });
     test('no summary, or none for these teams: no table, never invented numbers', () => {
         expect(driveSummaryRows(null, [1, 2])).toBeNull();
@@ -86,9 +91,9 @@ describe('driveSummaryRows on real payloads (away, home)', () => {
         const rows = driveSummaryRows(g.driveSummary, ids(g))!;
         expect(row(rows, 'Drives')).toEqual(['—', '13']);
         expect(row(rows, 'Kickoff')).toEqual(['—', '5']);
-        expect(row(rows, 'Q1')).toEqual(['—', '8:02']);
+        expect(row(rows, 'Drives started in Q1')).toEqual(['—', '8:02']);
         const bare = driveSummaryRows({ teams: { [home]: g.driveSummary.teams[home] } }, ids(g))!;
-        expect(bare.some((r) => r.label === 'Obtained by' || r.label === 'Kickoff')).toBe(false);
+        expect(bare.some((r) => r.label === 'Took over on' || r.label === 'Kickoff')).toBe(false);
         expect(row(bare, 'Drives')).toEqual(['—', '13']);
     });
 });

@@ -24,7 +24,7 @@ const EMPTY_PROCESSED_BOX_SCORE = {
 // spanKeys, spansUrl: 'lean-game-html' (utils/leanGameHtml.ts) -- advBoxScoreSpans holds the Game box only, spanKeys
 // every span's key, and the rest load from spansUrl on the first pick; omitted, every span is in advBoxScoreSpans
 // driveRows: 'game-drive-summary' (G2) -- the Drive Summary table's rows per window (utils/driveSummary.ts), whole game
-// as 'all'; omitted, the markup is unchanged
+// as 'all'; omitted, the island's props are unchanged
 const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null, driveRows = null } = $props();
 const tab = (t: string) => (phoneTabs ? t : undefined);
 const availableSpans = ((spanKeys ?? Object.keys(advBoxScoreSpans)) as string[]).map(parseSpan).filter(p => !!p)

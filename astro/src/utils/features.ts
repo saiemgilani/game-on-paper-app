@@ -723,8 +723,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
     'ball-spot-strip': 'on',
     // G2 (NM-0211): Team Stats gets a Drive Summary table under its "Show only" select, for the window it picks: how each
-    // team's drives began and ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and
-    // time in it, and time of possession by quarter, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
+    // team took over and how its drives ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and
+    // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
     // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged.
     'game-drive-summary': 'preview',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"

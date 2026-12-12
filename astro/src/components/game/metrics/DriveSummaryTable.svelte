@@ -10,7 +10,7 @@ const { rows, teamIds, league, season, phoneTab }: Props = $props();
 
 <div class="table-responsive" data-ptab={phoneTab} data-flag="game-drive-summary">
     <table class="table table-sm table-responsive">
-        <caption class="text-muted text-small">Obtained by = how each drive began; Ended by = how it ended. Times are minutes:seconds.</caption>
+        <caption class="text-muted text-small">Took over on = how the team got the ball; Ended in = how its drive ended. A drive, and all its time, counts in the quarter it started. Times are minutes:seconds.</caption>
         <thead>
             <tr>
                 <th class="box-heading">Drive Summary</th>

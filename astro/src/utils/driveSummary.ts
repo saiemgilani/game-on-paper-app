@@ -17,11 +17,12 @@ interface DriveChartRow { team_id: string | number; obtained?: string | null; re
 export interface DriveSummary { teams?: Record<string, DriveTeam>; chart?: DriveChartRow[] }
 
 // the producer's codes; anything else counts as Other, so a new code never drops a drive from the totals
-const OBTAINED: [string, string][] = [['KO', 'Kickoff'], ['PUNT', 'Punt'], ['INT', 'Interception'], ['FUM', 'Fumble'], ['DOWNS', 'Downs']];
+const OBTAINED: [string, string][] = [['KO', 'Kickoff'], ['PUNT', 'Punt'], ['INT', 'Interception'], ['FUM', 'Fumble'], ['DOWNS', 'Downs'], ['FG MISS', 'Missed FG']];
 const LOST: [string, string][] = [['TD', 'Touchdown'], ['FG', 'Field goal'], ['PUNT', 'Punt'], ['INT', 'Interception'], ['FUMBLE', 'Fumble'],
     ['DOWNS', 'Downs'], ['MISSED FG', 'Missed FG'], ['END OF HALF', 'End of half'], ['END OF GAME', 'End of game']];
 
-const quarter = (p: number) => (p <= 4 ? `Q${p}` : p === 5 ? 'OT' : `${p - 4}OT`);
+// the producer charges a drive's whole time to the quarter it started in, so these rows say so (a quarter's two can pass 15:00)
+const quarter = (p: number) => `Drives started in ${p <= 4 ? `Q${p}` : p === 5 ? 'OT' : `${p - 4}OT`}`;
 
 /** The table's rows for one window, or null when the payload has no summary for it (the table is then left out). */
 export function driveSummaryRows(summary: DriveSummary | null | undefined, teamIds: (string | number)[]): DriveSummaryRow[] | null {
@@ -43,8 +44,8 @@ export function driveSummaryRows(summary: DriveSummary | null | undefined, teamI
     const chart = !!summary!.chart?.length;
     return [
         { label: 'Drives', values: per((t) => t.total_drives) },
-        ...(chart ? [{ label: 'Obtained by', values: ids.map(() => '') }, ...counts('obtained', OBTAINED)] : []),
-        ...(chart ? [{ label: 'Ended by', values: ids.map(() => '') }, ...counts('result', LOST)] : []),
+        ...(chart ? [{ label: 'Took over on', values: ids.map(() => '') }, ...counts('obtained', OBTAINED)] : []),
+        ...(chart ? [{ label: 'Ended in', values: ids.map(() => '') }, ...counts('result', LOST)] : []),
         { label: 'Three-and-outs forced', values: per((t) => t.forced_three_and_outs) },
         { label: 'Points off turnovers', values: per((t) => t.points_off_turnovers) },
         { label: 'First downs', values: ids.map(() => '') },
