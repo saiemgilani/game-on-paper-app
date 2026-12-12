@@ -503,7 +503,8 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
   `resources/liveCopy.ts`): fresh for the page's live TTL, then one viewer claims the refresh (a conditional put on
   the copy's etag; the rewrite adds a trailing space, since R2's etag is the content's MD5) and computes while every
   other viewer serves the copy. The refresh skips the edge cache under its own key (so a colo's minute-old entry is
-  never stamped as computed now) and gives up after 120 s; it is kept unless a newer compute's copy is there, so a slow
+  never stamped as computed now); each football attempt is cut at 120 s (basketball 25 s), and a busy 503 is
+  still retried with backoff, so that is not a deadline for the whole refresh. It is kept unless a newer compute's copy is there, so a slow
   refresh never replaces a newer one. A copy computed 10 minutes ago or more is never served (the viewer gets the 503
   page), but it is still claimed, so one viewer refreshes it. A game with no copy yet is computed by each concurrent
   viewer once (shortcut, `liveCopy.ts`). When R2 does not answer, the read is the flag-off one (counted, nothing kept). Football and basketball game

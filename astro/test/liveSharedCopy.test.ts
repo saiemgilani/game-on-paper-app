@@ -211,6 +211,26 @@ describe("'live-shared-copy' on", () => {
         expect(JSON.parse(await stored('cfb', ID)).plays[0].text).toBe('newer');
     });
 
+    test('a first view never replaces a copy another first view wrote meanwhile', async () => {
+        net.during = () => keep('cfb', ID, JSON.stringify(payload('newer')), 0);
+        expect(marks(await live(1))).toEqual(['fresh']);
+        expect(JSON.parse(await stored('cfb', ID)).plays[0].text).toBe('newer');
+    });
+
+    test('a fallback is aged when served: a copy that crossed ten minutes during the refresh is not served', async () => {
+        net.during = () => new Promise((r) => setTimeout(r, 150)); // a slow refresh
+        await keep('cfb', ID, JSON.stringify(payload('last')), 10 * 60_000 - 75); // under the limit when read, over it once refused
+        net.status = 502;
+        await expect(live(1)).rejects.toMatchObject({ status: 502 }); // the refresh's own error stands
+        // and marked by its age when served: two TTLs crossed during the refresh
+        const { isStaleLiveCopy } = await import('../src/resources/python');
+        await keep('cfb', ID, JSON.stringify(payload('last')), 120_000 - 75);
+        net.status = 503;
+        const [game] = await live(1);
+        expect(game.plays[0].text).toBe('last');
+        expect(isStaleLiveCopy(game)).toBe(true);
+    }, 30_000);
+
     test('a claim alone never throws a computed refresh away', async () => {
         await keep('cfb', ID, JSON.stringify(payload('old')), 61_000);
         const { liveKey } = await import('../src/resources/liveCopy');

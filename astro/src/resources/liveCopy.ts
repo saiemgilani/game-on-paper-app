@@ -73,7 +73,8 @@ async function claim(key: string, kept: Kept, processor: string): Promise<string
  * Keeps a computed payload, stamped `computed` with when it is written. `over`, the etag of the copy this viewer
  * claimed: kept only over that copy, or, when a later claim has rewritten it since (a claim keeps the claimed copy's
  * `computed`), over whatever copy is there now if that one is older than this compute: a slow refresh never replaces a
- * newer one, and a claim alone never throws one away. `over` null (no copy was claimed): kept as is.
+ * newer one, and a claim alone never throws one away. `over` null (no copy was claimed): the same check, on whatever
+ * copy is there.
  */
 async function writeLive(key: string, text: string, processor: string, over: string | null, startedMs: number): Promise<void> {
     try {
@@ -84,9 +85,12 @@ async function writeLive(key: string, text: string, processor: string, over: str
                 ...(etag ? { onlyIf: { etagMatches: etag } } : {}),
                 customMetadata: { processor, computed: String(Date.now()) },
             });
-            if (await put(over) !== null || over === null) return;
+            if (over !== null && await put(over) !== null) return;
             const now = await bucket.head(key);
-            if (now && !(Number(now.customMetadata?.computed) >= startedMs)) await put(now.etag);
+            // shortcut: no copy at all (a first view, or a claim R2 failed) is put plainly, so two first viewers can still
+            // race in the head-to-put gap; a create-only put (If-None-Match) would close it, unverified on the binding
+            if (!now) await put(null);
+            else if (!(Number(now.customMetadata?.computed) >= startedMs)) await put(now.etag);
         })(), 'write');
     } catch (e) {
         console.warn(`live copy write failed for ${key}: ${e}`);
@@ -131,7 +135,9 @@ export async function sharedLiveCopy(league: string, gameId: string | number, tt
     const kept = found;
     const now = Date.now();
     const noop = async () => {};
+    // ages are taken when served: a fallback comes after a compute that may have run for a while
     const served = (k: Kept): LiveRead => {
+        const now = Date.now();
         if (now - k.computedMs >= LIVE_STALE_MAX_MS) throw new ProcessorError(503, `live copy of ${key} is over ten minutes old, its refresh failing or in flight`);
         return { text: k.text, stale: now - k.computedMs > 2 * ttlSeconds * 1000, keep: noop };
     };
@@ -142,7 +148,7 @@ export async function sharedLiveCopy(league: string, gameId: string | number, tt
     try {
         text = await compute(true);
     } catch (e) {
-        if (kept !== null && passing(e) && now - kept.computedMs < LIVE_STALE_MAX_MS) {
+        if (kept !== null && passing(e) && Date.now() - kept.computedMs < LIVE_STALE_MAX_MS) {
             console.warn(`live copy ${key}: refresh failed, serving the copy from ${new Date(kept.computedMs).toISOString()}: ${e}`);
             return served(kept);
         }
