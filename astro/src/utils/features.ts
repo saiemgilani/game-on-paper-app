@@ -948,7 +948,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // 'on' and never 'preview'. Off: no R2 read or write, no X-GOP-Live header, today's processor call byte for byte.
     // Flip: this line to 'on' (its own reviewed commit; the next deploy picks it up). Roll back: back to 'off' and deploy;
     // the R2 copies under processed/live/ are then never read again. CLAUDE.md "Live shared copy and live cap" has the rest.
-    'live-shared-copy': 'off',
+    'live-shared-copy': 'on',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */
