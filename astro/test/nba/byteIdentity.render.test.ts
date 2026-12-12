@@ -136,7 +136,7 @@ async function page(path: string, url: string, params: Record<string, string> = 
     // BB-G23's Header entry (Standings) is behind 'bball-playoff-picture', BB-G30's (NBA Cup, November and December only)
     // behind 'bball-nba-cup' and BB-G10's scatter views behind 'bball-impact-scatter': all off here, so these pages stay byte
     // for byte main's on any day
-    return normalize(await container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false, 'bball-lineup-shotchart': false, 'bball-playoff-picture': false, 'bball-best-games': false, 'bball-nba-cup': false, 'bball-rolling-movers': false, 'bball-team-season': false, 'bball-lineups': false, 'bball-on-off': false, 'bball-situational': false, 'bball-poe': false, 'bball-impact': false, 'bball-player-on-off': false, 'bball-play-styles': false, 'bball-war': false, 'bball-compare': false, 'bball-play-types': false, 'bball-career': false, 'bball-shot-profile': false, 'bball-current-impact': false, 'bball-game-set': false, 'bball-game-logs': false, 'bball-rank-neighbors': false, 'bball-coaches': false, 'bball-impact-box': false, 'bball-game-flow': false, 'bball-epv': false, 'bball-pregame-projection': false, 'bball-garbage-time': false, 'bball-pbp-controls': false, 'bball-game-leaders': false, 'bball-game-shooting': false, 'bball-shot-filters': false, 'bball-shift-chart': false, 'bball-team-grid': false, 'bball-situational-box': false, 'bball-player-box-views': false, 'bball-game-info': false, 'bball-props': false, 'bball-lines': false, 'bball-wp-lenses': false, 'bball-league-shots': false, 'bball-leaderboards-v2': false, 'bball-impact-scatter': false, 'bball-share-card': false, 'bball-series': false, 'bball-team-compare': false, 'game-finder': false, 'bball-depth-ladder': false, 'bball-inside-the-game': false, 'image-fallback': false, ...flagOverrides } } as App.Locals }));
+    return normalize(await container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false, 'bball-lineup-shotchart': false, 'bball-playoff-picture': false, 'bball-best-games': false, 'bball-nba-cup': false, 'bball-rolling-movers': false, 'bball-team-season': false, 'bball-lineups': false, 'bball-on-off': false, 'bball-situational': false, 'bball-poe': false, 'bball-impact': false, 'bball-player-on-off': false, 'bball-play-styles': false, 'bball-war': false, 'bball-compare': false, 'bball-play-types': false, 'bball-career': false, 'bball-shot-profile': false, 'bball-current-impact': false, 'bball-game-set': false, 'bball-game-logs': false, 'bball-rank-neighbors': false, 'bball-coaches': false, 'bball-impact-box': false, 'bball-game-flow': false, 'bball-epv': false, 'bball-pregame-projection': false, 'bball-garbage-time': false, 'bball-pbp-controls': false, 'bball-game-leaders': false, 'bball-game-shooting': false, 'bball-shot-filters': false, 'bball-shift-chart': false, 'bball-team-grid': false, 'bball-situational-box': false, 'bball-player-box-views': false, 'bball-game-info': false, 'bball-props': false, 'bball-lines': false, 'bball-wp-lenses': false, 'bball-league-shots': false, 'bball-leaderboards-v2': false, 'bball-impact-scatter': false, 'bball-share-card': false, 'bball-share-builder': false, 'bball-series': false, 'bball-team-compare': false, 'game-finder': false, 'bball-depth-ladder': false, 'bball-inside-the-game': false, 'image-fallback': false, ...flagOverrides } } as App.Locals }));
 }
 const snap = (name: string) => `./__byte_identity__/${name}.html`;
 const finalPage = { gameId: 401766458, gamepackageJSON: { header: proc.header } };
@@ -238,6 +238,35 @@ describe('PR 0 byte-identity: every /nba route state', () => {
         expect(on).toMatch(shareIsland);
         const off = on.replace(/<meta property="og:image:alt" content="[^"]*">/, '').replaceAll(card, social);
         expect(withoutShare(off)).toBe(withoutShare(snapshotOf('team')));
+    });
+    // ACC-2026-0171 ('bball-share-builder'): the Graphic island on the player, team and final game pages, and nothing else
+    const builderIsland = /<astro-island uid="" component-url="<astro-root>\/src\/components\/nba\/ShareGraphicBuilder\.svelte"[\s\S]*?<\/astro-island>/;
+    // the client:visible directive script rides before the page's first client:visible island
+    const visibleScript = /<script>\(\(\)=>\{var [^<]*?Astro\.visible=[^<]*<\/script>|<script>\(function\(\)\{[^<]*?\.visible=[^<]*<\/script>/;
+    const withoutBuilder = (html: string) => html.replaceAll('\r\n', '\n').replace(builderIsland, '').replace(visibleScript, '').replace('<div class="d-flex justify-content-end mb-2"></div>', '');
+    test("player: 'bball-share-builder' on adds the Graphic island with the shooting card, and nothing else", () => withPlayers(seasonPlayerRows, async () => {
+        const on = await page('players/[id].astro', `/nba/players/${PID}?season=2026`, { id: String(PID) }, { 'bball-share-builder': true });
+        expect(on).toMatch(builderIsland);
+        expect(on.match(builderIsland)![0]).toContain('Shooting card');
+        expect(withoutBuilder(on)).toBe(withoutBuilder(snapshotOf('player')));
+    }));
+    test("team: 'bball-share-builder' on adds the Graphic island, with the ratings card only beside the season block's row", async () => {
+        const on = await page('team/[id].astro', '/nba/team/1610612751?season=2026', { id: '1610612751' }, { 'bball-share-builder': true });
+        const island = on.match(builderIsland)![0];
+        expect(island).toContain('Shooting card');
+        expect(island).not.toContain('Ratings card');
+        expect(withoutBuilder(on)).toBe(withoutBuilder(snapshotOf('team')));
+    });
+    test("game: 'bball-share-builder' on adds the final's Graphic island under the header, and none on the spoiler-free view", async () => {
+        for (const url of ['/nba/game/401766458', '/nba/game/401766458?spoilers=off']) {
+            games.schedule.mockResolvedValueOnce(null);
+            espn.page.mockResolvedValueOnce({ page: finalPage, regressed: false, fetchFailed: false });
+            games.proc.mockResolvedValueOnce(proc);
+            const on = await page('game/[id].astro', url, { id: '401766458' }, { 'bball-share-builder': true });
+            if (url.endsWith('off')) { expect(on).not.toMatch(builderIsland); continue; }
+            expect(on.match(builderIsland)![0]).toContain('Final score');
+            expect(withoutBuilder(on)).toBe(withoutBuilder(snapshotOf('game-processor')));
+        }
     });
     // the #470 stack merge left four copies of the season block on the team page (one per stacked branch); one, with every flag's props
     test("team: 'bball-team-season' on renders the season block once", async () => {

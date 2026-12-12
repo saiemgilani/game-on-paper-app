@@ -12,7 +12,9 @@ import NbaNameFilter from '../nba/NbaNameFilter.astro';
 import NbaRosterTable from '../nba/NbaRosterTable.astro';
 import NbaSeasonSelect from '../nba/NbaSeasonSelect.astro';
 import ShareButton from '../game/ShareButton.svelte';
-import { statShareImage } from '../../basketball/statCard';
+import { statShareImage, teamCardBody } from '../../basketball/statCard';
+import ShareGraphicBuilder from '../nba/ShareGraphicBuilder.svelte';
+import { shootingCardBody, type GraphicTemplate } from '../../basketball/shareGraphic';
 import { isFeatureEnabled } from '../../utils/features';
 import LineupsTab from '../nba/LineupsTab.astro';
 import OnOffTab from '../nba/OnOffTab.astro';
@@ -64,6 +66,11 @@ const shareCard = isFeatureEnabled('bball-share-card', Astro.locals);
 // ACC-2026-0067 ('bball-team-trend'): the board's data rides on the route; the split under the rotation strip reads the flag here
 const fiveSplit = isFeatureEnabled('bball-team-trend', Astro.locals);
 const shareImage = shareCard ? statShareImage('team', league, team.team_id, season, team.name) : undefined;
+// ACC-2026-0171 ('bball-share-builder', preview): the Graphic button's templates, from the page's own line and season block
+const graphics: GraphicTemplate[] = isFeatureEnabled('bball-share-builder', Astro.locals) && !empty ? [
+  { id: 'shooting', label: 'Shooting card', kind: 'card', body: shootingCardBody(line, league, season, { title: team.name, subtitle: team.tricode, teamId: team.team_id, tricode: team.tricode }) },
+  ...(seasonBlock?.strength ? [{ id: 'ratings', label: 'Ratings card', kind: 'card' as const, body: teamCardBody(seasonBlock.strength, league, season, team) }] : []),
+] : [];
 ---
 <GenericPage title={title} subtitle={description} slug={basePath} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
@@ -76,7 +83,7 @@ const shareImage = shareCard ? statShareImage('team', league, team.team_id, seas
         {!empty && (<p class="numeral mb-2" id="nba-line">{fmtInt(line.makes)}/{fmtInt(line.attempts)} FG &middot; {fmtPct(line.fgPct)} FG% &middot; {fmtPct(line.efgPct)} eFG% &middot; {fmtPct(line.fg3Pct)} 3P%</p>)}{coverage && (<p class="small text-muted mb-2" id="nba-coverage">{coverage}</p>)}{playStyles !== undefined && <PlayStyleChips chips={playStyles} detail />}
         <div class="d-flex flex-wrap align-items-center gap-3">
           <NbaSeasonSelect seasons={seasons} season={season} current={current} basePath={basePath} />
-          {!empty && !noPlayers && (<a href={withParams(lp('/players'), { season: String(season), team: byIdPlayers ? String(team.team_id) : team.tricode }, { season: String(current), team: byIdPlayers ? '' : ft ? ft.tricode(season) : 'ALL' })}>{team.tricode} player list &rarr;</a>)}{shareCard && (<ShareButton client:load label url={`https://gameonpaper.com${teamHref(team.team_id, q, league)}`} />)}
+          {!empty && !noPlayers && (<a href={withParams(lp('/players'), { season: String(season), team: byIdPlayers ? String(team.team_id) : team.tricode }, { season: String(current), team: byIdPlayers ? '' : ft ? ft.tricode(season) : 'ALL' })}>{team.tricode} player list &rarr;</a>)}{shareCard && (<ShareButton client:load label url={`https://gameonpaper.com${teamHref(team.team_id, q, league)}`} />)}{graphics.length > 0 && (<ShareGraphicBuilder client:visible templates={graphics} filename={`${league}-${team.tricode.toLowerCase()}-${season}`} />)}
         </div>
       </div>
     </div>{seasonBlock !== undefined && (<TeamSeasonBlock data={seasonBlock} season={season} espnId={team.espn_id || team.team_id} teamName={team.name} {...(gameSet ? { gameSet } : {})} {...(gameSetCounts !== undefined ? { gameSetCounts } : {})} {...(scheduleContext ? { context: scheduleContext } : {})} {...(seasonBlock && teamFlow !== undefined ? { logged: true } : {})} />)}{trend && (<TeamTrendBoard data={trend} rank={seasonBlock?.strength?.adj_net_rtg_rank} season={season} current={current} espnId={team.espn_id || team.team_id} teamName={team.name} label={label} basePath={basePath} />)}{lineups !== undefined && (<LineupsTab data={lineups} season={season} current={current} basePath={basePath} teamName={team.name} />)}{onOff !== undefined && (<OnOffTab data={onOff} season={season} current={current} basePath={basePath} teamName={team.name} />)}{situations !== undefined && (<SituationsTab data={situations} season={season} current={current} basePath={basePath} teamName={team.name} />)}{depthLadder !== undefined && (<TeamDepthLadder data={depthLadder} season={season} current={current} seasonQuery={q} teamName={team.name} pages={new Set(roster.map((r) => String(r.person_id)))} basePath={basePath} {...(depthLadderView ? { view: depthLadderView } : {})} />)}{poeShown && (<TeamShotQuality rows={poe ?? null} season={season} seasonQuery={q} names={new Map(roster.map((r) => [r.person_id, r.name]))} />)}{shotZones !== undefined && (<ShotProfile views={shotZones === null ? null : teamViews(shotZones)} season={season} name={team.name} team />)}{seasonBlock && teamFlow !== undefined && (<BbTeamGameLog data={seasonBlock} flow={teamFlow} season={season} espnId={team.espn_id || team.team_id} {...(gameSet ? { set: gameSet } : {})} />)}{seasonBlock && scheduleContext && (<BbTeamRotation data={seasonBlock} box={scheduleContext.box} season={season} espnId={team.espn_id || team.team_id} split={fiveSplit} />)}{neighbors !== undefined && (<section id="nearby-ranks" aria-label="Nearby ranks" class="mb-4" data-flag="bball-rank-neighbors">
