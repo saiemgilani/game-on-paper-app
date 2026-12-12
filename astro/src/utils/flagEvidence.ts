@@ -541,11 +541,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ['public/assets/css/game-lean.css (scripts/lean-css.mjs, from the four sheets it replaces)'],
         // head-only: the page's one stylesheet is the flag's root
         selector: 'link[rel="stylesheet"][href*="/game-lean."]', prs: [686],
-        // cached HTML vs a regenerated sheet, closed in #784: scripts/lean-css.mjs only adds (the committed sheet's
+        // cached HTML vs a regenerated sheet, closed in #787: scripts/lean-css.mjs only adds (the committed sheet's
         // selectors count as mentioned), so the current sheet an old hash is answered with still carries every rule the
         // old one had that the source sheets still have (test/leanCss.test.ts 'add-only'); `--prune` ships only with
         // purge-game-cache tags=game-completed
-        evidence: [784],
+        evidence: [787],
         todo: 'before promotion: measure a warm navigation (scoreboard, then game): today the four shared sheets are '
             + 'already cached there, the lean sheet is not',
     },
@@ -554,7 +554,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ["the game page's own processor read (the settled-final copy), again from /game/<id>/spans.json"],
         // the Team Stats island whose props name spans.json
         selector: 'astro-island[props*="spansUrl"]', prs: [687],
-        // the three promotion todos, closed in #784 (test/leanGameHtml.test.ts):
+        // the three promotion todos, closed in #787 (test/leanGameHtml.test.ts):
         // (1) bound to its render: spansUrl carries the page's CACHE_GENERATION, source and a digest of the spans it left
         //     out (routes/gameSpans.ts spansBinding); another generation, another pin, an older generation's fallback copy
         //     or a body with another digest (a copy rewritten in place) is a 409, never stored
@@ -567,7 +567,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // (3) demoting the flag, or removing the route: purge-game-cache with tags=game-completed once the deploy is out
         //     (CLAUDE.md, Feature flags; features.ts says so beside the flag). purge-game's ids and a source pin change
         //     clear each game's spans.json with its page
-        evidence: [784],
+        evidence: [787],
     },
     'deserved-wins-sort': {
         leagues: ['cfb'], routes: ['/year/2025/teams/deserved-wins?sort=deserved_wins', '/year/2025/teams/deserved-wins?sort=paper_index_wins'],
