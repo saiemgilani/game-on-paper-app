@@ -132,9 +132,15 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
             const basis = summaryYearFor(season);
             // the NFL page projects only from the game's own season (PreGamePage.astro nflGamesPlayed)
             if (league === 'nfl' && basis !== season) return () => null;
-            return epaProjector(league, league === 'nfl' ? await nflRatingsBySeason(basis) : await netAdjEpaBySeason(league, basis));
+            const ratings = league === 'nfl' ? await nflRatingsBySeason(basis) : await netAdjEpaBySeason(league, basis);
+            // retrieveTeamSummaries answers a failed read with no rows: say so in the cron's log rather than record nothing quietly
+            if (ratings.size === 0) console.warn(`prediction snapshot: no ${league} team summaries for ${basis}`);
+            return epaProjector(league, ratings);
         }
-        return priorProjector(await priorsBySeason(league, season));
+        const rows = await priorsBySeason(league, season);
+        // no rows for a season with games ahead is an outage or an unbuilt season, not "no number": say so in the cron's log
+        if (rows.size === 0) console.warn(`prediction snapshot: no ${league} rated_priors for ${season}`);
+        return priorProjector(rows);
     };
     const settleOnlyIds = new Set(settleOnly.map((e) => String(e.id)));
     for (const e of all) {

@@ -144,9 +144,10 @@ export function priorProjector(rows: ReadonlyMap<string, PriorRow>): Projector {
 /**
  * A scheduled game's projection as the pregame page would show it now, or null: the game has started, is final, its
  * start time has passed, or the page shows no projection for it. `project` is the league's Projector; a plain map is
- * football's team id -> net_adj_epa (epaProjector).
+ * college football's team id -> net_adj_epa only (the NFL needs games played: nflRatingsBySeason; basketball a Projector).
  */
 export function buildPrediction(e: ESPNScheduleEvent, league: PredictionLeague, project: Projector | ReadonlyMap<string, number>, now: number): PredictionRecord | null {
+    if (typeof project !== 'function' && league !== 'cfb') throw new Error(`buildPrediction: a plain ratings map is college football's only, not ${league}'s`);
     const comp = e.competitions?.[0];
     const status: any = comp?.status ?? e.status;
     const kickoff = Date.parse(e.date ?? comp?.date);

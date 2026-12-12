@@ -457,7 +457,7 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         // 506 is on both boards, 'pre' today: recorded from today's; 505 is still 'pre' on the day before (postponed):
         // never recorded from that board
         board.priors.push({ game_id: 505, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 }, { game_id: 506, home_team_id: 30, exp_home_margin: 3, rated_home_prob: 0.62 });
-        const g506 = (state: string) => event('506', { home: '30', away: '40', date: '2026-11-29T23:00:00Z', state, season: 2027 });
+        const g506 = (state: 'pre' | 'in' | 'post') => event('506', { home: '30', away: '40', date: '2026-11-29T23:00:00Z', state, season: 2027 });
         board.today = { day: '2026-11-29', events: [g506('pre')], degraded: false };
         board.before = { day: '2026-11-28', events: [event('501', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 70, as: 61, season: 2027 }),
             event('505', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }), g506('pre')], degraded: false };
@@ -501,16 +501,18 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         expect(res.status).toBe(301);
         expect(res.headers.get('Location')).toBe('/nba/predictions');
         const ctx: any = { request: new Request('https://gameonpaper.com/nba/predictions'), locals: {}, cache: { set: () => {} }, redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }) };
-        let to: string | undefined;
-        await (onRequest as any)(ctx, async (t?: string) => { to = t; return new Response('ok'); });
-        expect(to).toBe('/404');
-        // the tracker on but the league's pregame number hidden: the page would list what the game pages hide, so 404
-        const [t, p] = [FLAGS['prediction-tracker'], FLAGS['bball-pregame-projection']];
-        FLAGS['prediction-tracker'] = 'on'; FLAGS['bball-pregame-projection'] = 'preview';
+        const go = async (path: string) => { let to: string | undefined; await (onRequest as any)({ ...ctx, request: new Request(`https://gameonpaper.com${path}`), locals: {} }, async (x?: string) => { to = x; return new Response('ok'); }); return to; };
+        // the leagues public, so only the tracker's gates can answer 404
+        const saved = { ...FLAGS };
+        FLAGS.nba = 'on'; FLAGS.mbb = 'on'; FLAGS['bball-pregame-projection'] = 'on';
         try {
-            const go = async (path: string) => { let t2: string | undefined; await (onRequest as any)({ ...ctx, request: new Request(`https://gameonpaper.com${path}`), locals: {} }, async (x?: string) => { t2 = x; return new Response('ok'); }); return t2; };
+            expect(await go('/nba/predictions')).toBe('/404');  // the tracker in preview
+            // the tracker on but the league's pregame number hidden: the page would list what the game pages hide, so 404
+            FLAGS['prediction-tracker'] = 'on'; FLAGS['bball-pregame-projection'] = 'preview';
             expect(await go('/mbb/predictions')).toBe('/404');
             expect(await go('/predictions')).toBeUndefined();
-        } finally { FLAGS['prediction-tracker'] = t; FLAGS['bball-pregame-projection'] = p; }
+            FLAGS['bball-pregame-projection'] = 'on';
+            expect(await go('/mbb/predictions')).toBeUndefined();
+        } finally { Object.assign(FLAGS, saved); }
     }, 60_000);
 });
