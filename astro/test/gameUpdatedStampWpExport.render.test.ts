@@ -39,10 +39,17 @@ beforeAll(async () => {
     game = { ...(await retrieveProcessedGame(GAME_ID, 30)), updatedAt: BUILT };
 });
 
-async function render(on: boolean) {
+// the fixture is a final; `live` puts it in play, `delayed` before kickoff with plays (state 'pre')
+const STATUS = {
+    live: { clock: 300, period: 2, type: { id: '2', name: 'STATUS_IN_PROGRESS', state: 'in', completed: false, description: 'In Progress', detail: '5:00 - 2nd Quarter', shortDetail: '5:00 - 2nd' } },
+    delayed: { clock: 900, period: 1, type: { id: '7', name: 'STATUS_DELAYED', state: 'pre', completed: false, description: 'Delayed', detail: 'Delayed', shortDetail: 'Delayed' } },
+};
+async function render(on: boolean, status: keyof typeof STATUS | null = 'live') {
     const { default: Page } = await import('../src/components/game/GamePage.astro');
+    const g = structuredClone(game);
+    if (status) g.header.competitions[0].status = STATUS[status];
     return container.renderToString(Page, {
-        props: { id: GAME_ID, game: structuredClone(game) },
+        props: { id: GAME_ID, game: g },
         request: new Request(`https://gameonpaper.com/game/${GAME_ID}`),
         locals: { league: 'cfb', flagOverrides: { 'game-updated-stamp': on } } as any,
     });
@@ -54,5 +61,9 @@ describe('game-updated-stamp and the WP image footer', () => {
     });
     test('off: no time, as the public image has today', async () => {
         expect(exportMeta(await render(false)).updatedAt).toBeNull();
+    });
+    test('on, but not in play (delayed before kickoff, or the final itself): no time, as the header shows none', async () => {
+        expect(exportMeta(await render(true, 'delayed')).updatedAt).toBeNull();
+        expect(exportMeta(await render(true, null)).updatedAt).toBeNull();
     });
 });

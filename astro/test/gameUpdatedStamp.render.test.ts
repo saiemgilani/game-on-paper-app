@@ -53,6 +53,11 @@ describe('game-updated-stamp: the live header says when its data was built', () 
             const scripts = (h: string) => (h.match(/<script\b/g) ?? []).length;
             expect(scripts(await render(league, payload(league, true), true))).toBe(scripts(html) + 1);
         });
+        test(`[${league}] on, delayed before kickoff (state 'pre'): nothing`, async () => {
+            const g = payload(league, false);
+            g.header.competitions[0].status = { clock: 900, period: 1, type: { id: '7', name: 'STATUS_DELAYED', state: 'pre', completed: false, description: 'Delayed', detail: 'Delayed', shortDetail: 'Delayed' } };
+            expect(await render(league, g, true)).not.toContain('game-updated-stamp');
+        });
         test(`[${league}] on, but final (the fixture's own status): nothing`, async () => {
             const html = await render(league, payload(league, false), true);
             expect(html).not.toContain('game-updated-stamp');

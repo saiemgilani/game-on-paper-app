@@ -722,7 +722,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
     'ball-spot-strip': 'on',
-    // G4: a live game's header gets an "Updated <time>" line under its status: when /process built the data on the
+    // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
     // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
     // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only
     // with this on. Off, a final or pregame, or a payload without the time: nothing rendered.

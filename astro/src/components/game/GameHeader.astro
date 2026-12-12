@@ -74,9 +74,9 @@ const dateLine = statusDescription ? `${statusDescription} - ${serverDate}` : se
 // to the Plus card on /pricing.
 const exportId = espnHeader?.id ?? espnComp.id;
 const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.length && isExportLeague(league) && !!exportId;
-// 'game-updated-stamp' (preview, G4): under a live game's status, when /process built the data on the page (python/app.py
+// 'game-updated-stamp' (preview, G4): under a game's status while ESPN has it in play (state 'in', so a delay mid-game too), when /process built the data on the page (python/app.py
 // `updatedAt`), in UTC from the server and rewritten into the viewer's zone, as the season boards' stamp is. No reload.
-const updated = isFeatureEnabled('game-updated-stamp', Astro.locals) && !isGameInactive ? freshnessStamp(game?.updatedAt) : null;
+const updated = isFeatureEnabled('game-updated-stamp', Astro.locals) && gameStatus.type.state === 'in' ? freshnessStamp(game?.updatedAt) : null;
 
 ---
 
