@@ -135,7 +135,8 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
         // Resend sees the same key and the same body and sends it once within its 24 hours; otherwise this email is
         // kept before its first attempt. A kept email whose reply instruction no longer matches (the owner's address
         // removed, or the Flags tab gone live) is written again, and that, like a changed address, makes a new key: the
-        // duplicate bound at pendingKey. The addresses always come from the secret, never from KV.
+        // duplicate bound at pendingKey. The address is read fresh each run (FLAG_REVIEW_EMAILS, or the tab's
+        // admin:account-email key), never from the record.
         const reply = replyInstruction(reviewer, owner);
         let pending = reusablePending(await kv.get(pKey, 'json'), digest, reply);
         if (!pending) {

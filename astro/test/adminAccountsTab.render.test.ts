@@ -36,7 +36,8 @@ describe('the Accounts tab', () => {
         expect(html).toContain('data-flag="admin-accounts"');
         expect(html).toContain('id="acct-add"');
         // M2: the address field, the grant warning (owner 2026-12-12, Q3), the change list and the invite lifetime
-        expect(html).toContain('name="email"');
+        // the Accounts Add form's own field (other admin forms also have a name="email" input)
+        expect(html).toMatch(/<form id="acct-add"[\s\S]*?name="email"[^>]*placeholder="email for flag-ready emails \(optional\)"[\s\S]*?<\/form>/);
         expect(html).toContain('A reviewer can grant paid access (any tier) and vote on flags');
         expect(html).toContain('id="t-account-log"');
         expect(html).toContain('good for 14 days');
