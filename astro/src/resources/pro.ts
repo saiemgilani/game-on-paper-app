@@ -64,12 +64,13 @@ export async function signOutEverywhere(email: string, nowS = Math.floor(Date.no
 }
 
 /**
- * The Plus gates (middleware.ts, worker.ts) read a signed-in visitor's session and entitlement rows through this per-isolate
- * copy, held PLUS_VIEWER_TTL_MS: once 'gop-plus' is on, every signed-in basketball request asks, and a reader browsing
- * pages asks the same two keys again and again. The check still runs per request on what the copy holds. A write in this
+ * The Plus gates and the basketball market panels' Pro check (middleware.ts, worker.ts: plusViewer, proOddsViewer) read a
+ * signed-in visitor's session and entitlement rows through this per-isolate copy, held PLUS_VIEWER_TTL_MS: once 'gop-plus'
+ * (or a panel flag) is on, every signed-in basketball (game page) request asks, and a reader browsing pages asks the same
+ * two keys again and again. The check still runs per request on what the copy holds. A write in this
  * isolate (updateEntitlement, deleteEntitlement, signOutEverywhere) drops its key at once; anywhere else a refund or a
  * "sign out everywhere" lapses within the TTL, on top of KV's own ~60 s edge cache. Kept small because a refund revokes
- * now (owner 2026-12-07). Pro, /account and billing keep reading KV on every request. A failed read is never held.
+ * now (owner 2026-12-07). /pro, /account and billing keep reading KV on every request. A failed read is never held.
  */
 export const PLUS_VIEWER_TTL_MS = 15_000;
 /** Keys the copy holds at most; an object so a test can lower it. */

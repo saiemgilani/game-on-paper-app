@@ -83,8 +83,11 @@ describe('the middleware renders the panels for Pro only, and never caches that 
         expect(pro.cacheSets.at(-1), 'Workers Caching told not to store it').toBe(false);
         expect(pro.memo).toBe(true);
         for (const email of [undefined, 'fan@example.com', 'lapsed@example.edu', 'nobody@example.com']) {
+            sessionGets.length = 0;
             const free = await run(GAME, email);
-            expect(free.locals.pro ?? null, String(email)).toBeNull();
+            // the entitlement was asked (null), not skipped; with no cookie, nothing reaches KV
+            expect(free.locals.pro, String(email)).toBeNull();
+            if (!email) expect(sessionGets, 'no cookie, no KV read').toEqual([]);
             expect(isFeatureEnabled('bball-lines', free.locals), String(email)).toBe(false);
             expect(free.res.headers.get('Cache-Control'), String(email)).toBeNull(); // the shared copy: rendered without Pro
             expect(free.cacheSets, String(email)).not.toContain(false);
