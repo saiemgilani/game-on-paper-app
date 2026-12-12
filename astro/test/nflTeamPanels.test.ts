@@ -44,14 +44,17 @@ describe('the NFL rows through the college code', () => {
 });
 
 const reads: unknown[][] = [];
+// 'nfl-projected-schedule' (ACC-2026-0361 part 2): the team page's season-wide summaries read, and the season it renders
+const summaryReqs: { team_id?: unknown; withGames?: boolean }[] = [];
+const sched: { events: unknown[]; summaries: unknown[] } = { events: [], summaries: [] };
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveTeamSummaries: async () => [],
-    retrieveTeamSeasonInformation: async () => ({ team: null, events: [] }),
+    retrieveTeamSummaries: async (req: { team_id?: unknown; withGames?: boolean }) => { summaryReqs.push(req); return req.team_id ? [] : sched.summaries; },
+    retrieveTeamSeasonInformation: async () => ({ team: null, events: sched.events }),
     retrievePlayerSummaries: async () => [],
     retrieveTeamOpponentSplits: async () => null,
     retrieveTeamTendencies: async () => [],
@@ -147,5 +150,54 @@ describe('the NFL team-season page', () => {
         reads.length = 0;
         await render({ flagOverrides: { 'nfl-pass-direction': true } });
         expect(reads).toEqual([['pass', 2025, '12', 'nfl']]);
+    });
+
+    test("'nfl-projected-schedule': on, the Schedule panel under its data-flag from a summaries read with valid_games; off, neither", async () => {
+        const fx = JSON.parse(readFileSync(new URL('./fixtures/projected-schedule-nfl-2026.json', import.meta.url), 'utf8'));
+        Object.assign(sched, { events: fx.events['12'], summaries: fx.summaries });
+        try {
+            summaryReqs.length = 0;
+            const off = await render({}, '2026');
+            expect(off).not.toContain('projected-schedule');
+            expect(summaryReqs.some((r) => r.withGames)).toBe(false);
+            const on = await render({ flagOverrides: { 'nfl-projected-schedule': true } }, '2026');
+            expect(on).toContain('<div class="container mb-3" data-flag="nfl-projected-schedule">');
+            // by the real clock: "is 9-3 with ..." while the 2026 season runs, "finished ..." after it
+            // the fixture's finals are KC's 12 games before 2026-12-12, so the record is 9-3 by any later clock
+            expect(on).toMatch(/id="projected-schedule-summary">Kansas City (is|finished) 9-3(?!\d)/);
+            expect(on).not.toContain('Proj. score');
+            expect(summaryReqs.some((r) => r.team_id == null && r.withGames === true)).toBe(true);
+            // the page's cache: the NFL panel reads no splits, so with ratings present it never takes college's
+            // one-hour "failed read" retry (PROJ_RETRY_TTL_S)
+            const cacheCalls = async (year: string) => {
+                const calls: unknown[] = [];
+                const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+                await loadSeasonTeam({
+                    params: { year, id: '12' }, url: new URL(`https://gameonpaper.com/nfl/year/${year}/team/12`),
+                    // the two public flags that read the season splits off, so the only splits read would be this panel's
+                    locals: { league: 'nfl', flagOverrides: { 'nfl-projected-schedule': true, 'game-set-filter': false, 'season-target-tree': false } } as any,
+                    cache: { set: (v: unknown) => calls.push(v) }, response: { headers: new Headers() },
+                } as any, 'nfl');
+                return calls;
+            };
+            const { PROJ_RETRY_TTL_S } = await import('../src/utils/projectedSchedule');
+            const calls = await cacheCalls('2026');
+            expect(calls).not.toContainEqual(expect.objectContaining({ maxAge: PROJ_RETRY_TTL_S }));
+            // with games left to play (the real clock, before 2027-01-11): until a few hours after the next kickoff
+            if (fx.events['12'].some((g: any) => Date.parse(g.start_date) > Date.now())) expect(calls).toEqual([expect.objectContaining({ tags: ['season'] })]);
+            // KC with no rating while the other 31 have one (week 1, before its game): no panel, and the page retries
+            // within the hour rather than keeping that for 3 days
+            const all = sched.summaries;
+            sched.summaries = all.filter((r: any) => r.team_id !== 12);
+            try {
+                expect(await cacheCalls('2026')).toContainEqual(expect.objectContaining({ maxAge: PROJ_RETRY_TTL_S }));
+            } finally {
+                sched.summaries = all;
+            }
+            // the NFL pregame projection off: no panel, whatever this flag says
+            expect(await render({ flagOverrides: { 'nfl-projected-schedule': true, 'nfl-pregame-projection': false } }, '2026')).not.toContain('projected-schedule');
+        } finally {
+            Object.assign(sched, { events: [], summaries: [] });
+        }
     });
 });

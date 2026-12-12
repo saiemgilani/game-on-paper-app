@@ -1,5 +1,6 @@
-// TFD-3 'slate-sorts': the CFB scoreboard's sort orders and its "red zone now" strip. Pure: the page passes the slate
-// (already in the scoreboard's live-first order) and the season's net_adj_epa by team id.
+// TFD-3 'slate-sorts': the CFB scoreboard's sort orders and its "red zone now" strip (the NFL's: 'nfl-slate-sorts').
+// Pure: the page passes the slate (already in the scoreboard's live-first order) and the season's net_adj_epa by team
+// id; the NFL's with each team's valid_games, which set its fit's slope (resources/predictions.ts nflRatingsBySeason).
 import type { ESPNScheduleEvent } from '../resources/espn';
 import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../resources/sdv';
 import type { League } from './league';
@@ -50,12 +51,20 @@ export function qualityIndex(homeRating: number | undefined, awayRating: number 
     return Math.round(100 * Math.sqrt(strength * closeness));
 }
 
-export function slateMetrics(e: ESPNScheduleEvent, ratings: ReadonlyMap<string, number>, league: League): SlateMetrics {
+export type SlateRating = number | { net: number; games: number | null };
+const netOf = (r: SlateRating | undefined) => (typeof r === 'number' ? r : r?.net);
+const gamesOf = (r: SlateRating | undefined) => (typeof r === 'object' ? r.games : null);
+
+export function slateMetrics(e: ESPNScheduleEvent, ratings: ReadonlyMap<string, SlateRating>, league: League): SlateMetrics {
     const { home, away } = sides(e);
     const comp = e.competitions?.[0];
-    const h = home ? ratings.get(String(home.id)) : undefined;
-    const a = away ? ratings.get(String(away.id)) : undefined;
-    const margin = calculatePredictedPointMargin(a, h, comp?.neutralSite === true, league);
+    const rh = home ? ratings.get(String(home.id)) : undefined;
+    const ra = away ? ratings.get(String(away.id)) : undefined;
+    const h = netOf(rh), a = netOf(ra);
+    // the NFL's slope follows the fewer games of the two, as its pregame page (PreGamePage.astro nflGamesPlayed)
+    const gh = gamesOf(rh), ga = gamesOf(ra);
+    const gamesPlayed = league === 'nfl' ? (gh == null || ga == null ? null : Math.min(gh, ga)) : undefined;
+    const margin = calculatePredictedPointMargin(a, h, comp?.neutralSite === true, league, gamesPlayed);
     const pHome = calculatePredictedWinProb(margin, league);
     const status: any = comp?.status ?? e.status;
     const state = status?.type?.state;
@@ -65,7 +74,7 @@ export function slateMetrics(e: ESPNScheduleEvent, ratings: ReadonlyMap<string, 
     const pHomeNow = status?.type?.completed === true || state === 'post' ? null
         : state === 'in' ? (live ?? pHome)
         : pHome;
-    const pool = [...ratings.values()];
+    const pool = [...ratings.values()].map((r) => netOf(r)!);
     return { margin, pHome, pHomeNow, quality: qualityIndex(h, a, pHome, pool) };
 }
 

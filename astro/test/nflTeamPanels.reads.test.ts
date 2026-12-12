@@ -18,6 +18,8 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
         if (String(url).endsWith('/v1/meta')) return new Response('{}', { status: 200 });
         seen.push(String(url));
         const u = new URL(String(url));
+        // a team_summaries 200 with no data array (the Schedule panel's read): resources/sdv.ts treats it as a failed read
+        if (u.pathname.endsWith('/team_summaries')) return new Response('{"detail":"no rows"}', { status: 200 });
         const body = u.pathname.endsWith('/ratings_weekly') ? ratingsBody : passBody(u.searchParams.has('def_pos_team_id') ? 'def' : 'off');
         return new Response(body, { status: 200 });
     },
@@ -28,6 +30,13 @@ vi.mock('cloudflare:workers', () => {
 });
 
 beforeEach(() => { seen.length = 0; });
+
+describe('retrieveTeamSummaries', () => {
+    test('a 200 that carries no data array is a failed read ([]), not undefined rows a caller would filter', async () => {
+        const { retrieveTeamSummaries } = await import('../src/resources/sdv');
+        expect(await retrieveTeamSummaries({ season: 2026, league: 'nfl', columns: ['net_adj_epa'], withGames: true })).toEqual([]);
+    });
+});
 
 describe('nflverseTeamAbbr', () => {
     test("an ESPN id to the nfl-data key: the same letters but for the Rams and Washington", async () => {

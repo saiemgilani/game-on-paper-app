@@ -1134,7 +1134,7 @@ export interface SDVTeamSummaryRequest {
     maxLookback?: number
     league?: League
     pin?: SdvPin // a stamped render's pin; see requestSDV
-    withGames?: boolean // also read valid_games: only 'nfl-pregame-projection' asks, so flag-off reads are unchanged
+    withGames?: boolean // also read valid_games: only 'nfl-pregame-projection' and the team page's 'nfl-projected-schedule' ask, so flag-off reads are unchanged
 }
 export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, maxLookback, league = 'cfb', pin, withGames = false }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
@@ -1187,6 +1187,11 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
 
     try {        
         const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV(endpoint, new URLSearchParams(payload), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, undefined, pin);
+        // a 200 without a data array reads as a failed read ([]), never as undefined rows every caller would filter
+        if (!Array.isArray(content?.data)) {
+            console.error(`team summaries ${league} ${season}: the response carried no data array`);
+            return [];
+        }
         return content.data;
     } catch (err) {
         console.error(`could not find team summary data from SDV in ${season}, checking ${(season || 0) - 1}`)
