@@ -129,7 +129,8 @@ export const FLAGS: Record<string, FeatureState> = {
     'bball-my-teams': 'preview',
     // ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the
     // football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games,
-    // minutes; ESPN's season totals, every game type), named from player_core and player_box. A Plus page once
+    // minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from
+    // player_season_stats (the generic route has no __in). A Plus page once
     // 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.
     'bball-season-search': 'preview',
     // The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's
