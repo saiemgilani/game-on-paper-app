@@ -13,7 +13,7 @@ import { leaguePath, type League } from '../utils/league';
 import { GAME_PERCENTILE_MIN_PLAYS, NO_COHORT, seasonGamePercentileGroup, isEspnAthleteId, isGsisId, PLAYER_NAME_FIELD, type GameLadderCohort, type PlayerCategory, type PlayerGameRow, type SeasonRow } from '../utils/players';
 import {
     resolveEspnAthleteId, retrievePlayer, retrievePlayerSeasons, retrievePlayerGames, retrievePlayerSplits,
-    retrieveNflEspnGameIds, retrievePlayerGamePercentiles, retrievePlayerSplitPercentiles, retrieveTeamSummaries, retrieveRankedRows,
+    retrieveNflEspnGameIds, retrievePlayerGamePercentiles, retrievePlayerSplitPercentiles, retrieveTeamSummaries, retrieveRankedRows, retrievePlayerPassPlays,
     PLAYER_READ_TIMEOUT_MS, type SDVPlayer, type SDVPlayerSplit, type SDVTeamSummary,
 } from '../resources/sdv';
 
@@ -32,6 +32,7 @@ export function withDeadline<T>(read: Promise<T>, ms = PLAYER_READ_TIMEOUT_MS): 
 }
 import { isFeatureEnabled } from '../utils/features';
 import { neighborSelfRow, PLAYER_NEIGHBOR_METRICS, playerKey, playerNeighborLists, type NeighborList } from '../utils/neighbors';
+import { passDirectionFirstSeason, type PassPlay } from '../utils/passDirection';
 
 /** Every section's data, each the empty shape when its read failed. */
 export interface PlayerSections {
@@ -53,6 +54,9 @@ export interface PlayerSections {
     teamRows: SDVTeamSummary[];
     /** nearby-rank lists ('rank-neighbors'), one per metric of his ranked category this season */
     neighborLists: NeighborList[];
+    /** his pass attempts this season ('player-pass-direction'); null = no read (flag off, no passing row, an early
+     *  season) or a failed one, and either way no panel */
+    passPlays: PassPlay[] | null;
     /** which panels have to say "unavailable" instead of "nothing to show" */
     failed: { seasons: boolean; games: boolean; splits: boolean; neighbors: boolean };
 }
@@ -270,6 +274,10 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
         // the splits table's cohort is the same roster group, so it waits on the seasons read too
         season === null ? Promise.resolve(null) : seasons.catch((): SeasonRow[] => [])
             .then((rows) => loadSplitBreaks(season, league, seasonGamePercentileGroup(rows, season, player.position))),
+        // 'player-pass-direction': only a season he has a passing row in, from the first season ESPN's text charts
+        season === null || !isFeatureEnabled('player-pass-direction', locals) || season < passDirectionFirstSeason(league) ? Promise.resolve(null)
+            : seasons.catch((): SeasonRow[] => [])
+                .then((rows) => (rows.some((r) => r.category === 'passing' && Number(r.season) === season) ? retrievePlayerPassPlays(season, player.espn_id, league) : null)),
     ] as Promise<unknown>[]).map((read) => withDeadline(read)));
     const value = (i: number, empty: any): any => {
         const r = reads[i];
@@ -303,7 +311,7 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             espnGameIds: value(3, {}), leagueBreaks: ladder?.breaks ?? {},
             leagueCohort: ladder?.cohort ?? NO_COHORT, teamRows: value(5, []),
             splitBreaks: splitLadder?.breaks ?? {}, splitCohorts: splitLadder?.cohorts ?? {},
-            neighborLists,
+            neighborLists, passPlays: value(7, null),
             failed: {
                 seasons: reads[0].status === 'rejected', games: reads[1].status === 'rejected',
                 splits: reads[2].status === 'rejected', neighbors: neighborsFailed,

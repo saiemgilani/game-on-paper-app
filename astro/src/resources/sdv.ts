@@ -2070,21 +2070,37 @@ export const TEAM_PASS_PLAYS_LIMIT = 3000;
  */
 export async function retrieveTeamPassPlays(season: number, teamId: string | number, league: League = 'cfb'): Promise<{ off: PassPlay[], def: PassPlay[] } | null> {
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
-    const side = async (key: 'pos_team_id' | 'def_pos_team_id'): Promise<PassPlay[]> => {
-        const query = new URLSearchParams({ season: String(season), [key]: String(teamId), pass_attempt: 'true', select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
-        const content = await requestSDV(league === 'nfl' ? 'espn_pbp' : 'pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_PASS_PLAYS_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for ${key}=${teamId}`);
-        // a continuation page, or a full page (the API leaves `next` null on a page cut short by `limit`), is truncated
-        if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${teamId}`);
-        return content.data;
-    };
     try {
-        const [off, def] = await Promise.all([side('pos_team_id'), side('def_pos_team_id')]);
+        const [off, def] = await Promise.all([readPassPlays(season, 'pos_team_id', teamId, league), readPassPlays(season, 'def_pos_team_id', teamId, league)]);
         return { off, def };
     } catch (e) {
         console.error(`ERROR while loading pass plays (${season} ${teamId}): ${e}`);
         return null;
     }
+}
+
+/**
+ * 'player-pass-direction': one passer's season of pass attempts (`passer_player_id`, his ESPN athlete id in both the
+ * college pbp and the NFL's espn_pbp), the same read and the same null-on-failure contract as retrieveTeamPassPlays.
+ */
+export async function retrievePlayerPassPlays(season: number, espnId: string | number, league: League = 'cfb'): Promise<PassPlay[] | null> {
+    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
+    try {
+        return await readPassPlays(season, 'passer_player_id', espnId, league);
+    } catch (e) {
+        console.error(`ERROR while loading a passer's pass plays (${season} ${espnId}): ${e}`);
+        return null;
+    }
+}
+
+/** one page of pass attempts keyed on `key`; throws on a failure or a truncated page */
+async function readPassPlays(season: number, key: 'pos_team_id' | 'def_pos_team_id' | 'passer_player_id', id: string | number, league: 'cfb' | 'nfl'): Promise<PassPlay[]> {
+    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
+    const content = await requestSDV(league === 'nfl' ? 'espn_pbp' : 'pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_PASS_PLAYS_TIMEOUT_MS);
+    if (!Array.isArray(content?.data)) throw new Error(`no data array for ${key}=${id}`);
+    // a continuation page, or a full page (the API leaves `next` null on a page cut short by `limit`), is truncated
+    if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${id}`);
+    return content.data;
 }
 
 export const TEAM_FOURTH_DOWNS_TIMEOUT_MS = 8000;
