@@ -1,8 +1,8 @@
 {
  "flag": "bball-pbp-controls",
- "generated_at": "2026-12-12T07:39:14.362Z",
+ "generated_at": "2026-12-12T09:09:22.434Z",
  "base": "https://gameonpaper.com",
- "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
+ "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
  "summary": "BB-G40's play-by-play controls on /<league>/game/[id]: filters (event type, team, period, player, big WP swings only), a points column and WPA beside home WP, and a sort toggle kept in `?order=` (newest first while live, oldest first otherwise). Off: `?order=` is ignored and the plays table is today's, byte for byte.",
  "manifest": {
@@ -95,12 +95,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4585 ms; /mbb/game/401920536?order=desc: CLS 0.000, LCP 3085 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4773 ms; /mbb/game/401920536?order=desc: CLS 0.000, LCP 3118 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4585.227499999999,
+     "cls": 0,
+     "lcp_ms": 4773.419900000001,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -108,7 +108,7 @@
     {
      "route": "/mbb/game/401920536?order=desc",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3085.495249999999,
+     "lcp_ms": 3117.8924499999994,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
+    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
    }
   },
   "E6": {
@@ -145,7 +145,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T07:39:14.362Z"
+   "generated_at": "2026-12-12T09:09:22.434Z"
   },
   "E5": {
    "status": "n/a",

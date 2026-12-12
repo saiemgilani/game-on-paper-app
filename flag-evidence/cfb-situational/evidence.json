@@ -1,8 +1,8 @@
 {
  "flag": "cfb-situational",
- "generated_at": "2026-12-12T07:39:14.362Z",
+ "generated_at": "2026-12-12T09:09:22.434Z",
  "base": "https://gameonpaper.com",
- "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
+ "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
  "summary": "The college twins of two NFL boards (parity Q4, owner 2026-12-10 \"All four now\"). 'cfb-situational': /year/<y>/teams/situational, the NFL Situational board's columns from cfb.team_summaries (every season carries them, with ranks), a Plus page while 'gop-plus' is on (utils/plus.ts PLUS_TEAM_BOARDS). 'cfb-fourth-downs': /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and the category menu does not offer them, as today.",
  "manifest": {
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/situational: CLS 0.000, LCP 3324 ms; /year/2012/teams/situational: CLS 0.000, LCP 3023 ms",
+   "reason": "/year/2025/teams/situational: CLS 0.000, LCP 3648 ms; /year/2012/teams/situational: CLS 0.000, LCP 3182 ms",
    "routes": [
     {
      "route": "/year/2025/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3323.654806275402,
+     "lcp_ms": 3648.3003499999995,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -93,7 +93,7 @@
     {
      "route": "/year/2012/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3023.404496484458,
+     "lcp_ms": 3181.5824000000002,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -111,8 +111,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
+    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T07:39:14.362Z"
+   "generated_at": "2026-12-12T09:09:22.434Z"
   },
   "E5": {
    "status": "n/a",

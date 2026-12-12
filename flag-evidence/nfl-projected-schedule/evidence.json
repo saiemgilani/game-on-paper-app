@@ -1,0 +1,239 @@
+{
+ "flag": "nfl-projected-schedule",
+ "generated_at": "2026-12-12T09:09:22.434Z",
+ "base": "https://gameonpaper.com",
+ "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "method": "production-preview",
+ "summary": "ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no read, and the page is today's.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2026/team/12",
+   "/nfl/year/2026/team/26",
+   "/nfl/year/2025/team/12"
+  ],
+  "reads": [
+   "nfl/team_summaries"
+  ],
+  "sources": [
+   "ESPN schedule"
+  ],
+  "gates": [
+   "owner-decision",
+   "live-game-check"
+  ],
+  "prs": [
+   803
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-11T21:59:31.047542+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2026/team/12",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2026/team/12",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/year/2026/team/12: CLS 0.000, LCP 2732 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2810 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2876 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2026/team/12",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2732.0830999999994,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2809.722175,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2876.2517499999994,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/nflTeamPanels.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/nflTeamPanels.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    803
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-12T09:09:22.434Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2026/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-12/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-26/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-26/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-26/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-26/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "42ec8024922e8704b02f19b61803c4e7c5a5dc0a9f8baf7b8759ef7f9e9858ea"
+}

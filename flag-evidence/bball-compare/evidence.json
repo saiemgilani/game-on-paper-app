@@ -1,8 +1,8 @@
 {
  "flag": "bball-compare",
- "generated_at": "2026-12-12T07:39:14.362Z",
+ "generated_at": "2026-12-12T09:09:22.434Z",
  "base": "https://gameonpaper.com",
- "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
+ "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
  "summary": "Basketball player compare (BB-G13) inside each league's flag: /<league>/players/compare?ids=a,b&season=N, football's compare page ('player-compare', #359) with up to four cards of the Impact, Value and shooting rows the player page reads, plus the Compare button on /<league>/players/[id]. Off: the page is the site's 404 and the player page is today's, byte for byte.",
  "manifest": {
@@ -85,21 +85,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/compare?ids=1629008,1641730&season=2026: CLS 0.000, LCP 3624 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3774 ms",
+   "status": "fail",
+   "reason": "/nba/players/compare?ids=1629008,1641730&season=2026: CLS 0.000, LCP 4379 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3706 ms",
    "routes": [
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3624.41615,
+     "lcp_ms": 4379.2237000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3773.5741999999996,
+     "lcp_ms": 3705.7693999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -127,8 +127,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
+    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
    }
   },
   "E6": {
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T07:39:14.362Z"
+   "generated_at": "2026-12-12T09:09:22.434Z"
   },
   "E5": {
    "status": "n/a",
@@ -201,6 +201,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "bc7b76bca94617585d0c1633dae6109cc30a2466e615260d082e763234622c75"
+ "automated_state": "failing",
+ "verdict_digest": "e4a3f206b46b9d5b491dd1f86252579882fd726383e61fb020ee9eb1341550db"
 }

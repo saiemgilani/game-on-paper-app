@@ -1,0 +1,238 @@
+{
+ "flag": "nfl-rating-trajectory",
+ "generated_at": "2026-12-12T09:09:22.434Z",
+ "base": "https://gameonpaper.com",
+ "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "method": "production-preview",
+ "summary": "ACC-2026-0361 (owner 2026-12-12, NFL team-page parity): the NFL team-season page's Rating Trajectory panel, the college panel on nfl-data's weekly ratings (nfl/ratings_weekly, keyed by the nflverse abbreviation, postseason games through the conference championships; utils/ratingTrajectory.ts nflRatingWeeks), its league rank on a toggle and every week in a table. Off: no read, and the page is today's.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2026/team/12",
+   "/nfl/year/2025/team/26",
+   "/nfl/year/2010/team/14"
+  ],
+  "reads": [
+   "nfl/ratings_weekly"
+  ],
+  "gates": [
+   "owner-decision",
+   "nfl-weekly-rating-scale"
+  ],
+  "prs": [
+   801
+  ],
+  "todo": "nfl/ratings_weekly's adj_net is not the team card's net_adj_epa (2025, the last regular-season week, as_of_week 19, vs the regular-season row: correlation 0.96, SD 0.098 vs 0.154, the same rank for 7 of 32 teams), so the chart ends away from the card's number; the panel says so. Decide whether to ship it so, or wait for an NFL weekly table on the team summaries' scale"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "nfl/ratings_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-11T22:10:07.755878+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2026/team/12",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2026/team/12",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/team/26",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/team/26",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2010/team/14",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2010/team/14",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/year/2026/team/12: CLS 0.000, LCP 2732 ms; /nfl/year/2025/team/26: CLS 0.000, LCP 2727 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2026/team/12",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2732.0830999999994,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2025/team/26",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2726.5269,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2010/team/14",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2425.3353276336825,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/nflTeamPanels.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflTeamPanels.reads.test.ts",
+    "astro/test/nflTeamPanels.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    801
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-12T09:09:22.434Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2026/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-12/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/26",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-26/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/26",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-26/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/26",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-26/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/26",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-26/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2010/team/14",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2010-team-14/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2010/team/14",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2010-team-14/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2010/team/14",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2010-team-14/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2010/team/14",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2010-team-14/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "076d1c96089f67595f7bb45a13c37b27dd70fb33fd148ddd5bbcf0d95d1f106c"
+}

@@ -1,0 +1,185 @@
+{
+ "flag": "bball-my-teams",
+ "generated_at": "2026-12-12T09:09:22.434Z",
+ "base": "https://gameonpaper.com",
+ "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "method": "production-preview",
+ "summary": "ACC-2026-0360: Plus's \"My teams\" on the basketball scoreboards (nba/wnba/mbb/wbb), football's MyTeamsFilter: star teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key per league). Off: the scoreboards are today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/scoreboard",
+   "/mbb/scoreboard"
+  ],
+  "reads": [],
+  "requires": [
+   "gop-plus"
+  ],
+  "sources": [
+   "ESPN scoreboard",
+   "SESSION KV plus:teams:<email>:<league> (Plus viewers)"
+  ],
+  "prs": [
+   799
+  ],
+  "todo": "the bar needs a day with games; an empty day renders none"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (ESPN scoreboard; SESSION KV plus:teams:<email>:<league> (Plus viewers))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/scoreboard",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/scoreboard",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/scoreboard",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2314.5222999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2315.3736,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    799
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-12T09:09:22.434Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/scoreboard",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-scoreboard/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/scoreboard",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-scoreboard/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/scoreboard",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-scoreboard/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/scoreboard",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-scoreboard/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-scoreboard/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-scoreboard/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-scoreboard/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scoreboard",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-scoreboard/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "5df57ddac1b593c8b6f1b6098c86381a670c72acecb72766aa321698339b3adf"
+}

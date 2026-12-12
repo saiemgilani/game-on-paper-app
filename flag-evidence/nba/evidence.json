@@ -1,8 +1,8 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-12T07:39:14.362Z",
+ "generated_at": "2026-12-12T09:09:22.434Z",
  "base": "https://gameonpaper.com",
- "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
+ "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -190,7 +190,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2447.89545,
+     "lcp_ms": 2315.61315,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,7 +198,7 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2150.62965,
+     "lcp_ms": 2168.1192,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -207,7 +207,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "91 tests turn it on",
+   "reason": "94 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -217,6 +217,7 @@
     "astro/test/bballGameSet.test.ts",
     "astro/test/bballNeighbors.test.ts",
     "astro/test/bballScheduleContext.test.ts",
+    "astro/test/bballSeasonSearch.test.ts",
     "astro/test/bestGames.test.ts",
     "astro/test/bracketology.test.ts",
     "astro/test/currentImpact.test.ts",
@@ -242,6 +243,7 @@
     "astro/test/leaderboardsV2.test.ts",
     "astro/test/lineups.test.ts",
     "astro/test/liveSharedCopy.test.ts",
+    "astro/test/myTeams.render.test.ts",
     "astro/test/nbaCup.test.ts",
     "astro/test/nbaFlag.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
@@ -259,6 +261,7 @@
     "astro/test/playoffPicture.test.ts",
     "astro/test/playoffSeries.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/plusBasketball.test.ts",
     "astro/test/plusCard.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
@@ -312,6 +315,7 @@
     "astro/test/bballGameSet.test.ts",
     "astro/test/bballNeighbors.test.ts",
     "astro/test/bballScheduleContext.test.ts",
+    "astro/test/bballSeasonSearch.test.ts",
     "astro/test/bestGames.test.ts",
     "astro/test/bracketology.test.ts",
     "astro/test/currentImpact.test.ts",
@@ -345,9 +349,11 @@
     "astro/test/lineups.test.ts",
     "astro/test/liveSharedCopy.test.ts",
     "astro/test/methodNotes.test.ts",
+    "astro/test/myTeams.render.test.ts",
     "astro/test/nbaCup.test.ts",
     "astro/test/nbaFlag.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
+    "astro/test/nflTeamPanels.reads.test.ts",
     "astro/test/onOff.test.ts",
     "astro/test/pbpControls.test.ts",
     "astro/test/pbpTextRow.render.test.ts",
@@ -362,6 +368,7 @@
     "astro/test/playoffPicture.test.ts",
     "astro/test/playoffSeries.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/plusBasketball.test.ts",
     "astro/test/plusCacheRules.test.ts",
     "astro/test/plusCard.test.ts",
     "astro/test/predictions.test.ts",
@@ -383,6 +390,7 @@
     "astro/test/teamAdjustmentLedger.test.ts",
     "astro/test/teamCompare.test.ts",
     "astro/test/teamGrid.test.ts",
+    "astro/test/teamPassPlays.test.ts",
     "astro/test/teamSeason.test.ts",
     "astro/test/teamStrength.test.ts",
     "astro/test/teamTrend.test.ts",
@@ -459,8 +467,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
+    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
    }
   },
   "E6": {
@@ -475,7 +483,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T07:39:14.362Z"
+   "generated_at": "2026-12-12T09:09:22.434Z"
   },
   "E5": {
    "status": "n/a",

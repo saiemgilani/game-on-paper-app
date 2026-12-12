@@ -1,0 +1,311 @@
+{
+ "flag": "bball-season-search",
+ "generated_at": "2026-12-12T09:09:22.434Z",
+ "base": "https://gameonpaper.com",
+ "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "method": "production-preview",
+ "summary": "ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games, minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from player_season_stats (the generic route has no __in). A Plus page once 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/search/seasons?pts=2000&ast=500",
+   "/wnba/search/seasons?pts=500",
+   "/wbb/search/seasons?pts=700"
+  ],
+  "reads": [
+   "nba/player_season_box_rates",
+   "nba/player_season_stats",
+   "wnba/player_season_box_rates",
+   "wnba/player_season_stats",
+   "mbb/player_season_box_rates",
+   "mbb/player_season_stats",
+   "wbb/player_season_box_rates",
+   "wbb/player_season_stats"
+  ],
+  "prs": [
+   802
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba/player_season_box_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-11T16:02:19.484193+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_season_stats",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-10T15:05:32.133887+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_season_box_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-11T16:03:31.617901+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/player_season_stats",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-01T15:47:28.712757+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/player_season_box_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-11T16:06:58.874803+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/player_season_stats",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-10T15:04:48.516973+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_season_box_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-11T16:10:11.057231+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_season_stats",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-10T15:18:42.248307+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "reason": "6 of 6 loads not measured: /nba/search/seasons?pts=2000&ast=500 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nba/search/seasons?pts=2000&ast=500 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /wnba/search/seasons?pts=500 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /wnba/search/seasons?pts=500 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /wbb/search/seasons?pts=700 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /wbb/search/seasons?pts=700 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/nba/search/seasons?pts=2000&ast=500: not measured: needs an entitlement the job does not hold (redirected to /pricing); /wnba/search/seasons?pts=500: not measured: needs an entitlement the job does not hold (redirected to /pricing); /wbb/search/seasons?pts=700: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/bballSeasonSearch.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballSeasonSearch.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    802
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-12T09:09:22.434Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-search-seasons_pts_2000_ast_500/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/search/seasons?pts=2000&ast=500",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-search-seasons_pts_2000_ast_500/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-search-seasons_pts_500/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-search-seasons_pts_500/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-search-seasons_pts_700/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-search-seasons_pts_700/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "c9e9c1550f1badb90b0fa6a82a758b8a78073217649086aac6e3a3e20abff7b9"
+}

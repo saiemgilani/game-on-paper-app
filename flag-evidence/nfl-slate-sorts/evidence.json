@@ -1,0 +1,236 @@
+{
+ "flag": "nfl-slate-sorts",
+ "generated_at": "2026-12-12T09:09:22.434Z",
+ "base": "https://gameonpaper.com",
+ "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "method": "production-preview",
+ "summary": "ACC-2026-0361: the NFL scoreboard's sort row and \"red zone now\" strip (the college 'slate-sorts': live first, closest projected margin, closest win %, game quality) from the NFL pregame projection on this season's ratings. Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl",
+   "/nfl?sort=quality",
+   "/nfl?sort=wp"
+  ],
+  "reads": [
+   "nfl/team_summaries"
+  ],
+  "sources": [
+   "ESPN scoreboard"
+  ],
+  "gates": [
+   "live-game-check"
+  ],
+  "prs": [
+   803
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-11T21:59:31.047542+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nfl",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl?sort=quality",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl?sort=quality",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl?sort=wp",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl?sort=wp",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl?sort=wp: CLS 0.000, LCP 2579 ms",
+   "routes": [
+    {
+     "route": "/nfl",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2429.7456500000003,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl?sort=quality",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2326.0925,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl?sort=wp",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2579.3787,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/nflProjectedScheduleSlate.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflProjectedScheduleSlate.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    803
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-12T09:09:22.434Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl?sort=quality",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl_sort_quality/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl?sort=quality",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl_sort_quality/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl?sort=quality",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl_sort_quality/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl?sort=quality",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl_sort_quality/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl?sort=wp",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl_sort_wp/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl?sort=wp",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl_sort_wp/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl?sort=wp",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl_sort_wp/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl?sort=wp",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl_sort_wp/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "79560c8b28f30e1ab3d92723a3e854cd3427569f1e8950171dbd5d48257a07fd"
+}
