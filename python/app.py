@@ -266,6 +266,83 @@ def old_games_capped(func):
     return run
 
 
+# 'live-shared-copy' (astro src/utils/features.ts, F5): a per-box cap on the live games this host computes. The Worker
+# sends X-GOP-Live only with the flag on, for a live game's read through its shared copy (astro resources/liveCopy.ts),
+# so with the flag off nothing here runs. The F5 targets for an 8-core box are ~25 live football or ~150 live
+# basketball/hockey/baseball games; a football game weighs 150 / 25 = 6 against the budget of 150, a policy choice
+# rather than the cost ratio (a live football /process is ~9 s of CPU, any other league's ~0.4 s). At one compute a
+# game a minute, 25 football games take ~3.75 cores, about half the box, the rest kept for crawls. A game keeps its
+# place while it keeps asking (about once a minute through the shared copy), first come first served; one quiet for
+# LIVE_WINDOW_S gives it up. A new game past the budget answers 503 `live-cap`, never retried: the Worker serves the
+# game's last shared copy, or the page's 503 with Retry-After when there is none. The registry is per container
+# (GOP_SLOT_DIR, /tmp): a new container starts it empty. GOP_LIVE_BUDGET is read at start.
+LIVE_BUDGET = int(os.getenv("GOP_LIVE_BUDGET", "150"))
+LIVE_WINDOW_S = 180
+_LIVE_WEIGHT = {"cfb": 6, "nfl": 6}
+
+
+def _live_dir() -> str:
+    return os.path.join(_SLOT_DIR, "gop-live")
+
+
+def _admit_live(league: str, game_id: int) -> bool:
+    """Whether this host computes one more live game: one it already holds, or room in LIVE_BUDGET. One file per game,
+    its mtime the last time it was admitted; flock'd across workers where there is a flock. A broken backend admits."""
+    now = time.time()
+    try:
+        os.makedirs(_live_dir(), exist_ok=True)
+        lock = os.open(os.path.join(_live_dir(), ".lock"), os.O_CREAT | os.O_RDWR, 0o600)
+    except OSError as e:  # never fail a game on an unusable GOP_SLOT_DIR
+        logging.getLogger("root").warning(f"live cap off, {_live_dir()} unusable: {e}")
+        return True
+    try:
+        if fcntl is not None:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        mine = f"{league}-{game_id}"
+        used, held = 0, False
+        for name in os.listdir(_live_dir()):
+            if name.startswith("."):
+                continue
+            path = os.path.join(_live_dir(), name)
+            try:
+                if now - os.path.getmtime(path) > LIVE_WINDOW_S:
+                    os.remove(path)
+                    continue
+            except OSError:  # another worker removed it first
+                continue
+            if name == mine:
+                held = True
+            else:
+                used += _LIVE_WEIGHT.get(name.split("-")[0], 1)
+        if not held and used + _LIVE_WEIGHT.get(league, 1) > LIVE_BUDGET:
+            return False
+        path = os.path.join(_live_dir(), mine)
+        with open(path, "a"):
+            pass
+        os.utime(path, (now, now))
+        return True
+    except OSError as e:
+        logging.getLogger("root").warning(f"live cap off: {e}")
+        return True
+    finally:
+        os.close(lock)  # closing the descriptor releases its lock
+
+
+def live_games_capped(func):
+    @wraps(func)
+    def run(*args, game_id: int, **kwargs):
+        if request.headers.get("X-GOP-Live") != "1" or _admit_live(request.path.split("/")[1], game_id):
+            return func(*args, game_id=game_id, **kwargs)
+        resp, code = _busy()
+        g.gop_meta = {**getattr(g, "gop_meta", {}), "render_outcome": "live-cap"}  # the request log tells it from a busy 503
+        resp.set_data(orjson.dumps({"status": "live-cap", "message": "Too many live games on this server right now."}))
+        resp.headers["Retry-After"] = "60"
+        resp.headers["X-GOP-No-Retry"] = "1"  # the Worker serves the last shared copy; a retry would find the box as full
+        return resp, code
+
+    return run
+
+
 
 # Flat columns sdv-py adds that the site rebuilds as nested objects below;
 # dropped from every record after the fold so the payload carries each once.
@@ -961,6 +1038,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
 @require_auth_token
 @one_heavy_at_a_time
 @old_games_capped
+@live_games_capped
 def process(game_id: int):
     return _process_game("cfb", game_id, request.args.get("source"))
 
@@ -969,6 +1047,7 @@ def process(game_id: int):
 @require_auth_token
 @one_heavy_at_a_time
 @old_games_capped
+@live_games_capped
 def process_nfl(game_id: int):
     return _process_game("nfl", game_id, request.args.get("source"))
 
@@ -1125,9 +1204,9 @@ for _league in BASKETBALL_PROCESSORS:
     app.add_url_rule(
         f"/{_league}/<int(min=100000,max=999999999999):game_id>/process",
         endpoint=f"process_{_league}",
-        view_func=require_auth_token(one_heavy_at_a_time(
+        view_func=require_auth_token(one_heavy_at_a_time(live_games_capped(
             lambda game_id, _lg=_league: _process_basketball(_lg, game_id, request.args.get("source"))
-        )),
+        ))),
         methods=["GET"],
     )
     app.add_url_rule(

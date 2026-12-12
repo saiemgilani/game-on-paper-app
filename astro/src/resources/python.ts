@@ -7,6 +7,7 @@ import { apiHeaders, wrappedFetch } from "../utils/telemetry"
 import { type League } from "../utils/league"
 import type { EspnPlayerRow, EspnTeamRow } from "../utils/officialBox"
 import { CARD_MAX_AGE, cardState, type CardState, type CardVariant } from "../utils/shareTags"
+import { liveCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
 
 export interface ProcessedModelInput {
     down: number
@@ -1223,6 +1224,9 @@ function cleanUpBoxScores(baseData: any[], pbp: ProcessedGame): any[] {
 const OLDER_COPY = new WeakMap<object, number>();
 /** seconds a page rendered from `game` may be cached, when it is an older generation's copy; null when it is not one */
 export const olderCopyMaxAge = (game: ProcessedGame | null | undefined): number | null => (game != null ? OLDER_COPY.get(game) ?? null : null);
+// 'live-shared-copy': the older copies that are a live game's last shared copy (resources/liveCopy.ts), not a final's
+const STALE_LIVE = new WeakSet<object>();
+export const isStaleLiveCopy = (game: ProcessedGame | null | undefined): boolean => game != null && STALE_LIVE.has(game);
 
 /**
  * How long a page rendered from an older copy is kept, by why today's processing failed. A busy, timed-out or unreachable
@@ -1241,8 +1245,10 @@ export function olderCopyHold(answered: boolean, e: unknown): number {
  * `fallbackOnRetired`: `source` is a pin (utils/sourceOverride.ts), so a 400 falls back to ESPN; see requestProcess.
  * `notFoundTtl`: how long the edge holds a processor 404 (requestProcessor).
  * `settled`: the game is a settled final, so its payload is read from and kept in R2 (settledKey).
+ * `live`: ESPN calls the game in progress, so with 'live-shared-copy' on it is read through the shared live copy
+ * (requestProcessLive); a refresh that failed renders the last copy, marked like an older generation's (olderCopyMaxAge).
  */
-export async function retrieveProcessedGame(gameId: string | number, cacheTTL: number, league: League = 'cfb', source?: string, fallbackOnRetired = false, notFoundTtl = 1, settled = false): Promise<ProcessedGame> {
+export async function retrieveProcessedGame(gameId: string | number, cacheTTL: number, league: League = 'cfb', source?: string, fallbackOnRetired = false, notFoundTtl = 1, settled = false, live = false): Promise<ProcessedGame> {
     // a `source` (the 'source-switch' path: an admin's ?source= or a pin) never reaches R2: the key carries none
     const key = settled && !source ? settledKey(league, gameId) : null;
     const read = key ? await readSettled(key) : null;
@@ -1259,9 +1265,15 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
     let pbp: ProcessedGame;
     let answered = false;
     try {
-        content = await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl);
+        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, live);
+        content = got.text;
         answered = true;
         pbp = shapeProcessedGame(parsePlays(gameId, content));
+        if (got.stale) {
+            OLDER_COPY.set(pbp, cacheTTL);
+            STALE_LIVE.add(pbp);
+        }
+        await got.keep(); // a live payload is shared only once it has shaped
     } catch (e) {
         // A re-key (a CACHE_GENERATION bump) must not cost a page its last good copy: a final ESPN no longer serves,
         // or that no longer processes, renders from the previous generation's copy. It is served, never carried
@@ -1434,9 +1446,12 @@ export function cardPage(game: ProcessedGame): CardPage {
  * costs the API drawing only: the play-by-play pipeline runs once per page cache window, for the
  * page, and never again for a card. `state` is the state that payload was processed in.
  */
-export async function retrieveCardPage(gameId: string | number, league: League, cacheTTL: number, source?: string, fallbackOnRetired = false): Promise<CardPage | null> {
+export async function retrieveCardPage(gameId: string | number, league: League, cacheTTL: number, source?: string, fallbackOnRetired = false, live = false): Promise<CardPage | null> {
     try {
-        return cardPage(JSON.parse(await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired)));
+        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, 1, live);
+        const page = cardPage(JSON.parse(got.text));
+        await got.keep();
+        return page;
     } catch (e) {
         console.error(`ERROR while fetching the processed game for a share card, ${league} ${gameId}: ${e}`);
         return null;
@@ -1602,10 +1617,11 @@ export class NoPlaysError extends Error {
 const BUSY_RETRIES = 4;
 const BUSY_DELAY_MS = 500;
 
-export async function requestProcessor(path: string, cacheTTL: number, query = '', timeoutMs?: number, notFoundTtl = 1): Promise<string> {
+/** `live`: a live game's read for the shared copy, which the processor counts against its live cap (X-GOP-Live) */
+export async function requestProcessor(path: string, cacheTTL: number, query = '', timeoutMs?: number, notFoundTtl = 1, live = false): Promise<string> {
     for (let attempt = 0; ; attempt++) {
         try {
-            return await requestProcessorOnce(path, cacheTTL, query, timeoutMs, notFoundTtl);
+            return await requestProcessorOnce(path, cacheTTL, query, timeoutMs, notFoundTtl, live);
         } catch (e) {
             if (!(e instanceof ProcessorError) || e.status !== 503 || e.noRetry || attempt >= BUSY_RETRIES) throw e;
             await new Promise((r) => setTimeout(r, BUSY_DELAY_MS * 2 ** attempt));
@@ -1613,7 +1629,7 @@ export async function requestProcessor(path: string, cacheTTL: number, query = '
     }
 }
 
-async function requestProcessorOnce(path: string, cacheTTL: number, query: string, timeoutMs: number | undefined, notFoundTtl: number): Promise<string> {
+async function requestProcessorOnce(path: string, cacheTTL: number, query: string, timeoutMs: number | undefined, notFoundTtl: number, live: boolean): Promise<string> {
     if (!PYTHON_HTTP_TOKEN) {
         throw Error("PYTHON_HTTP_TOKEN not set, can not fire request")
     }
@@ -1627,6 +1643,8 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
                 "Referer": "gameonpaper.com",
                 // who the call is for, and the origin key; cacheKey below is explicit, so these never split the cache
                 ...apiHeaders(GOP_ORIGIN_KEY),
+                // python/app.py live_games_capped; only ever sent with 'live-shared-copy' on (resources/liveCopy.ts)
+                ...(live ? { "X-GOP-Live": "1" } : {}),
             },
             cf: {
                 cacheEverything: true,
@@ -1661,15 +1679,25 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
  * rendered under that source's label (and compared with ESPN as if it were that source) would
  * be a wrong answer, where the error is a true one.
  */
-async function requestProcess(gameId: string | number, cacheTTL: number, league: League, source?: string, fallbackOnRetired = false, notFoundTtl = 1): Promise<string> {
+async function requestProcess(gameId: string | number, cacheTTL: number, league: League, source?: string, fallbackOnRetired = false, notFoundTtl = 1, live = false): Promise<string> {
     const path = `${league}/${gameId}/process`;
     try {
-        return await requestProcessor(path, cacheTTL, source ? `source=${encodeURIComponent(source)}` : '', undefined, notFoundTtl);
+        return await requestProcessor(path, cacheTTL, source ? `source=${encodeURIComponent(source)}` : '', undefined, notFoundTtl, live);
     } catch (e) {
         if (!source || !fallbackOnRetired || !(e instanceof ProcessorError) || e.status !== 400) throw e;
         console.warn(`source ${source} rejected for ${league} ${gameId}; processing from ESPN: ${e.message}`);
         return requestProcessor(path, cacheTTL, '', undefined, notFoundTtl);
     }
+}
+
+/**
+ * requestProcess, through the shared live copy (resources/liveCopy.ts) when 'live-shared-copy' is on and this is a live
+ * game's plain read: no `source` (an admin's ?source= or a pin keeps its own edge entry). Otherwise requestProcess as is.
+ */
+async function requestProcessLive(gameId: string | number, cacheTTL: number, league: League, source: string | undefined, fallbackOnRetired: boolean,
+    notFoundTtl: number, live: boolean): Promise<LiveRead> {
+    if (!live || source || !liveCopyOn()) return { text: await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl), stale: false, keep: async () => {} };
+    return sharedLiveCopy(league, gameId, cacheTTL, PROCESSOR_VERSION, () => requestProcess(gameId, cacheTTL, league, undefined, false, notFoundTtl, true));
 }
 
 /**

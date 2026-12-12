@@ -12,7 +12,8 @@ import type { AstroGlobal } from 'astro';
 import { GAME_PAGE_MANIFEST, evaluateManifest } from '../utils/manifest';
 import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../resources/espn';
 import { gopStorage } from '../utils/telemetry';
-import { NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
+import { isStaleLiveCopy, NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
+import { isLiveGame } from '../resources/liveCopy';
 import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
@@ -110,7 +111,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         if (!game && processable(comp0)) {
             const read = processorRead(comp0);
             try {
-                game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled);
+                game = await retrieveProcessedGame(id, read.ttl, league, source, pinned, read.notFoundTtl, read.settled, read.live);
             } catch (e) {
                 // no plays yet (the processor's 200 with none) before the game starts: the pregame page under the game's
                 // own cache policy. Thrown on, it was no-store, so every view of a scheduled game re-fetched ESPN and called
@@ -153,7 +154,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             if (gop) {
                 gop.render_outcome = 'degraded';
                 gop.events.push({ table: 'error_log', row: {
-                    service: 'astro', level: 'warn', message: 'settled final served from an older generation copy',
+                    service: 'astro', level: 'warn', message: isStaleLiveCopy(game) ? 'live game served from its last shared copy' : 'settled final served from an older generation copy',
                     stack: null, path: leaguePath(league, `/game/${id}`), game_id: String(id), context: null } });
             }
         }
@@ -223,8 +224,8 @@ type GameComp = { date?: string; status?: { type?: { completed?: boolean } } };
 
 /** The processor call the game page makes for a game ESPN's header describes: its cache TTL, its 404 TTL, and whether
  * it is a settled final (read from the kept copy). One place, so another reader of the same game asks the same way. */
-export function processorRead(comp: any): { ttl: number; notFoundTtl: number; settled: boolean } {
-    return { ttl: getGameCacheConfig(comp.date, comp.status).maxAge || 30, notFoundTtl: notFoundTtl(comp), settled: isSettledFinal(comp) };
+export function processorRead(comp: any): { ttl: number; notFoundTtl: number; settled: boolean; live: boolean } {
+    return { ttl: getGameCacheConfig(comp.date, comp.status).maxAge || 30, notFoundTtl: notFoundTtl(comp), settled: isSettledFinal(comp), live: isLiveGame(comp) };
 }
 
 /**
@@ -241,7 +242,7 @@ export async function retrieveProcessedGameAsPage(id: string, league: League, so
     if (!comp0) return sourceSwitch && guarded.fetchFailed === true ? retrieveProcessedGame(id, 30, league, source, true) : null;
     if (!processable(comp0)) return null;
     const read = processorRead(comp0);
-    return retrieveProcessedGame(id, read.ttl, league, source, true, read.notFoundTtl, read.settled);
+    return retrieveProcessedGame(id, read.ttl, league, source, true, read.notFoundTtl, read.settled, read.live);
 }
 
 /**

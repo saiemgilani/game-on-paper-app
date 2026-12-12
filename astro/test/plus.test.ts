@@ -701,7 +701,7 @@ describe('CSV', () => {
         } finally { espn.comp = FINAL_COMP; }
         const read = processorRead(old);
         expect(read).toMatchObject({ notFoundTtl: 600, settled: true });
-        expect(procCalls[0]).toEqual([GAME_ID, read.ttl, 'cfb', undefined, true, 600, true]);
+        expect(procCalls[0]).toEqual([GAME_ID, read.ttl, 'cfb', undefined, true, 600, true, false]);
     });
 
     test('the export route: CSV for a subscriber, 404 for anything outside the list, never cacheable', async () => {

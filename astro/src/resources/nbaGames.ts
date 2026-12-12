@@ -1,6 +1,7 @@
 // Data API reads for one NBA game (the ESPN-keyed `nba` schema) and the processor call.
 import { retrieveRowsFrom } from './sdv';
-import { requestProcessor, ProcessorError } from './python';
+import { requestProcessor, ProcessorError, PROCESSOR_VERSION } from './python';
+import { liveCopyOn, sharedLiveCopy } from './liveCopy';
 import { BASKETBALL } from '../basketball/config';
 import { LEAGUES, PRO_LEAGUES, type BasketballLeague } from '../utils/league';
 import { isTrue, type DataApiGameRows, type NbaProcessorPayload } from './nbaGame';
@@ -92,11 +93,19 @@ export async function retrieveGameExcitement(id: string, league: BasketballLeagu
  * The processor's payload; a non-2xx (404 = not started / no plays, 5xx = degraded) or a timeout throws `ProcessorError`.
  * `source` only ever arrives from an admin's `?source=` on the 'source-switch' path (routes/basketball/game.ts). It reaches
  * the cache key as well as the URL (requestProcessor), so two feeds' payloads for one game never share an entry.
+ * `live`: ESPN calls the game in progress, so with 'live-shared-copy' on (and no `source`) it is read through the shared
+ * live copy (resources/liveCopy.ts); a refresh that failed serves the last copy, which the page holds for its live TTL
+ * (unmarked: the basketball page has no older-copy mark).
  */
-export async function retrieveNbaProcessedGame(id: string, cacheTTL: number, league: BasketballLeague, source?: string): Promise<NbaProcessorPayload> {
+export async function retrieveNbaProcessedGame(id: string, cacheTTL: number, league: BasketballLeague, source?: string, live = false): Promise<NbaProcessorPayload> {
     assertGameId(id, league);
     const query = source ? `source=${encodeURIComponent(source)}` : '';
-    const json = JSON.parse(await requestProcessor(`${league}/${id}/process`, cacheTTL, query, NBA_PROCESSOR_TIMEOUT_MS));
+    const path = `${league}/${id}/process`;
+    const got = live && !source && liveCopyOn()
+        ? await sharedLiveCopy(league, id, cacheTTL, PROCESSOR_VERSION, () => requestProcessor(path, cacheTTL, '', NBA_PROCESSOR_TIMEOUT_MS, 1, true))
+        : { text: await requestProcessor(path, cacheTTL, query, NBA_PROCESSOR_TIMEOUT_MS), keep: async () => {} };
+    const json = JSON.parse(got.text);
     if (json?.status === 'bad' || !Array.isArray(json?.plays)) throw new ProcessorError(502, `processor: ${json?.message ?? 'no plays'} for ${id}`);
+    await got.keep(); // shared only once it has plays
     return json as NbaProcessorPayload;
 }

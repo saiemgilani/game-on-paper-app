@@ -150,7 +150,7 @@ describe('the card route', () => {
         expect(draw!.init.method).toBe('POST');
         expect(body.gei).toBe(3.54);
         // the page's own processor request: a final's day-long TTL, so the page's cache entry is the one hit
-        expect(up.proc).toHaveBeenCalledWith(ID, 86400, 'nba');
+        expect(up.proc).toHaveBeenCalledWith(ID, 86400, 'nba', undefined, false);
         expect(puts).toEqual([{ key: cardKey('nba', ID, 'final', 'full'), ttl: 86400 }]);
     });
 

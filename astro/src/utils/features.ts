@@ -942,6 +942,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is
     // byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).
     'admin-accounts': 'preview',
+    // F5 (NM-0065, owner 2026-12-11): one shared processed copy per live game (R2, resources/liveCopy.ts) instead of one
+    // per colo's edge cache, and a per-box live cap in the processor (python/app.py live_games_capped: ~25 live football
+    // or ~150 other live games on an 8-core box). Infrastructure, not a page: global, never per viewer, so it is 'off' or
+    // 'on' and never 'preview'. Off: no R2 read or write, no X-GOP-Live header, today's processor call byte for byte.
+    // Flip: this line to 'on' (its own reviewed commit; the next deploy picks it up). Roll back: back to 'off' and deploy;
+    // the R2 copies under processed/live/ are then never read again. CLAUDE.md "Live shared copy and live cap" has the rest.
+    'live-shared-copy': 'off',
 };
 
 /** The flags an admin can flip per request -- what the admin tools list. */

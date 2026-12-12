@@ -104,7 +104,7 @@ describe('prepareBasketballGame: admin + source-switch', () => {
         const r: any = await prepareBasketballGame(fakeAstro(league, '?source=live', ADMIN).astro, league);
         expect(sched).not.toHaveBeenCalled(); expect(rows).not.toHaveBeenCalled();
         // the source request holds a minute at most (a failover must not stick for a day); the ESPN side is the public request
-        expect(proc.mock.calls).toEqual(expect.arrayContaining([[ID, 60, league, 'live'], [ID, 86400, league]]));
+        expect(proc.mock.calls).toEqual(expect.arrayContaining([[ID, 60, league, 'live', false], [ID, 86400, league]]));
         expect(sources).toHaveBeenCalledWith(ID, league);
         expect(r.game.provenance.source).toBe('live');
         expect(r.sourceTools.selected).toBe('live');
@@ -124,7 +124,7 @@ describe('prepareBasketballGame: admin + source-switch', () => {
         const { prepareBasketballGame } = await import('../../src/routes/basketball/game');
         const r: any = await prepareBasketballGame(fakeAstro('nba', '?source=espn', ADMIN).astro, 'nba');
         expect(sched).not.toHaveBeenCalled();
-        expect(proc.mock.calls).toEqual([[ID, 60, 'nba', 'espn']]);
+        expect(proc.mock.calls).toEqual([[ID, 60, 'nba', 'espn', false]]);
         expect(r.game.source).toBe('processor');
         expect(r.sourceTools).toEqual({ sources: ['espn'], selected: 'espn', espn: null });
     });
