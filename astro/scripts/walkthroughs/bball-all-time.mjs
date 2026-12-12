@@ -1,11 +1,12 @@
 // Basketball all-time boards ('bball-all-time'; the evidence build forces every 'preview' flag on): open the NBA points
-// board, check it shows careers in rank order (or, until the Data API loads player_career_box, says it is unavailable),
+// board, check it shows careers in rank order (or says it is unavailable, or has no careers yet),
 // then switch boards by the category select and land on the NBA points-per-game board, and open the WNBA rebounds board.
 // A reader without Plus gets the teaser ('plus-teasers'): the first rows and the Plus card, which this accepts.
 const board = async (page) => {
   const rows = await page.locator('#bball-all-time tbody tr').count();
-  const unavailable = await page.locator('#all-time-unavailable').count();
-  if (!rows && !unavailable) throw new Error('neither a board nor the unavailable note rendered');
+  // the unavailable note (a failed read) and the empty note (no careers yet) are both valid renders
+  const notes = await page.locator('#all-time-unavailable, #all-time-empty').count();
+  if (!rows && !notes) throw new Error('neither a board nor the unavailable or empty note rendered');
   return rows;
 };
 
