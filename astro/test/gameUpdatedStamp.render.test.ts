@@ -42,10 +42,16 @@ describe('game-updated-stamp: the live header says when its data was built', () 
             }
             expect(html).toContain('LIVE - 5:00 - 2nd Quarter');
         });
-        test(`[${league}] off: the header the public gets today`, async () => {
+        test(`[${league}] off: the header the public gets today, script included`, async () => {
             const html = await render(league, payload(league, true), false);
             expect(html).not.toContain('game-updated-stamp');
             expect(html).not.toContain('data-freshness');
+            // the time in the payload changes nothing (island uids are random per render)
+            const strip = (h: string) => h.replace(/\buid="[^"]*"/g, '');
+            expect(strip(html)).toBe(strip(await render(league, payload(league, true, null), false)));
+            // the localizing script is a conditional one (Astro 5+ renders it only where it renders): on adds exactly it
+            const scripts = (h: string) => (h.match(/<script\b/g) ?? []).length;
+            expect(scripts(await render(league, payload(league, true), true))).toBe(scripts(html) + 1);
         });
         test(`[${league}] on, but final (the fixture's own status): nothing`, async () => {
             const html = await render(league, payload(league, false), true);
