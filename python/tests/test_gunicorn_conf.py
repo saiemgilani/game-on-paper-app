@@ -168,20 +168,32 @@ import builtins, io, os, runpy, sys
 real_open = builtins.open
 fake = {"/sys/fs/cgroup/memory.max": sys.argv[2] + "\\n", "/proc/meminfo": "MemTotal:       16375628 kB\\n"}
 builtins.open = lambda p, *a, **k: io.StringIO(fake[p]) if p in fake else real_open(p, *a, **k)
-os.sched_getaffinity = lambda pid: set(range(8))
+os.sched_getaffinity = lambda pid: set(range(int(sys.argv[3])))
 g = runpy.run_path(sys.argv[1])
 print(g["workers"], g["_box_workers"], g["RECYCLE_RSS_MB"])
 """
 
 
-@pytest.mark.parametrize("pool, limit_bytes, want", [
-    ("heavy", 5632 * 1024 * 1024, "6 8 938"),  # the production droplet: 8 cores, 15991 MB, docker-compose.do.yml
-    ("light", 1792 * 1024 * 1024, "2 8 768"),
-    ("heavy", "max", "6 8 1399"),  # no limit: as before NM-0297
-    ("", 4096 * 1024 * 1024, "4 4 716"),  # one pool alone still sizes from its limit
+@pytest.mark.parametrize("pool, limit_bytes, cores, want", [
+    ("heavy", 5632 * 1024 * 1024, 8, "6 8 938"),  # the production droplet: 8 cores, 15991 MB, docker-compose.do.yml
+    ("light", 1792 * 1024 * 1024, 8, "2 8 768"),
+    ("heavy", 5632 * 1024 * 1024, 16, "8 15 704"),  # more cores: no more workers than the limit holds (5632 // 700)
+    ("heavy", "max", 8, "6 8 1399"),  # no limit: as before NM-0297
+    ("", 4096 * 1024 * 1024, 8, "4 4 716"),  # one pool alone still sizes from its limit
 ])
-def test_the_module_wires_a_pools_limit_into_its_workers_and_caps(pool, limit_bytes, want):
+def test_the_module_wires_a_pools_limit_into_its_workers_and_caps(pool, limit_bytes, cores, want):
     path = str(Path(__file__).parents[1] / "gunicorn.conf.py")
-    out = subprocess.run([sys.executable, "-c", _WIRING, path, str(limit_bytes)], capture_output=True, text=True,
+    out = subprocess.run([sys.executable, "-c", _WIRING, path, str(limit_bytes), str(cores)], capture_output=True, text=True,
                          env={**os.environ, "GOP_POOL": pool}, check=True).stdout.split("\n")[-2]
     assert out == want
+
+
+def test_an_unlimited_v2_file_falls_through_to_a_v1_limit(monkeypatch):
+    import builtins
+    import io
+    files = {"/sys/fs/cgroup/memory.max": "max\n", "/sys/fs/cgroup/memory/memory.limit_in_bytes": "1879048192\n"}
+    real = builtins.open
+    monkeypatch.setattr(builtins, "open", lambda p, *a, **k: io.StringIO(files[p]) if p in files else real(p, *a, **k))
+    assert conf._cgroup_limit_mb() == 1792.0
+    files["/sys/fs/cgroup/memory/memory.limit_in_bytes"] = str(1 << 62)
+    assert conf._cgroup_limit_mb() is None

@@ -253,11 +253,13 @@ running gop-api-blue && ! running gop-api-green && [ "$(cat "$T/active-slot")" =
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/curl"
 ok "TERM before the switch: new slot removed"
 
-# 13h. a TERM as the switch returns: nginx serves the new slot, so it stays up
+# 13h. a TERM as the switch returns: nginx serves the new slot, so it stays up, and the switch finished (no pending
+# mark), so the old slot is drained and removed as after any switch
 reset blue gop-api-blue
 STUB_TERM_AFTER_SWITCH=1 deploy bluegreen && fail "a TERMed deploy exited 0"
-running gop-api-green && [ "$(cat "$T/active-slot")" = green ] || fail "TERM after the switch removed the serving slot"
-ok "TERM as the switch returns: the serving slot stays"
+running gop-api-green && ! running gop-api-blue && [ "$(cat "$T/active-slot")" = green ] \
+  || fail "TERM as the switch returns: projects=$(ls "$T/projects")"
+ok "TERM as the switch returns: the serving slot stays, the old one goes"
 
 # 13i. the run is cut off while the old slot drains (a cancel here; a dropped SSH session's HUP or PIPE takes the same
 # exit path, and either may be ignored where this test runs): the old slot is still drained and removed
@@ -274,6 +276,19 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/sleep"; rm -f "$T/killed"
   && grep -q "stopped after the nginx switch: green serves; draining and removing the blue slot" "$T/out" \
   || fail "cut off after the switch: rc=$rc projects=$(ls "$T/projects")"
 ok "cut off after the switch: old slot drained and removed, the run still fails"
+
+# 13i2. someone switches nginx back to the old slot during the drain: the old slot is not removed
+reset blue gop-api-blue
+cat > "$T/bin/sleep" <<'EOF'
+#!/usr/bin/env bash
+grep -q gop-api-deploy "/proc/$PPID/cmdline" && bash "$GOP_API_SWITCH" render blue > "$TEST_INC"
+exit 0
+EOF
+STUB_ESTABLISHED=3000 GOP_API_DRAIN_MAX=10 deploy bluegreen || fail "switched-back deploy failed: $(cat "$T/out")"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/sleep"
+running gop-api-blue && running gop-api-green && grep -q "nginx no longer serves green" "$T/out" \
+  || fail "switched back during the drain: projects=$(ls "$T/projects")"
+ok "switched back by hand during the drain: the old slot stays"
 
 # 13j. the same after a dropped SSH session (SIGHUP): output goes to the host's log, the old slot still goes. Skipped
 # where this shell started with SIGHUP ignored (bash cannot trap it then).
@@ -348,7 +363,7 @@ grep -q "the API is down until 'sudo .*gop-api-switch blue' works" "$T/out" && [
   || fail "low-memory legacy, failed switch: wrong message or state"
 reset blue gop-api-blue
 STUB_NGINX_T=1 deploy legacy && fail "legacy from blue with a failed switch exited 0"
-grep -q "it still serves what it did" "$T/out" && ! grep -q "the API is down" "$T/out" || fail "legacy from blue: wrong message"
+grep -q "it still serves the blue slot" "$T/out" && ! grep -q "the API is down" "$T/out" || fail "legacy from blue: wrong message"
 ok "legacy on low memory, failed switch: says the API is down (and only then)"
 
 # 15b4. legacy whose switch cannot run (no sudo rule or helper): refused before anything is taken down
