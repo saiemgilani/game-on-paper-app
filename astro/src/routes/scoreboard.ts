@@ -80,8 +80,8 @@ export async function prepareSlate(Astro: AstroGlobal, league: League, season: n
         .catch((e) => { console.error(`slate-sorts: ${league} ratings ${year}: ${e}`); return null; });
     if (ratings && ratings.size > 0) return { sort, ratings, unavailable: false };
     // No ratings: an outage, or the NFL before its first week's ratings. retrieveTeamSummaries answers [] for both, so
-    // neither is cached; only a ?sort= request gets here (live first returned above), and the college read falls back
-    // to last season's ratings.
+    // neither is cached; only a ?sort= request gets here (live first returned above). College reads summaryYearFor's
+    // season, so it has ratings all year.
     uncacheable(Astro);
     return { sort: 'live', ratings: null, unavailable: true };
 }

@@ -15,13 +15,13 @@ export default async (page, base) => {
   if (!res || !res.ok()) throw new Error(`goto ${team} failed: status ${res ? res.status() : '(no response)'}`);
   const panel = page.locator('#projected-schedule');
   if (await panel.count()) {
-    await panel.scrollIntoViewIfNeeded();
+    await panel.scrollIntoViewIfNeeded({ timeout: left() });
     await page.waitForTimeout(1500);
-    const left = panel.locator('#projected-schedule-remaining');
-    if (await left.count()) {
-      await left.scrollIntoViewIfNeeded();
+    const remaining = panel.locator('#projected-schedule-remaining');
+    if (await remaining.count()) {
+      await remaining.scrollIntoViewIfNeeded({ timeout: left() });
       await page.waitForTimeout(2000);
-      await left.locator('tbody a').first().click();
+      await remaining.locator('tbody a').first().click({ timeout: left() });
       await page.waitForLoadState('networkidle', { timeout: left() });
       await page.waitForTimeout(2000);
     }
