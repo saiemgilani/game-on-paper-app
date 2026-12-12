@@ -9,6 +9,8 @@ import GenericPage from '../../layouts/GenericPage.astro';
 import ProNav from '../../components/pro/ProNav.astro';
 import { cleanTextForTeam } from '../../utils/misc';
 import { PRO_SEASON, proObject } from '../../resources/pro';
+import { isFlagLive } from '../../utils/features';
+import { proOddsItems } from '../../utils/proOdds';
 
 interface ProIndex {
     snapshot: string; rendered: string
@@ -24,6 +26,8 @@ const LIMIT = 50;
 const hits = !index || needle.length < 2 ? [] : index.players
     .filter((r) => `${r.name ?? ''} ${r.team ?? ''}`.toLowerCase().includes(needle))
     .slice(0, LIMIT);
+// every Pro tier opens these (utils/pro.ts proRequirement has no rule for /pro/odds), so the flag alone decides
+const proOdds = proOddsItems((f) => isFlagLive(f, Astro.locals));
 ---
 <GenericPage title="Game on Paper Pro" subtitle={`${PRO_SEASON} player profiles, portal board and reports`} slug="/pro"
     breadcrumbs={[{ title: 'Pro', active: true }]} heading="Game on Paper Pro">
@@ -71,6 +75,12 @@ const hits = !index || needle.length < 2 ? [] : index.players
                         <p class="text-muted text-small">{index.players.length} profiles. Data {index.snapshot}, rendered {index.rendered}.</p>
                     </Fragment>
                     )}
+                {proOdds.length > 0 && (
+                    <Fragment>
+                        <h2 class="fs-5 mt-4">Also in your plan</h2>
+                        <ul class="ps-3" id="pro-odds-includes">{proOdds.map((i) => <li>{i}</li>)}</ul>
+                    </Fragment>
+                )}
             </div>
         </div>
     </div>

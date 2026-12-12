@@ -1,0 +1,80 @@
+/**
+ * /pricing and /pro list the odds pieces every Pro plan opens (utils/proOdds.ts proOddsItems): the odds board and the
+ * basketball game page's Lines and Props panels, each only while its own flag is on for the viewer (owner 2026-12-11
+ * 23:05 ET, "Add when the flags go public"), so nothing changes for the public until a flag launches.
+ */
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+
+vi.mock('astro:env/server', () => ({
+    getSecret: (k: string) => ({ ADMIN_PASS: 'test-secret', PRO_COOKIE_SECRET: 'pro-secret' } as Record<string, string>)[k],
+}));
+vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
+vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
+
+import { FLAGS, isFlagLive } from '../src/utils/features';
+import { proOddsItems } from '../src/utils/proOdds';
+import { PLUS_VIEWER, PRO_VIEWER } from './helpers/viewers';
+
+const ODDS = ['pro-odds', 'bball-lines', 'bball-props'] as const;
+const WORDS = { 'pro-odds': /^The odds board: /, 'bball-lines': /^Lines and markets on basketball game pages/, 'bball-props': /^Player props on / };
+const saved = Object.fromEntries([...ODDS, 'pro', 'nba', 'wnba', 'mbb', 'wbb'].map((f) => [f, FLAGS[f]]));
+afterEach(() => { for (const [k, v] of Object.entries(saved)) FLAGS[k] = v; });
+
+describe('proOddsItems', () => {
+    const on = (...off: string[]) => (f: string) => !off.includes(f);
+    test('each piece is listed exactly while its own flag is on', () => {
+        expect(proOddsItems(on()).map((i) => ODDS.find((f) => WORDS[f].test(i)))).toEqual([...ODDS]);
+        for (const flag of ODDS) {
+            const items = proOddsItems(on(flag));
+            expect(items.some((i) => WORDS[flag].test(i)), flag).toBe(false);
+            expect(items, flag).toHaveLength(2);
+        }
+        expect(proOddsItems(on(...ODDS))).toEqual([]);
+    });
+    test('a panel only with a league it renders on live; props name only the live props leagues', () => {
+        expect(proOddsItems(on('nba', 'wnba', 'mbb', 'wbb')).map((i) => i.split(':')[0])).toEqual(['The odds board']);
+        // women's college has no props upstream: with it the only league live, Lines alone
+        const wbb = proOddsItems(on('nba', 'wnba', 'mbb'));
+        expect(wbb.some((i) => WORDS['bball-lines'].test(i))).toBe(true);
+        expect(wbb.some((i) => WORDS['bball-props'].test(i))).toBe(false);
+        expect(proOddsItems(on('wnba')).find((i) => WORDS['bball-props'].test(i))).toMatch(/^Player props on NBA and Men's College Basketball game pages/);
+    });
+});
+
+describe('the pages list them per flag, the same for every viewer', () => {
+    const render = async (file: string, locals: Record<string, unknown>) => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Page } = await import(/* @vite-ignore */ file);
+        return container.renderToString(Page, { request: new Request(`https://gameonpaper.com${file.includes('pricing') ? '/pricing' : '/pro'}`), locals: locals as any });
+    };
+    const listed = (html: string) => !html.includes('id="pro-odds-includes"') ? [] : [...html.split('id="pro-odds-includes"')[1].split('</ul>')[0].matchAll(/<li>([^<]*)<\/li>/g)]
+        .map((m) => m[1].replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+    const VIEWERS = { free: {}, plus: { plus: PLUS_VIEWER }, pro: { pro: PRO_VIEWER }, admin: { adminAuthed: true } };
+
+    test.each(['off', 'preview', 'on'] as const)('flags %s', async (state) => {
+        FLAGS['pro'] = 'on'; FLAGS['nba'] = 'on';
+        for (const f of ODDS) FLAGS[f] = state;
+        for (const [who, viewer] of Object.entries(VIEWERS)) {
+            for (const preview of [false, true]) {
+                const locals = { ...viewer, preview };
+                const live = state === 'on' || (state === 'preview' && preview);
+                const want = live ? proOddsItems((f) => isFlagLive(f, locals)) : [];
+                expect(want, `${who}, preview ${preview}`).toHaveLength(live ? 3 : 0);
+                expect(listed(await render('../src/pages/pricing.astro', locals)), `pricing, ${who}, preview ${preview}`).toEqual(want);
+                // /pro renders for a Pro viewer only (the rest are sent to /pricing)
+                if (who === 'pro') expect(listed(await render('../src/pages/pro/index.astro', locals)), `/pro, preview ${preview}`).toEqual(want);
+            }
+        }
+    }, 120_000);
+    test("an admin's per-request override lists or drops one piece; a public flag off is never listed", async () => {
+        FLAGS['pro'] = 'on'; FLAGS['nba'] = 'on';
+        for (const f of ODDS) FLAGS[f] = 'on';
+        const items = listed(await render('../src/pages/pricing.astro', { adminAuthed: true, flagOverrides: { 'bball-props': false } }));
+        expect(items.map((i) => i.split(' ')[0])).toEqual(['The', 'Lines']);
+        FLAGS['bball-lines'] = 'off';
+        expect(listed(await render('../src/pages/pricing.astro', { preview: true })).some((i) => WORDS['bball-lines'].test(i))).toBe(false);
+    }, 60_000);
+});

@@ -31,6 +31,7 @@ import { verifyTurnstile } from '../utils/turnstile';
 import Turnstile from '../components/Turnstile.astro';
 import { isFeatureEnabled, isFlagLive } from '../utils/features';
 import { plusCardItems, plusPlans } from '../utils/plus';
+import { proOddsItems } from '../utils/proOdds';
 import { env } from 'cloudflare:workers';
 import { capRequest, ipRateKey, tooLarge } from '../utils/feedback';
 
@@ -62,6 +63,8 @@ const requestable = [...invoiced, ...extras].map((t) => t.tier).concat('Consulti
 const proOn = isFeatureEnabled('pro', Astro.locals);
 const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
 const plusIncludes = plusCardItems((f) => isFlagLive(f, Astro.locals)).map((i) => i[0].toUpperCase() + i.slice(1));
+// the flag alone, not isFeatureEnabled: this page sells the panels to viewers who do not have Pro yet
+const proOdds = proOddsItems((f) => isFlagLive(f, Astro.locals));
 const checkout = billingConfigured();
 // Checkout charges the lookup-key prices (owner, 2026-12-05; $6/mo and $55/yr from 2026-12-11), so this text must match
 // the Stripe prices behind gop_plus_monthly / gop_plus_annual; the PLUS_PRICE_* / PLUS_LINK_* env is the Payment-Link fallback
@@ -176,6 +179,12 @@ if (proOn && Astro.request.method === 'POST') {
             self-scout and roster and position valuation. The transfer portal board is an add-on to any plan. Dollar figures are model estimates at revenue-share rates, never reported NIL deals.
             Every number is explained on the <a href="/pro/methodology">methodology</a> page. Already subscribed? <a href="/pro/login">Sign in</a> or <a href="/account">manage your plan</a>.
         </p>
+        {proOdds.length > 0 && (
+            <Fragment>
+                <p class="mb-1">Every plan also includes:</p>
+                <ul class="ps-3" id="pro-odds-includes">{proOdds.map((i) => <li>{i}</li>)}</ul>
+            </Fragment>
+        )}
 
         <h2 class="fs-4 mt-4">Individual plans</h2>
         {checkout && (

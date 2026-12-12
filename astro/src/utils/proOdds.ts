@@ -1,4 +1,21 @@
 /** The Pro odds board (gop-pro odds.py -> `pro/odds/odds.json`, flag 'pro-odds'): types and formatting. */
+import { BASKETBALL_LEAGUES, LEAGUES } from './league';
+import { PROPS_LEAGUES } from './playerProps';
+import { listPhrase } from './plus';
+
+/**
+ * The odds pieces every Pro plan opens, as /pricing and /pro list them: the odds board and the basketball game page's
+ * market panels (features.ts BBALL_PRO_FLAGS). Each is listed only while its own flag is on for the viewer (owner
+ * 2026-12-11 23:05 ET: the copy goes public with the flags), and a panel only with a league it renders on live.
+ */
+export function proOddsItems(enabled: (flag: string) => boolean): string[] {
+    const propsLeagues = PROPS_LEAGUES.filter(enabled).map((l) => LEAGUES[l].name);
+    return [
+        ...(enabled('pro-odds') ? ["The odds board: every book's moneyline for each upcoming game, its hold and no-vig fair odds, the consensus and the best price on each side"] : []),
+        ...(enabled('bball-lines') && BASKETBALL_LEAGUES.some(enabled) ? ["Lines and markets on basketball game pages: the open and close spread, total and moneylines, and the market's no-vig win chance beside ours"] : []),
+        ...(enabled('bball-props') && propsLeagues.length ? [`Player props on ${listPhrase(propsLeagues)} game pages: each player's closing line per stat and the books' no-vig chance of the over`] : []),
+    ];
+}
 
 export interface OddsBook {
     book: string; updated: string | null; away_price: number; home_price: number; hold: number

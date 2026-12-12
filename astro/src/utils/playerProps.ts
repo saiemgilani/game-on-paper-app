@@ -8,6 +8,10 @@
  */
 import type { NbaGame, NbaPlayerRow } from '../resources/nbaGame';
 import type { PropRow, PropStat } from '../resources/playerProps';
+import type { BasketballLeague } from './league';
+
+/** The leagues with props upstream: women's college has none, so its game page never reads them. */
+export const PROPS_LEAGUES: readonly BasketballLeague[] = ['nba', 'wnba', 'mbb'];
 
 /** Column order and header text; a stat no row carries (college has no threes or P+R+A lines) is left out. */
 export const PROP_STATS: { stat: PropStat; label: string; title: string }[] = [

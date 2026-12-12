@@ -990,6 +990,7 @@ export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
  * layer this does not wait on a launch: both flags were preview-only, so no free viewer loses anything, and a preview
  * viewer without Pro gets the page without them too. The middleware reads the entitlement on a basketball game page,
  * a Pro render is no-store, and cacheKey.ts rendersForPro keeps a Pro viewer off the shared copy once either flag is 'on'.
+ * A signed-in admin counts as Pro for these two (isFeatureEnabled), and for nothing else Pro opens.
  */
 export const BBALL_PRO_FLAGS: ReadonlySet<string> = new Set(['bball-lines', 'bball-props']);
 
@@ -1023,10 +1024,12 @@ export function isPlusLaunched(locals: { flagOverrides?: Record<string, boolean>
  */
 export function isFeatureEnabled(
     name: string,
-    locals: { preview?: boolean; flagOverrides?: Record<string, boolean>; plus?: unknown; pro?: unknown } | undefined,
+    locals: { preview?: boolean; flagOverrides?: Record<string, boolean>; plus?: unknown; pro?: unknown; adminAuthed?: boolean } | undefined,
 ): boolean {
     if (!isFlagLive(name, locals)) return false;
-    if (BBALL_PRO_FLAGS.has(name)) return !!locals?.pro;
+    // A signed-in admin counts as Pro for these flags alone (owner 2026-12-11 23:05 ET), so the admin flag toggle shows them;
+    // an admin's render is no-store and skips Workers Caching already (middleware.ts withPreviewCacheGuard, cacheKey.ts skipsCache).
+    if (BBALL_PRO_FLAGS.has(name)) return !!locals?.pro || locals?.adminAuthed === true;
     return !BBALL_PLUS_FLAGS.has(name) || !isPlusLaunched(locals) || !!locals?.plus;
 }
 
