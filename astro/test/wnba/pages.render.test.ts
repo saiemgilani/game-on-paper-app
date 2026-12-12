@@ -176,9 +176,12 @@ describe('the WNBA dashboard pages', () => {
     test('/wnba/scatter: the 2026 bar, no highlight', async () => {
         const html = await page('scatter.astro', '/wnba/scatter');
         wnbaPage(html, 'WNBA scatter, 2026');
-        // the impact view is on in preview (Q30): 800+ offensive possessions on its axes, the 2026 FGA bar on the shooting ones
-        expect(html).toContain('Players with 800+ offensive possessions on the impact axes and 54+ FGA on the shooting axes.');
-        expect(html).toMatch(/\d+ players with 800\+ offensive possessions, /);
+        // the impact view is on in preview (Q30), but the mocked read has no player_impact row: an unrated season keeps the
+        // shooting axes at the 2026 FGA bar and says so (ACC-2026-0366), instead of an empty RAPM plot
+        expect(html).toContain('id="nba-scatter-view"');
+        expect(html).toContain('RAPM and SPM for 2026 is not published yet; the shooting axes are shown.');
+        expect(html).not.toContain('offensive possessions on the impact axes');
+        expect(html).toMatch(/\d+ players with 54\+ FGA, /);
     });
     test('/wnba/leaders: the boards, no featured team', async () => {
         const html = await page('leaders.astro', '/wnba/leaders');

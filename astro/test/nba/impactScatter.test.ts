@@ -125,7 +125,7 @@ describe('prepareBasketballScatter, BB-G10', () => {
         expect(t.cache).toContain(false);
     });
 
-    test('WNBA reads its own league; college is unchanged with the flag on', async () => {
+    test("WNBA reads its own league; college is unchanged with the pros' flag on (it has its own)", async () => {
         const w = await prep('/wnba/scatter?season=2025', ON, 'wnba');
         expect(w.r.view?.kind).toBe('players');
         expect(views.impact).toHaveBeenCalledWith('wnba', 2025);
@@ -144,7 +144,7 @@ describe("Q30: the impact axes' possessions bar", () => {
         expect(impactPossMin('wnba', 2026)).toBe(800); // 44 games
         expect(impactPossMin('wnba', 2024)).toBe(727); // 40 games
         expect(impactPossMin('wnba', 2020)).toBe(400); // the 22-game season
-        expect(impactPossMin('mbb', 2026)).toBeNull();
+        expect(impactPossMin('mbb', 2026)).toBe(450); // college's own bar (test/mbb/collegeImpactScatter.test.ts)
     });
 });
 

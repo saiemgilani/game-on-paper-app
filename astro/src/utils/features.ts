@@ -797,8 +797,14 @@ export const FLAGS: Record<string, FeatureState> = {
     // The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player
     // view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting
     // axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings
-    // and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.
+    // and four factors. Off: no read and the scatter page is today's, byte for byte. College has its own flag, next.
     'bball-impact-scatter': 'preview',
+    // BB-G10's views on /mbb/scatter and /wbb/scatter (ACC-2026-0366), inside each league's flag: the player view adds
+    // ncaa_rapm's league-wide O-, D- and net RAPM (joined to the page's ESPN ids through ncaa_player_crosswalk, season by
+    // season) to the shooting axes and opens on O-RAPM against D-RAPM; `?view=teams` plots team_strength's ratings and four
+    // factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three. Off: no read and the
+    // scatter page is today's, byte for byte.
+    'bball-college-impact-scatter': 'preview',
     // The football game page's Team Stats panel gets a traditional "Box Score" table (first downs,
     // total / pass / rush yards, C/ATT, 3rd and 4th down, penalties, turnovers, possession) read from
     // ESPN's box (utils/officialBox.ts officialTeamBox), full game only. Off: the panel is unchanged.
@@ -1036,7 +1042,7 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
 export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
     'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
-    'bball-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
+    'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
     'bball-shot-filters', 'bball-league-shots', 'bball-career',
 ]);
 

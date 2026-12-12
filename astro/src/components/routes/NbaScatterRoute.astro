@@ -10,7 +10,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import type { NbaScatterParams } from '../../routes/nba/scatter';
 import { basketball, islandLeagueProps, seasonLabelFor } from '../../basketball/config';
 import { dashboardScope, isNcaaDashboards, NCAA_USAGE_NOTE } from '../../basketball/dashboards';
-import { LEAGUES, leaguePath } from '../../utils/league';
+import { LEAGUES, leaguePath, PRO_LEAGUES } from '../../utils/league';
 import { IMPACT_DEFAULT, IMPACT_METRICS, SCATTER_DEFAULT, SCATTER_METRICS, TEAM_DEFAULT, TEAM_METRICS } from '../../nba/scatterMetrics';
 import { axesFromQuery } from '../../nba/scatterExtras';
 
@@ -30,20 +30,29 @@ const extras = isFeatureEnabled('bball-scatter-extras', Astro.locals);
 // D42 (college only): the conference filter; a chosen conference rides a season change (the loader falls back to that season's default)
 const conference = 'conference' in Astro.props.data ? Astro.props.data.conference : undefined;
 const keepConference = conference && Astro.url.searchParams.get('conference') === conference.selected ? { conference: conference.selected } : undefined;
-// BB-G10 ('bball-impact-scatter', NBA/WNBA): the team view rides a season change; the player view is the default
+// BB-G10 ('bball-impact-scatter', NBA/WNBA; 'bball-college-impact-scatter', MBB/WBB): the team view rides a season change,
+// as does a chosen conference; the player view is the default
 // a form submit sends only its fields: an admin's ?admin_view= / ?flags= ride along as hidden ones (utils/adminView.ts)
 const adminKeep = adminParams(Astro.url.search);
-const keepParams = keepConference ?? (view?.kind === 'teams' ? { view: 'teams' } : undefined);
+const teamView = view?.kind === 'teams';
+const keepParams = keepConference || teamView ? { ...keepConference, ...(teamView ? { view: 'teams' } : {}) } : undefined;
+const pro = PRO_LEAGUES.includes(league);
+// college: the impact axes are ncaa_rapm's three (no SPM), and the team view plots the chosen conference's teams
+const impactMetrics = pro ? IMPACT_METRICS : IMPACT_METRICS.filter((m) => !m.endsWith('spm'));
+const impactNames = pro ? 'RAPM and SPM' : 'RAPM';
+const confLabel = conference && conference.selected !== 'all' ? conference.options.find((o) => o.slug === conference.selected)?.label : undefined;
+const teamLead = pro ? `Every ${name} team's ${label} regular season.` : `Every ${confLabel ?? 'D-I'} team's ${label} season, postseason included.`;
 // Q30: the impact axes' possessions bar (the shooting axes keep the FGA bar)
 const poss = (view?.minOffPoss ?? 0).toLocaleString('en-US');
 const viewProps = !view ? {}
   : view.kind === 'teams'
-    ? { metrics: TEAM_METRICS, initial: TEAM_DEFAULT, noun: 'team', population: 'teams', logos: true, lead: `Every ${name} team's ${label} regular season.`,
+    ? { metrics: TEAM_METRICS, initial: TEAM_DEFAULT, noun: 'team', population: 'teams', logos: true, lead: teamLead,
         tail: 'Ratings are points per 100 possessions; the adjusted ratings and strength of schedule account for the opponents. A reversed axis puts the better defense up or to the right.' }
-    : view.failed ? {}
-    : { metrics: [...IMPACT_METRICS, ...SCATTER_METRICS], initial: IMPACT_DEFAULT, impactPopulation: `players with ${poss}+ offensive possessions`,
+    : view.failed || view.unrated ? {}
+    : { metrics: [...impactMetrics, ...SCATTER_METRICS], initial: IMPACT_DEFAULT, impactPopulation: `players with ${poss}+ offensive possessions`,
         lead: `Players with ${poss}+ offensive possessions on the impact axes and ${min.fga}+ FGA on the shooting axes.`,
-        tail: 'RAPM and SPM are points per 100 possessions over the regular season; shooting is season stats where the release has them, shots otherwise.' };
+        tail: pro ? 'RAPM and SPM are points per 100 possessions over the regular season; shooting is season stats where the release has them, shots otherwise.'
+          : 'RAPM is points per 100 possessions over the season, postseason included, from stats.ncaa.org lineups; shooting is season stats where the release has them, shots otherwise.' };
 // 'bball-scatter-extras': a shared link's ?x=&y= (this view's axes only) is the server's first view too, so the page
 // opens on them rather than switching after hydration; a chosen conference names itself in the generated title
 const extrasProps = (() => {
@@ -56,8 +65,8 @@ const extrasProps = (() => {
 const title = `${name} scatter, ${label} | Game on Paper`;
 const description = view?.kind === 'teams'
   ? `Every ${name} team in ${label}, plotted on two ratings or four factors${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`
-  : view && !view.failed
-    ? `${name} players in ${label} on two impact, shooting or volume numbers: ${poss}+ offensive possessions for RAPM and SPM, ${min.fga}+ field-goal attempts for shooting${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`
+  : view && !view.failed && !view.unrated
+    ? `${name} players in ${label} on two impact, shooting or volume numbers: ${poss}+ offensive possessions for ${impactNames}, ${min.fga}+ field-goal attempts for shooting${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`
     : `Every ${name} player with ${min.fga}+ field-goal attempts in ${label}, plotted on two ${view ? 'impact, shooting' : 'shooting'} or volume numbers${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`;
 // the team view is its own page: its canonical keeps ?view=teams
 const canonicalQ = view?.kind === 'teams' ? `${q}${q ? '&' : '?'}view=teams` : q;
@@ -70,7 +79,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
         <h1 class="h3">League scatter, {label}</h1>
         <NbaSeasonSelect seasons={seasons} season={season} current={current} basePath={lp('/scatter')} {...(keepParams ? { params: keepParams } : {})} />{conference && (
           <form method="get" action={lp('/scatter')} class="mt-2">
-            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}{adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}{teamView && (<input type="hidden" name="view" value="teams" />)}{adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
             <label class="visually-hidden" for="nba-conference">Conference</label>
             <select id="nba-conference" name="conference" class="form-select form-select-sm w-auto d-inline-block" onchange="this.form.submit()">
               <option value="all" selected={conference.selected === 'all'}>All D-I</option>
@@ -78,15 +87,15 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
             </select>
             <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
           </form>)}{coverage && (<p class="small text-muted mt-2" id="nba-coverage">{coverage}</p>)}{usageNote && (<p class="small text-muted" id="nba-usage">{usageNote}</p>)}{view && (
-          <form method="get" action={lp('/scatter')} class="mt-2" data-flag="bball-impact-scatter">
-            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}{adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+          <form method="get" action={lp('/scatter')} class="mt-2" data-flag={pro ? 'bball-impact-scatter' : 'bball-college-impact-scatter'}>
+            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}{keepConference && (<input type="hidden" name="conference" value={keepConference.conference} />)}{adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
             <label class="visually-hidden" for="nba-scatter-view">Plot</label>
             <select id="nba-scatter-view" name="view" class="form-select form-select-sm w-auto d-inline-block" onchange="this.form.submit()">
               <option value="players" selected={view.kind === 'players'}>Players: impact and shooting</option>
               <option value="teams" selected={view.kind === 'teams'}>Teams: ratings and four factors</option>
             </select>
             <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
-          </form>)}{view?.failed && view.kind === 'players' && (<p class="small text-muted mt-2" id="nba-impact-unavailable">The impact numbers are temporarily unavailable; the shooting axes are shown.</p>)}
+          </form>)}{view?.failed && view.kind === 'players' && (<p class="small text-muted mt-2" id="nba-impact-unavailable">The impact numbers are temporarily unavailable; the shooting axes are shown.</p>)}{view?.unrated && (<p class="small text-muted mt-2" id="nba-impact-unrated">{impactNames} for {label} is not published yet; the shooting axes are shown.</p>)}
       </div>
     </div>
     <div class="row">
