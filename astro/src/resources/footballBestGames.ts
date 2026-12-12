@@ -6,16 +6,20 @@
  * `game_excitement.game_id` is the schedule's `game_id`. The schedule rows are mapped onto the basketball board's row
  * shape, so utils/bestGames.ts joins, filters and orders them unchanged. Reads are strict: an outage is never an empty season.
  */
-import { retrieveRows } from './sdv';
-import { LEAGUES } from '../utils/league';
+import { retrieveRowsFrom } from './sdv';
+import { LEAGUES, leagueSource } from '../utils/league';
 import type { BestGameScheduleRow, GameExcitementRow } from './bestGames';
 
 export type FootballBoardLeague = 'cfb' | 'nfl';
 
 /** Both tables follow the nightly ingest: the season pages' window. */
 const TTL = 6 * 60 * 60;
-/** A college season is ~950 games with a GEI and ~3,700 schedule rows; the API's own cap, so a season is one read. */
+/** A college season is ~950 games with a GEI and ~3,800 schedule rows; the API's own cap, so a season is one read. */
 const LIMIT = '50000';
+/** The board's reads: the basketball board's (NBA_READ_TIMEOUT_MS), so a stalled API is a 503 page, not a hung one. */
+const BOARD_TIMEOUT_MS = 8000;
+/** The game page's read: retrieveFirstFinal's, so a stalled API costs a final page at most this before it renders without. */
+const GAME_TIMEOUT_MS = 3000;
 
 const GEI_COLUMNS = 'game_id,season,gei,lead_changes,max_swing_pts,completed,gei_rank,gei_pct,gei_n';
 const SCHEDULE_COLUMNS: Record<FootballBoardLeague, string> = {
@@ -61,7 +65,7 @@ export function asBoardRow(r: FootballScheduleRow): BestGameScheduleRow {
 }
 
 async function read<T>(league: FootballBoardLeague, table: string, query: Record<string, string>): Promise<T[]> {
-    const rows = await retrieveRows<T>(league, table, { ...query, limit: LIMIT }, TTL, true);
+    const rows = await retrieveRowsFrom<T>(leagueSource(league), table, { ...query, limit: LIMIT }, TTL, true, BOARD_TIMEOUT_MS);
     if (rows.length >= Number(LIMIT)) throw new Error(`${table} reached the ${LIMIT}-row cap: the read is truncated`);
     return rows;
 }
@@ -75,8 +79,11 @@ export async function retrieveFootballBestGamesSeason(league: FootballBoardLeagu
     return { excitement, schedule: schedule.map(asBoardRow) };
 }
 
-/** One game's row (the game page's lead changes, biggest swing and season rank beside the GEI); null when it has none. */
+/**
+ * One game's row (the game page's lead changes, biggest swing and season rank beside the GEI): null when the table has no
+ * row for it. Strict, so a failed read throws and the caller can tell it from a game not ingested yet.
+ */
 export async function retrieveGameExcitement(league: FootballBoardLeague, gameId: string | number): Promise<GameExcitementRow | null> {
-    const rows = await retrieveRows<GameExcitementRow>(league, 'game_excitement', { game_id: String(gameId), select: GEI_COLUMNS, limit: '1' }, TTL);
+    const rows = await retrieveRowsFrom<GameExcitementRow>(leagueSource(league), 'game_excitement', { game_id: String(gameId), select: GEI_COLUMNS, limit: '1' }, TTL, true, GAME_TIMEOUT_MS);
     return rows[0] ?? null;
 }

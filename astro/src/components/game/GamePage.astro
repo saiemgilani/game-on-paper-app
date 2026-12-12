@@ -25,7 +25,6 @@ import DrivesTable from './drives/DrivesTable.astro';
 import ExpectedPointsChart from '../charts/ExpectedPointsChart.svelte';
 import WinProbabilityChart from '../charts/WinProbabilityChart.svelte';
 import WinProbabilityHead from './WinProbabilityHead.astro';
-import { retrieveGameExcitement } from '../../resources/footballBestGames';
 import { geiExtrasOf, geiExtrasText } from '../../utils/footballGei';
 import { percentileSeason, retrievePercentiles } from '../../resources/sdv';
 import DarkModeLogos from '../DarkModeLogos.astro';
@@ -44,7 +43,7 @@ import { withoutUsageSections } from '../../utils/usage';
 import { firstRenderSpans, ladderOnly, laterSpans, spansDigest } from '../../utils/leanGameHtml';
 import { isSettledFinal } from '../../routes/game';
 import { spansBinding } from '../../routes/gameSpans';
-import { adminParams, SOURCE_PARAM } from '../../utils/adminView';
+import { adminParams, carryAdminParams, SOURCE_PARAM } from '../../utils/adminView';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
 import { footballWpLenses } from '../../utils/wpLenses';
@@ -324,11 +323,13 @@ const wpPercentiles = percentiles.map(({ GEI }) => ({ GEI }));
 // page (WinProbabilityHead.astro), so the phone LCP text paints before the chart's script runs; the chart gets
 // staticHead and leaves them out. Not a live game (the chart updates its Current readout) or a game without plays.
 const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive && wpPlays.length > 0;
-// 'football-best-games' (ACC-2026-0363): a final game's lead changes, biggest WP swing and season rank (linked to the
-// season's Best Games board) beside the GEI, from sdv-db's game_excitement. A failed or empty read leaves the line as it was.
+// 'football-best-games' (ACC-2026-0363): a final game's lead changes, biggest WP swing and, for a finished season, its season
+// rank (linked to that season's Best Games board) beside the GEI, from sdv-db's game_excitement as routes/game.ts read it.
+// No row, or a failed read: the line as it was.
 const wpGeiExtras = (league === 'cfb' || league === 'nfl') && wpStatus.type.completed == true && isFeatureEnabled('football-best-games', Astro.locals)
-    ? geiExtrasOf(await retrieveGameExcitement(league, id).catch(() => null), leaguePath(league, '/best-games'))
+    ? geiExtrasOf(Astro.locals.gameExcitement, leaguePath(league, '/best-games'), LEAGUES[league].seasons.at(-1)!)
     : null;
+if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras.boardHref, Astro.url.search);
 ---
 <!DOCTYPE html>
 <html>

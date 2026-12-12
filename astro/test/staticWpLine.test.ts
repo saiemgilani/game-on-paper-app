@@ -29,12 +29,9 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveMatchupHistory: async () => [],
 }));
 
-// 'football-best-games' (ACC-2026-0363): the game's sdv-db game_excitement row, when a case serves one
-const excitement = vi.hoisted(() => ({ row: null as any, asked: [] as unknown[] }));
-vi.mock('../src/resources/footballBestGames', async (orig) => ({
-    ...(await orig<typeof import('../src/resources/footballBestGames')>()),
-    retrieveGameExcitement: async (...a: unknown[]) => { excitement.asked.push(a); return excitement.row; },
-}));
+// 'football-best-games' (ACC-2026-0363): the game's sdv-db game_excitement row as routes/game.ts leaves it in the locals,
+// when a case serves one (the route's read and its cache holds: test/footballGeiRoute.test.ts)
+const excitement = { row: null as any };
 const EXCITEMENT_ROW = { game_id: GAME_ID, season: 2024, gei: 3.1, lead_changes: 4, max_swing_pts: 27.6, completed: true, gei_rank: 120, gei_pct: 0.87, gei_n: 940 };
 
 describe('geiRamp', () => {
@@ -57,7 +54,8 @@ beforeAll(async () => {
 
 async function page(locals: Record<string, unknown> | undefined, g: any = game) {
     const { default: GamePage } = await import('../src/components/game/GamePage.astro');
-    return container.renderToString(GamePage, { props: { id: GAME_ID, game: g }, request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), ...(locals ? { locals: locals as any } : {}) });
+    const withRow = locals && excitement.row ? { ...locals, gameExcitement: excitement.row } : locals;
+    return container.renderToString(GamePage, { props: { id: GAME_ID, game: g }, request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), ...(withRow ? { locals: withRow as any } : {}) });
 }
 const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const wpIsland = (html: string) => html.match(/<astro-island[^>]*component-url="[^"]*WinProbabilityChart[^"]*"[^>]*>[\s\S]*?<\/astro-island>/)![0];
@@ -153,6 +151,8 @@ describe('the server copy against the chart', () => {
             (c) => expect(c.line).toContain('| Lead changes: 4 | Biggest WP swing: 28% | Season rank: 120 of 940 | Odds:')],
         ["'football-best-games': a game the producer left open shows no extras", () => { excitement.row = { ...EXCITEMENT_ROW, completed: false, gei_rank: null }; }, null,
             (c) => expect(c.line).not.toContain('Lead changes')],
+        ["'football-best-games': the season being played shows no rank (a final page is cached a year)", () => { excitement.row = { ...EXCITEMENT_ROW, season: 2026 }; }, null,
+            (c) => { expect(c.line).toContain('| Lead changes: 4 | Biggest WP swing: 28% | Odds:'); expect(c.line).not.toContain('Season rank'); }],
     ];
     for (const [name, edit, rows, check] of CASES) {
         test(`reads the same as the chart: ${name}`, async () => {
@@ -178,18 +178,17 @@ describe('the server copy against the chart', () => {
         }
     }, 120_000);
 
-    test("'football-best-games': one read of the game's row, the rank linked to its season's board; flag off, no read", async () => {
-        excitement.asked.length = 0;
+    test("'football-best-games': the rank links to its season's board; flag off, a row in the locals shows nothing", async () => {
         const { server } = await both(() => { excitement.row = EXCITEMENT_ROW; });
-        expect(excitement.asked).toEqual([['cfb', GAME_ID]]);
         const a = [...server.querySelectorAll('a')].find((x) => x.textContent === '120 of 940')!;
         expect(a.getAttribute('href')).toBe('/best-games?season=2024');
-        excitement.asked.length = 0;
         excitement.row = EXCITEMENT_ROW;
-        const off = await page({ league: 'cfb', preview: true, flagOverrides: { 'football-best-games': false } });
-        excitement.row = null;
-        expect(excitement.asked).toEqual([]);
-        expect(off).not.toContain('Lead changes');
+        try {
+            const off = await page({ league: 'cfb', preview: true, flagOverrides: { 'football-best-games': false } });
+            expect(off).not.toContain('Lead changes');
+        } finally {
+            excitement.row = null;
+        }
     }, 60_000);
 
     test("the page's Download Chart link ships inert until the chart binds it; with staticHead the chart renders no head", async () => {

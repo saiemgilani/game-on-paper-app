@@ -23,6 +23,7 @@ import { LEAGUES, leaguePath, type League } from '../utils/league';
 import { warmShareCards } from './shareCard';
 import { retrieveFirstFinal } from '../resources/sdv';
 import { finalScoreFirst, firstFinalLabel } from '../utils/finalScore';
+import { retrieveGameExcitement } from '../resources/footballBestGames';
 
 export interface GameRouteData {
     league: League;
@@ -147,6 +148,22 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             }
         }
 
+        // 'football-best-games' (ACC-2026-0363): the final's game_excitement row, read here before the cache policy as the
+        // chip's is. The table fills nightly, so a final with no row in its first 3 days is "not ingested yet" and the render
+        // takes an hour, not the year; a failed read takes 5 minutes. GamePage reads Astro.locals.gameExcitement.
+        let excitementFailed = false;
+        let excitementPending = false;
+        if ((league === 'cfb' || league === 'nfl') && comp.status?.type?.completed === true && isFeatureEnabled('football-best-games', Astro.locals)) {
+            try {
+                Astro.locals.gameExcitement = await retrieveGameExcitement(league, id);
+                excitementPending = Astro.locals.gameExcitement === null && Date.now() - Date.parse(comp.date) < 3 * 24 * 60 * 60 * 1000;
+            } catch (e) {
+                console.error(`ERROR while loading the ${league} game excitement for ${id}: ${e}`);
+                Astro.locals.gameExcitement = null;
+                excitementFailed = true;
+            }
+        }
+
         // the processor call failed and the page renders a final's copy from an older generation (resources/python.ts
         // retrieveProcessedGame): kept for the final-game TTL, that old copy would outlive the failure by a year. Kept as
         // long as the failure's hold (5 minutes for a busy processor, olderCopyHold), so the next view after it asks the
@@ -174,7 +191,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections). A pregame page with
             // no plays yet: 6 h at most, as basketball's (owner, 2026-12-05): PreGamePage renders through failed Data API
             // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
-            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
+            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept

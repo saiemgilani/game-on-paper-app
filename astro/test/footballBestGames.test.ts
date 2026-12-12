@@ -16,7 +16,7 @@ const fixture = (lg: Lg): { game_excitement: GameExcitementRow[]; schedule: Foot
     JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/best-games-${lg}-2025.json.gz`, import.meta.url))).toString());
 
 const reads = vi.fn();
-vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRows: (...a: unknown[]) => reads(...a) }));
+vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => reads(...a) }));
 
 const { asBoardRow, easternDay, retrieveFootballBestGamesSeason } = await import('../src/resources/footballBestGames');
 const { prepareFootballBestGames, FOOTBALL_GEI_FIRST_SEASON } = await import('../src/routes/footballBestGames');
@@ -32,9 +32,9 @@ beforeAll(async () => { container = await AstroContainer.create({ renderers: awa
 /** Serve each league's 2025 fixture for season 2025 and empty tables for any other, recording each read. */
 function serve() {
     reads.mockReset();
-    reads.mockImplementation(async (league: Lg, table: string, q: Record<string, string>) => {
+    reads.mockImplementation(async (src: { schema: Lg }, table: string, q: Record<string, string>) => {
         if (Number(q.season) !== 2025) return [];
-        const f = fixture(league);
+        const f = fixture(src.schema);
         return table === 'game_excitement' ? f.game_excitement : f.schedule;
     });
 }
@@ -88,11 +88,13 @@ describe('the reads and the loader', () => {
             const gei = reads.mock.calls.find((c) => c[1] === 'game_excitement')!;
             const sched = reads.mock.calls.find((c) => c[1] === table)!;
             expect(reads.mock.calls).toHaveLength(2);
-            expect(gei[0]).toBe(lg);
+            expect(gei[0]).toMatchObject({ schema: lg });
             expect(gei[2]).toMatchObject({ season: '2025', completed: 'true', select: 'game_id,season,gei,lead_changes,max_swing_pts,completed,gei_rank,gei_pct,gei_n', limit: '50000' });
             expect(sched[2]).toMatchObject({ season: '2025', limit: '50000' });
-            expect(gei[4]).toBe(true); // strict: an outage is never an empty season
-            expect(sched[4]).toBe(true);
+            for (const c of [gei, sched]) {
+                expect(c[4]).toBe(true); // strict: an outage is never an empty season
+                expect(c[5]).toBe(8000); // timed, as the basketball board's: a stalled API is a 503 page, not a hung one
+            }
             expect(sched[2].select.includes(',notes')).toBe(lg === 'cfb'); // the bowl's name; the NFL schedule has none
         }
         reads.mockImplementation(async () => Array.from({ length: 50000 }, () => ({})));
@@ -154,18 +156,23 @@ describe('the template', () => {
 
 describe('the game page line', () => {
     const row = fixture('nfl').game_excitement.find((r) => r.gei_rank === 1)!;
-    test("a completed row: lead changes, biggest swing and the rank linked to its season's board", () => {
-        const x = geiExtrasOf(row, '/nfl/best-games')!;
+    test("a completed row of a finished season: lead changes, biggest swing and the rank linked to its season's board", () => {
+        const x = geiExtrasOf(row, '/nfl/best-games', 2026)!;
         expect(x).toMatchObject({ leadChanges: row.lead_changes, rank: 1, n: 285, boardHref: '/nfl/best-games?season=2025' });
         expect(geiExtrasText(x)).toBe(`Lead changes: ${row.lead_changes} | Biggest WP swing: ${Math.round(row.max_swing_pts!)}% | Season rank: 1 of 285 | `);
     });
     test('no row, or one the producer left open: nothing; an unranked swing keeps no link', () => {
-        expect(geiExtrasOf(null, '/best-games')).toBeNull();
-        expect(geiExtrasOf({ ...row, completed: false }, '/best-games')).toBeNull();
+        expect(geiExtrasOf(null, '/best-games', 2026)).toBeNull();
+        expect(geiExtrasOf(undefined, '/best-games', 2026)).toBeNull();
+        expect(geiExtrasOf({ ...row, completed: false }, '/best-games', 2026)).toBeNull();
         expect(geiExtrasText(null)).toBe('');
-        const x = geiExtrasOf({ ...row, gei_rank: null, max_swing_pts: null }, '/best-games')!;
+        const x = geiExtrasOf({ ...row, gei_rank: null, max_swing_pts: null }, '/best-games', 2026)!;
         expect(x.boardHref).toBeNull();
         expect(geiExtrasText(x)).toBe(`Lead changes: ${row.lead_changes} | Biggest WP swing: — | `);
+    });
+    test('the season being played: no rank (it moves nightly, and a final page is cached a year)', () => {
+        const x = geiExtrasOf(row, '/nfl/best-games', 2025)!;
+        expect(x).toMatchObject({ leadChanges: row.lead_changes, rank: null, n: null, boardHref: null });
     });
 });
 
