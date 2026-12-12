@@ -81,7 +81,7 @@ describe('the Plus card (plusCardItems)', () => {
                 expect(line, f).toBe(`basketball ${name}`);
             }
             // every other flag on: the part's name drops out with its own flags
-            expect(card(flags).find((l) => l.startsWith('basketball ')) ?? '', name).not.toMatch(new RegExp(`(basketball |, | and )${name.replace(/[/()]/g, '\\$&')}(,| and|$)`));
+            expect(card(flags).filter((l) => l.startsWith('basketball')).join(' | '), name).not.toMatch(new RegExp(`(basketball |, | and )${name.replace(/[/()]/g, '\\$&')}(,| and|$)`));
         }
         expect(card([...BBALL_PLUS_FLAGS, 'bball-leaderboards-v2']).some((l) => l.startsWith('basketball'))).toBe(false);
     });

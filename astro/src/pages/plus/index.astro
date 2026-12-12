@@ -55,7 +55,7 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
             {isFeatureEnabled('stat-search', Astro.locals) && <li><strong><a href="/search/seasons">Season search</a>.</strong> Find every player season that clears the stat thresholds you set.</li>}
             <li><strong><a href="/charts/builder">Chart builder</a>.</strong> Plot the advanced efficiency stats (early-down EPA, non-explosive EPA/play, line yards, opportunity rate, available-yards % and havoc, with their pass and rush splits){isFeatureEnabled('chart-builder-v2', Astro.locals) && isFeatureEnabled('chart-builder-players', Astro.locals) ? ', and chart players' : ''}.</li>
             {on('game-finder') && <li><strong><a href="/games/find">Game finder</a>.</strong> Find games by season and team in every league the site covers, and open any of them.</li>}
-            {bball.length > 0 && <li><strong>Basketball.</strong> {listPhrase(bball).replace(/^./, (c) => c.toUpperCase())}, on the NBA, WNBA and college basketball pages.</li>}
+            {bball.length > 0 && <li><strong>Basketball.</strong> {listPhrase(bball).replace(/^./, (c) => c.toUpperCase())}, on the basketball pages.</li>}
             {isFeatureEnabled('all-time-leaderboards', Astro.locals) && <li><strong><a href="/all-time/players/passing">All-time boards</a>.</strong> Player leaders across every season on the site.</li>}
         </ul>
     </div>

@@ -859,7 +859,9 @@ describe('pages', () => {
         expect(card).toContain('Price to come');
         expect(card).toContain('Coming soon');
         // one line per plusCardItems entry (test/plusCard.test.ts pins what the entries say)
-        expect(card.split('id="plus-includes"')[1].split('</ul>')[0].match(/<li>/g)?.length).toBe(plusCardItems((f) => isFlagLive(f, { preview: true })).length);
+        const items = [...card.split('id="plus-includes"')[1].split('</ul>')[0].matchAll(/<li>([^<]*)<\/li>/g)]
+            .map((m) => m[1].replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+        expect(items).toEqual(plusCardItems((f) => isFlagLive(f, { preview: true })).map((i) => i[0].toUpperCase() + i.slice(1)));
         expect(card).not.toMatch(/\$\d/);
         expect(card).not.toContain('Subscribe');
         expect(on).toContain('id="pricing-card"');  // Pro's plans still render beside it
