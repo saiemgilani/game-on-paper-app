@@ -24,6 +24,7 @@ const { league, filters, rows } = Astro.props;
 const pageUrl = `/${league}/search/seasons`;
 const sortKey = Object.keys(filters)[0];
 const logoLeague = BASKETBALL[league].darkLogo.logoLeague;
+const abbr = (id: number) => BASKETBALL[league].teams.byEspnId(id)?.tricode ?? null;
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "Tools", active: false },
     { title: "Season Search", url: pageUrl, active: true },
@@ -82,7 +83,7 @@ const cell = (v: unknown) => (v === null || v === undefined ? "-" : roundNumber(
                                             <td class="text-left text-nowrap" colspan="1"><strong>{r.name ?? `ESPN athlete ${r.athlete_id}`}</strong></td>
                                             <td class="text-center numeral" colspan="1">{r.season}</td>
                                             <td class="text-left text-nowrap" colspan="1">{r.team_id === null ? "-" : (
-                                                <img class={`img-fluid team-logo-${r.team_id}`} width="20" height="20" loading="lazy" src={`https://a.espncdn.com/i/teamlogos/${logoLeague}/500/${r.team_id}.png`} alt={`ESPN team id ${r.team_id}`} />
+                                                <Fragment><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" loading="lazy" src={`https://a.espncdn.com/i/teamlogos/${logoLeague}/500/${r.team_id}.png`} alt={`ESPN team id ${r.team_id} ${abbr(r.team_id) ?? ""}`} title={abbr(r.team_id) ?? undefined} /><span>{abbr(r.team_id) ?? `ESPN team ${r.team_id}`}</span></Fragment>
                                             )}</td>
                                             {Object.keys(BBALL_STAT_FILTERS).map((k) => (
                                                 <td class="text-center numeral" colspan="1">{cell(r[k])}</td>

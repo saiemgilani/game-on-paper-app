@@ -44,9 +44,12 @@ export interface BballSeasonSearchLoad {
 export async function loadBballSeasonSearch(Astro: AstroGlobal, league: BasketballLeague): Promise<BballSeasonSearchLoad> {
     Astro.locals.league = league;
     const filters = parseStatFilters(Astro.url.searchParams, BBALL_STAT_FILTERS);
-    const rows = Object.keys(filters).length ? await retrieveBballSeasonSearch(league, filters) : undefined;
-    try { (Astro as any).cache?.set(rows === null ? false : STAT_SEARCH_CACHE); } catch { /* cache provider absent in dev */ }
-    if (rows === null) {
+    const got = Object.keys(filters).length ? await retrieveBballSeasonSearch(league, filters) : undefined;
+    const rows = got === undefined ? undefined : got?.rows ?? null;
+    // a failed read, or a list missing names to an outage, is never cached
+    const uncached = got === null || got?.degraded === true;
+    try { (Astro as any).cache?.set(uncached ? false : STAT_SEARCH_CACHE); } catch { /* cache provider absent in dev */ }
+    if (uncached) {
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
     return { filters, rows };

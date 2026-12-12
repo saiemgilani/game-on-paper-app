@@ -248,6 +248,18 @@ describe('the /plus gate', () => {
         for (const p of ['/pricing', '/pro/login', '/pro/google', '/pro/google/callback']) expect((await run(p, { preview: true })).rewrittenTo, p).toBe('/404');
     });
 
+    test("basketball Season Search (ACC-2026-0360): the site's 404 unless its league and 'bball-season-search' are on", async () => {
+        // no preview: the league namespace and the flag are both off
+        expect((await run('/nba/search/seasons?pts=2000')).rewrittenTo).toBe('/404');
+        const was = FLAGS['bball-season-search'];
+        try {
+            FLAGS['bball-season-search'] = 'off';
+            expect((await run('/wbb/search/seasons', { preview: true })).rewrittenTo).toBe('/404');
+        } finally { FLAGS['bball-season-search'] = was; }
+        // both on for a preview viewer: a Plus page, so the gate answers instead of the 404
+        expect((await run('/wbb/search/seasons', { preview: true })).rewrittenTo).not.toBe('/404');
+    });
+
     test('a public page pays no KV read and gets no locals.plus', async () => {
         expect((await run('/', { preview: true, email: 'fan@example.com' })).locals.plus).toBeUndefined();
     });

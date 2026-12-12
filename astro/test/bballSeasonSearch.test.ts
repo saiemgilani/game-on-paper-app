@@ -35,7 +35,8 @@ beforeEach(() => { st.calls = []; st.league = 'nba'; st.failSearch = false; st.f
 
 describe('the reads', () => {
     test('one threshold read (each filter a __gte, the first descending, 200 rows), then one name read per team', async () => {
-        const rows = (await retrieveBballSeasonSearch('nba', { pts: 2400, ast: 500 }))!;
+        const { rows, degraded } = (await retrieveBballSeasonSearch('nba', { pts: 2400, ast: 500 }))!;
+        expect(degraded).toBe(false);
         expect(st.calls[0]).toEqual({ table: 'player_season_box_rates', q: { pts__gte: '2400', ast__gte: '500', order: '-pts', limit: '200', select: 'season,athlete_id,team_id,games,minutes,pts,reb,ast' } });
         const teams = st.calls.slice(1);
         expect(teams.map((c) => c.table)).toEqual(Array(teams.length).fill('player_season_stats'));
@@ -46,13 +47,16 @@ describe('the reads', () => {
 
     test('a season no team read names keeps its row with no name; a failed team read only costs names', async () => {
         st.league = 'wbb';
-        const rows = (await retrieveBballSeasonSearch('wbb', { pts: 780 }))!;
+        const { rows, degraded } = (await retrieveBballSeasonSearch('wbb', { pts: 780 }))!;
+        expect(degraded).toBe(false);  // a name no team row has is not a failure
         expect(rows).toHaveLength(fx.wbb.rows.length);
         expect(rows.filter((r) => r.name === null)).toHaveLength(1);
         expect(rows.find((r) => r.athlete_id === 5175946 && r.season === 2024)?.name).toBe('JuJu Watkins');
         const usc = String(rows.find((r) => r.athlete_id === 5175946)!.team_id);
         st.calls = []; st.failTeams = new Set([usc]);
-        const again = (await retrieveBballSeasonSearch('wbb', { pts: 780 }))!;
+        const res = (await retrieveBballSeasonSearch('wbb', { pts: 780 }))!;
+        expect(res.degraded).toBe(true);
+        const again = res.rows;
         expect(again).toHaveLength(fx.wbb.rows.length);
         expect(again.filter((r) => String(r.team_id) === usc).every((r) => r.name === null)).toBe(true);
         expect(again.filter((r) => String(r.team_id) !== usc && r.name !== null).length).toBe(rows.filter((r) => String(r.team_id) !== usc && r.name !== null).length);
@@ -70,6 +74,33 @@ describe('the reads', () => {
         const teams = st.calls.filter((c) => c.table === 'player_season_stats').map((c) => c.q.team_id);
         expect(teams).toHaveLength(NAME_TEAM_CAP);
         expect(teams).toEqual(Array.from({ length: NAME_TEAM_CAP }, (_, i) => String(1000 + i)));
+    });
+});
+
+describe('the cache policy (routes/statSearch.ts loadBballSeasonSearch)', () => {
+    const load = async (query: string) => {
+        const { loadBballSeasonSearch, STAT_SEARCH_CACHE } = await import('../src/routes/statSearch');
+        const set = vi.fn();
+        const headers = new Headers();
+        const r = await loadBballSeasonSearch({ locals: {}, url: new URL(`https://gameonpaper.com/wbb/search/seasons${query}`), cache: { set }, response: { headers } } as any, 'wbb');
+        return { r, set, headers, STAT_SEARCH_CACHE };
+    };
+    test('a whole list caches for the season boards\' day; a failed search or a failed name read is never cached', async () => {
+        st.league = 'wbb';
+        let x = await load('?pts=780');
+        expect(x.set).toHaveBeenCalledWith(x.STAT_SEARCH_CACHE);
+        expect(x.headers.get('Cache-Control')).toBeNull();
+        expect(x.r.rows).toHaveLength(fx.wbb.rows.length);
+        st.failTeams = new Set([String(fx.wbb.rows[0].team_id)]);
+        x = await load('?pts=780');
+        expect(x.set).toHaveBeenCalledWith(false);
+        expect(x.headers.get('Cache-Control')).toBe('no-store');
+        expect(x.r.rows).toHaveLength(fx.wbb.rows.length);
+        st.failTeams = new Set(); st.failSearch = true;
+        x = await load('?pts=780');
+        expect(x.set).toHaveBeenCalledWith(false);
+        expect(x.headers.get('Cache-Control')).toBe('no-store');
+        expect(x.r.rows).toBeNull();
     });
 });
 

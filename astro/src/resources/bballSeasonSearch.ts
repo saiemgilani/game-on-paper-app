@@ -32,8 +32,14 @@ export const NAME_TEAM_CAP = 40;
 /** A team's athletes over every season: ~15 a season x ~25 seasons; a read at the cap is truncated, so it fails loud. */
 const TEAM_LIMIT = '2000';
 
+export interface BballSeasonSearch {
+    rows: BballSeasonRow[]
+    /** a name read failed: the page renders, but is never cached (a day of "ESPN athlete <id>" for an outage) */
+    degraded: boolean
+}
+
 /** The seasons at or above every threshold, named; `null` when the search read failed, so the page says so, not "none". */
-export async function retrieveBballSeasonSearch(league: BasketballLeague, filters: Record<string, number>): Promise<BballSeasonRow[] | null> {
+export async function retrieveBballSeasonSearch(league: BasketballLeague, filters: Record<string, number>): Promise<BballSeasonSearch | null> {
     const source = BASKETBALL[league].gamesSource;
     let rows: Omit<BballSeasonRow, 'name'>[];
     try {
@@ -45,6 +51,7 @@ export async function retrieveBballSeasonSearch(league: BasketballLeague, filter
     // the teams in list order, so the top of the list is named first
     const teams = [...new Set(rows.map((r) => r.team_id).filter((t): t is number => t !== null))].slice(0, NAME_TEAM_CAP);
     const names = new Map<string, string>();
+    let degraded = false;
     await Promise.all(teams.map(async (team) => {
         try {
             const got = await retrieveRowsFrom<{ athlete_id: number | string; athlete_display_name: string | null }>(source, 'player_season_stats',
@@ -53,8 +60,9 @@ export async function retrieveBballSeasonSearch(league: BasketballLeague, filter
             for (const g of got) if (g.athlete_display_name) names.set(String(g.athlete_id), g.athlete_display_name);
         } catch (err) {
             // a missing name is shown as the ESPN id; the search itself stands
+            degraded = true;
             console.error(`ERROR while naming ${league} team ${team} for Season Search: ${err}`);
         }
     }));
-    return rows.map((r) => ({ ...r, name: names.get(String(r.athlete_id)) ?? null }));
+    return { rows: rows.map((r) => ({ ...r, name: names.get(String(r.athlete_id)) ?? null })), degraded };
 }
