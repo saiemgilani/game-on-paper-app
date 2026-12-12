@@ -2,7 +2,7 @@
 import type { MarkdownLayoutProps } from 'astro';
 import GenericPage, { type PageBreadcrumb } from './GenericPage.astro';
 import { isFlagLive, isPlusLaunched } from '../utils/features';
-import { bballPlusParts, listPhrase } from '../utils/plus';
+import { bballPlusItems, listPhrase } from '../utils/plus';
 
 type Props = MarkdownLayoutProps<{
   title: string;
@@ -10,7 +10,7 @@ type Props = MarkdownLayoutProps<{
   /** what on the page is now Plus (a changelog entry written before it was), shown once 'gop-plus' is on: "The all-time boards ..." */
   plus?: string;
   /** the basketball depth layer's note (owner 2026-12-11: drafted now, shown once 'gop-plus' launches): its parts and leagues are
-   *  the live ones (utils/plus.ts bballPlusParts, as the pricing card names them), so it never names a league or part that is off.
+   *  the live ones (utils/plus.ts bballPlusItems, as the pricing card names them), so it never names a league or part that is off.
    *  "Live" is isFlagLive, so a preview viewer also sees preview leagues named; that render is never cached (middleware.ts). */
   plusBasketball?: boolean;
 }>;
@@ -23,9 +23,7 @@ const { frontmatter, url } = Astro.props;
 const plusNote = frontmatter.plus && isPlusLaunched(Astro.locals) ? frontmatter.plus : null;
 const BBALL_LEAGUE_NAMES = { nba: 'the NBA', wnba: 'the WNBA', mbb: 'men’s college basketball', wbb: 'women’s college basketball' } as const;
 const live = (flag: string) => isFlagLive(flag, Astro.locals);
-// the card's "WAR and impact beyond BPM" is two items here, so the list's own "and" stays unambiguous
-const bballParts = (frontmatter.plusBasketball && isPlusLaunched(Astro.locals) ? bballPlusParts(live) : [])
-    .flatMap((p) => (p === 'WAR and impact beyond BPM' ? ['WAR', 'impact beyond BPM'] : [p]));
+const bballParts = frontmatter.plusBasketball && isPlusLaunched(Astro.locals) ? bballPlusItems(live) : [];
 const bballLeagues = (Object.keys(BBALL_LEAGUE_NAMES) as (keyof typeof BBALL_LEAGUE_NAMES)[]).filter(live).map((l) => BBALL_LEAGUE_NAMES[l]);
 
 const breadcrumbs: PageBreadcrumb[] = [
@@ -38,7 +36,7 @@ const breadcrumbs: PageBreadcrumb[] = [
   <div class="container mb-3">
     <h1 class="mb-0">{frontmatter.subtitle}</h1>
     {plusNote && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus>{plusNote} They come with <a href="/pricing#plus">GoP Plus</a>.</p>}
-    {bballParts.length > 0 && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus-basketball>In {listPhrase(bballLeagues)}, <a href="/pricing#plus">GoP Plus</a> includes {listPhrase(bballParts)}.</p>}
+    {bballParts.length > 0 && bballLeagues.length > 0 && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus-basketball>In {listPhrase(bballLeagues)}, <a href="/pricing#plus">GoP Plus</a> includes {listPhrase(bballParts)}.</p>}
   </div>
   <div class="container">
   <div class="row mb-3">

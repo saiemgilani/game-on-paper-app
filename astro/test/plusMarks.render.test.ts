@@ -190,7 +190,12 @@ describe('the changelog notes what became Plus', () => {
     });
     test('basketball, launched, one league and some parts live: only those', async () => {
         const on = { 'gop-plus': true, nba: true, wnba: false, mbb: false, wbb: false, ...parts(['bball-lineups', 'bball-war', 'bball-league-shots']) };
-        expect(note(await bball({ flagOverrides: on }))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes lineups, WAR, impact beyond BPM and the shot finder.');
+        expect(note(await bball({ flagOverrides: on }))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes lineups, WAR and the shot finder.');
+    });
+    test('basketball, launched, WAR and impact each from their own flags', async () => {
+        const at = (on: string[]) => bball({ flagOverrides: { 'gop-plus': true, nba: true, wnba: false, mbb: false, wbb: false, ...parts(on) } });
+        expect(note(await at(['bball-impact']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes impact beyond BPM.');
+        expect(note(await at(['bball-war-boards', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes WAR and impact beyond BPM.');
     });
     test('basketball, launched, one part live: one item', async () => {
         const on = { 'gop-plus': true, nba: false, wnba: true, mbb: false, wbb: true, ...parts(['bball-shot-filters']) };
@@ -204,6 +209,8 @@ describe('the changelog notes what became Plus', () => {
         const locals = { flagOverrides: { 'gop-plus': false, ...LEAGUES_ON, ...ALL_PARTS } };
         expect(note(await bball(locals))).toBeNull();
         expect(await bball(locals)).toBe(await bball(locals, false));
+        // the defaults ('gop-plus' preview) and a preview cookie: still not launched
+        for (const l of [{}, { preview: true }]) expect(await bball(l)).toBe(await bball(l, false));
     });
     test('an entry without the field: no basketball note, launched or not', async () => {
         expect(note(await bball({ flagOverrides: { 'gop-plus': true, ...LEAGUES_ON, ...ALL_PARTS } }, false))).toBeNull();
