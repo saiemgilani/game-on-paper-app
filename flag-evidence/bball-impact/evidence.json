@@ -1,8 +1,8 @@
 {
  "flag": "bball-impact",
- "generated_at": "2026-12-12T01:45:45.236Z",
+ "generated_at": "2026-12-12T03:12:11.360Z",
  "base": "https://gameonpaper.com",
- "commit": "d05bde2da749f001f064d7de59a3f5518c90b21e",
+ "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
  "method": "production-preview",
  "summary": "The player page's Impact panel (BB-G6) inside each league's flag: RAPM, adjusted RAPM, SPM, BPM, BOBAN and WAR with their possessions from sdv-db's player_impact (NBA/WNBA). Off: no read and the player page is today's, byte for byte. player_impact's <m>_rank / <m>_pct have shipped (#408, landed in #470): nba 2026 and 2027 and wnba 2026 each carry 16 _rank columns with _pct twins, so the Rank columns and shading render with no GOP change. The flag is still held at 'preview' pending promotion. College's panel: RAPM (ncaa_rapm, through ncaa_player_crosswalk) and box BPM.",
  "manifest": {
@@ -167,20 +167,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629008?season=2026: CLS 0.000, LCP 3624 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2518 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 3632 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2481.006799999999,
+     "lcp_ms": 2517.6453999999994,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     },
     {
      "route": "/nba/players/1629008?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3623.5143000000003,
+     "cls": 0,
+     "lcp_ms": 3631.9857,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -216,8 +216,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d05bde2da749f001f064d7de59a3f5518c90b21e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48914401253"
+    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
    }
   },
   "E6": {
@@ -229,7 +229,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T01:45:45.236Z"
+   "generated_at": "2026-12-12T03:12:11.360Z"
   },
   "E5": {
    "status": "n/a",

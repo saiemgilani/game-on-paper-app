@@ -1,8 +1,8 @@
 {
  "flag": "decision-in-team-stats",
- "generated_at": "2026-12-12T01:45:45.236Z",
+ "generated_at": "2026-12-12T03:12:11.360Z",
  "base": "https://gameonpaper.com",
- "commit": "d05bde2da749f001f064d7de59a3f5518c90b21e",
+ "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
  "method": "production-preview",
  "summary": "G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel, after the island's last table (Turnovers): in the phone layout's Drives tab right under it, on desktop across the panel's foot (GamePage.astro, DecisionSummary.astro `embedded`). A sibling of the island, never a slot in it, so the island's markup never changes. Its own panel goes; it keeps the #decision-summary-panel anchor (a phone jump to it switches tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues. Off: the panel as before, byte-for-byte.",
  "manifest": {
@@ -69,12 +69,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401869546: CLS 0.000, LCP 2971 ms; /nfl/game/401873108: CLS 0.000, LCP 2824 ms",
+   "reason": "/game/401869546: CLS 0.000, LCP 2638 ms; /nfl/game/401873108: CLS 0.000, LCP 2752 ms",
    "routes": [
     {
      "route": "/game/401869546",
      "cls": 0,
-     "lcp_ms": 2971.405175,
+     "lcp_ms": 2638.0135,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -82,7 +82,7 @@
     {
      "route": "/nfl/game/401873108",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2823.8778,
+     "lcp_ms": 2752.1246000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d05bde2da749f001f064d7de59a3f5518c90b21e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48914401253"
+    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T01:45:45.236Z"
+   "generated_at": "2026-12-12T03:12:11.360Z"
   },
   "E5": {
    "status": "n/a",

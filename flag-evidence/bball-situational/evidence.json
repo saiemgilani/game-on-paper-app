@@ -1,8 +1,8 @@
 {
  "flag": "bball-situational",
- "generated_at": "2026-12-12T01:45:45.236Z",
+ "generated_at": "2026-12-12T03:12:11.360Z",
  "base": "https://gameonpaper.com",
- "commit": "d05bde2da749f001f064d7de59a3f5518c90b21e",
+ "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
  "method": "production-preview",
  "summary": "The Situations sections (BB-G25) on /<league>/team/[id] and /<league>/players/[id], inside each league's flag: one Situation select of URLs (All / Clutch / by period / Leading / Tied / Trailing / Home / Away / Transition / Half court / Garbage time out / vs top N) over the team, its players and its five-man units, or over the player's own rows (sdv-db's situational_team / _player / _lineup); and on /<league>/game/[id] for a final, a Situations panel over both teams' rows in the game (situational_team_games). Off: no read and the pages are today's, byte for byte.",
  "manifest": {
@@ -324,12 +324,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2724 ms; /nba/players/1630162?season=2027: CLS 0.000, LCP 3554 ms; /nba/game/401809773: CLS 0.000, LCP 2899 ms",
+   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2723 ms; /nba/players/1630162?season=2027: CLS 0.000, LCP 3478 ms; /nba/game/401809773: CLS 0.000, LCP 3054 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2027",
      "cls": 0,
-     "lcp_ms": 2723.7784395970425,
+     "lcp_ms": 2723.0901000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -337,7 +337,7 @@
     {
      "route": "/nba/players/1630162?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3554.1065,
+     "lcp_ms": 3478.099649999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -345,7 +345,7 @@
     {
      "route": "/nba/game/401809773",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2898.8244000000004,
+     "lcp_ms": 3054.43995,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -383,8 +383,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d05bde2da749f001f064d7de59a3f5518c90b21e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48914401253"
+    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
    }
   },
   "E6": {
@@ -398,7 +398,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T01:45:45.236Z"
+   "generated_at": "2026-12-12T03:12:11.360Z"
   },
   "E5": {
    "status": "n/a",
