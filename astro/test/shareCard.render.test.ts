@@ -308,12 +308,21 @@ describe('the card route', () => {
             expect(api!.init.headers['Content-Type']).toBe('application/json');
         });
 
-        test('it asks for the page\'s own /process, under the page\'s cache TTL, so the page\'s cache entry is the one hit', async () => {
-            const h = header('in');
-            await get(`/game/${GAME_ID}/card.png?state=live&variant=full`, h);
-            const ttl = getGameCacheConfig(h.competitions[0].date, h.competitions[0].status).maxAge || 30;
-            expect(processed()!.url).toMatch(new RegExp(`/cfb/${GAME_ID}/process$`));
-            expect(processed()!.init.cf.cacheTtlByStatus['200-299']).toBe(ttl);
+        test.each(['off', 'on'] as const)('live-shared-copy %s: it asks for the page\'s own /process the way the page does, so the page\'s copy is the one hit', async (flag) => {
+            const { FLAGS } = await import('../src/utils/features');
+            const was = FLAGS['live-shared-copy'];
+            FLAGS['live-shared-copy'] = flag;
+            try {
+                const h = header('in');
+                await get(`/game/${GAME_ID}/card.png?state=live&variant=full`, h);
+                const ttl = getGameCacheConfig(h.competitions[0].date, h.competitions[0].status).maxAge || 30;
+                expect(processed()!.url).toMatch(new RegExp(`/cfb/${GAME_ID}/process$`));
+                // on: a live game is read through the shared live copy (resources/liveCopy.ts), whose refresh skips the edge cache
+                expect(processed()!.init.cf.cacheTtlByStatus['200-299']).toBe(flag === 'on' ? 0 : ttl);
+                expect(processed()!.init.headers['X-GOP-Live']).toBe(flag === 'on' ? '1' : undefined);
+            } finally {
+                FLAGS['live-shared-copy'] = was;
+            }
         });
 
         test('a pregame card has no plays and never touches /process', async () => {

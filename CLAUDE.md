@@ -517,7 +517,7 @@ Tests: `test/dailyDigest.test.ts`.
 ## Live shared copy and live cap (`'live-shared-copy'`)
 F5 of the 5x-readiness plan: with the edge cache alone a CFB live game was computed 0.83 times a minute (p90 1.9), one
 per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, global (never per viewer, so `'off'` or
-`'on'`, never `'preview'`), and merged `'off'`.
+`'on'`, never `'preview'`). Merged `'off'` in #783; turned `'on'` in #784 (owner 2026-12-11, NM-0065).
 - **On:** a live game (ESPN state `in`) is read through one copy in R2 (`PRO_BUCKET`, `processed/live/<league>/<id>.json.gz`,
   `resources/liveCopy.ts`): fresh for the page's live TTL, then one viewer claims the refresh (a conditional put on
   the copy's etag; the rewrite adds a trailing space, since R2's etag is the content's MD5) and computes while every
@@ -543,9 +543,9 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
   ESPN comparison under a selected source.
 - **Off:** none of it runs: no R2 read or write, no `X-GOP-Live`, so the processor never counts or refuses (the
   tests in `test/liveSharedCopy.test.ts` and `python/tests/test_live_cap.py` hold both sides to that).
-- **Before the flip (owner, Cloudflare):** an R2 lifecycle rule deleting `processed/live/` in `PRO_BUCKET` after 2 days.
+- **R2 lifecycle rule (in place):** `live-copies-2d` on bucket `gop-pro` deletes `processed/live/` after 2 days (added 2026-12-12 UTC).
   Nothing in code deletes a live copy, and there is one per live game (~320 KB gzipped for football).
-- **Flip:** `'live-shared-copy': 'on'` in `astro/src/utils/features.ts`, its own reviewed one-line commit; the deploy
+- **Flip (done, #784):** `'live-shared-copy': 'on'` in `astro/src/utils/features.ts`, its own reviewed one-line commit; the deploy
   that ships it turns both halves on (the processor half deploys with the code and stays inert until the header comes). Watch `gop.request_log` for
   `/process` rows with `render_outcome = 'live-cap'` and the `error_log` message above. `GOP_LIVE_BUDGET` in the API
   host's environment (`docker-compose.do.yml`, read at start: recreate the container) tunes the cap without a Worker deploy.
