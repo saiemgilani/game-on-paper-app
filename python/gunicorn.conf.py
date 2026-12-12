@@ -36,7 +36,8 @@ def _cores():
 
 def _cgroup_limit_mb():
     # A container memory limit (cgroup v2, then v1), which /proc/meminfo doesn't
-    # show: it reports the host's RAM. None when unlimited (production sets none).
+    # show: it reports the host's RAM. None when unlimited. Production limits each
+    # pool (docker-compose.do.yml mem_limit, NM-0297).
     for path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
         try:
             with open(path) as f:
@@ -45,7 +46,7 @@ def _cgroup_limit_mb():
             continue
         if raw.isdigit() and int(raw) < 1 << 60:  # v1 reports "unlimited" as a huge number
             return int(raw) / _MB
-        return None
+        # unlimited here ("max", or v1's huge number): the other path may still hold one
     return None
 
 
@@ -68,11 +69,15 @@ def _total_mem_mb():
 def _pick_workers():
     cores = _cores()
     by_cpu = cores                      # CPU-bound: one busy worker per core
-    mem = _total_mem_mb()
+    # A split pool's container limit is that pool's share of the box, not the box: the box's budget (both pools)
+    # comes from the host, and the limit bounds the pool's recycle caps instead (_pool_recycle_share). One pool
+    # alone sizes from the smaller of the two, as before.
+    mem = _host_mem_mb() if POOL else _total_mem_mb()
     by_mem = int((mem * MEM_FRACTION) // WORKER_RSS_MB) if mem else by_cpu
     return max(2, min(by_cpu, max(1, by_mem))), cores, mem, by_mem
 
 
+POOL = os.getenv("GOP_POOL", "").strip().lower()  # heavy | light | unset (one pool): _pool_sizing below
 workers, _cores_found, _mem_found, _by_mem = _pick_workers()
 _box_workers = workers  # the whole host's worker budget, both pools together
 
@@ -103,7 +108,9 @@ worker_connections = 1000    # gunicorn's default
 LIGHT_WORKERS = 2  # 1 below SPLIT_FULL_AT box workers, so the two pools never exceed the box's budget
 SPLIT_FULL_AT = 6
 LIGHT_THREADS = 8
-POOL = os.getenv("GOP_POOL", "").strip().lower()
+# A threaded pool's caps leave this much of its container limit for the requests in flight past a cap (post_request
+# checks after a response): the light pool runs 16 at once.
+THREADED_RESERVE_MB = 256
 
 
 def _pool_sizing(pool, box_workers):
@@ -122,6 +129,11 @@ def _pool_sizing(pool, box_workers):
 
 
 workers, threads, worker_connections = _pool_sizing(POOL, _box_workers)
+_pool_limit = _cgroup_limit_mb() if POOL else None  # one pool alone already sized from its limit
+if _pool_limit:
+    # never more loaded workers than the pool's limit holds, so a host with more cores cannot overrun it
+    _fits = int((_pool_limit - (THREADED_RESERVE_MB if threads > 1 else 0)) // WORKER_RSS_MB)
+    workers = max(1, min(workers, _fits))
 os.environ["GOP_WORKERS"] = str(workers)  # read by app.OLD_GAME_SLOTS, which leaves one worker free
 timeout = 120
 graceful_timeout = 30
@@ -160,7 +172,21 @@ def _recycle_share(mem_mb, n_workers):
     return max(int(mem_mb * MEM_FRACTION / n_workers), _RSS_FLOOR_MB)
 
 
-RECYCLE_RSS_MB = _recycle_share(_mem_found, _box_workers)  # a share of the host's budget, whichever pool
+def _pool_recycle_share(share_mb, limit_mb, n_workers, n_threads=1):
+    """A split pool's caps inside its container limit: never above the host share, and adding up to the limit (less
+    THREADED_RESERVE_MB for a threaded pool). Caps are on each worker's RSS, which counts the pages a worker shares
+    with the master and its siblings once per worker while the cgroup counts them once, so caps summing to the limit
+    leave that overlap (~190 MB a heavy worker, 2026-12-12) as slack for the one request a heavy worker runs past
+    its cap."""
+    if not share_mb or not limit_mb:
+        return share_mb
+    usable = limit_mb - (THREADED_RESERVE_MB if n_threads > 1 else 0)
+    # ponytail: a limit under n_workers * the floor keeps the floor, and the cgroup kills workers instead
+    return max(min(share_mb, int(usable / n_workers)), _RSS_FLOOR_MB)
+
+
+# a share of the host's budget, whichever pool, held inside the pool's own container limit
+RECYCLE_RSS_MB = _pool_recycle_share(_recycle_share(_mem_found, _box_workers), _pool_limit, workers, threads)
 accesslog = "-"
 loglevel = "info"
 
@@ -181,6 +207,13 @@ def _open_fds():
 
 
 def post_fork(server, worker):
+    # A cgroup OOM kill (the pool past its docker-compose.do.yml limit) picks the highest score: make that a worker,
+    # never the master, the container's main process, whose death restarts the pool. Raising needs no privilege.
+    try:
+        with open("/proc/self/oom_score_adj", "w") as f:
+            f.write("500")
+    except OSError:
+        pass
     # Workers boot together and grow alike, so each gets its own cap (85-100%
     # of the share, never below the floor) and they don't all recycle in the
     # same minute.
@@ -222,12 +255,12 @@ def post_request(worker, req, environ, resp):
 
 def on_starting(server):
     server.log.info(
-        "gop sizing: pool=%s workers=%s of %s (cores=%s, mem=%sMB -> mem allows %s), "
+        "gop sizing: pool=%s workers=%s of %s (cores=%s, mem=%sMB -> mem allows %s, pool limit %s), "
         "threads=%s, worker_connections=%s, class=%s, recycle past rss %s-%sMB, %s open files "
         "or %s+%s requests",
         POOL or "single", workers, _box_workers, _cores_found,
         int(_mem_found) if _mem_found else "unknown",
-        _by_mem, threads, worker_connections, worker_class,
+        _by_mem, f"{int(_pool_limit)}MB" if _pool_limit else "none", threads, worker_connections, worker_class,
         max(int(RECYCLE_RSS_MB * 0.85), _RSS_FLOOR_MB) if RECYCLE_RSS_MB else None,
         RECYCLE_RSS_MB, RECYCLE_FDS, max_requests, max_requests_jitter,
     )
