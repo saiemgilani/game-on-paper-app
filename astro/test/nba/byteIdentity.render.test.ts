@@ -136,7 +136,7 @@ async function page(path: string, url: string, params: Record<string, string> = 
     // BB-G23's Header entry (Standings) is behind 'bball-playoff-picture', BB-G30's (NBA Cup, November and December only)
     // behind 'bball-nba-cup' and BB-G10's scatter views behind 'bball-impact-scatter': all off here, so these pages stay byte
     // for byte main's on any day
-    return normalize(await container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false, 'bball-lineup-shotchart': false, 'bball-playoff-picture': false, 'bball-best-games': false, 'bball-nba-cup': false, 'bball-rolling-movers': false, 'bball-team-season': false, 'bball-lineups': false, 'bball-on-off': false, 'bball-situational': false, 'bball-poe': false, 'bball-impact': false, 'bball-player-on-off': false, 'bball-play-styles': false, 'bball-war': false, 'bball-compare': false, 'bball-play-types': false, 'bball-career': false, 'bball-shot-profile': false, 'bball-current-impact': false, 'bball-game-set': false, 'bball-game-logs': false, 'bball-rank-neighbors': false, 'bball-coaches': false, 'bball-impact-box': false, 'bball-game-flow': false, 'bball-epv': false, 'bball-pregame-projection': false, 'bball-garbage-time': false, 'bball-pbp-controls': false, 'bball-game-leaders': false, 'bball-game-shooting': false, 'bball-shot-filters': false, 'bball-shift-chart': false, 'bball-team-grid': false, 'bball-situational-box': false, 'bball-player-box-views': false, 'bball-game-info': false, 'bball-props': false, 'bball-lines': false, 'bball-wp-lenses': false, 'bball-league-shots': false, 'bball-leaderboards-v2': false, 'bball-impact-scatter': false, 'bball-share-card': false, 'bball-share-builder': false, 'bball-series': false, 'bball-team-compare': false, 'game-finder': false, 'bball-depth-ladder': false, 'bball-inside-the-game': false, 'image-fallback': false, ...flagOverrides } } as App.Locals }));
+    return normalize(await container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false, 'bball-lineup-shotchart': false, 'bball-playoff-picture': false, 'bball-best-games': false, 'bball-nba-cup': false, 'bball-rolling-movers': false, 'bball-team-season': false, 'bball-lineups': false, 'bball-on-off': false, 'bball-situational': false, 'bball-poe': false, 'bball-impact': false, 'bball-player-on-off': false, 'bball-play-styles': false, 'bball-war': false, 'bball-compare': false, 'bball-play-types': false, 'bball-career': false, 'bball-shot-profile': false, 'bball-current-impact': false, 'bball-game-set': false, 'bball-game-logs': false, 'bball-rank-neighbors': false, 'bball-coaches': false, 'bball-impact-box': false, 'bball-game-flow': false, 'bball-epv': false, 'bball-pregame-projection': false, 'bball-garbage-time': false, 'bball-pbp-controls': false, 'bball-game-leaders': false, 'bball-game-shooting': false, 'bball-shot-filters': false, 'bball-shift-chart': false, 'bball-team-grid': false, 'bball-situational-box': false, 'bball-player-box-views': false, 'bball-game-info': false, 'bball-props': false, 'bball-lines': false, 'bball-wp-lenses': false, 'bball-league-shots': false, 'bball-leaderboards-v2': false, 'bball-impact-scatter': false, 'bball-share-card': false, 'bball-share-builder': false, 'bball-csv-export': false, 'bball-my-teams': false, 'bball-series': false, 'bball-team-compare': false, 'game-finder': false, 'bball-depth-ladder': false, 'bball-inside-the-game': false, 'image-fallback': false, ...flagOverrides } } as App.Locals }));
 }
 const snap = (name: string) => `./__byte_identity__/${name}.html`;
 const finalPage = { gameId: 401766458, gamepackageJSON: { header: proc.header } };
@@ -266,6 +266,25 @@ describe('PR 0 byte-identity: every /nba route state', () => {
             expect(on.match(builderIsland)![0]).toContain('Final score');
             expect(withoutBuilder(on)).toBe(withoutBuilder(snapshotOf('game-processor')));
         }
+    });
+    // ACC-2026-0360 ('bball-csv-export'): the final's "Download CSV" line under the header, and nothing else
+    test("game: 'bball-csv-export' on adds the Plus CSV line and its script, and nothing else", async () => {
+        games.schedule.mockResolvedValueOnce(null);
+        espn.page.mockResolvedValueOnce({ page: finalPage, regressed: false, fetchFailed: false });
+        games.proc.mockResolvedValueOnce(proc);
+        const on = await page('game/[id].astro', '/nba/game/401766458', { id: '401766458' }, { 'bball-csv-export': true });
+        const line = /<p class="[^"]*" id="plus-export" data-flag="bball-csv-export">[\s\S]*?<\/p>/;
+        const script = /<script type="module" src="[^"]*NbaPlusExport[^"]*"><\/script>/;
+        expect(on.match(line)![0]).toContain('/plus/export/nba/401766458/plays.csv');
+        expect(on).toMatch(script);
+        expect(on.replace(line, '').replace(script, '').replaceAll('\r\n', '\n')).toBe(snapshotOf('game-processor').replaceAll('\r\n', '\n'));
+    });
+    test("game: 'bball-csv-export' on with 'gop-plus' off renders today's page", async () => {
+        games.schedule.mockResolvedValueOnce(null);
+        espn.page.mockResolvedValueOnce({ page: finalPage, regressed: false, fetchFailed: false });
+        games.proc.mockResolvedValueOnce(proc);
+        const on = await page('game/[id].astro', '/nba/game/401766458', { id: '401766458' }, { 'bball-csv-export': true, 'gop-plus': false });
+        expect(on.replaceAll('\r\n', '\n')).toBe(snapshotOf('game-processor').replaceAll('\r\n', '\n'));
     });
     // the #470 stack merge left four copies of the season block on the team page (one per stacked branch); one, with every flag's props
     test("team: 'bball-team-season' on renders the season block once", async () => {

@@ -106,7 +106,7 @@ function hide(el: HTMLElement, off: boolean) {
     else el.style.removeProperty('display');
 }
 
-/** Show or hide every game (and the phone list's empty kickoff headers); returns how many show. */
+/** Show or hide every game (and the phone list's empty kickoff headers and empty status sections); returns how many show. */
 export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering: boolean, games = gamesOnPage(doc)): number {
     let shown = 0;
     games.forEach((ids, el) => {
@@ -120,6 +120,22 @@ export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering
             if (games.has(n as HTMLElement) && !(n as HTMLElement).hidden) { any = true; break; }
         }
         hide(h, filtering && !any);
+    });
+    // the basketball scoreboard's status sections (Live / Final / Upcoming): one with no game left showing goes too, with
+    // its link in the jump bar, and the bar itself once every link in it is hidden (no empty landmark)
+    const sectionIds = new Set<string>();
+    doc.querySelectorAll<HTMLElement>('section').forEach((s) => {
+        const inside = [...games.keys()].filter((g) => s.contains(g));
+        if (!inside.length) return;
+        const off = filtering && inside.every((g) => g.hidden);
+        hide(s, off);
+        if (!s.id) return;
+        sectionIds.add(s.id);
+        doc.querySelectorAll<HTMLElement>(`a[href="#${s.id}"]`).forEach((a) => hide(a, off));
+    });
+    doc.querySelectorAll<HTMLElement>('nav').forEach((n) => {
+        const links = [...n.querySelectorAll<HTMLElement>('a')];
+        if (links.length && links.every((a) => sectionIds.has(a.getAttribute('href')?.slice(1) ?? ''))) hide(n, links.every((a) => a.hidden));
     });
     return shown;
 }
@@ -268,7 +284,9 @@ export function initMyTeams(doc: Document, getStore: () => Store | null, fetchFn
                 body: JSON.stringify({ [league]: [...mine] }),
             });
             if (res.status === 401) { remote = null; write(store, PLUS_HINT_KEY, null); return; }
-            if (res.ok) { remote = await stateOf(res); write(store, pendingKey(league), null); }
+            // the save is confirmed only when the account now lists this league (the server drops a league that is not
+            // live for this request, ACC-2026-0360)
+            if (res.ok) { remote = await stateOf(res); if (remote?.set.includes(league)) write(store, pendingKey(league), null); }
         } catch { /* offline: the local list stands, still pending, and the next load pushes it */ }
     };
 

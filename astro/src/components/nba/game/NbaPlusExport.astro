@@ -1,0 +1,17 @@
+---
+// ACC-2026-0360 ('bball-csv-export', preview): football's "Download CSV" line (components/game/GameHeader.astro) under a
+// basketball game header. The line is the same for every viewer, so the cached page never depends on who is looking;
+// /plus/export checks the entitlement and sends a non-subscriber to the Plus card on /pricing.
+import { plusExportHref } from '../../../utils/plus';
+import type { BasketballLeague } from '../../../utils/league';
+
+interface Props { league: BasketballLeague; id: string }
+const { league, id } = Astro.props;
+---
+<p class="text-small text-center text-muted m-0 mb-2" id="plus-export" data-flag="bball-csv-export">
+    Download CSV: <a href={plusExportHref(league, id, 'plays.csv')} rel="nofollow">Play-by-play</a> / <a href={plusExportHref(league, id, 'box.csv')} rel="nofollow">Box score</a> (Plus)
+</p>
+<script>
+    import { track } from "../../../utils/track";
+    document.getElementById('plus-export')?.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) track('Plus Export'); });
+</script>

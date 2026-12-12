@@ -8,7 +8,7 @@ import GenericPage from '../../layouts/GenericPage.astro';
 import { PLUS_TIER } from '../../utils/pro';
 import { METRIC_YEAR } from '../../utils/constants';
 import { isFeatureEnabled } from '../../utils/features';
-import { bballPlusParts, footballLeagues, listPhrase, PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES, PLUS_NFL_TEAM_BOARDS, PLUS_NFL_TEAM_BOARD_NAMES, teamBoardLive } from '../../utils/plus';
+import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, bballPlusParts, listPhrase, PLUS_EXPORT_LEAGUES, plusLeagues, SAVED_TEAM_LEAGUES, PLUS_NFL_TEAM_BOARDS, PLUS_NFL_TEAM_BOARD_NAMES, teamBoardLive } from '../../utils/plus';
 import { ngsLive } from '../../utils/ngs';
 
 export const prerender = false;
@@ -41,8 +41,8 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
         <p>Your plan: {planName}, through {through}. <a href="/account">Manage your plan</a>.</p>
         <h2 class="fs-4 mt-4">What Plus opens</h2>
         <ul>
-            <li><strong>CSV export.</strong> Every {footballLeagues(PLUS_EXPORT_LEAGUES, on)} game page has a "Download CSV" line under the header: the play-by-play and the advanced box score.</li>
-            <li><strong>My teams sync.</strong> Anyone can star {footballLeagues(SAVED_TEAM_LEAGUES, on)} teams on the scoreboard; with Plus the list is kept on your account, so once you open this page signed in on a browser, your list follows you there too.</li>
+            <li><strong>CSV export.</strong> Every {plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, on)} game page has a "Download CSV" line under the header: the play-by-play and the advanced box score.</li>
+            <li><strong>My teams sync.</strong> Anyone can star {plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, on)} teams on the scoreboard; with Plus the list is kept on your account, so once you open this page signed in on a browser, your list follows you there too.</li>
             <li><strong><a href="/plus/fourth-downs">Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field, in college football{on('cfb-plus-fourth-downs') && !on('cfb-fourth-downs') && ' (with a season board of every FBS team)'}{on('nfl') && on('nfl-fourth-down') && <> and <a href="/plus/fourth-downs?league=nfl">the NFL</a> (with a season board of every NFL team)</>}.</li>
             {boards.length > 0 && <li><strong>Advanced team boards.</strong> College football's {boards.map(([slug, name], i) => (
                 <>{i === 0 ? '' : i === boards.length - 1 ? ' and ' : ', '}<a href={`/year/${METRIC_YEAR}/teams/${slug}`}>{name}</a></>

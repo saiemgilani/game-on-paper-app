@@ -271,6 +271,18 @@ describe('the Plus sync', () => {
         expect(localStorage.getItem(pendingKey('cfb'))).toBeNull();  // confirmed now
     });
 
+    test('a PUT the server answers without this league (not live for that request) leaves the save pending', async () => {
+        localStorage.setItem(PLUS_HINT_KEY, '1');
+        localStorage.setItem(listKey('cfb'), JSON.stringify(['2']));
+        localStorage.setItem(pendingKey('cfb'), '1');
+        initMyTeams(document, () => localStorage, async (_u, init) => init?.method === 'PUT'
+            ? Response.json({ ok: true, teams: { nfl: [] }, set: [] })
+            : Response.json({ ok: true, teams: { nfl: [] }, set: [] }));
+        await flush(); await flush(); await flush();
+        expect(localStorage.getItem(pendingKey('cfb'))).toBe('1');
+        expect(JSON.parse(localStorage.getItem(listKey('cfb'))!)).toEqual(['2']);
+    });
+
     test('a slow account read that started before a save never undoes it', async () => {
         localStorage.setItem(PLUS_HINT_KEY, '1');
         let releaseGet!: () => void;

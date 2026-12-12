@@ -11,7 +11,7 @@ import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { initMyTeams, listKey } from '../src/utils/myTeams';
+import { applyMyTeams, initMyTeams, listKey } from '../src/utils/myTeams';
 import { cleanAbbreviation } from '../src/utils/misc';
 
 let container: AstroContainer;
@@ -71,6 +71,86 @@ describe("'gop-plus' on: the bar and one script tag, nothing per game or per tea
             const html = await scoreboard('cfb', { preview: true }, games);
             for (const m of PLUS_MARKERS) expect(html).not.toContain(m);
         }
+    }, 60_000);
+});
+
+// ACC-2026-0360 ('bball-my-teams'): the same bar on the basketball scoreboard (NbaScoreboardRoute), a real NBA day
+const NBA_DAY = () => JSON.parse(readFileSync(new URL('./fixtures/nba/scoreboard-20250115.json', import.meta.url), 'utf8')).content.sbData.events;
+async function nbaScoreboard(locals: Record<string, unknown>, games: unknown[] = NBA_DAY(), league = 'nba') {
+    const { default: Route } = await import('../src/components/routes/NbaScoreboardRoute.astro');
+    const data = { day: '2025-01-15', isLive: false, degraded: false, stale: false, games, today: '2025-01-16', nav: { prev: '2025-01-14', next: '2025-01-16', label: 'Wednesday, January 15' } };
+    const html = await container.renderToString(Route, { props: { data }, request: new Request(`https://gameonpaper.com/${league}/scoreboard?date=2025-01-15`), locals: { league, ...locals } as any });
+    return html.replace(/ uid="[^"]*"/g, '');
+}
+const BB_BAR = /<div data-flag="bball-my-teams">\s*<div id="my-teams"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/;
+
+describe("basketball ('bball-my-teams'): the bar only with 'gop-plus' and its own flag, the cards untouched", () => {
+    test('either flag off: nothing Plus-related; both on: the page minus the bar and its script is the flag-off page', async () => {
+        const off = await nbaScoreboard({ preview: true, flagOverrides: { 'bball-my-teams': false } });
+        expect(off).toContain('team-logo-');
+        for (const html of [off, await nbaScoreboard({ preview: true, flagOverrides: { 'gop-plus': false } }), await nbaScoreboard({})]) {
+            for (const m of PLUS_MARKERS) expect(html).not.toContain(m);
+        }
+        const on = await nbaScoreboard({ preview: true });
+        expect(on).toMatch(SCRIPT);
+        const noScript = on.replace(SCRIPT, ''); // the script renders inside the wrapper
+        expect(noScript).toMatch(BB_BAR);
+        expect(noScript.replace(BB_BAR, '')).toBe(off);
+    }, 60_000);
+
+    test('no game on the day: no bar', async () => {
+        const html = await nbaScoreboard({ preview: true }, []);
+        for (const m of PLUS_MARKERS) expect(html).not.toContain(m);
+    }, 60_000);
+
+    test('the dialog lists the day\'s teams from their logos, and a saved team filters the cards to its games', async () => {
+        const html = await nbaScoreboard({ preview: true });
+        const dom = new JSDOM(html, { url: 'https://gameonpaper.com/nba/scoreboard' });
+        const { document, localStorage, HTMLDialogElement } = dom.window;
+        (HTMLDialogElement.prototype as any).showModal = function () { /* jsdom has no dialogs */ };
+        initMyTeams(document, () => localStorage, async () => new Response('{}', { status: 401 }));
+        const bar = document.getElementById('my-teams')!;
+        expect(bar.dataset.league).toBe('nba');
+        (bar.querySelector('[data-my-teams-edit]') as any).click();
+        const sheet = document.getElementById('my-teams-sheet') as any;
+        const games: any[] = NBA_DAY();
+        const ids = new Set(games.flatMap((g) => g.competitions[0].competitors.map((c: any) => String(c.id))));
+        const listed = [...sheet.querySelectorAll('[data-my-team]')].map((i: any) => i.value);
+        expect(new Set(listed)).toEqual(ids);
+        const pick = listed[0];
+        (sheet.querySelector(`[data-my-team][value="${pick}"]`) as any).checked = true;
+        sheet.returnValue = 'save';
+        sheet.dispatchEvent(new dom.window.Event('close'));
+        expect(JSON.parse(localStorage.getItem(listKey('nba'))!)).toEqual([pick]);
+        const visible = [...document.querySelectorAll('.col-xl-3')].filter((e: any) => !e.hidden);
+        expect(visible).toHaveLength(games.filter((g) => g.competitions[0].competitors.some((c: any) => String(c.id) === pick)).length);
+        for (const g of visible) expect(g.querySelector(`img.team-logo-${pick}`)).not.toBeNull();
+    }, 60_000);
+
+    test('college boards group by status: a section left with no game showing hides with its jump link, and comes back with All games', async () => {
+        const day: any[] = JSON.parse(readFileSync(new URL('./fixtures/mbb/scoreboard-20250222-top25.json', import.meta.url), 'utf8')).content.sbData.events;
+        // a mixed day: the first three games upcoming, the rest final
+        for (const g of day.slice(0, 3)) { g.status = { ...g.status, type: { ...g.status?.type, state: 'pre' } }; g.competitions[0].status = { ...g.competitions[0].status, type: { ...g.competitions[0].status?.type, state: 'pre' } }; }
+        const html = await nbaScoreboard({ preview: true }, day, 'mbb');
+        const { document } = new JSDOM(html, { url: 'https://gameonpaper.com/mbb/scoreboard' }).window;
+        expect(document.getElementById('my-teams')!.dataset.league).toBe('mbb');
+        const sec = (id: string) => document.getElementById(id) as any;
+        const link = (id: string) => document.querySelector(`a[href="#${id}"]`) as any;
+        const nav = link('upcoming').closest('nav');
+        expect([sec('upcoming').hidden, sec('final').hidden]).toEqual([false, false]);
+        // a team that plays only upcoming: Final and its link hide, Upcoming and its link stay
+        const finals = new Set(day.slice(3).flatMap((g) => g.competitions[0].competitors.map((c: any) => String(c.id))));
+        const team = day[0].competitions[0].competitors.map((c: any) => String(c.id)).find((id: string) => !finals.has(id));
+        expect(team).toBeDefined();
+        expect(applyMyTeams(document, new Set([team]), true)).toBe(1);
+        expect([sec('upcoming').hidden, link('upcoming').hidden]).toEqual([false, false]);
+        expect([sec('final').hidden, link('final').hidden]).toEqual([true, true]);
+        expect(nav.hidden).toBe(false);
+        // no game left anywhere: every section, every link and the bar itself
+        expect(applyMyTeams(document, new Set(['no-such-team']), true)).toBe(0);
+        expect([sec('upcoming').hidden, sec('final').hidden, link('upcoming').hidden, link('final').hidden, nav.hidden]).toEqual([true, true, true, true, true]);
+        applyMyTeams(document, new Set(), false);
+        expect([sec('upcoming').hidden, sec('final').hidden, link('upcoming').hidden, link('final').hidden, nav.hidden]).toEqual([false, false, false, false, false]);
     }, 60_000);
 });
 
