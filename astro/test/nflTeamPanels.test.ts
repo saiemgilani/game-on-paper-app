@@ -102,10 +102,11 @@ describe('the panels with league="nfl"', () => {
         expect(html).not.toContain('FCS');
         // the fixture's air yards sit on 361 of 364 completions and none of the 220 incompletions
         expect(kc.off.filter((p) => p.completion !== true && p.air_yards != null)).toEqual([]);
-        expect(html).toContain("aDOT = average depth of target (not shown for the NFL: ESPN&#39;s play-by-play carries air yards on completions only).");
+        expect(html).toContain("No aDOT (average depth of target): ESPN&#39;s NFL play-by-play carries air yards on completions only.");
+        expect(html).not.toContain('>aDOT</abbr>');
         const cells = [...html.matchAll(/<tr data-side="off"[^>]*>([\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1].replace(/<[^>]*>/g, '').trim()));
-        expect(cells[0]).toEqual(['All', '364/581', '100.0%', '0.13', '47.7%', '—']);
-        expect(cells[5]).toEqual(['Deep', '40/113', '19.4%', '0.27', '35.4%', '—']);
+        expect(cells[0]).toEqual(['All', '364/581', '100.0%', '0.13', '47.7%']);
+        expect(cells[5]).toEqual(['Deep', '40/113', '19.4%', '0.27', '35.4%']);
         // a 2006 side charting under the floor says so: half the attempts with no depth or direction
         const half = { off: kc.off.map((p, i) => (i % 2 ? { ...p, pass_direction: null, pass_depth: null } : p)), def: kc.def };
         const thin = await container.renderToString(Panel, { props: { plays: half, season: 2006, league: 'nfl' }, request: new Request('https://gameonpaper.com/nfl/year/2006/team/12') });

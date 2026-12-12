@@ -26,13 +26,12 @@ const side = Astro.url.searchParams.get('pass_side') === 'def' ? 'def' : 'off';
 const sides = [['off', 'Offense'], ['def', 'Defense']] as const;
 // the route mounts this only when a side charts an attempt (utils/passDirection.ts anyCharted)
 // ESPN's NFL play text gives air yards on completions only (2025 on; Kansas City 2025: 361 of 364 completions, 0 of 220
-// incompletions), so their mean is not a depth of target: the NFL's aDOT column is left blank
-const noAir = (ps: typeof plays.off) => ps.map((p) => ({ ...p, air_yards: null }));
-const bySide = sides.map(([s]) => [s, passDirectionTable(nfl ? noAir(plays[s]) : plays[s])] as const);
+// incompletions), so their mean is not a depth of target: the NFL table has no aDOT column
+const bySide = sides.map(([s]) => [s, passDirectionTable(plays[s])] as const);
 const note = nfl ? 'All regular-season and postseason games.' : 'All regular-season and postseason games, FCS opponents included.';
 const split = passDepthSplit(league);
-const adot = nfl ? "not shown for the NFL: ESPN's play-by-play carries air yards on completions only" : 'air yards per attempt';
-const caption = `Defense = opponents' pass attempts against this team. Short = under ${split} air yards, throws behind the line included; Deep = ${split}+. Share = of the charted attempts. aDOT = average depth of target (${adot}). Sacks and passes without depth and direction are left out.`;
+const adot = nfl ? "No aDOT (average depth of target): ESPN's NFL play-by-play carries air yards on completions only." : 'aDOT = average depth of target (air yards per attempt).';
+const caption = `Defense = opponents' pass attempts against this team. Short = under ${split} air yards, throws behind the line included; Deep = ${split}+. Share = of the charted attempts. ${adot} Sacks and passes without depth and direction are left out.`;
 ---
 
 <TeamPlayerTable id="pass-direction" title="Passing Direction" show={true} note={note} caption={caption}>
@@ -58,7 +57,7 @@ const caption = `Defense = opponents' pass attempts against this team. Short = u
         <th rowspan="1" colspan="1" class="text-center">Share</th>
         <th rowspan="1" colspan="1" class="text-center">EPA/Play</th>
         <th rowspan="1" colspan="1" class="text-center">Success Rate</th>
-        <th rowspan="1" colspan="1" class="text-center"><abbr title="Average depth of target">aDOT</abbr></th>
+        {!nfl && <th rowspan="1" colspan="1" class="text-center"><abbr title="Average depth of target">aDOT</abbr></th>}
     </Fragment>
 
     <Fragment slot="rows">
@@ -69,7 +68,7 @@ const caption = `Defense = opponents' pass attempts against this team. Short = u
                 <td class="numeral text-center">{formatPercent(r.share)}</td>
                 <td class="numeral text-center">{formatNumber(r.epa_per_play, 2)}</td>
                 <td class="numeral text-center">{formatPercent(r.success_rate)}</td>
-                <td class="numeral text-center">{formatNumber(r.adot, 1, 1)}</td>
+                {!nfl && <td class="numeral text-center">{formatNumber(r.adot, 1, 1)}</td>}
             </tr>
         )))}
     </Fragment>
