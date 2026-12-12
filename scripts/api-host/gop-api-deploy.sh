@@ -271,7 +271,7 @@ bluegreen() {
     # the new slot serves and passed every check: a failure here leaves the old slot running, worth a look, not a red deploy
     down_project "$p" || echo "::warning::could not remove $p; the $active slot is still running beside $target"
   done
-  PHASE=done
+  PHASE=finished
   finish
 }
 

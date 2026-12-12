@@ -236,6 +236,7 @@ ok "interrupted run: the leftover idle slot is removed first"
 # 13f2. the memory gate is the compose limits of one slot + 512 MB (NM-0297): a limit change must move the gate too
 compose=$(tr -d '\r' < "$HERE/../../docker-compose.do.yml")  # a Windows checkout may have CRLF
 lim=$(awk '$1 == "mem_limit:" { v = $2; n = v + 0; if (v ~ /g$/) n *= 1024; s += n } END { print s }' <<< "$compose")
+# shellcheck disable=SC2016  # the pattern matches a literal ${...}
 gate=$(sed -n 's/^MIN_AVAIL_MB=\${GOP_API_MIN_AVAIL_MB:-\([0-9]*\)}$/\1/p' "$HERE/gop-api-deploy.sh")
 [ "$(grep -c '^ *mem_limit: [0-9]*[mg]$' <<< "$compose")" = 2 ] && [ -n "$gate" ] \
   && [ "$gate" = $((lim + 512)) ] || fail "memory gate $gate MB != compose limits $lim MB + 512"
