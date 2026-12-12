@@ -1,6 +1,6 @@
 ---
 import NavScroller, { type ScrollerItem } from '../../components/NavScroller.astro';
-import { type ProcessedGame } from '../../resources/python';
+import { olderCopyMaxAge, type ProcessedGame } from '../../resources/python';
 import { GAME_PAGE_MANIFEST, evaluateManifest, salvageGame } from '../../utils/manifest';
 import { gopStorage } from '../../utils/telemetry';
 import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, pickGameColors } from '../../utils/misc';
@@ -39,8 +39,9 @@ import SituationalSection from './metrics/SituationalSection.svelte';
 import DecisionSummary from './metrics/DecisionSummary.astro';
 import { NEAR_TIE_WP_POINTS, fourthDownSummary } from '../../utils/fourthDown';
 import { withoutUsageSections } from '../../utils/usage';
-import { firstRenderSpans, ladderOnly } from '../../utils/leanGameHtml';
+import { firstRenderSpans, ladderOnly, laterSpans, spansDigest } from '../../utils/leanGameHtml';
 import { isSettledFinal } from '../../routes/game';
+import { spansBinding } from '../../routes/gameSpans';
 import { adminParams, SOURCE_PARAM } from '../../utils/adminView';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
@@ -55,6 +56,8 @@ interface Props {
    id: string | number
    game: ProcessedGame
    league?: League
+   /** the source the game was processed from (routes/game.ts GameRouteData), which spans.json is bound to */
+   source?: string
 }
 
 const { id, game } = Astro.props;
@@ -211,16 +214,22 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 // the ranked percentile columns only; the other spans load from spans.json when picked (utils/leanGameHtml.ts). Not on a
 // live game (its spans change every play) or an admin's ?source= render (spans.json reads the game's pinned source, or
 // the default, never a ?source= choice). Off, the island's props are byte-for-byte today's. Only an admin's ?source=
-// counts: a cookieless request is cache-keyed without it (utils/cacheKey.ts), so its render must not depend on it.
+// counts: a cookieless request is cache-keyed without it (utils/cacheKey.ts), so its render must not depend on it. Not on
+// a render from an older generation's copy either (a failed re-process, resources/python.ts): spans.json answers 409 there.
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
 const leanHtml = isFeatureEnabled('lean-game-html', Astro.locals) && isSettledFinal(game.header.competitions[0])
-    && !(Astro.locals.adminAuthed === true && Astro.url.searchParams.has(SOURCE_PARAM));
+    && !(Astro.locals.adminAuthed === true && Astro.url.searchParams.has(SOURCE_PARAM)) && olderCopyMaxAge(game) === null;
 const leanSpans = leanHtml ? firstRenderSpans(teamStatsSpans) : null;
 // an admin's ?admin_view= / ?flags= travel with spans.json (a legacy ?view=live|preview as ?admin_view=), so it sees
 // the flag state this render did. The middleware reads them for an admin session only, and utils/cacheKey.ts keys a
-// request without the admin cookie without them, so a cached (public) render never carries them.
-const adminQuery = new URLSearchParams(adminParams(Astro.url.search)).toString();
-const leanProps = leanSpans ? { spanKeys: leanSpans.spanKeys, spansUrl: leaguePath(league, `/game/${id}/spans.json`) + (adminQuery ? `?${adminQuery}` : '') } : {};
+// request without the admin cookie without them, so a cached (public) render never carries them. The generation and
+// source this render read go along too, with the digest of the spans it left out (routes/gameSpans.ts spansBinding):
+// spans.json answers 409 for any other read.
+const spansQuery = leanSpans ? new URLSearchParams([
+    ...spansBinding(Astro.props.source, await spansDigest(JSON.stringify(laterSpans(teamStatsSpans)))),
+    ...adminParams(Astro.url.search),
+]).toString() : '';
+const leanProps = leanSpans ? { spanKeys: leanSpans.spanKeys, spansUrl: leaguePath(league, `/game/${id}/spans.json?${spansQuery}`) } : {};
 const lastPlay: any = game.plays.at(-1);
 const gameState = game.header.competitions[0].status?.type?.state;
 const latestSubtitle = latestDriveSubtitle(game.drives, lastPlay, gameState);

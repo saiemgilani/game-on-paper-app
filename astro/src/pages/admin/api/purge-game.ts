@@ -10,6 +10,8 @@ import { PAGE_CACHE_TAG } from '../../../utils/pageCacheTag';
 
 /** every league with game pages: an id is purged under each, since the caller need not say which */
 const GAME_LEAGUES: readonly League[] = ['cfb', ...PREFIXED_LEAGUES];
+/** the leagues with a spans.json route (pages/game/[id]/spans.json.ts, pages/nfl/game/[id]/spans.json.ts) */
+const SPANS_LEAGUES: readonly League[] = ['cfb', 'nfl'];
 
 export const prerender = false;
 
@@ -68,7 +70,7 @@ export const TAG_PRESETS: Record<string, readonly string[]> = {
 type WorkersPurge = (o: { tags: string[] }) => Promise<{ success?: boolean; errors?: unknown[] } | undefined>;
 
 /** Workers Caching's purge, when this runs on Workers (dev and tests have none). */
-function workersPurge(): WorkersPurge | undefined {
+export function workersPurge(): WorkersPurge | undefined {
     try {
         const c = (workers as any).cache;
         return typeof c?.purge === 'function' ? (o) => c.purge(o) : undefined;
@@ -156,11 +158,12 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
     if (ids.length === 0 && tags.length === 0) return Response.json({ ok: false, error: 'give ?ids= and/or ?tags=' }, { status: 400 });
 
     // An ESPN game id belongs to one league, but the caller need not say which: purging the other leagues' paths and
-    // marks is a harmless miss. Each id's game page, and its share card, which caches for up to a year once final: a
-    // re-purge after a source pin changes (utils/sourceOverride.ts) has to reach it too.
+    // marks is a harmless miss. Each id's game page, its share card, which caches for up to a year once final (a
+    // re-purge after a source pin changes, utils/sourceOverride.ts, has to reach it too), and its spans.json
+    // ('lean-game-html', routes/gameSpans.ts), cached as the page is: the re-rendered page reads the same URL.
     const idPaths = new Map<string, string[]>(ids.map((id) => [id, GAME_LEAGUES.flatMap((lg) => {
         const page = leaguePath(lg, `/game/${id}`);
-        return [page, `${page}/card.png`];
+        return [page, `${page}/card.png`, ...(SPANS_LEAGUES.includes(lg) ? [`${page}/spans.json`] : [])];
     })] as [string, string[]]));
     // what failed for each result key (`tag:<t>` or an id); every step runs even when one fails, so one league's
     // error leaves no other stale

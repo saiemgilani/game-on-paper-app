@@ -4,8 +4,11 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { firstRenderSpans, ladderOnly, laterSpans, LADDER_FIELDS } from '../src/utils/leanGameHtml';
+import { firstRenderSpans, ladderOnly, laterSpans, LADDER_FIELDS, spansDigest } from '../src/utils/leanGameHtml';
+import { withoutUsageSections } from '../src/utils/usage';
 import { BOX_PERCENTILE_KEYS } from '../src/utils/binionBox';
+import { CACHE_GENERATION } from '../src/resources/python';
+import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
 
 // 'lean-game-html' (preview): a settled final's Team Stats island gets the Game box, the span keys and the ranked
 // percentile columns; the other spans come from spans.json. 401729745 (2024) is a settled final.
@@ -36,9 +39,17 @@ vi.mock('../src/routes/game', async (orig) => ({
     ...(await orig<typeof import('../src/routes/game')>()),
     retrieveProcessedGameAsPage: async () => processed.game,
 }));
+// the game's pin as spans.json reads it now (utils/sourceOverride.ts gameSourceRead): none, unless a test sets one
+const pin = vi.hoisted(() => ({ read: { source: undefined as string | undefined, unknown: false } }));
 vi.mock('../src/utils/sourceOverride', async (orig) => ({
     ...(await orig<typeof import('../src/utils/sourceOverride')>()),
-    gameSource: async () => undefined,
+    gameSourceRead: async () => pin.read,
+}));
+// payloads a test marks as an older generation's fallback copy (resources/python.ts olderCopyMaxAge)
+const olderCopies = vi.hoisted(() => new WeakSet<object>());
+vi.mock('../src/resources/python', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/python')>()),
+    olderCopyMaxAge: (g: object | null | undefined) => (g != null && olderCopies.has(g) ? 300 : null),
 }));
 
 describe('leanGameHtml', () => {
@@ -72,10 +83,13 @@ beforeAll(async () => {
     processed.game = game;
 }, 60_000);
 
-async function page(locals: Record<string, unknown> | undefined, url = `https://gameonpaper.com/game/${GAME_ID}`) {
+async function page(locals: Record<string, unknown> | undefined, url = `https://gameonpaper.com/game/${GAME_ID}`, extra: Record<string, unknown> = {}) {
     const { default: GamePage } = await import('../src/components/game/GamePage.astro');
-    return container.renderToString(GamePage, { props: { id: GAME_ID, game }, request: new Request(url), ...(locals ? { locals: locals as any } : {}) });
+    return container.renderToString(GamePage, { props: { id: GAME_ID, game, ...extra }, request: new Request(url), ...(locals ? { locals: locals as any } : {}) });
 }
+const GEN = CACHE_GENERATION;
+/** the digest the page names for `g`'s left-out spans, i.e. of spans.json's body for it */
+const digestOf = (g: any) => spansDigest(JSON.stringify(laterSpans(withoutUsageSections(g.advBoxScoreSpans))));
 const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 function teamStatsProps(html: string): Record<string, any> {
     const tag = html.match(/<astro-island[^>]*component-url="[^"]*SituationalSection[^"]*"[^>]*>/)?.[0];
@@ -91,7 +105,7 @@ describe('the Team Stats island', () => {
         expect(Object.keys(p.advBoxScoreSpans[1])).toEqual(['all']);
         expect(p.spanKeys[1].map((k: any) => k[1])).toEqual(spanKeysOf(game));
         expect(spanKeysOf(game).length).toBeGreaterThan(4);
-        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json`);
+        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${await digestOf(game)}`);
         const row = p.percentiles[1][0][1];
         expect(Object.keys(row).sort()).toEqual([...LADDER_FIELDS].filter((f) => f in LADDER[0]).sort());
     }, 60_000);
@@ -99,11 +113,11 @@ describe('the Team Stats island', () => {
     test("an admin's ?admin_view= and ?flags= ride along on spansUrl, encoded, and nothing else from the URL does", async () => {
         const html = await page({ league: 'cfb', preview: true, adminAuthed: true },
             `https://gameonpaper.com/game/${GAME_ID}?admin_view=preview&flags=lean-game-html:on&x=1&spoilers=off`);
-        expect(teamStatsProps(html).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?admin_view=preview&flags=lean-game-html%3Aon`);
+        expect(teamStatsProps(html).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${await digestOf(game)}&admin_view=preview&flags=lean-game-html%3Aon`);
         // the override's old name reaches spans.json as the new one, or the deferred spans 404 for a cookieless admin
         const legacy = await page({ league: 'cfb', preview: true, adminAuthed: true },
             `https://gameonpaper.com/game/${GAME_ID}?view=preview&flags=lean-game-html:on`);
-        expect(teamStatsProps(legacy).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?admin_view=preview&flags=lean-game-html%3Aon`);
+        expect(teamStatsProps(legacy).spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${await digestOf(game)}&admin_view=preview&flags=lean-game-html%3Aon`);
     }, 60_000);
 
     test('public, overridden off, or an admin ?source= render: every span and the whole ladder, no spans.json', async () => {
@@ -122,7 +136,41 @@ describe('the Team Stats island', () => {
 
     test("a non-admin's ?source= is ignored: still lean, since that request is cached under the clean URL's key", async () => {
         const p = teamStatsProps(await page({ league: 'cfb', preview: true }, `https://gameonpaper.com/game/${GAME_ID}?source=espn`));
-        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json`);
+        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${await digestOf(game)}`);
+    }, 60_000);
+
+    test('spansUrl names the generation, the source and the spans the render read, so spans.json can refuse any other read', async () => {
+        // through GameRoute, which hands GamePage the source routes/game.ts loadGameRoute read (test/sourceOverride.test.ts)
+        const { default: GameRoute } = await import('../src/components/routes/GameRoute.astro');
+        const html = await container.renderToString(GameRoute, {
+            props: { league: 'cfb', id: String(GAME_ID), espnGame: { gamepackageJSON: { header: game.header } }, game, pregameState: false,
+                gameRenderable: true, statusName: 'STATUS_FINAL', headerFallback: false, source: 'nflfastr' },
+            request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), locals: { league: 'cfb', preview: true } as any,
+        });
+        const p = teamStatsProps(html);
+        const h = await digestOf(game);
+        expect(h).toMatch(/^[0-9a-f]{12}$/);
+        expect(p.spansUrl[1]).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&src=nflfastr&h=${h}`);
+        // utils/cacheKey.ts keeps both in spans.json's cache key, or one cached copy would answer every generation and
+        // source; and only there, so `?gen=` on the page itself is the page's cached copy, not another render
+        const { keyedRequest } = await import('../src/utils/cacheKey');
+        const { SPANS_DIGEST_PARAM, SPANS_GEN_PARAM, SPANS_SOURCE_PARAM } = await import('../src/routes/gameSpans');
+        const keyed = (u: string) => keyedRequest(new Request(`https://gameonpaper.com${u}`)).url.replace('https://gameonpaper.com', '');
+        expect([SPANS_GEN_PARAM, SPANS_SOURCE_PARAM, SPANS_DIGEST_PARAM]).toEqual(['gen', 'src', 'h']);
+        expect(keyed(`/game/${GAME_ID}/spans.json?utm_source=a&src=nflfastr&spoilers=off&state=1&h=${h}&gen=${GEN}`)).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}&src=nflfastr`);
+        expect(keyed(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}`)).toBe(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}`);
+        expect(keyed(`/game/${GAME_ID}?gen=${GEN}&src=nflfastr&h=${h}&spoilers=off`)).toBe(`/game/${GAME_ID}?spoilers=off`);
+    }, 60_000);
+
+    test("a render from an older generation's copy keeps every span inline (spans.json would refuse it)", async () => {
+        olderCopies.add(game);
+        try {
+            const p = teamStatsProps(await page({ league: 'cfb', preview: true }));
+            expect(p).not.toHaveProperty('spansUrl');
+            expect(Object.keys(p.advBoxScoreSpans[1])).toEqual(spanKeysOf(game));
+        } finally {
+            olderCopies.delete(game);
+        }
     }, 60_000);
 
     test('the page is at least 300 KB lighter with the flag on', async () => {
@@ -133,21 +181,89 @@ describe('the Team Stats island', () => {
 });
 
 describe('spans.json', () => {
-    const call = async (locals: Record<string, unknown>, id = String(GAME_ID)) => {
+    let sets: unknown[] = [];
+    let H = '';
+    beforeAll(async () => { H = await digestOf(game); });
+    const call = async (locals: Record<string, unknown>, id = String(GAME_ID), query = `?gen=${GEN}&h=${H}`) => {
         const { gameSpansRoute } = await import('../src/routes/gameSpans');
-        return gameSpansRoute('cfb')({ params: { id }, locals } as any);
+        sets = [];
+        const url = new URL(`https://gameonpaper.com/game/${id}/spans.json${query}`);
+        return gameSpansRoute('cfb')({ params: { id }, locals, url, cache: { set: (v: unknown) => sets.push(v) } } as any);
     };
+    const preview = { league: 'cfb', preview: true };
 
-    test('flag on: every span but the Game box, as the page had them, never stored', async () => {
-        const res = await call({ league: 'cfb', preview: true });
+    test('flag on: every span but the Game box, as the page had them, cached as the page is', async () => {
+        const res = await call(preview);
         expect(res.status).toBe(200);
-        expect(res.headers.get('cache-control')).toBe('no-store');
+        // a final's page caches for a year under game-completed (utils/config.ts), and every cached page carries
+        // PAGE_CACHE_TAG: the same tags, so a purge of the page's tag reaches its spans.json too. (A preview viewer's
+        // copy stays uncached: the middleware's withPreviewCacheGuard clears this, as it does the page's.)
+        expect(res.headers.get('cache-control')).toBeNull();
+        expect(sets).toHaveLength(1);
+        expect(sets[0]).toMatchObject({ maxAge: 60 * 60 * 24 * 7 * 52 });
+        expect((sets[0] as any).tags).toEqual(expect.arrayContaining(['game-completed', PAGE_CACHE_TAG]));
         const body = await res.json();
         const { withoutUsageSections } = await import('../src/utils/usage');
         const all = withoutUsageSections(game.advBoxScoreSpans);
         expect(Object.keys(body)).toEqual(spanKeysOf(game).filter((k) => k !== 'all'));
         expect(body.q1).toEqual(JSON.parse(JSON.stringify(all.q1)));
         expect(body.q1.marker).toBe("q1");
+    });
+
+    test('bound to its render: another generation, an older copy, or another source than the page read is a 409, never stored', async () => {
+        const stale = async (query: string) => {
+            const res = await call(preview, String(GAME_ID), query);
+            expect(res.status, query).toBe(409);
+            expect(res.headers.get('cache-control')).toBe('no-store');
+            expect(sets).toEqual([]);
+        };
+        // a page cached before a CACHE_GENERATION bump (or a URL with none) pairs its Game box with no newer read
+        await stale(`?gen=${Number(GEN) - 1}&h=${H}`);
+        await stale(`?h=${H}`);
+        await stale(`?gen=${GEN}`);
+        // a repeat would be another cache key, and another full read, for the same answer
+        await stale(`?gen=${GEN}&gen=${GEN}&h=${H}`);
+        await stale(`?gen=${GEN}&h=${H}&h=${H}`);
+        await stale(`?gen=${GEN}&h=${H}&src=&src=`);
+        // the same generation and source, but not the spans the page read: a settled copy rewritten in place (packs-backfill
+        // --stale), or a pin re-processed by a newer processor
+        await stale(`?gen=${GEN}&h=000000000000`);
+        const before = processed.game;
+        try {
+            processed.game = { ...before, advBoxScoreSpans: { ...before.advBoxScoreSpans, q1: { ...before.advBoxScoreSpans.q1, marker: 'rewritten' } } };
+            await stale(`?gen=${GEN}&h=${H}`);
+        } finally {
+            processed.game = before;
+        }
+        const saved = pin.read;
+        try {
+            // the page read the default but the game is pinned now ('source-switch'), or the pin changed
+            pin.read = { source: 'nflfastr', unknown: false };
+            await stale(`?gen=${GEN}&h=${H}`);
+            await stale(`?gen=${GEN}&h=${H}&src=espn`);
+            expect((await call(preview, String(GAME_ID), `?gen=${GEN}&h=${H}&src=nflfastr`)).status).toBe(200);
+            // the pin was removed since the page read it
+            pin.read = { source: undefined, unknown: false };
+            await stale(`?gen=${GEN}&h=${H}&src=nflfastr`);
+            // the pin could not be read: a page that named one cannot be checked (503, retried on the next pick);
+            // one that named none gets the default, uncached, since the read was a guess
+            pin.read = { source: undefined, unknown: true };
+            const named = await call(preview, String(GAME_ID), `?gen=${GEN}&h=${H}&src=nflfastr`);
+            expect(named.status).toBe(503);
+            const none = await call(preview);
+            expect(none.status).toBe(200);
+            expect(none.headers.get('cache-control')).toBe('no-store');
+            expect(sets).toEqual([]);
+        } finally {
+            pin.read = saved;
+        }
+        // the processor could not build the game again and the read fell back to an older generation's copy
+        olderCopies.add(processed.game);
+        try {
+            await stale(`?gen=${GEN}&h=${H}`);
+        } finally {
+            olderCopies.delete(processed.game);
+        }
     });
 
     test('flag off, a bad id, or no game: 404, never stored', async () => {
@@ -176,5 +292,20 @@ describe('spans.json', () => {
         } finally {
             processed.game = saved;
         }
+    });
+});
+
+describe('demoting the flag', () => {
+    test('is a written step: purge-game-cache with tags=game-completed, in CLAUDE.md and beside the flag', () => {
+        // a final page cached with the flag on keeps loading spans.json for a year, and spans.json is 404 with it off
+        const md = readFileSync(new URL('../../CLAUDE.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        const step = md.split('\n\n').find((p) => p.startsWith('Demoting a game-page flag'));
+        expect(step).toBeTruthy();
+        for (const s of ['`purge-game-cache`', '`tags=game-completed`', "`'lean-game-html'`", "`'lean-game-css'`", '--prune']) expect(step).toContain(s);
+        const workflow = readFileSync(new URL('../../.github/workflows/purge-game-cache.yml', import.meta.url), 'utf8');
+        expect(workflow).toContain('tags=game-completed');
+        const features = readFileSync(new URL('../src/utils/features.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        const comment = features.slice(features.indexOf('// Phone LCP step 2'), features.indexOf("'lean-game-html':"));
+        expect(comment).toContain('purge-game-cache with tags=game-completed');
     });
 });

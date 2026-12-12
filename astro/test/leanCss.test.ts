@@ -5,7 +5,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 // @ts-expect-error: a plain .mjs build script, no types
-import { buildLeanCss, OUTPUT, SAFELIST, SHEETS } from '../scripts/lean-css.mjs';
+import { buildLeanCss, OUTPUT, SAFELIST, selectorText, SHEETS } from '../scripts/lean-css.mjs';
 
 // 'lean-game-css' (preview): the game page links public/assets/css/game-lean.css in place of the four sheets
 // scripts/lean-css.mjs builds it from. Off, the head is today's: the four links, in order, nothing between them.
@@ -36,6 +36,26 @@ describe('game-lean.css', () => {
     test('the committed sheet is what scripts/lean-css.mjs builds today (run `node scripts/lean-css.mjs` if not)', async () => {
         const committed = readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
         expect(committed === (await buildLeanCss())).toBe(true);
+    }, 120_000);
+
+    test('add-only: a rule the last published sheet had stays after a regenerate, though no page source mentions it now; --prune drops it', async () => {
+        // a final game page caches for a year and an old game-lean hash is answered with the current sheet
+        // (utils/assetUrl.ts staleAssetResponse), so today's sheet must still carry every rule an older one did
+        const committed = readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        const bootstrap = readFileSync(new URL('../public/assets/css/bootstrap.min.css', import.meta.url), 'utf8');
+        // .offcanvas-header: a bootstrap rule no file the game page renders mentions (so not in today's sheet)
+        expect(bootstrap).toContain('.offcanvas-header{');
+        expect(committed).not.toContain('.offcanvas-header');
+        const older = `${committed}.offcanvas-header{display:flex}\n`;
+        const kept = await buildLeanCss(undefined, older);
+        expect(kept).toContain('.offcanvas-header{');
+        // a superset of the older sheet's selectors, in the source sheets' order: only that rule is new
+        const sel = (css: string) => new Set(selectorText(css).split('\n'));
+        expect([...sel(older)].filter((s) => !sel(kept).has(s))).toEqual([]);
+        expect([...sel(kept)].filter((s) => !sel(committed).has(s)).every((s) => s.includes('offcanvas-header'))).toBe(true);
+        // a rebuild from the add-only sheet is that sheet (what --check and the deploy's regenerate see)
+        expect(await buildLeanCss(undefined, kept)).toBe(kept);
+        expect(await buildLeanCss(undefined, '')).not.toContain('.offcanvas-header');
     }, 120_000);
 
     test('it keeps the sheets in order, their fonts, the dark-mode rules, and each runtime-built class family', () => {

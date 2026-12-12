@@ -118,7 +118,8 @@ describe('the game page honours the pin', () => {
     test('flag off: a pinned game sends the request it sends today', async () => {
         pin();
         const { loadGameRoute } = await import('../src/routes/game');
-        await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', { flagOverrides: { 'source-switch': false } }), 'nfl');
+        const r: any = await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', { flagOverrides: { 'source-switch': false } }), 'nfl');
+        expect(r.source).toBeUndefined();
         expect(processCalls()[0].url).toMatch(/\/nfl\/401772944\/process$/);
     });
 
@@ -127,6 +128,8 @@ describe('the game page honours the pin', () => {
         const { loadGameRoute } = await import('../src/routes/game');
         const r: any = await loadGameRoute(fakeAstro('https://gameonpaper.com/nfl/game/401772944', { preview: true }), 'nfl');
         expect(r.gameRenderable).toBe(true);
+        // and the page is told, so spans.json is bound to it (routes/gameSpans.ts spansBinding)
+        expect(r.source).toBe('shield');
         expect(processCalls()[0].url).toMatch(/\/nfl\/401772944\/process\?source=shield$/);
         expect(processCalls()[0].init.cf.cacheKey).toContain('&source=shield');
     });
@@ -321,6 +324,25 @@ describe('POST /admin/api/source-override', () => {
         expect(audit[0].row).toMatchObject({ ok: false, detail: 'nfl:401772944 shield (page purge failed)' });
     });
 
+    test('on Workers the purge is called directly, so one that resolves { success: false } is reported, not read as done', async () => {
+        const { cache } = await import('cloudflare:workers') as any;
+        const tags: string[][] = [];
+        try {
+            cache.purge = async (o: { tags: string[] }) => { tags.push(o.tags); return { success: false, errors: [{ code: 1134 }] }; };
+            respond = registry;
+            const { json, invalidated, audit } = await post({ league: 'nfl', id: '401772944', source: 'shield' });
+            expect(invalidated).toEqual([]);
+            expect(tags).toEqual([['/nfl/game/401772944', '/nfl/game/401772944/card.png', '/nfl/game/401772944/spans.json'].map((p) => `astro-path:${p}`)]);
+            expect(json).toMatchObject({ ok: true, purged: false });
+            expect(audit[0].row).toMatchObject({ ok: false });
+            cache.purge = async () => ({ success: true });
+            respond = registry;
+            expect((await post({ league: 'nfl', id: '401772944', source: 'cbs' })).json.purged).toBe(true);
+        } finally {
+            delete cache.purge;
+        }
+    });
+
     test("rejects a source outside the game's registry, and audits the attempt", async () => {
         respond = registry;
         const { res, audit } = await post({ league: 'nfl', id: '401772944', source: 'yahoo' });
@@ -329,7 +351,7 @@ describe('POST /admin/api/source-override', () => {
         expect(audit[0].row).toMatchObject({ action: 'source-override', ok: false, actor: 'saiem' });
     });
 
-    test('pins durably, purges the page and its card, and audits who did it', async () => {
+    test('pins durably, purges the page, its card and its spans.json, and audits who did it', async () => {
         respond = registry;
         const { res, json, invalidated, audit } = await post({ league: 'nfl', id: '401772944', source: 'shield' });
         expect(res.status).toBe(200);
@@ -337,7 +359,7 @@ describe('POST /admin/api/source-override', () => {
         expect(env.ESPN_API_CACHE.put).toHaveBeenCalledWith('source-override:nfl:401772944', expect.any(String), expect.objectContaining({ metadata: expect.objectContaining({ source: 'shield', actor: 'saiem' }) }));
         // no expirationTtl: it lasts until removed
         expect(vi.mocked(env.ESPN_API_CACHE.put).mock.calls[0][2]).not.toHaveProperty('expirationTtl');
-        expect(invalidated).toEqual([{ path: '/nfl/game/401772944' }, { path: '/nfl/game/401772944/card.png' }]);
+        expect(invalidated).toEqual([{ path: '/nfl/game/401772944' }, { path: '/nfl/game/401772944/card.png' }, { path: '/nfl/game/401772944/spans.json' }]);
         expect(json.purged).toBe(true);
         expect(audit[0].row).toMatchObject({ action: 'source-override', detail: 'nfl:401772944 shield', ok: true, actor: 'saiem' });
     });

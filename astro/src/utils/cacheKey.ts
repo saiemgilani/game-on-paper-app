@@ -55,6 +55,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'entity', 'category', 'pos',
     // game pages and share cards
     'spoilers', 'state', 'variant',
+    // spans.json's binding to the page that links it: its generation, source and digest (routes/gameSpans.ts spansBinding)
+    'gen', 'src', 'h',
     // /api/search
     'q', 'league', 'type',
     // admin view, flag override and source switch (utils/adminView.ts), preview links (utils/preview.ts)
@@ -68,6 +70,9 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
 /** Read only for an authenticated admin (middleware.ts applyAdminView, routes/game.ts and routes/basketball/game.ts
  *  `?source=`), so a request without the admin cookie is keyed without them. */
 const ADMIN_ONLY_PARAMS: ReadonlySet<string> = new Set([VIEW_PARAM, FLAGS_PARAM, SOURCE_PARAM]);
+
+/** Read only by spans.json (routes/gameSpans.ts), so any other path is keyed without them: `/game/<id>?gen=1` is the page. */
+const SPANS_ONLY_PARAMS: ReadonlySet<string> = new Set(['gen', 'src', 'h']);
 
 /** Left exactly as requested: Astro's own endpoints (server islands, actions, images) and the private,
  *  uncached /admin, /pro and /plus trees, which read or forward query strings wholesale, also as the admin
@@ -84,7 +89,11 @@ export function keyedRequest(request: Request): Request {
     // for everyone else the middleware never reads them, so a shared ?admin_view= link is keyed as the clean URL
     const admin = !!readCookie(request.headers.get('cookie'), ADMIN_COOKIE);
     // sort is stable, so a repeated name (`?p=1&p=2`) keeps its order
-    const kept = [...url.searchParams].filter(([k]) => CACHE_KEY_PARAMS.has(k) && (admin || !ADMIN_ONLY_PARAMS.has(k))).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    // spans.json reads its binding and nothing else, so another kept name (`spoilers`, `state`) would be another full read
+    const spans = url.pathname.endsWith('/spans.json');
+    const keep = (k: string) => (admin || !ADMIN_ONLY_PARAMS.has(k))
+        && (spans ? SPANS_ONLY_PARAMS.has(k) || ADMIN_ONLY_PARAMS.has(k) : CACHE_KEY_PARAMS.has(k) && !SPANS_ONLY_PARAMS.has(k));
+    const kept = [...url.searchParams].filter(([k]) => keep(k)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     url.search = new URLSearchParams(kept).toString();
     return new Request(url, request);
 }

@@ -6,6 +6,7 @@
 //
 //   node scripts/lean-css.mjs          writes public/assets/css/game-lean.css
 //   node scripts/lean-css.mjs --check  exits 1 when that file is stale (test/leanCss.test.ts runs the same check)
+//   node scripts/lean-css.mjs --prune  writes it from today's sources alone, dropping what no page mentions (see Add-only)
 //
 // "Mentions" is PurgeCSS's token scan over every file GamePage.astro reaches through relative imports (`?raw` ones
 // too), plus every public/assets/js script those files link (Bootstrap's bundle adds show, collapsing, tooltip and
@@ -14,6 +15,11 @@
 // description in features.ts) neither keeps a rule nor makes the sheet stale.
 // A new class used on the game page needs a regenerate; the test fails until it has one, and the deploy regenerates
 // before it builds (.github/workflows/deploy.yml), so main never ships a stale sheet.
+// Add-only: the committed sheet's own selectors count as mentioned too, so a regenerate keeps every rule the last
+// published sheet had that the four source sheets still have (a token scan, so it can keep a few more). A final game page caches for a year and links the hash it was rendered with; after a deploy that
+// hash is answered with the current sheet (utils/assetUrl.ts staleAssetResponse), which must still style it. A rule
+// leaves only through `--prune` (a sheet from today's sources alone), and a pruned sheet ships only with a purge of
+// the cached final game pages once its deploy is out (purge-game-cache, tags=game-completed; CLAUDE.md, Feature flags).
 // Inputs and output are LF, so a Windows checkout (CRLF) writes the same bytes as CI.
 import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -61,12 +67,23 @@ export function pageScripts(astro, files) {
     return [...names].sort().map((n) => join(astro, 'public/assets/js', n)).filter((p) => existsSync(p));
 }
 
-/** The sheet's text, LF. */
-export async function buildLeanCss(astro = ASTRO) {
+/** A sheet's selectors (each rule's prelude; at-rules', comments and declarations left out), one per line. */
+export const selectorText = (css) => [...lf(css).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{/g)]
+    .map((m) => m[1].trim()).filter((s) => !s.startsWith('@')).join('\n');
+
+/** The committed sheet, LF; '' when there is none. */
+export const publishedLeanCss = (astro = ASTRO) => (existsSync(join(astro, OUTPUT)) ? lf(readFileSync(join(astro, OUTPUT), 'utf8')) : '');
+
+/**
+ * The sheet's text, LF. `previous` is the last published sheet (Add-only, above): its selectors are scanned as page
+ * content, so every rule it kept is kept again, from today's source sheets; '' builds from today's sources alone.
+ */
+export async function buildLeanCss(astro = ASTRO, previous = publishedLeanCss(astro)) {
     const files = reachableFiles([join(astro, ENTRY)]);
     const content = [
         ...files.map((f) => ({ raw: withoutComments(lf(readFileSync(f, 'utf8'))), extension: f.split('.').pop() })),
         ...pageScripts(astro, files).map((f) => ({ raw: lf(readFileSync(f, 'utf8')), extension: 'js' })),
+        ...(previous ? [{ raw: selectorText(previous), extension: 'css' }] : []),
     ];
     let out = '';
     for (const sheet of SHEETS) {
@@ -79,10 +96,10 @@ export async function buildLeanCss(astro = ASTRO) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    const css = await buildLeanCss();
+    const current = publishedLeanCss();
+    const css = await buildLeanCss(ASTRO, process.argv.includes('--prune') ? '' : current);
     const path = join(ASTRO, OUTPUT);
     if (process.argv.includes('--check')) {
-        const current = existsSync(path) ? lf(readFileSync(path, 'utf8')) : '';
         if (current !== css) {
             console.error(`${OUTPUT} is stale: run \`node scripts/lean-css.mjs\` in astro/ and commit it.`);
             process.exit(1);

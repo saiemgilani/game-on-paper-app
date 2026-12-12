@@ -541,22 +541,33 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ['public/assets/css/game-lean.css (scripts/lean-css.mjs, from the four sheets it replaces)'],
         // head-only: the page's one stylesheet is the flag's root
         selector: 'link[rel="stylesheet"][href*="/game-lean."]', prs: [686],
-        todo: 'before promotion: (1) a final game page caches for a year and an old game-lean hash is answered with the '
-            + 'current sheet, so a later regenerate that drops a rule an old cached page still uses unstyles it: make the '
-            + 'generator only add (prune with a cache purge) or purge html whenever its hash changes; (2) measure a warm '
-            + 'navigation (scoreboard, then game): today the four shared sheets are already cached there, the lean sheet is not',
+        // cached HTML vs a regenerated sheet, closed in #787: scripts/lean-css.mjs only adds (the committed sheet's
+        // selectors count as mentioned), so the current sheet an old hash is answered with still carries every rule the
+        // old one had that the source sheets still have (test/leanCss.test.ts 'add-only'); `--prune` ships only with
+        // purge-game-cache tags=game-completed
+        evidence: [787],
+        todo: 'before promotion: measure a warm navigation (scoreboard, then game): today the four shared sheets are '
+            + 'already cached there, the lean sheet is not',
     },
     'lean-game-html': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ["the game page's own processor read (the settled-final copy), again from /game/<id>/spans.json"],
         // the Team Stats island whose props name spans.json
         selector: 'astro-island[props*="spansUrl"]', prs: [687],
-        todo: 'before promotion: (1) bind spans.json to the render it serves: a year-cached page can pair its Game box with '
-            + 'spans read under the viewer\'s own flags (a pinned source behind source-switch) or a newer CACHE_GENERATION, so '
-            + 'put the page\'s source and generation in spansUrl and answer 409 on a mismatch; (2) measure the Worker CPU of a '
-            + 'spans.json call (ESPN header, pin read, settled-copy read and parse), which the year-cached page never cost; '
-            + '(3) after promotion, demoting the flag or removing the route needs the game pages purged (purge-game-cache, '
-            + 'tags=html), or their span picks fall back to the Game box',
+        // the three promotion todos, closed in #787 (test/leanGameHtml.test.ts):
+        // (1) bound to its render: spansUrl carries the page's CACHE_GENERATION, source and a digest of the spans it left
+        //     out (routes/gameSpans.ts spansBinding); another generation, another pin, an older generation's fallback copy
+        //     or a body with another digest (a copy rewritten in place) is a 409, never stored
+        // (2) Worker CPU: a 200 is cached as the page is (a year for a final, tags game-completed and html), so a game's
+        //     spans.json reaches the Worker once per colo and binding, not on every pick. Local workerd (astro preview, 10
+        //     loads each of 3 finals, 235-254 KB): a miss is a 141-207 ms median wall before, 124-162 ms after, and the
+        //     200 now carries Cloudflare-CDN-Cache-Control max-age=31449600 and Cache-Tag game-completed,html. Miniflare
+        //     has no Workers Caching, so a hit is not measurable locally; production cpuTimeMs needs /preview traffic,
+        //     which it has not had
+        // (3) demoting the flag, or removing the route: purge-game-cache with tags=game-completed once the deploy is out
+        //     (CLAUDE.md, Feature flags; features.ts says so beside the flag). purge-game's ids and a source pin change
+        //     clear each game's spans.json with its page
+        evidence: [787],
     },
     'deserved-wins-sort': {
         leagues: ['cfb'], routes: ['/year/2025/teams/deserved-wins?sort=deserved_wins', '/year/2025/teams/deserved-wins?sort=paper_index_wins'],
