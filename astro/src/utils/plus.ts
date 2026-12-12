@@ -9,7 +9,7 @@
 //   /plus/fourth-downs                    the searchable fourth-down decision history (CFB; the NFL with 'nfl-fourth-down')
 //   /games/find, /<league>/games/find     the game finder, every league ('game-finder'; a public path Plus gates)
 
-import type { League } from './league';
+import { BASKETBALL_LEAGUES, type League } from './league';
 import type { ProcessedGame, ProcessedPlay } from '../resources/python';
 import type { NbaGame } from '../resources/nbaGame';
 import type { StoredEntitlement } from './pro';
@@ -21,6 +21,7 @@ import { BBALL_PLUS_FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from '
 import { isAllTimePath } from './players';
 import { isStatSearchPath } from './statSearch';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeasonSearch';
+import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
 import { USAGE_FIRST_SEASON } from './usageBoard';
@@ -68,12 +69,12 @@ export function teaserCutsBoard(qualifyingRows: number): boolean {
 
 /**
  * Whether a gated page answers a reader without Plus with its teaser ('plus-teasers') instead of the 302 to the Plus
- * card: the Plus team boards, the all-time boards and the Usage boards, the gated pages people search for. The rest
+ * card: the Plus team boards, the all-time boards (football's and basketball's) and the Usage boards, the gated pages people search for. The rest
  * (Season Search, the game finder, chart-builder URLs, NGS weeks) keep the redirect: their content is the query, not a page to rank.
  */
 export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }): boolean {
     return isFeatureEnabled('plus-teasers', locals)
-        && (isPlusTeamBoardPath(path) || isAllTimePath(path) || isUsageBoardPage(path, (flag) => isFeatureEnabled(flag, locals)));
+        && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, (flag) => isFeatureEnabled(flag, locals)));
 }
 
 /**
@@ -146,7 +147,8 @@ export function isGameFinderPage(path: string, enabled: (flag: string) => boolea
 
 /**
  * The public pages a Plus entitlement opens once 'gop-plus' is on: five college and five NFL team boards, the game finder of
- * every league (isGameFinderPage), the stat search, the all-time boards, the Usage boards (isUsageBoardPage), a chart builder URL plotting a Plus stat or players
+ * every league (isGameFinderPage), the stat search (football's and basketball's), the all-time boards (football's and
+ * basketball's), the Usage boards (isUsageBoardPage), a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), and the
  * basketball depth pages (isBasketballPlusPage).
  * Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
@@ -157,6 +159,10 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     const on = (flag: string) => isFeatureEnabled(flag, locals);
     const board = plusTeamBoard(path);
     if (board) return teamBoardLive(board.slug, board.year, on, board.league);
+    // a basketball all-time board renders only inside its league's namespace: with the league off it is the 404, never a sale
+    // (and a category the board list lacks is the page's 404, never a sale either)
+    const allTimeLeague = bballAllTimeBoardLeague(path);
+    if (allTimeLeague) return on(allTimeLeague) && on(BBALL_ALL_TIME_FLAG);
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on)
@@ -231,6 +237,8 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('game-finder') ? ['the game finder'] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
+        // basketball's (ACC-2026-0360): with 'bball-all-time' and a league whose pages are live, as isPlusGatedPage holds them
+        ...(enabled(BBALL_ALL_TIME_FLAG) && BASKETBALL_LEAGUES.some((l) => enabled(l)) ? ['the all-time basketball boards'] : []),
         ...(enabled('usage-leaderboard') ? ['the player Usage boards'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),
     ];

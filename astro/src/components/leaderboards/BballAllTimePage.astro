@@ -1,0 +1,146 @@
+---
+/**
+ * The basketball all-time player boards (ACC-2026-0360, 'bball-all-time'): football's AllTimePage (S17) over the top
+ * 100 careers of `{lg}.player_career_box`, with Season Search's basketball table (team logos by era, ESPN names as plain
+ * text: an ESPN id alone can't promise a player page). Read by routes/allTime.ts loadBballAllTime, which also sets the
+ * cache policy. A Plus board as football's, teased the same way ('plus-teasers').
+ */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import DarkModeLogos from "../DarkModeLogos.astro";
+import PhoneFold from "./PhoneFold.astro";
+import PlusTeaser from "../plus/PlusTeaser.astro";
+import type { BballCareerRow } from "../../resources/bballCareers";
+import { BASKETBALL, seasonLabelFor } from "../../basketball/config";
+import { basketballAllTimeJsonLd } from "../../basketball/jsonLd";
+import { LEAGUES, teamLogoUrl, type BasketballLeague } from "../../utils/league";
+import { roundNumber } from "../../utils/misc";
+import { SELECT_NAV } from "../../utils/adminView";
+import { PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { plusTeaserJsonLd } from "../../utils/seo";
+import { allTimeRanks } from "../../routes/allTime";
+import { bballDarkLogoIds, bballLogoClass, bballTeamAbbr, wnbaDarkLogoCss } from "../../utils/bballTeamCell";
+import {
+    BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_COLUMNS, BBALL_ALL_TIME_FIRST, BBALL_ALL_TIME_LIMIT, BBALL_ALL_TIME_SCOPE,
+    BBALL_CAREER_MIN_MINUTES, BBALL_RATE_MIN_GAMES, isBballRateCategory,
+} from "../../utils/bballAllTime";
+import "../../styles/bootstrap-icons-subset.css";
+
+interface Props {
+    league: BasketballLeague
+    category: string
+    /** null: the read failed (or the table is not loaded yet) */
+    rows: BballCareerRow[] | null
+}
+
+const { league, category, rows } = Astro.props;
+const { title, group } = BBALL_ALL_TIME_CATEGORIES[category];
+const rate = isBballRateCategory(category);
+const pageUrl = `/${league}/all-time/players/${category}`;
+const leagueName = LEAGUES[league].name;
+const firstLabel = seasonLabelFor(league, BBALL_ALL_TIME_FIRST[league]);
+const pronoun = BASKETBALL[league].pronoun;
+const h1 = `All-Time ${title} Leaders`;
+const description = `The top ${BBALL_ALL_TIME_LIMIT} ${leagueName} careers by ${title.toLowerCase()} since ${firstLabel}, from ESPN box scores.`;
+const dataset = basketballAllTimeJsonLd(league, `All-Time ${leagueName} ${title} Leaders`, description, pageUrl, BBALL_ALL_TIME_FIRST[league]);
+
+// 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus
+// gate), counted on the rows the table shows: a missing or empty read, or a board no longer than the teaser, is shown as it is
+const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(rows?.length ?? 0);
+const shown = rows === null ? null : teaser ? rows.slice(0, PLUS_TEASER_ROWS) : rows;
+// equal values share their run's first position ("T-4"), as football's board does; over the whole board, so a teaser's ranks match it
+const ranks = rows === null ? [] : allTimeRanks(rows.map((r) => Number((r as unknown as Record<string, unknown>)[category])));
+
+const columns: [string, string][] = [["games", "G"], ["minutes", "Min"], ...BBALL_ALL_TIME_COLUMNS[group]];
+const cell = (key: string, v: unknown) => {
+    // a numeric column can arrive as a string: Number() it, as the ranks do
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return "-";
+    const decimals = key === "games" || key === "minutes" || BBALL_ALL_TIME_COLUMNS.totals.some(([k]) => k === key) ? 0 : 1;
+    return roundNumber(Number(v), decimals, decimals);
+};
+const span = (r: BballCareerRow) => r.first_season === null || r.last_season === null ? "-"
+    : r.first_season === r.last_season ? seasonLabelFor(league, r.first_season)
+    : `${seasonLabelFor(league, r.first_season)} to ${seasonLabelFor(league, r.last_season)}`;
+// the last season's team, as it was that season (utils/bballTeamCell.ts)
+const teamOf = (r: BballCareerRow) => r.team_id === null || r.last_season === null ? null : { id: r.team_id, season: r.last_season };
+const teamCells = (shown ?? []).map(teamOf).filter((t): t is { id: number; season: number } => t !== null);
+const wnbaDarkCss = wnbaDarkLogoCss(league, teamCells);
+const darkIds = bballDarkLogoIds(league, teamCells.map((t) => t.id));
+
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: "All-Time", active: false },
+    { title, url: pageUrl, active: true },
+];
+---
+
+<GenericPage title={`All-Time ${leagueName} ${title} Leaders Since ${firstLabel} | Game on Paper`} subtitle={`Career ${title.toLowerCase()} since ${firstLabel}`} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
+    <div class="container" data-flag="bball-all-time">
+        <div class="row mb-3">
+            <div class="col-lg-6 col-12 mb-3 mb-lg-0">
+                <h1 class="h3">{h1}</h1>
+                <p class="m-0 text-muted"><strong>Seasons covered:</strong> {BBALL_ALL_TIME_SCOPE[league]}</p>
+                <PhoneFold>
+                <p class="m-0 mb-2 text-muted text-small">The top {BBALL_ALL_TIME_LIMIT} careers by {title.toLowerCase()}, from season box score totals summed over every season since {firstLabel}. Each career is listed with {pronoun} last season's team.{rate && <> A career needs at least <span id="all-time-min-minutes">{BBALL_CAREER_MIN_MINUTES} minutes</span> and <span id="all-time-min-games">{BBALL_RATE_MIN_GAMES[league]} games</span> to rank on a rate board.</>} Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality.</p>
+                </PhoneFold>
+            </div>
+            <div class="ms-auto col-lg-6 col-12">
+                <label class="visually-hidden" for="bball-all-time-category">Leaderboard</label>
+                <select id="bball-all-time-category" class="form-select form-select-md" onchange={SELECT_NAV}>
+                    {Object.entries(BBALL_ALL_TIME_CATEGORIES).map(([key, c]) => (
+                        <option value={`/${league}/all-time/players/${key}`} selected={key === category}>{c.title}</option>
+                    ))}
+                </select>
+            </div>
+        </div>
+    </div>
+    {shown === null && (
+        <div class="container"><p class="m-0 mb-3 text-muted text-small" id="all-time-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p></div>
+    )}
+    {shown && (
+        <Fragment>
+        {darkIds.length > 0 && <DarkModeLogos teamIds={darkIds} league={league} />}
+        {wnbaDarkCss && <style set:html={`@media (prefers-color-scheme: dark) { ${wnbaDarkCss} }`}></style>}
+        <div class="container">
+            {shown.length === 0 && <p class="m-0 mb-3 text-muted text-small" id="all-time-empty">No careers on this board yet.</p>}
+            {shown.length > 0 && (
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-responsive" id="bball-all-time">
+                                <thead>
+                                    <th class="text-right" colspan="1">Rk</th>
+                                    <th class="text-left" colspan="1">Player</th>
+                                    <th class="text-center" colspan="1">Seasons</th>
+                                    <th class="text-left" colspan="1">Team</th>
+                                    {columns.map(([k, label]) => (
+                                        <th class="text-center" colspan="1">{label} {k === category && <i class="bi bi-arrow-down"></i>}</th>
+                                    ))}
+                                </thead>
+                                <tbody>
+                                    {shown.map((r, i) => {
+                                        const t = teamOf(r);
+                                        const abbr = t && bballTeamAbbr(league, t.id, t.season);
+                                        return (
+                                            <tr>
+                                                <td class="text-right numeral" colspan="1">{ranks[i]}</td>
+                                                <td class="text-left text-nowrap" colspan="1"><strong>{r.athlete_display_name ?? `ESPN athlete ${r.athlete_id}`}</strong></td>
+                                                <td class="text-center numeral text-nowrap" colspan="1">{span(r)}</td>
+                                                <td class="text-left text-nowrap" colspan="1">{t === null ? "-" : (
+                                                    <Fragment><img class={bballLogoClass(league, t.id, t.season)} width="20" height="20" loading="lazy" src={teamLogoUrl(league, t.id, false, t.season)} alt={`ESPN team id ${t.id} ${abbr ?? ""}`} title={abbr ?? undefined} /><span>{abbr ?? `ESPN team ${t.id}`}</span></Fragment>
+                                                )}</td>
+                                                {columns.map(([k]) => (
+                                                    <td class="text-center numeral" colspan="1" data-stat={k}>{cell(k, (r as unknown as Record<string, unknown>)[k])}</td>
+                                                ))}
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+        </Fragment>
+    )}
+    {teaser && <PlusTeaser rest={`the rest of the top ${BBALL_ALL_TIME_LIMIT}`} />}
+</GenericPage>

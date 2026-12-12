@@ -16,6 +16,7 @@ describeBballNav('mbb', {
         '  Wins Above Replacement /mbb/leaderboards?board=value',
         '  Shot Making /mbb/leaderboards?board=poe',
         '  Recent Form /mbb/leaders',
+        '  All-Time /mbb/all-time/players/pts',
         '  # Teams',
         '  Team Ratings /mbb/leaderboards?board=teams&group=ratings',
         '  Four Factors /mbb/leaderboards?board=teams&group=factors',
@@ -87,6 +88,9 @@ describeBballNav('mbb', {
         ],
         'bball-bracketology': [
             '  Bracketology /mbb/bracketology',
+        ],
+        'bball-all-time': [
+            '  All-Time /mbb/all-time/players/pts',
         ],
         'game-finder': [
             '  Game Finder /mbb/games/find',

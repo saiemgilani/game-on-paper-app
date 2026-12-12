@@ -181,6 +181,7 @@ describe('entitlementRedirect / missingRoots', () => {
         // the public pages 'gop-plus' gates (#720), which /preview turns on; their free siblings are not
         for (const r of ['/year/2025/teams/deserved-wins', '/search/seasons', '/nfl/search/seasons', '/all-time/players/passing',
             '/nba/search/seasons?pts=2000&ast=500', '/wnba/search/seasons?pts=500', '/mbb/search/seasons', '/wbb/search/seasons?pts=700',
+            '/nba/all-time/players/pts', '/wnba/all-time/players/reb', '/mbb/all-time/players/ast_pg', '/wbb/all-time/players/pts_per36',
             '/year/2025/teams/turnover-luck', '/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/situational/']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
         }

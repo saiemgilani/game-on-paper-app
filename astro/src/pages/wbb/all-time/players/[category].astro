@@ -1,0 +1,12 @@
+---
+import BballAllTimePage from "../../../../components/leaderboards/BballAllTimePage.astro";
+import { loadBballAllTime } from "../../../../routes/allTime";
+
+// the read and the cache policy run here, while the response headers are open (the middleware 404s it without 'bball-all-time')
+const r = await loadBballAllTime(Astro, 'wbb');
+if ('notFound' in r) {
+    return Astro.rewrite("/404");
+}
+---
+
+<BballAllTimePage league="wbb" category={r.category} rows={r.rows} />

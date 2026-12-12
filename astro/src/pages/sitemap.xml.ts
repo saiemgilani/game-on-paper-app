@@ -12,6 +12,7 @@ import { seasonLastmod, urlsetXml, type SitemapEntry } from '../utils/sitemap';
 import { CONFERENCE_LINES } from '../utils/conferenceLadder';
 import { hubPath } from '../utils/conferenceHub';
 import { PLUS_TEAM_BOARDS } from '../utils/plus';
+import { BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_FLAG } from '../utils/bballAllTime';
 
 // Once 'gop-plus' is on, a crawler on a Plus board (the Usage boards too) gets the redirect to the Plus card, so the board leaves the sitemap;
 // with 'plus-teasers' on too it gets the teaser, a 200 that can rank (utils/plus.ts plusTeaserPage), so the board stays
@@ -107,6 +108,10 @@ function buildEntries(): SitemapEntry[] {
         }
         // D43/D47: a league with a membership table lists its current-season members (every URL a 200); others every team
         if (hasTeamPages(lg)) for (const id of cfg.currentMembers?.ids ?? cfg.teams.all.map((t) => t.team_id)) out.push({ loc: leaguePath(lg, `/team/${id}`), lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        // the all-time career boards ('bball-all-time', ACC-2026-0360), as football's: public flag only, and out while Plus redirects
+        if (FLAGS[BBALL_ALL_TIME_FLAG] === 'on' && !plusRedirects()) {
+            for (const c of Object.keys(BBALL_ALL_TIME_CATEGORIES)) out.push({ loc: leaguePath(lg, `/all-time/players/${c}`), lastmod: today, changefreq: 'weekly', priority: '0.6' });
+        }
     }
 
     for (const year of AVAILABLE_SEASONS) {

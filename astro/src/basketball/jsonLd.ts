@@ -93,6 +93,21 @@ export interface BasketballPlayerLdSpec {
     team?: { id: number; name: string; path: string | null } | null;
 }
 
+/**
+ * An all-time board ('bball-all-time'): the league's top careers as a Dataset over the seasons they span (first season's
+ * label to the latest, as `seasonCoverage` writes them), measuring the box totals and rates the table shows.
+ */
+export function basketballAllTimeJsonLd(league: BasketballLeague, name: string, description: string, path: string, firstSeason: number) {
+    const [from] = seasonCoverage(league, firstSeason).split('/');
+    return {
+        '@context': 'https://schema.org',
+        ...dataset(name, description, abs(path), `${from}/..`),
+        keywords: ['basketball', 'career leaders', 'all-time leaders', 'points', 'rebounds', 'assists'],
+        variableMeasured: ['Games', 'Minutes', 'Points', 'Rebounds', 'Assists', 'Per game', 'Per 36 minutes']
+            .map((v) => ({ '@type': 'PropertyValue', name: v })),
+    };
+}
+
 /** A player season page: the player, his team, and the season's shooting as a Dataset. */
 export function basketballPlayerJsonLd(p: BasketballPlayerLdSpec) {
     const url = abs(p.path);
