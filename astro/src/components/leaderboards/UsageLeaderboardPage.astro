@@ -11,10 +11,12 @@ import FreshnessStamp from "../FreshnessStamp.astro";
 import type { SdvPin } from "../../resources/sdv";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { freshnessStamp } from "../../utils/freshness";
-import { PLAYER_LEADERBOARD_CATEGORIES } from "../../utils/seo";
+import { PLAYER_LEADERBOARD_CATEGORIES, datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import { LEAGUES, espnLogoLeague, leaguePath } from "../../utils/league";
 import { USAGE, USAGE_FIRST_SEASON, USAGE_METRICS, USAGE_MINIMUM_LABEL, formatUsage, type UsageRow } from "../../utils/usageBoard";
 import PhoneFold from "./PhoneFold.astro";
+import PlusTeaser from "../plus/PlusTeaser.astro";
+import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import "../../styles/bootstrap-icons-subset.css";
 
 interface Props { season: number; metric: string; rows: UsageRow[] | null; pin?: SdvPin }
@@ -37,13 +39,18 @@ const breadcrumbs: PageBreadcrumb[] = [
     { title: `${season}`, url: leaguePath(league, `/year/${season}`), active: false },
     { title: "Usage", url: pageUrl, active: true },
 ];
-const content = rows ?? [];
+// a Plus page (utils/plus.ts isUsageBoardPage): a reader without Plus gets the first rows and the Plus card ('plus-teasers'),
+// and a board no longer than the teaser is shown whole
+const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(rows?.length ?? 0);
+const content = teaser ? rows!.slice(0, PLUS_TEASER_ROWS) : rows ?? [];
+// as the other season boards; a teaser's is the paywall markup (utils/seo.ts plusTeaserJsonLd)
+const dataset = datasetJsonLd({ name: h1, description, url: pageUrl, season, league, variables: Object.values(USAGE_METRICS).map((m) => m.title) });
 // the board's selects: plain links (SELECT_NAV keeps an admin's view and flag params), so no island
 const categoryUrl = (c: string) => leaguePath(league, `/year/${season}/players/${c}`);
 const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USAGE}`)}?sort=${metric}`;
 ---
 
-<GenericPage title={title} subtitle={`Usage during the ${season} season`} description={description} slug={pageUrl} breadcrumbs={breadcrumbs}>
+<GenericPage title={title} subtitle={`Usage during the ${season} season`} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
     <div class="container" data-flag="usage-leaderboard">
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
@@ -65,7 +72,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                         <div class="col-auto mb-3 mb-sm-0">
                             <select class="form-select form-select-md" aria-label="Category" onchange={SELECT_NAV}>
                                 {PLAYER_LEADERBOARD_CATEGORIES.map((c) => <option value={categoryUrl(c)}>{c[0].toUpperCase() + c.slice(1)}</option>)}
-                                <option value={categoryUrl(USAGE)} selected>Usage</option>
+                                <option value={categoryUrl(USAGE)} selected>Usage{plusMark(categoryUrl(USAGE), Astro.locals)}</option>
                             </select>
                         </div>
                         <div class="col-auto mb-3 mb-sm-0">
@@ -117,4 +124,5 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
             </div>
         </div>
     </div>
+    {teaser && <PlusTeaser rest={`the rest of the ${season} usage leaders`} />}
 </GenericPage>

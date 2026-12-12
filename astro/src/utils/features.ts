@@ -483,7 +483,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // cfb.team_tendencies. Off: the college page asks for a team, as today.
     'cfb-plus-fourth-downs': 'preview',
     // SEO for the Plus-gated boards (owner, 2026-12-11: plan option B): once 'gop-plus' is on, a reader without Plus on a
-    // Plus team board or an all-time board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place
+    // Plus team board, an all-time board or a Usage board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place
     // of the rest (utils/plus.ts plusTeaserPage, components/plus/PlusTeaser.astro), marked isAccessibleForFree: false,
     // instead of the 302 to /pricing#plus, and the sitemap keeps those URLs. Off: the 302 as before, and nothing renders
     // differently. It changes nothing while 'gop-plus' is off.
@@ -737,8 +737,9 @@ export const FLAGS: Record<string, FeatureState> = {
     'ball-spot-strip': 'on',
     // USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL):
     // each player's share of his team's touches, targets and first downs, from sdv-py's season usage table
-    // (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. Off: a
-    // 404, and the other boards are today's.
+    // (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. A Plus
+    // page once 'gop-plus' is on (owner 2026-12-12, "Plus with a teaser"): utils/plus.ts isUsageBoardPage, and a reader without
+    // Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.
     'usage-leaderboard': 'preview',
     // G2 (NM-0211): Team Stats gets a Drive Summary table under its "Show only" select, for the window it picks: how each
     // team took over and how its drives ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and

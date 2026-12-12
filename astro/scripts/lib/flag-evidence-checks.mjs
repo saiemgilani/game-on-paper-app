@@ -118,7 +118,9 @@ export function entitlementGated(route) {
         || ngsWeekBoard(path, q.get('week'))
         || /^(\/(nfl|nba|wnba|mbb|wbb))?\/search\/seasons$/.test(path) || /^(\/(nfl|nba|wnba|mbb|wbb))?\/all-time(\/|$)/.test(path)
         // the game finder of every league (src/utils/plus.ts isGameFinderPage)
-        || /^(\/(nfl|nba|wnba|mbb|wbb))?\/games\/find$/.test(path);
+        || /^(\/(nfl|nba|wnba|mbb|wbb))?\/games\/find$/.test(path)
+        // the season Usage boards from 2005, USAGE_FIRST_SEASON (src/utils/plus.ts isUsageBoardPage; test/flagEvidenceChecks.test.ts pins it)
+        || Number(/^(?:\/nfl)?\/year\/(\d{4})\/players\/usage$/.exec(path)?.[1] ?? 0) >= 2005;
     return (pro && !OPEN_PRO_PATHS.includes(path)) || plus || plusPage;
 }
 

@@ -13,7 +13,7 @@ import { CONFERENCE_LINES } from '../utils/conferenceLadder';
 import { hubPath } from '../utils/conferenceHub';
 import { PLUS_TEAM_BOARDS } from '../utils/plus';
 
-// Once 'gop-plus' is on, a crawler on a Plus board gets the redirect to the Plus card, so the board leaves the sitemap;
+// Once 'gop-plus' is on, a crawler on a Plus board (the Usage boards too) gets the redirect to the Plus card, so the board leaves the sitemap;
 // with 'plus-teasers' on too it gets the teaser, a 200 that can rank (utils/plus.ts plusTeaserPage), so the board stays
 const plusRedirects = (): boolean => FLAGS['gop-plus'] === 'on' && FLAGS['plus-teasers'] !== 'on';
 const plusGatesTeamBoard = (c: string): boolean => plusRedirects() && (PLUS_TEAM_BOARDS as readonly string[]).includes(c);
@@ -81,7 +81,7 @@ function buildEntries(): SitemapEntry[] {
                 if (FLAGS[flag] === 'on' && !plusRedirects() && (first === undefined || year >= first)) out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/nfl/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
-            if (FLAGS['usage-leaderboard'] === 'on' && year >= USAGE_FIRST_SEASON) out.push({ loc: `/nfl/year/${year}/players/${USAGE}`, lastmod, changefreq: freq, priority: '0.6' });
+            if (FLAGS['usage-leaderboard'] === 'on' && !plusRedirects() && year >= USAGE_FIRST_SEASON) out.push({ loc: `/nfl/year/${year}/players/${USAGE}`, lastmod, changefreq: freq, priority: '0.6' });
             // the NFL Next Gen Stats season boards once public (free; only a week's board is a Plus page)
             if (FLAGS['nfl-ngs'] === 'on' && year >= NGS_FIRST_SEASON) for (const b of NGS_BOARDS) out.push({ loc: `/nfl/year/${year}/ngs/${b.slug}`, lastmod, changefreq: freq, priority: '0.5' });
             out.push({ loc: `/nfl/year/${year}/coaches`, lastmod, changefreq: freq, priority: '0.5' });
@@ -128,7 +128,7 @@ function buildEntries(): SitemapEntry[] {
                 if (FLAGS[flag] === 'on' && (first === undefined || year >= first)) out.push({ loc: `/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
-            if (FLAGS['usage-leaderboard'] === 'on' && year >= USAGE_FIRST_SEASON) out.push({ loc: `/year/${year}/players/${USAGE}`, lastmod, changefreq: freq, priority: '0.6' });
+            if (FLAGS['usage-leaderboard'] === 'on' && !plusRedirects() && year >= USAGE_FIRST_SEASON) out.push({ loc: `/year/${year}/players/${USAGE}`, lastmod, changefreq: freq, priority: '0.6' });
             // Head-coach boards (pace, run/pass, ...): one per season, like the team
             // categories.
             out.push({ loc: `/year/${year}/coaches`, lastmod, changefreq: freq, priority: '0.5' });

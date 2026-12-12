@@ -1337,9 +1337,10 @@ describe('return-to after sign-in', () => {
 
 describe("'plus-teasers': the boards people search for render a teaser instead of the redirect", () => {
     const nextCookie = (res: Response) => (res.headers.getSetCookie?.() ?? []).find((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`)) ?? null;
+    // the Usage boards are Plus pages too (owner 2026-12-12), college and NFL; basketball's all-time boards (ACC-2026-0360,
+    // 'bball-all-time') are teased as football's
     const TEASED = ['/year/2025/teams/drive-efficiency', '/year/2025/teams/position-defense/', '/all-time/players/passing', '/nfl/all-time/players/rushing',
-        // basketball's all-time boards (ACC-2026-0360, 'bball-all-time'), teased as football's
-        '/nba/all-time/players/pts', '/wbb/all-time/players/pts_per36'];
+        '/year/2025/players/usage', '/nfl/year/2025/players/usage', '/nba/all-time/players/pts', '/wbb/all-time/players/pts_per36'];
     beforeEach(() => { FLAGS['plus-teasers'] = 'preview'; });
 
     test('no entitlement: the page renders (200, no-store) with locals.plusTeaser, and remembers the page', async () => {
@@ -1372,7 +1373,11 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
         }
         // teasers off for the viewer while gop-plus is on: the redirect, as before
         FLAGS['plus-teasers'] = 'off';
-        expect((await run(TEASED[0], { preview: true })).res.headers.get('Location')).toBe('/pricing#plus');
+        for (const p of TEASED) {
+            const { res, locals } = await run(p, { preview: true });
+            expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(locals.plusTeaser, p).toBeUndefined();
+        }
     });
 
     test('promoted with gop-plus: anonymous readers get the teaser, and the boards still skip Workers Caching', async () => {
