@@ -70,7 +70,7 @@ export interface Trajectory {
     last: TrajPoint;
     high: TrajPoint;
     low: TrajPoint;
-    /** the best (lowest) national rank, the first week it was reached; null when no week has a rank */
+    /** the best (lowest) rank (national in college, league-wide in the NFL), the first week it was reached; null when no week has a rank */
     best: TrajPoint | null;
     /** label every Nth week's rank (the last always): 2 once a week is under 26 units wide (a 13-week season is ~28), so "#104"s do not collide */
     rankEvery: number;
