@@ -116,7 +116,7 @@ export function entitlementGated(route) {
         // a week's NFL Next Gen Stats board (src/utils/ngs.ts isNgsPlusView: 2016 to the current season, weeks 1 to the
         // season's last postseason week, 17 + 4 before 2021 and 18 + 4 since); the season board stays free
         || ngsWeekBoard(path, q.get('week'))
-        || /^(\/nfl)?\/search\/seasons$/.test(path) || /^(\/nfl)?\/all-time(\/|$)/.test(path)
+        || /^(\/(nfl|nba|wnba|mbb|wbb))?\/search\/seasons$/.test(path) || /^(\/nfl)?\/all-time(\/|$)/.test(path)
         // the game finder of every league (src/utils/plus.ts isGameFinderPage)
         || /^(\/(nfl|nba|wnba|mbb|wbb))?\/games\/find$/.test(path);
     return (pro && !OPEN_PRO_PATHS.includes(path)) || plus || plusPage;

@@ -1,0 +1,136 @@
+---
+/**
+ * Basketball Season Search (ACC-2026-0360, 'bball-season-search'): football's SeasonSearchPage form and table over
+ * `{lg}.player_season_box_rates`. Names are plain text: the pros' player pages are keyed by stats.nba.com ids and a
+ * college season with no shot chart has no page, so an ESPN id alone can't promise a link. Read by routes/statSearch.ts.
+ */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import DarkModeLogos from "../DarkModeLogos.astro";
+import type { BballSeasonRow } from "../../resources/bballSeasonSearch";
+import { BASKETBALL, seasonLabelFor } from "../../basketball/config";
+import { WNBA_DEFUNCT, wnbaEraTricode, wnbaLogoId } from "../../nba/data/wnbaTeams";
+import { teamLogoUrl, type BasketballLeague } from "../../utils/league";
+import { roundNumber } from "../../utils/misc";
+import { BBALL_STAT_FILTERS } from "../../utils/bballSeasonSearch";
+import { STAT_SEARCH_LIMIT } from "../../utils/statSearch";
+import { keepPreviewSurface } from "../../utils/preview";
+import "../../styles/bootstrap-icons-subset.css";
+
+interface Props {
+    league: BasketballLeague
+    filters: Record<string, number>
+    /** undefined: no filters yet; null: a read failed */
+    rows: BballSeasonRow[] | null | undefined
+}
+
+const { league, filters, rows } = Astro.props;
+const pageUrl = `/${league}/search/seasons`;
+// a preview viewer's search stays on the uncached /preview surface (a clean URL can be the public page's cached copy)
+const formAction = keepPreviewSurface(pageUrl, Astro.originPathname ?? Astro.url.pathname);
+const sortKey = Object.keys(filters)[0];
+const teams = BASKETBALL[league].teams;
+const college = league === 'mbb' || league === 'wbb';
+// the team as it was that season: a folded or relocated WNBA franchise's tricode, a college program's season list, else today's
+// (by the season's logo key, so the 2000-02 Fire ESPN files under the 2026 Fire's 132052 reads POR)
+const wnbaThen = (id: number, season: number) => WNBA_DEFUNCT.find((d) => String(d.espn_id) === wnbaLogoId(id, season) && season <= d.through)?.tricode
+    ?? wnbaEraTricode(id, season);
+const abbr = (id: number, season: number) => (league === 'wnba' ? wnbaThen(id, season) : undefined)
+    ?? (college ? teams.inSeason(id, season)?.tricode : undefined) ?? teams.byEspnId(id)?.tricode ?? null;
+// what the table covers (sdv-db season_products: the pros' regular season, with the All-Star Game; every college game)
+const SCOPE: Record<BasketballLeague, string> = {
+    nba: "Regular season games (the All-Star Game included), 2001-02 on.",
+    wnba: "Regular season games (the All-Star Game included), 2003 on.",
+    mbb: "All games, postseason included, 2004-05 on.",
+    wbb: "All games, postseason included, 2013-14 on.",
+};
+// Dark logos. A WNBA id draws a different logo by era (3 is Detroit, Tulsa, then Dallas), so its rows are classed by the
+// season's logo key and get a rule only where the dark logo differs (a site-hosted logo serves both modes); the other
+// leagues' logos are keyed by id alone (DarkModeLogos).
+const wnbaKey = (id: number, season: number) => `team-logo-wnba-${wnbaLogoId(id, season).replace(/[^a-z0-9]/gi, "")}`;
+const wnbaDarkCss = league !== "wnba" || !rows ? "" : [...new Map(rows.filter((r) => r.team_id !== null).map((r) => {
+    const dark = teamLogoUrl(league, r.team_id!, true, r.season);
+    return [wnbaKey(r.team_id!, r.season), dark === teamLogoUrl(league, r.team_id!, false, r.season) ? null : dark] as const;
+}))].filter(([, dark]) => dark).map(([key, dark]) => {
+    // through ESPN's resizing combiner, as DarkModeLogos does
+    const src = dark!.startsWith("/") ? dark : `https://a.espncdn.com/combiner/i?img=${new URL(dark!).pathname}&h=120&w=120`;
+    return `img.${key}{content:url('${src}')}`;
+}).join("");
+const darkIds = league === "wnba" || !rows ? [] : [...new Set(rows.map((r) => r.team_id).filter((t): t is number => t !== null))];
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: "Tools", active: false },
+    { title: "Season Search", url: pageUrl, active: true },
+];
+const cell = (v: unknown) => (v === null || v === undefined ? "-" : roundNumber(v as number, 0, 0));
+---
+
+<GenericPage title="Season Search" subtitle="Player-seasons meeting every stat threshold" slug={pageUrl} breadcrumbs={breadcrumbs}>
+    <div class="container" data-flag="bball-season-search">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="h3">Season Search</h1>
+                <p class="m-0 mb-2 text-muted text-small">Player-seasons at or above every threshold you set, from season box score totals. {SCOPE[league]} Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>.</p>
+            </div>
+        </div>
+        <form class="row" method="get" action={formAction} id="season-search">
+            {Object.entries(BBALL_STAT_FILTERS).map(([key, label]) => (
+                <div class="col-6 col-md-3 col-lg-auto mb-3">
+                    <label class="form-label text-muted text-small mb-0" for={`ss-${key}`}>{label} &ge;</label>
+                    <input type="number" class="form-control form-control-md" id={`ss-${key}`} name={key} min="0" step="1" inputmode="numeric" value={filters[key] ?? ""} />
+                </div>
+            ))}
+            <div class="col-12 col-lg-auto mb-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-md btn-primary">Search</button>
+            </div>
+        </form>
+    </div>
+    {rows === null && (
+        <div class="container"><p class="m-0 mb-3 text-muted text-small" id="season-search-unavailable">Search is unavailable right now. Try again in a few minutes.</p></div>
+    )}
+    {rows && (
+        <Fragment>
+        {darkIds.length > 0 && <DarkModeLogos teamIds={darkIds} league={league} />}
+        {wnbaDarkCss && <style set:html={`@media (prefers-color-scheme: dark) { ${wnbaDarkCss} }`}></style>}
+        <div class="container">
+            <p class="m-0 mb-2 text-muted text-small" id="season-search-count">
+                {rows.length === 0 ? "No player-seasons meet every threshold."
+                    : rows.length >= STAT_SEARCH_LIMIT ? `The top ${STAT_SEARCH_LIMIT} by ${BBALL_STAT_FILTERS[sortKey]}. Raise a threshold to narrow the list.`
+                    : `${rows.length} player-season${rows.length === 1 ? "" : "s"}, sorted by ${BBALL_STAT_FILTERS[sortKey]}.`}
+            </p>
+            {rows.length > 0 && (
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-responsive">
+                                <thead>
+                                    <th class="text-right" colspan="1">Rk</th>
+                                    <th class="text-left" colspan="1">Player</th>
+                                    <th class="text-center" colspan="1">Season</th>
+                                    <th class="text-left" colspan="1">Team</th>
+                                    {Object.entries(BBALL_STAT_FILTERS).map(([k, label]) => (
+                                        <th class="text-center" colspan="1">{label} {k === sortKey && <i class="bi bi-arrow-down"></i>}</th>
+                                    ))}
+                                </thead>
+                                <tbody>
+                                    {rows.map((r, i) => (
+                                        <tr>
+                                            <td class="text-right numeral" colspan="1">{i + 1}</td>
+                                            <td class="text-left text-nowrap" colspan="1"><strong>{r.name ?? `ESPN athlete ${r.athlete_id}`}</strong></td>
+                                            <td class="text-center numeral text-nowrap" colspan="1">{seasonLabelFor(league, r.season)}</td>
+                                            <td class="text-left text-nowrap" colspan="1">{r.team_id === null ? "-" : (
+                                                <Fragment><img class={`img-fluid team-logo-${r.team_id}${league === "wnba" ? ` ${wnbaKey(r.team_id, r.season)}` : ""} me-2`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.team_id, false, r.season)} alt={`ESPN team id ${r.team_id} ${abbr(r.team_id, r.season) ?? ""}`} title={abbr(r.team_id, r.season) ?? undefined} /><span>{abbr(r.team_id, r.season) ?? `ESPN team ${r.team_id}`}</span></Fragment>
+                                            )}</td>
+                                            {Object.keys(BBALL_STAT_FILTERS).map((k) => (
+                                                <td class="text-center numeral" colspan="1" data-stat={k}>{cell(r[k])}</td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+        </Fragment>
+    )}
+</GenericPage>

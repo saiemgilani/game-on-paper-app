@@ -127,6 +127,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key
     // per league). Off: the scoreboards are today's, byte for byte.
     'bball-my-teams': 'preview',
+    // ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the
+    // football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games,
+    // minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from
+    // player_season_stats (the generic route has no __in). A Plus page once
+    // 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.
+    'bball-season-search': 'preview',
     // The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.

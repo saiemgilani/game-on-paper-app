@@ -926,7 +926,7 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
  * `[]` by default (the historical callers' contract), or the error itself with `strict`
  * (the player-keyed pages, which must tell an outage from an empty table).
  */
-export async function retrieveRowsFrom<T>(source: SdvSource, table: string, query: Record<string, string>, cacheTTL: number | ((content: any) => number), strict = false, timeoutMs?: number): Promise<T[]> {
+export async function retrieveRowsFrom<T>(source: SdvSource, table: string, query: Record<string, string> | URLSearchParams, cacheTTL: number | ((content: any) => number), strict = false, timeoutMs?: number): Promise<T[]> {
     const content = await requestSDV(table, new URLSearchParams(query), undefined, cacheTTL, true, source, strict, timeoutMs);
     if (strict && !Array.isArray(content?.data)) throw new SDVRequestError(502, table, 'no data array in the response');
     return (Array.isArray(content?.data) ? content.data : []) as T[];

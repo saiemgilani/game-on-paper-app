@@ -1,0 +1,9 @@
+---
+import BballSeasonSearchPage from "../../../components/search/BballSeasonSearchPage.astro";
+import { loadBballSeasonSearch } from "../../../routes/statSearch";
+
+// the read and the cache policy run here, while the response headers are open (the middleware 404s it without 'bball-season-search')
+const r = await loadBballSeasonSearch(Astro, 'wbb');
+---
+
+<BballSeasonSearchPage league="wbb" filters={r.filters} rows={r.rows} />
