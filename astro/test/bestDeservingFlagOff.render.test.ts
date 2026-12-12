@@ -113,12 +113,13 @@ describe("flag off: the playoff page is byte for byte main's", () => {
             expect(fewer).not.toContain(`<div class="card h-100" data-id="${dropped}"`);
         } finally { dropped = null; }
     });
-    test("flag 'on': a public viewer (no preview, no overrides) sees the board", async () => {
+    test("flags 'on': a public viewer (no preview, no overrides) sees the board and its cards", async () => {
         const { default: Page } = await import('../src/pages/playoff.astro');
         const html = await page.renderToString(Page, { request: new Request('https://gameonpaper.com/playoff'), locals: {} as App.Locals });
         expect(html).toContain('id="best-deserving"');
         expect(html).toContain('<h2 class="fs-5 mt-4">Best and Most Deserving</h2>');
-        expect(html).not.toContain('best-deserving-cards');
+        // 'cfb-best-deserving-cards' on (owner 2026-12-12)
+        expect(html).toContain('id="best-deserving-cards"');
     });
 
     test('flag on: the board is the only addition, before Contenders, ringing the committee field', async () => {
