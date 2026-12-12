@@ -42,6 +42,7 @@ esac
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 FAILS=0
+SKIPS=0
 
 # check NAME MAX_SECONDS EXPECT CURL_ARGS...: HTTP 200, every line of EXPECT in the body (when not empty), answered
 # within MAX_SECONDS. TRIES=n retries a failure after 10 s (the processor answers 503 "busy" while a game holds its
@@ -50,10 +51,11 @@ FAILS=0
 # 503 for any hosted asset it could not fetch, so with ESPN answering that 503 is a regression and fails.
 ESPN_URL=${GOP_API_SMOKE_ESPN:-"https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${GAME_ID}"}
 # true when ESPN gives this host no game summary for the smoke game (the fetch the processor makes, sportsdataverse-py
-# cfb_pbp): no answer, a non-200, or a body without the game's header
+# cfb_pbp): no answer, a non-200, or a body without the game's header. Cache-busted as the processor's fetch is, so
+# ESPN's edge cache cannot answer for an origin that is down.
 espn_down() {
     local c
-    c=$(curl -sS -m 15 -o "$TMP/espn" -w '%{http_code} %{time_total}' "$ESPN_URL" 2>/dev/null) || true
+    c=$(curl -sS -m 15 -o "$TMP/espn" -w '%{http_code} %{time_total}' "${ESPN_URL}&_=$(date +%s%N)" 2>/dev/null) || true
     [ "${c%% *}" != 200 ] || ! grep -qF '"header"' "$TMP/espn"
 }
 check() {
@@ -77,7 +79,10 @@ check() {
         [ -n "$problem" ] || break
     done
     if [ -n "$problem" ] && [ -n "${ESPN_MAY_BE_DOWN:-}" ] && [ "$code" = 503 ] && grep -qF 'ESPN is unavailable' "$TMP/body" && espn_down; then
+        SKIPS=$((SKIPS + 1))
         echo "SKIP $name -> ESPN is unavailable (the processor's 503 after ${TRIES:-1} tries, and ESPN fails this host): the processor could not be checked"
+        # the runner reads ssh's output as the step's: an annotation, as the web half's skip
+        echo "::warning title=API smoke skipped::$name: ESPN is unavailable, so the processor could not be checked"
     elif [ -n "$problem" ]; then
         FAILS=$((FAILS + 1))
         echo "FAIL $name -> $problem"
@@ -110,4 +115,5 @@ if [ "$FAILS" -gt 0 ]; then
     echo "$FAILS API smoke check(s) failed"
     exit 1
 fi
-echo "all API smoke checks passed"
+if [ "$SKIPS" -gt 0 ]; then echo "all checked API smoke checks passed ($SKIPS skipped: ESPN unavailable)"
+else echo "all API smoke checks passed"; fi

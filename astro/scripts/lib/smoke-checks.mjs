@@ -20,7 +20,8 @@ export const SMOKE_ROUTES = [
     // A settled final per football league (the flag-evidence finals), never a live game: its processed payload is the
     // kept R2 copy, so the page needs nothing from ESPN but the play-by-play it reads first on a miss (`espn`, which
     // the run asks when the page fails). The scored title is GamePage's alone (routes/game.ts: the processed game
-    // rendered), not the pregame or error page's. Uncached it can wait on the API, hence the long limit.
+    // rendered), not the pregame or error page's; test/smokeChecks.test.ts rebuilds it with seo.ts gameTitle, so a
+    // title change fails CI, not the deploy. Uncached it can wait on the API, hence the long limit.
     // ponytail: the score is ESPN's; if ESPN ever corrects one of these finals, update the title here.
     {
         path: '/game/401856682', maxMs: 60_000, espn: espnPbp('college-football', 401856682),
@@ -53,11 +54,12 @@ export function gradeResponse(route, { status, ms, body = '', headers = {} }) {
 }
 
 /**
- * What an ESPN outage makes of a game page: its 503 (a processor that could not fetch, routes/game.ts) or the error
- * page in its place (a 200 without the game's title). A 500, a redirect, a slow or missing answer is never ESPN's.
+ * What an ESPN outage makes of a game page: its 503 (a processor that could not fetch, routes/game.ts) or the
+ * "Game Not Found" error page (no ESPN page at all, GameRoute.astro). A 200 "Game Unprocessable" (a payload that does
+ * not render), a 500, a redirect, a slow or missing answer is never ESPN's.
  */
 export function espnCanExplain(r) {
-    return r.status === 503 || (r.status === 200 && r.problem.startsWith('the page lacks'));
+    return r.status === 503 || (r.status === 200 && r.title === 'Game Not Found');
 }
 
 /**
@@ -69,6 +71,8 @@ export function espnCanExplain(r) {
 export async function espnDown(url, fetchImpl = fetch) {
     try {
         const res = await fetchImpl(url, { headers: { 'user-agent': 'gop-smoke-check' }, signal: AbortSignal.timeout(15_000) });
+        // a 403 or 429 refuses the asker (a runner's datacenter IP), it is not an outage: the page's failure stands
+        if (res.status === 403 || res.status === 429) return null;
         if (!res.ok) return `HTTP ${res.status}`;
         // ESPN's HTML (a redirect to a scoreboard) or an error object in place of the game is no answer either
         if (!JSON.parse(await res.text())?.gamepackageJSON?.header?.competitions?.[0]) return 'no game in the answer';

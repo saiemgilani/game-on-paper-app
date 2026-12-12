@@ -442,11 +442,17 @@ ok "smoke: a data route still 503 after 3 tries fails the check"
 ESPN_DOWN='{"status":"bad","message":"ESPN is unavailable. Try again shortly."}'
 STUB_ESPN_CODE=503 STUB_PROCESS_CODE=503 STUB_PROCESS_BODY=$ESPN_DOWN smoke || fail "smoke: ESPN's outage failed the check"
 [ "$(grep -c '/process$' "$T/calls")" = 3 ] || fail "smoke: an ESPN outage is not retried 3 times"
-grep -qx "curl https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=401856682" "$T/calls" \
-  || fail "smoke: ESPN is not asked for the smoke game's summary"
-grep -q "^SKIP /cfb/401856682/process (green, 3010) -> ESPN is unavailable" "$T/out" && grep -qx "all API smoke checks passed" "$T/out" \
-  || fail "smoke: an ESPN outage is not named as a skip"
-ok "smoke: the processor's ESPN-outage 503, with ESPN failing the host too, is a named skip"
+grep -qE "^curl https://site\.api\.espn\.com/apis/site/v2/sports/football/college-football/summary\?event=401856682&_=[0-9]+$" "$T/calls" \
+  || fail "smoke: ESPN is not asked for the smoke game's summary, cache-busted"
+grep -q "^SKIP /cfb/401856682/process (green, 3010) -> ESPN is unavailable" "$T/out" \
+  && grep -q "^::warning title=API smoke skipped::/cfb/401856682/process" "$T/out" \
+  && grep -qx "all checked API smoke checks passed (1 skipped: ESPN unavailable)" "$T/out" \
+  || fail "smoke: an ESPN outage is not named as a skip with a warning"
+ok "smoke: the processor's ESPN-outage 503, with ESPN failing the host too, is a named skip and a warning"
+
+STUB_ESPN_CODE=503 STUB_PROCESS_CODE=503 smoke && fail "smoke: a busy 503 passed while ESPN is down"
+grep -qF "process (green, 3010) -> HTTP 503, expected 200" "$T/out" || fail "smoke: the busy 503 not reported"
+ok "smoke: ESPN down excuses only the processor's ESPN 503, not another 503"
 
 STUB_PROCESS_CODE=503 STUB_PROCESS_BODY=$ESPN_DOWN smoke && fail "smoke: the ESPN-outage 503 passed while ESPN answers"
 grep -qF "process (green, 3010) -> HTTP 503, expected 200" "$T/out" || fail "smoke: the 503 with ESPN up not reported"

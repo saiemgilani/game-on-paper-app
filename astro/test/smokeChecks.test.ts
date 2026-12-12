@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 // @ts-ignore -- plain .mjs helper shared with scripts/smoke-check.mjs
 import { checkRoute, ESPN_RETRY_PAUSE_MS, espnDown, gradeResponse, smokeSummary, SMOKE_MAX_MS, SMOKE_ROUTES } from '../scripts/lib/smoke-checks.mjs';
+import { gameTitle, playerTitle } from '../src/utils/seo';
 
 const route = { path: '/team/333', expect: 'Alabama | EPA per play' };
 const ok = { status: 200, ms: 400, body: '<title>Alabama | EPA per play &amp; advanced stats</title>', headers: {} };
@@ -56,7 +57,9 @@ describe('the post-deploy smoke check', () => {
 describe('a game page when ESPN is down (checkRoute)', () => {
     const game = SMOKE_ROUTES.find((r: { path: string }) => r.path === '/game/401856682');
     const page = { status: 200, ms: 900, body: `<html><head>${game.expect}</head></html>`, headers: {} };
-    const errorPage = { status: 200, ms: 300, body: '<title>Not Found</title>', headers: {} };
+    // GameRoute.astro's error pages: no ESPN page at all, and a processed payload that does not render
+    const errorPage = { status: 200, ms: 300, body: '<title>Game Not Found</title>', headers: {} };
+    const unprocessable = { status: 200, ms: 300, body: '<title>Game Unprocessable</title>', headers: {} };
     const unavailable = { status: 503, ms: 300, body: '<title>Not Found</title>', headers: {} };
     const crashed = { status: 500, ms: 300, body: 'Internal Server Error', headers: {} };
 
@@ -76,9 +79,14 @@ describe('a game page when ESPN is down (checkRoute)', () => {
         expect(games.map((r: any) => r.path)).toEqual(['/game/401856682', '/nfl/game/401772944']);
         for (const r of games) {
             expect(r.espn).toBe(`https://cdn.espn.com/core/${r.path.startsWith('/nfl') ? 'nfl' : 'college-football'}/playbyplay?gameId=${r.path.split('/').pop()}&xhr=1&render=false&userab=18`);
-            // GamePage's title (a processed final), never the pregame "preview" or the error page's
-            expect(r.expect).toMatch(/^<title>.+ \d+, .+ \d+ \| .+ EPA &amp; advanced box score \| Game on Paper<\/title>$/);
         }
+        // GamePage's title for a processed final, built by seo.ts gameTitle (HTML-escaped as Astro renders it), so a
+        // change to the title fails here and not in the next deploy's smoke
+        const html = (s: string) => `<title>${s.replace(/&/g, '&amp;')}</title>`;
+        expect(games[0].expect).toBe(html(gameTitle({ hasScore: true, away: 'Ohio State', awayScore: 23, home: 'Texas', homeScore: 24, season: 2026, week: 2 } as any)));
+        expect(games[1].expect).toBe(html(gameTitle({ hasScore: true, away: 'Las Vegas', awayScore: 7, home: 'Denver', homeScore: 10, season: 2025, week: 10 } as any)));
+        const player = SMOKE_ROUTES.find((r: any) => r.path.startsWith('/players/'));
+        expect(html(playerTitle({ position: 'Quarterback', name: 'Fernando Mendoza', season: 2025 } as any))).toContain(player.expect);
     });
 
     test('a working page passes on its first try and never asks ESPN', async () => {
@@ -102,8 +110,8 @@ describe('a game page when ESPN is down (checkRoute)', () => {
         expect(r.skipped).toMatch(/^ESPN is unavailable \(TimeoutError\).*the page lacks/);
     });
 
-    test('ESPN down never excuses a 500, a slow page or no answer', async () => {
-        for (const answer of [crashed, { ...page, ms: 61_000 }]) {
+    test('ESPN down never excuses a 500, an unprocessable page, a slow page or no answer', async () => {
+        for (const answer of [crashed, unprocessable, { ...page, ms: 61_000 }]) {
             const { r } = await run([answer], 'HTTP 502');
             expect(r.problem).toBeTruthy();
             expect(r.skipped).toBeUndefined();
@@ -142,6 +150,9 @@ describe('a game page when ESPN is down (checkRoute)', () => {
         expect(await espnDown('u', answer(200, '{}'))).toBe('no game in the answer');
         expect(await espnDown('u', answer(200, '{"gamepackageJSON":{}}'))).toBe('no game in the answer');
         expect(await espnDown('u', answer(503, ''))).toBe('HTTP 503');
+        // a refusal of the asker is not an outage: the page's failure stands
+        expect(await espnDown('u', answer(403, 'Access Denied'))).toBeNull();
+        expect(await espnDown('u', answer(429, ''))).toBeNull();
         expect(await espnDown('u', answer(200, '<html>scoreboard</html>'))).toMatch(/^SyntaxError/);
         expect(await espnDown('u', async () => { throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }); })).toBe('TimeoutError timed out');
     });
