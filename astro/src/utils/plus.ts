@@ -173,7 +173,7 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     // 'bball-leaderboards-v2' alone renders the Lineups board, a Plus page (isBasketballPlusPage) with no flag of its own
     lineups: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'],
     'on/off': ['bball-on-off', 'bball-player-on-off'],
-    'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-impact-box', 'bball-career'],
+    'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-career'],
     'play types': ['bball-play-types', 'bball-play-styles', 'bball-situational'],
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
 };

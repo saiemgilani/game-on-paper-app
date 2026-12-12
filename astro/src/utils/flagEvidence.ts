@@ -175,6 +175,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: PRO, routes: ['/nba/scatter?season=2027', '/nba/scatter?season=2027&view=teams', '/wnba/scatter'],
         reads: [...games(['player_impact'], PRO), ...stats(['team_strength'], PRO)], prs: [470], evidence: [596],
     },
+    // ACC-2026-0366: 2025-26, the latest college season with ncaa_rapm rows (2026-27 has none yet, and says so)
+    'bball-college-impact-scatter': {
+        leagues: COLLEGE, routes: ['/mbb/scatter?season=2026', '/mbb/scatter?season=2026&view=teams', '/wbb/scatter?season=2026'],
+        reads: stats(['ncaa_player_crosswalk', 'ncaa_rapm', 'team_strength'], COLLEGE), prs: [809],
+    },
     'bball-league-shots': {
         leagues: BB, routes: ['/nba/shots', '/mbb/shots'], reads: stats(['shot_league_context', 'shot_team_context']), prs: [470], evidence: [596],
     },
@@ -448,6 +453,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary, driveSummarySpans)'],
         gates: ['owner-decision'], prs: [812],
     },
+    'game-updated-stamp': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL], reads: [], sources: ['processor: GET /{league}/{id}/process (updatedAt)'],
+        gates: ['live-game-check'], prs: [808], todo: 'renders only on a live game: the sample page is a final, so P3 needs a live game id',
+    },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
@@ -520,6 +529,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'nfl-pass-direction': {
         leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/espn_pbp?season={season}'],
         gates: ['owner-decision'], prs: [801],
+    },
+    'player-pass-direction': {
+        leagues: ['cfb', 'nfl'], routes: ['/players/5141629?season=2026', '/nfl/players/3139477?season=2025'],
+        reads: ['cfb/pbp?season={season}', 'nfl/espn_pbp?season={season}'], gates: ['owner-decision'], prs: [811],
     },
     'nfl-projected-schedule': {
         // the remaining games render only while the season is on; a past season shows its finals

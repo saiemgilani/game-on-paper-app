@@ -513,6 +513,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is
     // under 16 air yards). Off: no read, and the page is today's.
     'nfl-pass-direction': 'preview',
+    // S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro)
+    // over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing
+    // row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's.
+    'player-pass-direction': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
     // expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no
@@ -727,6 +731,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
     // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged.
     'game-drive-summary': 'preview',
+    // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
+    // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
+    // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only
+    // with this on. Off, a final or pregame, or a payload without the time: nothing rendered.
+    'game-updated-stamp': 'preview',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
@@ -802,8 +811,16 @@ export const FLAGS: Record<string, FeatureState> = {
     // The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player
     // view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting
     // axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings
-    // and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.
+    // and four factors. A season with nothing on the impact axes yet (no rows, or nobody at the possessions bar early in the
+    // season) opens on the shooting axes with a note saying which (routes/basketball/scatter.ts ImpactUnrated). Off: no read
+    // and the scatter page is today's, byte for byte. College has its own flag, next.
     'bball-impact-scatter': 'preview',
+    // BB-G10's views on /mbb/scatter and /wbb/scatter (ACC-2026-0366), inside each league's flag: the player view adds
+    // ncaa_rapm's league-wide O-, D- and net RAPM (joined to the page's ESPN ids through ncaa_player_crosswalk, season by
+    // season) to the shooting axes and opens on O-RAPM against D-RAPM; `?view=teams` plots team_strength's ratings and four
+    // factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three; a season with none
+    // yet opens on the shooting axes with a note, as the pros' do. Off: no read and the scatter page is today's, byte for byte.
+    'bball-college-impact-scatter': 'preview',
     // The football game page's Team Stats panel gets a traditional "Box Score" table (first downs,
     // total / pass / rush yards, C/ATT, 3rd and 4th down, penalties, turnovers, possession) read from
     // ESPN's box (utils/officialBox.ts officialTeamBox), full game only. Off: the panel is unchanged.
@@ -1041,7 +1058,7 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
 export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
     'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
-    'bball-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
+    'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
     'bball-shot-filters', 'bball-league-shots', 'bball-career',
 ]);
 

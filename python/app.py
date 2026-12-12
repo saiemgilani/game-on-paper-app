@@ -923,6 +923,10 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         except Exception as e:  # observability must never cost a render
             logging.getLogger("root").warning(f"dq emit failed for {game_id}: {e}")
 
+        # When this payload was built: the game page's "Updated" line ('game-updated-stamp') and the
+        # WP image's footer read it. A cached copy keeps its build time, which is what the line means.
+        processed_game["updatedAt"] = dt.now(tz.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
         with stage(timings, "serialize"):
             body_bytes = orjson.dumps(
                 processed_game,

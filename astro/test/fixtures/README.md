@@ -1932,6 +1932,21 @@ Live Data API reads, unedited apart from the column selection.
 
 **To regenerate:** repeat the two reads (season filter, `limit=40`) and write each response's `data` array.
 
+## College scatter views (`mbb/dashboards/college_impact_2026_sec.json.gz`)
+
+ACC-2026-0366 ('bball-college-impact-scatter'). Live Data API reads on 2026-12-12, unedited apart from the row filter, as
+one gzipped object (`captured_at`, `source`, `sec_espn_team_ids` and three arrays):
+
+- `crosswalk`: `GET /v1/mbb/ncaa_player_crosswalk?season=2026&limit=9000`, kept to the 250 pairs whose `espn_team_id` is one
+  of the 16 SEC teams of `mbb/dashboards/conferences_2026.json`.
+- `ncaa_rapm`: `GET /v1/mbb/ncaa_rapm?season=2026&estimand=league&limit=9000`, kept to the 227 rows whose `player_id` (the
+  stats.ncaa.org id) is in `crosswalk`, every `off_poss` (the page reads them unfiltered and applies the bar itself).
+- `team_strength`: `GET /v1/mbb/team_strength?season=2026&limit=600` with the team view's columns (all 365 teams).
+
+**Used by:** `test/mbb/collegeImpactScatter.test.ts`.
+
+**To regenerate:** repeat the three reads, apply the same filters, write the object and gzip it (`gzip -9 -n`).
+
 ## `official-box-2026.json.gz`
 
 Real `advBoxScore` sections for two 2026 games: 401856889 Alabama at Vanderbilt (CFB, 2026-11-14) and
@@ -2097,6 +2112,15 @@ offense charts 275 of 315 attempts, because the Week 1 game's ESPN text has no d
 from Week 9 on (238 of 525). The test's expected numbers were computed from these files in Python. Nothing is edited.
 
 **Used by:** `test/passDirection.render.test.ts`.
+
+## `pass-plays-cfb-2026-passer-5141629.json.gz`, `pass-plays-nfl-2025-passer-3139477.json.gz`
+The player page's Passing Direction panel ('player-pass-direction', S2): one passer's season of pass attempts, Keelon
+Russell (Alabama, ESPN 5141629) in 2026 from `cfb.pbp` and Patrick Mahomes (ESPN 3139477) in 2025 from `nfl.espn_pbp`,
+each the gzipped body of `/v1/<league>/<table>?season=<season>&passer_player_id=<id>&pass_attempt=true&select=game_id,sack,completion,pass_direction,pass_depth,air_yards,EPA,EPA_success&limit=3000`
+(`PASS_PLAY_COLUMNS`), read 2026-12-12: 314 and 502 rows, `next` null. Russell charts 273 of 313 attempts (one sack),
+Mahomes 500 of 502. The test's expected numbers were computed from these files in Python. Nothing is edited.
+
+**Used by:** `test/playerPassDirection.render.test.ts`.
 
 ## `pass-plays-nfl-2025-12-{off,def}.json.gz`
 The NFL Passing Direction panel ('nfl-pass-direction', ACC-2026-0361): Kansas City's (ESPN 12) 2025 pass attempts from
