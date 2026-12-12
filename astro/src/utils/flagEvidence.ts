@@ -444,6 +444,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- football and shared ----
+    'game-updated-stamp': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL], reads: [], sources: ['processor: GET /{league}/{id}/process (updatedAt)'],
+        gates: ['live-game-check'], prs: [808], todo: 'renders only on a live game: the sample page is a final, so P3 needs a live game id',
+    },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],

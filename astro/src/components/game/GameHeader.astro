@@ -13,6 +13,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import { isExportLeague, plusExportHref } from '../../utils/plus';
 import { ballSpot, latestSpotPlay, spotBreak } from '../../utils/ballSpot';
 import BallSpotStrip from './BallSpotStrip.astro';
+import { freshnessStamp } from '../../utils/freshness';
 
 interface Props {
    espnGame?: ESPNPlayByPlayResponse
@@ -73,6 +74,9 @@ const dateLine = statusDescription ? `${statusDescription} - ${serverDate}` : se
 // to the Plus card on /pricing.
 const exportId = espnHeader?.id ?? espnComp.id;
 const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.length && isExportLeague(league) && !!exportId;
+// 'game-updated-stamp' (preview, G4): under a live game's status, when /process built the data on the page (python/app.py
+// `updatedAt`), in UTC from the server and rewritten into the viewer's zone, as the season boards' stamp is. No reload.
+const updated = isFeatureEnabled('game-updated-stamp', Astro.locals) && !isGameInactive ? freshnessStamp(game?.updatedAt) : null;
 
 ---
 
@@ -93,6 +97,9 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
                     }
                     {
                         (!isGameInactive) && <p class="text-small m-0">{`LIVE - ${statusDetail}`}</p>
+                    }
+                    {
+                        updated && <p class="text-small text-muted m-0" data-flag="game-updated-stamp">Updated <time datetime={updated.iso} data-freshness>{updated.text}</time></p>
                     }
                     {
                         firstFinal && <p class="m-0 mt-1"><span class="badge bg-secondary">{firstFinal}</span></p>
@@ -119,6 +126,9 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
                         (!isGameInactive) && <p class="text-small m-0">{`LIVE - ${statusDetail}`}</p>
                     }
                     {
+                        updated && <p class="text-small text-muted m-0" data-flag="game-updated-stamp">Updated <time datetime={updated.iso} data-freshness>{updated.text}</time></p>
+                    }
+                    {
                         firstFinal && <p class="m-0 mt-1"><span class="badge bg-secondary">{firstFinal}</span></p>
                     }
                 </div>
@@ -133,6 +143,12 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
             </div>
         </div>
     </header>
+    {updated && (
+        <script>
+            import { localizeFreshness } from "../../utils/freshness";
+            localizeFreshness(document);
+        </script>
+    )}
     {spot && homeSide && awaySide && <BallSpotStrip spot={spot} homeTeam={homeSide.team} awayTeam={awaySide.team} />}
     {plusExport && (
         <Fragment>
