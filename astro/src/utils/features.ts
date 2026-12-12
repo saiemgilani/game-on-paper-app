@@ -513,6 +513,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is
     // under 16 air yards). Off: no read, and the page is today's.
     'nfl-pass-direction': 'preview',
+    // S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro)
+    // over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing
+    // row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's.
+    'player-pass-direction': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
     // expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no
