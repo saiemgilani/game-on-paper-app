@@ -47,6 +47,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'game finder', plus: page('/games/find', '/nfl/games/find', '/nba/games/find', '/wbb/games/find'), off: ['game-finder'], words: /^the game finder$/ },
     { what: 'Season Search', plus: page('/search/seasons'), off: ['stat-search'], words: /^Season Search$/ },
     { what: 'all-time boards', plus: page('/all-time/players/passing'), off: ['all-time-leaderboards'], words: /all-time player boards/ },
+    { what: 'Usage boards', plus: page('/year/2025/players/usage', '/nfl/year/2025/players/usage'), off: ['usage-leaderboard'], words: /^the player Usage boards$/ },
     { what: 'chart builder Plus stats', plus: page('/charts/builder?x=early_down_EPA_off'), off: [], words: /chart builder's advanced efficiency stats/ },
     { what: 'chart builder players', plus: page('/charts/builder?entity=player'), off: ['chart-builder-v2', 'chart-builder-players'], words: /and player charts/ },
     { what: 'league shot map', plus: page('/nba/shots'), off: ['bball-league-shots', 'bball-shot-filters'], words: /^basketball .*the shot finder/ },

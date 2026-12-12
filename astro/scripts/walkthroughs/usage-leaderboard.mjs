@@ -7,7 +7,10 @@ export default async (page, base) => {
   if ((await link.count()) !== 1) throw new Error(`expected one Usage board link, found ${await link.count()}`);
   await Promise.all([page.waitForURL(/\/year\/2025\/players\/usage$/, { timeout: 60_000 }), link.click()]);
   await page.waitForLoadState('networkidle');
-  if ((await page.locator('#usage-board tbody tr').count()) < 10) throw new Error('the Usage board has fewer than 10 rows');
+  // with 'gop-plus' forced on the job holds no Plus, so the board is its teaser: the first rows and the Plus card
+  const teased = (await page.locator('#plus-teaser').count()) === 1;
+  // a teaser's row count is the render tests' to pin (test/usageLeaderboard.render.test.ts); here, rows and the card
+  if ((await page.locator('#usage-board tbody tr').count()) < (teased ? 1 : 10)) throw new Error('the Usage board has too few rows');
   await page.waitForTimeout(2000);
   await Promise.all([page.waitForURL(/sort=target_share/, { timeout: 60_000 }), page.locator('select[aria-label="Metric"]').selectOption({ label: 'Target Share' })]);
   await page.waitForLoadState('networkidle');

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/utils/plus';
+import { USAGE_FIRST_SEASON } from '../src/utils/usageBoard';
 import {
     automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
     lighthouseChallenged, localStores, median, missingRoots, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
@@ -184,6 +185,10 @@ describe('entitlementRedirect / missingRoots', () => {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
         }
         expect(entitlementRedirect('/year/2025/teams/offensive', '/preview/pricing')).toBe(false);
+        // the season Usage boards (src/utils/plus.ts isUsageBoardPage), from USAGE_FIRST_SEASON (the mirror's literal is pinned
+        // to the constant here); the other player boards stay free
+        for (const r of ['/year/2025/players/usage', '/nfl/year/2025/players/usage/?sort=target_share', `/year/${USAGE_FIRST_SEASON}/players/usage`]) expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
+        for (const r of [`/year/${USAGE_FIRST_SEASON - 1}/players/usage`, '/year/2025/players/rushing', '/nfl/year/2025/players/usages']) expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(false);
         // a week's NFL Next Gen Stats board is a Plus page (src/utils/ngs.ts isNgsPlusView); the season board and an invalid week are free
         for (const r of ['/nfl/year/2025/ngs/receiving?week=3', '/nfl/year/2016/ngs/rushing/?week=21&sort=efficiency']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);

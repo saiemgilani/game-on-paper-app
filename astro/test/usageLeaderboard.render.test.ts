@@ -4,6 +4,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loadGzJson } from './helpers/tables';
 import { formatUsage, usageSort, USAGE_COLUMNS, USAGE_METRICS } from '../src/utils/usageBoard';
+import { isPlusGatedPage, PLUS_TEASER_ROWS, plusTeaserPage } from '../src/utils/plus';
 
 // USAGE-LB, 'usage-leaderboard': the season Usage board from sdv-py's usage_players, on real Data API captures
 // (fixtures/README.md, usage-board-*): 2025 college (the top 600 by touch share past the floor, and the season's FBS
@@ -215,6 +216,73 @@ describe('the Usage board page', () => {
         expect(await render(true, { query: '?admin_view=preview&flags=usage-leaderboard:on' })).toContain('<a href="/year/2025/players/usage?admin_view=preview&amp;flags=usage-leaderboard%3Aon">Usage board</a>');
         expect(await render(true, { week: 3 })).not.toContain('usage-leaderboard');
         vi.doUnmock('../src/resources/sdv');
+    });
+    test('a Plus page (owner 2026-12-12): without Plus the teaser and the first rows, with Plus the whole table', async () => {
+        const { retrieveUsageLeaders } = await import('../src/resources/sdv');
+        const rows = (await retrieveUsageLeaders(2025, 'touch_share', 'cfb'))!;
+        const { default: Page } = await import('../src/components/leaderboards/UsageLeaderboardPage.astro');
+        const flagOverrides = { 'usage-leaderboard': true, 'gop-plus': true, 'plus-teasers': true };
+        const url = 'https://gameonpaper.com/year/2025/players/usage';
+        // the gate (utils/plus.ts) holds the board, college and NFL, from 2005, and teases it
+        expect(isPlusGatedPage('/year/2025/players/usage', { flagOverrides })).toBe(true);
+        expect(isPlusGatedPage('/nfl/year/2025/players/usage/', { flagOverrides })).toBe(true);
+        expect(plusTeaserPage('/year/2025/players/usage', { flagOverrides })).toBe(true);
+        expect(isPlusGatedPage('/year/2004/players/usage', { flagOverrides })).toBe(false);
+        expect(isPlusGatedPage('/nfl/year/2025/players/usage', { flagOverrides: { ...flagOverrides, nfl: false } })).toBe(false);
+        expect(isPlusGatedPage('/year/2025/players/usage', { flagOverrides: { ...flagOverrides, 'usage-leaderboard': false } })).toBe(false);
+        expect(isPlusGatedPage('/year/2025/players/rushing', { flagOverrides })).toBe(false);
+        // a reader without Plus: the middleware sets locals.plusTeaser
+        const teaser = await container.renderToString(Page, { props: { season: 2025, metric: 'touch_share', rows },
+            request: new Request(url), locals: { league: 'cfb', flagOverrides, plusTeaser: true } as any });
+        const tbody = (html: string) => html.slice(html.indexOf('id="usage-board"'), html.indexOf('</tbody>'));
+        expect(tbody(teaser).match(/<tr>/g)).toHaveLength(PLUS_TEASER_ROWS + 1);
+        expect(teaser).toContain('id="plus-teaser"');
+        expect(teaser).toContain('See the rest of the 2025 usage leaders with Game on Paper Plus.');
+        expect(teaser).toContain('href="/pricing#plus"');
+        expect(teaser).toContain('>Usage (Plus)</option>');
+        const dataset = (html: string) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat().find((x) => x['@type'] === 'Dataset');
+        expect(dataset(teaser)).toMatchObject({ isAccessibleForFree: false, hasPart: { isAccessibleForFree: false, cssSelector: '.plus-gated' } });
+        // no player or logo past the cut reaches the page
+        expect(tbody(teaser).match(/href="\/players\//g)).toHaveLength(PLUS_TEASER_ROWS);
+        const shownIds = new Set(rows.slice(0, PLUS_TEASER_ROWS).map((s) => String(s.player_id)));
+        for (const r of rows.slice(PLUS_TEASER_ROWS)) {
+            // by id: Astro escapes an apostrophe in a name, so a name check alone could pass over a leak
+            if (!shownIds.has(String(r.player_id))) expect(new RegExp(`/players/${r.player_id}(?!\\d)`).test(teaser), r.player_name).toBe(false);
+            expect(teaser.includes(`>${r.player_name}<`), r.player_name).toBe(false);
+            // the team cell's link (DarkModeLogos also writes the site's fixed logo overrides, team-logo-59 and -61, which are not rows)
+            if (!rows.slice(0, PLUS_TEASER_ROWS).some((s) => s.pos_team_id === r.pos_team_id)) expect(teaser).not.toContain(`href="/year/2025/team/${r.pos_team_id}"`);
+        }
+        // a Plus viewer: no teaser flag, the whole board
+        const full = await container.renderToString(Page, { props: { season: 2025, metric: 'touch_share', rows },
+            request: new Request(url), locals: { league: 'cfb', flagOverrides, plus: { email: 'fan@example.com' } } as any });
+        expect(tbody(full).match(/<tr>/g)).toHaveLength(rows.length + 1);
+        expect(full).not.toContain('plus-teaser');
+        expect(dataset(full).isAccessibleForFree).toBe(true);
+        // a board no longer than the teaser is shown whole, with no card
+        const short = await container.renderToString(Page, { props: { season: 2025, metric: 'touch_share', rows: rows.slice(0, PLUS_TEASER_ROWS) },
+            request: new Request(url), locals: { league: 'cfb', flagOverrides, plusTeaser: true } as any });
+        expect(short).not.toContain('plus-teaser');
+        expect(tbody(short).match(/<tr>/g)).toHaveLength(PLUS_TEASER_ROWS + 1);
+        expect(dataset(short).isAccessibleForFree).toBe(true);
+    });
+    test('promoted with gop-plus: the boards skip Workers Caching, and leave the sitemap only while Plus redirects', async () => {
+        const { FLAGS } = await import('../src/utils/features');
+        const { skipsCache } = await import('../src/utils/cacheKey');
+        const { GET } = await import('../src/pages/sitemap.xml');
+        const sitemap = async () => ((GET as any)({} as any) as Response).text();
+        const was = { plus: FLAGS['gop-plus'], t: FLAGS['plus-teasers'], u: FLAGS['usage-leaderboard'] };
+        try {
+            FLAGS['gop-plus'] = 'on'; FLAGS['usage-leaderboard'] = 'on'; FLAGS['plus-teasers'] = 'off';
+            expect(skipsCache(new Request('https://gameonpaper.com/year/2025/players/usage'))).toBe(true);
+            expect(skipsCache(new Request('https://gameonpaper.com/nfl/year/2025/players/usage'))).toBe(true);
+            expect(await sitemap()).not.toContain('/players/usage</loc>');
+            FLAGS['plus-teasers'] = 'on';
+            expect(await sitemap()).toContain('<loc>https://gameonpaper.com/year/2025/players/usage</loc>');
+            FLAGS['usage-leaderboard'] = 'preview';
+            expect(skipsCache(new Request('https://gameonpaper.com/year/2025/players/usage'))).toBe(false);
+        } finally {
+            FLAGS['gop-plus'] = was.plus; FLAGS['plus-teasers'] = was.t; FLAGS['usage-leaderboard'] = was.u;
+        }
     });
     test('a failed read says so; an empty one says nothing qualifies', async () => {
         const { default: Page } = await import('../src/components/leaderboards/UsageLeaderboardPage.astro');
