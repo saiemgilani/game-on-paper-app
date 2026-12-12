@@ -559,8 +559,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         //     out (routes/gameSpans.ts spansBinding); another generation, another pin, an older generation's fallback copy
         //     or a body with another digest (a copy rewritten in place) is a 409, never stored
         // (2) Worker CPU: a 200 is cached as the page is (a year for a final, tags game-completed and html), so a game's
-        //     spans.json reaches the Worker once per colo and binding, not on every pick. Local workerd, one miss
-        //     ~117 ms wall (90-240 ms, 216-256 KB); production cpuTimeMs needs /preview traffic, which it has not had
+        //     spans.json reaches the Worker once per colo and binding, not on every pick. Local workerd (astro preview, 10
+        //     loads each of 3 finals, 235-254 KB): a miss is a 141-207 ms median wall before, 124-162 ms after, and the
+        //     200 now carries Cloudflare-CDN-Cache-Control max-age=31449600 and Cache-Tag game-completed,html. Miniflare
+        //     has no Workers Caching, so a hit is not measurable locally; production cpuTimeMs needs /preview traffic,
+        //     which it has not had
         // (3) demoting the flag, or removing the route: purge-game-cache with tags=game-completed once the deploy is out
         //     (CLAUDE.md, Feature flags; features.ts says so beside the flag). purge-game's ids and a source pin change
         //     clear each game's spans.json with its page
