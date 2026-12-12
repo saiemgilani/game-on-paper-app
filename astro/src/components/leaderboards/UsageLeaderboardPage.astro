@@ -10,13 +10,17 @@ import PlayerLink from "../player/PlayerLink.astro";
 import { SELECT_NAV } from "../../utils/adminView";
 import { PLAYER_LEADERBOARD_CATEGORIES } from "../../utils/seo";
 import { LEAGUES, espnLogoLeague, leaguePath } from "../../utils/league";
-import { USAGE, USAGE_METRICS, USAGE_MINIMUM_LABEL, formatUsage, type UsageRow } from "../../utils/usageBoard";
+import { USAGE, USAGE_FIRST_SEASON, USAGE_METRICS, USAGE_MINIMUM_LABEL, formatUsage, type UsageRow } from "../../utils/usageBoard";
+import PhoneFold from "./PhoneFold.astro";
 import "../../styles/bootstrap-icons-subset.css";
 
 interface Props { season: number; metric: string; rows: UsageRow[] | null }
 const { season, metric, rows } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
-const seasons = LEAGUES[league].seasons;
+const seasons = LEAGUES[league].seasons.filter((s) => s >= USAGE_FIRST_SEASON);
+// phones (below md): the sorted column sits right after Player there and the original hides, as on the other boards
+const PHONE_ONLY = "d-md-none";
+const DESKTOP_ONLY = "d-none d-md-table-cell";
 const pageUrl = leaguePath(league, `/year/${season}/players/${USAGE}`);
 const sortUrl = (k: string) => `${pageUrl}?sort=${k}`;
 const title = `${season} ${league === 'nfl' ? 'NFL' : 'College Football'} Player Usage Leaders | Game on Paper`;
@@ -38,8 +42,10 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">
                 <h1 class="h3 board-title">{h1}</h1>
-                <p class="m-0 text-muted"><strong>Available Seasons:</strong> {seasons[0]} to {seasons[seasons.length - 1]}{league === 'cfb' && " - FBS players."}</p>
-                <p class="m-0 mb-2 text-muted text-small">A player's share of his team's touches (carries plus catches), targets and first downs in the games he played, from <a href="https://www.sportsdataverse.org">Sportsdataverse</a> play-by-play. Opps = carries plus targets. To qualify, {USAGE_MINIMUM_LABEL}.</p>
+                <p class="m-0 text-muted"><strong>Available Seasons:</strong> {seasons[0]} to {seasons[seasons.length - 1]}{league === 'cfb' ? " - FBS players." : " - Regular season and playoffs."}</p>
+                <PhoneFold>
+                <p class="m-0 mb-2 text-muted text-small">A player's share of his team's touches (carries plus catches), targets and first downs in the games he played, from <a href="https://www.sportsdataverse.org">Sportsdataverse</a> play-by-play, so a player with few games can rank high: Games says how many. Opps = carries plus targets. To qualify, {USAGE_MINIMUM_LABEL}.</p>
+                </PhoneFold>
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
                 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">
@@ -75,11 +81,12 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                             <tr>
                                 <th class="text-right">Rk</th>
                                 <th class="text-left">Player</th>
+                                <th class={`text-center text-nowrap ${PHONE_ONLY}`}>{USAGE_METRICS[metric].title} <i class="bi bi-arrow-down"></i></th>
                                 <th class="text-left">Team</th>
                                 <th class="text-center">Pos</th>
                                 <th class="text-center">Games</th>
                                 {Object.entries(USAGE_METRICS).map(([k, v]) => (
-                                    <th class="text-center text-nowrap"><a href={sortUrl(k)} aria-current={k === metric ? 'true' : undefined}>{v.title}</a> <i class="bi bi-arrow-down" hidden={k !== metric}></i></th>
+                                    <th class={`text-center text-nowrap${k === metric ? ` ${DESKTOP_ONLY}` : ""}`}><a href={sortUrl(k)} aria-current={k === metric ? 'true' : undefined}>{v.title}</a> <i class="bi bi-arrow-down" hidden={k !== metric}></i></th>
                                 ))}
                             </tr>
                         </thead>
@@ -88,10 +95,11 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                                 <tr>
                                     <td class="text-right">{i + 1}</td>
                                     <td class="text-left text-nowrap"><PlayerLink id={p.player_id} season={season}><strong>{p.player_name}</strong></PlayerLink></td>
-                                    <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${season}/team/${p.pos_team_id}`)}><img class={`img-fluid team-logo-${p.pos_team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${p.pos_team_id}.png`} alt="" /><span>{p.pos_team}</span></a></td>
+                                    <td class={`text-center fw-bold ${PHONE_ONLY}`}>{formatUsage(metric, p[metric])}</td>
+                                    <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${season}/team/${p.pos_team_id}`)} title={p.pos_team}><img class={`img-fluid team-logo-${p.pos_team_id} me-md-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${p.pos_team_id}.png`} alt={p.pos_team} /><span class="d-none d-md-inline">{p.pos_team}</span></a></td>
                                     <td class="text-center">{p.position_group ?? ""}</td>
                                     <td class="text-center">{formatUsage('games', p.games)}</td>
-                                    {Object.keys(USAGE_METRICS).map((k) => <td class={`text-center${k === metric ? " fw-bold" : ""}`}>{formatUsage(k, p[k])}</td>)}
+                                    {Object.keys(USAGE_METRICS).map((k) => <td class={`text-center${k === metric ? ` fw-bold ${DESKTOP_ONLY}` : ""}`}>{formatUsage(k, p[k])}</td>)}
                                 </tr>
                             ))}
                         </tbody>

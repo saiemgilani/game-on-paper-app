@@ -16,7 +16,7 @@ import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekR
 import { uncacheable } from './player';
 import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
-import { USAGE, usageSort, type UsageRow } from '../utils/usageBoard';
+import { USAGE, USAGE_FIRST_SEASON, usageSort, type UsageRow } from '../utils/usageBoard';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
 
 export interface LeaderboardParams {
@@ -133,7 +133,7 @@ export function preparePlayerCategory(Astro: AstroGlobal, league: League): Leade
         return { notFound: true };
     }
     const season = seasonOf(Astro);
-    if (season === null) return { notFound: true };
+    if (season === null || (usage && season < USAGE_FIRST_SEASON)) return { notFound: true };
     if (season === CURRENT_YEAR && METRIC_YEAR != CURRENT_YEAR) {
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/players/${category}`) };
     }

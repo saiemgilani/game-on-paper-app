@@ -118,10 +118,40 @@ describe('preparePlayerCategory', () => {
         expect(preparePlayerCategory(astro('nfl', true, '?sort=rz_touches'), 'nfl')).toMatchObject({ category: 'usage', metric: 'rz_touches' });
         expect(preparePlayerCategory(astro('cfb', true, '?sort=TEPA'), 'cfb')).toMatchObject({ metric: 'touch_share' });
     });
+    test('before 2005 (targets credited only on a catch): a 404', async () => {
+        const { preparePlayerCategory } = await import('../src/routes/leaderboards');
+        const at = (year: string) => ({ ...astro('nfl', true), params: { year, category: 'usage' } });
+        expect(preparePlayerCategory(at('2004'), 'nfl')).toEqual({ notFound: true });
+        expect(preparePlayerCategory(at('2005'), 'nfl')).toMatchObject({ season: 2005 });
+    });
 });
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+
+describe('the page files', () => {
+    const page = async (league: 'cfb' | 'nfl', on: boolean, year = '2025') => {
+        const mod = league === 'cfb' ? await import('../src/pages/year/[year]/players/[category].astro') : await import('../src/pages/nfl/year/[year]/players/[category].astro');
+        const path = `${league === 'nfl' ? '/nfl' : ''}/year/${year}/players/usage`;
+        return container.renderToResponse(mod.default, { params: { year, category: 'usage' }, request: new Request(`https://gameonpaper.com${path}`),
+            locals: { league, flagOverrides: { 'usage-leaderboard': on } } as any });
+    };
+    for (const league of ['cfb', 'nfl'] as const) {
+        test(`[${league}] on: the Usage board, read through the route`, async () => {
+            const res = await page(league, true);
+            expect(res.status).toBe(200);
+            const html = await res.text();
+            expect(html).toContain('id="usage-board"');
+            expect(html).toContain(league === 'cfb' ? 'Emmett Johnson' : 'Christian McCaffrey');
+            expect(seen.some((u) => u.pathname.endsWith(`/${league}/usage_players`))).toBe(true);
+        });
+        test(`[${league}] off: the 404 rewrite, as today, and no usage read`, async () => {
+            // the container has no /404 page to rewrite to, so the rewrite surfaces as this error
+            await expect(page(league, false)).rejects.toThrow(/route \/404/);
+            expect(seen.some((u) => u.pathname.endsWith('/usage_players'))).toBe(false);
+        });
+    }
+});
 
 describe('the Usage board page', () => {
     test('college: the rows in order, the sorted column marked, every head a sort link, the select on Usage', async () => {
@@ -137,6 +167,12 @@ describe('the Usage board page', () => {
         expect(body).toContain('>48.4%</td>');
         for (const k of Object.keys(USAGE_METRICS)) expect(body).toContain(`href="/year/2025/players/usage?sort=${k}"`);
         expect(body).toContain('aria-current="true">Touch Share</a>');
+        // phones: the sorted value right after the player, the original column and the team name hidden below md
+        const first = body.slice(body.indexOf('Emmett Johnson'), body.indexOf('</tr>', body.indexOf('Emmett Johnson')));
+        expect(first).toMatch(/<\/a><\/td>\s*<td class="text-center fw-bold d-md-none">48\.4%<\/td>/);
+        expect(first).toContain('<td class="text-center fw-bold d-none d-md-table-cell">48.4%</td>');
+        expect(first).toContain('<span class="d-none d-md-inline">Nebraska Cornhuskers</span>');
+        expect(html).not.toContain('<option value="/year/2004/players/usage');
         // the selects: Usage chosen, the season keeps the sort, the metric select's choice is the sort
         expect(html).toContain('<option value="/year/2025/players/usage" selected>Usage</option>');
         expect(html).toContain('<option value="/year/2024/players/usage?sort=touch_share"');

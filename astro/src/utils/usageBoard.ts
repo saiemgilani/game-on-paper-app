@@ -17,6 +17,9 @@ export const USAGE_METRICS: Record<string, { title: string; pct?: boolean; decim
     success_rate: { title: 'Success', pct: true },
 };
 export const USAGE_DEFAULT_SORT = 'touch_share';
+// before 2005 the table credits a target only on a catch (CFB 2004, NFL 2002-04: targets equal receptions, success 80%+),
+// so target share, opportunities and success are wrong there: those seasons have no board
+export const USAGE_FIRST_SEASON = 2005;
 export const usageSort = (asked: string | null | undefined) => (asked && Object.hasOwn(USAGE_METRICS, asked) ? asked : USAGE_DEFAULT_SORT);
 
 // shortcut: a fixed season floor, so an early-season board is thin; scale it per team-game if that matters
