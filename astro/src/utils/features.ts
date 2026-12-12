@@ -919,7 +919,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // (scripts/lean-css.mjs, a PurgeCSS token scan; test/leanCss.test.ts fails when it is stale, and the deploy
     // regenerates it, adding rules only, so a year-cached page's old sheet hash still styles it). 261 KB of render-blocking
     // CSS becomes 93 KB; on the wire about 46 KB becomes about 21 KB.
-    // Off (a preview override): the four links, byte-for-byte the page before the flag. A pruned or removed sheet
+    // Off (an admin's ?flags= override): the four links, byte-for-byte the page before the flag. A pruned or removed sheet
     // needs the purge in CLAUDE.md (Feature flags). 'on' (owner 2026-12-12, NM-0091, "Promote it"): a warm visit,
     // scoreboard then game, costs +0.03 s phone LCP (paired median, inside run-to-run noise) against the cold visit's
     // -0.2 s, since the scoreboard shares only bootstrap.min with the game page.
