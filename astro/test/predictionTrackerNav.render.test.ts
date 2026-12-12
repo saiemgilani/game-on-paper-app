@@ -7,6 +7,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { describe, expect, test } from 'vitest';
+import { FLAGS } from '../src/utils/features';
 
 async function header(search: string, locals: Record<string, unknown>) {
     const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
@@ -26,5 +27,15 @@ describe('the Prediction Tracker link', () => {
     test('a preview-cookie viewer gets the bare link; flag off, no link', async () => {
         expect(link(await header('', { preview: true }))).toBe('/predictions');
         expect(await header('', {})).not.toContain('nav-prediction-tracker');
+    }, 60_000);
+
+    test("once public, every league's Tools menu links its own page; in preview only college football's does", async () => {
+        expect(await header('', { preview: true, league: 'nfl' })).not.toContain('nav-prediction-tracker');
+        const flag = FLAGS['prediction-tracker'];
+        FLAGS['prediction-tracker'] = 'on';
+        try {
+            expect(link(await header('', { league: 'nfl' }))).toBe('/nfl/predictions');
+            expect(link(await header('', { league: 'wbb' }))).toBe('/wbb/predictions');
+        } finally { FLAGS['prediction-tracker'] = flag; }
     }, 60_000);
 });

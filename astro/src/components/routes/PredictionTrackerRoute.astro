@@ -1,7 +1,7 @@
 ---
 /**
- * The model prediction tracker ('prediction-tracker'), /predictions (college football). Reads the
- * season's records (resources/predictions.ts, written before kickoff by the cron snapshot) and scores the final ones
+ * The model prediction tracker ('prediction-tracker'), /predictions (college football) and each other league's
+ * /<league>/predictions (utils/predictions.ts predictionTrackerPath). Reads the season's records (resources/predictions.ts, written before kickoff by the cron snapshot) and scores the final ones
  * (utils/predictions.ts scorePredictions): accuracy, Brier score, margin error, a calibration chart and table, and
  * every game. Gated in middleware; the page reads the season and sets the cache (ten minutes once public).
  */
@@ -10,20 +10,30 @@ import { adminParams } from '../../utils/adminView';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { leaguePath, LEAGUES, teamLogoUrl } from '../../utils/league';
 import { roundNumber } from '../../utils/misc';
-import { isLeakFree, projectedWinner, scorePredictions, trackedSeasons, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
+import { isFootballTracker, isLeakFree, periodOf, projectedWinner, scorePredictions, trackedSeasons, type PredictionLeague, type PredictionRecord } from '../../utils/predictions';
 
-/** `season` and its `records` are the page's read (pages/predictions.astro), which also sets the cache policy */
+/** `season` and its `records` are the page's read (pages/predictions.astro and its league twins), which also sets the cache policy */
 interface Props { league: PredictionLeague; season: number; records: PredictionRecord[] }
 const { league, season, records } = Astro.props;
 
-const seasons = trackedSeasons();
+const seasons = trackedSeasons(league);
+const football = isFootballTracker(league);
+// basketball's season is its END year, named as the season (2027 is 2026-27); a WNBA or football season is its year
+const seasonLabel = (s: number) => (football || league === 'wnba' ? String(s) : `${s - 1}-${String(s).slice(2)}`);
+const start = football ? 'kickoff' : 'tip-off';
+const period = football ? 'Week' : 'Month';
+// the games table's when: football's week, basketball's day (Eastern, the scoreboard's)
+const when = (r: PredictionRecord) => (football ? periodOf(r).label
+    : new Date(r.kickoff).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }));
+const basisText = football
+    ? "The pregame page projects every game from the two teams' Net Adj EPA/play."
+    : "The pregame page projects every game from the two teams' ratings (the pregame card's expected margin and win chance).";
 const score = scorePredictions(records);
 const first = records.reduce<number | null>((m, r) => (m === null || r.at < m ? r.at : m), null);
 const firstLabel = first === null ? null : new Date(first).toISOString().slice(0, 10);
 const games = [...records].sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
 const teamIds = [...new Set(records.flatMap((r) => [r.home.id, r.away.id]))];
 const pct = (v: number | null) => (v === null ? '' : `${roundNumber(v * 100, 1, 1)}%`);
-const weekLabel = (seasonType: number, week: number | null) => (seasonType === 3 ? (week != null ? `Post ${week}` : 'Post') : week != null ? `Week ${week}` : '');
 // named as the pregame page names it (GameEssentials: the home team at a margin of 0). Scoring differs on purpose: an
 // exactly even projection called no winner, so it is left out of accuracy and calibration ("Even" below)
 const favorite = (r: PredictionRecord) => (r.margin >= 0
@@ -50,7 +60,7 @@ const maxN = Math.max(1, ...bins.map((b) => b.n));
 
 const leagueName = LEAGUES[league].name;
 ---
-<GenericPage title={`Prediction Tracker | ${leagueName} | Game on Paper`} subtitle={`How the pregame projections did, ${season}`} slug={leaguePath(league, '/predictions')}
+<GenericPage title={`Prediction Tracker | ${leagueName} | Game on Paper`} subtitle={`How the pregame projections did, ${seasonLabel(season)}`} slug={leaguePath(league, '/predictions')}
     heading="Prediction tracker"
     breadcrumbs={[{ title: leagueName, url: leaguePath(league, '/'), active: false }, { title: 'Prediction tracker', active: true }]}>
     <div class="container mb-4" id="prediction-tracker" data-flag="prediction-tracker">
@@ -60,22 +70,22 @@ const leagueName = LEAGUES[league].name;
                 <div>
                     <label class="form-label text-small mb-0" for="pt-season">Season</label>
                     <select class="form-select form-select-sm" id="pt-season" name="season">
-                        {seasons.map((s) => <option value={s} selected={s === season}>{s}</option>)}
+                        {seasons.map((s) => <option value={s} selected={s === season}>{seasonLabel(s)}</option>)}
                     </select>
                 </div>
                 <button class="btn btn-sm btn-outline-secondary" type="submit">View</button>
             </form>
         </div>
         <p>
-            The pregame page projects every game from the two teams' Net Adj EPA/play. This page keeps that projection,
-            recorded before kickoff, and scores it once the game is final.
+            {basisText} This page keeps that projection,
+            recorded before {start}, and scores it once the game is final.
             {firstLabel ? ` Tracking began ${firstLabel}; earlier games are not included.` : ''}
         </p>
 
         {/* outside the scored branch: a season whose every record was excluded still says why nothing is scored */}
         {score.excluded > 0 && <p class="text-muted text-small" id="prediction-excluded">{score.excluded} {score.excluded === 1 ? 'game recorded at or after its start is' : 'games recorded at or after their start are'} left out.</p>}
         {score.scored === 0
-            ? <p id="prediction-empty">No games scored yet. Projections are recorded before kickoff from the day this page went live, so the first scores appear after that week's games end.</p>
+            ? <p id="prediction-empty">No games scored yet. Projections are recorded before {start} from the day this page went live, so the first scores appear once those games end.</p>
             : (
             <Fragment>
             <div class="table-responsive">
@@ -145,12 +155,12 @@ const leagueName = LEAGUES[league].name;
                 </div>
             </div>
 
-            <h2 class="fs-4 mt-4">By week</h2>
+            <h2 class="fs-4 mt-4">By {period.toLowerCase()}</h2>
             <div class="table-responsive">
                 <table class="table table-sm" id="prediction-weeks">
                     <thead>
                         <tr>
-                            <th class="text-left">Week</th>
+                            <th class="text-left">{period}</th>
                             <th class="text-center">Games</th>
                             <th class="text-center">Projected winner won</th>
                             <th class="text-center">Brier score</th>
@@ -159,7 +169,7 @@ const leagueName = LEAGUES[league].name;
                     <tbody>
                         {score.byWeek.map((w) => (
                             <tr>
-                                <td class="text-left">{weekLabel(w.seasonType, w.week)}</td>
+                                <td class="text-left">{w.label}</td>
                                 <td class="text-center numeral">{w.scored}</td>
                                 <td class="text-center numeral">{w.correct} of {w.decided}</td>
                                 <td class="text-center numeral">{roundNumber(w.brier, 3, 3)}</td>
@@ -179,7 +189,7 @@ const leagueName = LEAGUES[league].name;
                     <thead>
                         <tr>
                             <th class="text-left">Game</th>
-                            <th class="text-center">Week</th>
+                            <th class="text-center">{football ? 'Week' : 'Date'}</th>
                             <th class="text-center">Projection</th>
                             <th class="text-center">Final</th>
                             <th class="text-center">Projected winner won</th>
@@ -197,7 +207,7 @@ const leagueName = LEAGUES[league].name;
                                             <img class={`team-logo-${r.home.id}`} width="20" height="20" loading="lazy" src={teamLogoUrl(league, r.home.id, false)} alt="" /> {r.home.abbr}
                                         </a>
                                     </td>
-                                    <td class="text-center">{weekLabel(r.seasonType, r.week)}</td>
+                                    <td class="text-center">{when(r)}</td>
                                     <td class="text-center text-nowrap numeral">{f.abbr} by {roundNumber(f.by, 1, 1)} ({pct(f.p)})</td>
                                     <td class="text-center text-nowrap numeral">{r.final ? `${r.away.abbr} ${r.final.away}, ${r.home.abbr} ${r.final.home}` : ''}</td>
                                     <td class="text-center">{result(r)}</td>
