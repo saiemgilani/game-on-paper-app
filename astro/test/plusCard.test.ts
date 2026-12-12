@@ -1,0 +1,88 @@
+/**
+ * The Plus card on /pricing (utils/plus.ts plusCardItems) names every Plus surface and only those: a surface's words are on
+ * the card exactly when the gate holds it for the same flags, and every line of the card belongs to some surface.
+ */
+import { describe, expect, test } from 'vitest';
+import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
+import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES } from '../src/utils/constants';
+import { turnoverLuckGated } from '../src/utils/fiveFactors';
+import { BBALL_PLUS_PARTS, isPlusGatedPage, PLUS_EXPORT_LEAGUES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
+
+/** Every flag on (Plus launched included) except `off`. */
+const flagsBut = (off: readonly string[]) => Object.fromEntries(Object.keys(FLAGS).map((f) => [f, !off.includes(f)]));
+const card = (off: readonly string[] = []) => {
+    const o = flagsBut(off);
+    return plusCardItems((f) => o[f] ?? false);
+};
+const page = (...urls: string[]) => (off: readonly string[]) => urls.every((url) => {
+    const u = new URL(url, 'https://gameonpaper.com');
+    return isPlusGatedPage(u.pathname, { flagOverrides: flagsBut(off) }, u.searchParams);
+});
+const always = () => true;
+const flagOf = (list: readonly (readonly [string, string])[], slug: string) => list.find(([c]) => c === slug)![1];
+const boardName = (slug: string) => slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+const WAR = BBALL_PLUS_PARTS['WAR and impact beyond BPM'];
+
+/** What Plus sells: whether it is Plus under the flags `off` leaves on, the flags that take it away, and the card's words for it. */
+const SURFACES: { what: string; plus: (off: readonly string[]) => boolean; off: string[]; words: RegExp }[] = [
+    // /plus/**: Plus by path, every viewer
+    ...PLUS_EXPORT_LEAGUES.map((l) => ({ what: `CSV export, ${l}`, plus: always, off: [], words: new RegExp(`^CSV export.*${l === 'cfb' ? 'college football' : 'NFL'}`) })),
+    ...SAVED_TEAM_LEAGUES.map((l) => ({ what: `My teams sync, ${l}`, plus: always, off: [], words: new RegExp(`^My teams.*${l === 'cfb' ? 'college football' : 'NFL'}.*synced`) })),
+    { what: 'fourth-down history, college', plus: always, off: [], words: /^the searchable fourth-down decision history for college football/ },
+    { what: 'fourth-down history, FBS season board', plus: (off) => !off.includes('cfb-plus-fourth-downs'), off: ['cfb-plus-fourth-downs'], words: /fourth-down.*every FBS team/ },
+    { what: 'fourth-down history, NFL view', plus: (off) => !off.includes('nfl-fourth-down'), off: ['nfl-fourth-down'], words: /fourth-down.*the NFL \(/ },
+    // the public pages the gate holds
+    ...PLUS_TEAM_BOARDS.map((slug) => ({ what: `college ${slug}`, plus: page(`/year/2025/teams/${slug}`), off: [flagOf(CFB_FLAGGED_TEAM_CATEGORIES, slug)], words: new RegExp(`^the .*${boardName(slug)}.* college team boards?$`) })),
+    ...PLUS_NFL_TEAM_BOARDS.map((slug) => ({ what: `NFL ${slug}`, plus: page(`/nfl/year/2025/teams/${slug}`), off: [flagOf(NFL_FLAGGED_TEAM_CATEGORIES, slug)], words: new RegExp(`^the .*${PLUS_NFL_TEAM_BOARD_NAMES[slug]}.* NFL team boards?$`) })),
+    { what: 'season turnover rows, college', plus: (off) => turnoverLuckGated('cfb', 2025, { flagOverrides: flagsBut(off) }), off: ['cfb-turnover-luck'], words: /Luck turnover rows on college/ },
+    { what: 'season turnover rows, NFL', plus: (off) => turnoverLuckGated('nfl', 2025, { flagOverrides: flagsBut(off) }), off: ['nfl-turnover-luck'], words: /Luck turnover rows on (college and )?NFL team pages/ },
+    { what: 'NGS weekly boards', plus: page('/nfl/year/2025/ngs/passing?week=1'), off: ['nfl-ngs'], words: /weekly NFL Next Gen Stats/ },
+    { what: 'game finder', plus: page('/games/find', '/nfl/games/find', '/nba/games/find', '/wbb/games/find'), off: ['game-finder'], words: /^the game finder$/ },
+    { what: 'Season Search', plus: page('/search/seasons'), off: ['stat-search'], words: /^Season Search$/ },
+    { what: 'all-time boards', plus: page('/all-time/players/passing'), off: ['all-time-leaderboards'], words: /all-time player boards/ },
+    { what: 'chart builder Plus stats', plus: page('/charts/builder?x=early_down_EPA_off'), off: [], words: /chart builder's advanced efficiency stats/ },
+    { what: 'chart builder players', plus: page('/charts/builder?entity=player'), off: ['chart-builder-players'], words: /and player charts/ },
+    { what: 'league shot map', plus: page('/nba/shots'), off: ['bball-league-shots', 'bball-shot-filters'], words: /^basketball .*the shot finder/ },
+    { what: 'WAR and POE boards', plus: page('/nba/leaderboards?board=value', '/nba/leaderboards?board=poe'), off: WAR, words: /^basketball .*WAR and impact/ },
+    // the Lineups board has no flag of its own: with every lineup section off it is still Plus, so the card still names lineups
+    { what: 'lineups board', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart'], words: /^basketball .*lineups/ },
+    { what: 'lineups board, boards off', plus: page('/nba/leaderboards?board=lineups'), off: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'], words: /^basketball .*lineups/ },
+    // the NFL site off: its route is the 404, so neither the gate nor the card sells an NFL page
+    ...PLUS_NFL_TEAM_BOARDS.map((slug) => ({ what: `NFL ${slug}, NFL off`, plus: page(`/nfl/year/2025/teams/${slug}`), off: ['nfl'], words: new RegExp(`^the .*${PLUS_NFL_TEAM_BOARD_NAMES[slug]}.* NFL team boards?$`) })),
+    { what: 'season turnover rows, NFL off', plus: (off) => turnoverLuckGated('nfl', 2025, { flagOverrides: flagsBut(off) }), off: ['nfl'], words: /Luck turnover rows on (college and )?NFL team pages/ },
+    { what: 'NGS weekly boards, NFL off', plus: page('/nfl/year/2025/ngs/passing?week=1'), off: ['nfl'], words: /weekly NFL Next Gen Stats/ },
+    { what: 'basketball, no league live', plus: page('/nba/shots'), off: ['nba', 'wnba', 'mbb', 'wbb'], words: /^basketball/ },
+];
+
+describe('the Plus card (plusCardItems)', () => {
+    test.each(SURFACES)('$what: on the card exactly when Plus holds it', ({ plus, off, words }) => {
+        expect(plus([]), 'every flag on: it is Plus').toBe(true);
+        expect(card().some((l) => words.test(l)), 'every flag on: the card names it').toBe(true);
+        expect(card(off).some((l) => words.test(l)), `with ${off.join(', ') || 'nothing'} off`).toBe(plus(off));
+    });
+
+    test('every line of the card is some surface\'s', () => {
+        for (const line of card()) expect(SURFACES.some((s) => s.words.test(line)), line).toBe(true);
+    });
+
+    test('every basketball Plus section is named by its own part, once its league is live, and none without one', () => {
+        const parts = Object.entries(BBALL_PLUS_PARTS);
+        for (const f of BBALL_PLUS_FLAGS) expect(parts.some(([, flags]) => flags.includes(f)), `${f} belongs to a part`).toBe(true);
+        for (const [name, flags] of parts) {
+            for (const f of flags) {
+                const line = plusCardItems((x) => x === 'nba' || x === f).find((l) => l.startsWith('basketball '));
+                expect(line, f).toBe(`basketball ${name}`);
+            }
+            // every other flag on: the part's name drops out with its own flags
+            expect(card(flags).find((l) => l.startsWith('basketball ')) ?? '', name).not.toMatch(new RegExp(`(basketball |, | and )${name.replace(/[/()]/g, '\\$&')}(,| and|$)`));
+        }
+        expect(card([...BBALL_PLUS_FLAGS, 'bball-leaderboards-v2']).some((l) => l.startsWith('basketball'))).toBe(false);
+    });
+
+    test('the NFL drops out of the football lines with the NFL site off', () => {
+        const items = card(['nfl']);
+        expect(items[0]).toBe('CSV export of the play-by-play and box score from college football game pages');
+        expect(items[1]).toBe('My teams on the college football scoreboards synced to your account');
+        expect(items[2]).not.toContain('NFL');
+    });
+});

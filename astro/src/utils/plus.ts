@@ -156,31 +156,66 @@ export function plusMark(path: string, locals?: { preview?: boolean; flagOverrid
     return isPlusLaunched(locals) && isPlusGatedPage(p, locals, query) ? PLUS_MARK : '';
 }
 
-/** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */
-/** BBALL_PLUS_FLAGS grouped as the pricing card names them. */
-const BBALL_PLUS_PARTS: Record<string, string[]> = {
-    lineups: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart'],
+/** BBALL_PLUS_FLAGS grouped as the pricing card names them, plus the flags of the basketball Plus pages (isBasketballPlusPage). */
+export const BBALL_PLUS_PARTS: Record<string, string[]> = {
+    // 'bball-leaderboards-v2' alone renders the Lineups board, a Plus page (isBasketballPlusPage) with no flag of its own
+    lineups: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'],
     'on/off': ['bball-on-off', 'bball-player-on-off'],
     'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-impact-box', 'bball-career'],
     'play types': ['bball-play-types', 'bball-play-styles', 'bball-situational'],
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
 };
 
+/** The basketball depth layer's parts (BBALL_PLUS_PARTS) live for the viewer; none without a basketball league live. */
+export function bballPlusParts(enabled: (flag: string) => boolean): string[] {
+    if (!['nba', 'wnba', 'mbb', 'wbb'].some(enabled)) return [];
+    return Object.entries(BBALL_PLUS_PARTS).filter(([, flags]) => flags.some(enabled)).map(([name]) => name);
+}
+
+/**
+ * The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. With them,
+ * the season Expected and Luck turnover rows the team pages drop while a Turnover Luck board is gated (utils/fiveFactors.ts).
+ */
 export function plusGatedPageNames(enabled: (flag: string) => boolean): string[] {
     const boards = PLUS_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled)).map((c) => PLUS_TEAM_BOARD_NAMES[c]);
     const nflBoards = PLUS_NFL_TEAM_BOARDS.filter((c) => teamBoardLive(c, Number.MAX_SAFE_INTEGER, enabled, 'nfl')).map((c) => PLUS_NFL_TEAM_BOARD_NAMES[c]);
-    // the basketball depth layer, named by the parts that are live (BBALL_PLUS_FLAGS)
-    const bballLive = Object.entries(BBALL_PLUS_PARTS).filter(([, flags]) => flags.some(enabled)).map(([name]) => name);
+    const luck = (['cfb', 'nfl'] as const).filter((l) => teamBoardLive('turnover-luck', Number.MAX_SAFE_INTEGER, enabled, l)).map((l) => l === 'cfb' ? 'college' : 'NFL');
+    const bballLive = bballPlusParts(enabled);
     return [
         ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(nflBoards.length ? [`the ${listPhrase(nflBoards)} NFL team ${nflBoards.length > 1 ? 'boards' : 'board'}`] : []),
+        ...(luck.length ? [`the season Expected and Luck turnover rows on ${listPhrase(luck)} team pages`] : []),
         ...(ngsLive(enabled) ? ['the weekly NFL Next Gen Stats boards'] : []),
-        ...(['nba', 'wnba', 'mbb', 'wbb'].some(enabled) && bballLive.length ? [`basketball ${listPhrase(bballLive)}`] : []),
+        ...(bballLive.length ? [`basketball ${listPhrase(bballLive)}`] : []),
         // every league's: college football has no site flag, so the finder's own flag is enough to name it
         ...(enabled('game-finder') ? ['the game finder'] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),
+    ];
+}
+
+/** "college football and NFL": the football leagues of a Plus piece (PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES) whose site is live. */
+export function footballLeagues(leagues: readonly ('cfb' | 'nfl')[], enabled: (flag: string) => boolean): string {
+    return listPhrase(leagues.filter((l) => l === 'cfb' || enabled(l)).map((l) => l === 'cfb' ? 'college football' : 'NFL'));
+}
+
+/**
+ * Everything the Plus card on /pricing says Plus includes, each part only while its own flags are on for the viewer: the
+ * /plus pieces (CSV export and My teams sync, football only: PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES; the fourth-down
+ * history), then the public pages Plus gates (plusGatedPageNames).
+ */
+export function plusCardItems(enabled: (flag: string) => boolean): string[] {
+    // /plus/fourth-downs: college always, its FBS season board with 'cfb-plus-fourth-downs', the NFL view with its board
+    const fourth = [
+        `college football${enabled('cfb-plus-fourth-downs') ? ' (with a season board of every FBS team)' : ''}`,
+        ...(enabled('nfl') && enabled('nfl-fourth-down') ? ['the NFL (with a season board of every team)'] : []),
+    ];
+    return [
+        `CSV export of the play-by-play and box score from ${footballLeagues(PLUS_EXPORT_LEAGUES, enabled)} game pages`,
+        `My teams on the ${footballLeagues(SAVED_TEAM_LEAGUES, enabled)} scoreboards synced to your account`,
+        `the searchable fourth-down decision history for ${listPhrase(fourth)}`,
+        ...plusGatedPageNames(enabled),
     ];
 }
 
