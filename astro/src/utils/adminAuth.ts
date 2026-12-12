@@ -15,7 +15,7 @@ import {
     ADMIN_USERNAME_RE, parseAdminAccounts, verifyAdminCookie, verifyAdminSession,
     type AdminAccount, type AdminUser,
 } from './adminSession';
-import { kvAccountsLive, readUiAccount, type UiAccount } from './adminAccounts';
+import { inviteExpired, kvAccountsLive, readUiAccount, type UiAccount } from './adminAccounts';
 
 export type AdminAuthConfig =
     | { mode: 'accounts'; accounts: AdminAccount[]; sessionSecret: string }
@@ -89,7 +89,7 @@ export async function newSessVer(user: string, source: AccountSource = 'secret')
  * A UI account (utils/adminAccounts.ts, flag 'admin-accounts' not 'off') is a name the secret doesn't
  * have: its KV row is read beside the version, so a removed account stops verifying. One that still has
  * to choose its own password is `pending`, never `authed`: the middleware lets it reach /admin/password,
- * its API and sign-out, and nothing else.
+ * its API and sign-out, and nothing else. A pending session whose invite has expired (inviteExpired) is neither.
  */
 export async function resolveAdminCookie(value: string, cfg = adminAuthConfig()):
     Promise<{ authed: boolean; user?: AdminUser; pending?: AdminUser }> {
@@ -105,7 +105,8 @@ export async function resolveAdminCookie(value: string, cfg = adminAuthConfig())
     const [ui, ver] = await Promise.all([readUiAccount(s.user), readSessVer(s.user, 'ui')]);
     if (!ui || ui === 'unavailable' || ver !== s.ver) return { authed: false };
     const user: AdminUser = { user: ui.u, name: ui.name, role: ui.role, source: 'ui' };
-    return ui.mustChange ? { authed: false, pending: user } : { authed: true, user };
+    if (!ui.mustChange) return { authed: true, user };
+    return inviteExpired(ui) ? { authed: false } : { authed: false, pending: user };
 }
 
 /**

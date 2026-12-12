@@ -7,6 +7,7 @@ import { QA_WINDOWS } from "../../utils/adminQa";
 import { ENTITLEMENT_TIERS, PRO_ADDONS, PRO_TIERS } from "../../utils/pro";
 import { isFeatureEnabled } from "../../utils/features";
 import { adminAuthConfig, isAdminOwner } from "../../utils/adminAuth";
+import { ACCOUNT_LOG_SHOWN, ACCOUNT_LOG_TTL_S, INVITE_TTL_DAYS } from "../../utils/adminAccounts";
 
 // the Pro entitlement form's last result, handed back by its 303
 const proStatus = Astro.url.searchParams.get("pro");
@@ -268,9 +269,11 @@ const subtitle = "Operational dashboards for Game on Paper";
         <form id="acct-add" class="d-flex flex-wrap gap-2 align-items-center" autocomplete="off">
           <input class="form-control form-control-sm w-auto" name="user" placeholder="username (a-z, 0-9, -)" size="22" pattern="[a-z0-9\-]{2,24}" required />
           <input class="form-control form-control-sm w-auto" name="name" placeholder="display name" size="22" maxlength="60" required />
+          <input class="form-control form-control-sm w-auto" name="email" type="email" placeholder="email for flag-ready emails (optional)" size="30" maxlength="254" />
           <button class="btn btn-sm btn-outline-primary" type="submit">Add reviewer</button>
           <span class="small admin-muted" id="acct-result" role="status"></span>
         </form>
+        <p class="small text-warning-emphasis mt-1 mb-0" id="acct-add-warning">A reviewer can grant paid access (any tier) and vote on flags, like every admin.</p>
         <div id="acct-invite" class="mt-2" hidden>
           <label class="small admin-muted" for="acct-invite-text">Invite (shown once: send it as a direct message, then clear it)</label>
           <textarea class="form-control form-control-sm mono" id="acct-invite-text" rows="7" readonly></textarea>
@@ -282,7 +285,9 @@ const subtitle = "Operational dashboards for Game on Paper";
       </div>
       <div class="alert alert-warning py-2 small" id="acct-store" role="status" hidden></div>
       <div class="card twrap"><table class="table table-sm mb-0" id="t-accounts"></table></div>
-      <p class="small admin-muted mt-1 mb-0">A new or reset reviewer gets a generated password and must choose their own at first sign-in. Accounts kept in the site's configuration (the owner, and reviewers the account script made) can only have their sessions ended here: change them with <code>astro/scripts/admin-accounts.ps1</code>. A change can take up to a minute to reach every Cloudflare location. Every change is in Recent admin actions as <code>admin-account</code>.</p>
+      <h6 class="admin-label mt-3">Account changes</h6>
+      <div class="card twrap"><table class="table table-sm mb-0" id="t-account-log"></table></div>
+      <p class="small admin-muted mt-1 mb-0">A new or reset reviewer gets a generated password, good for {INVITE_TTL_DAYS} days, and must choose their own at first sign-in. An expired invite needs a reset. A UI reviewer's flag-ready emails go to the email set here, once they have chosen their password (after an add or a reset). Don't reuse a removed username for someone else: flag-ready records and votes are kept by username. Accounts kept in the site's configuration (the owner, and reviewers the account script made) can only have their sessions ended here: change them with <code>astro/scripts/admin-accounts.ps1</code>. A change can take up to a minute to reach every Cloudflare location. Every change is in Recent admin actions as <code>admin-account</code>, and is also kept for {ACCOUNT_LOG_TTL_S / 86_400} days in Account changes above, which lists the latest {ACCOUNT_LOG_SHOWN}.</p>
     </section>
   )}
 </div>
