@@ -502,10 +502,15 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
 - **On:** a live game (ESPN state `in`) is read through one copy in R2 (`PRO_BUCKET`, `processed/live/<league>/<id>.json.gz`,
   `resources/liveCopy.ts`): fresh for the page's live TTL, then one viewer claims the refresh (a conditional put on
   the copy's etag; the rewrite adds a trailing space, since R2's etag is the content's MD5) and computes while every
-  other viewer serves the copy. Football and basketball game pages, share cards, the CSV export and the live QA badge
-  all read it; a `?source=` or a pinned source does not. A copy from before a deploy is claimed the same way, so its old
-  payload stands in for one compute rather than every viewer computing. Those reads send `X-GOP-Live: 1`,
-  and the processor counts them (`python/app.py` `live_games_capped`): a football game weighs 6 against
+  other viewer serves the copy. The refresh skips the edge cache under its own key (so a colo's minute-old entry is
+  never stamped as computed now) and gives up after 120 s; it is kept unless a newer compute's copy is there, so a slow
+  refresh never replaces a newer one. A copy computed 10 minutes ago or more is never served (the viewer gets the 503
+  page), but it is still claimed, so one viewer refreshes it. A game with no copy yet is computed by each concurrent
+  viewer once (shortcut, `liveCopy.ts`). When R2 does not answer, the read is the flag-off one (counted, nothing kept). Football and basketball game
+  pages, share cards, the CSV export and the live QA badge all read it; a `?source=` or a pinned source keeps its own
+  edge entry. A copy from before a deploy is claimed the same way, so its old payload stands in for one compute rather
+  than every viewer computing. Those reads, source reads included, send `X-GOP-Live: 1`, and the processor counts them
+  before its one-heavy lock, so a refusal is never a retried busy (`python/app.py` `live_games_capped`): a football game weighs 6 against
   `GOP_LIVE_BUDGET` (default 150), so a box computes ~25 live football or ~150 other live games; a game it already holds
   keeps its place (first come, first served), one quiet for 3 minutes gives it up. The registry is per container
   (`GOP_SLOT_DIR`, `/tmp`), so a redeploy starts it empty. A new game past the budget gets `503 live-cap` (not retried):
@@ -513,7 +518,9 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
   football page marks every render of a copy computed over two TTLs ago `degraded`, with the `error_log` message "live
   game served from its last shared copy"), or, with none, the 503 "could not be processed" page with `Retry-After: 60`.
   A busy, timed-out or unreachable processor (502-504, 520-527, a failed fetch) falls back the same way; any other
-  failure stands. A payload is shared only once it has parsed and shaped (football) or has plays (basketball).
+  failure stands. A payload is shared only once it has plays (and, on the football game page, has shaped). Reads that
+  cannot tell a live game are not counted: the fallback when ESPN's game fetch fails, the admin source tools, the basketball page's
+  ESPN comparison under a selected source.
 - **Off:** none of it runs: no R2 read or write, no `X-GOP-Live`, so the processor never counts or refuses (the
   tests in `test/liveSharedCopy.test.ts` and `python/tests/test_live_cap.py` hold both sides to that).
 - **Before the flip (owner, Cloudflare):** an R2 lifecycle rule deleting `processed/live/` in `PRO_BUCKET` after 2 days.

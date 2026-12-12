@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loadGzJson } from './helpers/tables';
 
 interface Obj { gz: ArrayBuffer; etag: string; uploaded: Date; customMetadata: Record<string, string> }
-const r2 = vi.hoisted(() => ({ objs: new Map<string, Obj>(), gets: 0, puts: 0, md5: null as unknown as (b: ArrayBuffer) => string }));
-const net = vi.hoisted(() => ({ body: '' as string, status: 200, calls: [] as { url: string; init: any }[] }));
+const r2 = vi.hoisted(() => ({ objs: new Map<string, Obj>(), gets: 0, puts: 0, down: false, md5: null as unknown as (b: ArrayBuffer) => string }));
+const net = vi.hoisted(() => ({ body: '' as string, status: 200, calls: [] as { url: string; init: any }[], during: null as null | (() => Promise<void>) }));
 vi.mock('cloudflare:workers', async (orig) => {
     const real = await orig<typeof import('cloudflare:workers')>();
     // R2's etag for a single put is the content's MD5: rewriting the same bytes keeps it
@@ -17,8 +17,13 @@ vi.mock('cloudflare:workers', async (orig) => {
     const PRO_BUCKET = {
         get: async (k: string) => {
             r2.gets++;
+            if (r2.down) throw new Error('R2 down');
             const o = r2.objs.get(k);
             return o ? { etag: o.etag, uploaded: o.uploaded, customMetadata: o.customMetadata, arrayBuffer: async () => o.gz, body: new Blob([o.gz]).stream() } : null;
+        },
+        head: async (k: string) => {
+            const o = r2.objs.get(k);
+            return o ? { etag: o.etag, uploaded: o.uploaded, customMetadata: o.customMetadata } : null;
         },
         // R2's conditional put: with onlyIf.etagMatches, null (nothing written) unless the object still has that etag
         put: async (k: string, gz: ArrayBuffer, opts?: any) => {
@@ -26,7 +31,7 @@ vi.mock('cloudflare:workers', async (orig) => {
             const want = opts?.onlyIf?.etagMatches;
             if (want !== undefined && r2.objs.get(k)?.etag !== want) return null;
             r2.objs.set(k, { gz, etag: r2.md5(gz), uploaded: new Date(), customMetadata: opts?.customMetadata ?? {} });
-            return { key: k };
+            return { key: k, etag: r2.md5(gz) };
         },
     };
     // SEASON_MODE normal: a live game's TTL is the in-season minute (utils/config.ts), not the off-season day
@@ -44,6 +49,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
         if (u.pathname.endsWith('/process')) {
             net.calls.push({ url: String(url), init });
             await new Promise((r) => setTimeout(r, 20)); // a compute takes a while: concurrent viewers overlap it
+            await net.during?.(); // something that happens while this compute runs
             return net.status === 200
                 ? new Response(net.body, { status: 200, headers: { 'content-type': 'application/json' } })
                 : new Response('{"message":"Too many live games on this server right now.","status":"live-cap"}', { status: net.status, headers: { 'X-GOP-No-Retry': '1' } });
@@ -71,6 +77,13 @@ async function keep(league: string, id: string, body: string, ageMs: number) {
     r2.objs.set(liveKey(league, id), { gz: bytes, etag: r2.md5(bytes), uploaded: new Date(at), customMetadata: { processor: PROCESSOR_VERSION, computed: String(at) } });
 }
 
+/** the shared copy's payload as R2 holds it now */
+async function stored(league: string, id: string): Promise<string> {
+    const { liveKey } = await import('../src/resources/liveCopy');
+    const o = r2.objs.get(liveKey(league, id))!;
+    return new Response(new Blob([o.gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+
 async function setFlag(state: 'on' | 'off') {
     const { FLAGS } = await import('../src/utils/features');
     FLAGS['live-shared-copy'] = state;
@@ -83,8 +96,8 @@ const live = async (n = 1) => {
 const marks = (games: any[]) => games.map((g) => g.plays[0].text);
 
 beforeEach(async () => {
-    r2.objs.clear(); r2.gets = 0; r2.puts = 0;
-    net.calls.length = 0; net.status = 200; net.body = JSON.stringify(payload('fresh'));
+    r2.objs.clear(); r2.gets = 0; r2.puts = 0; r2.down = false;
+    net.calls.length = 0; net.status = 200; net.during = null; net.body = JSON.stringify(payload('fresh'));
     await setFlag('off');
 });
 afterEach(async () => { await setFlag('off'); });
@@ -167,13 +180,74 @@ describe("'live-shared-copy' on", () => {
         expect(marks(await live(1))).toEqual(['last']);
     }, 30_000);
 
-    test('a copy nobody refreshed for long is still refreshed once by a burst of viewers, the rest marked stale', async () => {
-        const { isStaleLiveCopy } = await import('../src/resources/python');
+    test('a copy past ten minutes is never served, but still claimed: a burst makes one processor call', async () => {
         await keep('cfb', ID, JSON.stringify(payload('ancient')), 30 * 60_000);
-        const games = await live(5);
+        const got = await Promise.allSettled(Array.from({ length: 5 }, () => live(1).then((g) => g[0])));
         expect(net.calls).toHaveLength(1);
-        expect(games.filter((g) => g.plays[0].text === 'ancient').every((g) => isStaleLiveCopy(g))).toBe(true);
-        expect(marks(games).filter((m) => m === 'fresh')).toHaveLength(1);
+        expect(got.filter((r) => r.status === 'fulfilled').map((r: any) => r.value.plays[0].text)).toEqual(['fresh']);
+        expect(got.filter((r) => r.status === 'rejected').map((r: any) => r.reason.status)).toEqual([503, 503, 503, 503]);
+        // refused too: still one call, and nobody gets the ancient copy
+        await keep('cfb', ID, JSON.stringify(payload('ancient')), 30 * 60_000);
+        net.status = 503;
+        const refused = await Promise.allSettled(Array.from({ length: 5 }, () => live(1)));
+        expect(net.calls).toHaveLength(2);
+        expect(refused.every((r) => r.status === 'rejected')).toBe(true);
+    });
+
+    test('a refresh that fell back on a copy under two TTLs old is not marked (a refresh in flight is normal)', async () => {
+        const { isStaleLiveCopy, olderCopyMaxAge } = await import('../src/resources/python');
+        await keep('cfb', ID, JSON.stringify(payload('last')), 61_000);
+        net.status = 503;
+        const [game] = await live(1);
+        expect(game.plays[0].text).toBe('last');
+        expect(isStaleLiveCopy(game)).toBe(false);
+        expect(olderCopyMaxAge(game)).toBeFalsy();
+    });
+
+    test('a refresh that outlasted the next one never replaces it', async () => {
+        await keep('cfb', ID, JSON.stringify(payload('old')), 61_000);
+        net.during = () => keep('cfb', ID, JSON.stringify(payload('newer')), 0); // another refresh lands meanwhile
+        expect(marks(await live(1))).toEqual(['fresh']);
+        expect(JSON.parse(await stored('cfb', ID)).plays[0].text).toBe('newer');
+    });
+
+    test('a claim alone never throws a computed refresh away', async () => {
+        await keep('cfb', ID, JSON.stringify(payload('old')), 61_000);
+        const { liveKey } = await import('../src/resources/liveCopy');
+        net.during = async () => { // a later viewer claims meanwhile: the old payload rewritten, its `computed` kept
+            const o = r2.objs.get(liveKey('cfb', ID))!;
+            const bytes = await gz(JSON.stringify(payload('old')) + '  '); // a claim of the claimed copy: one more space
+            r2.objs.set(liveKey('cfb', ID), { ...o, gz: bytes, etag: r2.md5(bytes) });
+        };
+        await live(1);
+        expect(JSON.parse(await stored('cfb', ID)).plays[0].text).toBe('fresh');
+    });
+
+    test('R2 down: the read is the flag-off one (its edge entry), still counted, nothing kept', async () => {
+        r2.down = true;
+        expect(marks(await live(1))).toEqual(['fresh']);
+        expect(net.calls[0].init.cf.cacheTtlByStatus['200-299']).toBe(60);
+        expect(net.calls[0].init.cf.cacheKey).not.toMatch(/live=1/);
+        expect(net.calls[0].init.headers['X-GOP-Live']).toBe('1');
+        expect(r2.puts).toBe(0);
+    });
+
+    test('a copy is stamped computed when it is written, so a slow refresh is not marked stale', async () => {
+        const { liveKey } = await import('../src/resources/liveCopy');
+        const before = Date.now();
+        await live(1);
+        expect(Number(r2.objs.get(liveKey('cfb', ID))!.customMetadata.computed)).toBeGreaterThanOrEqual(before + 20); // after the 20 ms compute
+    });
+
+    test("the refresh skips the edge cache (a colo's entry would be stamped as computed now) and carries a timeout", async () => {
+        await live(1);
+        expect(net.calls[0].init.cf.cacheTtlByStatus['200-299']).toBe(0);
+        expect(net.calls[0].init.cf.cacheKey).toMatch(/&live=1$/); // never an entry another read of the game stored
+        expect(net.calls[0].init.signal).toBeDefined();
+        net.body = JSON.stringify({ plays: [{}] });
+        const { retrieveNbaProcessedGame } = await import('../src/resources/nbaGames');
+        await retrieveNbaProcessedGame('401766458', 60, 'nba', undefined, true);
+        expect(net.calls[1].init.cf.cacheTtlByStatus['200-299']).toBe(0);
     });
 
     test('refused with no copy, or one past ten minutes: the processor error stands (the page answers 503)', async () => {
@@ -214,14 +288,25 @@ describe("'live-shared-copy' on", () => {
         const { retrieveNbaProcessedGame } = await import('../src/resources/nbaGames');
         await expect(retrieveNbaProcessedGame('401766458', 60, 'nba', undefined, true)).rejects.toMatchObject({ status: 502 });
         expect(r2.objs.size).toBe(0);
+        // an empty plays array renders (a blank page, a card with no plays) but is never shared either
+        net.body = JSON.stringify({ plays: [] });
+        await retrieveNbaProcessedGame('401766458', 60, 'nba', undefined, true);
+        net.body = JSON.stringify(g);
+        const { retrieveCardPage } = await import('../src/resources/python');
+        expect((await retrieveCardPage(ID, 'cfb', 60, undefined, false, true))?.plays).toEqual([]);
+        expect(r2.objs.size).toBe(0);
     });
 
-    test('a non-live read, or one with a source, never touches the shared copy', async () => {
+    test('a non-live read, or one with a source, never touches the shared copy; a live source read still counts against the cap', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
         await retrieveProcessedGame(ID, 60, 'cfb', undefined, true, 1, false, false);
         await retrieveProcessedGame(ID, 60, 'cfb', 'shield', true, 1, false, true);
+        net.body = JSON.stringify({ plays: [{}] });
+        const { retrieveNbaProcessedGame } = await import('../src/resources/nbaGames');
+        await retrieveNbaProcessedGame('401766458', 60, 'nba', 'shield', true);
         expect([r2.gets, r2.puts]).toEqual([0, 0]);
-        expect(net.calls.map((c) => 'X-GOP-Live' in c.init.headers)).toEqual([false, false]);
+        expect(net.calls.map((c) => 'X-GOP-Live' in c.init.headers)).toEqual([false, true, true]);
+        expect(net.calls[1].init.cf.cacheTtlByStatus['200-299']).toBe(60); // its own edge entry, as before
     });
 
     test('basketball shares the copy too', async () => {

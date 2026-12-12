@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { FLAGS } from '../utils/features'
+import { ProcessorError } from './python' // used only when called: the import cycle is safe
 
 /**
  * 'live-shared-copy' (F5, ClaudeCowork notes/2026-12-07-api-5x-gop-readiness.md): one processed copy of a live game for
@@ -16,7 +17,8 @@ export const liveCopyOn = (): boolean => FLAGS[LIVE_COPY_FLAG] === 'on';
 /** ESPN calls the game in progress (state 'in': halftime and a mid-game delay too), so it is read through the shared copy */
 export const isLiveGame = (comp: any): boolean => comp?.status?.type?.state === 'in';
 
-/** the oldest copy served when a refresh fails (the processor's live cap refused it, or it errored): ten minutes */
+/** the oldest copy ever served (computed ten minutes ago): past it, a viewer whose refresh failed or who waits on another's
+ * gets the processor's 503 page, as with no copy */
 export const LIVE_STALE_MAX_MS = 10 * 60 * 1000;
 const R2_WAIT_MS = 2000;
 const within = <T,>(p: Promise<T>, what: string): Promise<T> => Promise.race([p,
@@ -26,7 +28,8 @@ export const liveKey = (league: string, gameId: string | number) => `processed/l
 
 interface Kept { text: string; etag: string; uploadedMs: number; computedMs: number; processor: string }
 
-async function readLive(key: string): Promise<Kept | null> {
+/** null: no copy; undefined: R2 did not answer */
+async function readLive(key: string): Promise<Kept | null | undefined> {
     try {
         return await within((async () => {
             const obj = await (env as any).PRO_BUCKET?.get(key);
@@ -38,7 +41,7 @@ async function readLive(key: string): Promise<Kept | null> {
         })(), 'read');
     } catch (e) {
         console.warn(`live copy read failed for ${key}: ${e}`);
-        return null; // R2 is a shortcut: a failed read processes as before
+        return undefined; // R2 is a shortcut: a failed read processes as before
     }
 }
 
@@ -49,25 +52,41 @@ const gzip = (text: string): Promise<ArrayBuffer> => new Response(new Blob([text
  * every other viewer while the claimer computes, so one viewer computes and the rest serve this copy. The payload gains a
  * trailing space (JSON ignores it): R2's etag is the content's MD5, so rewriting the same bytes would keep the etag and
  * every viewer's claim would succeed. It is stamped with this deploy's processor version, so a copy from before a deploy is
- * claimed once too, not computed by every viewer (its old payload stands in for one compute). A failed claim (R2 down)
- * counts as won: the viewer computes, as before.
+ * claimed once too, not computed by every viewer (its old payload stands in for one compute).
+ * Answers the claimed copy's etag (the claimer keeps its result only over it), false when another viewer claimed first,
+ * or null when R2 failed: counted as won, the viewer computes as before and keeps its result unconditionally.
  */
-async function claim(key: string, kept: Kept, processor: string): Promise<boolean> {
+async function claim(key: string, kept: Kept, processor: string): Promise<string | false | null> {
     try {
-        return await within((env as any).PRO_BUCKET.put(key, await gzip(`${kept.text} `), {
+        const put: { etag: string } | null = await within<{ etag: string } | null>((env as any).PRO_BUCKET.put(key, await gzip(`${kept.text} `), {
             onlyIf: { etagMatches: kept.etag },
             customMetadata: { processor, computed: String(kept.computedMs) },
-        }), 'claim') !== null; // null: the precondition failed, another viewer claimed it first
+        }), 'claim');
+        return put === null ? false : put.etag; // null: the precondition failed, another viewer claimed it first
     } catch (e) {
         console.warn(`live copy claim failed for ${key}: ${e}`);
-        return true;
+        return null;
     }
 }
 
-async function writeLive(key: string, text: string, processor: string): Promise<void> {
+/**
+ * Keeps a computed payload, stamped `computed` with when it is written. `over`, the etag of the copy this viewer
+ * claimed: kept only over that copy, or, when a later claim has rewritten it since (a claim keeps the claimed copy's
+ * `computed`), over whatever copy is there now if that one is older than this compute: a slow refresh never replaces a
+ * newer one, and a claim alone never throws one away. `over` null (no copy was claimed): kept as is.
+ */
+async function writeLive(key: string, text: string, processor: string, over: string | null, startedMs: number): Promise<void> {
     try {
         await within((async () => {
-            await (env as any).PRO_BUCKET.put(key, await gzip(text), { customMetadata: { processor, computed: String(Date.now()) } });
+            const bucket = (env as any).PRO_BUCKET;
+            const body = await gzip(text);
+            const put = (etag: string | null) => bucket.put(key, body, {
+                ...(etag ? { onlyIf: { etagMatches: etag } } : {}),
+                customMetadata: { processor, computed: String(Date.now()) },
+            });
+            if (await put(over) !== null || over === null) return;
+            const now = await bucket.head(key);
+            if (now && !(Number(now.customMetadata?.computed) >= startedMs)) await put(now.etag);
         })(), 'write');
     } catch (e) {
         console.warn(`live copy write failed for ${key}: ${e}`);
@@ -84,7 +103,7 @@ const passing = (e: unknown): boolean => {
 
 export interface LiveRead {
     text: string;
-    /** an old copy: served because the refresh failed, or computed over two TTLs ago */
+    /** an old copy, computed over two TTLs ago (its refreshes are failing) */
     stale: boolean;
     /** keeps a freshly computed payload as the shared copy: call it once the payload has parsed (a no-op otherwise) */
     keep: () => Promise<void>;
@@ -92,36 +111,42 @@ export interface LiveRead {
 
 /**
  * A live game's processor payload through the shared copy. Fresh (younger than `ttlSeconds`, the game page's live TTL,
- * from this processor version): served, no processor call. Stale: one viewer claims the refresh and computes, the others
- * serve the stale copy meanwhile. When the refresh fails passing (the box's live cap refused it, a busy or unreachable
- * processor) a copy under LIVE_STALE_MAX_MS is served instead, `stale`, and the claim holds the next try off for a TTL
- * (the other viewers then serve it too, marked `stale` once it was computed over two TTLs ago). A failure that is not
- * passing stands for the viewer who claimed; the others serve the claimed copy for that TTL.
- * A computed payload is kept only through `keep`, once the caller has rendered it, as a settled final's is.
- * shortcut: a game with no copy yet (its first live view) is computed by every concurrent viewer once; a create-only claim
- * would cover it, if the minute after kickoff ever shows up in the request log.
+ * from this processor version): served, no processor call. Stale: one viewer claims the refresh (any copy, however old,
+ * so a burst on a game whose refreshes have been failing still makes one processor call) and computes, the others serve
+ * the copy meanwhile. When the refresh fails passing (the box's live cap refused it, a busy or unreachable processor)
+ * the copy is served instead, and the claim holds the next try off for a TTL. A failure that is not passing stands for
+ * the viewer who claimed; the others serve the claimed copy for that TTL. No path serves a copy computed
+ * LIVE_STALE_MAX_MS ago or more (a 503 instead, as with no copy), and every path marks one computed over two TTLs ago
+ * `stale` (one TTL plus a compute is a normal refresh in flight). A computed payload is kept only through `keep`, once
+ * the caller has parsed it.
+ * shortcut: a game with no copy yet (its first live view) is computed by every concurrent viewer once; a create-only
+ * claim would cover it, if the minute after kickoff ever shows up in the request log.
  */
 export async function sharedLiveCopy(league: string, gameId: string | number, ttlSeconds: number, processor: string,
-    compute: () => Promise<string>): Promise<LiveRead> {
+    compute: (shared: boolean) => Promise<string>): Promise<LiveRead> {
     const key = liveKey(league, gameId);
-    const kept = await readLive(key);
+    const found = await readLive(key);
+    // R2 down: the read as with the flag off (its edge entry, `shared` false), nothing kept
+    if (found === undefined) return { text: await compute(false), stale: false, keep: async () => {} };
+    const kept = found;
     const now = Date.now();
     const noop = async () => {};
-    // a copy computed over two TTLs ago (its refreshes are failing: a claim keeps it looking fresh) is marked for every
-    // viewer, not only the one whose refresh failed; one TTL plus a compute is a normal refresh in flight
-    const served = (k: Kept) => ({ text: k.text, stale: now - k.computedMs > 2 * ttlSeconds * 1000, keep: noop });
+    const served = (k: Kept): LiveRead => {
+        if (now - k.computedMs >= LIVE_STALE_MAX_MS) throw new ProcessorError(503, `live copy of ${key} is over ten minutes old, its refresh failing or in flight`);
+        return { text: k.text, stale: now - k.computedMs > 2 * ttlSeconds * 1000, keep: noop };
+    };
     if (kept !== null && kept.processor === processor && now - kept.uploadedMs < ttlSeconds * 1000) return served(kept);
-    // any copy is claimed, however old, so a burst of viewers on a game nobody watched for a while computes once
-    if (kept !== null && !(await claim(key, kept, processor))) return served(kept);
+    const claimed = kept !== null ? await claim(key, kept, processor) : null;
+    if (claimed === false) return served(kept!);
     let text: string;
     try {
-        text = await compute();
+        text = await compute(true);
     } catch (e) {
-        if (kept !== null && now - kept.computedMs < LIVE_STALE_MAX_MS && passing(e)) {
+        if (kept !== null && passing(e) && now - kept.computedMs < LIVE_STALE_MAX_MS) {
             console.warn(`live copy ${key}: refresh failed, serving the copy from ${new Date(kept.computedMs).toISOString()}: ${e}`);
-            return { text: kept.text, stale: true, keep: noop };
+            return served(kept);
         }
         throw e;
     }
-    return { text, stale: false, keep: () => writeLive(key, text, processor) };
+    return { text, stale: false, keep: () => writeLive(key, text, processor, claimed, now) };
 }

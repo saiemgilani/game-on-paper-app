@@ -328,6 +328,9 @@ def _admit_live(league: str, game_id: int) -> bool:
         os.close(lock)  # closing the descriptor releases its lock
 
 
+# Outside one_heavy_at_a_time: a refusal is never masked by a busy 503 (which the Worker retries), and a held game
+# stays fresh while the box is busy. A game admitted and then answered busy keeps its place: it is being watched,
+# and its retry is the compute.
 def live_games_capped(func):
     @wraps(func)
     def run(*args, game_id: int, **kwargs):
@@ -1036,18 +1039,18 @@ def _process_game(league: str, game_id: int, source: str | None = None):
 
 @app.route("/cfb/<int:game_id>/process", methods=["GET"])
 @require_auth_token
+@live_games_capped
 @one_heavy_at_a_time
 @old_games_capped
-@live_games_capped
 def process(game_id: int):
     return _process_game("cfb", game_id, request.args.get("source"))
 
 
 @app.route("/nfl/<int:game_id>/process", methods=["GET"])
 @require_auth_token
+@live_games_capped
 @one_heavy_at_a_time
 @old_games_capped
-@live_games_capped
 def process_nfl(game_id: int):
     return _process_game("nfl", game_id, request.args.get("source"))
 
@@ -1204,7 +1207,7 @@ for _league in BASKETBALL_PROCESSORS:
     app.add_url_rule(
         f"/{_league}/<int(min=100000,max=999999999999):game_id>/process",
         endpoint=f"process_{_league}",
-        view_func=require_auth_token(one_heavy_at_a_time(live_games_capped(
+        view_func=require_auth_token(live_games_capped(one_heavy_at_a_time(
             lambda game_id, _lg=_league: _process_basketball(_lg, game_id, request.args.get("source"))
         ))),
         methods=["GET"],

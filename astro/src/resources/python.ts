@@ -1450,7 +1450,7 @@ export async function retrieveCardPage(gameId: string | number, league: League, 
     try {
         const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, 1, live);
         const page = cardPage(JSON.parse(got.text));
-        await got.keep();
+        if (page.plays.length) await got.keep(); // never shared without plays: the game page refuses one (parsePlays)
         return page;
     } catch (e) {
         console.error(`ERROR while fetching the processed game for a share card, ${league} ${gameId}: ${e}`);
@@ -1658,7 +1658,9 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
                 // sportsdataverse-py main invalidates it without any zone purge, and one
                 // that changes neither keeps it; the page-side tag purge then re-renders
                 // from a fresh API response.
-                cacheKey: `${PYTHON_HTTP_URL}/${path}?v=${PROCESSOR_VERSION}${query ? `&${query}` : ''}`,
+                // the shared live copy's refresh (live, TTL 0: resources/liveCopy.ts) keys apart, so it never reads an entry
+                // another read of the game stored; every other key is as it was
+                cacheKey: `${PYTHON_HTTP_URL}/${path}?v=${PROCESSOR_VERSION}${query ? `&${query}` : ''}${live && cacheTTL === 0 ? '&live=1' : ''}`,
             }
         })
         text = await req.text();
@@ -1686,18 +1688,27 @@ async function requestProcess(gameId: string | number, cacheTTL: number, league:
     } catch (e) {
         if (!source || !fallbackOnRetired || !(e instanceof ProcessorError) || e.status !== 400) throw e;
         console.warn(`source ${source} rejected for ${league} ${gameId}; processing from ESPN: ${e.message}`);
-        return requestProcessor(path, cacheTTL, '', undefined, notFoundTtl);
+        return requestProcessor(path, cacheTTL, '', undefined, notFoundTtl, live);
     }
 }
 
+/** a bound on the shared copy's refresh, the length of gunicorn's `timeout` (python/gunicorn.conf.py), well past a live
+ * compute: a hung one falls back to the last shared copy (a 504, passing) instead of holding the page. Aborting here does
+ * not free the processor's thread. */
+export const LIVE_COMPUTE_TIMEOUT_MS = 120_000;
+
 /**
  * requestProcess, through the shared live copy (resources/liveCopy.ts) when 'live-shared-copy' is on and this is a live
- * game's plain read: no `source` (an admin's ?source= or a pin keeps its own edge entry). Otherwise requestProcess as is.
+ * game's plain read. A `source` read (an admin's ?source= or a pin) keeps its own edge entry, never the shared copy, but
+ * still counts against the box's live cap. The shared copy's refresh skips the edge cache (a TTL of 0 for a 2xx, under
+ * its own key): a colo's entry up to a TTL old would otherwise be stamped as computed now. With the flag off, requestProcess as is.
  */
 async function requestProcessLive(gameId: string | number, cacheTTL: number, league: League, source: string | undefined, fallbackOnRetired: boolean,
     notFoundTtl: number, live: boolean): Promise<LiveRead> {
-    if (!live || source || !liveCopyOn()) return { text: await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl), stale: false, keep: async () => {} };
-    return sharedLiveCopy(league, gameId, cacheTTL, PROCESSOR_VERSION, () => requestProcess(gameId, cacheTTL, league, undefined, false, notFoundTtl, true));
+    const capped = live && liveCopyOn();
+    if (!capped || source) return { text: await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, capped), stale: false, keep: async () => {} };
+    return sharedLiveCopy(league, gameId, cacheTTL, PROCESSOR_VERSION,
+        (shared) => requestProcessor(`${league}/${gameId}/process`, shared ? 0 : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, true));
 }
 
 /**

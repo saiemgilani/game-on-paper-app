@@ -94,18 +94,20 @@ export async function retrieveGameExcitement(id: string, league: BasketballLeagu
  * `source` only ever arrives from an admin's `?source=` on the 'source-switch' path (routes/basketball/game.ts). It reaches
  * the cache key as well as the URL (requestProcessor), so two feeds' payloads for one game never share an entry.
  * `live`: ESPN calls the game in progress, so with 'live-shared-copy' on (and no `source`) it is read through the shared
- * live copy (resources/liveCopy.ts); a refresh that failed serves the last copy, which the page holds for its live TTL
- * (unmarked: the basketball page has no older-copy mark).
+ * live copy (resources/liveCopy.ts), its refresh past the edge cache; a refresh that failed serves the last copy, which
+ * the page holds for its live TTL (unmarked: the basketball page has no older-copy mark). A `source` read keeps its edge
+ * entry but still counts against the box's live cap.
  */
 export async function retrieveNbaProcessedGame(id: string, cacheTTL: number, league: BasketballLeague, source?: string, live = false): Promise<NbaProcessorPayload> {
     assertGameId(id, league);
     const query = source ? `source=${encodeURIComponent(source)}` : '';
     const path = `${league}/${id}/process`;
-    const got = live && !source && liveCopyOn()
-        ? await sharedLiveCopy(league, id, cacheTTL, PROCESSOR_VERSION, () => requestProcessor(path, cacheTTL, '', NBA_PROCESSOR_TIMEOUT_MS, 1, true))
-        : { text: await requestProcessor(path, cacheTTL, query, NBA_PROCESSOR_TIMEOUT_MS), keep: async () => {} };
+    const capped = live && liveCopyOn();
+    const got = capped && !source
+        ? await sharedLiveCopy(league, id, cacheTTL, PROCESSOR_VERSION, (shared) => requestProcessor(path, shared ? 0 : cacheTTL, '', NBA_PROCESSOR_TIMEOUT_MS, 1, true))
+        : { text: await requestProcessor(path, cacheTTL, query, NBA_PROCESSOR_TIMEOUT_MS, 1, capped), keep: async () => {} };
     const json = JSON.parse(got.text);
     if (json?.status === 'bad' || !Array.isArray(json?.plays)) throw new ProcessorError(502, `processor: ${json?.message ?? 'no plays'} for ${id}`);
-    await got.keep(); // shared only once it has plays
+    if (json.plays.length) await got.keep(); // shared only once it has plays
     return json as NbaProcessorPayload;
 }

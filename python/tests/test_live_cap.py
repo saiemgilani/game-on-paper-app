@@ -87,6 +87,26 @@ def test_basketball_weighs_one(app_mod):
     )  # already held
 
 
+@pytest.mark.parametrize("path", ["/cfb/401520150/process", "/nba/401766458/process"])
+def test_the_cap_runs_before_the_heavy_lock(app_mod, path):
+    """A refusal is never masked by a busy 503 (which the Worker retries), and a held game stays fresh while the box is
+    busy: the cap is checked outside one_heavy_at_a_time."""
+    _hold(app_mod, "cfb", 25, age=app_mod.LIVE_WINDOW_S - 5)
+    assert app_mod._HEAVY.acquire(blocking=False)
+    try:
+        c = app_mod.app.test_client()
+        r = c.get(path, headers=_headers())
+        assert r.get_json()["status"] == "live-cap"
+        held = os.path.join(app_mod._live_dir(), "cfb-401000000")
+        r = c.get("/cfb/401000000/process", headers=_headers())
+        assert r.status_code == 503 and r.get_json()["status"] != "live-cap"  # busy
+        assert (
+            time.time() - os.path.getmtime(held) < 5
+        )  # its place refreshed all the same
+    finally:
+        app_mod._HEAVY.release()
+
+
 def test_a_quiet_game_gives_its_place_up(app_mod):
     _hold(app_mod, "cfb", 25, age=app_mod.LIVE_WINDOW_S + 5)
     assert (
@@ -148,7 +168,10 @@ def test_workers_racing_for_the_last_place_admit_one(app_mod):
     _hold(app_mod, "cfb", 24)  # 144 of 150: room for one football game
     ctx = multiprocessing.get_context("fork")
     barrier, out = ctx.Barrier(8), ctx.Queue()
-    procs = [ctx.Process(target=_try_admit, args=(app_mod, 401700000 + k, barrier, out)) for k in range(8)]
+    procs = [
+        ctx.Process(target=_try_admit, args=(app_mod, 401700000 + k, barrier, out))
+        for k in range(8)
+    ]
     for p in procs:
         p.start()
     results = [out.get(timeout=30) for _ in procs]
