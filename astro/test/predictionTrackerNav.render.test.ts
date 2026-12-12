@@ -31,11 +31,15 @@ describe('the Prediction Tracker link', () => {
 
     test("once public, every league's Tools menu links its own page; in preview only college football's does", async () => {
         expect(await header('', { preview: true, league: 'nfl' })).not.toContain('nav-prediction-tracker');
-        const flag = FLAGS['prediction-tracker'];
+        const [flag, bb] = [FLAGS['prediction-tracker'], FLAGS['bball-pregame-projection']];
         FLAGS['prediction-tracker'] = 'on';
         try {
             expect(link(await header('', { league: 'nfl' }))).toBe('/nfl/predictions');
+            // and only where the league's pregame number is public too
+            FLAGS['bball-pregame-projection'] = 'preview';
+            expect(await header('', { league: 'wbb' })).not.toContain('nav-prediction-tracker');
+            FLAGS['bball-pregame-projection'] = 'on';
             expect(link(await header('', { league: 'wbb' }))).toBe('/wbb/predictions');
-        } finally { FLAGS['prediction-tracker'] = flag; }
+        } finally { FLAGS['prediction-tracker'] = flag; FLAGS['bball-pregame-projection'] = bb; }
     }, 60_000);
 });

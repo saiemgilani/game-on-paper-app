@@ -64,18 +64,29 @@ export interface PredictionRecord {
 /** Each league's first season with records: the tracker starts from its deploy, never earlier. A season is ESPN's
  * season year: basketball's END year (2027 is 2026-27), a WNBA season its own year (2026's ended before the deploy). */
 export const FIRST_TRACKED_SEASON: Record<PredictionLeague, number> = { cfb: 2026, nfl: 2026, nba: 2027, wnba: 2027, mbb: 2027, wbb: 2027 };
+/** Basketball's season by the calendar: a WNBA season is its year; the others' END year turns over in September
+ * (opening nights are in October and November), so a new season is offered before the config's last known one moves. */
+export function basketballSeasonOn(league: Exclude<PredictionLeague, FootballTracker>, now: number): number {
+    const d = new Date(now);
+    return league === 'wnba' || d.getUTCMonth() < 8 ? d.getUTCFullYear() : d.getUTCFullYear() + 1;
+}
 /** The seasons a league's page offers, newest first: its first tracked season through the league's current one. */
-export function trackedSeasons(league: PredictionLeague = 'cfb'): number[] {
+export function trackedSeasons(league: PredictionLeague = 'cfb', now: number = Date.now()): number[] {
     const first = FIRST_TRACKED_SEASON[league];
-    const last = Math.max(first, isFootballTracker(league) ? CURRENT_YEAR : LEAGUES[league].seasons.at(-1)!);
+    const last = isFootballTracker(league) ? Math.max(first, CURRENT_YEAR)
+        : Math.max(first, LEAGUES[league].seasons.at(-1)!, basketballSeasonOn(league, now));
     return Array.from({ length: last - first + 1 }, (_, i) => last - i);
 }
 
 /** Each league's page: /predictions (college football), /nfl/predictions, /nba/predictions and so on. */
 export const predictionTrackerPath = (league: PredictionLeague) => leaguePath(league, '/predictions');
-const TRACKER_PATHS = new Set<string>(PREDICTION_LEAGUES.map(predictionTrackerPath));
+const TRACKER_PATHS = new Map<string, PredictionLeague>(PREDICTION_LEAGUES.map((l) => [predictionTrackerPath(l), l]));
+/** The league whose tracker page `path` is, or null. */
+export function predictionTrackerLeague(path: string): PredictionLeague | null {
+    return TRACKER_PATHS.get(path.replace(/\/$/, '')) ?? null;
+}
 export function isPredictionTrackerPath(path: string): boolean {
-    return TRACKER_PATHS.has(path.replace(/\/$/, ''));
+    return predictionTrackerLeague(path) !== null;
 }
 
 /** `pred:v1:<league>:<season>:<game id>` in the SESSION KV, the record in the key's metadata (one list reads a season). */

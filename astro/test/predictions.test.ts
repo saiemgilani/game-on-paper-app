@@ -395,8 +395,11 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         expect(isPredictionTrackerPath('/nba/predictions/')).toBe(true);
         expect(isPredictionTrackerPath('/nba/predictionsx')).toBe(false);
         expect(isPredictionTrackerPath('/nba/game/1')).toBe(false);
-        expect(trackedSeasons('nba').at(-1)).toBe(2027);  // 2026-27, the season under way at the deploy
-        expect(trackedSeasons('wnba')).toEqual([2027]);   // 2026 ended before the deploy
+        expect(trackedSeasons('nba', NOW).at(-1)).toBe(2027);  // 2026-27, the season under way at the deploy
+        expect(trackedSeasons('wnba', NOW)).toEqual([2027]);   // 2026 ended before the deploy
+        // a new season is offered by the calendar, before the config's last known one moves
+        expect(trackedSeasons('nba', Date.parse('2027-10-20T00:00:00Z'))[0]).toBe(2028);
+        expect(trackedSeasons('wnba', Date.parse('2028-05-20T00:00:00Z'))).toEqual([2028, 2027]);
         expect(trackedSeasons('nfl')).toEqual(trackedSeasons('cfb'));
     });
 
@@ -439,13 +442,11 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
             event('503', { home: '30', away: '40', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }),
             event('504', { home: '30', away: '40', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2026 }),  // before the first tracked season
         ];
-        // a game still 'pre' on the day before (postponed) is never recorded from that board
-        board.before.events = [event('505', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 })];
-        board.priors.push({ game_id: 505, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 }, { game_id: 504, home_team_id: 30, exp_home_margin: 2, rated_home_prob: 0.6 });
+        board.priors.push({ game_id: 504, home_team_id: 30, exp_home_margin: 2, rated_home_prob: 0.6 });
         expect(await runPredictionSnapshot('mbb', () => NOW)).toEqual({ recorded: 1, settled: 0 });
         expect(board.dayArgs[0]).toEqual(['mbb', null, { group: '50' }]);
-        // never held a day: a copy read while a late game was on would never show its final
-        expect(board.dayArgs[1]).toEqual(['mbb', '20261211', { group: '50' }]);
+        // nothing recorded was waiting for a final off today's board: no day-before read
+        expect(board.dayArgs).toHaveLength(1);
         expect(board.priorQueries).toHaveLength(1);
         expect(board.priorQueries[0]).toMatchObject({ source: 'mbb', table: 'rated_priors', q: { season: '2027', select: 'game_id,home_team_id,exp_home_margin,rated_home_prob' } });
         const list = await listPredictions('mbb', 2027);
@@ -453,10 +454,18 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         const [r] = list;
         expect(r).toMatchObject({ league: 'mbb', gameId: '501', margin: 4.5, pHome: 0.66, week: null, basis: 2027, season: 2027 });
         // the next day: today's board has moved on and the game is final on the day before
-        board.today = { day: '2026-11-29', events: [], degraded: false };
-        board.before = { day: '2026-11-28', events: [event('501', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 70, as: 61, season: 2027 })], degraded: false };
-        expect(await runPredictionSnapshot('mbb', () => NOW + 9 * HOUR)).toEqual({ recorded: 0, settled: 1 });
-        expect((await listPredictions('mbb', 2027))[0].final).toMatchObject({ home: 70, away: 61 });
+        // 506 is on both boards, 'pre' today: recorded from today's; 505 is still 'pre' on the day before (postponed):
+        // never recorded from that board
+        board.priors.push({ game_id: 505, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 }, { game_id: 506, home_team_id: 30, exp_home_margin: 3, rated_home_prob: 0.62 });
+        const g506 = (state: string) => event('506', { home: '30', away: '40', date: '2026-11-29T23:00:00Z', state, season: 2027 });
+        board.today = { day: '2026-11-29', events: [g506('pre')], degraded: false };
+        board.before = { day: '2026-11-28', events: [event('501', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 70, as: 61, season: 2027 }),
+            event('505', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }), g506('pre')], degraded: false };
+        expect(await runPredictionSnapshot('mbb', () => NOW + 9 * HOUR)).toEqual({ recorded: 1, settled: 1 });
+        // never held a day: a copy read while a late game was on would never show its final
+        expect(board.dayArgs.at(-1)).toEqual(['mbb', '20261128', { group: '50' }]);
+        expect((await listPredictions('mbb', 2027)).map((r) => [r.gameId, r.final?.home ?? null])).toEqual(expect.arrayContaining([['501', 70], ['506', null]]));
+        expect(await listPredictions('mbb', 2027)).toHaveLength(2);
     });
 
     test("the pros read the rated prior's columns (the card's number), one board a day; an unavailable board records nothing", async () => {
@@ -495,5 +504,13 @@ describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame pa
         let to: string | undefined;
         await (onRequest as any)(ctx, async (t?: string) => { to = t; return new Response('ok'); });
         expect(to).toBe('/404');
+        // the tracker on but the league's pregame number hidden: the page would list what the game pages hide, so 404
+        const [t, p] = [FLAGS['prediction-tracker'], FLAGS['bball-pregame-projection']];
+        FLAGS['prediction-tracker'] = 'on'; FLAGS['bball-pregame-projection'] = 'preview';
+        try {
+            const go = async (path: string) => { let t2: string | undefined; await (onRequest as any)({ ...ctx, request: new Request(`https://gameonpaper.com${path}`), locals: {} }, async (x?: string) => { t2 = x; return new Response('ok'); }); return t2; };
+            expect(await go('/mbb/predictions')).toBe('/404');
+            expect(await go('/predictions')).toBeUndefined();
+        } finally { FLAGS['prediction-tracker'] = t; FLAGS['bball-pregame-projection'] = p; }
     }, 60_000);
 });

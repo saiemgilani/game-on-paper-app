@@ -14,7 +14,7 @@ import { retrieveRowsFrom, retrieveTeamSummaries } from './sdv';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, type BasketballLeague } from '../utils/league';
 import {
-    buildPrediction, epaProjector, finalScore, isFootballTracker, predictionKey, predictionPrefix, priorProjector, sameProjection,
+    buildPrediction, epaProjector, finalScore, FIRST_TRACKED_SEASON, isFootballTracker, predictionKey, predictionPrefix, priorProjector, sameProjection,
     summaryYearFor, trackedSeasons, type FootballTracker, type PredictionLeague, type PredictionRecord, type PriorRow, type Projector,
 } from '../utils/predictions';
 
@@ -87,24 +87,11 @@ export async function priorsBySeason(league: BasketballLeague, season: number): 
 /** ISO day -> the ESPN date of the day before it (YYYYMMDD) */
 const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
 
-/**
- * The games a run looks at. Football: the current scoreboard (the week). Basketball: ESPN's current day (college with
- * every D-I team, the scoreboard's `all` group) and, to settle only, the day before, so a late game that ends after
- * ESPN's day turns over still gets its final.
- */
-async function gamesFor(league: PredictionLeague): Promise<{ events: ESPNScheduleEvent[]; settleOnly: ESPNScheduleEvent[] }> {
-    if (isFootballTracker(league)) return { events: await getCurrentScoreboard(true, false, league), settleOnly: [] };
+/** Basketball's board options: college with every D-I team (the scoreboard's `all` group), the pros' one board a day. */
+const dayOpts = (league: Exclude<PredictionLeague, FootballTracker>) => {
     const group = BASKETBALL[league].scoreboardGroups?.all;
-    const opts = group ? { group } : {};
-    const today = await getScoreboardForDay(league, null, opts);
-    if (today.degraded) throw new Error(`the ${league} scoreboard is unavailable`);
-    // not `pastDay`: that holds the board a day, and a copy read while a late game was still on would never show its final.
-    // shortcut: a scoreboard page that asks for this day with pastDay first holds it a day all the same; such a game
-    // stays pending (the page says "No result" after two days). Settle from the game's own page if that shows up.
-    const before = await getScoreboardForDay(league, dayBefore(today.day), opts);
-    const seen = new Set(today.events.map((e) => String(e.id)));
-    return { events: today.events, settleOnly: before.events.filter((e) => !seen.has(String(e.id))) };
-}
+    return group ? { group } : {};
+};
 
 /**
  * One pass over the league's scoreboard; returns how many projections it recorded and how many games it settled.
@@ -113,11 +100,30 @@ async function gamesFor(league: PredictionLeague): Promise<{ events: ESPNSchedul
  * cached or last-good copy, so a game's ESPN state alone is never trusted: its scheduled start must be ahead too.
  */
 export async function runPredictionSnapshot(league: PredictionLeague, clock: () => number = Date.now): Promise<{ recorded: number; settled: number }> {
-    const { events, settleOnly } = await gamesFor(league);
-    const all = [...events, ...settleOnly];
-    const seasons = [...new Set(all.map((e) => Number(e.season?.year)).filter(Number.isInteger))];
+    // Football: the current scoreboard (the week). Basketball: ESPN's current day.
+    const football = isFootballTracker(league);
+    const today = football ? null : await getScoreboardForDay(league, null, dayOpts(league));
+    if (today?.degraded) throw new Error(`the ${league} scoreboard is unavailable`);
+    const events = today ? today.events : await getCurrentScoreboard(true, false, league);
+    const seasons = new Set(events.map((e) => Number(e.season?.year)).filter(Number.isInteger));
+    // basketball: the current season too, so a day with no games still finds yesterday's late ones to settle
+    if (!football) seasons.add(trackedSeasons(league, clock())[0]);
     const existing = new Map<string, PredictionRecord>();
     for (const s of seasons) for (const r of await listPredictions(league, s)) existing.set(r.gameId, r);
+    // Basketball settles from the day before as well, so a late game that ends after ESPN's day turns over still gets
+    // its final; read only while a recorded game off today's board is waiting for one (most runs need no extra read).
+    // Not `pastDay`: that holds the board a day, and a copy read while a late game was still on would never show its
+    // final. shortcut: a scoreboard page that asks for this day with pastDay first holds it a day all the same; such a
+    // game stays pending (the page says "No result" after two days). Settle from the game's own page if that shows up.
+    let settleOnly: ESPNScheduleEvent[] = [];
+    if (today) {
+        const onToday = new Set(events.map((e) => String(e.id)));
+        const now = clock();
+        const waiting = [...existing.values()].some((r) => !r.final && !onToday.has(r.gameId) && now - Date.parse(r.kickoff) < 2 * 86_400_000);
+        if (waiting) settleOnly = (await getScoreboardForDay(league, dayBefore(today.day), dayOpts(league as Exclude<PredictionLeague, FootballTracker>))).events
+            .filter((e) => !onToday.has(String(e.id)));
+    }
+    const all = [...events, ...settleOnly];
 
     let recorded = 0, settled = 0;
     const projectors = new Map<number, Projector>();
@@ -151,14 +157,15 @@ export async function runPredictionSnapshot(league: PredictionLeague, clock: () 
         const status: any = e.competitions?.[0]?.status ?? e.status;
         if (!Number.isInteger(season) || status?.type?.state !== 'pre') continue;
         // basketball: a season before the league's first tracked one (a WNBA preseason board, say) is never recorded
-        if (!isFootballTracker(league) && !trackedSeasons(league).includes(season)) continue;
+        if (!football && season < FIRST_TRACKED_SEASON[league]) continue;
         if (!projectors.has(season)) projectors.set(season, await projectorFor(season));
         const next = buildPrediction(e, league, projectors.get(season)!, clock());
         if (!next || (prior && (prior.final || sameProjection(prior, next)))) continue;
         if (clock() >= Date.parse(next.kickoff)) continue;
-        // a run that overlapped this one may have settled the game since the list was read: never replace a final
-        const fresh = (await kv().getWithMetadata(predictionKey(league, next.season, next.gameId))).metadata as PredictionRecord | null;
-        if (fresh?.final) continue;
+        // a run that overlapped this one may have settled the game since the list was read: never replace a final. Only a
+        // game already recorded can have been (a final needs a record made before the start): every KV call counts toward
+        // the invocation's 1,000, which the six leagues' snapshots share (worker.ts)
+        if (prior && ((await kv().getWithMetadata(predictionKey(league, next.season, next.gameId))).metadata as PredictionRecord | null)?.final) continue;
         await put(next);
         recorded++;
     }
