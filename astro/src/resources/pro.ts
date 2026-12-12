@@ -23,6 +23,7 @@
 // bucket or on any real PFF figure.
 
 import { env } from 'cloudflare:workers';
+import { captureException } from '@sentry/cloudflare';
 import { CURRENT_YEAR } from '../utils/constants';
 import { readCapped } from '../utils/feedback';
 import { isFeatureEnabled } from '../utils/features';
@@ -121,7 +122,10 @@ export async function proSession(cookieHeader: string | null, secret: string | u
         if (since === 'bad') return null;
         return since === null || issuedS >= since ? { email, issuedS, since } : null;
     } catch (err) {
+        // fails closed (no session) for every gate, /pro, Plus and the basketball market panels alike, but reported: an
+        // outage must reach Sentry, not only a log line (a no-op until SENTRY_DSN is set)
         console.warn(`[pro] session check: KV did not answer (${(err as Error)?.name ?? 'error'})`);
+        captureException(err);
         return null;
     }
 }

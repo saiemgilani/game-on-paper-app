@@ -12,6 +12,8 @@ vi.mock('astro:env/server', () => ({
 }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ ...(await import('./stubs/cloudflare-workers')), env: (await import('./helpers/memKV')).memEnv, cache: {} }));
+const captured = vi.hoisted(() => [] as unknown[]);
+vi.mock('@sentry/cloudflare', async (orig) => ({ ...(await orig<typeof import('@sentry/cloudflare')>()), captureException: (e: unknown) => { captured.push(e); } }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => { throw new Error(`unexpected fetch in test: ${url}`); },
@@ -101,15 +103,17 @@ describe('the middleware renders the panels for Pro only, and never caches that 
         expect(plus.locals.pro).toBeNull();
         expect(isFeatureEnabled('bball-props', plus.locals)).toBe(false);
     });
-    test('a failed entitlement read: the page renders without the panels, cacheable, never a 500', async () => {
+    test.each(['pro:ent:', 'pro:since:'])('a failed %s read: the page renders without the panels, cacheable, never a 500, and is reported', async (prefix) => {
         FLAGS['nba'] = 'on'; FLAGS['bball-lines'] = 'on';
+        captured.length = 0;
         const kvGet = SESSION.get;
-        SESSION.get = (async (k: string, ...rest: any[]) => { if (k.startsWith('pro:ent:')) throw new Error('KV down'); return (kvGet as any)(k, ...rest); }) as any;
+        SESSION.get = (async (k: string, ...rest: any[]) => { if (k.startsWith(prefix)) throw new Error('KV down'); return (kvGet as any)(k, ...rest); }) as any;
         try {
             const r = await run(GAME, 'scout@example.edu');
             expect(r.res.status).toBe(200);
             expect(r.locals.pro).toBeNull();
             expect(r.res.headers.get('Cache-Control')).toBeNull();
+            expect(captured.map((e) => (e as Error).message)).toEqual(['KV down']);
         } finally { SESSION.get = kvGet; }
     });
     test("a league the viewer cannot open (the site's 404): no entitlement read", async () => {
