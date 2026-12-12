@@ -147,6 +147,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages
     // are the site's 404 and the Header is today's.
     'bball-bracketology': 'preview',
+    // Tournament odds on /<mbb|wbb>/bracketology (ACC-2026-0171 B): each team's chance to reach the Sweet 16 ..
+    // win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's.
+    'bball-bracketology-odds': 'preview',
     // Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each
     // league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official
     // standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change

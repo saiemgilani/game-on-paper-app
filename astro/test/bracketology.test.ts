@@ -209,3 +209,41 @@ describe("the 'bball-bracketology' flag", () => {
         expect(nba).not.toContain(`bracketology"`);
     });
 });
+
+describe("the 'bball-bracketology-odds' flag", () => {
+    // the producer's round odds on the 2026 fixture: a team's title chance falls with its seed, Sweet 16 = 4x title here
+    const withOdds = () => {
+        const f = fixture();
+        const sims = f.sims.map((r) => {
+            const t = r.seed_mean == null ? 0 : (r.bid_prob ?? 0) * 0.2 / r.seed_mean ** 2;
+            return { ...r, reach_s16_prob: Math.min(1, 4 * t), reach_e8_prob: 2.5 * t, reach_f4_prob: 1.6 * t, reach_final_prob: 1.2 * t, champion_prob: t };
+        });
+        return { ...f, sims };
+    };
+    const odds = (html: string) => html.split('id="bracketology-odds"')[1]?.split('</section>')[0];
+    test('ships as preview', () => {
+        expect(FLAGS['bball-bracketology-odds']).toBe('preview');
+    });
+    test('the bracket view lists every team with a Sweet 16 chance, by title chance, Bid then five rounds', async () => {
+        const data = withOdds();
+        const section = odds(await render(params({ data })));
+        expect(section).toBeDefined();
+        expect([...section.matchAll(/<th[^>]*>([^<]+)<\/th>/g)].map((m) => m[1])).toEqual(['Team', 'Bid', 'Sweet 16', 'Elite 8', 'Final Four', 'Final', 'Title']);
+        const shown = data.sims.filter((r) => r.reach_s16_prob > 0).sort((a, b) => b.champion_prob - a.champion_prob);
+        const ids = [...section.matchAll(/team-logo-(\d+)/g)].map((m) => Number(m[1]));
+        expect(ids).toEqual(shown.map((r) => r.team_id));
+        const first = [...section.split('<tbody>')[1].split('</tr>')[0].matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
+        expect(first.at(-1)).toBe(`${Math.round(shown[0].champion_prob * 100)}%`);
+        // the other views do not carry it
+        expect(odds(await render(params({ data, view: 'standings' })))).toBeUndefined();
+    });
+    test('no section while the producer leaves the rounds null (before the columns, from the First Four on) or with the flag off', async () => {
+        expect(odds(await render(params()))).toBeUndefined();
+        const off = await container.renderToString(BracketologyRoute, {
+            props: { data: params({ data: withOdds() }) },
+            locals: { league: 'mbb', preview: true, flagOverrides: { 'bball-bracketology-odds': false } } as any,
+        });
+        expect(odds(off)).toBeUndefined();
+        expect(off).toContain('Seed distribution');
+    });
+});
