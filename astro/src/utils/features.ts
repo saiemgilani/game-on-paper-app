@@ -946,7 +946,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // per colo's edge cache, and a per-box live cap in the processor (python/app.py live_games_capped: ~25 live football
     // or ~150 other live games on an 8-core box). Infrastructure, not a page: global, never per viewer, so it is 'off' or
     // 'on' and never 'preview'. Off: no R2 read or write, no X-GOP-Live header, today's processor call byte for byte.
-    // Flip: this line to 'on' (its own reviewed commit; the next deploy picks it up). Roll back: back to 'off' and deploy;
+    // On since #784 (owner 2026-12-11, NM-0065; R2 rule live-copies-2d clears processed/live/ after 2 days). Roll back: back to 'off' and deploy;
     // the R2 copies under processed/live/ are then never read again. CLAUDE.md "Live shared copy and live cap" has the rest.
     'live-shared-copy': 'on',
 };
