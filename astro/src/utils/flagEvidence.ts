@@ -553,19 +553,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
-    'lean-game-css': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
-        sources: ['public/assets/css/game-lean.css (scripts/lean-css.mjs, from the four sheets it replaces)'],
-        // head-only: the page's one stylesheet is the flag's root
-        selector: 'link[rel="stylesheet"][href*="/game-lean."]', prs: [686],
-        // cached HTML vs a regenerated sheet, closed in #787: scripts/lean-css.mjs only adds (the committed sheet's
-        // selectors count as mentioned), so the current sheet an old hash is answered with still carries every rule the
-        // old one had that the source sheets still have (test/leanCss.test.ts 'add-only'); `--prune` ships only with
-        // purge-game-cache tags=game-completed
-        evidence: [787],
-        todo: 'before promotion: measure a warm navigation (scoreboard, then game): today the four shared sheets are '
-            + 'already cached there, the lean sheet is not',
-    },
     'lean-game-html': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ["the game page's own processor read (the settled-final copy), again from /game/<id>/spans.json"],

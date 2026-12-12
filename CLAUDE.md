@@ -309,8 +309,10 @@ again if a page still shows the old markup):
   stops. A deploy purge that did not succeed is retried by the next deploy; a
   backfill one that failed or was skipped (a dropped session, 255) is not: run it
   by hand then.
-- `'lean-game-css'`: no purge while `public/assets/css/game-lean.css` stays, since
-  cached pages keep loading it. Removing the sheet, or regenerating it with
+- `'lean-game-css'` (on since 2026-12-12): a promotion or demotion reaches cached
+  finals only through the purge; until then they keep the links they were rendered
+  with, which still style them while the four sheets and
+  `public/assets/css/game-lean.css` stay. Removing the sheet, or regenerating it with
   `node scripts/lean-css.mjs --prune` (the generator only adds rules otherwise),
   needs the purge once that deploy is out: an old sheet's hash is answered with
   the current sheet (`astro/src/utils/assetUrl.ts`).

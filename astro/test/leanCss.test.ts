@@ -7,15 +7,20 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 // @ts-expect-error: a plain .mjs build script, no types
 import { buildLeanCss, OUTPUT, SAFELIST, selectorText, SHEETS } from '../scripts/lean-css.mjs';
 
-// 'lean-game-css' (preview): the game page links public/assets/css/game-lean.css in place of the four sheets
+// 'lean-game-css' (on): the game page links public/assets/css/game-lean.css in place of the four sheets
 // scripts/lean-css.mjs builds it from. Off, the head is today's: the four links, in order, nothing between them.
 const GAME_ID = 401729745;
-const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
+const NFL_ID = 401772944;
+const payloads: Record<string, string> = {
+    [`/cfb/${GAME_ID}/process`]: gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString(),
+    [`/nfl/${NFL_ID}/process`]: gunzipSync(readFileSync(new URL('./fixtures/game-401772944-nfl.json.gz', import.meta.url))).toString(),
+};
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
-        if (!String(url).includes(`/cfb/${GAME_ID}/process`)) throw new Error(`unexpected fetch in test: ${url}`);
-        return new Response(apiPayload, { status: 200, headers: { 'content-type': 'application/json' } });
+        const hit = Object.keys(payloads).find((p) => String(url).includes(p));
+        if (!hit) throw new Error(`unexpected fetch in test: ${url}`);
+        return new Response(payloads[hit], { status: 200, headers: { 'content-type': 'application/json' } });
     },
 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
@@ -82,10 +87,12 @@ describe('game-lean.css', () => {
 
 let container: AstroContainer;
 let game: any;
+let nflGame: any;
 beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
     const { retrieveProcessedGame } = await import('../src/resources/python');
     game = await retrieveProcessedGame(GAME_ID, 30);
+    nflGame = await retrieveProcessedGame(NFL_ID, 30, 'nfl');
 }, 60_000);
 
 async function page(locals: Record<string, unknown> | undefined) {
@@ -97,20 +104,30 @@ async function page(locals: Record<string, unknown> | undefined) {
     });
 }
 
-describe("the game page's stylesheets", () => {
-    test('preview: one link, to game-lean.css, where the four were', async () => {
-        const html = await page({ league: 'cfb', preview: true });
-        expect(html).toContain(LEAN);
-        for (const s of SHEETS) expect(html).not.toContain(`/assets/css/${s}`);
-    }, 60_000);
+async function nflPage() {
+    const { default: GamePage } = await import('../src/components/game/GamePage.astro');
+    return container.renderToString(GamePage, {
+        props: { id: NFL_ID, game: nflGame, league: 'nfl' },
+        request: new Request(`https://gameonpaper.com/nfl/game/${NFL_ID}`),
+        locals: { league: 'nfl' } as any,
+    });
+}
 
-    test('public (and the flag overridden off): the four links, in order and adjacent, and no game-lean', async () => {
-        for (const locals of [undefined, { league: 'cfb', preview: true, flagOverrides: { 'lean-game-css': false } }]) {
+describe("the game page's stylesheets", () => {
+    test('public and preview: one link, to game-lean.css, where the four were', async () => {
+        for (const locals of [undefined, { league: 'cfb', preview: true }]) {
             const html = await page(locals);
-            expect(html).toContain(FOUR);
-            expect(html).not.toContain('game-lean');
+            expect(html.split(LEAN)).toHaveLength(2); // exactly one link
+            expect(html.match(/game-lean/g)).toHaveLength(1);
+            for (const s of SHEETS) expect(html).not.toContain(`/assets/css/${s}`);
         }
     }, 120_000);
+
+    test('the flag overridden off: the four links, in order and adjacent, and no game-lean', async () => {
+        const html = await page({ league: 'cfb', preview: true, flagOverrides: { 'lean-game-css': false } });
+        expect(html).toContain(FOUR);
+        expect(html).not.toContain('game-lean');
+    }, 60_000);
 
     test('every selector of the four sheets whose classes, tags and ids all sit on the rendered page is still in game-lean.css', async () => {
         // a class that reaches the page some way the token scan can't see (server data, an unscanned script) fails here.
@@ -126,17 +143,20 @@ describe("the game page's stylesheets", () => {
         const ids = (sel: string) => [...bare(sel).matchAll(/#(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]);
         const sheet = (f: string) => readFileSync(new URL(`../public/assets/css/${f}`, import.meta.url), 'utf8');
         const lean = new Set(selectors(readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8')));
-        const html = await page({ league: 'cfb', preview: true });
-        const used = new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
-        const needed = [...new Set(SHEETS.flatMap((s: string) => selectors(sheet(s))))]
-            .filter((sel) => {
-                const c = classes(sel), t = tags(sel), i = ids(sel);
-                return c.length + t.length > 0 && c.every((x) => used.has(x)) && t.every((x) => new RegExp(`<${x}[\\s>/]`).test(html))
-                    && i.every((x) => html.includes(`id="${x}"`));
-            });
-        expect(needed.length).toBeGreaterThan(200);
-        expect(needed.filter((sel) => !lean.has(sel))).toEqual([]);
-    }, 60_000);
+        // a CFB final and an NFL final: public pages of both leagues link the sheet
+        for (const html of [await page({ league: 'cfb', preview: true }), await nflPage()]) {
+            expect(html).toContain(LEAN);
+            const used = new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
+            const needed = [...new Set(SHEETS.flatMap((s: string) => selectors(sheet(s))))]
+                .filter((sel) => {
+                    const c = classes(sel), t = tags(sel), i = ids(sel);
+                    return c.length + t.length > 0 && c.every((x) => used.has(x)) && t.every((x) => new RegExp(`<${x}[\\s>/]`).test(html))
+                        && i.every((x) => html.includes(`id="${x}"`));
+                });
+            expect(needed.length).toBeGreaterThan(200);
+            expect(needed.filter((sel) => !lean.has(sel))).toEqual([]);
+        }
+    }, 120_000);
 
     test('on and off differ only in those links', async () => {
         const on = await page({ league: 'cfb', preview: true });

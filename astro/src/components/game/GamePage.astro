@@ -101,7 +101,7 @@ const isChampEvent = isChampionshipEvent(gameNote);
 // 'championship-gold-contrast' (on): on a title game's page, gold-aa on the body darkens championship.css's gold
 // text in light mode (its links, outline buttons and note). Off, the body is today's.
 const goldAA = isChampEvent && isFeatureEnabled('championship-gold-contrast', Astro.locals);
-// 'lean-game-css' (preview): one stylesheet, the four below less the rules this page can't match (scripts/lean-css.mjs)
+// 'lean-game-css' (on): one stylesheet, the four below less the rules this page can't match (scripts/lean-css.mjs)
 const leanCss = isFeatureEnabled('lean-game-css', Astro.locals);
 const gameStatus = game.header.competitions[0].status;
 // One colour decision for the whole page ('game-colours'): a light and a dark
