@@ -344,6 +344,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ['ESPN scoreboard', 'SESSION KV plus:teams:<email>:<league> (Plus viewers)'], prs: [799],
         todo: 'the bar needs a day with games; an empty day renders none',
     },
+    'bball-scatter-extras': {
+        leagues: BB, routes: ['/nba/scatter?x=tsPct&y=usgPct', '/wbb/scatter'], reads: [], sources: ['the scatter page\'s own reads'],
+        prs: [804],
+    },
     'bball-season-search': {
         leagues: BB, routes: ['/nba/search/seasons?pts=2000&ast=500', '/wnba/search/seasons?pts=500', '/wbb/search/seasons?pts=700'],
         reads: games(['player_season_box_rates', 'player_season_stats']), prs: [802],
