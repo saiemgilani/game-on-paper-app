@@ -193,6 +193,14 @@ describe('the Usage board page', () => {
         expect(html).toMatch(/<option value="\/year\/2025\/players\/usage\?sort=touch_share" selected/);
         expect(html).not.toContain('PlayerMetricDropdown');
     });
+    test("an admin's override rides along on the sort links; no stamp over a failed read", async () => {
+        const { default: Page } = await import('../src/components/leaderboards/UsageLeaderboardPage.astro');
+        const pin = { version: '2026-12-10T12:00:00Z', held: true };
+        const render = (rows: unknown) => container.renderToString(Page, { props: { season: 2025, metric: 'touch_share', rows, pin },
+            request: new Request('https://gameonpaper.com/year/2025/players/usage?admin_view=preview&flags=usage-leaderboard:on'), locals: { league: 'cfb' } as any });
+        expect(await render(CFB.usage_players.slice(0, 3))).toContain('href="/year/2025/players/usage?sort=target_share&amp;admin_view=preview&amp;flags=usage-leaderboard%3Aon"');
+        expect(await render(null)).not.toContain(pin.version);
+    });
     test('the other season boards link it with the flag on, and not with it off', async () => {
         vi.doMock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()),
             retrievePlayerSummaries: async () => [], retrieveSeasonConferences: async () => [], retrievePercentiles: async () => [], sdvIngestStamp: async () => undefined }));

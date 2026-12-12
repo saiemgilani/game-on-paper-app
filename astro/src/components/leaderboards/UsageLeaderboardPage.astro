@@ -9,7 +9,7 @@ import DarkModeLogos from "../DarkModeLogos.astro";
 import PlayerLink from "../player/PlayerLink.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import type { SdvPin } from "../../resources/sdv";
-import { SELECT_NAV, adminParams } from "../../utils/adminView";
+import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { freshnessStamp } from "../../utils/freshness";
 import { PLAYER_LEADERBOARD_CATEGORIES } from "../../utils/seo";
 import { LEAGUES, espnLogoLeague, leaguePath } from "../../utils/league";
@@ -19,8 +19,8 @@ import "../../styles/bootstrap-icons-subset.css";
 
 interface Props { season: number; metric: string; rows: UsageRow[] | null; pin?: SdvPin }
 const { season, metric, rows, pin } = Astro.props;
-// stamped only when every read confirmed the pinned ingest (as the other season boards)
-const stamp = pin?.held ? freshnessStamp(pin.version) : null;
+// stamped only when every read confirmed the pinned ingest (as the other season boards), and never over a failed read
+const stamp = rows && pin?.held ? freshnessStamp(pin.version) : null;
 const league = Astro.locals.league ?? 'cfb';
 const seasons = LEAGUES[league].seasons.filter((s) => s >= USAGE_FIRST_SEASON);
 // phones (below md): the sorted column sits right after Player there and the original hides, as on the other boards
@@ -28,8 +28,7 @@ const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 const pageUrl = leaguePath(league, `/year/${season}/players/${USAGE}`);
 // an admin's ?admin_view= / ?flags= ride along (the /preview surface is kept by Footer.astro at click time)
-const keep = adminParams(Astro.url.search).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
-const sortUrl = (k: string) => `${pageUrl}?sort=${k}${keep}`;
+const sortUrl = (k: string) => carryAdminParams(`${pageUrl}?sort=${k}`, Astro.url.search);
 const title = `${season} ${league === 'nfl' ? 'NFL' : 'College Football'} Player Usage Leaders | Game on Paper`;
 const h1 = `${season} Player Usage Leaders`;
 const description = `${season} ${league === 'nfl' ? 'NFL' : 'FBS'} players by their share of their team's touches, targets and first downs, with red-zone touches and EPA per opportunity.`;
