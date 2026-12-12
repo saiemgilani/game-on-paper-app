@@ -74,3 +74,19 @@ export const weightOf = (pct: number) => Math.min(100, Math.max(0, pct)) / 100;
 export const cutSummary = (outside: number, fieldName: string) => outside === 0
     ? `The line keeps exactly ${fieldName}.`
     : `${outside} team${outside === 1 ? '' : 's'} above the line ${outside === 1 ? 'is' : 'are'} not in ${fieldName}.`;
+
+/** A team's Best and Most Deserving side by side ('cfb-best-deserving-cards'), each with its rank among the board's teams. */
+export interface DualCard extends BoardTeam { bestRank: number, deservingRank: number }
+
+/**
+ * The `n` teams with the highest blend at equal weight (the board's default cut, in its order), each with its rank on
+ * either axis among `teams`: 1 is the highest, and teams tied on a value as the board prints it (2 decimals) share its rank.
+ */
+export function dualCards(teams: BoardTeam[], n: number): DualCard[] {
+    const blend = new Map(standardize(teams).z.map((p) => [p.team_id, p.x + p.y]));
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    const rankIn = (all: number[], v: number) => 1 + all.filter((x) => r2(x) > r2(v)).length;
+    const [best, deserving] = [teams.map((t) => t.best), teams.map((t) => t.deserving)];
+    return [...teams].sort((a, b) => blend.get(b.team_id)! - blend.get(a.team_id)!).slice(0, n)
+        .map((t) => ({ ...t, bestRank: rankIn(best, t.best), deservingRank: rankIn(deserving, t.deserving) }));
+}

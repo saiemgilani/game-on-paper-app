@@ -2,7 +2,7 @@
 // Behind 'cfb-best-deserving' on /playoff: each FBS team's Best (points rating) against its Most Deserving (wins above
 // the bubble), with a cut line the slider tilts toward one axis or the other, and the selection field ringed. Drawn on
 // the server at equal weight (so it reads without script); the slider re-cuts in the browser with the same utils.
-import { BOARD_SIZE, cutAt, cutSegment, cutSummary, standardize, type Board } from '../utils/bestDeserving';
+import { BOARD_SIZE, cutAt, cutSegment, cutSummary, dualCards, standardize, type Board } from '../utils/bestDeserving';
 import { teamLogoUrl } from '../utils/league';
 import { roundNumber } from '../utils/misc';
 
@@ -13,9 +13,11 @@ interface Props {
     /** the field to ring: the committee's when it has ranked, else the projection's */
     fieldIds: string[]
     fieldName: string
+    /** 'cfb-best-deserving-cards' (preview): a card per team under the board, Best and Most Deserving side by side */
+    cards?: boolean
 }
 
-const { board, names, abbrs, fieldIds, fieldName } = Astro.props;
+const { board, names, abbrs, fieldIds, fieldName, cards = false } = Astro.props;
 const teams = board.teams.filter((tm) => names[tm.team_id] != null);
 const { best, deserving, z } = standardize(teams);
 const W = 0.5;
@@ -62,6 +64,8 @@ const pointTitle = (id: string) => {
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 const zData = shown.map((p) => ({ team_id: p.team_id, x: r4(p.x), y: r4(p.y) }));
 const view = { lo, hi, L, T, S };
+const CARDS = 25;
+const dual = cards ? dualCards(teams, CARDS) : [];
 ---
 
 <h2 class="fs-5 mt-4">Best and Most Deserving</h2>
@@ -111,6 +115,23 @@ const view = { lo, hi, L, T, S };
         ))}
     </div>
 </div>
+{cards && (<section id="best-deserving-cards" data-flag="cfb-best-deserving-cards" aria-labelledby="best-deserving-cards-title" class="mt-3">
+    <h3 class="fs-6" id="best-deserving-cards-title">Top {dual.length} at 50% weight</h3>
+    <p class="small text-muted">In the board's order with the slider at 50%, where each measure is scaled by its spread, so the order is not an average of the two ranks. Ranks are among {teams.length} FBS teams.</p>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+        {dual.map((c) => (
+            <div class="col">
+                <div class="card h-100" data-id={c.team_id}><div class="card-body p-2 small">
+                    <p class="d-flex align-items-center gap-2 mb-2"><img class={`team-logo-${c.team_id}`} width="24" height="24" src={teamLogoUrl('cfb', c.team_id, false)} alt="" /><a href={`/team/${c.team_id}`} class="fw-bold text-truncate" title={names[c.team_id]}>{names[c.team_id]}</a><span class="text-muted numeral ms-auto">{c.record[0]}-{c.record[1]}</span></p>
+                    <div class="row g-0 text-center">
+                        <div class="col border-end"><p class="text-muted mb-0">Best</p><p class="h5 numeral mb-0">#{c.bestRank}</p><p class="numeral mb-0">{sign(c.best)} pts</p></div>
+                        <div class="col"><p class="text-muted mb-0">Most Deserving</p><p class="h5 numeral mb-0">#{c.deservingRank}</p><p class="numeral mb-0">{sign(c.deserving)} wins</p></div>
+                    </div>
+                </div></div>
+            </div>
+        ))}
+    </div>
+</section>)}
 
 <script>
     import { cutAt, cutSegment, cutSummary, weightOf, type ZTeam } from '../utils/bestDeserving';

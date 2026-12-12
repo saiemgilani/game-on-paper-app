@@ -859,6 +859,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // Most Deserving), and the committee's field ringed. Off: the playoff page is byte for byte today's
     // (test/bestDeservingFlagOff.render.test.ts).
     'cfb-best-deserving': 'on',
+    // ACC-2026-0171 (C): under the Best and Most Deserving board, a card per team (the 25 highest at the board's equal
+    // weight) with its Best (points rating) and Most Deserving (wins above the bubble) side by side, each with its rank
+    // among the board's FBS teams (components/BestDeservingBoard.astro, utils/bestDeserving.ts dualCards). The board's own
+    // static snapshot, no read of its own. Off: the playoff page is today's.
+    'cfb-best-deserving-cards': 'preview',
     // The football game page on phones (#540 review, follow-up 4): under 768px, one sticky "Show only" bar drives Team
     // Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set
     // (Box Score first), and an away/home toggle shows one team's player section at a time

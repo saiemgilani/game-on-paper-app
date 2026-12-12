@@ -491,6 +491,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
         gates: ['owner-decision'], prs: [759],
     },
+    'cfb-best-deserving-cards': {
+        leagues: ['cfb'], routes: ['/playoff'], reads: [], sources: ['static/cfb_best_deserving.json (scripts/update_best_deserving.py)'],
+        requires: ['cfb-best-deserving'], prs: [797],
+        todo: "the board (and so the cards) shows only while the snapshot's season is the current one: the live check fails in the off-season",
+    },
     'cfb-turnover-luck': {
         // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
         leagues: ['cfb'], routes: ['/year/2025/teams/turnover-luck', '/year/2012/teams/turnover-luck'], reads: ['cfb/team_summaries'],
