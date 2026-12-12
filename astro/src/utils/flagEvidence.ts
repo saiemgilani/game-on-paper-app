@@ -398,14 +398,15 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     // the market panels are Pro's (features.ts BBALL_PRO_FLAGS, owner 2026-12-11): a preview viewer without a Pro tier gets
     // the game page without them, and the test customer's session goes only to /plus and /pro (scripts/lib/journey.mjs).
-    // `requires: ['pro']` (the entitlement needs it) makes the flag-ready email tell a reviewer to hold one, as for 'pro-odds'
+    // A signed-in admin counts as Pro for them (owner 2026-12-11 23:05 ET), so a reviewer who turned preview on from /admin
+    // sees them with no entitlement: no `requires: ['pro']`, whose flag-ready email line would tell them to set one.
     'bball-props': {
-        leagues: ['nba', 'wnba', 'mbb'], routes: [NBA_FINAL, MBB_FINAL], reads: games(['player_props'], ['nba', 'wnba', 'mbb']), prs: [470], requires: ['pro'],
-        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds, so the live check finds no root until the evidence job loads the game page with a Pro session',
+        leagues: ['nba', 'wnba', 'mbb'], routes: [NBA_FINAL, MBB_FINAL], reads: games(['player_props'], ['nba', 'wnba', 'mbb']), prs: [470],
+        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
     },
     'bball-lines': {
-        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_lines', 'rated_priors']), prs: [470], requires: ['pro'],
-        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds, so the live check finds no root until the evidence job loads the game page with a Pro session',
+        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_lines', 'rated_priors']), prs: [470],
+        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
     },
     'bball-pbp-controls': {
         leagues: BB, routes: [NBA_FINAL, `${MBB_FINAL}?order=desc`], reads: [], sources: ['the page\'s own plays'], prs: [470],
