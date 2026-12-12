@@ -372,7 +372,7 @@ describe('the public pages Plus gates', () => {
         expect(skipsCache(req('/charts/builder?season=2025&x=line_yards_off&y=adj_def_epa')), 'a Plus stat on a builder axis').toBe(true);
         for (const p of [...FREE, '/', '/game/401729745', '/charts/builder', '/charts/builder?x=EPAplay_off&y=success_def']) expect(skipsCache(req(p)), p).toBe(false);
         expect(skipsCache(new Request(`https://gameonpaper.com${GATED[0]}`, { method: 'HEAD' })), 'HEAD').toBe(true);
-        // the NFL boards once their own flags are public too
+        // the NFL boards, their own flags 'on' (NM-0086), with the NFL site public too
         const was = { tl: FLAGS['nfl-turnover-luck'], sit: FLAGS['nfl-situational'], nfl: FLAGS['nfl'] };
         try {
             FLAGS['nfl-turnover-luck'] = 'on'; FLAGS['nfl-situational'] = 'on'; FLAGS['nfl'] = 'on';
@@ -393,6 +393,31 @@ describe('the public pages Plus gates', () => {
             const fan = await run(p, { preview: true, email: 'fan@example.com' });
             expect(fan.rewrittenTo, p).toBeUndefined();
             expect(fan.res.headers.get('Cache-Control'), p).toBe('no-store');
+        }
+    });
+
+    test("the NFL boards promoted (owner 2026-12-11, NM-0086) while 'gop-plus' is 'preview': free for the public, the Plus gate for a preview viewer without Plus", async () => {
+        expect([FLAGS['nfl-turnover-luck'], FLAGS['nfl-situational'], FLAGS['gop-plus']]).toEqual(['on', 'on', 'preview']);
+        // the route offers (and does not 404) both boards for a viewer with no preview cookie and no overrides
+        expect(flaggedTeamCategories('nfl', {} as any)).toEqual(expect.arrayContaining(['turnover-luck', 'situational']));
+        for (const p of ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2025/teams/situational/']) {
+            // logged out, and signed in without Plus (no entitlement row; a lapsed one): the board renders, cacheable
+            for (const email of [undefined, 'nobody@example.com', 'lapsed@example.com']) {
+                const { res, rewrittenTo } = await run(p, { email });
+                expect(rewrittenTo, `${p} ${email}`).toBeUndefined();
+                expect(res.status, `${p} ${email}`).toBe(200);
+                expect(res.headers.get('Cache-Control'), `${p} ${email}`).not.toBe('no-store');
+            }
+            expect(skipsCache(new Request(`https://gameonpaper.com${p}`)), p).toBe(false);
+            // a preview viewer sees 'gop-plus' on, so the gate still holds there: the redirect with 'plus-teasers' off
+            const anon = (await run(p, { preview: true })).res;
+            expect(anon.headers.get('Location'), p).toBe('/pricing#plus');
+            // and with 'plus-teasers' as it ships ('preview'), the teaser at the board's own URL
+            FLAGS['plus-teasers'] = 'preview';
+            const teaser = await run(p, { preview: true });
+            expect(teaser.locals.plusTeaser, p).toBe(true);
+            expect(teaser.res.headers.get('Cache-Control'), p).toBe('no-store');
+            FLAGS['plus-teasers'] = 'off';
         }
     });
 

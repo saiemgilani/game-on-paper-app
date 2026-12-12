@@ -386,10 +386,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs,
     // third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES).
     // While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the
-    // category menu does not offer them, as today. Promoting 'nfl-turnover-luck' while 'gop-plus' is already on: the NFL
-    // season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.
-    'nfl-turnover-luck': 'preview',
-    'nfl-situational': 'preview',
+    // category menu does not offer them. 'on' (owner 2026-12-11 ~21:55 ET, NM-0086, "Turn them on now"): with 'gop-plus'
+    // still 'preview' they are free boards for the public until 'gop-plus' goes on, and a preview viewer without Plus
+    // still gets the Plus gate (the teaser while 'plus-teasers' is on for them, else the Plus card). When 'gop-plus' goes on, the NFL season team pages cached before it still show the Five
+    // Factors Expected and Luck rows: its PAGE_CACHE_TAG purge (the 'gop-plus' entry below) clears them.
+    'nfl-turnover-luck': 'on',
+    'nfl-situational': 'on',
     // The college Plus boards' NFL twins (owner 2026-12-10, parity Q2 "All three + Drive Efficiency"), Plus pages while
     // 'gop-plus' is on like the two above (utils/plus.ts PLUS_NFL_TEAM_BOARDS); off, the route 404s and the menu does not
     // offer it. 'nfl-defense-vs-position': /nfl/year/<y>/teams/position-defense from nfl.defense_vs_position (every team,
@@ -784,7 +786,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100%
     // (required): cached free pages pick up the Plus entry points (the CSV line, "My teams", the builder's Plus marker),
     // and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the
-    // basketball player and compare pages cached with the full depth layer drop it (Impact turns BPM alone, #747). Rolling
+    // basketball player and compare pages cached with the full depth layer drop it (Impact turns BPM alone, #747), and the
+    // season team pages cached with the Five Factors Expected and Luck rows drop them in a league whose Turnover Luck
+    // board is on (the NFL since NM-0086; the college once 'cfb-turnover-luck' is). Rolling
     // back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in
     // preview closes to the public.
     'gop-plus': 'preview',
