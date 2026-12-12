@@ -717,21 +717,50 @@ export const sdvPin = (version: string | undefined): SdvPin | undefined => versi
 const SDV_NOT_FOUND = '__sdv_404';
 /** How long a 404 is cached: a day under an ingest-stamped key (the next ingest changes the key, so a row that appears
  *  is seen at once); under the unversioned key the caller's TTL, from KV's 60 s minimum to an hour (an hour when the
- *  TTL depends on the content). /v1/meta stamps no player route, and a game page links a player before his rows are
- *  ingested, so a longer hold would keep a real player's page a 404 that long after his ingest. 30% of a week's Data
- *  API calls were 404s that repeat, missing player ids above all (ClaudeCowork data/2026-12-06-capacity-abuse/gop-api.md). */
+ *  TTL depends on the content). /v1/meta has no entry for a player route, and a game page links a player before his
+ *  rows are ingested, so a longer hold would keep a real player's page a 404 that long after his ingest; the routes in
+ *  PLAYER_ROUTE_TABLES are keyed by the tables they read instead, so theirs get the day. 30% of a week's Data API calls
+ *  were 404s that repeat, missing player ids above all (ClaudeCowork data/2026-12-06-capacity-abuse/gop-api.md). */
 const SDV_404_TTL = { stamped: 60 * 60 * 24, unversioned: 60 * 60, kvMin: 60 };
 /** Only an id lookup's 404 is cached: sdv-db's player routes say "no cfb player with ESPN id 9" (or "no cfb rows / games
  *  / plays for ESPN id 9 ..."). Every other 404 is left alone, so a route or table GoP reads before sdv-db serves it
- *  (FastAPI's "Not Found", "unknown table cfb.x", "unknown schema"), a cohort or league-config 404, and a proxy's
- *  non-JSON page all work again as soon as sdv-db does. */
+ *  (FastAPI's "Not Found", "unknown table cfb.x", "unknown schema"), a league-config 404, and a proxy's non-JSON page
+ *  all work again as soon as sdv-db does. A ladder's empty cohort is cached under a stamp only (cohortEmpty). */
 function rowMissing(body: string): boolean {
+    return /\bESPN id \d+\b/.test(notFoundDetail(body) ?? '');
+}
+function notFoundDetail(body: string): string | undefined {
     try {
         const detail = JSON.parse(body)?.detail;
-        return typeof detail === 'string' && /\bESPN id \d+\b/.test(detail);
+        return typeof detail === 'string' ? detail : undefined;
     } catch {
-        return false;
+        return undefined;
     }
+}
+/** A percentile ladder's empty cohort ("no cfb player-games for {...}", "only 12 ... player-games for {...}", "no cfb
+ *  split with >= 30 player-seasons for {...}"). Cached only under the ladder's stamp (requestSDV): the next pbp or
+ *  roster ingest changes the key, so a cohort that fills is read at once. Uncached, every player page asked again and
+ *  sdv-db charged each one, a season scan (sdv-db docs/api-tiers.md); 22k CFB ladder 404s in a week, 2026-12-12. */
+function cohortEmpty(endpoint: string, body: string): boolean {
+    return /^players\/(?:games|splits)\/percentiles$/.test(endpoint)
+        && /\bplayer-(?:games|seasons) for \{/.test(notFoundDetail(body) ?? '');
+}
+/** The /v1/meta tables a player route reads (sdv-db player_routes.py), for a route with no meta entry of its own:
+ *  seasons the season tables, splits the play-by-play, the ladders the play-by-play and the rosters their position
+ *  cohorts come from. A key stamped with all of them moves when any one ingests. The identity route and the game log
+ *  stay unversioned (an hour for a 404): they read more tables and 404 far less. */
+const PLAYER_ROUTE_TABLES: [RegExp, string[]][] = [
+    [/^players\/[^/]+\/seasons$/, ['passing', 'rushing', 'receiving']],
+    [/^players\/[^/]+\/splits$/, ['pbp']],
+    [/^players\/(?:games|splits)\/percentiles$/, ['pbp', 'rosters']],
+];
+/** The ingest stamp a read is keyed by: its own table's, or every table a player route reads (undefined, so the key
+ *  stays unversioned, when meta lacks any of them). */
+async function endpointStamp(schema: string, endpoint: string): Promise<string | undefined> {
+    const tables = PLAYER_ROUTE_TABLES.find(([route]) => route.test(endpoint))?.[1];
+    if (!tables) return ingestStamp(schema, endpoint);
+    const stamps = await Promise.all(tables.map((t) => ingestStamp(schema, t)));
+    return stamps.every(Boolean) ? stamps.join('|') : undefined;
 }
 
 /**
@@ -805,7 +834,7 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
 
     // cfb keeps its historical cache keys; other leagues are namespaced
     const unversioned = source.namespace ? `${source.namespace}/${endpointURL}` : endpointURL;
-    const stamp = cacheEnabled ? (pin?.version ?? await ingestStamp(source.schema, endpoint)) : undefined;
+    const stamp = cacheEnabled ? (pin?.version ?? await endpointStamp(source.schema, endpoint)) : undefined;
     const cacheKey = await generateSDVCacheKey(stamp ? `${unversioned}#${stamp}` : unversioned);
 
     // check cache first
@@ -839,7 +868,7 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
         const contentRaw: string = await req.text();
         if (!req.ok) {
             // Not under a pin: its key is the render's stamp, which a 404 from a newer ingest can't vouch for.
-            if (req.status === 404 && cacheEnabled && !pin && rowMissing(contentRaw)) {
+            if (req.status === 404 && cacheEnabled && !pin && (rowMissing(contentRaw) || (stamp && cohortEmpty(endpoint, contentRaw)))) {
                 const ttl = stamp ? SDV_404_TTL.stamped
                     : typeof cacheTTL === 'number' ? Math.min(SDV_404_TTL.unversioned, Math.max(SDV_404_TTL.kvMin, cacheTTL))
                     : SDV_404_TTL.unversioned;
