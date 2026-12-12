@@ -30,7 +30,7 @@ import { claimMailBudget, sendEmail } from '../resources/pro';
 import { verifyTurnstile } from '../utils/turnstile';
 import Turnstile from '../components/Turnstile.astro';
 import { isFeatureEnabled, isFlagLive } from '../utils/features';
-import { listPhrase, plusGatedPageNames, plusPlans } from '../utils/plus';
+import { plusCardItems, plusPlans } from '../utils/plus';
 import { env } from 'cloudflare:workers';
 import { capRequest, ipRateKey, tooLarge } from '../utils/feedback';
 
@@ -61,8 +61,7 @@ const extras = [
 const requestable = [...invoiced, ...extras].map((t) => t.tier).concat('Consulting');
 const proOn = isFeatureEnabled('pro', Astro.locals);
 const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
-const plusIncludes = listPhrase(['CSV export of the play-by-play and box score from any college or NFL game page', 'saved teams on the scoreboard',
-    'the searchable college football fourth-down decision history', ...plusGatedPageNames((f) => isFlagLive(f, Astro.locals))]);
+const plusIncludes = plusCardItems((f) => isFlagLive(f, Astro.locals)).map((i) => i[0].toUpperCase() + i.slice(1));
 const checkout = billingConfigured();
 // Checkout charges the lookup-key prices (owner, 2026-12-05; $6/mo and $55/yr from 2026-12-11), so this text must match
 // the Stripe prices behind gop_plus_monthly / gop_plus_annual; the PLUS_PRICE_* / PLUS_LINK_* env is the Payment-Link fallback
@@ -150,7 +149,7 @@ if (proOn && Astro.request.method === 'POST') {
                 <tbody>
                     <tr>
                         <td class="text-left" colspan="1"><strong>Plus</strong><br /><span class="text-muted text-small">Fans, writers and students</span></td>
-                        <td class="text-left" colspan="1">{plusIncludes}. Every Pro plan includes Plus.</td>
+                        <td class="text-left" colspan="1"><ul class="mb-1 ps-3" id="plus-includes">{plusIncludes.map((i) => <li>{i}</li>)}</ul>Every Pro plan includes Plus.</td>
                         {(plusPlan ? [[plusPlan.annual, 'gop_plus_annual'], [plusPlan.monthly, 'gop_plus_monthly']] as const : []).map(([{ price, href }, plan]) => (
                             <td class="text-center" colspan="1">
                                 {price

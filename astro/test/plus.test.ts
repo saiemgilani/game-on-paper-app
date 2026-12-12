@@ -101,13 +101,13 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { isPlusGatedPage, onRequest } from '../src/middleware';
 import { skipsCache } from '../src/utils/cacheKey';
-import { FLAGS } from '../src/utils/features';
+import { FLAGS, isFlagLive } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
 import { builderTeamAxis, isPlusBuilderMetric } from '../src/utils/chartBuilder';
 import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
-import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
 import { clearPlusViewerMemo, proSignInResponse } from '../src/resources/pro';
@@ -858,6 +858,10 @@ describe('pages', () => {
         const card = on.split('id="plus-card"')[1].split('</table>')[0];
         expect(card).toContain('Price to come');
         expect(card).toContain('Coming soon');
+        // one line per plusCardItems entry (test/plusCard.test.ts pins what the entries say)
+        const items = [...card.split('id="plus-includes"')[1].split('</ul>')[0].matchAll(/<li>([^<]*)<\/li>/g)]
+            .map((m) => m[1].replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+        expect(items).toEqual(plusCardItems((f) => isFlagLive(f, { preview: true })).map((i) => i[0].toUpperCase() + i.slice(1)));
         expect(card).not.toMatch(/\$\d/);
         expect(card).not.toContain('Subscribe');
         expect(on).toContain('id="pricing-card"');  // Pro's plans still render beside it
