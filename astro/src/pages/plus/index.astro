@@ -42,20 +42,20 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
         <h2 class="fs-4 mt-4">What Plus opens</h2>
         <ul>
             <li><strong>CSV export.</strong> Every {footballLeagues(PLUS_EXPORT_LEAGUES, on)} game page has a "Download CSV" line under the header: the play-by-play and the advanced box score.</li>
-            <li><strong>My teams.</strong> Star {footballLeagues(SAVED_TEAM_LEAGUES, on)} teams on the scoreboard and filter it to their games. Once you open this page signed in on a browser, your list follows you there too.</li>
-            <li><strong><a href="/plus/fourth-downs">Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field, in college football{on('cfb-plus-fourth-downs') && ' (with a season board of every FBS team)'}{on('nfl') && on('nfl-fourth-down') && <> and <a href="/plus/fourth-downs?league=nfl">the NFL</a> (with a season board of every NFL team)</>}.</li>
+            <li><strong>My teams sync.</strong> Anyone can star {footballLeagues(SAVED_TEAM_LEAGUES, on)} teams on the scoreboard; with Plus the list is kept on your account, so once you open this page signed in on a browser, your list follows you there too.</li>
+            <li><strong><a href="/plus/fourth-downs">Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field, in college football{on('cfb-plus-fourth-downs') && !on('cfb-fourth-downs') && ' (with a season board of every FBS team)'}{on('nfl') && on('nfl-fourth-down') && <> and <a href="/plus/fourth-downs?league=nfl">the NFL</a> (with a season board of every NFL team)</>}.</li>
             {boards.length > 0 && <li><strong>Advanced team boards.</strong> College football's {boards.map(([slug, name], i) => (
                 <>{i === 0 ? '' : i === boards.length - 1 ? ' and ' : ', '}<a href={`/year/${METRIC_YEAR}/teams/${slug}`}>{name}</a></>
             ))} {boards.length > 1 ? 'boards' : 'board'}, every season.</li>}
             {nflBoards.length > 0 && <li><strong>NFL team boards.</strong> The NFL's {nflBoards.map(([slug, name], i) => (
                 <>{i === 0 ? '' : i === nflBoards.length - 1 ? ' and ' : ', '}<a href={`/nfl/year/${METRIC_YEAR}/teams/${slug}`}>{name}</a></>
             ))} {nflBoards.length > 1 ? 'boards' : 'board'}, every season each covers.</li>}
-            {luckRows && <li><strong>Season turnover luck.</strong> The Expected and Luck turnover rows of a season team page's Five Factors table (a game page shows its own for free).</li>}
+            {luckRows && <li><strong>Season turnover luck.</strong> A season's expected turnovers and turnover luck are on the Turnover Luck boards; the free team pages no longer show them (a game page still shows its own).</li>}
             {ngsLive((f) => isFeatureEnabled(f, Astro.locals)) && <li><strong>NFL Next Gen Stats weekly boards.</strong> The passing, receiving and rushing tracking boards for any week, postseason included (<a href={`/nfl/year/${METRIC_YEAR}/ngs/passing?week=1`}>week 1 passing</a>).</li>}
             {isFeatureEnabled('stat-search', Astro.locals) && <li><strong><a href="/search/seasons">Season search</a>.</strong> Find every player season that clears the stat thresholds you set.</li>}
             <li><strong><a href="/charts/builder">Chart builder</a>.</strong> Plot the advanced efficiency stats (early-down EPA, non-explosive EPA/play, line yards, opportunity rate, available-yards % and havoc, with their pass and rush splits){isFeatureEnabled('chart-builder-v2', Astro.locals) && isFeatureEnabled('chart-builder-players', Astro.locals) ? ', and chart players' : ''}.</li>
-            {on('game-finder') && <li><strong><a href="/games/find">Game finder</a>.</strong> Filter any league's games and see the totals of what matches, with every game linked.</li>}
-            {bball.length > 0 && <li><strong>Basketball depth.</strong> Basketball {listPhrase(bball)}, on the basketball league pages.</li>}
+            {on('game-finder') && <li><strong><a href="/games/find">Game finder</a>.</strong> Find games by season and team in every league the site covers, and open any of them.</li>}
+            {bball.length > 0 && <li><strong>Basketball.</strong> {listPhrase(bball).replace(/^./, (c) => c.toUpperCase())}, on the NBA, WNBA and college basketball pages.</li>}
             {isFeatureEnabled('all-time-leaderboards', Astro.locals) && <li><strong><a href="/all-time/players/passing">All-time boards</a>.</strong> Player leaders across every season on the site.</li>}
         </ul>
     </div>

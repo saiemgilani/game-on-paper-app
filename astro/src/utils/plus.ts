@@ -184,7 +184,8 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
     return [
         ...(boards.length ? [`the ${listPhrase(boards)} college team ${boards.length > 1 ? 'boards' : 'board'}`] : []),
         ...(nflBoards.length ? [`the ${listPhrase(nflBoards)} NFL team ${nflBoards.length > 1 ? 'boards' : 'board'}`] : []),
-        ...(luck.length ? [`the season Expected and Luck turnover rows on ${listPhrase(luck)} team pages`] : []),
+        // the free team pages drop these for every viewer: Plus sells them on the Turnover Luck boards, not on those pages
+        ...(luck.length ? [`each season's expected turnovers and turnover luck, which leave the free ${listPhrase(luck)} team pages for the Turnover Luck boards`] : []),
         ...(ngsLive(enabled) ? ['the weekly NFL Next Gen Stats boards'] : []),
         ...(bballLive.length ? [`basketball ${listPhrase(bballLive)}`] : []),
         // every league's: college football has no site flag, so the finder's own flag is enough to name it
@@ -208,7 +209,8 @@ export function footballLeagues(leagues: readonly ('cfb' | 'nfl')[], enabled: (f
 export function plusCardItems(enabled: (flag: string) => boolean): string[] {
     // /plus/fourth-downs: college always, its FBS season board with 'cfb-plus-fourth-downs', the NFL view with its board
     const fourth = [
-        `college football${enabled('cfb-plus-fourth-downs') ? ' (with a season board of every FBS team)' : ''}`,
+        // the FBS season board is Plus's only while the free college Fourth Downs board ('cfb-fourth-downs', the same read) is off
+        `college football${enabled('cfb-plus-fourth-downs') && !enabled('cfb-fourth-downs') ? ' (with a season board of every FBS team)' : ''}`,
         ...(enabled('nfl') && enabled('nfl-fourth-down') ? ['the NFL (with a season board of every team)'] : []),
     ];
     return [
