@@ -5,7 +5,7 @@ import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCatego
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { FLAGS } from '../utils/features';
 import { NGS_BOARDS, NGS_FIRST_SEASON } from '../utils/ngs';
-import { BASKETBALL, hasTeamPages } from '../basketball/config';
+import { BASKETBALL, basketballPages, hasTeamPages } from '../basketball/config';
 import { COACH_BOARD_SLUGS } from '../utils/coaches';
 import { seasonLastmod, urlsetXml, type SitemapEntry } from '../utils/sitemap';
 import { CONFERENCE_LINES } from '../utils/conferenceLadder';
@@ -93,14 +93,14 @@ function buildEntries(): SitemapEntry[] {
         for (let w = 1; w <= nflPostseasonWeeks(year).length; w++) out.push({ loc: `/nfl/year/${year}/type/3/week/${w}`, lastmod, changefreq: freq, priority: '0.4' });
     }
 
-    // Each basketball league's fixed pages (its landing plus the Header's pages) and team pages, once its flag is
+    // Each basketball league's fixed pages (its landing plus the Header's unflagged pages, config.ts basketballPages) and team pages, once its flag is
     // public: a gated route answers 404 and a sitemap must never list one. Player pages are not listed here: this file
     // makes no network calls, and the player ids are only in the API. /sitemap-index.xml lists them in per-season
     // player sitemaps under the same flag (utils/sitemap.ts basketballPlayerSitemapFiles).
     for (const lg of BASKETBALL_LEAGUES) {
         if (FLAGS[lg] !== 'on') continue;
         const cfg = BASKETBALL[lg];
-        for (const p of ['/', ...cfg.headerMenu.map((m) => m.path).filter((m) => m !== '/')]) {
+        for (const p of ['/', ...basketballPages(lg).map((m) => m.path).filter((m) => m !== '/')]) {
             out.push({ loc: leaguePath(lg, p), lastmod: today, changefreq: p === '/scoreboard' ? 'hourly' : 'daily', priority: p === '/' ? '0.8' : '0.6' });
         }
         // D43/D47: a league with a membership table lists its current-season members (every URL a 200); others every team

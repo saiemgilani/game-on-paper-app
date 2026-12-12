@@ -3,16 +3,103 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test } from 'vitest';
 import Header from '../../src/components/Header.astro';
+import { describeBballNav } from '../helpers/headerOutline';
+
+// The WBB Header (the 2026-12-11 regroup): Scoreboard · Leaderboards ▾ · Season ▾ · Teams · Players · Tools ▾, each entry
+// behind the flag that gates its page (basketball/config.ts BASKETBALL_NAV)
+describeBballNav('wbb', {
+    allOn: [
+        'Scoreboard /wbb/scoreboard',
+        'Leaderboards ▾',
+        '  # Players',
+        '  Impact (RAPM) /wbb/leaderboards?board=impact',
+        '  Wins Above Replacement /wbb/leaderboards?board=value',
+        '  Shot Making /wbb/leaderboards?board=poe',
+        '  Recent Form /wbb/leaders',
+        '  # Teams',
+        '  Team Ratings /wbb/leaderboards?board=teams&group=ratings',
+        '  Four Factors /wbb/leaderboards?board=teams&group=factors',
+        '  Team Strength /wbb/leaderboards?board=teams&group=strength',
+        '  Game Flow /wbb/leaderboards?board=teams&group=flow',
+        '  Lineups /wbb/leaderboards?board=lineups',
+        'Season ▾',
+        '  Tournaments /wbb/tournaments',
+        '  Best Games /wbb/best-games',
+        'Teams /wbb/teams',
+        'Players /wbb/players',
+        'Tools ▾',
+        '  Game Finder /wbb/games/find',
+        '  Compare Players /wbb/players/compare',
+        '  Compare Teams /wbb/teams/compare',
+        '  Shot Charts /wbb/shots',
+        '  Scatter Plot /wbb/scatter',
+        '  Bracketology /wbb/bracketology',
+        '  Glossary /glossary',
+        '  Data & Sources /data-sources',
+        '  Changelog /changelog',
+    ],
+    allOff: [
+        'Scoreboard /wbb/scoreboard',
+        'Leaderboards ▾',
+        '  # Players',
+        '  Recent Form /wbb/leaders',
+        'Teams /wbb/teams',
+        'Players /wbb/players',
+        'Tools ▾',
+        '  Scatter Plot /wbb/scatter',
+        '  Glossary /glossary',
+        '  Data & Sources /data-sources',
+        '  Changelog /changelog',
+    ],
+    gone: {
+        'bball-leaderboards-v2': [
+            '  Impact (RAPM) /wbb/leaderboards?board=impact',
+            '  Wins Above Replacement /wbb/leaderboards?board=value',
+            '  Shot Making /wbb/leaderboards?board=poe',
+            '  # Teams',
+            '  Team Ratings /wbb/leaderboards?board=teams&group=ratings',
+            '  Four Factors /wbb/leaderboards?board=teams&group=factors',
+            '  Team Strength /wbb/leaderboards?board=teams&group=strength',
+            '  Game Flow /wbb/leaderboards?board=teams&group=flow',
+            '  Lineups /wbb/leaderboards?board=lineups',
+        ],
+        'bball-war-boards': [
+            '  Wins Above Replacement /wbb/leaderboards?board=value',
+            '  Shot Making /wbb/leaderboards?board=poe',
+        ],
+        'bball-coaches': [],
+        'bball-playoff-picture': [],
+        'bball-series': [
+            '  Tournaments /wbb/tournaments',
+        ],
+        'bball-nba-cup': [],
+        'bball-best-games': [
+            '  Best Games /wbb/best-games',
+        ],
+        'bball-compare': [
+            '  Compare Players /wbb/players/compare',
+        ],
+        'bball-team-compare': [
+            '  Compare Teams /wbb/teams/compare',
+        ],
+        'bball-league-shots': [
+            '  Shot Charts /wbb/shots',
+        ],
+        'bball-bracketology': [
+            '  Bracketology /wbb/bracketology',
+        ],
+        'game-finder': [
+            '  Game Finder /wbb/games/find',
+        ],
+    },
+});
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 
 describe('the WBB Header', () => {
-    test('five pages (and Best Games, Tournaments and Leaderboards behind their flags; Bracketology under Tools), no featured-team entry, a switch that includes the other basketball leagues', async () => {
+    test('no featured-team entry, a switch that includes the other basketball leagues', async () => {
         const html = await container.renderToString(Header, { locals: { league: 'wbb', preview: true } as App.Locals });
-        const items = [...html.matchAll(/<a href="(\/wbb[^"]*)" class="nav-link px-2 link-secondary">([^<]+)<\/a>/g)].map((m) => `${m[2]} ${m[1]}`);
-        expect(items).toEqual(['Scoreboard /wbb/scoreboard', 'Players /wbb/players', 'Teams /wbb/teams', 'Scatter /wbb/scatter', 'Leaders /wbb/leaders', 'Best Games /wbb/best-games', 'Tournaments /wbb/tournaments', 'Leaderboards /wbb/leaderboards']);
-        expect(html).toContain('<li><a href="/wbb/bracketology" class="dropdown-item">Bracketology</a></li>');
         expect(html).not.toContain('>Nets<');
         expect(html).toContain('title="Switch league"');
         for (const href of ['href="/"', 'href="/nfl"', 'href="/nba"', 'href="/wnba"', 'href="/mbb"']) expect(html).toContain(href);

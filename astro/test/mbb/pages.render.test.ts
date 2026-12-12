@@ -200,7 +200,7 @@ describe('the MBB dashboard pages', () => {
     });
     test('/mbb/leaders: two windows inside the 49-day read', async () => {
         const html = size('/mbb/leaders', await page('leaders.astro', '/mbb/leaders?season=2026'));
-        mbbPage(html, 'MBB rolling leaders, 2025-26');
+        mbbPage(html, 'MBB recent form, 2025-26');
         expect(html).toContain('over their last 5 and 10 games');
         expect(html).toContain('the last 49 days of games.');
         expect(html).not.toContain('>20 games<');

@@ -36,7 +36,7 @@ describe('the wnba league entry', () => {
         expect(regulationFor('wnba', null)).toEqual(QUARTER);
         expect(BASKETBALL.wnba.overtimeMinutes).toBe(5);
     });
-    test('scoreboard: the 2002-05-25 floor, the ET day, year labels, no featured team, the five-page menu, teams-index landing', () => {
+    test('scoreboard: the 2002-05-25 floor, the ET day, year labels, no featured team, the three-link top row, teams-index landing', () => {
         const w = BASKETBALL.wnba;
         expect(parseDateParam('2002-05-24', '2026-10-12', w.firstScoreboardDay)).toEqual({ ok: false, reason: 'range' });
         expect(parseDateParam('2002-05-25', '2026-10-12', w.firstScoreboardDay)).toEqual({ ok: true, date: '2002-05-25' });
@@ -45,7 +45,7 @@ describe('the wnba league entry', () => {
         expect(gameHref('wnba', 401736287)).toBe('/wnba/game/401736287');
         expect(seasonLabelFor('wnba', 2025)).toBe('2025');
         expect([w.scoreboardTimeZone, w.scoreboardRefresh, w.featuredTeam, w.landing]).toEqual(['America/New_York', 60, null, 'teams-index']);
-        expect(w.headerMenu.map((m) => `${m.label} ${m.path}`)).toEqual(['Scoreboard /scoreboard', 'Players /players', 'Teams /teams', 'Scatter /scatter', 'Leaders /leaders']);
+        expect(w.headerMenu.map((m) => `${m.label} ${m.path}`)).toEqual(['Scoreboard /scoreboard', 'Teams /teams', 'Players /players']);
     });
     test("court eras equal sdv-db's WNBA_COURTS era for era, restricted radius included (D32, resolution R5)", () => {
         type Era = { from: number; laneHalfWidth: number; threeRadius: number; threeCornerX: number; restrictedRadius: number };

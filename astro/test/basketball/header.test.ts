@@ -1,23 +1,112 @@
-// astro/test/basketball/header.test.ts
-// The Header's basketball entries come from BASKETBALL[league].headerMenu; no league lists its landing page there.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test } from 'vitest';
-
 import Header from '../../src/components/Header.astro';
+import { describeBballNav } from '../helpers/headerOutline';
 
-let container: AstroContainer;
-// the Header carries the site-search island (a Svelte component) for a preview viewer since #304
-beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-// the NBA Cup entry (BB-G30) shows in November and December only: off here, so the menu does not depend on the day
-const render = () => container.renderToString(Header, { locals: { league: 'nba', preview: true, flagOverrides: { 'bball-nba-cup': false } } as any });
+// The NBA Header (the 2026-12-11 regroup): Scoreboard · Leaderboards ▾ · Season ▾ · Teams · Players · Tools ▾, each entry
+// behind the flag that gates its page (basketball/config.ts BASKETBALL_NAV)
+describeBballNav('nba', {
+    allOn: [
+        'Scoreboard /nba/scoreboard',
+        'Leaderboards ▾',
+        '  # Players',
+        '  Impact (RAPM, SPM, BPM) /nba/leaderboards?board=impact',
+        '  Wins Above Replacement /nba/leaderboards?board=value',
+        '  Shot Making /nba/leaderboards?board=poe',
+        '  Recent Form /nba/leaders',
+        '  # Teams',
+        '  Team Ratings /nba/leaderboards?board=teams&group=ratings',
+        '  Four Factors /nba/leaderboards?board=teams&group=factors',
+        '  Team Strength /nba/leaderboards?board=teams&group=strength',
+        '  Game Flow /nba/leaderboards?board=teams&group=flow',
+        '  Lineups /nba/leaderboards?board=lineups',
+        '  # Coaches',
+        '  Coaches /nba/coaches',
+        'Season ▾',
+        '  Standings /nba/standings',
+        '  Playoffs /nba/series',
+        '  NBA Cup /nba/cup',
+        '  Best Games /nba/best-games',
+        'Teams /nba/teams',
+        'Players /nba/players',
+        'Tools ▾',
+        '  Game Finder /nba/games/find',
+        '  Compare Players /nba/players/compare',
+        '  Compare Teams /nba/teams/compare',
+        '  Shot Charts /nba/shots',
+        '  Scatter Plot /nba/scatter',
+        '  Glossary /glossary',
+        '  Data & Sources /data-sources',
+        '  Changelog /changelog',
+    ],
+    allOff: [
+        'Scoreboard /nba/scoreboard',
+        'Leaderboards ▾',
+        '  # Players',
+        '  Recent Form /nba/leaders',
+        'Teams /nba/teams',
+        'Players /nba/players',
+        'Tools ▾',
+        '  Scatter Plot /nba/scatter',
+        '  Glossary /glossary',
+        '  Data & Sources /data-sources',
+        '  Changelog /changelog',
+    ],
+    gone: {
+        'bball-leaderboards-v2': [
+            '  Impact (RAPM, SPM, BPM) /nba/leaderboards?board=impact',
+            '  Wins Above Replacement /nba/leaderboards?board=value',
+            '  Shot Making /nba/leaderboards?board=poe',
+            '  # Teams',
+            '  Team Ratings /nba/leaderboards?board=teams&group=ratings',
+            '  Four Factors /nba/leaderboards?board=teams&group=factors',
+            '  Team Strength /nba/leaderboards?board=teams&group=strength',
+            '  Game Flow /nba/leaderboards?board=teams&group=flow',
+            '  Lineups /nba/leaderboards?board=lineups',
+        ],
+        'bball-war-boards': [
+            '  Wins Above Replacement /nba/leaderboards?board=value',
+            '  Shot Making /nba/leaderboards?board=poe',
+        ],
+        'bball-coaches': [
+            '  # Coaches',
+            '  Coaches /nba/coaches',
+        ],
+        'bball-playoff-picture': [
+            '  Standings /nba/standings',
+        ],
+        'bball-series': [
+            '  Playoffs /nba/series',
+        ],
+        'bball-nba-cup': [
+            '  NBA Cup /nba/cup',
+        ],
+        'bball-best-games': [
+            '  Best Games /nba/best-games',
+        ],
+        'bball-compare': [
+            '  Compare Players /nba/players/compare',
+        ],
+        'bball-team-compare': [
+            '  Compare Teams /nba/teams/compare',
+        ],
+        'bball-league-shots': [
+            '  Shot Charts /nba/shots',
+        ],
+        'bball-bracketology': [],
+        'game-finder': [
+            '  Game Finder /nba/games/find',
+        ],
+    },
+});
 
-describe('Header basketball menu from the config', () => {
-    test('the nba menu: Scoreboard, Players, Teams, Scatter, Leaders (and Best Games, Standings, Coaches, Playoffs and Leaderboards behind their flags)', async () => {
-        const html = await render();
-        const items = [...html.matchAll(/<a href="(\/nba[^"]*)" class="nav-link px-2 link-secondary">([^<]+)<\/a>/g)].map((m) => `${m[2]} ${m[1]}`);
-        expect(items).toEqual(['Scoreboard /nba/scoreboard', 'Players /nba/players', 'Teams /nba/teams', 'Scatter /nba/scatter', 'Leaders /nba/leaders', 'Best Games /nba/best-games', 'Standings /nba/standings', 'Coaches /nba/coaches', 'Playoffs /nba/series', 'Leaderboards /nba/leaderboards']);
+describe('the NBA Header', () => {
+    let container: AstroContainer;
+    beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+    test('no featured-team entry: the Nets page stays off the menu', async () => {
+        const html = await container.renderToString(Header, { locals: { league: 'nba', preview: true } as App.Locals });
         expect(html).not.toContain('>Nets<');
     });
 });

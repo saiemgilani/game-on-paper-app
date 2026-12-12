@@ -150,7 +150,10 @@ export const PLUS_MARK = ' (Plus)';
  * subscribers too, as in the chart builder: it says where the page belongs, not whether this viewer may open it.
  */
 export function plusMark(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }): string {
-    return isPlusLaunched(locals) && isPlusGatedPage(path, locals) ? PLUS_MARK : '';
+    // a link's query decides some pages (the basketball boards' ?board=value / poe / lineups): it reaches isPlusGatedPage
+    const q = path.indexOf('?');
+    const [p, query] = q < 0 ? [path, new URLSearchParams()] : [path.slice(0, q), new URLSearchParams(path.slice(q + 1))];
+    return isPlusLaunched(locals) && isPlusGatedPage(p, locals, query) ? PLUS_MARK : '';
 }
 
 /** The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. */

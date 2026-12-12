@@ -3,15 +3,108 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test } from 'vitest';
 import Header from '../../src/components/Header.astro';
+import { describeBballNav } from '../helpers/headerOutline';
+
+// The WNBA Header (the 2026-12-11 regroup): Scoreboard · Leaderboards ▾ · Season ▾ · Teams · Players · Tools ▾, each entry
+// behind the flag that gates its page (basketball/config.ts BASKETBALL_NAV)
+describeBballNav('wnba', {
+    allOn: [
+        'Scoreboard /wnba/scoreboard',
+        'Leaderboards ▾',
+        '  # Players',
+        '  Impact (RAPM, SPM, BPM) /wnba/leaderboards?board=impact',
+        '  Wins Above Replacement /wnba/leaderboards?board=value',
+        '  Shot Making /wnba/leaderboards?board=poe',
+        '  Recent Form /wnba/leaders',
+        '  # Teams',
+        '  Team Ratings /wnba/leaderboards?board=teams&group=ratings',
+        '  Four Factors /wnba/leaderboards?board=teams&group=factors',
+        '  Team Strength /wnba/leaderboards?board=teams&group=strength',
+        '  Game Flow /wnba/leaderboards?board=teams&group=flow',
+        '  Lineups /wnba/leaderboards?board=lineups',
+        '  # Coaches',
+        '  Coaches /wnba/coaches',
+        'Season ▾',
+        '  Standings /wnba/standings',
+        '  Playoffs /wnba/series',
+        '  Best Games /wnba/best-games',
+        'Teams /wnba/teams',
+        'Players /wnba/players',
+        'Tools ▾',
+        '  Game Finder /wnba/games/find',
+        '  Compare Players /wnba/players/compare',
+        '  Compare Teams /wnba/teams/compare',
+        '  Shot Charts /wnba/shots',
+        '  Scatter Plot /wnba/scatter',
+        '  Glossary /glossary',
+        '  Data & Sources /data-sources',
+        '  Changelog /changelog',
+    ],
+    allOff: [
+        'Scoreboard /wnba/scoreboard',
+        'Leaderboards ▾',
+        '  # Players',
+        '  Recent Form /wnba/leaders',
+        'Teams /wnba/teams',
+        'Players /wnba/players',
+        'Tools ▾',
+        '  Scatter Plot /wnba/scatter',
+        '  Glossary /glossary',
+        '  Data & Sources /data-sources',
+        '  Changelog /changelog',
+    ],
+    gone: {
+        'bball-leaderboards-v2': [
+            '  Impact (RAPM, SPM, BPM) /wnba/leaderboards?board=impact',
+            '  Wins Above Replacement /wnba/leaderboards?board=value',
+            '  Shot Making /wnba/leaderboards?board=poe',
+            '  # Teams',
+            '  Team Ratings /wnba/leaderboards?board=teams&group=ratings',
+            '  Four Factors /wnba/leaderboards?board=teams&group=factors',
+            '  Team Strength /wnba/leaderboards?board=teams&group=strength',
+            '  Game Flow /wnba/leaderboards?board=teams&group=flow',
+            '  Lineups /wnba/leaderboards?board=lineups',
+        ],
+        'bball-war-boards': [
+            '  Wins Above Replacement /wnba/leaderboards?board=value',
+            '  Shot Making /wnba/leaderboards?board=poe',
+        ],
+        'bball-coaches': [
+            '  # Coaches',
+            '  Coaches /wnba/coaches',
+        ],
+        'bball-playoff-picture': [
+            '  Standings /wnba/standings',
+        ],
+        'bball-series': [
+            '  Playoffs /wnba/series',
+        ],
+        'bball-nba-cup': [],
+        'bball-best-games': [
+            '  Best Games /wnba/best-games',
+        ],
+        'bball-compare': [
+            '  Compare Players /wnba/players/compare',
+        ],
+        'bball-team-compare': [
+            '  Compare Teams /wnba/teams/compare',
+        ],
+        'bball-league-shots': [
+            '  Shot Charts /wnba/shots',
+        ],
+        'bball-bracketology': [],
+        'game-finder': [
+            '  Game Finder /wnba/games/find',
+        ],
+    },
+});
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 
 describe('the WNBA Header', () => {
-    test('a basketball menu of five pages (and Best Games, Standings, Coaches, Playoffs and Leaderboards behind their flags), no featured-team entry, a switch to every admitted league', async () => {
+    test('no featured-team entry, a switch to every admitted league', async () => {
         const html = await container.renderToString(Header, { locals: { league: 'wnba', preview: true } as App.Locals });
-        const items = [...html.matchAll(/<a href="(\/wnba[^"]*)" class="nav-link px-2 link-secondary">([^<]+)<\/a>/g)].map((m) => `${m[2]} ${m[1]}`);
-        expect(items).toEqual(['Scoreboard /wnba/scoreboard', 'Players /wnba/players', 'Teams /wnba/teams', 'Scatter /wnba/scatter', 'Leaders /wnba/leaders', 'Best Games /wnba/best-games', 'Standings /wnba/standings', 'Coaches /wnba/coaches', 'Playoffs /wnba/series', 'Leaderboards /wnba/leaderboards']);
         expect(html).not.toContain('>Nets<');
         expect(html).toContain('title="Switch league"');
         for (const href of ['href="/"', 'href="/nfl"', 'href="/nba"']) expect(html).toContain(href);

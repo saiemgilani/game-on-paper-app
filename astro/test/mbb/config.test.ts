@@ -64,7 +64,7 @@ describe('the mbb league entry', () => {
         expect(seasonLabelFor('mbb', 2026)).toBe('2025-26');
         expect(gameHref('mbb', 401820775)).toBe('/mbb/game/401820775');
         expect([m.scoreboardTimeZone, m.scoreboardRefresh, m.featuredTeam, m.landing]).toEqual(['America/New_York', 60, null, 'teams-index']);
-        expect(m.headerMenu.map((x) => `${x.label} ${x.path}`)).toEqual(['Scoreboard /scoreboard', 'Players /players', 'Teams /teams', 'Scatter /scatter', 'Leaders /leaders']);
+        expect(m.headerMenu.map((x) => `${x.label} ${x.path}`)).toEqual(['Scoreboard /scoreboard', 'Teams /teams', 'Players /players']);
         expect(m.scoreboardGroups).toEqual({ default: 'top25', all: '50', conferences: MBB_CONFERENCES });
         expect(m.espnRimPlaceholder).toBe(true);
         expect([BASKETBALL.nba.scoreboardGroups, BASKETBALL.nba.espnRimPlaceholder, BASKETBALL.wnba.scoreboardGroups, BASKETBALL.wnba.espnRimPlaceholder]).toEqual([undefined, undefined, undefined, undefined]);

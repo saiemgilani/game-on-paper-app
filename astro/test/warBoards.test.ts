@@ -96,7 +96,7 @@ describe('the flag', () => {
         for (const b of WAR_BOARDS) {
             const { data, html } = await board('nba', `?board=${b}`, false);
             expect(data.controls.board).toBe('impact');
-            expect(options(html)).toEqual(['Players: Impact', 'Teams', 'Lineups', 'Players: Shooting (rolling)']);
+            expect(options(html)).toEqual(['Impact (RAPM, SPM, BPM)', 'Teams', 'Lineups', 'Recent Form']);
             expect(data.spec.cols.map((c) => c.key)).toContain('war'); // BB-G8's impact board, its WAR column kept
             expect(html).toContain('Per 100 possessions, WAR in wins.');
         }
@@ -104,7 +104,7 @@ describe('the flag', () => {
     });
     test("on: the two boards in the select; the impact board keeps player_impact's WAR (Q41 B)", async () => {
         const { data, html } = await board('nba', '');
-        expect(options(html)).toEqual(['Players: Impact', 'Teams', 'Lineups', 'Players: WAR and VORP', 'Players: Points over expected', 'Players: Shooting (rolling)']);
+        expect(options(html)).toEqual(['Impact (RAPM, SPM, BPM)', 'Teams', 'Lineups', 'Wins Above Replacement', 'Shot Making', 'Recent Form']);
         expect(data.spec.cols.map((c) => c.key)).toContain('war');
         expect(html).toContain('Per 100 possessions, WAR in wins.');
     });
@@ -185,6 +185,8 @@ describe('the WAR and VORP board', () => {
         expect(data.spec.cols.map((c) => c.key)).toEqual(expect.arrayContaining(['vorp', 'war']));
         expect(data.spec.cols.map((c) => c.key)).not.toContain('war_bpm');
         expect(html).toContain('College seasons are short, so VORP (a full season one point per 100 above replacement is 1) reads above WAR (wins); both are the producer’s.');
+        // college impact is RAPM alone, so its select entry does not promise SPM and BPM
+        expect(options(html)[0]).toBe('Impact (RAPM)');
         // the producer's own scale: on the real rows college VORP reads above WAR wherever WAR is positive
         expect(WB.mbbWar.filter((r) => r.war > 0).every((r) => r.vorp > r.war)).toBe(true);
         expect(html).toContain(`href="/mbb/players/${data.rows![0].player_id}`);

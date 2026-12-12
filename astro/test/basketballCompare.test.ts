@@ -341,6 +341,9 @@ describe("the player page's Compare button", () => {
         const button = `<a class="btn btn-sm btn-outline-secondary" id="player-compare-link" data-flag="bball-compare" href="/nba/players/compare?ids=${MPJ}&amp;season=2026">Compare</a>`;
         expect(withIt).toContain(button);
         expect(without).not.toContain('player-compare-link');
-        expect(withIt.replace(button, '')).toBe(without);
+        // the Header's Tools entry is behind the same flag (basketball/config.ts BASKETBALL_NAV)
+        const entry = '<li><a href="/nba/players/compare" class="dropdown-item">Compare Players</a></li>';
+        expect(withIt).toContain(entry);
+        expect(withIt.replace(button, '').replace(entry, '')).toBe(without);
     });
 });

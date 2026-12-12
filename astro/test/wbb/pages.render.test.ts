@@ -200,7 +200,7 @@ describe('the WBB dashboard pages', () => {
     });
     test('/wbb/leaders: two windows inside the 49-day read, her pronoun', async () => {
         const html = size('/wbb/leaders', await page('leaders.astro', '/wbb/leaders?season=2026'));
-        wbbPage(html, 'WBB rolling leaders, 2025-26');
+        wbbPage(html, 'WBB recent form, 2025-26');
         expect(html).toContain('over their last 5 and 10 games');
         expect(html).toContain('the last 49 days of games.');
         expect(html).not.toContain('>20 games<');

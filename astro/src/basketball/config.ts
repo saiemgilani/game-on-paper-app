@@ -80,7 +80,8 @@ export interface BasketballConfig {
     courts: readonly CourtEra[];
     teams: TeamModule;
     landing: LandingKind;
-    /** the Header's basketball entries, paths relative to the league prefix */
+    /** the Header's top-row links, paths relative to the league prefix: the first heads the row, then the grouped menus
+     *  (BASKETBALL_NAV's Leaderboards and Season), then the rest */
     headerMenu: readonly MenuItem[];
     shotDashboards: ShotDashboardsSource;
     /** regular-season games per team in a season: the scale of the season-total thresholds (rankMins) */
@@ -123,6 +124,84 @@ export interface BasketballConfig {
     memberSeasons?: { through: number; seasons: ReadonlyMap<number, readonly number[]> };
 }
 
+/** Every basketball league's top row: Scoreboard · Leaderboards ▾ · Season ▾ · Teams · Players · Tools ▾ (the menus from BASKETBALL_NAV). */
+const TOP_ROW: readonly MenuItem[] = [{ label: 'Scoreboard', path: '/scoreboard' }, { label: 'Teams', path: '/teams' }, { label: 'Players', path: '/players' }];
+
+/**
+ * One grouped-menu entry (path relative to the league prefix). It shows only in `leagues` (every basketball league when
+ * absent), only while every flag in `flags` is enabled (the flag that gates its page), and, with `cup`, only in the NBA
+ * Cup window (utils/nbaCup.ts isCupWindow).
+ */
+export interface NavItem extends MenuItem { leagues?: readonly BasketballLeague[]; flags?: readonly string[]; cup?: true }
+export interface NavSection { heading?: string; items: readonly NavItem[] }
+export interface NavMenu { label: string; sections: readonly NavSection[] }
+
+const PRO: readonly BasketballLeague[] = ['nba', 'wnba'];
+const COLLEGE: readonly BasketballLeague[] = ['mbb', 'wbb'];
+const LB = 'bball-leaderboards-v2';
+const teamBoard = (label: string, group: string): NavItem => ({ label, path: `/leaderboards?board=teams&group=${group}`, flags: [LB] });
+
+/**
+ * The basketball Header's dropdowns, one shared list for the four leagues (the 2026-12-11 regroup, football's shape):
+ * Leaderboards and Season sit on the top row, Tools' entries go above the site-wide Glossary, Data & Sources and Changelog.
+ * Each entry deep-links the page (and board) it names; the leaderboards' board labels (utils/leaderboards.ts BOARD_LABEL)
+ * match these.
+ */
+export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: NavMenu } = {
+    leaderboards: {
+        label: 'Leaderboards',
+        sections: [
+            { heading: 'Players', items: [
+                { label: 'Impact (RAPM, SPM, BPM)', path: '/leaderboards?board=impact', leagues: PRO, flags: [LB] },
+                // college impact is RAPM alone (utils/leaderboards.ts IMPACT_COLLEGE)
+                { label: 'Impact (RAPM)', path: '/leaderboards?board=impact', leagues: COLLEGE, flags: [LB] },
+                { label: 'Wins Above Replacement', path: '/leaderboards?board=value', flags: [LB, 'bball-war-boards'] },
+                { label: 'Shot Making', path: '/leaderboards?board=poe', flags: [LB, 'bball-war-boards'] },
+                { label: 'Recent Form', path: '/leaders' },
+            ] },
+            { heading: 'Teams', items: [
+                teamBoard('Team Ratings', 'ratings'), teamBoard('Four Factors', 'factors'), teamBoard('Team Strength', 'strength'), teamBoard('Game Flow', 'flow'),
+                { label: 'Lineups', path: '/leaderboards?board=lineups', flags: [LB] },
+            ] },
+            { heading: 'Coaches', items: [{ label: 'Coaches', path: '/coaches', leagues: PRO, flags: ['bball-coaches'] }] },
+        ],
+    },
+    season: {
+        label: 'Season',
+        sections: [{ items: [
+            { label: 'Standings', path: '/standings', leagues: PRO, flags: ['bball-playoff-picture'] },
+            { label: 'Playoffs', path: '/series', leagues: PRO, flags: ['bball-series'] },
+            { label: 'Tournaments', path: '/tournaments', leagues: COLLEGE, flags: ['bball-series'] },
+            { label: 'NBA Cup', path: '/cup', leagues: ['nba'], flags: ['bball-nba-cup'], cup: true },
+            { label: 'Best Games', path: '/best-games', flags: ['bball-best-games'] },
+        ] }],
+    },
+    tools: {
+        label: 'Tools',
+        sections: [{ items: [
+            { label: 'Compare Players', path: '/players/compare', flags: ['bball-compare'] },
+            { label: 'Compare Teams', path: '/teams/compare', flags: ['bball-team-compare'] },
+            { label: 'Shot Charts', path: '/shots', flags: ['bball-league-shots'] },
+            { label: 'Scatter Plot', path: '/scatter' },
+            // a season tool, like football's Playoff Projection: under Tools (Nov 17 decisions, #394)
+            { label: 'Bracketology', path: '/bracketology', leagues: COLLEGE, flags: ['bball-bracketology'] },
+        ] }],
+    },
+};
+
+/** A menu as `league` shows it: the entries whose league, flags and Cup window hold, and only the sections left with one. */
+export function navMenu(league: BasketballLeague, menu: NavMenu, enabled: (flag: string) => boolean, cupWindow: boolean): NavSection[] {
+    return menu.sections
+        .map((s) => ({ ...s, items: s.items.filter((i) => (!i.leagues || i.leagues.includes(league)) && (i.flags ?? []).every(enabled) && (!i.cup || cupWindow)) }))
+        .filter((s) => s.items.length > 0);
+}
+
+/** The league's pages no flag gates: the top row, then the menu entries every viewer gets (the hub's index and the sitemap list these). */
+export function basketballPages(league: BasketballLeague): MenuItem[] {
+    const open = Object.values(BASKETBALL_NAV).flatMap((m) => navMenu(league, m, () => false, false)).flatMap((s) => s.items);
+    return [...BASKETBALL[league].headerMenu, ...open.map(({ label, path }) => ({ label, path }))];
+}
+
 export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
     nba: {
         league: 'nba',
@@ -145,10 +224,7 @@ export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
         // every NBA team id is in every listed season (the pickers list them all, as before)
         teams: { all: TEAMS, byEspnId: teamByEspnId, inSeason: teamInSeason, franchiseOf, seasonsOf: (id) => (teamById(id) ? LEAGUES.nba.seasons : undefined) },
         landing: 'featured-team',
-        headerMenu: [
-            { label: 'Scoreboard', path: '/scoreboard' }, { label: 'Players', path: '/players' },
-            { label: 'Teams', path: '/teams' }, { label: 'Scatter', path: '/scatter' }, { label: 'Leaders', path: '/leaders' },
-        ],
+        headerMenu: TOP_ROW,
         shotDashboards: 'stats-api',
         regularSeasonGames: () => NBA_SEASON_GAMES,
         pronoun: 'his',
@@ -186,10 +262,7 @@ export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
         // pages/wnba/index.astro: the season's teams index with links to the scoreboard and the shooting pages
         landing: 'teams-index',
         // no featured-team entry (spec §3.4); /teams here is what turns on team links and sitemap team pages (hasTeamPages)
-        headerMenu: [
-            { label: 'Scoreboard', path: '/scoreboard' }, { label: 'Players', path: '/players' }, { label: 'Teams', path: '/teams' },
-            { label: 'Scatter', path: '/scatter' }, { label: 'Leaders', path: '/leaders' },
-        ],
+        headerMenu: TOP_ROW,
         shotDashboards: 'stats-api',
         regularSeasonGames: wnbaSeasonGames,
         pronoun: 'her',
@@ -224,10 +297,7 @@ export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
         // pages/mbb/index.astro: the season's teams by conference with links to the scoreboard and the shooting pages
         landing: 'teams-index',
         // no featured-team entry (spec §3.4); /teams here turns on team links and sitemap team pages (hasTeamPages)
-        headerMenu: [
-            { label: 'Scoreboard', path: '/scoreboard' }, { label: 'Players', path: '/players' }, { label: 'Teams', path: '/teams' },
-            { label: 'Scatter', path: '/scatter' }, { label: 'Leaders', path: '/leaders' },
-        ],
+        headerMenu: TOP_ROW,
         shotDashboards: 'ncaa',
         regularSeasonGames: mbbSeasonGames,
         pronoun: 'his',
@@ -284,10 +354,7 @@ export const BASKETBALL: Record<BasketballLeague, BasketballConfig> = {
         // pages/wbb/index.astro: every program of the season by conference (D38), with links to the scoreboard and the shooting pages
         landing: 'teams-index',
         // no featured-team entry (spec §3.4); /teams here turns on team links and sitemap team pages (hasTeamPages)
-        headerMenu: [
-            { label: 'Scoreboard', path: '/scoreboard' }, { label: 'Players', path: '/players' }, { label: 'Teams', path: '/teams' },
-            { label: 'Scatter', path: '/scatter' }, { label: 'Leaders', path: '/leaders' },
-        ],
+        headerMenu: TOP_ROW,
         shotDashboards: 'ncaa',
         regularSeasonGames: wbbSeasonGames,
         pronoun: 'her',

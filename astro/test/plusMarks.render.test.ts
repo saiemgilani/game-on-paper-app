@@ -51,6 +51,12 @@ describe('plusMark', () => {
         // a board whose own flag is off is its route's 404, never sold
         expect(plusMark('/nfl/year/2025/teams/turnover-luck', { flagOverrides: { ...PLUS_ON, 'nfl-turnover-luck': false } })).toBe('');
     });
+    test("reads a link's query: the basketball boards Plus sells are marked, the free ones are not", () => {
+        const on = { preview: true, flagOverrides: { 'gop-plus': true } };
+        for (const board of ['value', 'poe', 'lineups']) expect(plusMark(`/nba/leaderboards?board=${board}`, on), board).toBe(PLUS_MARK);
+        for (const q of ['?board=impact', '?board=teams&group=ratings', '']) expect(plusMark(`/nba/leaderboards${q}`, on), q).toBe('');
+        expect(plusMark('/nba/leaderboards?board=value', { preview: true, flagOverrides: { 'gop-plus': false } })).toBe('');
+    });
 });
 
 describe('the header marks its Plus entries', () => {

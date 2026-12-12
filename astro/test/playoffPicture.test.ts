@@ -408,7 +408,7 @@ describe("the 'bball-playoff-picture' flag", () => {
     test('the pro Header lists Standings only with the flag', async () => {
         for (const league of ['nba', 'wnba'] as const) {
             const on = await container.renderToString(Header, { locals: { league, preview: true } as App.Locals });
-            expect(on).toContain(`<a href="/${league}/standings" class="nav-link px-2 link-secondary">Standings</a>`);
+            expect(on).toContain(`<a class="dropdown-item" href="/${league}/standings">Standings</a>`);
             const off = await container.renderToString(Header, { locals: { league, preview: true, flagOverrides: { 'bball-playoff-picture': false } } as any });
             expect(off).not.toContain(`/${league}/standings"`);
         }

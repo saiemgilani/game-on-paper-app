@@ -84,7 +84,7 @@ describe('the nba entry', () => {
     });
     test('header menu: no league lists its landing page (the NBA Nets entry is gone)', () => {
         for (const cfg of Object.values(BASKETBALL)) expect(cfg.headerMenu.filter((m) => m.path === '/')).toEqual([]);
-        expect(nba.headerMenu.map((m) => `${m.label} ${m.path}`)).toEqual(['Scoreboard /scoreboard', 'Players /players', 'Teams /teams', 'Scatter /scatter', 'Leaders /leaders']);
+        expect(nba.headerMenu.map((m) => `${m.label} ${m.path}`)).toEqual(['Scoreboard /scoreboard', 'Teams /teams', 'Players /players']);
     });
     test('court and season label', () => {
         expect(courtFor('nba', 2026)).toBe(COURT);

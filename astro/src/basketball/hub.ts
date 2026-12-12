@@ -2,7 +2,7 @@
 // index. The route is routes/basketball/hub.ts, the template components/routes/BasketballHubRoute.astro.
 import type { ESPNCompetition } from '../resources/espn';
 import type { GameLineRow } from '../resources/gameLines';
-import { BASKETBALL } from './config';
+import { BASKETBALL, basketballPages } from './config';
 import { playerHref, teamHrefFromEspn } from '../nba/links';
 import type { BasketballLeague } from '../utils/league';
 
@@ -73,15 +73,16 @@ const BLURBS: Record<string, string> = {
 };
 
 /**
- * The hub's page index: the league's Header pages, so a page lands here when it lands in the Header. The featured team's
+ * The hub's page index: the league's Header pages that no flag gates (config.ts basketballPages: the top row, then Recent
+ * Form and Scatter Plot from the menus), so a page lands here when it lands in the Header. The featured team's
  * landing, /nba/roster (Nov 17, #458), is listed last; it keys off `featuredTeam`, since the Header has no entry for it (#438
- * dropped the Nets entry). A page that is not in the Header (behind its own flag on
- * the stack: standings, bracketology, the Cup, best games) is added here with its flag when it reaches main.
+ * dropped the Nets entry). A flagged menu entry (standings, bracketology, the Cup, best games) is added here with its flag
+ * when it is wanted on the hub.
  */
 export function hubIndex(league: BasketballLeague): HubLink[] {
     const ft = BASKETBALL[league].featuredTeam;
     return [
-        ...BASKETBALL[league].headerMenu.map((m) => ({ ...m, ...(BLURBS[m.path] ? { blurb: BLURBS[m.path] } : {}) })),
+        ...basketballPages(league).map((m) => ({ ...m, ...(BLURBS[m.path] ? { blurb: BLURBS[m.path] } : {}) })),
         ...(ft ? [{ label: ft.menuLabel, path: '/roster', blurb: `Shot charts and shooting lines for every ${ft.menuLabel} player this season.` }] : []),
     ];
 }

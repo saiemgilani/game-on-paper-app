@@ -110,12 +110,11 @@ describe('hubTags and hubIndex', () => {
         expect(hubTags({ neutralSite: false, broadcasts: [], broadcast: 'NBA TV' })).toEqual(['TV: NBA TV']);
         expect(hubTags({ neutralSite: false, broadcasts: [], broadcast: '' })).toEqual([]);
     });
-    test("every league indexes its Header pages; the NBA's featured-team landing becomes a link to its roster page", () => {
-        expect(hubIndex('nba').map((p) => p.path)).toEqual(['/scoreboard', '/players', '/teams', '/scatter', '/leaders', '/roster']);
-        expect(hubIndex('nba')[5].label).toBe('Nets');
+    test("every league indexes its unflagged Header pages; the NBA's featured-team landing becomes a link to its roster page", () => {
+        expect(hubIndex('nba').map((p) => `${p.label} ${p.path}`)).toEqual(['Scoreboard /scoreboard', 'Teams /teams', 'Players /players', 'Recent Form /leaders', 'Scatter Plot /scatter', 'Nets /roster']);
         for (const lg of ['nba', 'wnba', 'mbb', 'wbb'] as const) {
             const paths = hubIndex(lg).map((p) => p.path);
-            if (lg !== 'nba') expect(paths, lg).toEqual(['/scoreboard', '/players', '/teams', '/scatter', '/leaders']);
+            if (lg !== 'nba') expect(paths, lg).toEqual(['/scoreboard', '/teams', '/players', '/leaders', '/scatter']);
             expect(hubIndex(lg).every((p) => p.blurb), lg).toBe(true);
         }
     });
