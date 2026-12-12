@@ -729,6 +729,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
     'ball-spot-strip': 'on',
+    // G2 (NM-0211): Team Stats gets a Drive Summary table under its "Show only" select, for the window it picks: how each
+    // team took over and how its drives ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and
+    // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
+    // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged.
+    'game-drive-summary': 'preview',
     // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
     // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
     // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only

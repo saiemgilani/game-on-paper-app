@@ -1,3 +1,4 @@
+import type { DriveSummary } from '../utils/driveSummary';
 import type { GameStory } from '../utils/gameStory';
 import { getSecret } from "astro:env/server"
 import { env } from 'cloudflare:workers'
@@ -1184,6 +1185,9 @@ export interface ProcessedGame {
     gei?: number
     /** when /process built the payload; absent until the processor sends it */
     updatedAt?: string
+    /** sportsdataverse-py's drive summary, whole game and per span (python/app.py); the Drive Summary table reads it */
+    driveSummary?: DriveSummary | null
+    driveSummarySpans?: Record<string, DriveSummary> | null
     teamInfo: ProcessedGameTeamInfo
 }
 
