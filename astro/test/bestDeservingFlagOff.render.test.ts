@@ -11,8 +11,11 @@ import { cutAt, dualCards, standardize, type Board, type ZTeam } from '../src/ut
 // __best_deserving_byte_identity__/ were written by main's code (94515788e), before this change.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
+/** a team the projection leaves out (so the page has no name for it), to show the board ranks only the teams it names */
+let dropped: string | null = null;
 const projection = (): PlayoffProjection => {
     const p: PlayoffProjection = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/playoff-projection-2026.json.gz', import.meta.url))).toString());
+    if (dropped) p.teams = p.teams.filter((t) => t.team_id !== dropped);
     // the committee's view renders too, so the off page is checked with both brackets on it
     p.committee = {
         ranking: p.field.map((s) => s.team_id),
@@ -84,16 +87,31 @@ describe("flag off: the playoff page is byte for byte main's", () => {
         expect(off).not.toContain('best-deserving-cards');
         const cards = on.slice(start, end);
         expect((cards.match(/<div class="card h-100" data-id="/g) ?? []).length).toBe(25);
-        expect((cards.match(/>Best<\/p><p class="h5 numeral mb-0">#\d+</g) ?? []).length).toBe(25);
-        expect((cards.match(/>Most Deserving<\/p><p class="h5 numeral mb-0">#\d+</g) ?? []).length).toBe(25);
-        // ranked among the board's FBS teams (the page's names), not every row of the snapshot
-        const fbs = new Set(projection().teams.map((t) => t.team_id));
+        // each card's columns are its own: Best's rank under Best, Most Deserving's under Most Deserving
         const board = JSON.parse(readFileSync(new URL('../src/static/cfb_best_deserving.json', import.meta.url), 'utf8')) as Board;
-        const shown = board.teams.filter((t) => fbs.has(t.team_id));
-        expect(cards).toContain(`Ranks are among ${shown.length} FBS teams.`);
-        const first = dualCards(shown, 1)[0];
-        expect(cards).toContain(`data-id="${first.team_id}"`);
-        expect(cards.split('<div class="card h-100"')[1]).toContain(`#${first.bestRank}</p>`);
+        const column = (card: string, label: string) => Number(card.match(new RegExp(`>${label}</p><p class="h5 numeral mb-0">#(\\d+)<`))![1]);
+        const check = (html: string, shown: Board['teams']) => {
+            const want = dualCards(shown, 25);
+            const got = html.split('<div class="card h-100" data-id="').slice(1);
+            expect(got.map((c) => c.split('"')[0])).toEqual(want.map((c) => c.team_id));
+            got.forEach((c, i) => {
+                expect(column(c, 'Best')).toBe(want[i].bestRank);
+                expect(column(c, 'Most Deserving')).toBe(want[i].deservingRank);
+            });
+            expect(html).toContain(`Ranks are among ${shown.length} FBS teams.`);
+        };
+        const fbs = new Set(projection().teams.map((t) => t.team_id));
+        check(cards, board.teams.filter((t) => fbs.has(t.team_id)));
+        // a team the page does not name is off the board: out of the ranks, and every team below it moves up one
+        const field = new Set(projection().field.map((s) => s.team_id));
+        dropped = [...board.teams].sort((a, b) => b.best - a.best).find((t) => !field.has(t.team_id))!.team_id;
+        try {
+            const fewer = await render(true);
+            const shown = board.teams.filter((t) => t.team_id !== dropped);
+            expect(shown.length).toBe(board.teams.length - 1);
+            check(fewer.slice(fewer.indexOf('<section id="best-deserving-cards"')), shown);
+            expect(fewer).not.toContain(`<div class="card h-100" data-id="${dropped}"`);
+        } finally { dropped = null; }
     });
     test("flag 'on': a public viewer (no preview, no overrides) sees the board", async () => {
         const { default: Page } = await import('../src/pages/playoff.astro');

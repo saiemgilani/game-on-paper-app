@@ -116,9 +116,9 @@ const dual = cards ? dualCards(teams, CARDS) : [];
     </div>
 </div>
 {cards && (<section id="best-deserving-cards" data-flag="cfb-best-deserving-cards" aria-labelledby="best-deserving-cards-title" class="mt-3">
-    <h3 class="fs-6" id="best-deserving-cards-title">Top {CARDS} at equal weight</h3>
-    <p class="small text-muted">The {CARDS} teams that rank highest when Best and Most Deserving count equally. Ranks are among {teams.length} FBS teams.</p>
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
+    <h3 class="fs-6" id="best-deserving-cards-title">Top {CARDS} at 50% weight</h3>
+    <p class="small text-muted">In the board's order with the slider at 50%, where each measure is scaled by its spread, so the order is not an average of the two ranks. Ranks are among {teams.length} FBS teams.</p>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
         {dual.map((c) => (
             <div class="col">
                 <div class="card h-100" data-id={c.team_id}><div class="card-body p-2 small">
