@@ -396,8 +396,10 @@ describe('the public pages Plus gates', () => {
         }
     });
 
-    test("the NFL boards promoted (owner 2026-12-11, NM-0086) while 'gop-plus' is 'preview': free for the public, the Plus card for a preview viewer without Plus", async () => {
+    test("the NFL boards promoted (owner 2026-12-11, NM-0086) while 'gop-plus' is 'preview': free for the public, the Plus gate for a preview viewer without Plus", async () => {
         expect([FLAGS['nfl-turnover-luck'], FLAGS['nfl-situational'], FLAGS['gop-plus']]).toEqual(['on', 'on', 'preview']);
+        // the route offers (and does not 404) both boards for a viewer with no preview cookie and no overrides
+        expect(flaggedTeamCategories('nfl', {} as any)).toEqual(expect.arrayContaining(['turnover-luck', 'situational']));
         for (const p of ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2025/teams/situational/']) {
             // logged out, and signed in without Plus (no entitlement row; a lapsed one): the board renders, cacheable
             for (const email of [undefined, 'nobody@example.com', 'lapsed@example.com']) {
@@ -407,9 +409,15 @@ describe('the public pages Plus gates', () => {
                 expect(res.headers.get('Cache-Control'), `${p} ${email}`).not.toBe('no-store');
             }
             expect(skipsCache(new Request(`https://gameonpaper.com${p}`)), p).toBe(false);
-            // a preview viewer sees 'gop-plus' on, so the gate still holds there
+            // a preview viewer sees 'gop-plus' on, so the gate still holds there: the redirect with 'plus-teasers' off
             const anon = (await run(p, { preview: true })).res;
             expect(anon.headers.get('Location'), p).toBe('/pricing#plus');
+            // and with 'plus-teasers' as it ships ('preview'), the teaser at the board's own URL
+            FLAGS['plus-teasers'] = 'preview';
+            const teaser = await run(p, { preview: true });
+            expect(teaser.locals.plusTeaser, p).toBe(true);
+            expect(teaser.res.headers.get('Cache-Control'), p).toBe('no-store');
+            FLAGS['plus-teasers'] = 'off';
         }
     });
 

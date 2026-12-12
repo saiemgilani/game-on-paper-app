@@ -388,7 +388,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the
     // category menu does not offer them. 'on' (owner 2026-12-11 ~21:55 ET, NM-0086, "Turn them on now"): with 'gop-plus'
     // still 'preview' they are free boards for the public until 'gop-plus' goes on, and a preview viewer without Plus
-    // still gets the Plus card. When 'gop-plus' goes on, the NFL season team pages cached before it still show the Five
+    // still gets the Plus gate (the teaser while 'plus-teasers' is on for them, else the Plus card). When 'gop-plus' goes on, the NFL season team pages cached before it still show the Five
     // Factors Expected and Luck rows: its PAGE_CACHE_TAG purge (the 'gop-plus' entry below) clears them.
     'nfl-turnover-luck': 'on',
     'nfl-situational': 'on',
@@ -787,7 +787,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // (required): cached free pages pick up the Plus entry points (the CSV line, "My teams", the builder's Plus marker),
     // and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the
     // basketball player and compare pages cached with the full depth layer drop it (Impact turns BPM alone, #747), and the
-    // college and NFL season team pages cached with the Five Factors Expected and Luck rows drop them. Rolling
+    // season team pages cached with the Five Factors Expected and Luck rows drop them in a league whose Turnover Luck
+    // board is on (the NFL since NM-0086; the college once 'cfb-turnover-luck' is). Rolling
     // back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in
     // preview closes to the public.
     'gop-plus': 'preview',
