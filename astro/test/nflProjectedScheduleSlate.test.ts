@@ -60,7 +60,7 @@ describe('Schedule panel: the NFL projection', () => {
         expect([s.projected, s.unprojected]).toEqual([4, 1]);
         const wk16 = s.remaining.find((g) => g.week === 16)!;
         expect([wk16.margin, wk16.p, wk16.opp?.games]).toEqual([null, null, 3]);
-        expect(scheduleSummary('Kansas City', s, 'nfl')).toMatch(/^Kansas City is 9-3 with 5 games to play\. Expected wins in the 4 games with a projection: \d\.\d\d, the sum of the win probabilities, for a projected \d+\.\d wins before the unprojected game\. 1 game has no projection, since a team in it has no rating yet or fewer than 4 rated games, and is not counted\.$/);
+        expect(scheduleSummary('Kansas City', s, 'nfl')).toMatch(/^Kansas City is 9-3 with 5 games to play\. Expected wins in the 4 games with a projection: 3\.00, the sum of the win probabilities, for a projected 12\.0 wins before the unprojected game\. 1 game has no projection, since a team in it has no rating yet or fewer than 4 rated games, and is not counted\.$/);
         // a missing count is no projection either, as the pregame page
         const none = ratingsByTeam(SUMMARIES.map((r) => ({ ...r, valid_games: null as unknown as number })));
         expect(projectedSchedule(events('12'), '12', none, null, NOW, 'nfl')!.projected).toBe(0);
@@ -127,13 +127,13 @@ describe('slate sorts: the NFL', () => {
         expect(cfbCalls).toEqual([]);
     });
 
-    test('no NFL ratings yet (a read that worked and found none): the live-first order, not "unavailable", and cacheable', async () => {
+    test('no NFL ratings (an outage or the preseason: the read answers [] for both): live first, "unavailable", never cached', async () => {
         nflEmpty.on = true;
         const calls: unknown[] = [];
         const page = { ...pageAstro('/nfl?sort=margin', { 'nfl-slate-sorts': true }), cache: { set: (c: unknown) => { calls.push(c); } } };
-        expect(await prepareSlate(page as any, 'nfl', 2026, NFL_W13)).toEqual({ sort: 'live', ratings: null, unavailable: false });
-        expect(calls).toEqual([]);
-        expect(page.response.headers.get('Cache-Control')).toBeNull();
+        expect(await prepareSlate(page as any, 'nfl', 2026, NFL_W13)).toEqual({ sort: 'live', ratings: null, unavailable: true });
+        expect(calls).toContainEqual(false);
+        expect(page.response.headers.get('Cache-Control')).toBe('no-store');
     });
 
     test('the NFL scoreboard sorted by margin: its own flag on the row, the under-4-games note, the Python order', async () => {

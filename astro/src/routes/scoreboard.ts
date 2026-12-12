@@ -79,9 +79,9 @@ export async function prepareSlate(Astro: AstroGlobal, league: League, season: n
     const ratings: Map<string, SlateRating> | null = await (league === 'nfl' ? nflRatingsBySeason(year) : netAdjEpaBySeason('cfb', year))
         .catch((e) => { console.error(`slate-sorts: ${league} ratings ${year}: ${e}`); return null; });
     if (ratings && ratings.size > 0) return { sort, ratings, unavailable: false };
-    // the NFL before its first week's ratings: a read that worked and found none is not an outage, so the live-first
-    // order is cached as usual and not called unavailable (the college read falls back to last season's ratings)
-    if (ratings && league === 'nfl') return { sort: 'live', ratings: null, unavailable: false };
+    // No ratings: an outage, or the NFL before its first week's ratings. retrieveTeamSummaries answers [] for both, so
+    // neither is cached; only a ?sort= request gets here (live first returned above), and the college read falls back
+    // to last season's ratings.
     uncacheable(Astro);
     return { sort: 'live', ratings: null, unavailable: true };
 }

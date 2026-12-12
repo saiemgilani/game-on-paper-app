@@ -217,8 +217,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // The page's own route cache is 3 days ('season'). A read that called dontCache() above already made it no-store;
     // leave that alone.
     if (projRatings && !noStore) {
-        // the NFL panel reads no splits (no projected score), so only college's missing splits are a failed read
-        if ((league === 'cfb' && !splits) || projRatings.size === 0) {
+        // the NFL panel reads no splits (no projected score), so only college's missing splits are a failed read; an NFL
+        // team with no rating while others have one (week 1, before its own game) has no panel yet, but will within days
+        if ((league === 'cfb' && !splits) || projRatings.size === 0 || (league === 'nfl' && !projSchedule)) {
             // a failed read, or a season with no ratings yet (the preseason), drops the panel or its projected scores: cache
             // that render for an hour, not the 3 days, and not no-store (every team page would go to the Worker until ratings exist)
             try { Astro.cache?.set({ maxAge: PROJ_RETRY_TTL_S, tags: ['season'] }); } catch { /* absent under the Container API */ }
