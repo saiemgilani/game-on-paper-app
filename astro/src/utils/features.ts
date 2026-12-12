@@ -729,6 +729,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
     'ball-spot-strip': 'on',
+    // USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL):
+    // each player's share of his team's touches, targets and first downs, from sdv-py's season usage table
+    // (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. Off: a
+    // 404, and the other boards are today's.
+    'usage-leaderboard': 'preview',
     // G2 (NM-0211): Team Stats gets a Drive Summary table under its "Show only" select, for the window it picks: how each
     // team took over and how its drives ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and
     // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's

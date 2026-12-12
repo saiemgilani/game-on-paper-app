@@ -3,6 +3,7 @@ import { retrieveAllTeams } from '../utils/teams';
 import { AVAILABLE_SEASONS, CFB_FLAGGED_TEAM_CATEGORIES, CURRENT_YEAR, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from '../utils/constants';
 import { BASKETBALL_LEAGUES, LEAGUES, leaguePath, nflPostseasonWeeks, teamCategoriesFor } from '../utils/league';
 import { LEADERBOARD_CATEGORIES, PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
+import { USAGE, USAGE_FIRST_SEASON } from '../utils/usageBoard';
 import { FLAGS } from '../utils/features';
 import { NGS_BOARDS, NGS_FIRST_SEASON } from '../utils/ngs';
 import { BASKETBALL, basketballPages, hasTeamPages } from '../basketball/config';
@@ -80,6 +81,7 @@ function buildEntries(): SitemapEntry[] {
                 if (FLAGS[flag] === 'on' && !plusRedirects() && (first === undefined || year >= first)) out.push({ loc: `/nfl/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/nfl/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+            if (FLAGS['usage-leaderboard'] === 'on' && year >= USAGE_FIRST_SEASON) out.push({ loc: `/nfl/year/${year}/players/${USAGE}`, lastmod, changefreq: freq, priority: '0.6' });
             // the NFL Next Gen Stats season boards once public (free; only a week's board is a Plus page)
             if (FLAGS['nfl-ngs'] === 'on' && year >= NGS_FIRST_SEASON) for (const b of NGS_BOARDS) out.push({ loc: `/nfl/year/${year}/ngs/${b.slug}`, lastmod, changefreq: freq, priority: '0.5' });
             out.push({ loc: `/nfl/year/${year}/coaches`, lastmod, changefreq: freq, priority: '0.5' });
@@ -126,6 +128,7 @@ function buildEntries(): SitemapEntry[] {
                 if (FLAGS[flag] === 'on' && (first === undefined || year >= first)) out.push({ loc: `/year/${year}/teams/${c}`, lastmod, changefreq: freq, priority: '0.6' });
             }
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: `/year/${year}/players/${c}`, lastmod, changefreq: freq, priority: '0.6' });
+            if (FLAGS['usage-leaderboard'] === 'on' && year >= USAGE_FIRST_SEASON) out.push({ loc: `/year/${year}/players/${USAGE}`, lastmod, changefreq: freq, priority: '0.6' });
             // Head-coach boards (pace, run/pass, ...): one per season, like the team
             // categories.
             out.push({ loc: `/year/${year}/coaches`, lastmod, changefreq: freq, priority: '0.5' });
