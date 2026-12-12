@@ -787,7 +787,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100%
     // (required): cached free pages pick up the Plus entry points (the CSV line, "My teams", the builder's Plus marker),
     // and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the
-    // basketball player and compare pages cached with the full depth layer drop it (Impact turns BPM alone, #747). Rolling
+    // basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374). Rolling
     // back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in
     // preview closes to the public.
     'gop-plus': 'preview',

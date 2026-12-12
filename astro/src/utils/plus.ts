@@ -98,8 +98,9 @@ export function isBasketballPath(path: string): boolean {
 }
 
 /**
- * The basketball depth pages of their own (features.ts BBALL_PLUS_FLAGS): the league shot map and the WAR/VORP,
- * points-over-expected and lineup leaderboards. Live only with the league's flag and the page's own flag on
+ * The basketball depth pages of their own (features.ts BBALL_PLUS_FLAGS): the league shot map, the WAR/VORP,
+ * points-over-expected and lineup leaderboards, and the impact board beyond BPM (owner 2026-12-11, NM-0374: "BPM free,
+ * rest Plus"): the NBA's Season vs Current view and the college impact board, which is RAPM alone. Live only with the league's flag and the page's own flag on
  * (isFlagLive: the flag before its Plus gate); otherwise the route serves what it serves today.
  */
 export function isBasketballPlusPage(path: string, query: URLSearchParams, live: (flag: string) => boolean): boolean {
@@ -109,7 +110,10 @@ export function isBasketballPlusPage(path: string, query: URLSearchParams, live:
     // the boards live inside 'bball-leaderboards-v2': off, the route 404s, so nothing to gate
     const board = query.get('board');
     if (!live('bball-leaderboards-v2')) return false;
-    return ((board === 'value' || board === 'poe') && live('bball-war-boards')) || board === 'lineups';
+    if (((board === 'value' || board === 'poe') && live('bball-war-boards')) || board === 'lineups') return true;
+    // a bare college URL is the teams board without Plus (utils/leaderboards.ts defaultBoard), so only ?board=impact is gated
+    if (m[1] === 'mbb' || m[1] === 'wbb') return board === 'impact';
+    return m[1] === 'nba' && (board === null || board === 'impact') && query.get('impact') === 'current';
 }
 
 /**

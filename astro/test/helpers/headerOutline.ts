@@ -61,9 +61,12 @@ export function describeBballNav(league: string, expected: { allOn: string[]; al
         test("'gop-plus' not launched: no entry is marked", async () => {
             expect(await render({ 'gop-plus': false })).toEqual(expected.allOn);
         });
-        test("'gop-plus' launched: the WAR, Shot Making, Lineups, Shot Charts and Game Finder entries read (Plus), for a viewer without Plus too", async () => {
-            const marked = expected.allOn.map((l) => l.replace(/^(  (?:Wins Above Replacement|Shot Making|Lineups|Shot Charts|Game Finder)) /, '$1 (Plus) '));
-            expect(marked.filter((l) => l.includes('(Plus)'))).toHaveLength(5);
+        // college adds its impact board, RAPM alone (owner 2026-12-11, NM-0374: "BPM free, rest Plus"); the pros' stays free (BPM)
+        const college = league === 'mbb' || league === 'wbb';
+        test("'gop-plus' launched: the WAR, Shot Making, Lineups, Shot Charts and Game Finder entries (and college's Impact) read (Plus), for a viewer without Plus too", async () => {
+            const sold = college ? /^(  (?:Impact \(RAPM\)|Wins Above Replacement|Shot Making|Lineups|Shot Charts|Game Finder)) / : /^(  (?:Wins Above Replacement|Shot Making|Lineups|Shot Charts|Game Finder)) /;
+            const marked = expected.allOn.map((l) => l.replace(sold, '$1 (Plus) '));
+            expect(marked.filter((l) => l.includes('(Plus)'))).toHaveLength(college ? 6 : 5);
             expect(await render({ 'gop-plus': true })).toEqual(marked);
         });
         test('outside the NBA Cup window (January) no Cup entry, every flag on', async () => {

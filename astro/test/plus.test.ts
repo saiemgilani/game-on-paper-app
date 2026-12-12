@@ -1153,7 +1153,21 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards']))).toBe(true);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=value'), live(['mbb', 'bball-war-boards'])), 'leaderboards off: its 404').toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q('board=lineups'), live(['mbb', 'bball-leaderboards-v2']))).toBe(true);  // the board renders under the leaderboards flag
-        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=impact'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards', 'bball-lineups']))).toBe(false);
+        // impact beyond BPM (owner 2026-12-11, NM-0374): the college board is RAPM alone, so Plus; a bare college URL is the
+        // teams board without Plus, so free; the pros' board is free (BPM), its Season vs Current view (NBA only) Plus
+        const v2 = (lg: string) => live([lg, 'bball-leaderboards-v2']);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=impact'), live(['mbb', 'bball-leaderboards-v2', 'bball-war-boards', 'bball-lineups']))).toBe(true);
+        expect(isBasketballPlusPage('/wbb/leaderboards', q('board=impact'), v2('wbb'))).toBe(true);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q(), v2('mbb')), 'a bare college URL: the teams board').toBe(false);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=teams'), v2('mbb'))).toBe(false);
+        expect(isBasketballPlusPage('/mbb/leaderboards', q('board=impact'), live(['mbb'])), 'leaderboards off: its 404').toBe(false);
+        expect(isBasketballPlusPage('/nba/leaderboards', q(), v2('nba'))).toBe(false);
+        expect(isBasketballPlusPage('/nba/leaderboards', q('board=impact'), v2('nba'))).toBe(false);
+        expect(isBasketballPlusPage('/nba/leaderboards', q('impact=current'), v2('nba'))).toBe(true);
+        expect(isBasketballPlusPage('/nba/leaderboards', q('board=impact&impact=current'), v2('nba'))).toBe(true);
+        expect(isBasketballPlusPage('/nba/leaderboards', q('board=teams&impact=current'), v2('nba')), 'the view is the impact board\'s').toBe(false);
+        expect(isBasketballPlusPage('/wnba/leaderboards', q('board=impact&impact=current'), v2('wnba')), 'the NBA alone has the view').toBe(false);
+        expect(isBasketballPlusPage('/wnba/leaderboards', q('board=impact'), v2('wnba'))).toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q(), live(['mbb', 'bball-war-boards']))).toBe(false);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['bball-league-shots'])), 'league off: its 404').toBe(false);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['nba'])), 'page flag off: its 404').toBe(false);
