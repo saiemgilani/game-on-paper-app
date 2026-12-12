@@ -32,13 +32,15 @@ export function driveSummaryRows(summary: DriveSummary | null | undefined, teamI
         ids.map((id) => { const v = teams[id] ? f(teams[id]) : undefined; return typeof v === 'number' && Number.isFinite(v) ? fmt(v) : '—'; });
     const counts = (field: 'obtained' | 'result', codes: [string, string][]): DriveSummaryRow[] => {
         const by = ids.map((id) => (summary!.chart ?? []).filter((c) => String(c.team_id) === id).map((c) => String(c[field] ?? '').toUpperCase()));
-        const rows = codes.map(([code, label]) => ({ label, sub: true, values: by.map((xs) => String(xs.filter((x) => x === code).length)) }));
-        rows.push({ label: 'Other', sub: true, values: by.map((xs) => String(xs.filter((x) => !codes.some(([c]) => c === x)).length)) });
+        // a team the summary leaves out reads as dashes here too, like its other rows
+        const n = (i: number, keep: (x: string) => boolean) => (teams[ids[i]] ? String(by[i].filter(keep).length) : '—');
+        const rows = codes.map(([code, label]) => ({ label, sub: true, values: by.map((_, i) => n(i, (x) => x === code)) }));
+        rows.push({ label: 'Other', sub: true, values: by.map((_, i) => n(i, (x) => !codes.some(([c]) => c === x))) });
         // a row no team has is noise on a phone
-        return rows.filter((r) => r.values.some((v) => v !== '0'));
+        return rows.filter((r) => r.values.some((v) => v !== '0' && v !== '—'));
     };
     const periods = [...new Set(ids.flatMap((id) => Object.keys(teams[id]?.top_by_quarter ?? {})))].map(Number).filter(Number.isFinite).sort((a, b) => a - b);
-    const chart = summary!.chart?.length ? true : false;
+    const chart = !!summary!.chart?.length;
     return [
         { label: 'Drives', values: per((t) => t.total_drives) },
         ...(chart ? [{ label: 'Obtained by', values: ids.map(() => '') }, ...counts('obtained', OBTAINED)] : []),

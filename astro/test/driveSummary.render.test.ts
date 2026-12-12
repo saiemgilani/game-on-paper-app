@@ -79,6 +79,18 @@ describe('driveSummaryRows on real payloads (away, home)', () => {
         delete g.driveSummarySpans;
         expect(Object.keys(driveSummaryTables(g, ids(g)))).toEqual(['all']);
     });
+    test('a team the summary leaves out reads as dashes on every row; no chart drops the drive-start rows', () => {
+        const g = game('cfb');
+        const [away, home] = ids(g).map(String);
+        delete g.driveSummary.teams[away];
+        const rows = driveSummaryRows(g.driveSummary, ids(g))!;
+        expect(row(rows, 'Drives')).toEqual(['—', '13']);
+        expect(row(rows, 'Kickoff')).toEqual(['—', '5']);
+        expect(row(rows, 'Q1')).toEqual(['—', '8:02']);
+        const bare = driveSummaryRows({ teams: { [home]: g.driveSummary.teams[home] } }, ids(g))!;
+        expect(bare.some((r) => r.label === 'Obtained by' || r.label === 'Kickoff')).toBe(false);
+        expect(row(bare, 'Drives')).toEqual(['—', '13']);
+    });
 });
 
 let container: AstroContainer;
@@ -109,6 +121,16 @@ describe('the game page renders it under the Show only select', () => {
             expect(html).toContain('<th class="box-heading">Drive Summary</th>');
             expect(html).toContain(league === 'cfb' ? '>45:21</td>' : '>53:11</td>');
             expect(teamStatsIsland(html)).toContain('driveRows');
+        });
+        test(`[${league}] on, a payload without the summary (an older copy): no table and no note`, async () => {
+            const { retrieveProcessedGame } = await import('../src/resources/python');
+            const g: any = await retrieveProcessedGame(league === 'cfb' ? 400869270 : 401872922, 30, league);
+            delete g.driveSummary; delete g.driveSummarySpans;
+            const { default: Page } = await import('../src/components/game/GamePage.astro');
+            const html = await container.renderToString(Page, { props: { id: String(g.gameId ?? ''), game: g, league },
+                request: new Request('https://gameonpaper.com/'), locals: { league, flagOverrides: { 'game-drive-summary': true } } as any });
+            expect(html).not.toContain('game-drive-summary');
+            expect(teamStatsIsland(html)).not.toContain('driveRows');
         });
         test(`[${league}] off: no table, and the island's props carry nothing new`, async () => {
             const html = await render(league, false);
