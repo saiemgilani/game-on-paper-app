@@ -389,7 +389,7 @@ code=200
 # the processor's compact JSON for a final: a non-empty plays list and the advanced box score
 case "$url" in
   */process) code=${STUB_PROCESS_CODE:-200}; body=${STUB_PROCESS_BODY-'{"plays":[{"id":"1"}],"advBoxScore":{"drives":[]}}'} ;;
-  https://site.api.espn.com/*) code=${STUB_ESPN_CODE:-200}; body='{"header":{"id":"401856682"}}' ;;  # ESPN, asked by the host
+  https://site.api.espn.com/*) code=${STUB_ESPN_CODE:-200}; body=${STUB_ESPN_BODY-'{"header":{"id":"401856682"}}'} ;;  # ESPN, asked by the host
 esac
 [ -n "$out" ] && printf '%s' "$body" > "$out"
 printf '%s 0.01' "$code"
@@ -449,6 +449,11 @@ grep -q "^SKIP /cfb/401856682/process (green, 3010) -> ESPN is unavailable" "$T/
   && grep -qx "all checked API smoke checks passed (1 skipped: ESPN unavailable)" "$T/out" \
   || fail "smoke: an ESPN outage is not named as a skip with a warning"
 ok "smoke: the processor's ESPN-outage 503, with ESPN failing the host too, is a named skip and a warning"
+
+STUB_ESPN_BODY='{"header":{"id":"401000001"}}' STUB_PROCESS_CODE=503 STUB_PROCESS_BODY=$ESPN_DOWN smoke \
+  || fail "smoke: ESPN answering with another game counted as ESPN up"
+grep -q "^SKIP /cfb/401856682/process" "$T/out" || fail "smoke: another game's summary not a skip"
+ok "smoke: ESPN answering with another game (or no header) is ESPN down for the smoke game"
 
 STUB_ESPN_CODE=503 STUB_PROCESS_CODE=503 smoke && fail "smoke: a busy 503 passed while ESPN is down"
 grep -qF "process (green, 3010) -> HTTP 503, expected 200" "$T/out" || fail "smoke: the busy 503 not reported"

@@ -86,7 +86,8 @@ describe('a game page when ESPN is down (checkRoute)', () => {
         expect(games[0].expect).toBe(html(gameTitle({ hasScore: true, away: 'Ohio State', awayScore: 23, home: 'Texas', homeScore: 24, season: 2026, week: 2 } as any)));
         expect(games[1].expect).toBe(html(gameTitle({ hasScore: true, away: 'Las Vegas', awayScore: 7, home: 'Denver', homeScore: 10, season: 2025, week: 10 } as any)));
         const player = SMOKE_ROUTES.find((r: any) => r.path.startsWith('/players/'));
-        expect(html(playerTitle({ position: 'Quarterback', name: 'Fernando Mendoza', season: 2025 } as any))).toContain(player.expect);
+        // the whole title up to its colon: the player, the season and the page kind, never a generic prefix
+        expect(player.expect).toBe(`<title>${playerTitle({ position: 'Quarterback', name: 'Fernando Mendoza', season: 2025 } as any).split(':')[0]}`);
     });
 
     test('a working page passes on its first try and never asks ESPN', async () => {
@@ -111,7 +112,8 @@ describe('a game page when ESPN is down (checkRoute)', () => {
     });
 
     test('ESPN down never excuses a 500, an unprocessable page, a slow page or no answer', async () => {
-        for (const answer of [crashed, unprocessable, { ...page, ms: 61_000 }]) {
+        const challenge503 = { status: 503, ms: 100, body: '<title>Just a moment...</title>', headers: { 'cf-mitigated': 'challenge' } };
+        for (const answer of [crashed, unprocessable, challenge503, { ...page, ms: 61_000 }]) {
             const { r } = await run([answer], 'HTTP 502');
             expect(r.problem).toBeTruthy();
             expect(r.skipped).toBeUndefined();
@@ -148,6 +150,10 @@ describe('a game page when ESPN is down (checkRoute)', () => {
         const answer = (status: number, text: string) => async () => ({ ok: status < 300, status, text: async () => text });
         expect(await espnDown('u', answer(200, '{"gamepackageJSON":{"header":{"competitions":[{"id":"1"}]}}}'))).toBeNull();
         expect(await espnDown('u', answer(200, '{}'))).toBe('no game in the answer');
+        // the URL's game, not another one
+        const game5 = 'https://cdn.espn.com/core/nfl/playbyplay?gameId=5&xhr=1';
+        expect(await espnDown(game5, answer(200, '{"gamepackageJSON":{"header":{"id":"5","competitions":[{"id":"5"}]}}}'))).toBeNull();
+        expect(await espnDown(game5, answer(200, '{"gamepackageJSON":{"header":{"id":"6","competitions":[{"id":"6"}]}}}'))).toBe('no game in the answer');
         expect(await espnDown('u', answer(200, '{"gamepackageJSON":{}}'))).toBe('no game in the answer');
         expect(await espnDown('u', answer(503, ''))).toBe('HTTP 503');
         // a refusal of the asker is not an outage: the page's failure stands

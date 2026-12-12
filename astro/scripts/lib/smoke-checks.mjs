@@ -56,9 +56,10 @@ export function gradeResponse(route, { status, ms, body = '', headers = {} }) {
 /**
  * What an ESPN outage makes of a game page: its 503 (a processor that could not fetch, routes/game.ts) or the
  * "Game Not Found" error page (no ESPN page at all, GameRoute.astro). A 200 "Game Unprocessable" (a payload that does
- * not render), a 500, a redirect, a slow or missing answer is never ESPN's.
+ * not render), a 500, a redirect, a Cloudflare challenge (whatever its status), a slow or missing answer is never ESPN's.
  */
 export function espnCanExplain(r) {
+    if (r.problem?.startsWith('Cloudflare challenged')) return false;
     return r.status === 503 || (r.status === 200 && r.title === 'Game Not Found');
 }
 
@@ -74,8 +75,10 @@ export async function espnDown(url, fetchImpl = fetch) {
         // a 403 or 429 refuses the asker (a runner's datacenter IP), it is not an outage: the page's failure stands
         if (res.status === 403 || res.status === 429) return null;
         if (!res.ok) return `HTTP ${res.status}`;
-        // ESPN's HTML (a redirect to a scoreboard) or an error object in place of the game is no answer either
-        if (!JSON.parse(await res.text())?.gamepackageJSON?.header?.competitions?.[0]) return 'no game in the answer';
+        // ESPN's HTML (a redirect to a scoreboard), an error object or another game in place of this one is no answer
+        const header = JSON.parse(await res.text())?.gamepackageJSON?.header;
+        const id = /[?&]gameId=(\d+)/.exec(url)?.[1];
+        if (!header?.competitions?.[0] || (id && String(header.id) !== id)) return 'no game in the answer';
         return null;
     } catch (e) {
         return `${e?.name ?? 'error'} ${String(e?.message ?? e).slice(0, 80)}`;

@@ -51,12 +51,12 @@ SKIPS=0
 # 503 for any hosted asset it could not fetch, so with ESPN answering that 503 is a regression and fails.
 ESPN_URL=${GOP_API_SMOKE_ESPN:-"https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${GAME_ID}"}
 # true when ESPN gives this host no game summary for the smoke game (the fetch the processor makes, sportsdataverse-py
-# cfb_pbp): no answer, a non-200, or a body without the game's header. Cache-busted as the processor's fetch is, so
-# ESPN's edge cache cannot answer for an origin that is down.
+# cfb_pbp): no answer, a non-200, or a body without a header and the game's id (an error object or another game is
+# no answer). Cache-busted as the processor's fetch is, so ESPN's edge cache cannot answer for an origin that is down.
 espn_down() {
     local c
     c=$(curl -sS -m 15 -o "$TMP/espn" -w '%{http_code} %{time_total}' "${ESPN_URL}&_=$(date +%s%N)" 2>/dev/null) || true
-    [ "${c%% *}" != 200 ] || ! grep -qF '"header"' "$TMP/espn"
+    [ "${c%% *}" != 200 ] || ! grep -qF '"header"' "$TMP/espn" || ! grep -qF "\"$GAME_ID\"" "$TMP/espn"
 }
 check() {
     local name=$1 max=$2 expect=$3 out code secs problem i want
