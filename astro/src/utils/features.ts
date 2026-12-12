@@ -458,6 +458,17 @@ export const FLAGS: Record<string, FeatureState> = {
     // distribution, the divisions, each round's odds, the wild-card bracket and the draft order; /nfl/standings links it.
     // Off: the page is the site's 404 and /nfl/standings is today's.
     'nfl-playoff-picture': 'preview',
+    // The football Best Games boards (ACC-2026-0363): /best-games (college) and /nfl/best-games, the basketball board's
+    // layout (BB-G29) on sdv-db's cfb/nfl game_excitement (sdv-py cfb_game_excitement / nfl_game_excitement: Game on
+    // Paper's GEI, lead changes and biggest WP swing, ranked within the season, 2004 / 2002 on), and on each final game
+    // page the lead changes, biggest swing and season rank beside the WP chart's GEI. The league menus list the boards
+    // only once the flag is public (the CFB and NFL byte-identity captures); in preview they are reached by URL.
+    // Off: both pages are the site's 404 and the game pages' WP line is today's.
+    // On promotion: the football finals cached in the last 52 weeks keep today's line, and public visitors' 404s at both
+    // board paths are cached, so purge (purge-game-cache, tags=game-completed) and the two board paths, then smoke both
+    // boards and a final. A final's season rank waits for the season's postseason (utils/footballGei.ts rankSettlesAt,
+    // February 20); the route holds such a page only until then, so the season's turn needs no purge.
+    'football-best-games': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows

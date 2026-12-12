@@ -27,6 +27,9 @@ declare namespace App {
         league?: import('./utils/league').League;
         /** 'final-score-first' chip label for this game, set by routes/game.ts; null = no chip */
         firstFinal?: string | null;
+        /** 'football-best-games' (ACC-2026-0363): this final's sdv-db game_excitement row, read by routes/game.ts before
+         *  the cache policy; null = none (no row yet, or the read failed: the route shortens the page's hold) */
+        gameExcitement?: import('./resources/bestGames').GameExcitementRow | null;
         /** the Pro entitlement, resolved by the middleware on /pro paths, and on a basketball game page with a market panel
          *  live only when it opens the odds board (features.ts BBALL_PRO_FLAGS); null = none or expired */
         pro?: import('./utils/pro').ProViewer | null;

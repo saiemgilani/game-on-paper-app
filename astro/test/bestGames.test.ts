@@ -246,6 +246,7 @@ describe("the board behind 'bball-best-games'", () => {
             const geiOff = await container.renderToString(Header, { locals: { league, preview: true, flagOverrides: { 'bball-gei': false } } as any });
             expect(geiOff).toContain(`/${league}/best-games"`);
         }
+        // college's own board ('football-best-games', ACC-2026-0363) is listed only once public, never in preview
         const cfb = await container.renderToString(Header, { locals: { league: 'cfb', preview: true } as App.Locals });
         expect(cfb).not.toContain('/best-games"');
     });
