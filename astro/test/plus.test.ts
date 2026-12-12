@@ -396,6 +396,23 @@ describe('the public pages Plus gates', () => {
         }
     });
 
+    test("the NFL boards promoted (owner 2026-12-11, NM-0086) while 'gop-plus' is 'preview': free for the public, the Plus card for a preview viewer without Plus", async () => {
+        expect([FLAGS['nfl-turnover-luck'], FLAGS['nfl-situational'], FLAGS['gop-plus']]).toEqual(['on', 'on', 'preview']);
+        for (const p of ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2025/teams/situational/']) {
+            // logged out, and signed in without Plus (no entitlement row; a lapsed one): the board renders, cacheable
+            for (const email of [undefined, 'nobody@example.com', 'lapsed@example.com']) {
+                const { res, rewrittenTo } = await run(p, { email });
+                expect(rewrittenTo, `${p} ${email}`).toBeUndefined();
+                expect(res.status, `${p} ${email}`).toBe(200);
+                expect(res.headers.get('Cache-Control'), `${p} ${email}`).not.toBe('no-store');
+            }
+            expect(skipsCache(new Request(`https://gameonpaper.com${p}`)), p).toBe(false);
+            // a preview viewer sees 'gop-plus' on, so the gate still holds there
+            const anon = (await run(p, { preview: true })).res;
+            expect(anon.headers.get('Location'), p).toBe('/pricing#plus');
+        }
+    });
+
     test("on: an NFL Next Gen Stats week board is a Plus page; the season board stays free ('nfl-ngs', ACC-2026-0181)", async () => {
         for (const p of ['/nfl/year/2025/ngs/receiving?week=3', '/nfl/year/2019/ngs/rushing/?week=20&sort=efficiency']) {
             const anon = (await run(p, { preview: true })).res;

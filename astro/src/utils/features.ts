@@ -388,8 +388,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the
     // category menu does not offer them, as today. Promoting 'nfl-turnover-luck' while 'gop-plus' is already on: the NFL
     // season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.
-    'nfl-turnover-luck': 'preview',
-    'nfl-situational': 'preview',
+    // 'on' (owner 2026-12-11 ~21:55 ET, NM-0086, "Turn them on now"): with 'gop-plus' still 'preview' they are free boards
+    // for the public until 'gop-plus' goes on, and a preview viewer without Plus still gets the Plus card.
+    'nfl-turnover-luck': 'on',
+    'nfl-situational': 'on',
     // The college Plus boards' NFL twins (owner 2026-12-10, parity Q2 "All three + Drive Efficiency"), Plus pages while
     // 'gop-plus' is on like the two above (utils/plus.ts PLUS_NFL_TEAM_BOARDS); off, the route 404s and the menu does not
     // offer it. 'nfl-defense-vs-position': /nfl/year/<y>/teams/position-defense from nfl.defense_vs_position (every team,

@@ -415,12 +415,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],
     },
-    'nfl-turnover-luck': {
-        // a Plus board: promoting it with 'gop-plus' on puts it behind the Plus card
-        leagues: ['nfl'], routes: ['/nfl/year/2025/teams/turnover-luck', '/nfl/year/2021/teams/turnover-luck'], reads: ['nfl/team_summaries'],
-        gates: ['owner-decision'], prs: [723],
-        todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session; promoted while 'gop-plus' is on, purge PAGE_CACHE_TAG (cached season team pages still show the Five Factors Expected and Luck rows)",
-    },
     'nfl-weekly-leaders': {
         // the week boards' rows are ESPN's per-game rows; the season boards' are the nflverse-built season tables, so a
         // week's volumes and EPA are not the season board's split by week
@@ -454,11 +448,6 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['nfl'], routes: ['/nfl/playoff-picture', '/nfl/playoff-picture?view=seeds', '/nfl/playoff-picture?view=bracket'],
         reads: ['nfl/season_sims', 'nfl/season_standings'], gates: ['owner-decision'], prs: [761],
         todo: 'needs sdv-db #382 merged and deployed, then its first production run and the 2020-2025 final snapshots the season select offers (an owner ask with a timeline); until then a preview viewer gets the 503 page',
-    },
-    'nfl-situational': {
-        leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],
-        gates: ['owner-decision'], prs: [723],
-        todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
     },
     'nfl-defense-vs-position': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/position-defense', '/nfl/year/2012/teams/position-defense'], reads: ['nfl/defense_vs_position'],
