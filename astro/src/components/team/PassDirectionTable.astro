@@ -7,9 +7,10 @@ import { PASS_DIRECTION_COVERAGE_FLOOR, passDepthSplit, passDirectionTable, type
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
 
 // 'nfl-pass-direction': the NFL page passes league="nfl" (its depth split, its own notes)
-// 'player-pass-direction': the player page passes his attempts as `off` and no `def`: one side, no select
+// 'player-pass-direction': the player page passes his attempts as `passer`: one side, no select. A team passes both
+// sides, so a team caller that leaves out `def` is a type error, not a silent passer table
 interface Props {
-    plays: { off: PassPlay[], def?: PassPlay[] }
+    plays: { off: PassPlay[], def: PassPlay[] } | { passer: PassPlay[] }
     season: number
     league?: League
 }
@@ -23,13 +24,14 @@ const thin = !nfl && season <= 2025
         ? ' Some 2006 games\' play text carries no depth or direction.'
         : ' Some games\' play text carries no depth or direction.';
 // both sides render; the select shows one, and ?pass_side=def opens on Defense
-const passer = plays.def === undefined;
+const passer = 'passer' in plays;
+const sidePlays: Record<string, PassPlay[]> = 'passer' in plays ? { off: plays.passer } : plays;
 const side = !passer && Astro.url.searchParams.get('pass_side') === 'def' ? 'def' : 'off';
 const sides = passer ? [['off', 'Passer']] as const : [['off', 'Offense'], ['def', 'Defense']] as const;
 // the route mounts this only when a side charts an attempt (utils/passDirection.ts anyCharted)
 // ESPN's NFL play text gives air yards on completions only (2025 on; Kansas City 2025: 361 of 364 completions, 0 of 220
 // incompletions), so their mean is not a depth of target: the NFL table has no aDOT column
-const bySide = sides.map(([s]) => [s, passDirectionTable(plays[s] ?? [])] as const);
+const bySide = sides.map(([s]) => [s, passDirectionTable(sidePlays[s] ?? [])] as const);
 const note = nfl ? 'All regular-season and postseason games.' : 'All regular-season and postseason games, FCS opponents included.';
 const split = passDepthSplit(league);
 const adot = nfl ? "No aDOT (average depth of target): ESPN's NFL play-by-play carries air yards on completions only." : 'aDOT = average depth of target (air yards per attempt).';

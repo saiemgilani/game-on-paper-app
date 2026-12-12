@@ -290,7 +290,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
             on (routes/player.ts), and no panel without a charted attempt */}
         {passPlays && passDirectionTable(passPlays).charted > 0 && (
             <div class="mb-md-3" data-flag="player-pass-direction">
-                <PassDirectionTable plays={{ off: passPlays }} season={season} league={league} />
+                <PassDirectionTable plays={{ passer: passPlays }} season={season} league={league} />
             </div>
         )}
 

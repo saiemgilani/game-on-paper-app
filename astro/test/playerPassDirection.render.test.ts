@@ -42,7 +42,7 @@ beforeAll(async () => {
 });
 beforeEach(() => { feed.passCalls = []; feed.pass = null; feed.seasons = []; });
 
-async function table(plays: { off: PassPlay[], def?: PassPlay[] }, league: 'cfb' | 'nfl', season: number) {
+async function table(plays: { off: PassPlay[], def: PassPlay[] } | { passer: PassPlay[] }, league: 'cfb' | 'nfl', season: number) {
     const { default: T } = await import('../src/components/team/PassDirectionTable.astro');
     return container.renderToString(T, { props: { plays, season, league }, locals: { league } as any, request: new Request('https://gameonpaper.com/players/1') });
 }
@@ -53,7 +53,7 @@ const cells = (html: string, key: string) => {
 
 describe('PassDirectionTable, passer mode (no def side)', () => {
     test('college: his charted attempts by depth and direction, no side select, no Defense sentence', async () => {
-        const html = await table({ off: russell }, 'cfb', 2026);
+        const html = await table({ passer: russell }, 'cfb', 2026);
         expect(html).not.toContain('data-pass-side');
         expect(html).not.toContain('Defense');
         expect(html).toMatch(/Charted: 273 of 313 pass attempts \(87\.2%\)/);
@@ -65,7 +65,7 @@ describe('PassDirectionTable, passer mode (no def side)', () => {
         expect(cells(html, 'deep-right').slice(1, 2)).toEqual(['11/16']);
     });
     test('NFL: no aDOT column, the 16-yard split', async () => {
-        const html = await table({ off: mahomes }, 'nfl', 2025);
+        const html = await table({ passer: mahomes }, 'nfl', 2025);
         expect(html).toMatch(/Charted: 500 of 502 pass attempts/);
         expect(html).not.toContain('aDOT</abbr>');
         expect(cells(html, 'all').slice(1)).toEqual(['316/500', '100.0%', '0.18', '50.6%']);
