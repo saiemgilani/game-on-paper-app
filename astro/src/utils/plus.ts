@@ -9,7 +9,7 @@
 //   /plus/fourth-downs                    the searchable fourth-down decision history (CFB; the NFL with 'nfl-fourth-down')
 //   /games/find, /<league>/games/find     the game finder, every league ('game-finder'; a public path Plus gates)
 
-import type { League } from './league';
+import { BASKETBALL_LEAGUES, type League } from './league';
 import type { ProcessedGame, ProcessedPlay } from '../resources/python';
 import type { NbaGame } from '../resources/nbaGame';
 import type { StoredEntitlement } from './pro';
@@ -237,6 +237,8 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('game-finder') ? ['the game finder'] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
+        // basketball's (ACC-2026-0360): with 'bball-all-time' and a league whose pages are live, as isPlusGatedPage holds them
+        ...(enabled(BBALL_ALL_TIME_FLAG) && BASKETBALL_LEAGUES.some((l) => enabled(l)) ? ['the all-time basketball boards'] : []),
         ...(enabled('usage-leaderboard') ? ['the player Usage boards'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),
     ];

@@ -72,13 +72,22 @@ export function bballAllTimeBoardLeague(pathname: string): BasketballLeague | nu
     return m && isBballAllTimeCategory(m[2]) ? m[1] as BasketballLeague : null;
 }
 
-/** What a league's careers cover (sdv-db docs/api.md "Career box"): the seasons the season box table holds. */
+/**
+ * The career games a rate board also asks for (`games__gte`), per league: 500 minutes alone lets a one-season college
+ * fragment lead men's points per game (32 games). About five NBA seasons, three WNBA seasons, two college seasons.
+ */
+export const BBALL_RATE_MIN_GAMES: Record<BasketballLeague, number> = { nba: 400, wnba: 100, mbb: 60, wbb: 60 };
+
+/**
+ * What a league's careers cover: the seasons the season box table holds, from the live table's earliest `first_season`
+ * (checked 2026-12-12: NBA 2002, WNBA 2003, MBB 2003, WBB 2014).
+ */
 export const BBALL_ALL_TIME_SCOPE: Record<BasketballLeague, string> = {
     nba: 'Regular season games from 2001-02 on. ESPN files the All-Star and Rising Stars games as regular season, so they count.',
     wnba: 'Regular season games from 2003 on. ESPN files the All-Star Game as regular season, so it counts.',
-    mbb: 'Every game, postseason included, from 2004-05 on.',
+    mbb: 'Every game, postseason included, from 2002-03 on.',
     wbb: 'Every game, postseason included, from 2013-14 on.',
 };
 
 /** The first season (its END year) each league's careers start from, for the page's subtitle. */
-export const BBALL_ALL_TIME_FIRST: Record<BasketballLeague, number> = { nba: 2002, wnba: 2003, mbb: 2005, wbb: 2014 };
+export const BBALL_ALL_TIME_FIRST: Record<BasketballLeague, number> = { nba: 2002, wnba: 2003, mbb: 2003, wbb: 2014 };

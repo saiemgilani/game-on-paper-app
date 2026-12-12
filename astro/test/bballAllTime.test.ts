@@ -6,11 +6,11 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 // ACC-2026-0360 ('bball-all-time'): the basketball all-time boards over the Data API's {lg}.player_career_box (sdv-db
 // #404). The table is not loaded on the API yet (its route answers 503 "not loaded yet" until the deploy), so these rows
 // are SYNTHETIC, shaped as sdv-db docs/api.md "Career box" describes them; replace them with a capture once it is live.
-const st = vi.hoisted(() => ({ calls: [] as { table: string; q: Record<string, string>; timeoutMs?: number }[], rows: [] as unknown[], fail: null as Error | null }));
+const st = vi.hoisted(() => ({ calls: [] as { table: string; q: Record<string, string>; ttl: number | ((c: unknown) => number); timeoutMs?: number }[], rows: [] as unknown[], fail: null as Error | null }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveRowsFrom: async (_source: unknown, table: string, query: Record<string, string>, _ttl: number, _strict: boolean, timeoutMs?: number) => {
-        st.calls.push({ table, q: query, timeoutMs });
+    retrieveRowsFrom: async (_source: unknown, table: string, query: Record<string, string>, ttl: number | ((c: unknown) => number), _strict: boolean, timeoutMs?: number) => {
+        st.calls.push({ table, q: query, ttl, timeoutMs });
         if (table !== 'player_career_box') throw new Error(`unexpected read ${table}`);
         if (st.fail) throw st.fail;
         return st.rows;
@@ -49,6 +49,8 @@ describe('the read', () => {
         expect(st.calls).toHaveLength(1);
         expect(st.calls[0]).toMatchObject({ table: 'player_career_box', q: { order: '-pts', limit: String(BBALL_ALL_TIME_LIMIT), select: CAREER_SELECT } });
         expect(st.calls[0].timeoutMs).toBeGreaterThan(0);
+        // a totals board has no games floor
+        expect(st.calls[0].q).not.toHaveProperty('games__gte');
         expect(rows!.map((r) => r.athlete_display_name)).toEqual(NBA.map((r) => r.athlete_display_name));
     });
 
@@ -57,6 +59,29 @@ describe('the read', () => {
         const rows = await retrieveBballCareers('wbb', 'pts_pg');
         expect(st.calls[0].q.order).toBe('-pts_pg');
         expect(rows!.map((r) => r.athlete_display_name)).toEqual(['A', 'B']);
+    });
+
+    test("every rate board asks for its league's games floor (games__gte), every totals board none", async () => {
+        const floor = { nba: '400', wnba: '100', mbb: '60', wbb: '60' } as const;
+        for (const lg of ['nba', 'wnba', 'mbb', 'wbb'] as const) {
+            for (const [c, { group }] of Object.entries(BBALL_ALL_TIME_CATEGORIES)) {
+                st.calls = [];
+                await retrieveBballCareers(lg, c);
+                const q = st.calls[0].q;
+                expect(q.order, `${lg} ${c}`).toBe(`-${c}`);
+                if (group === 'totals') expect(q, `${lg} ${c}`).not.toHaveProperty('games__gte');
+                else expect(q.games__gte, `${lg} ${c}`).toBe(floor[lg]);
+            }
+        }
+    });
+
+    test('an empty read is held in the API cache a minute, a board a day', async () => {
+        await retrieveBballCareers('nba', 'pts');
+        const ttl = st.calls[0].ttl as (c: unknown) => number;
+        expect(typeof ttl).toBe('function');
+        expect(ttl({ data: [] })).toBe(60);
+        expect(ttl({})).toBe(60);
+        expect(ttl({ data: [{}] })).toBe(86400);
     });
 
     test("a failed read is null (the page says unavailable), never an empty board: the 503 the route answers before the table loads", async () => {
@@ -69,17 +94,18 @@ describe('the read', () => {
 
 describe('the cache policy (routes/allTime.ts loadBballAllTime)', () => {
     const load = async (league: 'nba' | 'wbb', category: string) => {
-        const { loadBballAllTime, ALL_TIME_CACHE } = await import('../src/routes/allTime');
+        const { loadBballAllTime, BBALL_ALL_TIME_CACHE } = await import('../src/routes/allTime');
         const set = vi.fn();
         const headers = new Headers();
         const locals: Record<string, unknown> = {};
         const r = await loadBballAllTime({ locals, params: { category }, url: new URL(`https://gameonpaper.com/${league}/all-time/players/${category}`), cache: { set }, response: { headers } } as any, league);
-        return { r, set, headers, locals, ALL_TIME_CACHE };
+        return { r, set, headers, locals, BBALL_ALL_TIME_CACHE };
     };
 
-    test("a board caches as football's all-time boards do; a failed read is never cached (no-store)", async () => {
+    test('a board is cached a day under the season tag (the career table rebuilds nightly); a failed read never (no-store)', async () => {
         let x = await load('nba', 'pts');
-        expect(x.set).toHaveBeenCalledWith(x.ALL_TIME_CACHE);
+        expect(x.BBALL_ALL_TIME_CACHE).toEqual({ maxAge: 86400, tags: ['season'] });
+        expect(x.set).toHaveBeenCalledWith(x.BBALL_ALL_TIME_CACHE);
         expect(x.headers.get('Cache-Control')).toBeNull();
         expect(x.locals.league).toBe('nba');
         st.fail = new SDVRequestError(503, 'nba/player_career_box', 'not loaded yet');
@@ -182,6 +208,9 @@ describe('the page', () => {
         st.rows = [career(1, 'A', { pts_pg: 30.123 }), career(2, 'B', { pts_pg: '22.04' })];
         const html = await render('wbb', 'pts_pg');
         expect(html).toContain('id="all-time-min-minutes">500 minutes<');
+        expect(html).toContain('id="all-time-min-games">60 games<');
+        expect(await render('nba', 'ast_per36')).toContain('id="all-time-min-games">400 games<');
+        expect(await render('nba', 'ast')).not.toContain('all-time-min-games');
         expect(html).toContain('Pts/G');
         expect(bodyRows(html)[0]).toMatch(/data-stat="pts_pg"[^>]*>30\.1</);
         expect(bodyRows(html)[1]).toMatch(/data-stat="pts_pg"[^>]*>22\.0</);
@@ -192,6 +221,9 @@ describe('the page', () => {
     test("'plus-teasers' (locals.plusTeaser, set by the middleware's Plus gate): the first rows, the Plus card and paywall JSON-LD", async () => {
         const html = await render('nba', 'pts', { plusTeaser: true });
         expect(bodyRows(html)).toHaveLength(PLUS_TEASER_ROWS);
+        // the board's first five careers, in its order
+        expect(bodyRows(html).map((r) => /<strong>([^<]+)<\/strong>/.exec(r)![1]))
+            .toEqual(['LeBron James', 'Kevin Durant', 'Stephen Curry', 'Kobe Bryant', 'Player Five']);
         expect(html).toContain('id="plus-teaser"');
         expect(html).toContain('the rest of the top 100');
         expect(html).toContain('"isAccessibleForFree":false');
@@ -202,11 +234,38 @@ describe('the page', () => {
         expect(short).not.toContain('id="plus-teaser"');
     }, 60_000);
 
+    test('the teaser ranks from the whole board: a tie across its cut reads T-5 on the last row it shows', async () => {
+        st.rows = NBA.map((r, i) => (i === 5 ? { ...r, pts: 20000 } : r));   // Player Six ties Player Five at 20,000
+        const html = await render('nba', 'pts', { plusTeaser: true });
+        const ranks = bodyRows(html).map((r) => /<td class="text-right numeral"[^>]*>([^<]+)</.exec(r)![1]);
+        expect(ranks).toEqual(['1', '2', 'T-3', 'T-3', 'T-5']);
+    }, 60_000);
+
     test('a failed read (the 503 before the table loads) says the board is unavailable', async () => {
         st.fail = new SDVRequestError(503, 'mbb/player_career_box', 'not loaded yet');
         const html = await render('mbb', 'reb');
         expect(html).toContain('id="all-time-unavailable"');
         expect(bodyRows(html)).toHaveLength(0);
+        // the live table's first men's college season (2003, checked 2026-12-12)
+        expect(html).toContain('from 2002-03 on.');
+    }, 60_000);
+
+    test("college: the Team cell is the program as it was in the career's LAST season; a one-season career reads one season", async () => {
+        // Centenary (2113) is a D-I program 2008-2011 only (MBB_OTHER_DI), outside ESPN's core list
+        st.rows = [
+            career(10, 'In Window', { team_id: 2113, first_season: 2005, last_season: 2010, pts: 900 }),
+            career(11, 'Left D-I', { team_id: 2113, first_season: 2009, last_season: 2012, pts: 800 }),
+            career(12, 'One Season', { team_id: 2113, first_season: 2009, last_season: 2009, pts: 700 }),
+        ];
+        const rows = bodyRows(await render('mbb', 'pts'));
+        expect(rows[0]).toContain('<span>CENT</span>');
+        expect(rows[0]).toContain('2004-05 to 2009-10');
+        expect(rows[1]).toContain('<span>ESPN team 2113</span>');
+        expect(rows[1]).not.toContain('CENT');
+        expect(rows[2]).toContain('<span>CENT</span>');
+        const seasons = (row: string) => /<td class="text-center numeral text-nowrap"[^>]*>([^<]+)</.exec(row)![1];
+        expect(seasons(rows[2])).toBe('2008-09');
+        expect(seasons(rows[1])).toBe('2008-09 to 2011-12');
     }, 60_000);
 
     test('wnba: each career\'s last team as it was that season, era logos and their own dark rules', async () => {
@@ -214,9 +273,12 @@ describe('the page', () => {
             career(1, 'Comets Career', { team_id: 4, first_season: 2003, last_season: 2008 }),     // Houston Comets, folded after 2008
             career(2, 'Shock Career', { team_id: 3, first_season: 2003, last_season: 2008 }),      // Detroit Shock
             career(3, 'Wings Career', { team_id: 3, first_season: 2016, last_season: 2024 }),      // Dallas Wings, the same ESPN id
+            career(5, 'Shock To Wings', { team_id: 3, first_season: 2003, last_season: 2024 }),   // started in Detroit, ended in Dallas
         ];
         const html = await render('wnba', 'pts');
         const rows = bodyRows(html);
+        expect(rows[3]).toContain('<span>DAL</span>');
+        expect(rows[3]).not.toContain('DET');
         expect(rows[0]).toContain('<span>HOU</span>');
         expect(rows[0]).not.toContain('teamlogos/wnba/500/4.png');
         expect(rows[1]).toContain('<span>DET</span>');

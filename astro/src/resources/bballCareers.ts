@@ -8,7 +8,7 @@ import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import type { BasketballLeague } from '../utils/league';
-import { BBALL_ALL_TIME_LIMIT } from '../utils/bballAllTime';
+import { BBALL_ALL_TIME_LIMIT, BBALL_RATE_MIN_GAMES, isBballRateCategory } from '../utils/bballAllTime';
 
 export interface BballCareerRow {
     athlete_id: number | string
@@ -34,6 +34,8 @@ export interface BballCareerRow {
 }
 
 const TTL = 60 * 60 * 24;
+/** An empty read (a table loaded before its rows) is held a minute, not the day (resources/playoffPicture.ts). */
+export const careerTtl = (c: { data?: unknown[] }) => (c?.data?.length ? TTL : 60);
 export const CAREER_SELECT = 'athlete_id,athlete_display_name,first_season,last_season,seasons,team_id,games,minutes,pts,reb,ast,'
     + 'pts_pg,reb_pg,ast_pg,pts_per36,reb_per36,ast_per36';
 
@@ -45,8 +47,11 @@ export const CAREER_SELECT = 'athlete_id,athlete_display_name,first_season,last_
  */
 export async function retrieveBballCareers(league: BasketballLeague, category: string): Promise<BballCareerRow[] | null> {
     try {
-        const rows = await retrieveRowsFrom<BballCareerRow>(BASKETBALL[league].gamesSource, 'player_career_box',
-            { order: `-${category}`, limit: String(BBALL_ALL_TIME_LIMIT), select: CAREER_SELECT }, TTL, true, NBA_READ_TIMEOUT_MS);
+        // a rate board also needs the league's games floor; the generic route takes one order column, so a tie at row 100 is
+        // cut in the API's order (a comma list answers 400 "unknown order column")
+        const query: Record<string, string> = { order: `-${category}`, limit: String(BBALL_ALL_TIME_LIMIT), select: CAREER_SELECT };
+        if (isBballRateCategory(category)) query.games__gte = String(BBALL_RATE_MIN_GAMES[league]);
+        const rows = await retrieveRowsFrom<BballCareerRow>(BASKETBALL[league].gamesSource, 'player_career_box', query, careerTtl, true, NBA_READ_TIMEOUT_MS);
         return rows.filter((r) => (r as unknown as Record<string, unknown>)[category] != null);
     } catch (err) {
         console.error(`ERROR while reading ${league} player_career_box by ${category}: ${err}`);

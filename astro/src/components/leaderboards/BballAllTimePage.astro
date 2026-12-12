@@ -21,7 +21,7 @@ import { allTimeRanks } from "../../routes/allTime";
 import { bballDarkLogoIds, bballLogoClass, bballTeamAbbr, wnbaDarkLogoCss } from "../../utils/bballTeamCell";
 import {
     BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_COLUMNS, BBALL_ALL_TIME_FIRST, BBALL_ALL_TIME_LIMIT, BBALL_ALL_TIME_SCOPE,
-    BBALL_CAREER_MIN_MINUTES, isBballRateCategory,
+    BBALL_CAREER_MIN_MINUTES, BBALL_RATE_MIN_GAMES, isBballRateCategory,
 } from "../../utils/bballAllTime";
 import "../../styles/bootstrap-icons-subset.css";
 
@@ -79,7 +79,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <h1 class="h3">{h1}</h1>
                 <p class="m-0 text-muted"><strong>Seasons covered:</strong> {BBALL_ALL_TIME_SCOPE[league]}</p>
                 <PhoneFold>
-                <p class="m-0 mb-2 text-muted text-small">The top {BBALL_ALL_TIME_LIMIT} careers by {title.toLowerCase()}, from season box score totals summed over every season since {firstLabel}. Each career is listed with {pronoun} last season's team.{rate && <> A career needs at least <span id="all-time-min-minutes">{BBALL_CAREER_MIN_MINUTES} minutes</span> to rank on a rate board.</>} Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality.</p>
+                <p class="m-0 mb-2 text-muted text-small">The top {BBALL_ALL_TIME_LIMIT} careers by {title.toLowerCase()}, from season box score totals summed over every season since {firstLabel}. Each career is listed with {pronoun} last season's team.{rate && <> A career needs at least <span id="all-time-min-minutes">{BBALL_CAREER_MIN_MINUTES} minutes</span> and <span id="all-time-min-games">{BBALL_RATE_MIN_GAMES[league]} games</span> to rank on a rate board.</>} Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality.</p>
                 </PhoneFold>
             </div>
             <div class="ms-auto col-lg-6 col-12">

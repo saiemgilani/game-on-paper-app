@@ -66,6 +66,11 @@ export function allTimeRanks(values: number[]): string[] {
 
 /** The season boards' policy (astro.config.mjs routeRules "/year/[...slug]"): the board moves when a season does. */
 export const ALL_TIME_CACHE = { maxAge: 60 * 60 * 24 * 3, tags: ['season'] };
+/**
+ * The basketball boards' page cache: a day, not three. Their career table rebuilds every night and nothing purges the
+ * `season` tag on its own, so a three-day copy would sit two rebuilds behind.
+ */
+export const BBALL_ALL_TIME_CACHE = { maxAge: 60 * 60 * 24, tags: ['season'] };
 
 export type AllTimeLoad = { notFound: true } | {
     category: string;
@@ -102,8 +107,8 @@ export type BballAllTimeLoad = { notFound: true } | {
 
 /**
  * Basketball's twin (ACC-2026-0360, 'bball-all-time'; the middleware 404s the namespace without it): the category check
- * (a column outside utils/bballAllTime.ts BBALL_ALL_TIME_CATEGORIES is the 404), the career read and the same cache
- * policy. A failed read is never cached, for the reason above.
+ * (a column outside utils/bballAllTime.ts BBALL_ALL_TIME_CATEGORIES is the 404), the career read and its cache policy
+ * (BBALL_ALL_TIME_CACHE). A failed or empty read is never cached, for the reason above.
  */
 export async function loadBballAllTime(Astro: AstroGlobal, league: BasketballLeague): Promise<BballAllTimeLoad> {
     Astro.locals.league = league;
@@ -112,7 +117,7 @@ export async function loadBballAllTime(Astro: AstroGlobal, league: BasketballLea
     const rows = await retrieveBballCareers(league, category);
     // an empty board (a table loaded before its rows) is not kept for three days either
     const keep = rows !== null && rows.length > 0;
-    try { (Astro as any).cache?.set(keep ? ALL_TIME_CACHE : false); } catch { /* cache provider absent in dev */ }
+    try { (Astro as any).cache?.set(keep ? BBALL_ALL_TIME_CACHE : false); } catch { /* cache provider absent in dev */ }
     if (!keep) {
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
