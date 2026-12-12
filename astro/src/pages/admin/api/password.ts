@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { capRequest, tooLarge } from '../../../utils/feedback';
 import { ADMIN_COOKIE, ADMIN_SESSION_TTL_S, checkAccountPassword, mintAdminSession } from '../../../utils/adminSession';
 import { adminAuthConfig, failBuckets, loginIp, loginLocked, newSessVer, recordLoginFailure } from '../../../utils/adminAuth';
-import { credentialFor, newPasswordProblem, readUiAccount, writeUiAccount } from '../../../utils/adminAccounts';
+import { credentialFor, newPasswordProblem, readUiAccount, writeUiAccount, logAccountChange } from '../../../utils/adminAccounts';
 import { sessionCookie } from '../../../utils/preview';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -68,7 +68,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
             'Set-Cookie': sessionCookie(ADMIN_COOKIE, '', 0, request.url),
         } });
     }
-    audit('password changed', true);
+    // kept for the Accounts tab's list too; the audit row says when that copy could not be written
+    audit((await logAccountChange(who.user, 'password changed')) ? 'password changed' : 'password changed; account log not written', true);
     const cookie = await mintAdminSession(cfg.sessionSecret, who.user, ver);
     const setCookie = { 'Set-Cookie': sessionCookie(ADMIN_COOKIE, cookie, ADMIN_SESSION_TTL_S, request.url) };
     if (locals.adminPending) {

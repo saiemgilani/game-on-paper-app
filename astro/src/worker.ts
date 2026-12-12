@@ -143,8 +143,8 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
                 .catch(failed('the Pro sign-in marker sweep')));
         }
         // "Ready to proof" emails (resources/flagReadyNotify.ts), at :25 past each hour: a passing evidence card for a
-        // 'preview' flag nobody has voted on and no block stands on, once per reviewer per verdict digest. Nothing is sent until the owner sets
-        // FLAG_REVIEW_EMAILS (account name to address) beside ADMIN_ACCOUNTS.
+        // 'preview' flag nobody has voted on and no block stands on, once per reviewer per verdict digest. Nothing is sent until the owner sets an
+        // address: FLAG_REVIEW_EMAILS (account name to address) for ADMIN_ACCOUNTS, or one on an Accounts-tab reviewer.
         if (flagNotifyDue(controller.scheduledTime)) {
             ctx.waitUntil(runFlagReadyNotify({
                 kv: (env as any).GOP_ADMIN, accountsRaw: (env as any).ADMIN_ACCOUNTS, emailsRaw: (env as any).FLAG_REVIEW_EMAILS,

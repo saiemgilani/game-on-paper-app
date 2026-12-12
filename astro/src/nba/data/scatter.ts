@@ -59,11 +59,14 @@ function cell(v: unknown): number | null {
  * BB-G10's player view: the shooting points with each player's `player_impact` values appended (AXIS_METRICS order). The
  * impact axes have their own bar (Q30): a player under `minOffPoss` offensive possessions, or with no impact row, has nulls
  * there and drops out of an impact plot only.
- * ponytail: built on the FGA-bar points, so a player over the possessions bar but under the FGA bar would be missing; none
- * is in 2025-26 (NBA 2,000 / WNBA 800: every one has 100+ / 54+ FGA). Add the shots' sub-bar players if one ever is.
+ * ponytail: built on the FGA-bar points, so a player over the possessions bar but under the FGA bar is missing. None is
+ * in the NBA/WNBA's 2025-26 (2,000 / 800: every one has 100+ / 54+ FGA); college has a few (the SEC's 2025-26: 3 of 144),
+ * so the college page names both bars on its impact population (NbaScatterRoute). Add the shots' sub-bar players if that
+ * ever matters.
  */
 export function withImpact(points: ScatterPoint[], rows: readonly Record<string, unknown>[], minOffPoss: number): ScatterPoint[] {
-  const byId = new Map(rows.filter((r) => (cell(r.off_poss) ?? 0) >= minOffPoss).map((r) => [Number(r.player_id), r]));
+  // a null id (college: an ncaa_rapm row with no ESPN pair) matches no point
+  const byId = new Map(rows.filter((r) => r.player_id != null && (cell(r.off_poss) ?? 0) >= minOffPoss).map((r) => [Number(r.player_id), r]));
   return points.map((p) => {
     const r = byId.get(p.person_id);
     return { ...p, v: [...p.v, ...IMPACT_METRICS.map((m) => (r ? cell(r[IMPACT_COLUMNS[m]]) : null))] };

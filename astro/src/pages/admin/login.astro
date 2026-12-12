@@ -3,6 +3,7 @@ export const prerender = false;
 
 import GenericPage from "../../layouts/GenericPage.astro";
 import { adminAuthConfig } from "../../utils/adminAuth";
+import { INVITE_TTL_DAYS } from "../../utils/adminAccounts";
 
 // The one /admin path the middleware leaves open (along with its POST target),
 // so the browser gets a real page instead of a basic-auth popup. Never cached.
@@ -13,6 +14,7 @@ const ERRORS: Record<string, string> = {
   locked: "Too many failed sign-ins. Try again in 15 minutes.",
   busy: "Too many sign-in attempts. Wait a minute and try again.",
   unavailable: "Sign-in is unavailable right now. Try again in a minute.",
+  expired: `This invite has expired (invites last ${INVITE_TTL_DAYS} days). Ask the site owner to reset your account for a new one.`,
   "signout-partial": "You are signed out here, but the session store was unavailable, so your other devices may still be signed in. To end them, sign in and sign out again in a minute.",
 };
 const error = ERRORS[Astro.url.searchParams.get("err") ?? ""];

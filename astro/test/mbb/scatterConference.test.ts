@@ -107,7 +107,7 @@ describe('the scatter loader', () => {
         const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
         const islandPoints = async (path: string) => {
             const html = await container.renderToString(Route, { props: { data: await prepareBasketballScatter(fakeAstro(path), 'mbb') }, locals: { league: 'mbb', preview: true } as App.Locals });
-            const tag = [...html.matchAll(/<astro-island\b[^>]*>/g)].map((m) => m[0]).find((t) => t.includes('/ScatterExplorer.svelte"'))!;
+            const tag = [...html.matchAll(/<astro-island\b[^>]*>/g)].map((m) => m[0]).find((t) => /\/Scatter(Explorer|Builder)\.svelte"/.test(t))!; // preview on: 'bball-scatter-extras' wraps the explorer, same props
             return JSON.parse(unescape(tag.match(/\sprops="([^"]*)"/)![1])).points[1].length as number; // Astro's [1, array] prop pair
         };
         const bigTen = over.filter((r) => confOf.get(r.team_id) === 'big-ten').length;

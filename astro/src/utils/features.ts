@@ -133,6 +133,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // player_season_stats (the generic route has no __in). A Plus page once
     // 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.
     'bball-season-search': 'preview',
+    // ACC-2026-0360 (owner 2026-12-12, NM-0396 "Port football's extras"): football's chart-builder extras on the basketball
+    // scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner
+    // labels (Better/Worse, or High/Low for volume axes), a one-line summary, and ?x=&y= kept in the URL with a Copy link
+    // button (components/nba/ScatterBuilder.svelte, nba/scatterExtras.ts). Off: the scatter pages are today's, byte for byte.
+    'bball-scatter-extras': 'preview',
     // The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.
@@ -142,6 +147,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages
     // are the site's 404 and the Header is today's.
     'bball-bracketology': 'preview',
+    // Tournament odds on /<mbb|wbb>/bracketology (ACC-2026-0171 B): each team's chance to reach the Sweet 16 ..
+    // win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's.
+    'bball-bracketology-odds': 'preview',
     // Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each
     // league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official
     // standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change
@@ -519,6 +527,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is
     // under 16 air yards). Off: no read, and the page is today's.
     'nfl-pass-direction': 'preview',
+    // S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro)
+    // over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing
+    // row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's.
+    'player-pass-direction': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
     // expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no
@@ -533,8 +545,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
     // isCoachBoardPath). Promote to 'on' once the coach attribution is trusted.
     'coaches': 'on',
-    // The About page (/about): who builds the site, with each person's bio. Stays in preview
-    // until all three bios are in; promote to 'on' to publish the URL and the footer link.
+    // The About page (/about): who builds the site, with each person's bio. All three bios are in;
+    // promote to 'on' (the owner's call) to publish the URL and the footer link.
     'about-page': 'preview',
     // The CFP projection page (/playoff): sportsdataverse-py's season sims + cfbseedR tiebreakers
     // through the API (python/playoff_projection.py), the 2026 selection rules and the fixed
@@ -728,6 +740,21 @@ export const FLAGS: Record<string, FeatureState> = {
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
     'ball-spot-strip': 'on',
+    // USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL):
+    // each player's share of his team's touches, targets and first downs, from sdv-py's season usage table
+    // (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. Off: a
+    // 404, and the other boards are today's.
+    'usage-leaderboard': 'preview',
+    // G2 (NM-0211): Team Stats gets a Drive Summary table under its "Show only" select, for the window it picks: how each
+    // team took over and how its drives ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and
+    // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
+    // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged.
+    'game-drive-summary': 'preview',
+    // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
+    // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
+    // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only
+    // with this on. Off, a final or pregame, or a payload without the time: nothing rendered.
+    'game-updated-stamp': 'preview',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
@@ -803,8 +830,16 @@ export const FLAGS: Record<string, FeatureState> = {
     // The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player
     // view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting
     // axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings
-    // and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.
+    // and four factors. A season with nothing on the impact axes yet (no rows, or nobody at the possessions bar early in the
+    // season) opens on the shooting axes with a note saying which (routes/basketball/scatter.ts ImpactUnrated). Off: no read
+    // and the scatter page is today's, byte for byte. College has its own flag, next.
     'bball-impact-scatter': 'preview',
+    // BB-G10's views on /mbb/scatter and /wbb/scatter (ACC-2026-0366), inside each league's flag: the player view adds
+    // ncaa_rapm's league-wide O-, D- and net RAPM (joined to the page's ESPN ids through ncaa_player_crosswalk, season by
+    // season) to the shooting axes and opens on O-RAPM against D-RAPM; `?view=teams` plots team_strength's ratings and four
+    // factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three; a season with none
+    // yet opens on the shooting axes with a note, as the pros' do. Off: no read and the scatter page is today's, byte for byte.
+    'bball-college-impact-scatter': 'preview',
     // The football game page's Team Stats panel gets a traditional "Box Score" table (first downs,
     // total / pass / rush yards, C/ATT, 3rd and 4th down, penalties, turnovers, possession) read from
     // ESPN's box (utils/officialBox.ts officialTeamBox), full game only. Off: the panel is unchanged.
@@ -907,8 +942,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // ACC-2026-0171 (C): under the Best and Most Deserving board, a card per team (the 25 highest at the board's equal
     // weight) with its Best (points rating) and Most Deserving (wins above the bubble) side by side, each with its rank
     // among the board's FBS teams (components/BestDeservingBoard.astro, utils/bestDeserving.ts dualCards). The board's own
-    // static snapshot, no read of its own. Off: the playoff page is today's.
-    'cfb-best-deserving-cards': 'preview',
+    // static snapshot, no read of its own. Off: the playoff page is today's. On (owner 2026-12-12 05:00 ET, "If they're not
+    // meant for the plus/pro tier, promote it"): /playoff and its board are free (utils/plus.ts gates neither), so are the cards.
+    // Like the board, they show only while the snapshot's season is CURRENT_YEAR (utils/constants.ts).
+    'cfb-best-deserving-cards': 'on',
     // The football game page on phones (#540 review, follow-up 4): under 768px, one sticky "Show only" bar drives Team
     // Stats and both teams' player sections, Team Stats becomes a Box Score · Advanced · Drives · Special Teams tab set
     // (Box Score first), and an away/home toggle shows one team's player section at a time
@@ -1040,7 +1077,7 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
 export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
     'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
-    'bball-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
+    'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
     'bball-shot-filters', 'bball-league-shots', 'bball-career',
 ]);
 

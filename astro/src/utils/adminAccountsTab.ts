@@ -2,20 +2,20 @@
 // (test/adminAccountsUi.test.ts); refreshAccounts and wireAccounts connect it to /admin/api/accounts.
 // The invite a new or reset account gets is shown once in the tab and never kept: reload and it is gone.
 
-import type { AccountView } from './adminAccounts';
+import type { AccountLogEntry, AccountView } from './adminAccounts';
 
 const stamp = (at?: string) => (at ? at.slice(0, 16).replace('T', ' ') : '—');
 
 export type AccountRow = {
     user: string;
-    /** username, name, role, where it is kept */
+    /** username, name, role, where it is kept, flag-ready email */
     cells: string[];
     /** the last change and who made it (UI accounts) */
     change: string;
     state: { cls: 'good' | 'warn' | 'crit'; label: string };
-    actions: { action: 'reset' | 'end-sessions' | 'remove'; label: string; cls: string }[];
+    actions: { action: 'reset' | 'end-sessions' | 'remove' | 'set-email'; label: string; cls: string }[];
 };
-export const ACCOUNT_HEAD = ['Username', 'Name', 'Role', 'Kept in', 'State', 'Last change', ''];
+export const ACCOUNT_HEAD = ['Username', 'Name', 'Role', 'Kept in', 'Email', 'State', 'Last change', ''];
 
 /** The account table's rows as plain text (the DOM is built with textContent, never innerHTML): who, where it is
  * kept, its state, and the actions the owner may take on it. */
@@ -24,12 +24,16 @@ export function accountRows(accounts: AccountView[], me: string): AccountRow[] {
         const ui = a.source === 'ui';
         const actions: AccountRow['actions'] = [];
         if (ui && !a.shadowed) actions.push({ action: 'reset', label: 'Reset password', cls: 'btn-outline-warning' });
+        if (ui && !a.shadowed) actions.push({ action: 'set-email', label: 'Set email', cls: 'btn-outline-secondary' });
         if (a.u !== me && !a.shadowed) actions.push({ action: 'end-sessions', label: 'End sessions', cls: 'btn-outline-secondary' });
         if (ui) actions.push({ action: 'remove', label: 'Remove', cls: 'btn-outline-danger' });
         return {
             user: a.u,
-            cells: [`${a.u}${a.u === me ? ' (you)' : ''}`, a.name, a.role, ui ? 'Accounts tab' : 'site configuration (script)'],
+            // a secret account's address is in FLAG_REVIEW_EMAILS, which the tab can't read
+            cells: [`${a.u}${a.u === me ? ' (you)' : ''}`, a.name, a.role, ui ? 'Accounts tab' : 'site configuration (script)',
+                ui ? (a.email ?? 'none: no flag-ready emails') : 'FLAG_REVIEW_EMAILS'],
             state: a.shadowed ? { cls: 'crit', label: 'hidden by the configuration: remove it' }
+                : ui && a.expired ? { cls: 'crit', label: 'invite expired: reset it' }
                 : ui && a.mustChange ? { cls: 'warn', label: 'first sign-in pending' } : { cls: 'good', label: 'active' },
             change: ui ? `${stamp(a.updated)}${a.updatedBy ? ` by ${a.updatedBy}` : ''}` : '—',
             actions,
@@ -72,6 +76,26 @@ export function fillAccounts(table: HTMLTableElement, rows: AccountRow[]) {
     table.replaceChildren(thead, tbody);
 }
 
+/** The "Account changes" list's rows: when, who, what (plain text). */
+export function logRows(log: AccountLogEntry[]): string[][] {
+    return log.map((e) => [stamp(e.ts), e.actor, e.detail]);
+}
+export const LOG_HEAD = ['When (UTC)', 'By', 'Change'];
+
+function fillLog(table: HTMLTableElement, rows: string[][], unavailable = false) {
+    const thead = el('thead'), htr = el('tr');
+    for (const h of LOG_HEAD) htr.appendChild(el('th', h));
+    thead.appendChild(htr);
+    const tbody = el('tbody');
+    if (!rows.length) { const tr = el('tr'); tr.appendChild(el('td', unavailable ? 'Account changes could not be loaded.' : 'No changes yet.')); tbody.appendChild(tr); }
+    for (const r of rows) {
+        const tr = el('tr');
+        r.forEach((c, i) => tr.appendChild(el('td', c, i === 0 ? 'mono' : undefined)));
+        tbody.appendChild(tr);
+    }
+    table.replaceChildren(thead, tbody);
+}
+
 const CONFIRM: Record<string, (u: string) => string> = {
     reset: (u) => `Give ${u} a new password? Their sessions end and they choose a new password at sign-in.`,
     remove: (u) => `Remove ${u}? Their sessions end and they can no longer sign in.`,
@@ -104,9 +128,11 @@ function say(msg: string, ok: boolean) {
 }
 
 export async function refreshAccounts() {
-    type Listing = { ok: boolean; error?: string; me: string; accounts: AccountView[]; storeError?: string };
+    type Listing = { ok: boolean; error?: string; me: string; accounts: AccountView[]; log?: AccountLogEntry[]; logError?: boolean; storeError?: string };
     const d: Listing = await fetch('/admin/api/accounts').then((r) => r.json() as Promise<Listing>)
         .catch(() => ({ ok: false, error: 'the account list could not be loaded', me: '', accounts: [] }));
+    const lt = document.getElementById('t-account-log') as HTMLTableElement | null;
+    if (lt) fillLog(lt, logRows(d.ok ? d.log ?? [] : []), !d.ok || d.logError === true);
     const t = document.getElementById('t-accounts') as HTMLTableElement | null;
     if (!t) return;
     if (!d.ok) {
@@ -133,7 +159,7 @@ export function wireAccounts() {
         if (submit) submit.disabled = true;
         const fd = new FormData(add);
         const user = String(fd.get('user') ?? '').trim().toLowerCase();
-        const d = await post({ action: 'add', user, name: String(fd.get('name') ?? '') });
+        const d = await post({ action: 'add', user, name: String(fd.get('name') ?? ''), email: String(fd.get('email') ?? '') });
         say(d.ok ? `Added ${user}. Send them the invite below; it is shown only once.` : d.error ?? 'failed', d.ok);
         // a refused or invite-less action never clears an invite the owner may not have sent yet (Clear does)
         if (d.ok && d.invite) showInvite(d.invite);
@@ -145,10 +171,15 @@ export function wireAccounts() {
         const b = (e.target as HTMLElement).closest('button[data-acct-action]') as HTMLButtonElement | null;
         if (!b) return;
         const action = b.dataset.acctAction!, user = b.dataset.acctUser!;
-        if (!confirm(CONFIRM[action](user))) return;
+        let email: string | null = null;
+        if (action === 'set-email') {
+            email = prompt(`Flag-ready emails for ${user} go to (leave empty for none):`);
+            if (email === null) return;
+            email = email.trim();
+        } else if (!confirm(CONFIRM[action](user))) return;
         b.disabled = true;
-        const d = await post({ action, user });
-        const done = { reset: `Reset ${user}. Send them the invite below; it is shown only once.`, remove: `Removed ${user}.`, 'end-sessions': `Ended ${user}'s sessions.` }[action];
+        const d = await post(email === null ? { action, user } : { action, user, email });
+        const done = { reset: `Reset ${user}. Send them the invite below; it is shown only once.`, remove: `Removed ${user}.`, 'end-sessions': `Ended ${user}'s sessions.`, 'set-email': email ? `Saved ${user}'s email.` : `Cleared ${user}'s email.` }[action];
         say(d.ok ? `${done}${d.warning ? ` (${d.warning})` : ''}` : d.error ?? 'failed', d.ok);
         if (d.ok && d.invite) showInvite(d.invite);
         await refreshAccounts();

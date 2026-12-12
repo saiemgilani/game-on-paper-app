@@ -20,6 +20,7 @@ import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTea
 import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../utils/ratingTrajectory';
 import { nflverseTeamAbbr } from '../utils/teams';
 import { SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN, type SeasonUsageRow } from '../utils/seasonTargetTree';
+import { USAGE_COLUMNS, USAGE_MIN_OPPORTUNITIES, type UsageRow } from '../utils/usageBoard';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
@@ -1975,6 +1976,34 @@ export async function retrieveTeamSeasonUsage(season: number, teamId: string | n
 }
 
 /**
+ * USAGE-LB ('usage-leaderboard'): the season Usage board's rows from sdv-py's `usage_players`, sorted by `sort`
+ * (descending), players past the board's opportunity floor only. The college board is FBS players: the table carries
+ * every ESPN team, so the read takes a deeper page and keeps the teams `team_summaries` lists for the season (FBS only):
+ * 4x is deep enough, as 579 to 592 of the top 600 were FBS players' on every sort of the 2025 board (2026-12-12).
+ * Null on any failure, so the page shows no rows and is not cached.
+ */
+export async function retrieveUsageLeaders(season: number, sort: string, league: League = 'cfb', limit = 150, pin?: SdvPin): Promise<UsageRow[] | null> {
+    if (!LEAGUES[league].sdvEnabled) return null;
+    const college = league === 'cfb';
+    const query = new URLSearchParams({ season: String(season), opportunities__gte: String(USAGE_MIN_OPPORTUNITIES), order: `-${sort}`,
+        select: USAGE_COLUMNS.join(','), limit: String(college ? limit * 4 : limit) });
+    try {
+        const [content, fbs] = await Promise.all([
+            requestSDV('usage_players', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, undefined, pin),
+            college ? requestSDV('team_summaries', new URLSearchParams({ season: String(season), select: 'team_id', limit: '400' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true) : null,
+        ]);
+        if (!Array.isArray(content?.data)) throw new Error('no data array');
+        if (!fbs) return content.data.slice(0, limit);
+        if (!Array.isArray(fbs.data) || fbs.data.length === 0) throw new Error('no FBS team list');
+        const ids = new Set(fbs.data.map((t: any) => String(t.team_id)));
+        return content.data.filter((r: UsageRow) => ids.has(String(r.pos_team_id))).slice(0, limit);
+    } catch (e) {
+        console.error(`ERROR while loading usage_players (${league} ${season} ${sort}): ${e}`);
+        return null;
+    }
+}
+
+/**
  * B2 ('cfb-schedule-effect') and N2.3 ('nfl-schedule-effect'): one team-season's rows of the producer's adjusted-EPA
  * ledger (sdv-py `cfb_adjusted_epa_ledger`, table `team_adjustment_ledger` in the league's schema: cfb, or nfl from
  * nfl-data's nfl_team_adjustment_ledger). Football only. Null on any failure or a non-array body, so the page drops
@@ -2070,21 +2099,37 @@ export const TEAM_PASS_PLAYS_LIMIT = 3000;
  */
 export async function retrieveTeamPassPlays(season: number, teamId: string | number, league: League = 'cfb'): Promise<{ off: PassPlay[], def: PassPlay[] } | null> {
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
-    const side = async (key: 'pos_team_id' | 'def_pos_team_id'): Promise<PassPlay[]> => {
-        const query = new URLSearchParams({ season: String(season), [key]: String(teamId), pass_attempt: 'true', select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
-        const content = await requestSDV(league === 'nfl' ? 'espn_pbp' : 'pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_PASS_PLAYS_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for ${key}=${teamId}`);
-        // a continuation page, or a full page (the API leaves `next` null on a page cut short by `limit`), is truncated
-        if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${teamId}`);
-        return content.data;
-    };
     try {
-        const [off, def] = await Promise.all([side('pos_team_id'), side('def_pos_team_id')]);
+        const [off, def] = await Promise.all([readPassPlays(season, 'pos_team_id', teamId, league), readPassPlays(season, 'def_pos_team_id', teamId, league)]);
         return { off, def };
     } catch (e) {
         console.error(`ERROR while loading pass plays (${season} ${teamId}): ${e}`);
         return null;
     }
+}
+
+/**
+ * 'player-pass-direction': one passer's season of pass attempts (`passer_player_id`, his ESPN athlete id in both the
+ * college pbp and the NFL's espn_pbp), the same read and the same null-on-failure contract as retrieveTeamPassPlays.
+ */
+export async function retrievePlayerPassPlays(season: number, espnId: string | number, league: League = 'cfb'): Promise<PassPlay[] | null> {
+    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
+    try {
+        return await readPassPlays(season, 'passer_player_id', espnId, league);
+    } catch (e) {
+        console.error(`ERROR while loading a passer's pass plays (${season} ${espnId}): ${e}`);
+        return null;
+    }
+}
+
+/** one page of pass attempts keyed on `key`; throws on a failure or a truncated page */
+async function readPassPlays(season: number, key: 'pos_team_id' | 'def_pos_team_id' | 'passer_player_id', id: string | number, league: 'cfb' | 'nfl'): Promise<PassPlay[]> {
+    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
+    const content = await requestSDV(league === 'nfl' ? 'espn_pbp' : 'pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_PASS_PLAYS_TIMEOUT_MS);
+    if (!Array.isArray(content?.data)) throw new Error(`no data array for ${key}=${id}`);
+    // a continuation page, or a full page (the API leaves `next` null on a page cut short by `limit`), is truncated
+    if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${id}`);
+    return content.data;
 }
 
 export const TEAM_FOURTH_DOWNS_TIMEOUT_MS = 8000;

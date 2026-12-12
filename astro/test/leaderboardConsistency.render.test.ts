@@ -50,7 +50,7 @@ async function render(category: string, metric: string, locals: Record<string, u
 
 // weekly-leaders (on) is off too: these renders are main's boards before either, not boards whose week read came back empty
 // 'cfb-conference-ladder' is public and adds a Conferences entry to the college header: off in main's boards
-const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'game-finder': false };
+const OFF = { 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'weekly-leaders': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'game-finder': false, 'usage-leaderboard': false };
 const ON = { 'leaderboard-consistency': true };
 
 describe('flag off: the boards are byte for byte main\'s', () => {
@@ -72,7 +72,7 @@ describe('flag off: the boards are byte for byte main\'s', () => {
     test('the NFL board ignores the flag', async () => {
         // 'nfl-ngs' (a preview flag the preview cookie turns on) adds its own link to the NFL board, and the NFL's own
         // consistency, filter and week flags their own columns and selects; this snapshot is about the college flag
-        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false, 'game-finder': false, 'nfl-ngs': false, 'nfl-leaderboard-consistency': false, 'nfl-leaderboard-division-filter': false, 'nfl-weekly-leaders': false } }, 'nfl', 2025);
+        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false, 'game-finder': false, 'usage-leaderboard': false, 'nfl-ngs': false, 'nfl-leaderboard-consistency': false, 'nfl-leaderboard-division-filter': false, 'nfl-weekly-leaders': false } }, 'nfl', 2025);
         await expect(normalize(html)).toMatchFileSnapshot('./__consistency_byte_identity__/nfl-passing-TEPA.html');
     });
 });
