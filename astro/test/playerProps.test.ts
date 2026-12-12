@@ -37,6 +37,7 @@ import { retrievePlayerProps, type PropRow } from '../src/resources/playerProps'
 import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
+import { PLUS_VIEWER, PRO_VIEWER } from './helpers/viewers';
 import { actualStat, impliedProb, noVigOver, propResult, propsView } from '../src/utils/playerProps';
 import { withoutRoot } from './helpers/astroRoot';
 
@@ -163,7 +164,7 @@ describe('propsView on real lines and the same games\' box scores', () => {
 function fakeAstro(locals: Record<string, unknown>) {
     const cache: unknown[] = []; const headers = new Headers();
     const flagOverrides = { ...bballOnly('bball-props'), ...(locals.flagOverrides as object) };
-    return { astro: { params: { id: '401766458' }, url: new URL('https://gameonpaper.com/nba/game/401766458'), locals: { ...locals, flagOverrides }, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: { id: '401766458' }, url: new URL('https://gameonpaper.com/nba/game/401766458'), locals: { pro: PRO_VIEWER, ...locals, flagOverrides }, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 const gameApi = () => json('nba/game_401766458_api'); // MIL-CHI, a 2024-25 final, ingested
 const ingested = () => { sched.mockResolvedValueOnce(gameApi().schedule[0]); rows.mockResolvedValueOnce(gameApi()); };
@@ -192,6 +193,18 @@ describe('prepareBasketballGame', () => {
         expect('game' in r && r.playerProps).toEqual([]);
         expect(propReads().map((c) => [c.schema, c.query.season, c.query.game_id])).toEqual([['nba', '2025', '401766458']]);
         expect((cache.at(-1) as any).maxAge).toBe(6 * 60 * 60);
+    });
+    test("on, Pro's panel (owner 2026-12-11): a free or Plus-only viewer gets no key and no read; Pro gets the rows", async () => {
+        for (const viewer of [{ pro: null }, { pro: null, plus: PLUS_VIEWER }]) {
+            api.rows = NBA; liveGame();
+            const r = await prepareBasketballGame(fakeAstro({ preview: true, ...viewer }).astro, 'nba');
+            expect('game' in r).toBe(true);
+            expect('playerProps' in r).toBe(false);
+            expect(propReads()).toEqual([]);
+        }
+        api.rows = NBA; liveGame();
+        const r = await prepareBasketballGame(fakeAstro({ preview: true, pro: PRO_VIEWER }).astro, 'nba');
+        expect('game' in r && r.playerProps).toHaveLength(NBA.length);
     });
     test('on, a live game: read too (progress toward the line)', async () => {
         api.rows = NBA; liveGame();

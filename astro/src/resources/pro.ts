@@ -23,13 +23,14 @@
 // bucket or on any real PFF figure.
 
 import { env } from 'cloudflare:workers';
+import { captureException } from '@sentry/cloudflare';
 import { CURRENT_YEAR } from '../utils/constants';
 import { readCapped } from '../utils/feedback';
 import { isFeatureEnabled } from '../utils/features';
 import { PLUS_NEXT_COOKIE, plusReturnPath, signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
 import {
-    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
+    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proAllows, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
     type ProViewer, type StoredEntitlement, normalizeEmail,
 } from '../utils/pro';
@@ -64,12 +65,13 @@ export async function signOutEverywhere(email: string, nowS = Math.floor(Date.no
 }
 
 /**
- * The Plus gates (middleware.ts, worker.ts) read a signed-in visitor's session and entitlement rows through this per-isolate
- * copy, held PLUS_VIEWER_TTL_MS: once 'gop-plus' is on, every signed-in basketball request asks, and a reader browsing
- * pages asks the same two keys again and again. The check still runs per request on what the copy holds. A write in this
+ * The Plus gates and the basketball market panels' Pro check (middleware.ts, worker.ts: plusViewer, proOddsViewer) read a
+ * signed-in visitor's session and entitlement rows through this per-isolate copy, held PLUS_VIEWER_TTL_MS: once 'gop-plus'
+ * (or a panel flag) is on, every signed-in basketball (game page) request asks, and a reader browsing pages asks the same
+ * two keys again and again. The check still runs per request on what the copy holds. A write in this
  * isolate (updateEntitlement, deleteEntitlement, signOutEverywhere) drops its key at once; anywhere else a refund or a
  * "sign out everywhere" lapses within the TTL, on top of KV's own ~60 s edge cache. Kept small because a refund revokes
- * now (owner 2026-12-07). Pro, /account and billing keep reading KV on every request. A failed read is never held.
+ * now (owner 2026-12-07). /pro, /account and billing keep reading KV on every request. A failed read is never held.
  */
 export const PLUS_VIEWER_TTL_MS = 15_000;
 /** Keys the copy holds at most; an object so a test can lower it. */
@@ -120,7 +122,10 @@ export async function proSession(cookieHeader: string | null, secret: string | u
         if (since === 'bad') return null;
         return since === null || issuedS >= since ? { email, issuedS, since } : null;
     } catch (err) {
+        // fails closed (no session) for every gate, /pro, Plus and the basketball market panels alike, but reported: an
+        // outage must reach Sentry, not only a log line (a no-op until SENTRY_DSN is set)
         console.warn(`[pro] session check: KV did not answer (${(err as Error)?.name ?? 'error'})`);
+        captureException(err);
         return null;
     }
 }
@@ -156,6 +161,22 @@ export async function plusViewer(cookieHeader: string | null, secret: string | u
     const raw = await memoGet(`pro:ent:${email}`, now);
     const ent = activeStoredEntitlement(raw === null ? null : JSON.parse(raw), now);
     return ent && hasPlus(ent) ? { ...ent, email } : null;
+}
+
+/** The page whose entitlement the basketball market panels share (features.ts BBALL_PRO_FLAGS): the Pro odds board. */
+export const PRO_ODDS_PATH = '/pro/odds';
+
+/**
+ * The Pro viewer a request's gop_pro cookie names when its entitlement opens the odds board (the /pro gate's own check:
+ * activeEntitlement, then proAllows on PRO_ODDS_PATH), or null: no cookie, a refused session, no row, or a Plus-only row.
+ * The same per-isolate reads and failure rule as plusViewer.
+ */
+export async function proOddsViewer(cookieHeader: string | null, secret: string | undefined, now = Date.now()): Promise<ProViewer | null> {
+    const email = (await proSession(cookieHeader, secret, true))?.email;
+    if (!email) return null;
+    const raw = await memoGet(`pro:ent:${email}`, now);
+    const ent = activeEntitlement(raw === null ? null : JSON.parse(raw), now);
+    return ent && proAllows(ent, PRO_ODDS_PATH) ? { ...ent, email } : null;
 }
 
 export async function deleteEntitlement(email: string): Promise<void> {

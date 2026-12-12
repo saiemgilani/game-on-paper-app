@@ -56,6 +56,7 @@ import { prepareBracketology } from '../src/routes/basketball/bracketology';
 import { retrieveRatedPrior, servedPrior } from '../src/resources/pregameProjection';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
+import { PLUS_VIEWER, PRO_VIEWER } from './helpers/viewers';
 
 const RP: Record<string, any[]> = FX.rated_priors;
 beforeEach(() => { api.rows = { ...RP }; api.calls = []; api.fail = false; espn.page = null; });
@@ -97,7 +98,7 @@ function fakeAstro(league: string, id: string, locals: Record<string, unknown>, 
 }
 const ON = { preview: true, flagOverrides: bballOnly('bball-pregame-projection', 'bball-bracketology') };
 const OFF = { preview: true, flagOverrides: { ...ON.flagOverrides, 'bball-pregame-projection': false } };
-const prep = async (league: 'mbb' | 'wbb' | 'nba', id: string, page: any, locals = ON) => {
+const prep = async (league: 'mbb' | 'wbb' | 'nba', id: string, page: any, locals: Record<string, unknown> = ON) => {
     espn.page = page;
     const f = fakeAstro(league, id, locals);
     return { r: (await prepareBasketballGame(f.astro, league)) as any, ...f };
@@ -129,21 +130,36 @@ describe('prepareBasketballGame: the pregame card', () => {
         expect(r.projection).toEqual(servedPrior(row('nba.2027.401909994')));
         expect('ourHomeWp' in r).toBe(false); // 'bball-lines' off: no Lines panel to feed
     });
-    test("'bball-lines' on: the same read feeds the Lines panel's WP of ours, with or without the card", async () => {
+    test("'bball-lines' on for a Pro viewer: the same read feeds the Lines panel's WP of ours, with or without the card", async () => {
         const lines = { ...ON.flagOverrides, 'bball-lines': true };
-        const { r } = await prep('nba', '401909994', FX.pages['401909994'], { preview: true, flagOverrides: lines });
+        const { r } = await prep('nba', '401909994', FX.pages['401909994'], { preview: true, pro: PRO_VIEWER, flagOverrides: lines });
         expect(r.ourHomeWp).toBe(row('nba.2027.401909994').wp_prior_home_prob);
         expect(r.projection).toEqual(servedPrior(row('nba.2027.401909994')));
         expect(api.calls.filter((c) => c.table === 'rated_priors')).toHaveLength(1); // the card and the panel share one read
         api.calls = [];
-        const { r: noCard } = await prep('nba', '401909994', FX.pages['401909994'], { preview: true, flagOverrides: { ...lines, 'bball-pregame-projection': false } });
+        const { r: noCard } = await prep('nba', '401909994', FX.pages['401909994'], { preview: true, pro: PRO_VIEWER, flagOverrides: { ...lines, 'bball-pregame-projection': false } });
         expect('projection' in noCard).toBe(false);
         expect(noCard.ourHomeWp).toBe(row('nba.2027.401909994').wp_prior_home_prob);
         expect(api.calls.filter((c) => c.table === 'rated_priors')).toHaveLength(1);
     });
+    test("'bball-lines' is Pro's: free and Plus viewers keep the free card's win probability unchanged, with no Lines WP", async () => {
+        const lines = { ...ON.flagOverrides, 'bball-lines': true };
+        const pro = (await prep('nba', '401909994', FX.pages['401909994'], { preview: true, pro: PRO_VIEWER, flagOverrides: lines })).r;
+        for (const viewer of [{}, { plus: PLUS_VIEWER }]) {
+            const { r } = await prep('nba', '401909994', FX.pages['401909994'], { preview: true, ...viewer, flagOverrides: lines });
+            expect(r.projection).toEqual(servedPrior(row('nba.2027.401909994')));
+            expect(r.projection).toEqual(pro.projection); // the same free number Pro sees
+            expect('ourHomeWp' in r).toBe(false);
+        }
+        // the card off too: a viewer without Pro spends no rated_priors read on the Lines panel's behalf
+        api.calls = [];
+        const { r } = await prep('nba', '401909994', FX.pages['401909994'], { preview: true, plus: PLUS_VIEWER, flagOverrides: { ...lines, 'bball-pregame-projection': false } });
+        expect('ourHomeWp' in r || 'projection' in r).toBe(false);
+        expect(api.calls).toEqual([]);
+    });
     test("'bball-lines' on: a row with a win chance and no margin still feeds the panel, and shows no card", async () => {
         api.rows['nba.2027.401909994'] = [{ ...row('nba.2027.401909994'), wp_prior_exp_home_margin: null }];
-        const { r } = await prep('nba', '401909994', FX.pages['401909994'], { preview: true, flagOverrides: { ...ON.flagOverrides, 'bball-lines': true } });
+        const { r } = await prep('nba', '401909994', FX.pages['401909994'], { preview: true, pro: PRO_VIEWER, flagOverrides: { ...ON.flagOverrides, 'bball-lines': true } });
         expect(r.projection).toBeNull();
         expect(r.ourHomeWp).toBe(row('nba.2027.401909994').wp_prior_home_prob);
     });

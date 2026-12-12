@@ -9,14 +9,14 @@ import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, sessionCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
-import { customerKey, isOpenProPath, isProPath, proAllows } from './utils/pro';
-import { plusViewer, proSessionEmail, readEntitlement } from './resources/pro';
+import { customerKey, isBasketballGamePath, isOpenProPath, isProPath, proAllows } from './utils/pro';
+import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
 import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
-import { FLAGS, isFeatureEnabled, isPlusLaunched } from './utils/features';
+import { BBALL_PRO_FLAGS, FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
 import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
@@ -300,6 +300,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
     context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
   }
+  // The basketball market panels are Pro's (utils/features.ts BBALL_PRO_FLAGS): on a basketball game page where either
+  // flag is live for this viewer, the odds board's entitlement is read onto locals.pro, so the panels and their reads run
+  // for Pro only; anyone else gets the page without them, never a redirect. No cookie, no KV read. A KV failure reads as
+  // no entitlement: the page without the panels. A Pro render is never cached (withPreviewCacheGuard).
+  const proPanels = previewRewrite !== '/404' && isBasketballGamePath(effectivePath) && [...BBALL_PRO_FLAGS].some((f) => isFlagLive(f, context.locals));
+  if (proPanels) {
+    context.locals.pro = await proOddsViewer(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET')).catch((err) => { captureException(err); return null; });
+  }
 
   // The visitor rides on the collector whether or not this Worker ships telemetry: the API
   // logs its own request rows, and callerHeaders() attributes them from here. Made before the
@@ -311,9 +319,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     ua: context.request.headers.get('user-agent') ?? '',
     page: url.pathname,
   };
-  // A Plus render is never cached (withPreviewCacheGuard), so its Data API reads go through the per-isolate data copy
-  // (resources/sdv.ts): the rows, never the page. Every other render reads SDV_API_CACHE as before.
-  if (context.locals.plus) collector.payloadMemo = true;
+  // A Plus or Pro-panel render is never cached (withPreviewCacheGuard), so its Data API reads go through the per-isolate
+  // data copy (resources/sdv.ts): the rows, never the page. Every other render reads SDV_API_CACHE as before.
+  if (context.locals.plus || (proPanels && context.locals.pro)) collector.payloadMemo = true;
 
   const key = getSecret('GOP_INGEST_KEY') ?? '';
   const enabled = (getSecret('TELEMETRY_ENABLED') ?? '1') !== '0' && !!key;
@@ -555,8 +563,9 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   if (context.locals?.preview === true || context.locals?.adminAuthed === true
       || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname) || isPlusPath(url.pathname)
       || (isPlusGatedPage(url.pathname, context.locals, url.searchParams) && isFeatureEnabled('gop-plus', context.locals))
-      // a page rendered for a Plus viewer may carry the basketball depth sections (BBALL_PLUS_FLAGS): never shared
-      || !!context.locals?.plus
+      // a page rendered for a Plus viewer may carry the basketball depth sections (BBALL_PLUS_FLAGS), and one rendered for
+      // a Pro viewer the basketball market panels (BBALL_PRO_FLAGS): never shared
+      || !!context.locals?.plus || !!context.locals?.pro
       || /^\/(account(\/|$)|billing\/)/.test(url.pathname)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     response.headers.set('Cache-Control', 'no-store');

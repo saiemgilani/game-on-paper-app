@@ -396,11 +396,16 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: [...stats(['official_seasons']), ...games(['officials']), ...games(['espn_injuries'], PRO)], sources: ['ESPN: the game summary\'s injuries (pregame, live)'],
         prs: [470],
     },
+    // the market panels are Pro's (features.ts BBALL_PRO_FLAGS, owner 2026-12-11): a preview viewer without a Pro tier gets
+    // the game page without them, and the test customer's session goes only to /plus and /pro (scripts/lib/journey.mjs).
+    // `requires: ['pro']` (the entitlement needs it) makes the flag-ready email tell a reviewer to hold one, as for 'pro-odds'
     'bball-props': {
-        leagues: ['nba', 'wnba', 'mbb'], routes: [NBA_FINAL, MBB_FINAL], reads: games(['player_props'], ['nba', 'wnba', 'mbb']), prs: [470],
+        leagues: ['nba', 'wnba', 'mbb'], routes: [NBA_FINAL, MBB_FINAL], reads: games(['player_props'], ['nba', 'wnba', 'mbb']), prs: [470], requires: ['pro'],
+        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds, so the live check finds no root until the evidence job loads the game page with a Pro session',
     },
     'bball-lines': {
-        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_lines', 'rated_priors']), prs: [470],
+        leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_lines', 'rated_priors']), prs: [470], requires: ['pro'],
+        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds, so the live check finds no root until the evidence job loads the game page with a Pro session',
     },
     'bball-pbp-controls': {
         leagues: BB, routes: [NBA_FINAL, `${MBB_FINAL}?order=desc`], reads: [], sources: ['the page\'s own plays'], prs: [470],
