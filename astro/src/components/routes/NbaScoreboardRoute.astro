@@ -3,6 +3,9 @@ import { DateTime } from 'luxon';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import ErrorPage from '../ErrorPage.astro';
 import NbaGameCard from '../nba/NbaGameCard.astro';
+import MyTeamsFilter from '../schedule/MyTeamsFilter.astro';
+import { isFeatureEnabled } from '../../utils/features';
+import { BBALL_MY_TEAMS_FLAG } from '../../utils/plus';
 import { darkLogoCss, hasEspnLogo, shortDay, statusSections } from '../../nba/scoreboard';
 import type { NbaScoreboardPrep } from '../../routes/nba/scoreboard';
 import { basketball } from '../../basketball/config';
@@ -34,6 +37,11 @@ const noDay = !('badDate' in data) && data.degraded && !!data.undated && !data.i
 // the live board names its day when that day is not tonight (an off-season board keeps ESPN's last game day)
 const tonight = !('badDate' in data) && data.isLive && !data.offDay;
 const maxDay = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+// ACC-2026-0360 ('bball-my-teams'): football's "My teams" bar (SchedulePage), when a team with an ESPN logo plays on the
+// day: the browser reads each card's teams from the team-logo-<id> classes TeamRow already draws (NbaGameCard keeps
+// the `.col-xl-3` frame utils/myTeams.ts looks for), so the cards are byte for byte the flag-off cards
+const myTeams = !('badDate' in data) && isFeatureEnabled('gop-plus', Astro.locals) && isFeatureEnabled(BBALL_MY_TEAMS_FLAG, Astro.locals)
+    && data.games.some((g) => g.competitions[0].competitors.some((c) => hasEspnLogo(c, league) && c.id && String(c.id) !== '0'));
 ---
 {'badDate' in data ? (data.badDate === 'group' ? (
     <ErrorPage htmlTitle="Bad scoreboard" htmlSubtitle={`${name} scoreboard`} slug={lp('/scoreboard')} humanTitle="That is not a scoreboard we can show."
@@ -73,6 +81,7 @@ const maxDay = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
         {data.stale && data.games.length > 0 && <p class="text-muted small">Live scores are temporarily unavailable. These are the last saved scores for {data.nav.label}.</p>}
         {!data.degraded && data.games.length === 0 && <p class="text-muted">No games scheduled.</p>}
         {data.fallbackNote && <p class="text-muted">{data.fallbackNote}</p>}
+        {myTeams && <div data-flag="bball-my-teams"><MyTeamsFilter league={league} /></div>}
         {sections ? (<>
           <nav aria-label="Jump to games by status" class="mb-2 text-small">{sections.map((s) => <a class="me-3" href={`#${s.key}`}>{s.label} ({s.events.length})</a>)}</nav>
           {sections.map((s) => (

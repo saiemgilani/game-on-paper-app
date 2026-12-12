@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 // A Data API 404 is cached like a hit (resources/sdv.ts, SDV_NOT_FOUND): the next read of the same missing id is
 // answered from SDV_API_CACHE, the same way a live 404 is (strict: SDVRequestError 404; else an empty table), for a day
 // under an ingest-stamped key and the caller's TTL (60 s to an hour) under the unversioned one. Only an id lookup's
-// "no ... ESPN id N" 404 is cached: a route or table sdv-db doesn't serve yet, other 404s, other failures and
-// pinned reads never are.
+// "no ... ESPN id N" 404 is cached here: a route or table sdv-db doesn't serve yet, other 404s on a non-ladder route,
+// other failures and pinned reads never are (a percentile ladder's empty cohort: sdvPlayerRouteStamps.test.ts).
 const META = 'https://data.sportsdataverse.org/v1/meta';
 const seen: string[] = [];
 let metaBody: unknown = { leagues: {}, datasets: { 'cfb.players': '2026-12-06T08:00:00+00:00' } };
@@ -87,7 +87,7 @@ describe('Data API 404s are cached', () => {
         expect(tablePuts().map((p) => p.ttl)).toEqual([3_600]);
     });
 
-    test('any 404 but an id lookup\'s (a route or table not served yet, a cohort, a proxy page) is never cached', async () => {
+    test('on a non-ladder route, any 404 but an id lookup\'s (a route or table not served yet, a cohort, a proxy page) is never cached', async () => {
         const bodies = ['{"detail":"Not Found"}', '{"detail":"unknown table cfb.players"}', '{"detail":"unknown schema \'x\'"}',
             '{"detail":"no cfb split with >= 30 player-seasons"}', '{"detail":["for ESPN id 9"]}', '{}', '<html>404</html>'];
         for (const body of bodies) {

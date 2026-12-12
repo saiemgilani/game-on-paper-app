@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
 import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES } from '../src/utils/constants';
 import { turnoverLuckGated } from '../src/utils/fiveFactors';
-import { BBALL_PLUS_PARTS, isPlusGatedPage, PLUS_EXPORT_LEAGUES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
+import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, BBALL_PLUS_PARTS, isPlusGatedPage, PLUS_EXPORT_LEAGUES, PLUS_LEAGUE_NAMES, PLUS_NFL_TEAM_BOARD_NAMES, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, plusCardItems, SAVED_TEAM_LEAGUES } from '../src/utils/plus';
 
 /** Every flag on (Plus launched included) except `off`. */
 const flagsBut = (off: readonly string[]) => Object.fromEntries(Object.keys(FLAGS).map((f) => [f, !off.includes(f)]));
@@ -22,12 +22,18 @@ const always = () => true;
 const flagOf = (list: readonly (readonly [string, string])[], slug: string) => list.find(([c]) => c === slug)![1];
 const boardName = (slug: string) => slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 const WAR = BBALL_PLUS_PARTS['WAR and impact beyond BPM'];
+/** A per-league /plus piece's surface: the flags that take its league away (none for college football). */
+const pieceOff = (l: string, bballFlag: string) => {
+    const off = l === 'cfb' ? [] : l === 'nfl' ? ['nfl'] : [l, bballFlag];
+    return { plus: (o: readonly string[]) => !off.some((f) => o.includes(f)), off };
+};
 
 /** What Plus sells: whether it is Plus under the flags `off` leaves on, the flags that take it away, and the card's words for it. */
 const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) => boolean; off: string[]; words: RegExp }[] = [
     // /plus/**: Plus by path, every viewer
-    ...PLUS_EXPORT_LEAGUES.map((l) => ({ what: `CSV export, ${l}`, plus: always, off: [], words: new RegExp(`^CSV export.*${l === 'cfb' ? 'college football' : 'NFL'}`) })),
-    ...SAVED_TEAM_LEAGUES.map((l) => ({ what: `My teams sync, ${l}`, plus: always, off: [], words: new RegExp(`^My teams.*${l === 'cfb' ? 'college football' : 'NFL'}.*synced`) })),
+    // per league: college football always, the NFL with its site, a basketball league with its site and the piece's own flag
+    ...PLUS_EXPORT_LEAGUES.map((l) => ({ what: `CSV export, ${l}`, ...pieceOff(l, BBALL_EXPORT_FLAG), words: new RegExp(`^CSV export.*\\b${PLUS_LEAGUE_NAMES[l]}\\b.*game pages$`) })),
+    ...SAVED_TEAM_LEAGUES.map((l) => ({ what: `My teams sync, ${l}`, ...pieceOff(l, BBALL_MY_TEAMS_FLAG), words: new RegExp(`^My teams.*\\b${PLUS_LEAGUE_NAMES[l]}\\b.*synced`) })),
     { what: 'fourth-down history, college', plus: always, off: [], words: /^the searchable fourth-down decision history for college football/ },
     // the free college Fourth Downs board off: the FBS season board is Plus's alone (with it on, see the test below)
     { what: 'fourth-down history, FBS season board', base: ['cfb-fourth-downs'], plus: (off) => !off.includes('cfb-plus-fourth-downs'), off: ['cfb-plus-fourth-downs'], words: /fourth-down.*every FBS team/ },
@@ -87,9 +93,23 @@ describe('the Plus card (plusCardItems)', () => {
     });
 
     test('the NFL drops out of the football lines with the NFL site off', () => {
-        const items = card(['nfl']);
+        const items = card(['nfl', BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG]);
         expect(items[0]).toBe('CSV export of the play-by-play and box score from college football game pages');
         expect(items[1]).toBe('My teams on the college football scoreboards synced to your account');
         expect(items[2]).not.toContain('NFL');
+    });
+
+    test('ACC-2026-0360: a basketball league joins the export and My teams lines with its site and the piece\'s own flag, each alone', () => {
+        expect(card()[0]).toBe("CSV export of the play-by-play and box score from college football, NFL, NBA, WNBA, men's college basketball and women's college basketball game pages");
+        expect(card()[1]).toBe("My teams on the college football, NFL, NBA, WNBA, men's college basketball and women's college basketball scoreboards synced to your account");
+        // the export flag off: basketball leaves the export line only
+        expect(card([BBALL_EXPORT_FLAG])[0]).toBe('CSV export of the play-by-play and box score from college football and NFL game pages');
+        expect(card([BBALL_EXPORT_FLAG])[1]).toContain('NBA');
+        // the My teams flag off: basketball leaves the My teams line only
+        expect(card([BBALL_MY_TEAMS_FLAG])[1]).toBe('My teams on the college football and NFL scoreboards synced to your account');
+        expect(card([BBALL_MY_TEAMS_FLAG])[0]).toContain('NBA');
+        // one league's site off: that league leaves both lines (\b: "NBA" inside "WNBA" does not count)
+        for (const line of card(['nba']).slice(0, 2)) expect(line).not.toMatch(/\bNBA\b/);
+        for (const line of card(['mbb']).slice(0, 2)) expect(line).not.toMatch(/\bmen's college basketball/);
     });
 });
