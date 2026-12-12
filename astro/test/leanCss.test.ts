@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 // @ts-expect-error: a plain .mjs build script, no types
 import { buildLeanCss, OUTPUT, SAFELIST, selectorText, SHEETS } from '../scripts/lean-css.mjs';
 
-// 'lean-game-css' (preview): the game page links public/assets/css/game-lean.css in place of the four sheets
+// 'lean-game-css' (on): the game page links public/assets/css/game-lean.css in place of the four sheets
 // scripts/lean-css.mjs builds it from. Off, the head is today's: the four links, in order, nothing between them.
 const GAME_ID = 401729745;
 const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
@@ -98,19 +98,19 @@ async function page(locals: Record<string, unknown> | undefined) {
 }
 
 describe("the game page's stylesheets", () => {
-    test('preview: one link, to game-lean.css, where the four were', async () => {
-        const html = await page({ league: 'cfb', preview: true });
-        expect(html).toContain(LEAN);
-        for (const s of SHEETS) expect(html).not.toContain(`/assets/css/${s}`);
-    }, 60_000);
-
-    test('public (and the flag overridden off): the four links, in order and adjacent, and no game-lean', async () => {
-        for (const locals of [undefined, { league: 'cfb', preview: true, flagOverrides: { 'lean-game-css': false } }]) {
+    test('public and preview: one link, to game-lean.css, where the four were', async () => {
+        for (const locals of [undefined, { league: 'cfb', preview: true }]) {
             const html = await page(locals);
-            expect(html).toContain(FOUR);
-            expect(html).not.toContain('game-lean');
+            expect(html).toContain(LEAN);
+            for (const s of SHEETS) expect(html).not.toContain(`/assets/css/${s}`);
         }
     }, 120_000);
+
+    test('the flag overridden off: the four links, in order and adjacent, and no game-lean', async () => {
+        const html = await page({ league: 'cfb', preview: true, flagOverrides: { 'lean-game-css': false } });
+        expect(html).toContain(FOUR);
+        expect(html).not.toContain('game-lean');
+    }, 60_000);
 
     test('every selector of the four sheets whose classes, tags and ids all sit on the rendered page is still in game-lean.css', async () => {
         // a class that reaches the page some way the token scan can't see (server data, an unscanned script) fails here.
