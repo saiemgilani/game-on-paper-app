@@ -1,4 +1,4 @@
-// The NBA header menu: Scoreboard, Players, Teams, Scatter, Leaders, with no Nets entry. On a
+// The NBA header menu: Scoreboard, Leaderboards, Season, Teams, Players, Tools, with no Nets entry. On a
 // phone the menu is collapsed, so the flow opens it first and holds it open on camera. The
 // evidence build forces the 'nba' preview flag on (lighthouse-compare.mjs).
 export default async (page, base) => {
@@ -10,7 +10,7 @@ export default async (page, base) => {
     await page.locator('#navOptions.show').waitFor({ state: 'visible', timeout: 5000 });
   }
   const labels = (await page.locator('#navOptions > ul > li > a').allTextContents()).map((s) => s.trim());
-  for (const want of ['Scoreboard', 'Players', 'Teams', 'Scatter', 'Leaders']) {
+  for (const want of ['Scoreboard', 'Leaderboards', 'Season', 'Teams', 'Players', 'Tools']) {
     if (!labels.includes(want)) throw new Error(`NBA menu is missing ${want}: ${labels.join(', ')}`);
   }
   if (labels.includes('Nets')) throw new Error(`NBA menu still lists Nets: ${labels.join(', ')}`);

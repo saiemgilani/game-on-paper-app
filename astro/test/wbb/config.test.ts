@@ -70,7 +70,7 @@ describe('the wbb league entry', () => {
         expect(seasonLabelFor('wbb', 2026)).toBe('2025-26');
         expect(gameHref('wbb', 401805076)).toBe('/wbb/game/401805076');
         expect([w.scoreboardTimeZone, w.scoreboardRefresh, w.featuredTeam, w.landing]).toEqual(['America/New_York', 60, null, 'teams-index']);
-        expect(w.headerMenu.map((x) => `${x.label} ${x.path}`)).toEqual(['Scoreboard /scoreboard', 'Players /players', 'Teams /teams', 'Scatter /scatter', 'Leaders /leaders']);
+        expect(w.headerMenu.map((x) => `${x.label} ${x.path}`)).toEqual(['Scoreboard /scoreboard', 'Teams /teams', 'Players /players']);
         expect(w.scoreboardGroups).toEqual({ default: 'top25', all: '50', conferences: WBB_CONFERENCES });
         expect(w.espnRimPlaceholder).toBe(true);
         expect([w.scoreboardGrouping, w.linesFromSeason]).toEqual(['status', 2026]); // D36 (R11), D39 (R12: measured, Decision 8)

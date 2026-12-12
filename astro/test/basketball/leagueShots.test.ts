@@ -233,6 +233,9 @@ describe("the 'bball-league-shots' flag", () => {
         expect(off).not.toContain('teams-shots-link');
         const link = on.match(/<p class="small mt-2" id="teams-shots-link" data-flag="bball-league-shots">.*?<\/p>/s)![0];
         expect(link).toContain('href="/nba/shots?season=2026"');
-        expect(on.replace(link, '')).toBe(off);
+        // the Header's Tools entry is behind the same flag (basketball/config.ts BASKETBALL_NAV)
+        const entry = '<li><a href="/nba/shots" class="dropdown-item">Shot Charts</a></li>';
+        expect(on).toContain(entry);
+        expect(on.replace(link, '').replace(entry, '')).toBe(off);
     });
 });

@@ -16,7 +16,10 @@ import { numberOrNull } from './misc';
 
 export const BOARDS = ['impact', 'teams', 'lineups', 'value', 'poe'] as const;
 export type Board = (typeof BOARDS)[number];
-export const BOARD_LABEL: Record<Board, string> = { impact: 'Players: Impact', teams: 'Teams', lineups: 'Lineups', value: 'Players: WAR and VORP', poe: 'Players: Points over expected' };
+// the Header's Leaderboards menu names (basketball/config.ts BASKETBALL_NAV), so a board's tab reads as the entry that led to it
+export const BOARD_LABEL: Record<Board, string> = { impact: 'Impact (RAPM, SPM, BPM)', teams: 'Teams', lineups: 'Lineups', value: 'Wins Above Replacement', poe: 'Shot Making' };
+/** The board's label for a league: college impact is RAPM alone (IMPACT_COLLEGE), so it doesn't promise SPM and BPM. */
+export const boardLabel = (b: Board, pro: boolean): string => (b === 'impact' && !pro ? 'Impact (RAPM)' : BOARD_LABEL[b]);
 /** BB-G27's boards, behind 'bball-war-boards': WAR / VORP (sdv-db player_war) and points over expected (shot_quality_season). */
 export const WAR_BOARDS: readonly Board[] = ['value', 'poe'];
 /** The boards a request offers: BB-G8's three, plus BB-G27's two with 'bball-war-boards' on. */

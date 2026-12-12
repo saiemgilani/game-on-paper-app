@@ -45,7 +45,7 @@ const breadcrumbs: PageBreadcrumb[] = landing
             <a href={lp('/scoreboard')}>Scoreboard &rarr;</a>
             <a href={withParams(lp('/players'), { season: String(season) }, { season: String(current) })}>{byIdPlayers ? 'Players' : 'All players'} &rarr;</a>
             <a href={withParams(lp('/scatter'), { season: String(season) }, { season: String(current) })}>Scatter &rarr;</a>
-            <a href={withParams(lp('/leaders'), { season: String(season) }, { season: String(current) })}>Leaders &rarr;</a>
+            <a href={withParams(lp('/leaders'), { season: String(season) }, { season: String(current) })}>Recent form &rarr;</a>
           </div>
         )}
       </div>

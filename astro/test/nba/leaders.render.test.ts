@@ -31,7 +31,7 @@ describe('/nba/leaders', () => {
     test('one h1, the season picker, the boards island with the default window and board', async () => {
         const html = await render('?season=2026');
         expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
-        expect(html).toContain('Rolling leaders, 2025-26');
+        expect(html).toContain('Recent form, 2025-26');
         expect(html).toContain('id="nba-season"');
         expect(html).toContain('id="nba-leaders"');
         expect(html).toContain('players qualify');

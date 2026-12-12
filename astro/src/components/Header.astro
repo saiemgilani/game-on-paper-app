@@ -1,9 +1,9 @@
 ---
 import { METRIC_YEAR } from "../utils/constants";
-import { LEAGUES, leaguePath, type League } from "../utils/league";
+import { LEAGUES, leaguePath, type BasketballLeague, type League } from "../utils/league";
 import { PREGAME_FLAG } from "../utils/predictions";
-import { isFeatureEnabled, isFeaturePublic } from "../utils/features";
-import { basketball } from "../basketball/config";
+import { isFeatureEnabled, isFeaturePublic, isFlagLive } from "../utils/features";
+import { basketball, BASKETBALL_NAV, navMenu } from "../basketball/config";
 import { carryAdminParams } from "../utils/adminView";
 import { isCupWindow } from "../utils/nbaCup";
 import SiteSearch from "./search/SiteSearch.svelte";
@@ -25,6 +25,17 @@ const lp = (p: string) => leaguePath(league, p);
 const pm = (p: string) => plusMark(lp(p), Astro.locals);
 // a switch link keeps an admin's ?admin_view= / ?flags= override, so a cookieless ?admin_view=preview lands on the league it offered
 const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.url.search);
+// basketball's grouped menus (BASKETBALL_NAV): only the entries this viewer's flags, league and the Cup window allow, and a
+// menu with none left does not render. A flag counts before its Plus gate (isFlagLive): once 'gop-plus' launches, a page
+// Plus sells (the WAR and Shot Making boards, Lineups, Shot Charts) stays in everyone's menu marked " (Plus)" (pm), and a
+// viewer without Plus gets the Plus card, as football's Plus entries do. Before the launch isFlagLive is isFeatureEnabled.
+const bball = football ? null : (() => {
+    const on = (f: string) => isFlagLive(f, Astro.locals);
+    const cup = isCupWindow();
+    const menu = (m: keyof typeof BASKETBALL_NAV) => ({ label: BASKETBALL_NAV[m].label, sections: navMenu(league as BasketballLeague, BASKETBALL_NAV[m], on, cup) });
+    const [first, ...rest] = basketball(league).headerMenu;
+    return { first, rest, menus: [menu('leaderboards'), menu('season')].filter((m) => m.sections.length > 0), tools: menu('tools').sections.flatMap((s) => s.items) };
+})();
 ---
 
 <header class="p-2 border-bottom">
@@ -110,16 +121,25 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
                     <li><a href={lp("/teams")} class="nav-link px-2 link-secondary">Teams</a></li>
                     </Fragment>
                     )}
-                    {!football && (
+                    {bball && (
                         <Fragment>
-                            {basketball(league).headerMenu.map((m) => (<li><a href={lp(m.path)} class="nav-link px-2 link-secondary">{m.label}</a></li>))}
-                            {isFeatureEnabled("bball-best-games", Astro.locals) && (<li><a href={lp("/best-games")} class="nav-link px-2 link-secondary">Best Games</a></li>)}
-                            {(league === 'nba' || league === 'wnba') && isFeatureEnabled("bball-playoff-picture", Astro.locals) && (<li><a href={lp("/standings")} class="nav-link px-2 link-secondary">Standings</a></li>)}
-                            {(league === 'nba' || league === 'wnba') && isFeatureEnabled("bball-coaches", Astro.locals) && (<li><a href={lp("/coaches")} class="nav-link px-2 link-secondary">Coaches</a></li>)}
-                            {(league === 'nba' || league === 'wnba') && isFeatureEnabled("bball-series", Astro.locals) && (<li><a href={lp("/series")} class="nav-link px-2 link-secondary">Playoffs</a></li>)}
-                            {(league === 'mbb' || league === 'wbb') && isFeatureEnabled("bball-series", Astro.locals) && (<li><a href={lp("/tournaments")} class="nav-link px-2 link-secondary">Tournaments</a></li>)}
-                            {league === 'nba' && isFeatureEnabled("bball-nba-cup", Astro.locals) && isCupWindow() && (<li><a href={lp("/cup")} class="nav-link px-2 link-secondary">NBA Cup</a></li>)}
-                            {isFeatureEnabled("bball-leaderboards-v2", Astro.locals) && (<li><a href={lp("/leaderboards")} class="nav-link px-2 link-secondary">Leaderboards</a></li>)}
+                            <li><a href={lp(bball.first.path)} class="nav-link px-2 link-secondary">{bball.first.label}</a></li>
+                            {bball.menus.map((m) => (
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link px-2 link-secondary dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
+                                        {m.label}
+                                    </a>
+                                    <ul class="dropdown-menu">
+                                        {m.sections.map((s) => (
+                                            <Fragment>
+                                                {s.heading && (<h6 class="dropdown-header">{s.heading}</h6>)}
+                                                {s.items.map((i) => (<li><a class="dropdown-item" href={lp(i.path)}>{i.label}{pm(i.path)}</a></li>))}
+                                            </Fragment>
+                                        ))}
+                                    </ul>
+                                </li>
+                            ))}
+                            {bball.rest.map((m) => (<li><a href={lp(m.path)} class="nav-link px-2 link-secondary">{m.label}</a></li>))}
                         </Fragment>
                     )}
                     <li class="nav-item dropdown">
@@ -128,13 +148,13 @@ const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.u
                         </a>
                         <ul class="dropdown-menu">
                             {football && (<li><a href={lp("/game/matchup")} class="dropdown-item">Matchup Builder</a></li>)}
-                            {/* a season tool, like football's Playoff Projection below: under Tools (Nov 17 decisions, #394) */}
-                            {(league === 'mbb' || league === 'wbb') && isFeatureEnabled("bball-bracketology", Astro.locals) && (<li><a href={lp("/bracketology")} class="dropdown-item">Bracketology</a></li>)}
                             {/* behind the 'stat-search' flag: middleware 404s the page for everyone else */}
                             {football && isFeatureEnabled("stat-search", Astro.locals) && (<li><a href={lp("/search/seasons")} class="dropdown-item">Season Search{pm("/search/seasons")}</a></li>)}
                             {/* every league, behind 'game-finder': the route is the site's 404 without it; while 'gop-plus' is on the
                                 link stays for everyone, like the Plus team boards in the category menu, and a viewer without Plus gets the Plus card */}
                             {isFeatureEnabled("game-finder", Astro.locals) && (<li><a href={lp("/games/find")} class="dropdown-item" id="nav-game-finder">Game Finder{pm("/games/find")}</a></li>)}
+                            {/* basketball's tools (BASKETBALL_NAV.tools): compare, shot charts, scatter, bracketology */}
+                            {bball && bball.tools.map((i) => (<li><a href={lp(i.path)} class="dropdown-item">{i.label}{pm(i.path)}</a></li>))}
                             {football && isFeatureEnabled("player-compare", Astro.locals) && (<li><a href={lp("/players/compare")} class="dropdown-item" id="nav-player-compare">Player Compare</a></li>)}
                             {league === 'cfb' && isFeaturePublic("playoff-projection", Astro.locals) && (<li><a href="/playoff" class="dropdown-item">Playoff Projection</a></li>)}
                             {/* college football's link shows in preview; the other leagues' only once the flag is public, so their preview renders stay main's bytes (the NBA and NFL byte-identity captures): promoting the flag adds it to every league's Tools menu */}

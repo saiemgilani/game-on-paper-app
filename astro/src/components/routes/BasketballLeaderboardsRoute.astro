@@ -10,7 +10,7 @@ import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import { CLASS_ID_COL, type LeaderboardsParams } from '../../routes/basketball/leaderboards';
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote } from '../../utils/classFilter';
-import { BASIS_LABEL, BOARD_LABEL, WAR_BOARDS, TEAM_GROUP_LABEL, TEAM_GROUPS, UNIT_SIZES, IMPACT_QUALIFIED_POSS, IMPACT_VIEW_LABEL, impactViewsFor, cellOf, labelFor, shown, ncaaName, offeredBases, type Col } from '../../utils/leaderboards';
+import { BASIS_LABEL, boardLabel, WAR_BOARDS, TEAM_GROUP_LABEL, TEAM_GROUPS, UNIT_SIZES, IMPACT_QUALIFIED_POSS, IMPACT_VIEW_LABEL, impactViewsFor, cellOf, labelFor, shown, ncaaName, offeredBases, type Col } from '../../utils/leaderboards';
 import { IMPACT_FLOOR, LINEUP_FLOOR, POE_FLOOR, BOARD_CAP } from '../../resources/leaderboards';
 import { fmtDate, fmtDec, fmtInt, fmtPct, fmtPts } from '../../nba/format';
 import { playerHref, seasonQuery, teamHrefFromEspn, withParams } from '../../nba/links';
@@ -34,7 +34,7 @@ const lname = LEAGUES[league].shortName;
 const lp = (p: string) => leaguePath(league, p);
 const path = lp('/leaderboards');
 const label = seasonLabelFor(league, season);
-const boardTitle = board === 'teams' ? `Teams: ${TEAM_GROUP_LABEL[group]}` : board === 'lineups' ? `${unit}-man lineups` : vsCurrent ? 'Players: Season vs Current impact' : BOARD_LABEL[board];
+const boardTitle = board === 'teams' ? `Teams: ${TEAM_GROUP_LABEL[group]}` : board === 'lineups' ? `${unit}-man lineups` : vsCurrent ? 'Players: Season vs Current impact' : boardLabel(board, pro);
 const title = `${lname} leaderboards: ${boardTitle}, ${label}`;
 const description = `${lname} ${label} leaderboards: player impact (RAPM, SPM, BPM, WAR), team ratings, four factors, strength and game flow, and lineups, with league ranks and percentiles.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: lname, url: lp('/'), active: false }, { title: 'Leaderboards', active: true }];
@@ -130,8 +130,8 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
         <div class="d-flex flex-wrap gap-2">
           <label class="visually-hidden" for="lb-board">Board</label>
           <select id="lb-board" class="form-select w-auto" onchange={NAV}>
-            {boards.map((b) => (<option value={fresh({ board: b })} selected={b === board} data-flag={WAR_BOARDS.includes(b) ? 'bball-war-boards' : undefined}>{BOARD_LABEL[b]}</option>))}
-            <option value={`${lp('/leaders')}${q}`}>Players: Shooting (rolling)</option>
+            {boards.map((b) => (<option value={fresh({ board: b })} selected={b === board} data-flag={WAR_BOARDS.includes(b) ? 'bball-war-boards' : undefined}>{boardLabel(b, pro)}</option>))}
+            <option value={`${lp('/leaders')}${q}`}>Recent Form</option>
           </select>
           {board === 'teams' && (
             <Fragment>

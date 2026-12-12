@@ -292,7 +292,7 @@ describe("the 'bball-nba-cup' flag", () => {
         }
     };
     test('the NBA Header lists the Cup in the Cup window only, with the flag', async () => {
-        const entry = '<a href="/nba/cup" class="nav-link px-2 link-secondary">NBA Cup</a>';
+        const entry = '<a class="dropdown-item" href="/nba/cup">NBA Cup</a>';
         expect(await header('2026-11-15T12:00:00Z', 'nba')).toContain(entry);
         expect(await header('2026-12-20T12:00:00Z', 'nba')).toContain(entry);
         expect(await header('2027-02-01T12:00:00Z', 'nba')).not.toContain('/nba/cup"');

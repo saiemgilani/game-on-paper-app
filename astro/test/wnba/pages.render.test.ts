@@ -182,7 +182,7 @@ describe('the WNBA dashboard pages', () => {
     });
     test('/wnba/leaders: the boards, no featured team', async () => {
         const html = await page('leaders.astro', '/wnba/leaders');
-        wnbaPage(html, 'WNBA rolling leaders, 2026');
+        wnbaPage(html, 'WNBA recent form, 2026');
         expect(html).toContain('id="nba-leaders"');
         expect(html.match(/<tr class="fw-bold"/g)).toBeNull(); // no highlighted row
         const m = html.match(/a full (\d+)-game window\), (\d+)\+ FGA in it/)!;

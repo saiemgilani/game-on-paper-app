@@ -239,7 +239,7 @@ describe("the board behind 'bball-best-games'", () => {
     test('every basketball Header lists Best Games only with the flag', async () => {
         for (const league of ['nba', 'wnba', 'mbb', 'wbb'] as const) {
             const on = await container.renderToString(Header, { locals: { league, preview: true } as App.Locals });
-            expect(on).toContain(`<a href="/${league}/best-games" class="nav-link px-2 link-secondary">Best Games</a>`);
+            expect(on).toContain(`<a class="dropdown-item" href="/${league}/best-games">Best Games</a>`);
             const off = await container.renderToString(Header, { locals: { league, preview: true, flagOverrides: { 'bball-best-games': false } } as any });
             expect(off).not.toContain('/best-games"');
             // the GEI line's flag off leaves the board's entry alone
