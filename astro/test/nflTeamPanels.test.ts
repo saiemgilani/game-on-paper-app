@@ -32,12 +32,10 @@ describe('the NFL rows through the college code', () => {
         expect(row(off, 'all')).toMatchObject({ completions: 364, attempts: 581 });
         expect(row(off, 'all').epa_per_play).toBeCloseTo(0.126404, 5);
         expect(row(off, 'all').success_rate).toBeCloseTo(0.476764, 5);
-        expect(row(off, 'all').adot).toBeCloseTo(4.772853, 5);
         expect(row(off, 'deep')).toMatchObject({ completions: 40, attempts: 113 });
         expect(row(off, 'deep').epa_per_play).toBeCloseTo(0.266885, 5);
         expect(row(off, 'deep-left')).toMatchObject({ completions: 13, attempts: 39 });
         expect(row(def, 'deep')).toMatchObject({ completions: 38, attempts: 85 });
-        expect(row(def, 'deep').adot).toBeCloseTo(21.270270, 5);
     });
 
     test('the first season with depth and direction: 2006 for the NFL, 2025 for college', () => {
@@ -76,7 +74,7 @@ describe('the panels with league="nfl"', () => {
     test('Rating Trajectory: the NFL subtitle and switch, a dot per week, no FBS anywhere', async () => {
         const { default: Panel } = await import('../src/components/team/RatingTrajectory.astro');
         const html = await container.renderToString(Panel, { props: { team: 'Kansas City', rows: weeks, league: 'nfl' } });
-        expect(html).toContain("accounting for quality of opponent; postseason games included) after each week's games");
+        expect(html).toContain("accounting for quality of opponent; postseason games through the conference championships, the Super Bowl in no week) after each week's games");
         expect(html).toContain('Show league rank');
         expect(html).toContain("fit apart from the season Net Adj EPA/Play shown above, on a narrower scale, so the last week's value and rank can differ from it.");
         expect(html).toContain('Weeks past the regular season are the postseason: a team out of it keeps a point each week');
@@ -84,7 +82,7 @@ describe('the panels with league="nfl"', () => {
         expect(html.match(/<circle /g)).toHaveLength(21);
         expect(html).toContain('title="Games in the rating so far"');
         // the subtitle is the panel's subtitle slot, ahead of the body
-        expect(html.indexOf('postseason games included')).toBeLessThan(html.indexOf('id="rating-trajectory-summary"'));
+        expect(html.indexOf('the Super Bowl in no week')).toBeLessThan(html.indexOf('id="rating-trajectory-summary"'));
     });
 
     test("Rating Trajectory, college: the subtitle keeps its literal apostrophe and the switch its words", async () => {
@@ -95,19 +93,23 @@ describe('the panels with league="nfl"', () => {
         expect(html).toContain('title="FBS vs FBS games in the rating so far"');
     });
 
-    test("Passing Direction: the NFL's 16-yard split and note; no air yards before 2025 said in the caption", async () => {
+    test("Passing Direction: the NFL's 16-yard split and note; aDOT blank, since ESPN's NFL air yards are on completions only", async () => {
         const { default: Panel } = await import('../src/components/team/PassDirectionTable.astro');
         const render = (season: number) => container.renderToString(Panel, { props: { plays: kc, season, league: 'nfl' }, request: new Request(`https://gameonpaper.com/nfl/year/${season}/team/12`) });
         const html = await render(2025);
         expect(html).toContain('Short = under 16 air yards, throws behind the line included; Deep = 16+.');
         expect(html).toContain('All regular-season and postseason games.');
         expect(html).not.toContain('FCS');
-        expect(html).not.toContain('no air yards');
-        expect(html).toContain('aDOT = average depth of target (air yards per attempt that carries them; not every NFL attempt does).');
+        // the fixture's air yards sit on 361 of 364 completions and none of the 220 incompletions
+        expect(kc.off.filter((p) => p.completion !== true && p.air_yards != null)).toEqual([]);
+        expect(html).toContain("aDOT = average depth of target (not shown for the NFL: ESPN&#39;s play-by-play carries air yards on completions only).");
         const cells = [...html.matchAll(/<tr data-side="off"[^>]*>([\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1].replace(/<[^>]*>/g, '').trim()));
-        expect(cells[0]).toEqual(['All', '364/581', '100.0%', '0.13', '47.7%', '4.8']);
-        expect(cells[5]).toEqual(['Deep', '40/113', '19.4%', '0.27', '35.4%', '23.2']);
-        expect(await render(2024)).toContain('(no air yards in the play-by-play before 2025)');
+        expect(cells[0]).toEqual(['All', '364/581', '100.0%', '0.13', '47.7%', '—']);
+        expect(cells[5]).toEqual(['Deep', '40/113', '19.4%', '0.27', '35.4%', '—']);
+        // a 2006 side charting under the floor says so: half the attempts with no depth or direction
+        const half = { off: kc.off.map((p, i) => (i % 2 ? { ...p, pass_direction: null, pass_depth: null } : p)), def: kc.def };
+        const thin = await container.renderToString(Panel, { props: { plays: half, season: 2006, league: 'nfl' }, request: new Request('https://gameonpaper.com/nfl/year/2006/team/12') });
+        expect(thin).toContain('Some 2006 games&#39; play text carries no depth or direction.');
     });
 });
 

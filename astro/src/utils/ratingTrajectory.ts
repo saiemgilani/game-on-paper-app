@@ -12,8 +12,9 @@
  * 'nfl-rating-trajectory': the NFL team-season page draws the same chart from nfl-data's weekly ratings (served as
  * nfl/ratings_weekly), which differ in three ways, read 2026-12-12: a team is keyed by its nflverse abbreviation
  * (utils/teams.ts nflverseTeamAbbr), the week is `as_of_week`, and as_of_week W holds the games BEFORE week W (Kansas
- * City 2026: as_of_week 2 has 1 game, 5 and 6 both 4 around the week-5 bye; Seattle 2025's postseason games count, 19 by
- * as_of_week 22). So `nflRatingWeeks` turns as_of_week W into through_week W - 1 and the axis says "After week" here too.
+ * City 2026: as_of_week 2 has 1 game, 5 and 6 both 4 around the week-5 bye). Postseason games count through the
+ * conference championships: the last as_of_week is the Super Bowl's, so no row holds it (Seattle 2025 played 20 games,
+ * its last row has 19). So `nflRatingWeeks` turns as_of_week W into through_week W - 1 and the axis says "After week" here too.
  * A team out of the playoffs keeps a row each postseason week, its rating moving as its opponents' games add up.
  * Unlike the college rows, the NFL's last regular-season row is NOT the page's season number: against nfl/team_summaries'
  * net_adj_epa (2025, as_of_week 19 vs the season row, 32 teams) it correlates 0.96 on a narrower scale (SD 0.098 vs

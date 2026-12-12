@@ -30,8 +30,11 @@ vi.mock('cloudflare:workers', () => {
 beforeEach(() => { seen.length = 0; });
 
 describe('nflverseTeamAbbr', () => {
-    test("an ESPN id to the nfl-data key: the same letters but for the Rams and Washington", () => {
+    test("an ESPN id to the nfl-data key: the same letters but for the Rams and Washington", async () => {
         expect(['12', 26, '14', 28, 13, 24].map(nflverseTeamAbbr)).toEqual(['KC', 'SEA', 'LA', 'WAS', 'LV', 'LAC']);
+        // every ESPN NFL id lands on the 32 keys nfl/ratings_weekly uses (its team_id values, read 2026-12-12)
+        const ids = ((await import('../src/static/nfl_teams.json')).default as { teams: { team_id: number }[] }).teams.map((t) => t.team_id);
+        expect(ids.map(nflverseTeamAbbr).sort()).toEqual(['ARI', 'ATL', 'BAL', 'BUF', 'CAR', 'CHI', 'CIN', 'CLE', 'DAL', 'DEN', 'DET', 'GB', 'HOU', 'IND', 'JAX', 'KC', 'LA', 'LAC', 'LV', 'MIA', 'MIN', 'NE', 'NO', 'NYG', 'NYJ', 'PHI', 'PIT', 'SEA', 'SF', 'TB', 'TEN', 'WAS']);
         expect(nflverseTeamAbbr('999')).toBeNull();
         expect(nflverseTeamAbbr(null)).toBeNull();
     });

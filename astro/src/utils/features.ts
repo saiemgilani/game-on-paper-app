@@ -485,7 +485,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'cfb-projected-schedule': 'on',
     // ACC-2026-0361 (owner 2026-12-12, NFL team-page parity): the NFL team-season page's Rating Trajectory panel, the
     // college panel on nfl-data's weekly ratings (nfl/ratings_weekly, keyed by the nflverse abbreviation, postseason
-    // games included; utils/ratingTrajectory.ts nflRatingWeeks), its league rank on a toggle and every week in a table.
+    // games through the conference championships; utils/ratingTrajectory.ts nflRatingWeeks), its league rank on a toggle and every week in a table.
     // Off: no read, and the page is today's.
     'nfl-rating-trajectory': 'preview',
     // ACC-2026-0361: the NFL team-season page's Passing Direction panel, the college panel on the team's and its

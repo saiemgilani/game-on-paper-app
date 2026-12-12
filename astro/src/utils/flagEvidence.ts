@@ -490,7 +490,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'nfl-rating-trajectory': {
         leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2010/team/14'], reads: ['nfl/ratings_weekly'],
         gates: ['owner-decision', 'nfl-weekly-rating-scale'], prs: [798],
-        todo: "nfl/ratings_weekly's adj_net is not the team card's net_adj_epa (2025 final week vs the season row: correlation 0.96, SD 0.098 vs 0.154, the same rank for 7 of 32 teams), so the chart ends away from the card's number; the panel says so. Decide whether to ship it so, or wait for an NFL weekly table on the team summaries' scale",
+        todo: "nfl/ratings_weekly's adj_net is not the team card's net_adj_epa (2025, the last regular-season week, as_of_week 19, vs the regular-season row: correlation 0.96, SD 0.098 vs 0.154, the same rank for 7 of 32 teams), so the chart ends away from the card's number; the panel says so. Decide whether to ship it so, or wait for an NFL weekly table on the team summaries' scale",
     },
     'nfl-pass-direction': {
         leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/espn_pbp?season={season}'],

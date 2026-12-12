@@ -19,19 +19,19 @@ const nfl = league === 'nfl';
 const thin = !nfl && season <= 2025
     ? ' ESPN\'s play text carries depth and direction from 2025 Week 9 on.'
     : nfl && season <= 2006
-        ? ' ESPN\'s play text carries depth and direction from part of 2006 on.'
+        ? ' Some 2006 games\' play text carries no depth or direction.'
         : ' Some games\' play text carries no depth or direction.';
 // both sides render; the select shows one, and ?pass_side=def opens on Defense
 const side = Astro.url.searchParams.get('pass_side') === 'def' ? 'def' : 'off';
 const sides = [['off', 'Offense'], ['def', 'Defense']] as const;
 // the route mounts this only when a side charts an attempt (utils/passDirection.ts anyCharted)
-const bySide = sides.map(([s]) => [s, passDirectionTable(plays[s])] as const);
+// ESPN's NFL play text gives air yards on completions only (2025 on; Kansas City 2025: 361 of 364 completions, 0 of 220
+// incompletions), so their mean is not a depth of target: the NFL's aDOT column is left blank
+const noAir = (ps: typeof plays.off) => ps.map((p) => ({ ...p, air_yards: null }));
+const bySide = sides.map(([s]) => [s, passDirectionTable(nfl ? noAir(plays[s]) : plays[s])] as const);
 const note = nfl ? 'All regular-season and postseason games.' : 'All regular-season and postseason games, FCS opponents included.';
 const split = passDepthSplit(league);
-// the NFL table carries air yards from 2025 only (Kansas City's attempts, read 2026-12-12: none in 2002, 2006,
-// 2010, 2015, 2020 or 2024; 361 of 584 in 2025, 336 of 513 in 2026)
-// 2025 on, only some attempts carry them, so the mean is over those
-const adot = !nfl ? 'air yards per attempt' : season < 2025 ? 'no air yards in the play-by-play before 2025' : 'air yards per attempt that carries them; not every NFL attempt does';
+const adot = nfl ? "not shown for the NFL: ESPN's play-by-play carries air yards on completions only" : 'air yards per attempt';
 const caption = `Defense = opponents' pass attempts against this team. Short = under ${split} air yards, throws behind the line included; Deep = ${split}+. Share = of the charted attempts. aDOT = average depth of target (${adot}). Sacks and passes without depth and direction are left out.`;
 ---
 
