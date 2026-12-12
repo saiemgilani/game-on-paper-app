@@ -1,6 +1,6 @@
 // G2 ('game-drive-summary'): open a final game's Team Stats, read the Drive Summary table, pick the 2nd quarter in the
 // "Show only" select and watch the table switch to that window's drives; back to the full game, it returns. The
-// evidence build forces every 'preview' flag on, so the table renders. On a phone the table sits on the Drives tab and
+// flag is 'on' (owner 2026-12-12), so the table renders for every viewer. On a phone the table sits on the Drives tab and
 // the sticky bar's select (#gp-span) drives the window, as game-phone-layout.mjs does.
 export default async (page, base) => {
   await page.goto(base + '/game/401856682', { waitUntil: 'networkidle', timeout: 90_000 });

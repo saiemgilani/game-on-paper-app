@@ -104,7 +104,8 @@ let container: AstroContainer;
 beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
-async function render(league: keyof typeof FIXTURES, on: boolean) {
+// on undefined: no override, so the flag's own state (a public viewer)
+async function render(league: keyof typeof FIXTURES, on?: boolean) {
     const { retrieveProcessedGame } = await import('../src/resources/python');
     const g: any = await retrieveProcessedGame(league === "cfb" ? 400869270 : 401872922, 30, league);
     const { default: Page } = await import('../src/components/game/GamePage.astro');
@@ -113,7 +114,7 @@ async function render(league: keyof typeof FIXTURES, on: boolean) {
     return container.renderToString(Page, {
         props: { id, game: g, league },
         request: new Request(`https://gameonpaper.com${path}`),
-        locals: { league, flagOverrides: { 'game-drive-summary': on } } as any,
+        locals: { league, flagOverrides: on === undefined ? {} : { 'game-drive-summary': on } } as any,
     });
 }
 const teamStatsIsland = (html: string) => [...html.matchAll(/<astro-island\b[^>]*>/g)].map((m) => m[0]).find((t) => t.includes('/SituationalSection.svelte"'))!;
@@ -138,6 +139,11 @@ describe('the game page renders it under the Show only select', () => {
                 request: new Request('https://gameonpaper.com/'), locals: { league, flagOverrides: { 'game-drive-summary': true } } as any });
             expect(html).not.toContain('game-drive-summary');
             expect(teamStatsIsland(html)).not.toContain('driveRows');
+        });
+        test(`[${league}] public (the flag is on, owner 2026-12-12): every viewer gets the table`, async () => {
+            const html = await render(league);
+            expect(html).toContain('<th class="box-heading">Drive Summary</th>');
+            expect(teamStatsIsland(html)).toContain('driveRows');
         });
         test(`[${league}] off: no table, and the island's props carry nothing new`, async () => {
             const html = await render(league, false);
