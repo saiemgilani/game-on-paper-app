@@ -22,9 +22,9 @@ const PAD = 72;
 
 export type GraphicTheme = 'light' | 'dark';
 /** The page's colors: white and Bootstrap's body ink, and dark-*.css's background and ink. */
-export const THEMES: Record<GraphicTheme, { bg: string; ink: string; muted: string }> = {
-    light: { bg: '#ffffff', ink: '#212529', muted: '#6c757d' },
-    dark: { bg: '#181a1b', ink: '#e8e6e3', muted: '#b2aba1' },
+export const THEMES: Record<GraphicTheme, { bg: string; ink: string; muted: string; plate: string | null }> = {
+    light: { bg: '#ffffff', ink: '#212529', muted: '#6c757d', plate: null },
+    dark: { bg: '#181a1b', ink: '#e8e6e3', muted: '#b2aba1', plate: '#ffffff' },
 };
 
 /** A final's link-card body without the WP line, which the graphic does not draw. */
@@ -35,7 +35,8 @@ export type GraphicTemplate =
 
 export type GraphicOp =
     | { op: 'text'; x: number; y: number; text: string; px: number; bold: boolean; color: string; align: 'left' | 'center' | 'right'; maxW: number }
-    | { op: 'logo'; src: string; abbr: string; color: string; cx: number; cy: number; size: number }
+    /** `plate`: a light disc behind the logo on the dark theme, where a dark mark would vanish */
+    | { op: 'logo'; src: string; abbr: string; color: string; cx: number; cy: number; size: number; plate: string | null }
     | { op: 'band'; x: number; w: number; color: string };
 
 /** The page's own shooting line as a card body: FG, FG%, eFG% and 3P%, formatted as the page prints them. */
@@ -75,7 +76,7 @@ function cardOps(body: StatCardBody, t: (typeof THEMES)[GraphicTheme]): GraphicO
     const ops: GraphicOp[] = [
         { op: 'band', x: 0, w: GRAPHIC_W, color },
         text(120, body.stamp, 34, false, t.muted),
-        { op: 'logo', src: body.team.logo, abbr: body.team.abbr, color, cx: GRAPHIC_W / 2, cy: 320, size: 260 },
+        { op: 'logo', src: body.team.logo, abbr: body.team.abbr, color, cx: GRAPHIC_W / 2, cy: 320, size: 260, plate: t.plate },
         text(540, body.title, 80, true, t.ink),
     ];
     if (body.subtitle) ops.push(text(605, body.subtitle, 38, false, t.muted));
@@ -104,7 +105,7 @@ function finalOps(body: FinalBody, t: (typeof THEMES)[GraphicTheme]): GraphicOp[
         const w = GRAPHIC_W / 2 - PAD;
         ops.push(
             { op: 'band', x, w: GRAPHIC_W / 2, color },
-            { op: 'logo', src: side.logo, abbr: side.abbr, color, cx, cy: 400, size: 300 },
+            { op: 'logo', src: side.logo, abbr: side.abbr, color, cx, cy: 400, size: 300, plate: t.plate },
             text(cx, 640, side.name, 52, true, t.ink, w),
             text(cx, 860, side.score == null ? '' : String(side.score), 200, true, side.winner ? t.ink : t.muted, w),
         );
@@ -122,7 +123,7 @@ export function graphicOps(template: GraphicTemplate, theme: GraphicTheme): Grap
 }
 
 /** The subset of CanvasRenderingContext2D drawGraphic uses (a fake in tests). */
-export type GraphicContext = Pick<CanvasRenderingContext2D, 'fillStyle' | 'font' | 'textAlign' | 'textBaseline' | 'fillRect' | 'fillText' | 'measureText' | 'drawImage'>;
+export type GraphicContext = Pick<CanvasRenderingContext2D, 'fillStyle' | 'font' | 'textAlign' | 'textBaseline' | 'fillRect' | 'fillText' | 'measureText' | 'drawImage' | 'beginPath' | 'arc' | 'fill'>;
 type LoadedImage = { width: number; height: number } & CanvasImageSource;
 
 const fontOf = (px: number, bold: boolean) => `${bold ? 700 : 400} ${px}px Chivo, sans-serif`;
@@ -148,12 +149,14 @@ export function loadImage(src: string): Promise<LoadedImage | null> {
 }
 
 /**
- * Draws the steps on a 1080x1350 context. A logo that fails to load is its abbreviation in the team's color. `stale`
- * says, once the logos are in, that a newer draw has started, so this one leaves the canvas to it.
+ * Draws the steps on a 1080x1350 context and says how many logos it drew as images. A logo that fails to load is its
+ * abbreviation in the team's color. `stale` says, once the logos are in, that a newer draw has started, so this one
+ * leaves the canvas to it (and returns null).
  */
-export async function drawGraphic(ctx: GraphicContext, ops: GraphicOp[], theme: GraphicTheme, load: (src: string) => Promise<LoadedImage | null> = loadImage, stale = () => false): Promise<void> {
+export async function drawGraphic(ctx: GraphicContext, ops: GraphicOp[], theme: GraphicTheme, load: (src: string) => Promise<LoadedImage | null> = loadImage, stale = () => false): Promise<number | null> {
     const images = await Promise.all(ops.map((o) => (o.op === 'logo' ? load(o.src) : null)));
-    if (stale()) return;
+    if (stale()) return null;
+    let logos = 0;
     ctx.fillStyle = THEMES[theme].bg;
     ctx.fillRect(0, 0, GRAPHIC_W, GRAPHIC_H);
     ctx.textBaseline = 'alphabetic';
@@ -169,7 +172,14 @@ export async function drawGraphic(ctx: GraphicContext, ops: GraphicOp[], theme: 
             ctx.fillText(o.text, o.x, o.y);
         } else {
             const img = images[i];
+            if (o.plate) {
+                ctx.fillStyle = o.plate;
+                ctx.beginPath();
+                ctx.arc(o.cx, o.cy, o.size * 0.62, 0, 2 * Math.PI);
+                ctx.fill();
+            }
             if (img && img.width && img.height) {
+                logos++;
                 const k = Math.min(o.size / img.width, o.size / img.height); // fit the box both ways
                 ctx.drawImage(img, o.cx - (img.width * k) / 2, o.cy - (img.height * k) / 2, img.width * k, img.height * k);
             } else {
@@ -180,4 +190,5 @@ export async function drawGraphic(ctx: GraphicContext, ops: GraphicOp[], theme: 
             }
         }
     });
+    return logos;
 }

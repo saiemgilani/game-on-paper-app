@@ -81,6 +81,9 @@ function fakeCtx() {
         fillText: (s: string, x: number, y: number) => calls.push(`text ${ctx.font} ${ctx.fillStyle} ${s} ${x},${y}`),
         measureText: (s: string) => ({ width: s.length * Number(/(\d+)px/.exec(ctx.font)![1]) * 0.5 }),
         drawImage: (_img: unknown, x: number, y: number, w: number, h: number) => calls.push(`image ${x},${y},${w},${h}`),
+        beginPath: () => {},
+        arc: (x: number, y: number, r: number) => calls.push(`disc ${ctx.fillStyle} ${x},${y},${r}`),
+        fill: () => {},
     };
     return { ctx, calls };
 }
@@ -97,11 +100,11 @@ describe('the drawing', () => {
         const { ctx, calls } = fakeCtx();
         const ops: GraphicOp[] = [
             { op: 'band', x: 0, w: GRAPHIC_W, color: '#000000' },
-            { op: 'logo', src: 'wide.png', abbr: 'BKN', color: '#000000', cx: 540, cy: 320, size: 260 },
+            { op: 'logo', src: 'wide.png', abbr: 'BKN', color: '#000000', cx: 540, cy: 320, size: 260, plate: null },
             { op: 'text', x: 540, y: 540, text: 'Brooklyn Nets', px: 80, bold: true, color: '#212529', align: 'center', maxW: 936 },
             { op: 'text', x: 540, y: 600, text: '', px: 38, bold: false, color: '#6c757d', align: 'center', maxW: 936 },
         ];
-        await drawGraphic(ctx, ops, 'dark', async () => ({ width: 500, height: 250 }) as any);
+        expect(await drawGraphic(ctx, ops, 'dark', async () => ({ width: 500, height: 250 }) as any)).toBe(1);
         expect(calls).toEqual([
             `rect ${THEMES.dark.bg} 0,0,${GRAPHIC_W},${GRAPHIC_H}`,
             'rect #000000 0,0,1080,24',
@@ -111,12 +114,20 @@ describe('the drawing', () => {
     });
     test("a logo that fails to load is the team's abbreviation in its color", async () => {
         const { ctx, calls } = fakeCtx();
-        await drawGraphic(ctx, [{ op: 'logo', src: 'gone.png', abbr: 'BKN', color: '#123456', cx: 540, cy: 320, size: 260 }], 'light', async () => null);
+        expect(await drawGraphic(ctx, [{ op: 'logo', src: 'gone.png', abbr: 'BKN', color: '#123456', cx: 540, cy: 320, size: 260, plate: null }], 'light', async () => null)).toBe(0);
         expect(calls.at(-1)).toBe('text 700 83px Chivo, sans-serif #123456 BKN 540,351.2');
+    });
+    test('the dark theme sets each logo on a light disc, so a dark mark stays visible; the light theme does not', async () => {
+        const tmpl = { id: 'final', label: 'Final score', kind: 'final' as const, body: finalBody(GAME) };
+        for (const theme of ['light', 'dark'] as const) {
+            const { ctx, calls } = fakeCtx();
+            expect(await drawGraphic(ctx, graphicOps(tmpl, theme), theme, async () => ({ width: 100, height: 100 }) as any)).toBe(2);
+            expect(calls.filter((c) => c.startsWith('disc'))).toEqual(theme === 'dark' ? ['disc #ffffff 270,400,186', 'disc #ffffff 810,400,186'] : []);
+        }
     });
     test('a draw overtaken by a newer one leaves the canvas alone', async () => {
         const { ctx, calls } = fakeCtx();
-        await drawGraphic(ctx, graphicOps({ id: 'final', label: 'Final score', kind: 'final', body: finalBody(GAME) }, 'light'), 'light', async () => null, () => true);
+        expect(await drawGraphic(ctx, graphicOps({ id: 'final', label: 'Final score', kind: 'final', body: finalBody(GAME) }, 'light'), 'light', async () => null, () => true)).toBeNull();
         expect(calls).toEqual([]);
     });
 });

@@ -9,15 +9,27 @@
     let pick = $state(0);
     let theme = $state('light');
     let error = $state('');
+    // Download and Share wait for the drawing in progress, so they never save a blank or stale canvas
+    let busy = $state(true);
     let drawn = 0;
+    // what the canvas shows, for a screen reader: every text the graphic draws
+    const described = $derived(graphicOps(templates[pick], theme).flatMap((o) => (o.op === 'text' && o.text ? [o.text] : [])).join(', '));
 
     async function draw(template, th) {
         const run = ++drawn;
+        busy = true;
         error = '';
-        // the site's Chivo, before the first measure; a browser without the Font Loading API draws the fallback
-        try { await document.fonts?.load('700 80px Chivo'); } catch { /* the fallback face */ }
-        if (run !== drawn) return; // a newer pick started; let it draw
-        await drawGraphic(canvas.getContext('2d'), graphicOps(template, th), th, undefined, () => run !== drawn);
+        try {
+            // the site's Chivo, before the first measure; a browser without the Font Loading API draws the fallback
+            try { await document.fonts?.load('700 80px Chivo'); } catch { /* the fallback face */ }
+            if (run !== drawn) return; // a newer pick started; let it draw
+            const logos = await drawGraphic(canvas.getContext('2d'), graphicOps(template, th), th, undefined, () => run !== drawn);
+            if (logos != null) canvas.dataset.logos = String(logos); // the evidence walkthrough checks the logos loaded
+        } catch {
+            if (run === drawn) error = 'The graphic could not be drawn.';
+        } finally {
+            if (run === drawn) busy = false;
+        }
     }
     // pick and theme are read here, before draw's first await, so a change redraws
     $effect(() => { const template = templates[pick], th = theme; if (dialog?.open) draw(template, th); });
@@ -76,12 +88,12 @@
                     <button type="button" class="btn btn-outline-secondary" class:active={theme === 'dark'} aria-pressed={theme === 'dark'} onclick={() => (theme = 'dark')}>Dark</button>
                 </div>
             </div>
-            <canvas bind:this={canvas} width={GRAPHIC_W} height={GRAPHIC_H} class="d-block mx-auto border rounded" role="img" aria-label={templates[pick].label}></canvas>
+            <canvas bind:this={canvas} width={GRAPHIC_W} height={GRAPHIC_H} class="d-block mx-auto border rounded" role="img" aria-label={described}></canvas>
             {#if error}<p class="text-danger small mt-2 mb-0" role="alert">{error}</p>{/if}
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" onclick={download}>Download</button>
-            <button type="button" class="btn btn-primary" onclick={share}>Share</button>
+            <button type="button" class="btn btn-outline-secondary" disabled={busy} onclick={download}>Download</button>
+            <button type="button" class="btn btn-primary" disabled={busy} onclick={share}>Share</button>
         </div>
     </div>
 </dialog>
