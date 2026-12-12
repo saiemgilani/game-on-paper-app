@@ -127,22 +127,30 @@ describe("basketball ('bball-my-teams'): the bar only with 'gop-plus' and its ow
         for (const g of visible) expect(g.querySelector(`img.team-logo-${pick}`)).not.toBeNull();
     }, 60_000);
 
-    test('college boards group by status: a section left with no game showing hides, and comes back with All games', async () => {
-        const day = JSON.parse(readFileSync(new URL('./fixtures/mbb/scoreboard-20250222-top25.json', import.meta.url), 'utf8')).content.sbData.events;
+    test('college boards group by status: a section left with no game showing hides with its jump link, and comes back with All games', async () => {
+        const day: any[] = JSON.parse(readFileSync(new URL('./fixtures/mbb/scoreboard-20250222-top25.json', import.meta.url), 'utf8')).content.sbData.events;
+        // a mixed day: the first three games upcoming, the rest final
+        for (const g of day.slice(0, 3)) { g.status = { ...g.status, type: { ...g.status?.type, state: 'pre' } }; g.competitions[0].status = { ...g.competitions[0].status, type: { ...g.competitions[0].status?.type, state: 'pre' } }; }
         const html = await nbaScoreboard({ preview: true }, day, 'mbb');
         const { document } = new JSDOM(html, { url: 'https://gameonpaper.com/mbb/scoreboard' }).window;
         expect(document.getElementById('my-teams')!.dataset.league).toBe('mbb');
-        const sections = [...document.querySelectorAll('section')] as any[];
-        expect(sections.length).toBeGreaterThan(0);
+        const sec = (id: string) => document.getElementById(id) as any;
+        const link = (id: string) => document.querySelector(`a[href="#${id}"]`) as any;
+        const nav = link('upcoming').closest('nav');
+        expect([sec('upcoming').hidden, sec('final').hidden]).toEqual([false, false]);
+        // a team that plays only upcoming: Final and its link hide, Upcoming and its link stay
+        const finals = new Set(day.slice(3).flatMap((g) => g.competitions[0].competitors.map((c: any) => String(c.id))));
+        const team = day[0].competitions[0].competitors.map((c: any) => String(c.id)).find((id: string) => !finals.has(id));
+        expect(team).toBeDefined();
+        expect(applyMyTeams(document, new Set([team]), true)).toBe(1);
+        expect([sec('upcoming').hidden, link('upcoming').hidden]).toEqual([false, false]);
+        expect([sec('final').hidden, link('final').hidden]).toEqual([true, true]);
+        expect(nav.hidden).toBe(false);
+        // no game left anywhere: every section, every link and the bar itself
         expect(applyMyTeams(document, new Set(['no-such-team']), true)).toBe(0);
-        for (const sec of sections) expect(sec.hidden).toBe(true);
-        for (const sec of sections) expect((document.querySelector(`a[href="#${sec.id}"]`) as any).hidden).toBe(true);
-        const team = String(day[0].competitions[0].competitors[0].id);
-        expect(applyMyTeams(document, new Set([team]), true)).toBeGreaterThan(0);
-        expect(sections.filter((sec) => !sec.hidden).length).toBeGreaterThan(0);
+        expect([sec('upcoming').hidden, sec('final').hidden, link('upcoming').hidden, link('final').hidden, nav.hidden]).toEqual([true, true, true, true, true]);
         applyMyTeams(document, new Set(), false);
-        for (const sec of sections) expect(sec.hidden).toBe(false);
-        for (const sec of sections) expect((document.querySelector(`a[href="#${sec.id}"]`) as any).hidden).toBe(false);
+        expect([sec('upcoming').hidden, sec('final').hidden, link('upcoming').hidden, link('final').hidden, nav.hidden]).toEqual([false, false, false, false, false]);
     }, 60_000);
 });
 

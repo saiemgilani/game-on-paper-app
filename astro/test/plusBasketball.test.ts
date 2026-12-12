@@ -113,6 +113,13 @@ describe('the basketball CSVs', () => {
         const rows = parseCsv(bballBoxCsv(fromDataApi(API_ROWS, 'nba'), GAME_ID)).slice(1);
         expect(new Set(rows.map((r) => r[1]))).toEqual(new Set(['team', 'rates', 'player']));
     });
+
+    test('a processor payload carrying splits and expected rows keeps the same sections, so the file\'s shape never depends on the source', () => {
+        const side = (s: any) => ({ ...s, splits: { clutch_pts: 7 }, expected: { xpts: 101.2 }, players: s.players.map((p: any) => ({ ...p, split: { clutch_pts: 2 } })) });
+        const rows = parseCsv(bballBoxCsv({ away: side(game.away), home: side(game.home) }, GAME_ID)).slice(1);
+        expect(new Set(rows.map((r) => r[1]))).toEqual(new Set(['team', 'rates', 'player']));
+        expect(rows.some((r) => ['clutch_pts', 'xpts'].includes(r[5]))).toBe(false);
+    });
 });
 
 describe('retrieveBasketballGameAsPage: the game the page renders', () => {
@@ -160,6 +167,14 @@ describe('the export route, basketball', () => {
         for (const flags of [on(), on('nba'), on(BBALL_EXPORT_FLAG), on('wnba', BBALL_EXPORT_FLAG)]) {
             expect((await call('nba', 'plays.csv', flags)).status, JSON.stringify(flags)).toBe(404);
         }
+        expect(src.calls).toEqual([]);
+        expect(PRO_BUCKET.m.size).toBe(0);
+    });
+
+    test('a basketball id shorter than six digits is a 404 before any read or count', async () => {
+        const { GET } = await import('../src/pages/plus/export/[league]/[id]/[file].ts');
+        const res = await (GET as any)({ params: { league: 'nba', id: '12345', file: 'plays.csv' }, locals: { plus: { email: 'fan@example.com', ...plusRow() }, flagOverrides: on('nba', BBALL_EXPORT_FLAG) } });
+        expect(res.status).toBe(404);
         expect(src.calls).toEqual([]);
         expect(PRO_BUCKET.m.size).toBe(0);
     });

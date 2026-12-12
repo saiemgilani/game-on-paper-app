@@ -345,6 +345,8 @@ export function isExportFile(v: unknown): v is PlusExportFile {
 
 /** A game id as the game page takes it: ESPN's numeric id. */
 export const isGameId = (v: unknown): v is string => typeof v === 'string' && /^\d{1,12}$/.test(v);
+/** A basketball game id as the basketball reads take it (resources/nbaGames.ts assertGameId). */
+export const isBballGameId = (v: unknown): v is string => typeof v === 'string' && /^\d{6,12}$/.test(v);
 
 /** The export's link from a game page. */
 export function plusExportHref(league: League, gameId: string | number, file: PlusExportFile): string {
@@ -522,8 +524,9 @@ const BBALL_PLAYER_SKIP = new Set(['name', 'short_name', 'headshot', 'split']);
 
 /**
  * A basketball game page's box score as tidy CSV, football's BOX_CSV_COLUMNS: one row per section, team, player and stat.
- * Sections: `team` (the team box), `rates` (four factors and ratings), `splits` and `expected` (the processor's BB-D31 and
- * BB-D40 rows, when the page has them), `player` (each player's box line) and `player_split` (BB-D31's, processor only).
+ * Sections: `team` (the team box), `rates` (four factors and ratings) and `player` (each player's box line): the
+ * ones both sources carry, so a game's file keeps its shape when the nightly ingest replaces the processor's payload (the
+ * processor-only splits and expected rows are left out).
  * A null stat is exported as an empty cell, as the page shows a dash; nothing is invented.
  */
 export function bballBoxCsv(game: Pick<NbaGame, 'home' | 'away'>, gameId: string): string {
@@ -540,12 +543,7 @@ export function bballBoxCsv(game: Pick<NbaGame, 'home' | 'away'>, gameId: string
         };
         push('team', null, side.box, new Set(['team_id']));
         push('rates', null, side.rates);
-        push('splits', null, side.splits);
-        push('expected', null, side.expected);
-        for (const p of side.players ?? []) {
-            push('player', p.name, p, BBALL_PLAYER_SKIP);
-            push('player_split', p.name, p.split);
-        }
+        for (const p of side.players ?? []) push('player', p.name, p, BBALL_PLAYER_SKIP);
     }
     return toCsv([[...BOX_CSV_COLUMNS], ...rows]);
 }

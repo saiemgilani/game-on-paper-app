@@ -279,6 +279,13 @@ describe('PR 0 byte-identity: every /nba route state', () => {
         expect(on).toMatch(script);
         expect(on.replace(line, '').replace(script, '').replaceAll('\r\n', '\n')).toBe(snapshotOf('game-processor').replaceAll('\r\n', '\n'));
     });
+    test("game: 'bball-csv-export' on with 'gop-plus' off renders today's page", async () => {
+        games.schedule.mockResolvedValueOnce(null);
+        espn.page.mockResolvedValueOnce({ page: finalPage, regressed: false, fetchFailed: false });
+        games.proc.mockResolvedValueOnce(proc);
+        const on = await page('game/[id].astro', '/nba/game/401766458', { id: '401766458' }, { 'bball-csv-export': true, 'gop-plus': false });
+        expect(on.replaceAll('\r\n', '\n')).toBe(snapshotOf('game-processor').replaceAll('\r\n', '\n'));
+    });
     // the #470 stack merge left four copies of the season block on the team page (one per stacked branch); one, with every flag's props
     test("team: 'bball-team-season' on renders the season block once", async () => {
         const on = await page('team/[id].astro', '/nba/team/1610612751?season=2026', { id: '1610612751' }, { 'bball-team-season': true });

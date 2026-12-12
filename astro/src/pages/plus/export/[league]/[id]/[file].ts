@@ -5,7 +5,7 @@ import { gameSource } from '../../../../../utils/sourceOverride';
 import { claimExport, PLUS_EXPORTS_PER_DAY, refundExport } from '../../../../../resources/plus';
 import { retrieveProcessedGameAsPage } from '../../../../../routes/game';
 import { retrieveBasketballGameAsPage } from '../../../../../routes/basketball/game';
-import { BBALL_EXPORT_FLAG, bballBoxCsv, bballPlaysCsv, boxCsv, exportFilename, isExportFile, isExportLeague, isGameId, playsCsv, plusPieceLive } from '../../../../../utils/plus';
+import { BBALL_EXPORT_FLAG, bballBoxCsv, bballPlaysCsv, boxCsv, exportFilename, isExportFile, isBballGameId, isExportLeague, isGameId, playsCsv, plusPieceLive } from '../../../../../utils/plus';
 
 export const prerender = false;
 
@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     if (!locals.plus) return new Response('Forbidden', { status: 403, headers });
     const { league, id, file } = params;
     // a league whose site, or whose basketball export flag, is off for the viewer has no export: its game page has no link
-    if (!isExportLeague(league) || !isGameId(id) || !isExportFile(file)
+    if (!isExportLeague(league) || !isGameId(id) || (league !== 'cfb' && league !== 'nfl' && !isBballGameId(id)) || !isExportFile(file)
         || !plusPieceLive(league, BBALL_EXPORT_FLAG, (f) => isFeatureEnabled(f, locals))) {
         return new Response('Not found', { status: 404, headers });
     }
