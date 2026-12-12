@@ -23,6 +23,7 @@ import { isStatSearchPath } from './statSearch';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeasonSearch';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
+import { USAGE_FIRST_SEASON } from './usageBoard';
 
 /** What the middleware puts on `locals.plus` for a viewer with any live entitlement. */
 export interface PlusViewer extends StoredEntitlement { email: string }
@@ -67,11 +68,22 @@ export function teaserCutsBoard(qualifyingRows: number): boolean {
 
 /**
  * Whether a gated page answers a reader without Plus with its teaser ('plus-teasers') instead of the 302 to the Plus
- * card: the Plus team boards and the all-time boards, the gated pages people search for. The rest (Season Search, the
- * game finder, chart-builder URLs, NGS weeks) keep the redirect: their content is the query, not a page to rank.
+ * card: the Plus team boards, the all-time boards and the Usage boards, the gated pages people search for. The rest
+ * (Season Search, the game finder, chart-builder URLs, NGS weeks) keep the redirect: their content is the query, not a page to rank.
  */
 export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }): boolean {
-    return isFeatureEnabled('plus-teasers', locals) && (isPlusTeamBoardPath(path) || isAllTimePath(path));
+    return isFeatureEnabled('plus-teasers', locals)
+        && (isPlusTeamBoardPath(path) || isAllTimePath(path) || isUsageBoardPage(path, (flag) => isFeatureEnabled(flag, locals)));
+}
+
+/**
+ * The season Usage board (/year/<y>/players/usage and the NFL twin, utils/usageBoard.ts), a Plus page under the 12-11 rule
+ * (owner 2026-12-12): live only with 'usage-leaderboard' on, from its first season, and the NFL site for the twin. Otherwise
+ * its route is the 404 (routes/leaderboards.ts preparePlayerCategory), never a sale.
+ */
+export function isUsageBoardPage(path: string, enabled: (flag: string) => boolean): boolean {
+    const m = /^(\/nfl)?\/year\/(\d{4})\/players\/usage\/?$/.exec(path);
+    return !!m && (!m[1] || enabled('nfl')) && enabled('usage-leaderboard') && Number(m[2]) >= USAGE_FIRST_SEASON;
 }
 
 /**
@@ -134,7 +146,7 @@ export function isGameFinderPage(path: string, enabled: (flag: string) => boolea
 
 /**
  * The public pages a Plus entitlement opens once 'gop-plus' is on: five college and five NFL team boards, the game finder of
- * every league (isGameFinderPage), the stat search, the all-time boards, a chart builder URL plotting a Plus stat or players
+ * every league (isGameFinderPage), the stat search, the all-time boards, the Usage boards (isUsageBoardPage), a chart builder URL plotting a Plus stat or players
  * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), and the
  * basketball depth pages (isBasketballPlusPage).
  * Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
@@ -146,7 +158,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     const board = plusTeamBoard(path);
     if (board) return teamBoardLive(board.slug, board.year, on, board.league);
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
-        || (isAllTimePath(path) && on('all-time-leaderboards'))
+        || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on)
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
@@ -219,6 +231,7 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         ...(enabled('game-finder') ? ['the game finder'] : []),
         ...(enabled('stat-search') ? ['Season Search'] : []),
         ...(enabled('all-time-leaderboards') ? ['the all-time player boards'] : []),
+        ...(enabled('usage-leaderboard') ? ['the player Usage boards'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),
     ];
 }

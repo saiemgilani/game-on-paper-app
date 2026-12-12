@@ -184,6 +184,9 @@ describe('entitlementRedirect / missingRoots', () => {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
         }
         expect(entitlementRedirect('/year/2025/teams/offensive', '/preview/pricing')).toBe(false);
+        // the season Usage boards (src/utils/plus.ts isUsageBoardPage), from 2005; the other player boards stay free
+        for (const r of ['/year/2025/players/usage', '/nfl/year/2025/players/usage/?sort=target_share']) expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
+        for (const r of ['/year/2004/players/usage', '/year/2025/players/rushing', '/nfl/year/2025/players/usages']) expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(false);
         // a week's NFL Next Gen Stats board is a Plus page (src/utils/ngs.ts isNgsPlusView); the season board and an invalid week are free
         for (const r of ['/nfl/year/2025/ngs/receiving?week=3', '/nfl/year/2016/ngs/rushing/?week=21&sort=efficiency']) {
             expect(entitlementRedirect(r, '/preview/pricing'), r).toBe(true);
