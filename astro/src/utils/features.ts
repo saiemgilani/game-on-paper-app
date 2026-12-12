@@ -527,8 +527,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // ACC-2026-0361 (owner 2026-12-12, NFL team-page parity): the NFL team-season page's Rating Trajectory panel, the
     // college panel on nfl-data's weekly ratings (nfl/ratings_weekly, keyed by the nflverse abbreviation, postseason
     // games through the conference championships; utils/ratingTrajectory.ts nflRatingWeeks), its league rank on a toggle and every week in a table.
-    // Off: no read, and the page is today's.
-    'nfl-rating-trajectory': 'preview',
+    // Off: no read, and the page is today's. On (owner 2026-12-12 17:43 ET, NM-0397, "determine whether the nfl rating
+    // trajectory should be behind the paywall, if not, promote it"): free, like its college twin 'cfb-rating-trajectory'
+    // (utils/plus.ts gates no team-season panel). Shipped on ratings_weekly's own scale, which the panel discloses: it is
+    // fit apart from the team card's Net Adj EPA/Play, so the line ends near, not on, the card's number.
+    'nfl-rating-trajectory': 'on',
     // ACC-2026-0361: the NFL team-season page's Passing Direction panel, the college panel on the team's and its
     // opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is
     // under 16 air yards). Off: no read, and the page is today's.
