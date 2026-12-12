@@ -1,8 +1,8 @@
 {
  "flag": "wbb",
- "generated_at": "2026-12-11T20:22:40.668Z",
+ "generated_at": "2026-12-12T01:45:45.236Z",
  "base": "https://gameonpaper.com",
- "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+ "commit": "d05bde2da749f001f064d7de59a3f5518c90b21e",
  "method": "production-preview",
  "summary": "Women's college basketball (pages/wbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /wbb, the Header's pages and the season's 363 team pages (D38).",
  "manifest": {
@@ -216,7 +216,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2311.6893000000005,
+     "lcp_ms": 2297.7787000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -224,16 +224,16 @@
     {
      "route": "/wbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2308.463,
+     "lcp_ms": 2463.3842000000013,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "54 tests turn it on",
+   "reason": "56 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -266,6 +266,8 @@
     "astro/test/playerProps.test.ts",
     "astro/test/playerWar.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/predictionTrackerNav.render.test.ts",
+    "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/shiftChart.test.ts",
     "astro/test/shotFilters.test.ts",
@@ -325,6 +327,8 @@
     "astro/test/playerProps.test.ts",
     "astro/test/playerWar.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/predictionTrackerNav.render.test.ts",
+    "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/purgeGame.test.ts",
     "astro/test/shiftChart.test.ts",
@@ -375,8 +379,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
+    "sha": "d05bde2da749f001f064d7de59a3f5518c90b21e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48914401253"
    }
   },
   "E6": {
@@ -389,7 +393,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T20:22:40.668Z"
+   "generated_at": "2026-12-12T01:45:45.236Z"
   },
   "E5": {
    "status": "n/a",

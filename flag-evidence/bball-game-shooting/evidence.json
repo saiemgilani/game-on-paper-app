@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-shooting",
- "generated_at": "2026-12-11T20:22:40.668Z",
+ "generated_at": "2026-12-12T01:45:45.236Z",
  "base": "https://gameonpaper.com",
- "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+ "commit": "d05bde2da749f001f064d7de59a3f5518c90b21e",
  "method": "production-preview",
  "summary": "BB-G39's shooting signature and FG% distance bars beside each team's shot chart on /<league>/game/[id] for a final: the game's shots by distance against the season's league curve (sdv-db's shot_league_context, BB-D1), linked to the shot chart (hover or click a distance and the shots outside it fade). Off: no read and the game page is today's.",
  "manifest": {
@@ -130,20 +130,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4648 ms; /mbb/game/401920536: CLS 0.000, LCP 3062 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4584 ms; /mbb/game/401920536: CLS 0.000, LCP 3049 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 4647.928199999999,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4583.91265,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 3062.37315,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3048.6237000000006,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -165,8 +165,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
+    "sha": "d05bde2da749f001f064d7de59a3f5518c90b21e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48914401253"
    }
   },
   "E6": {
@@ -178,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T20:22:40.668Z"
+   "generated_at": "2026-12-12T01:45:45.236Z"
   },
   "E5": {
    "status": "n/a",

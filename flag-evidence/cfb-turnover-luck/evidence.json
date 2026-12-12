@@ -1,8 +1,8 @@
 {
  "flag": "cfb-turnover-luck",
- "generated_at": "2026-12-11T20:22:40.668Z",
+ "generated_at": "2026-12-12T01:45:45.236Z",
  "base": "https://gameonpaper.com",
- "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+ "commit": "d05bde2da749f001f064d7de59a3f5518c90b21e",
  "method": "production-preview",
  "summary": "The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows (utils/fiveFactors.ts). Off: the route 404s and the category menu does not offer it, as today. Promoting it while 'gop-plus' is already on: the college season team pages cached before it still show those rows, so purge PAGE_CACHE_TAG then.",
  "manifest": {
@@ -80,20 +80,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/turnover-luck: CLS 0.000, LCP 2904 ms; /year/2012/teams/turnover-luck: CLS 0.000, LCP 2632 ms",
+   "reason": "/year/2025/teams/turnover-luck: CLS 0.000, LCP 3028 ms; /year/2012/teams/turnover-luck: CLS 0.000, LCP 2730 ms",
    "routes": [
     {
      "route": "/year/2025/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2903.8368,
+     "lcp_ms": 3028.3389500000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/year/2012/teams/turnover-luck",
-     "cls": 0,
-     "lcp_ms": 2631.5846,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2730.49355,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -115,8 +115,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
+    "sha": "d05bde2da749f001f064d7de59a3f5518c90b21e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48914401253"
    }
   },
   "E6": {
@@ -127,7 +127,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T20:22:40.668Z"
+   "generated_at": "2026-12-12T01:45:45.236Z"
   },
   "E5": {
    "status": "n/a",

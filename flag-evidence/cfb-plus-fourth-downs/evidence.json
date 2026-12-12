@@ -1,8 +1,8 @@
 {
  "flag": "cfb-plus-fourth-downs",
- "generated_at": "2026-12-11T20:22:40.668Z",
+ "generated_at": "2026-12-12T01:45:45.236Z",
  "base": "https://gameonpaper.com",
- "commit": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
+ "commit": "d05bde2da749f001f064d7de59a3f5518c90b21e",
  "method": "production-preview",
  "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
  "manifest": {
@@ -53,39 +53,38 @@
    "releases": []
   },
   "E2": {
-   "reason": "2 of 2 loads not measured: /plus/fourth-downs?season=2025 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /plus/fourth-downs?season=2025 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "status": "pass",
+   "reason": "2 loads clean",
    "loads": [
     {
      "route": "/plus/fourth-downs?season=2025",
      "device": "mobile",
      "http": 200,
-     "ok": null,
-     "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/plus/fourth-downs?season=2025",
      "device": "desktop",
      "http": 200,
-     "ok": null,
-     "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     }
    ]
   },
   "E3": {
-   "reason": "/plus/fourth-downs?season=2025: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/plus/fourth-downs?season=2025",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2295.3643,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     }
    ]
   },
@@ -100,8 +99,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "333096d61b0637b0ff883d4e4f104815b4ddd31b",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48867325376"
+    "sha": "d05bde2da749f001f064d7de59a3f5518c90b21e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48914401253"
    }
   },
   "E6": {
@@ -112,25 +111,23 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-11T20:22:40.668Z"
+   "generated_at": "2026-12-12T01:45:45.236Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": false,
+   "complete": true,
    "shots": [
     {
      "route": "/plus/fourth-downs?season=2025",
      "surface": "preview",
      "device": "mobile",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/plus-fourth-downs_season_2025/preview-mobile.jpg"
     },
     {
      "route": "/plus/fourth-downs?season=2025",
      "surface": "preview",
      "device": "desktop",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/plus-fourth-downs_season_2025/preview-desktop.jpg"
     },
     {
      "route": "/plus/fourth-downs?season=2025",
@@ -147,6 +144,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "cafa410543a919f0008de7c182ab5de8826dfb0090144f27b8db594c3435826e"
+ "automated_state": "passing",
+ "verdict_digest": "a060e5de12110958db2b967cc51f62ea2b7125a5f74594b44afacac63543e783"
 }
