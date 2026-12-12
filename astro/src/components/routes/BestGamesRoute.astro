@@ -1,7 +1,8 @@
 ---
 // src/components/routes/BestGamesRoute.astro
-// /<league>/best-games (BB-G29): the season's most exciting games by the game excitement index, from sdv-db's
-// game_excitement (sdv-py season_game_excitement), with each game's day, teams and score from the season's schedule.
+// /<league>/best-games (BB-G29; football ACC-2026-0363, /best-games and /nfl/best-games): the season's most exciting
+// games by the game excitement index, from sdv-db's game_excitement (sdv-py season_game_excitement, cfb_game_excitement,
+// nfl_game_excitement), with each game's day, teams and score from the season's schedule.
 // Every number is the producer's; this template orders and formats them, and each row links to its game page.
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
@@ -9,16 +10,20 @@ import type { BestGamesParams } from '../../routes/basketball/bestGames';
 import type { BestGame, BestGameTeam } from '../../utils/bestGames';
 import { snapshotDay } from '../../utils/bracketology';
 import { roundNumber } from '../../utils/misc';
-import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
+import { LEAGUES, leaguePath, teamLogoUrl, type BasketballLeague } from '../../utils/league';
 import { seasonLabelFor } from '../../basketball/config';
 import { gameHref, withParams } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: BestGamesParams }
 const { league, seasons, current, season, fallback, currentTotal, filter, teams, games, matched, total, days } = Astro.props.data;
+const football = LEAGUES[league].sport === 'football';
 const lp = (p: string) => leaguePath(league, p);
 const path = lp('/best-games');
-const label = seasonLabelFor(league, season);
+// a football season is one year; basketball's straddles two (2024-25)
+const seasonLabel = (s: number) => (football ? String(s) : seasonLabelFor(league as BasketballLeague, s));
+const href = (id: string) => (football ? lp(`/game/${id}`) : gameHref(league as BasketballLeague, id));
+const label = seasonLabel(season);
 const name = LEAGUES[league].name;
 const title = `${name} Best Games, ${label}`;
 const description = `The most exciting ${name} games of ${label} by the game excitement index: how far the win probability swung, play by play.`;
@@ -34,7 +39,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
-  <div class="container my-4" data-flag="bball-best-games">
+  <div class="container my-4" data-flag={football ? 'football-best-games' : 'bball-best-games'}>
     <div class="row mb-2">
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h1 class="fs-3 m-0">{title}</h1>
@@ -42,7 +47,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
         <form id="best-games-filters" method="get" action="" class="d-flex flex-wrap align-items-center gap-2" onsubmit="const off = [...this.elements].filter((e) => e.name && !e.value); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
           <label class="visually-hidden" for="best-games-season">Season</label>
           <select id="best-games-season" name="season" class="form-select form-select-sm w-auto" onchange="this.form.from.value = ''; this.form.to.value = ''; this.form.requestSubmit()">
-            {[...seasons].reverse().map((s) => (<option value={s === current ? '' : String(s)} selected={s === season}>{seasonLabelFor(league, s)}</option>))}
+            {[...seasons].reverse().map((s) => (<option value={s === current ? '' : String(s)} selected={s === season}>{seasonLabel(s)}</option>))}
           </select>
           <label class="small text-muted" for="best-games-from">From</label>
           <input id="best-games-from" type="date" name="from" class="form-control form-control-sm w-auto" value={filter.from ?? undefined} min={days?.first} max={days?.last} />
@@ -60,8 +65,8 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
     </div>
     {fallback && (
       <p class="text-muted" id="best-games-fallback">{currentTotal === 0
-          ? (<Fragment>The {seasonLabelFor(league, current)} season has no completed games yet. These are {label}'s best games.</Fragment>)
-          : (<Fragment>The {seasonLabelFor(league, current)} season has only {currentTotal} ranked {currentTotal === 1 ? 'game' : 'games'} so far (<a href={withParams(path, { season: String(current) })} id="best-games-current">see them</a>). These are {label}'s best games.</Fragment>)}</p>
+          ? (<Fragment>The {seasonLabel(current)} season has no completed games yet. These are {label}'s best games.</Fragment>)
+          : (<Fragment>The {seasonLabel(current)} season has only {currentTotal} ranked {currentTotal === 1 ? 'game' : 'games'} so far (<a href={withParams(path, { season: String(current) })} id="best-games-current">see them</a>). These are {label}'s best games.</Fragment>)}</p>
     )}
     {total === 0 && (
       <p class="text-muted" id="best-games-empty">There are no ranked games for {label}.</p>
@@ -71,7 +76,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
         {filtered
           ? `The top ${games.length} of ${matched.toLocaleString()} completed games${teamName ? ` involving ${teamName}` : ''}${filter.from || filter.to ? `, ${filter.from ? shortDay(filter.from) : 'the start'} to ${filter.to ? shortDay(filter.to) : 'the end'}` : ''} (${total.toLocaleString()} in the season).`
           : `The top ${games.length} of ${total.toLocaleString()} completed games.`}
-        {!fallback && season === current && seasons.includes(current - 1) && (<Fragment> Last season: <a href={withParams(path, { season: String(current - 1) })}>{seasonLabelFor(league, current - 1)}</a>.</Fragment>)}
+        {!fallback && season === current && seasons.includes(current - 1) && (<Fragment> Last season: <a href={withParams(path, { season: String(current - 1) })}>{seasonLabel(current - 1)}</a>.</Fragment>)}
       </p>
     )}
     {total > 0 && matched === 0 && (
@@ -97,7 +102,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
                 <td class="text-left text-nowrap">
                   {/* the place rides in the sticky first column with the game, as the standings' seed does */}
                   <span class="text-muted numeral me-1">{i + 1}</span>
-                  <a href={gameHref(league, g.gameId)}>
+                  <a href={href(g.gameId)}>
                     {[g.away, g.home].map((t, j) => (
                       <Fragment>
                         {j === 1 && (<span class="text-muted mx-1">@</span>)}
@@ -123,7 +128,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
 
     {total > 0 && (
       <p class="small text-muted mt-3">
-        How this works: sportsdataverse-py adds up how far the home team's win probability moved on every play, taking the last play to the final result, and scales the sum to a game of average length, as Game on Paper's football pages do. The biggest swing is the largest of those single-play moves. Hover a season rank for the season's number of completed games.
+        How this works: sportsdataverse-py adds up how far the home team's win probability moved on every play, taking the last play to the final result, and scales the sum to a game of average length, {football ? "the index each game page shows beside its win probability chart" : "as Game on Paper's football pages do"}. The biggest swing is the largest of those single-play moves. Hover a season rank for the season's number of completed games.
       </p>
     )}
   </div>

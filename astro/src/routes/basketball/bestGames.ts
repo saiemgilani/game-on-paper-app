@@ -7,7 +7,7 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveBestGamesSeason } from '../../resources/bestGames';
 import { BOARD_SIZE, filterBestGames, isDay, joinBestGames, teamOptions, type BestGame, type BestGamesFilter } from '../../utils/bestGames';
-import { LEAGUES, PRO_LEAGUES, type BasketballLeague } from '../../utils/league';
+import { LEAGUES, PRO_LEAGUES, type BasketballLeague, type League } from '../../utils/league';
 import { collegeSeasonOf } from '../../utils/bracketology';
 import { proSeasonOf, type ProLeague } from '../../utils/playoffPicture';
 import { seasonCache, setCache, uncacheable } from './cache';
@@ -23,7 +23,8 @@ export const GEI_FIRST_SEASON: Record<BasketballLeague, number> = { nba: 2002, w
 export const FALLBACK_BELOW = 25;
 
 export interface BestGamesParams {
-    league: BasketballLeague;
+    /** a basketball league, or 'cfb' / 'nfl' (routes/footballBestGames.ts, ACC-2026-0363) */
+    league: League;
     seasons: number[];
     current: number;
     season: number;
@@ -50,10 +51,29 @@ const seasonOf = (league: BasketballLeague, day: Date) =>
     Math.max(PRO_LEAGUES.includes(league) ? proSeasonOf(league as ProLeague, day) : collegeSeasonOf(day), LEAGUES[league].seasons.at(-1)!);
 
 export async function prepareBestGames(Astro: AstroGlobal, league: BasketballLeague, today = new Date()): Promise<BestGamesPrep> {
+    return prepareBoard(Astro, {
+        league, current: seasonOf(league, today), first: GEI_FIRST_SEASON[league],
+        load: async (s) => { const r = await retrieveBestGamesSeason(league, s); return joinBestGames(r.excitement, r.schedule); },
+        cache: seasonCache(league),
+    });
+}
+
+export interface BoardSource {
+    league: League;
+    /** the season being played (the select's last), and the first the producer's table holds */
+    current: number;
+    first: number;
+    /** a season's ranked games, joined and ordered (joinBestGames); throws on a failed read */
+    load: (season: number) => Promise<BestGame[]>;
+    /** the hold for a non-empty board */
+    cache: { maxAge: number; swr?: number; tags: string[] };
+}
+
+/** The board steps every league shares: the season pick and its fallback, the reads, the URL's filters, the cache. */
+export async function prepareBoard(Astro: AstroGlobal, src: BoardSource): Promise<BestGamesPrep> {
+    const { league, current, first, load } = src;
     Astro.locals.league = league;
     const sp = Astro.url.searchParams;
-    const current = seasonOf(league, today);
-    const first = GEI_FIRST_SEASON[league];
     const seasons = Array.from({ length: current - first + 1 }, (_, i) => first + i);
     const asked = Number(sp.get('season'));
     let season = seasons.includes(asked) ? asked : current;
@@ -61,7 +81,6 @@ export async function prepareBestGames(Astro: AstroGlobal, league: BasketballLea
     let currentTotal = 0;
     let all: BestGame[];
     try {
-        const load = async (s: number) => { const r = await retrieveBestGamesSeason(league, s); return joinBestGames(r.excitement, r.schedule); };
         all = await load(season);
         // the current season falls back once, labelled: the default URL while it has fewer than FALLBACK_BELOW ranked games,
         // its own ?season= only when it has none (so its thin board stays one link away). An explicit past season never
@@ -87,7 +106,7 @@ export async function prepareBestGames(Astro: AstroGlobal, league: BasketballLea
         team: t && teams.some((x) => x.id === t) ? t : null,
     };
     // an empty board is never held for the season window
-    if (all.length > 0) setCache(Astro, seasonCache(league));
+    if (all.length > 0) setCache(Astro, src.cache);
     else uncacheable(Astro);
     const dates = all.map((g) => g.date).sort();
     const days = dates.length ? { first: dates[0], last: dates.at(-1)! } : null;

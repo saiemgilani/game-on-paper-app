@@ -1,0 +1,18 @@
+---
+// src/pages/best-games.astro: college football's Best Games board (ACC-2026-0363). College pages live at the root
+// (/cfb/* is the legacy prefix, utils/legacyCfb.ts), as /standings and /rankings do.
+import BestGamesRoute from '../components/routes/BestGamesRoute.astro';
+import { prepareFootballBestGames } from '../routes/footballBestGames';
+import { unavailable } from '../routes/basketball/cache';
+import { isFeatureEnabled } from '../utils/features';
+
+if (!isFeatureEnabled('football-best-games', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const r = await prepareFootballBestGames(Astro, 'cfb');
+if ('unavailable' in r) {
+    return unavailable('cfb', 'The best games are temporarily unavailable. Please try again shortly.');
+}
+---
+
+<BestGamesRoute data={r} />

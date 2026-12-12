@@ -25,6 +25,8 @@ import DrivesTable from './drives/DrivesTable.astro';
 import ExpectedPointsChart from '../charts/ExpectedPointsChart.svelte';
 import WinProbabilityChart from '../charts/WinProbabilityChart.svelte';
 import WinProbabilityHead from './WinProbabilityHead.astro';
+import { retrieveGameExcitement } from '../../resources/footballBestGames';
+import { geiExtrasOf, geiExtrasText } from '../../utils/footballGei';
 import { percentileSeason, retrievePercentiles } from '../../resources/sdv';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import Footer from '../Footer.astro';
@@ -322,6 +324,11 @@ const wpPercentiles = percentiles.map(({ GEI }) => ({ GEI }));
 // page (WinProbabilityHead.astro), so the phone LCP text paints before the chart's script runs; the chart gets
 // staticHead and leaves them out. Not a live game (the chart updates its Current readout) or a game without plays.
 const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive && wpPlays.length > 0;
+// 'football-best-games' (ACC-2026-0363): a final game's lead changes, biggest WP swing and season rank (linked to the
+// season's Best Games board) beside the GEI, from sdv-db's game_excitement. A failed or empty read leaves the line as it was.
+const wpGeiExtras = (league === 'cfb' || league === 'nfl') && wpStatus.type.completed == true && isFeatureEnabled('football-best-games', Astro.locals)
+    ? geiExtrasOf(await retrieveGameExcitement(league, id).catch(() => null), `${leaguePath(league, '/best-games')}?season=${game.season.year}`)
+    : null;
 ---
 <!DOCTYPE html>
 <html>
@@ -400,8 +407,8 @@ const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive
      inside the Svelte charts, and a duplicate id makes getElementById hand
      Chart.js the wrapper div -- both charts then silently never draw. -->
                 <div id="wp-section" class="col-lg-6 ms-sm-auto px-md-4">
-                    {staticWpHead && <WinProbabilityHead id={id} homeComp={homeComp} awayComp={awayComp} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} percentiles={wpPercentiles} gei={game.gei} plays={wpPlays} />}
-                    <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={wpPercentiles} gei={game.gei} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...colorProps} {...(staticWpHead ? { staticHead: true } : {})}>
+                    {staticWpHead && <WinProbabilityHead id={id} homeComp={homeComp} awayComp={awayComp} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} percentiles={wpPercentiles} gei={game.gei} plays={wpPlays} geiExtras={wpGeiExtras} />}
+                    <WinProbabilityChart client:only id={id} homeComp={homeComp} awayComp={awayComp} gameStatus={game.header.competitions[0].status} homeTeamSpread={game.homeTeamSpread} overUnder={game.overUnder} plays={wpPlays} percentiles={wpPercentiles} gei={game.gei} {...(wpGeiExtras ? { geiExtras: wpGeiExtras } : {})} exportMeta={wpExport} {...(wpLenses ? { lenses: wpLenses } : {})} {...colorProps} {...(staticWpHead ? { staticHead: true } : {})}>
                         {/* the chart's own .row markup (see wpLine above): heading, text line, lens row, then the canvas's
                             2:1 box with the spinner in it, so nothing below moves when the chart mounts. With
                             'static-wp-line' the page has rendered the heading and the line already (above) */}
@@ -409,7 +416,7 @@ const staticWpHead = isFeatureEnabled('static-wp-line', Astro.locals) && !wpLive
                             <div>
                                 {!staticWpHead && <h2 class="mb-0">Win Probability</h2>}
                                 {!staticWpHead && wpNoSpreadNote && <p class="m-0 text-muted text-small invisible" aria-hidden="true">ESPN does not list betting odds for this game, so we've used default values: {cleanAbbreviation(homeTeam)} -2.5, O/U 55.5.</p>}
-                                {!staticWpHead && <p class="text-small invisible" aria-hidden="true">{wpGei && <>Game Excitement Index: <span class="px-1">{wpGei}</span> | </>}{wpLine}</p>}
+                                {!staticWpHead && <p class="text-small invisible" aria-hidden="true">{wpGei && <>Game Excitement Index: <span class="px-1">{wpGei}</span> | {geiExtrasText(wpGeiExtras)}</>}{wpLine}</p>}
                                 {wpLenses && (
                                     <div class="btn-group btn-group-sm mb-2 flex-wrap invisible" aria-hidden="true">
                                         {wpLenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}

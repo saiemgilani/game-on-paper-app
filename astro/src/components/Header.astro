@@ -95,6 +95,9 @@ const bball = football ? null : (() => {
                             {league === 'cfb' && (<li><a class="dropdown-item" href="/rankings">Top 25 Rankings</a></li>)}
                             <li><a class="dropdown-item" href={lp("/standings")}>{league === 'nfl' ? 'Division Standings' : 'Conference Standings'}</a></li>
                             {league === 'nfl' && isFeatureEnabled("nfl-playoff-picture", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/playoff-picture"), Astro.url.search)}>Playoff Picture</a></li>)}
+                            {/* 'football-best-games' (ACC-2026-0363): listed only once the flag is public, so preview renders stay main's bytes
+                                (the CFB and NFL byte-identity captures); in preview the boards are reached by URL */}
+                            {isFeaturePublic("football-best-games", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/best-games"), Astro.url.search)} id="nav-best-games">Best Games</a></li>)}
                         </ul>
                     </li>
                     <li class="nav-item dropdown">

@@ -1,0 +1,17 @@
+---
+// src/pages/nfl/best-games.astro: the NFL's Best Games board (ACC-2026-0363).
+import BestGamesRoute from '../../components/routes/BestGamesRoute.astro';
+import { prepareFootballBestGames } from '../../routes/footballBestGames';
+import { unavailable } from '../../routes/basketball/cache';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('football-best-games', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const r = await prepareFootballBestGames(Astro, 'nfl');
+if ('unavailable' in r) {
+    return unavailable('nfl', 'The best games are temporarily unavailable. Please try again shortly.');
+}
+---
+
+<BestGamesRoute data={r} />

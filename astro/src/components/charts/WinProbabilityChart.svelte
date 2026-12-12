@@ -533,6 +533,10 @@ if (document.readyState !== 'loading') {
             {#if showOdds}
             {#if !gameInProgress}
             <a href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class={`${geiPctl.ramp_class ?? ''} px-1`} title={geiTitle}>{ geiVal.toFixed(2) }</span> | 
+            {#if geiExtras}
+            <!-- football ('football-best-games', ACC-2026-0363): sdv-db's game_excitement row beside the GEI, as WinProbabilityHead.astro renders it -->
+            <span data-flag="football-best-games">Lead changes: {geiExtras.leadChanges ?? '—'} | <span title="The largest single-play change in win probability">Biggest WP swing:</span> {geiExtras.maxSwingPts == null ? '—' : `${roundNumber(geiExtras.maxSwingPts, 0, 0)}%`}{#if geiExtras.rank != null && geiExtras.boardHref} | Season rank: <a href={geiExtras.boardHref} title="Among the season's completed games, by GEI">{geiExtras.rank} of {geiExtras.n}</a>{/if}</span> | 
+            {/if}
             {/if}
             Odds: {printSpread()}, O/U {roundNumber(parseFloat(overUnder), 2, 1)}
             {:else if showGei && !gameInProgress}

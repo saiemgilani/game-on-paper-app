@@ -484,6 +484,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: ['nfl/season_sims', 'nfl/season_standings'], gates: ['owner-decision'], prs: [761],
         todo: 'needs sdv-db #382 merged and deployed, then its first production run and the 2020-2025 final snapshots the season select offers (an owner ask with a timeline); until then a preview viewer gets the 503 page',
     },
+    'football-best-games': {
+        leagues: ['cfb', 'nfl'], routes: ['/best-games', '/best-games?season=2025', '/nfl/best-games', '/nfl/best-games?season=2025'],
+        reads: ['cfb/game_excitement', 'cfb/schedule', 'nfl/game_excitement', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [806],
+    },
     'nfl-situational': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],
         gates: ['owner-decision'], prs: [723],
