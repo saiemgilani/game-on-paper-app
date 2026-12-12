@@ -42,6 +42,7 @@ import { retrieveGameLine } from '../src/resources/gameLines';
 import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
+import { PLUS_VIEWER, PRO_VIEWER } from './helpers/viewers';
 import { LINES_FROM, cover, hasLine, lineSpread, lineTotal, moneylineText, overUnder, pace, spreadText, upset, type GameLine } from '../src/utils/gameLines';
 
 const FX = JSON.parse(readFileSync(new URL('./fixtures/game-lines.json', import.meta.url)).toString()) as { game_lines: GameLine[]; schedule: { league: string; id: number; home_score: number; away_score: number; home_abbreviation: string; away_abbreviation: string }[]; rated_priors: Record<string, any[]> };
@@ -158,7 +159,7 @@ describe('retrieveGameLine', () => {
 
 function fakeAstro(locals: Record<string, unknown>) {
     const cache: unknown[] = []; const headers = new Headers();
-    return { astro: { params: { id: '401766458' }, url: new URL('https://gameonpaper.com/nba/game/401766458'), locals: { ...locals, flagOverrides: { ...bballOnly('bball-lines'), ...(locals.flagOverrides as object) } }, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
+    return { astro: { params: { id: '401766458' }, url: new URL('https://gameonpaper.com/nba/game/401766458'), locals: { pro: PRO_VIEWER, ...locals, flagOverrides: { ...bballOnly('bball-lines'), ...(locals.flagOverrides as object) } }, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
 }
 
 describe('prepareBasketballGame', () => {
@@ -174,6 +175,21 @@ describe('prepareBasketballGame', () => {
         ingested();
         expect('lines' in (await prepareBasketballGame(fakeAstro({}).astro, 'nba'))).toBe(false); // no preview cookie
         expect(api.calls).toEqual([]);
+    });
+    test("on, Pro's panel (owner 2026-12-11): a free or Plus-only viewer gets no lines, no WP of ours and no read; Pro gets both", async () => {
+        for (const viewer of [{ pro: null }, { pro: null, plus: PLUS_VIEWER }]) {
+            api.rows = [row(401809235)]; api.prior = FX.rated_priors['401766458']; ingested();
+            const { astro, cache, headers } = fakeAstro({ preview: true, ...viewer });
+            const r = await prepareBasketballGame(astro, 'nba');
+            expect('game' in r && ('lines' in r || 'ourHomeWp' in r)).toBe(false);
+            expect(api.calls).toEqual([]); // neither game_lines nor rated_priors: no market data reaches the page
+            expect((cache.at(-1) as any).maxAge).toBeGreaterThan(YEAR); // the free final keeps its year, as with the flag off
+            expect(headers.get('Cache-Control')).toBeNull();
+        }
+        api.rows = [row(401809235)]; api.prior = FX.rated_priors['401766458']; ingested();
+        const r = await prepareBasketballGame(fakeAstro({ preview: true, pro: PRO_VIEWER }).astro, 'nba') as any;
+        expect(r.lines).toEqual(row(401809235));
+        expect(r.ourHomeWp).toBe(FX.rated_priors['401766458'][0].wp_prior_home_prob);
     });
     test("on, a row: lines and our pregame WP (the rated prior's, not the closed form's), the year-long final cache kept", async () => {
         api.rows = [row(401809235)]; api.prior = FX.rated_priors['401766458']; ingested();
@@ -332,7 +348,7 @@ describe('NbaPreGamePage', () => {
     const espnGame = { gameId: 401909088, gamepackageJSON: { header: { season: { year: 2027 }, competitions: [{ date: '2026-10-22T01:00Z', status: { type: { name: 'STATUS_SCHEDULED', completed: false, description: 'Scheduled' } }, broadcasts: [], competitors: [
         { homeAway: 'home', team: { id: '19', abbreviation: 'ORL', location: 'Orlando', name: 'Magic', displayName: 'Orlando Magic' } },
         { homeAway: 'away', team: { id: '1', abbreviation: 'ATL', location: 'Atlanta', name: 'Hawks', displayName: 'Atlanta Hawks' } }] }] } } };
-    const render = (flagOverrides: Record<string, boolean> = {}) => container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: { league: 'nba', preview: true, flagOverrides } as App.Locals });
+    const render = (flagOverrides: Record<string, boolean> = {}, viewer: Record<string, unknown> = {}) => container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: { league: 'nba', preview: true, pro: PRO_VIEWER, ...viewer, flagOverrides } as App.Locals });
     beforeEach(() => { api.calls = []; api.rows = []; api.fail = false; });
     test('the latest quote, with no score, prior or pace; no row or flag off, no section', async () => {
         api.rows = [row(401909088)];
@@ -356,7 +372,20 @@ describe('NbaPreGamePage', () => {
     test("the route's WP of ours reaches the pregame panel through NbaGameRoute", async () => {
         api.rows = [row(401909088)];
         const data = { pregame: true, espnGame, ourHomeWp: 0.556 };
-        const html = await container.renderToString(NbaGameRoute, { props: { data }, locals: { league: 'nba', preview: true, flagOverrides: {} } as App.Locals });
+        const html = await container.renderToString(NbaGameRoute, { props: { data }, locals: { league: 'nba', preview: true, pro: PRO_VIEWER, flagOverrides: {} } as App.Locals });
         expect(lines(html)).toContain('Pregame win % Market Ours ATL 47% 44% ORL 53% 56%');
+    });
+    test("Pro's panel: a free or Plus-only viewer gets no section and no game_lines read, even with a row", async () => {
+        api.rows = [row(401909088)];
+        for (const viewer of [{ pro: null }, { pro: null, plus: PLUS_VIEWER }]) {
+            api.calls = [];
+            const html = await render({}, viewer);
+            expect(html).not.toContain('id="lines"');
+            expect(html).not.toContain('data-flag="bball-lines"');
+            expect(api.calls).toEqual([]);
+        }
+        // the route's WP of ours (only a Pro prep carries it) cannot reach a free render either: no panel to show it in
+        const html = await container.renderToString(NbaGameRoute, { props: { data: { pregame: true, espnGame, ourHomeWp: 0.556 } }, locals: { league: 'nba', preview: true, flagOverrides: {} } as App.Locals });
+        expect(html).not.toContain('id="lines"');
     });
 });

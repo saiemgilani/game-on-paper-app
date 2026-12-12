@@ -27,7 +27,8 @@ declare namespace App {
         league?: import('./utils/league').League;
         /** 'final-score-first' chip label for this game, set by routes/game.ts; null = no chip */
         firstFinal?: string | null;
-        /** the Pro entitlement, resolved by the middleware on /pro paths; null = none or expired */
+        /** the Pro entitlement, resolved by the middleware on /pro paths, and on a basketball game page with a market panel
+         *  live only when it opens the odds board (features.ts BBALL_PRO_FLAGS); null = none or expired */
         pro?: import('./utils/pro').ProViewer | null;
         /** 'gop-plus': the viewer's live entitlement of any tier (Pro includes Plus), resolved by the middleware on /plus paths; null = none */
         plus?: import('./utils/plus').PlusViewer | null;

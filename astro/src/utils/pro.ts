@@ -205,6 +205,14 @@ export function isProPath(path: string): boolean {
     return path === '/pro' || path.startsWith('/pro/');
 }
 
+/**
+ * A basketball game page (/<league>/game/<id>, pregame, live or final): the one page the Pro market panels render on
+ * (features.ts BBALL_PRO_FLAGS), so the only public page whose render reads the Pro entitlement.
+ */
+export function isBasketballGamePath(path: string): boolean {
+    return /^\/(nba|wnba|mbb|wbb)\/game\/[^/]+\/?$/.test(path);
+}
+
 // ---- formatting (contract.md "Formatting rules", matching the PDF) ----
 
 /** gop-pro export.py METRIC_INFO: the banded metrics, in display order. */

@@ -29,7 +29,7 @@ import { isFeatureEnabled } from '../utils/features';
 import { PLUS_NEXT_COOKIE, plusReturnPath, signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
 import {
-    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
+    activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proAllows, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
     PRO_AUTH_RETRY_S, PRO_FILES_PER_DAY, PRO_TOKEN_TTL_S, type BoardEntrant, type BoardFilters, type ProEntitlement,
     type ProViewer, type StoredEntitlement, normalizeEmail,
 } from '../utils/pro';
@@ -156,6 +156,22 @@ export async function plusViewer(cookieHeader: string | null, secret: string | u
     const raw = await memoGet(`pro:ent:${email}`, now);
     const ent = activeStoredEntitlement(raw === null ? null : JSON.parse(raw), now);
     return ent && hasPlus(ent) ? { ...ent, email } : null;
+}
+
+/** The page whose entitlement the basketball market panels share (features.ts BBALL_PRO_FLAGS): the Pro odds board. */
+export const PRO_ODDS_PATH = '/pro/odds';
+
+/**
+ * The Pro viewer a request's gop_pro cookie names when its entitlement opens the odds board (the /pro gate's own check:
+ * activeEntitlement, then proAllows on PRO_ODDS_PATH), or null: no cookie, a refused session, no row, or a Plus-only row.
+ * The same per-isolate reads and failure rule as plusViewer.
+ */
+export async function proOddsViewer(cookieHeader: string | null, secret: string | undefined, now = Date.now()): Promise<ProViewer | null> {
+    const email = (await proSession(cookieHeader, secret, true))?.email;
+    if (!email) return null;
+    const raw = await memoGet(`pro:ent:${email}`, now);
+    const ent = activeEntitlement(raw === null ? null : JSON.parse(raw), now);
+    return ent && proAllows(ent, PRO_ODDS_PATH) ? { ...ent, email } : null;
 }
 
 export async function deleteEntitlement(email: string): Promise<void> {
