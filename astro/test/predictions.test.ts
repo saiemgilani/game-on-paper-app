@@ -1,5 +1,5 @@
 /**
- * The model prediction tracker ('prediction-tracker', preview; college football: the NFL pregame page has no projection). The site's pregame projection (the pregame page's
+ * The model prediction tracker ('prediction-tracker', preview; every league: each records its own pregame page's number). The site's pregame projection (the pregame page's
  * GameEssentials number: Net Adj EPA/play margin and its win probability) is recorded BEFORE kickoff by a cron
  * snapshot and scored once the game is final. Nothing is ever recorded for a game that has started: no backfill from
  * after-the-fact data. In-memory KV with metadata; the scoreboard and team summaries are stubbed; no network.
@@ -14,10 +14,13 @@ vi.mock('astro:env/server', () => ({
 }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
-const board = vi.hoisted(() => ({ events: [] as any[], summaries: new Map<number, any[]>(), summaryCalls: 0 }));
+const board = vi.hoisted(() => ({ events: [] as any[], summaries: new Map<number, any[]>(), summaryCalls: 0, summaryArgs: [] as any[],
+    today: { day: '2026-12-12', events: [] as any[], degraded: false }, before: { day: '2026-12-11', events: [] as any[], degraded: false }, dayArgs: [] as any[],
+    priors: [] as any[], priorQueries: [] as any[] }));
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
     getCurrentScoreboard: async () => board.events,
+    getScoreboardForDay: async (league: string, date: string | null, opts: any) => { board.dayArgs.push([league, date, opts]); return date ? board.before : board.today; },
 }));
 // the network guard fails any non-local read; this makes an unmocked SDV read fail loudly here too (CLAUDE.md)
 vi.mock('../src/utils/telemetry', async (orig) => ({
@@ -26,7 +29,8 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveTeamSummaries: async ({ season }: { season: number }) => { board.summaryCalls++; return board.summaries.get(season) ?? []; },
+    retrieveTeamSummaries: async (a: { season: number }) => { board.summaryCalls++; board.summaryArgs.push(a); return board.summaries.get(a.season) ?? []; },
+    retrieveRowsFrom: async (source: any, table: string, q: any) => { board.priorQueries.push({ source: source.schema, table, q }); return board.priors; },
 }));
 
 import { SESSION } from './helpers/memKV';
@@ -35,7 +39,8 @@ import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../src/resources/sdv';
 import {
-    buildPrediction, isLeakFree, predictionKey, scorePredictions, shouldSnapshot, summaryYearFor, type PredictionRecord,
+    buildPrediction, epaProjector, isLeakFree, isPredictionTrackerPath, predictionKey, predictionTrackerPath, pregameShown, priorProjector,
+    scorePredictions, shouldSnapshot, summaryYearFor, trackedSeasons, type PredictionRecord,
 } from '../src/utils/predictions';
 import { listPredictions, runPredictionSnapshot } from '../src/resources/predictions';
 
@@ -43,10 +48,10 @@ const HOUR = 3_600_000;
 const NOW = Date.parse('2026-11-28T15:00:00Z');
 
 /** A scoreboard event as ESPN's cdn scoreboard ships it (the fields the snapshot reads). */
-function event(id: string, opts: { home: string; away: string; date: string; state: 'pre' | 'in' | 'post'; hs?: number; as?: number; neutral?: boolean; week?: number }) {
+function event(id: string, opts: { home: string; away: string; date: string; state: 'pre' | 'in' | 'post'; hs?: number; as?: number; neutral?: boolean; week?: number; season?: number }) {
     const status = { type: { state: opts.state, completed: opts.state === 'post', name: opts.state === 'pre' ? 'STATUS_SCHEDULED' : opts.state === 'in' ? 'STATUS_IN_PROGRESS' : 'STATUS_FINAL', detail: '' } };
     return {
-        id, date: opts.date, season: { year: 2026, type: 2, slug: 'regular-season' }, week: { number: opts.week ?? 14 }, status,
+        id, date: opts.date, season: { year: opts.season ?? 2026, type: 2, slug: 'regular-season' }, week: { number: opts.week ?? 14 }, status,
         competitions: [{
             id, date: opts.date, neutralSite: opts.neutral ?? false, status,
             competitors: [
@@ -76,6 +81,12 @@ beforeEach(() => {
     board.events = [];
     board.summaries = new Map([[2026, [{ team_id: 10, net_adj_epa: 0.20 }, { team_id: 20, net_adj_epa: 0.05 }, { team_id: 30, net_adj_epa: -0.1 }, { team_id: 40, net_adj_epa: 0.0 }]]]);
     board.summaryCalls = 0;
+    board.summaryArgs = [];
+    board.today = { day: '2026-12-12', events: [], degraded: false };
+    board.before = { day: '2026-12-11', events: [], degraded: false };
+    board.dayArgs = [];
+    board.priors = [];
+    board.priorQueries = [];
 });
 afterEach(() => { FLAGS['prediction-tracker'] = 'preview'; });
 
@@ -375,5 +386,133 @@ describe('the page', () => {
     test('no records: says tracking starts from the first scheduled game after the page went live', async () => {
         const html = await render('../src/pages/predictions.astro', '/predictions?season=2026');
         expect(html).toContain('No games scored yet');
+    }, 60_000);
+});
+describe('every league (NFL, NBA, WNBA, MBB, WBB): the number its own pregame page shows', () => {
+    test('one page per league, gated by path; seasons start at each league\'s first tracked one', () => {
+        expect(['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'].map((l) => predictionTrackerPath(l as any)))
+            .toEqual(['/predictions', '/nfl/predictions', '/nba/predictions', '/wnba/predictions', '/mbb/predictions', '/wbb/predictions']);
+        expect(isPredictionTrackerPath('/nba/predictions/')).toBe(true);
+        expect(isPredictionTrackerPath('/nba/predictionsx')).toBe(false);
+        expect(isPredictionTrackerPath('/nba/game/1')).toBe(false);
+        expect(trackedSeasons('nba', NOW).at(-1)).toBe(2027);  // 2026-27, the season under way at the deploy
+        expect(trackedSeasons('wnba', NOW)).toEqual([2027]);   // 2026 ended before the deploy
+        // a new season is offered by the calendar, before the config's last known one moves
+        expect(trackedSeasons('nba', Date.parse('2027-10-20T00:00:00Z'))[0]).toBe(2028);
+        expect(trackedSeasons('wnba', Date.parse('2028-05-20T00:00:00Z'))).toEqual([2028, 2027]);
+        expect(trackedSeasons('nfl')).toEqual(trackedSeasons('cfb'));
+    });
+
+    test("a league records only while its pregame number is shown: the NFL's and basketball's flags gate it", () => {
+        expect(pregameShown('cfb', {})).toBe(true);
+        expect(pregameShown('nfl', { 'nfl-pregame-projection': 'on' })).toBe(true);
+        expect(pregameShown('nfl', { 'nfl-pregame-projection': 'off' })).toBe(false);
+        expect(pregameShown('mbb', { 'bball-pregame-projection': 'preview' })).toBe(true);
+        expect(pregameShown('wnba', {})).toBe(false);
+    });
+
+    test("the NFL's projection: the slope set by the weaker team's games, none under four, as the pregame page", () => {
+        const p = epaProjector('nfl', new Map([['10', { net: 0.15, games: 9 }], ['20', { net: 0.02, games: 6 }], ['30', { net: 0.1, games: 3 }], ['40', { net: 0.1, games: null }]]));
+        const m = calculatePredictedPointMargin(0.02, 0.15, false, 'nfl', 6)!;
+        expect(p('10', '20', false, 'g')).toEqual({ margin: m, pHome: calculatePredictedWinProb(m, 'nfl')! });
+        expect(p('10', '30', false, 'g')).toBeNull();
+        expect(p('10', '40', false, 'g')).toBeNull();
+    });
+
+    test('NFL snapshot: reads the games behind each rating and keeps only the season\'s own rows', async () => {
+        board.summaries = new Map([[2026, [{ team_id: 10, season: 2026, net_adj_epa: 0.15, valid_games: 12 }, { team_id: 20, season: 2026, net_adj_epa: 0.0, valid_games: 12 },
+            { team_id: 30, season: 2025, net_adj_epa: 0.3, valid_games: 17 }]]]);
+        board.events = [event('301', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre' }), event('302', { home: '10', away: '30', date: '2026-11-28T20:00:00Z', state: 'pre' })];
+        expect(await runPredictionSnapshot('nfl', () => NOW)).toEqual({ recorded: 1, settled: 0 });
+        expect(board.summaryArgs[0]).toMatchObject({ league: 'nfl', withGames: true });
+        const [r] = await listPredictions('nfl', 2026);
+        expect(r).toMatchObject({ league: 'nfl', gameId: '301', week: 14 });
+        expect(r.margin).toBeCloseTo(calculatePredictedPointMargin(0.0, 0.15, false, 'nfl', 12)!, 9);
+    });
+
+    test('college basketball: the pregame card\'s numbers for every D-I game, settled from the day before once ESPN\'s day turns over', async () => {
+        board.priors = [
+            { game_id: 501, home_team_id: 10, exp_home_margin: 4.5, rated_home_prob: 0.66 },
+            { game_id: 502, home_team_id: 99, exp_home_margin: 2, rated_home_prob: 0.6 },  // its home side is not ESPN's: no card, no record
+            { game_id: 503, home_team_id: 30, exp_home_margin: null, rated_home_prob: null },  // a side yet to play: no card
+        ];
+        board.today.events = [
+            event('501', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }),
+            event('502', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }),
+            event('503', { home: '30', away: '40', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }),
+            event('504', { home: '30', away: '40', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2026 }),  // before the first tracked season
+        ];
+        board.priors.push({ game_id: 504, home_team_id: 30, exp_home_margin: 2, rated_home_prob: 0.6 });
+        expect(await runPredictionSnapshot('mbb', () => NOW)).toEqual({ recorded: 1, settled: 0 });
+        expect(board.dayArgs[0]).toEqual(['mbb', null, { group: '50' }]);
+        // nothing recorded was waiting for a final off today's board: no day-before read
+        expect(board.dayArgs).toHaveLength(1);
+        expect(board.priorQueries).toHaveLength(1);
+        expect(board.priorQueries[0]).toMatchObject({ source: 'mbb', table: 'rated_priors', q: { season: '2027', select: 'game_id,home_team_id,exp_home_margin,rated_home_prob' } });
+        const list = await listPredictions('mbb', 2027);
+        expect(list).toHaveLength(1);
+        const [r] = list;
+        expect(r).toMatchObject({ league: 'mbb', gameId: '501', margin: 4.5, pHome: 0.66, week: null, basis: 2027, season: 2027 });
+        // the next day: today's board has moved on and the game is final on the day before
+        // 506 is on both boards, 'pre' today: recorded from today's; 505 is still 'pre' on the day before (postponed):
+        // never recorded from that board
+        board.priors.push({ game_id: 505, home_team_id: 10, exp_home_margin: 1, rated_home_prob: 0.55 }, { game_id: 506, home_team_id: 30, exp_home_margin: 3, rated_home_prob: 0.62 });
+        const g506 = (state: 'pre' | 'in' | 'post') => event('506', { home: '30', away: '40', date: '2026-11-29T23:00:00Z', state, season: 2027 });
+        board.today = { day: '2026-11-29', events: [g506('pre')], degraded: false };
+        board.before = { day: '2026-11-28', events: [event('501', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'post', hs: 70, as: 61, season: 2027 }),
+            event('505', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 }), g506('pre')], degraded: false };
+        expect(await runPredictionSnapshot('mbb', () => NOW + 9 * HOUR)).toEqual({ recorded: 1, settled: 1 });
+        // never held a day: a copy read while a late game was on would never show its final
+        expect(board.dayArgs.at(-1)).toEqual(['mbb', '20261128', { group: '50' }]);
+        expect((await listPredictions('mbb', 2027)).map((r) => [r.gameId, r.final?.home ?? null])).toEqual(expect.arrayContaining([['501', 70], ['506', null]]));
+        expect(await listPredictions('mbb', 2027)).toHaveLength(2);
+    });
+
+    test("the pros read the rated prior's columns (the card's number), one board a day; an unavailable board records nothing", async () => {
+        board.priors = [{ game_id: 601, home_team_id: 10, wp_prior_exp_home_margin: -3.2, wp_prior_home_prob: 0.39 }];
+        board.today.events = [event('601', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 })];
+        expect(await runPredictionSnapshot('nba', () => NOW)).toEqual({ recorded: 1, settled: 0 });
+        expect(board.dayArgs[0]).toEqual(['nba', null, {}]);
+        expect(board.priorQueries[0].q.select).toBe('game_id,home_team_id,wp_prior_exp_home_margin,wp_prior_home_prob');
+        expect((await listPredictions('nba', 2027))[0]).toMatchObject({ margin: -3.2, pHome: 0.39 });
+        board.today = { day: '2026-11-28', events: [], degraded: true };
+        await expect(runPredictionSnapshot('nba', () => NOW)).rejects.toThrow(/unavailable/);
+    });
+
+    test('basketball scores group by month (Eastern), in order', () => {
+        const bb = (kickoff: string) => rec({ league: 'mbb', week: null, kickoff, pHome: 0.7, margin: 5, hs: 70, as: 60, at: Date.parse(kickoff) - HOUR });
+        const s = scorePredictions([bb('2026-12-02T00:30:00Z'), bb('2026-11-20T23:00:00Z'), bb('2026-12-15T01:00:00Z')]);
+        // 2026-12-02 00:30Z is the evening of Dec 1 in New York: December
+        expect(s.byWeek.map((w) => [w.label, w.scored])).toEqual([['Nov 2026', 1], ['Dec 2026', 2]]);
+    });
+
+    test('a league page: its own path, the season named as a basketball season, redirects to itself; flag off, 404', async () => {
+        board.priors = [{ game_id: 701, home_team_id: 10, wp_prior_exp_home_margin: 6, wp_prior_home_prob: 0.7 }];
+        board.today.events = [event('701', { home: '10', away: '20', date: '2026-11-28T20:00:00Z', state: 'pre', season: 2027 })];
+        await runPredictionSnapshot('nba', () => NOW);
+        const html = await render('../src/pages/nba/predictions.astro', '/nba/predictions?season=2027', { preview: true, league: 'nba' });
+        expect(html).toContain('2026-27');
+        expect(html).toContain('recorded before tip-off');
+        expect(html).toContain('href="/nba/game/701"');
+        expect(html).not.toContain('Net Adj EPA');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Page } = await import('../src/pages/nba/predictions.astro');
+        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/nba/predictions?season=2026'), locals: { preview: true, league: 'nba' } as any });
+        expect(res.status).toBe(301);
+        expect(res.headers.get('Location')).toBe('/nba/predictions');
+        const ctx: any = { request: new Request('https://gameonpaper.com/nba/predictions'), locals: {}, cache: { set: () => {} }, redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }) };
+        const go = async (path: string) => { let to: string | undefined; await (onRequest as any)({ ...ctx, request: new Request(`https://gameonpaper.com${path}`), locals: {} }, async (x?: string) => { to = x; return new Response('ok'); }); return to; };
+        // the leagues public, so only the tracker's gates can answer 404
+        const saved = { ...FLAGS };
+        FLAGS.nba = 'on'; FLAGS.mbb = 'on'; FLAGS['bball-pregame-projection'] = 'on';
+        try {
+            expect(await go('/nba/predictions')).toBe('/404');  // the tracker in preview
+            // the tracker on but the league's pregame number hidden: the page would list what the game pages hide, so 404
+            FLAGS['prediction-tracker'] = 'on'; FLAGS['bball-pregame-projection'] = 'preview';
+            expect(await go('/mbb/predictions')).toBe('/404');
+            expect(await go('/predictions')).toBeUndefined();
+            FLAGS['bball-pregame-projection'] = 'on';
+            expect(await go('/mbb/predictions')).toBeUndefined();
+        } finally { Object.assign(FLAGS, saved); }
     }, 60_000);
 });

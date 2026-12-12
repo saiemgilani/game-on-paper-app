@@ -510,7 +510,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: "SEO plan option B (owner, 2026-12-11): promote with 'gop-plus'. After the flip, check a gated board as anonymous answers 200 with #plus-teaser and the sitemap lists it",
     },
     'prediction-tracker': {
-        leagues: ['cfb'], routes: ['/predictions'], reads: ['cfb/team_summaries'], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
+        leagues: ['cfb', 'nfl', ...BB], routes: ['/predictions', '/nfl/predictions', '/nba/predictions', '/mbb/predictions'],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries', ...games(['rated_priors'])], sources: ['KV: pred:v1: (the 30-minute pregame snapshot)'],
         gates: ['enough-settled-games'], prs: [542],
     },
     'source-switch': {

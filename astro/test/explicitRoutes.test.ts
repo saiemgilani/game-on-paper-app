@@ -51,9 +51,9 @@ describe('explicit /nfl pages', () => {
         // version (yet). Standings are NOT in here: the NFL
         // publishes them per division and /nfl/standings renders them. Game on
         // Paper Pro (pro/**) and the agents tour (for/**) are college football only.
-        // The prediction tracker too: the NFL pregame page has no projection to track. So is the conference ladder
+        // So is the conference ladder
         // (the Power / Group split it ranks within is a college one), and so are the conference hubs it links to.
-        const cfbOnly = /^(rankings\.|playoff\.|predictions\.|conferences\.|conference\/|pro\/|for\/)/;
+        const cfbOnly = /^(rankings\.|playoff\.|conferences\.|conference\/|pro\/|for\/)/;
         const cfb = walk(PAGES).filter((p) => !leagueless.test(p) && !cfbOnly.test(p)).sort();
         // NFL-only: the Next Gen Stats boards ('nfl-ngs'); NGS is the NFL's own player tracking, with no college version.
         // And the playoff picture ('nfl-playoff-picture'): seeds and odds for a seeded bracket. College's playoff.astro

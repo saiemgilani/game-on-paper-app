@@ -3,22 +3,15 @@
 // are here, not in the route: a streamed render builds the response headers once this frontmatter settles, so a
 // cache.set after the route's own await came too late and the page was never cached.
 import PredictionTrackerRoute from '../components/routes/PredictionTrackerRoute.astro';
-import { listPredictions } from '../resources/predictions';
-import { trackedSeasons } from '../utils/predictions';
+import { readTrackerPage } from '../resources/predictions';
+import { predictionTrackerPath } from '../utils/predictions';
 
 Astro.locals.league = 'cfb';
-// One spelling per page: the cache key keeps the raw query, so any season but a listed one written canonically (one
-// value, no padding, decimals, spaces or hex: String(Number(s)) === s) redirects, rather than costing a cache miss
-// and a KV list() per spelling.
-const seasons = Astro.url.searchParams.getAll('season');
-const canonical = seasons.length === 1 && String(Number(seasons[0])) === seasons[0] && trackedSeasons().includes(Number(seasons[0]));
-if (seasons.length > 0 && !canonical) return Astro.redirect('/predictions', 301);
-const season = canonical ? Number(seasons[0]) : trackedSeasons()[0];
-// a failed KV list throws here, before the cache is set: the error page is never cached
-const records = await listPredictions('cfb', season);
+const page = await readTrackerPage(Astro.url, 'cfb', predictionTrackerPath('cfb'));
+if ('redirect' in page) return Astro.redirect(page.redirect, 301);
 // ten minutes, and twenty more stale, once public (a preview render is never cached: middleware.ts)
 if (Astro.locals.preview !== true) {
     try { Astro.cache.set({ maxAge: 600, swr: 1200 }); } catch { /* cache provider absent in dev */ }
 }
 ---
-<PredictionTrackerRoute league={'cfb'} season={season} records={records} />
+<PredictionTrackerRoute league={'cfb'} season={page.season} records={page.records} />

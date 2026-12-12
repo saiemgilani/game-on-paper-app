@@ -21,7 +21,7 @@ import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
 import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
-import { isPredictionTrackerPath } from './utils/predictions';
+import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
 import { PAGE_CACHE_TAG } from './utils/pageCacheTag';
@@ -220,8 +220,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (isStatSearchPath(effectivePath) && !isFeatureEnabled('stat-search', context.locals)) {
     previewRewrite = '/404';
   }
-  // The model prediction tracker (/predictions, college football): same gate.
-  if (isPredictionTrackerPath(effectivePath) && !isFeatureEnabled('prediction-tracker', context.locals)) {
+  // The model prediction tracker (/predictions and each league's /<league>/predictions): same gate, and the league's
+  // pregame flag too (PREGAME_FLAG): the page lists every game's projection, so it is never shown where the game pages hide it.
+  const trackerLeague = predictionTrackerLeague(effectivePath);
+  const trackerPregame = trackerLeague ? PREGAME_FLAG[trackerLeague] : null;
+  if (trackerLeague && (!isFeatureEnabled('prediction-tracker', context.locals) || (trackerPregame && !isFeatureEnabled(trackerPregame, context.locals)))) {
     previewRewrite = '/404';
   }
   // The conference ladder (/conferences, college football): same gate.

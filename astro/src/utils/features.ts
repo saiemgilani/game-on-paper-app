@@ -788,11 +788,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in
     // preview closes to the public.
     'gop-plus': 'preview',
-    // The model prediction tracker: /predictions (college football; the NFL pregame page has no projection to track), the
-    // pregame page's projection (Net Adj EPA/play margin and win probability, GameEssentials) for every scheduled game,
-    // recorded before kickoff by a 30-minute cron
-    // snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a
-    // calibration chart by season and week. The snapshot runs while this is 'preview' too, so the page has data when it
+    // The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each
+    // league's pregame projection as its pregame page shows it (football: Net Adj EPA/play margin and win probability,
+    // GameEssentials; basketball: the pregame card's rated_priors numbers) for every scheduled game, recorded before kickoff
+    // by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score,
+    // margin error and a calibration chart by season and week (basketball: month). A league whose pregame number is behind
+    // a flag that is off ('nfl-pregame-projection', 'bball-pregame-projection') records nothing. The snapshot runs while this is 'preview' too, so the page has data when it
     // is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy.
     // The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.
     'prediction-tracker': 'preview',

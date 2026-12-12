@@ -1,0 +1,17 @@
+---
+// The model prediction tracker ('prediction-tracker', gated in middleware). The season's read and the cache policy
+// are here, not in the route: a streamed render builds the response headers once this frontmatter settles, so a
+// cache.set after the route's own await came too late and the page was never cached.
+import PredictionTrackerRoute from '../../components/routes/PredictionTrackerRoute.astro';
+import { readTrackerPage } from '../../resources/predictions';
+import { predictionTrackerPath } from '../../utils/predictions';
+
+Astro.locals.league = 'wbb';
+const page = await readTrackerPage(Astro.url, 'wbb', predictionTrackerPath('wbb'));
+if ('redirect' in page) return Astro.redirect(page.redirect, 301);
+// ten minutes, and twenty more stale, once public (a preview render is never cached: middleware.ts)
+if (Astro.locals.preview !== true) {
+    try { Astro.cache.set({ maxAge: 600, swr: 1200 }); } catch { /* cache provider absent in dev */ }
+}
+---
+<PredictionTrackerRoute league={'wbb'} season={page.season} records={page.records} />

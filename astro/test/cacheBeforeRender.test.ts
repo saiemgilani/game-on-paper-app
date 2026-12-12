@@ -49,7 +49,7 @@ describe('each page reads in its frontmatter and passes the result on', () => {
     test.each([
         ['standings.astro', /await prepareStandings\(Astro, 'cfb'\)/, /conferences=\{conferences\}/],
         ['nfl/standings.astro', /await prepareStandings\(Astro, 'nfl'\)/, /conferences=\{conferences\}/],
-        ['predictions.astro', /await listPredictions\('cfb', season\)/, /season=\{season\} records=\{records\}/],
+        ['predictions.astro', /await readTrackerPage\(Astro\.url, 'cfb'/, /season=\{page\.season\} records=\{page\.records\}/],
         ['index.astro', /await prepareSlate\(Astro, 'cfb', CURRENT_YEAR, games\)/, /\{\.\.\.\(slate \? \{ slate \} : \{\}\)\}/],
         ['year/[year]/players.astro', /prepareWeekRead\(Astro, 'cfb', r\.season, "passing"\)/, /\{\.\.\.\(weekRead \? \{ weekRead \} : \{\}\)\}/],
         ['year/[year]/players/[category].astro', /prepareWeekRead\(Astro, 'cfb', r\.season, r\.category \?\? "passing"\)/, /\{\.\.\.\(weekRead \? \{ weekRead \} : \{\}\)\}/],

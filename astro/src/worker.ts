@@ -11,7 +11,7 @@ import { flagNotifyDue, flagNotifyLog } from './utils/flagReadyNotify';
 import { keyedRequest, rendersForPlus, skipsCache } from './utils/cacheKey';
 import { withSecurityHeaders } from './utils/securityHeaders';
 import { FLAGS } from './utils/features';
-import { PREDICTION_LEAGUES, shouldSnapshot } from './utils/predictions';
+import { PREDICTION_LEAGUES, pregameShown, shouldSnapshot } from './utils/predictions';
 import { runPredictionSnapshot } from './resources/predictions';
 import { sentryOptions } from './utils/sentry';
 import { runUptimeProbe } from './resources/uptime';
@@ -119,9 +119,10 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         // Each cron task's failure goes to Sentry too (captureException beside its console.error). ponytail: the SDK
         // flushes at most 2s after this handler returns, so a task that fails later than that keeps only its log line.
         // The model prediction tracker's snapshot ('prediction-tracker', utils/predictions.ts): every 30 minutes while the
-        // flag is not 'off', college football's scheduled games get the pregame projection before kickoff and finals get scored.
+        // flag is not 'off', each league's scheduled games get the pregame projection before kickoff and finals get scored.
+        // A league whose pregame number is behind a flag that is off records nothing (pregameShown).
         if (shouldSnapshot(scheduledMinute, FLAGS['prediction-tracker'])) {
-            for (const league of PREDICTION_LEAGUES) {
+            for (const league of PREDICTION_LEAGUES.filter((l) => pregameShown(l, FLAGS))) {
                 // the clock it checks kickoff against is the wall clock when it runs, never the (earlier) scheduled minute:
                 // a cron delivered late must not stamp a projection with a time before the one it was made at
                 ctx.waitUntil(runPredictionSnapshot(league)
