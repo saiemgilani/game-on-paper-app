@@ -5,7 +5,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { FetchState } from 'astro/fetch';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { PlayoffProjection } from '../src/resources/playoff';
-import { cutAt, standardize, type Board, type ZTeam } from '../src/utils/bestDeserving';
+import { cutAt, dualCards, standardize, type Board, type ZTeam } from '../src/utils/bestDeserving';
 
 // 'cfb-best-deserving' off: the playoff page is byte for byte main's. The snapshots under
 // __best_deserving_byte_identity__/ were written by main's code (94515788e), before this change.
@@ -86,12 +86,21 @@ describe("flag off: the playoff page is byte for byte main's", () => {
         expect((cards.match(/<div class="card h-100" data-id="/g) ?? []).length).toBe(25);
         expect((cards.match(/>Best<\/p><p class="h5 numeral mb-0">#\d+</g) ?? []).length).toBe(25);
         expect((cards.match(/>Most Deserving<\/p><p class="h5 numeral mb-0">#\d+</g) ?? []).length).toBe(25);
+        // ranked among the board's FBS teams (the page's names), not every row of the snapshot
+        const fbs = new Set(projection().teams.map((t) => t.team_id));
+        const board = JSON.parse(readFileSync(new URL('../src/static/cfb_best_deserving.json', import.meta.url), 'utf8')) as Board;
+        const shown = board.teams.filter((t) => fbs.has(t.team_id));
+        expect(cards).toContain(`Ranks are among ${shown.length} FBS teams.`);
+        const first = dualCards(shown, 1)[0];
+        expect(cards).toContain(`data-id="${first.team_id}"`);
+        expect(cards.split('<div class="card h-100"')[1]).toContain(`#${first.bestRank}</p>`);
     });
     test("flag 'on': a public viewer (no preview, no overrides) sees the board", async () => {
         const { default: Page } = await import('../src/pages/playoff.astro');
         const html = await page.renderToString(Page, { request: new Request('https://gameonpaper.com/playoff'), locals: {} as App.Locals });
         expect(html).toContain('id="best-deserving"');
         expect(html).toContain('<h2 class="fs-5 mt-4">Best and Most Deserving</h2>');
+        expect(html).not.toContain('best-deserving-cards');
     });
 
     test('flag on: the board is the only addition, before Contenders, ringing the committee field', async () => {

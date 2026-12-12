@@ -100,5 +100,8 @@ describe("dualCards ('cfb-best-deserving-cards')", () => {
         ];
         expect(dualCards(tied, 3).map((c) => [c.team_id, c.bestRank, c.deservingRank])).toEqual([['a', 1, 2], ['c', 3, 1], ['b', 1, 3]]);
         expect(dualCards(tied, 1)).toHaveLength(1);
+        // tied as printed: 7.001 and 6.999 both read +7.00, so they share #1
+        const printed: BoardTeam[] = [{ ...tied[0], best: 7.001 }, { ...tied[1], best: 6.999 }];
+        expect(dualCards(printed, 2).map((c) => c.bestRank)).toEqual([1, 1]);
     });
 });
