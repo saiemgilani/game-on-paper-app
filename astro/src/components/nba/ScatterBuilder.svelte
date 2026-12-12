@@ -19,9 +19,17 @@
     // the Copy link button's state: 'copied' after a write, else the URL itself (no clipboard: copy it by hand)
     let copyState = $state<'' | 'copied' | 'failed'>('');
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // the season picker's options carry the axes too, so a season change keeps them (the next view drops any it lacks)
+    // the season picker's options and the college conference form carry the axes too, so either keeps them (the next
+    // view drops any it lacks); the players/teams form does not: the two views have different axes
     const carryAxes = (ax: AxisMetric, ay: AxisMetric) => {
         for (const o of document.querySelectorAll<HTMLOptionElement>('#nba-season option')) o.value = withAxes(o.value, ax, ay);
+        const form = document.querySelector<HTMLSelectElement>('#nba-conference')?.form;
+        if (!form) return;
+        for (const [k, v] of [['x', ax], ['y', ay]] as const) {
+            let input = form.querySelector<HTMLInputElement>(`input[type="hidden"][name="${k}"]`);
+            if (!input) { input = document.createElement('input'); input.type = 'hidden'; input.name = k; form.append(input); }
+            input.value = v;
+        }
     };
 
     onMount(() => {
@@ -48,7 +56,7 @@
     }
 </script>
 
-<div data-flag="bball-scatter-extras">
+<div data-flag="bball-scatter-extras" role="figure" aria-labelledby="nba-scatter-title" aria-describedby="nba-scatter-summary">
     <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
         <h2 class="h6 mb-0" id="nba-scatter-title">{extras.title}</h2>
         <button type="button" class="btn btn-sm btn-outline-secondary" onclick={copy} aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy link'}</button>
@@ -60,5 +68,6 @@
         </label>
     {/if}
     <ScatterExplorer {...props} bind:x bind:y quadrants={extras.quadrants} />
-    <p class="small text-muted mb-0" id="nba-scatter-summary">{extras.summary}</p>
+    <!-- football's #chart-summary: for screen readers; the chart's footnote already says it on screen -->
+    <p class="visually-hidden" id="nba-scatter-summary">{extras.summary}</p>
 </div>

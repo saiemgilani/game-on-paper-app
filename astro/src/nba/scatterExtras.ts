@@ -10,10 +10,12 @@ import { AXIS_METRICS, SCATTER_INFO, type AxisMetric, type ScatterPoint } from '
 /** Axes with no better side (volume and context): their corners read High / Low, the rest Better / Worse. */
 const UNRANKED: ReadonlySet<AxisMetric> = new Set<AxisMetric>(['fgaPg', 'min', 'usgPct', 'pace', 'sos']);
 
+/** A metric's name in the title, corners and summary: its axis already runs an inverted metric the other way, so no "(reversed)". */
+const named = (m: AxisMetric) => SCATTER_INFO[m].label.replace(/ \(reversed\)$/, '');
+
 /** utils/chartBuilder.ts quadrantLabels. Better is always up and right: an inverted metric's axis runs the other way. */
 export function scatterQuadrants(x: AxisMetric, y: AxisMetric): Quadrants {
-    // the axis already runs an inverted metric the other way, so the corners drop its "(reversed)"
-    const corner = (m: AxisMetric) => SCATTER_INFO[m].label.replace(/ \(reversed\)$/, '');
+    const corner = named;
     const xt = corner(x), yt = corner(y);
     const [up, down] = UNRANKED.has(y) ? ['High', 'Low'] : ['Better', 'Worse'];
     const [right, left] = UNRANKED.has(x) ? ['High', 'Low'] : ['Better', 'Worse'];
@@ -29,11 +31,11 @@ export function scatterExtras(points: ScatterPoint[], x: AxisMetric, y: AxisMetr
     const quadrants = scatterQuadrants(x, y);
     const n = visible.length;
     return {
-        title: `${SCATTER_INFO[y].label} vs ${SCATTER_INFO[x].label} (${subject})`,
+        title: `${named(y)} vs ${named(x)} (${subject})`,
         quadrants,
         // utils/chartBuilder.ts chartSummary
-        summary: `${n} ${noun}${n === 1 ? '' : 's'}. Median ${SCATTER_INFO[x].label}: ${fmtMetric(x, medianX)}. `
-            + `Median ${SCATTER_INFO[y].label}: ${fmtMetric(y, medianY)}. Top right: ${quadrants.topRight}. Bottom left: ${quadrants.bottomLeft}.`,
+        summary: `${n} ${noun}${n === 1 ? '' : 's'}. Median ${named(x)}: ${fmtMetric(x, medianX)}. `
+            + `Median ${named(y)}: ${fmtMetric(y, medianY)}. Top right: ${quadrants.topRight}. Bottom left: ${quadrants.bottomLeft}.`,
     };
 }
 

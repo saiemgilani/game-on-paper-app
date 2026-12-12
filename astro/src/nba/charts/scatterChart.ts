@@ -31,25 +31,19 @@ export interface Quadrants { topRight: string; topLeft: string; bottomRight: str
 /** A generous estimate of a label's width at FONT_PX (the chart font's average glyph is narrower than this). */
 export const labelWidth = (text: string) => Math.ceil(text.length * FONT_PX * 0.6);
 
-export interface QuadrantMark { key: keyof Quadrants; lines: string[]; x: number; y: number; anchor: "start" | "end"; width: number }
+export interface QuadrantMark { key: keyof Quadrants; text: string; x: number; y: number; anchor: "start" | "end"; width: number }
 
 /**
- * The corner labels to draw at `width`, in the plot's own frame (zoom never moves them). A label wider than the plot
- * breaks at its " / " into two lines (y metric over x metric). Top right and bottom left are always drawn; the other
- * two only where each edge's pair fits side by side, as football's builder does on a phone.
+ * The corner labels to draw at `width`, in the plot's own frame. Football's builder (ChartBuilder.svelte): two labels
+ * share each edge, so all four are drawn only where they fit side by side (2 x the widest + 16 inside the plot), and
+ * none on a phone-width chart. The chart hides them while zoomed, where the corners no longer mean the medians' sides.
  */
 export function quadrantMarks(q: Quadrants, width: number): QuadrantMark[] {
-  const inner = width - M.left - M.right - 12;
-  const lines = (text: string) => (labelWidth(text) <= inner ? [text] : text.split(" / "));
-  const top = M.top + 2 * FONT_PX + 6, bottom = H - M.bottom - 6, left = M.left + 6, right = width - M.right - 6;
-  const mark = (key: keyof Quadrants, x: number, y: number, anchor: "start" | "end"): QuadrantMark => {
-    const l = lines(q[key]);
-    return { key, lines: l, x, y, anchor, width: Math.max(...l.map(labelWidth)) };
-  };
-  const tr = mark("topRight", right, top, "end"), tl = mark("topLeft", left, top, "start");
-  const bl = mark("bottomLeft", left, bottom, "start"), br = mark("bottomRight", right, bottom, "end");
-  const fits = (a: QuadrantMark, b: QuadrantMark) => a.width + b.width + 24 <= inner;
-  return [tr, bl, ...(fits(tl, tr) && fits(bl, br) ? [tl, br] : [])];
+  const widest = Math.max(...Object.values(q).map(labelWidth));
+  if (!(2 * widest + 16 < width - M.left - M.right)) return [];
+  const top = M.top + 2 * FONT_PX + 6, bottom = H - M.bottom - 6, left = M.left + 4, right = width - M.right - 4;
+  const mark = (key: keyof Quadrants, x: number, y: number, anchor: "start" | "end"): QuadrantMark => ({ key, text: q[key], x, y, anchor, width: labelWidth(q[key]) });
+  return [mark("topRight", right, top, "end"), mark("topLeft", left, top, "start"), mark("bottomRight", right, bottom, "end"), mark("bottomLeft", left, bottom, "start")];
 }
 
 const H = 460;
@@ -126,15 +120,14 @@ export function renderScatter(svg: SVGSVGElement, points: ScatterPoint[], opts: 
   root.append("defs").append("clipPath").attr("id", clip).append("rect").attr("x", M.left).attr("y", M.top).attr("width", W - M.left - M.right).attr("height", H - M.top - M.bottom);
 
   const grid = root.append("g").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted);
-  if (opts.quadrants) {
-    root.append("g").attr("class", "quadrants").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted).style("opacity", "0.8").style("pointer-events", "none")
-      .selectAll("text").data(quadrantMarks(opts.quadrants, W)).join("text")
-      .attr("class", (d) => `quadrant ${d.key}`).attr("text-anchor", (d) => d.anchor)
-      // a two-line bottom label grows upward, a top one downward
-      .attr("y", (d) => (d.y < H / 2 ? d.y : d.y - (d.lines.length - 1) * (FONT_PX + 2)))
-      .selectAll("tspan").data((d) => d.lines.map((line) => ({ line, x: d.x }))).join("tspan")
-      .attr("x", (t) => t.x).attr("dy", (_, i) => (i === 0 ? 0 : FONT_PX + 2)).text((t) => t.line);
-  }
+  const marks = opts.quadrants ? quadrantMarks(opts.quadrants, W) : [];
+  const corners = marks.length
+    ? root.append("g").attr("class", "quadrants").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted).style("opacity", "0.8").style("pointer-events", "none")
+    : null;
+  corners?.selectAll("text").data(marks).join("text")
+    .attr("class", (d) => `quadrant ${d.key}`).attr("text-anchor", (d) => d.anchor).attr("x", (d) => d.x).attr("y", (d) => d.y).text((d) => d.text);
+  // the y median's label keeps clear of the corner rows while they show (football's chartLabelLayout medianY)
+  const cornerTop = marks.length ? marks[0].y + FONT_PX + 4 : -Infinity, cornerBottom = marks.length ? marks[2].y - FONT_PX - 4 : Infinity;
   const plot = root.append("g").attr("clip-path", `url(#${clip})`);
   const medians = plot.append("g");
   const dots = plot
@@ -250,6 +243,8 @@ export function renderScatter(svg: SVGSVGElement, points: ScatterPoint[], opts: 
     grid.selectAll("line.h").data(yt).join("line").attr("class", "h").attr("x1", M.left).attr("x2", W - M.right).attr("y1", y).attr("y2", y).style("stroke", TOKENS.line);
     grid.selectAll("text.x").data(xt).join("text").attr("class", "x").attr("x", x).attr("y", H - M.bottom + FONT_PX + 5).attr("text-anchor", "middle").text(fx);
     grid.selectAll("text.y").data(yt).join("text").attr("class", "y").attr("x", M.left - 6).attr("y", (v) => y(v) + 4).attr("text-anchor", "end").text(fy);
+    // zoomed in, the corners would sit over points on the wrong side of the medians: they show only at full view
+    corners?.style("display", t.k === 1 ? "" : "none");
     medians.selectAll("*").remove();
     if (medianX !== null) {
       medians.append("line").attr("x1", x(medianX)).attr("x2", x(medianX)).attr("y1", M.top).attr("y2", H - M.bottom).style("stroke", TOKENS.muted).style("stroke-dasharray", "4 4");
@@ -257,7 +252,7 @@ export function renderScatter(svg: SVGSVGElement, points: ScatterPoint[], opts: 
     }
     if (medianY !== null) {
       medians.append("line").attr("x1", M.left).attr("x2", W - M.right).attr("y1", y(medianY)).attr("y2", y(medianY)).style("stroke", TOKENS.muted).style("stroke-dasharray", "4 4");
-      medians.append("text").attr("x", W - M.right - 4).attr("y", y(medianY) - 4).attr("text-anchor", "end").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted).text(`median ${fmtMetric(ym, medianY)}`);
+      medians.append("text").attr("x", W - M.right - 4).attr("y", t.k === 1 ? Math.min(Math.max(y(medianY) - 4, cornerTop), cornerBottom) : y(medianY) - 4).attr("text-anchor", "end").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted).text(`median ${fmtMetric(ym, medianY)}`);
     }
     dots.attr("cx", (d) => x(d.x)).attr("cy", (d) => y(d.y));
     labels.attr("x", (d) => x(d.x) + (faces ? FACE_R + 3 : 8)).attr("y", (d) => y(d.y) + 4);

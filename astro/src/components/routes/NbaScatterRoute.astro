@@ -11,7 +11,8 @@ import type { NbaScatterParams } from '../../routes/nba/scatter';
 import { basketball, islandLeagueProps, seasonLabelFor } from '../../basketball/config';
 import { dashboardScope, isNcaaDashboards, NCAA_USAGE_NOTE } from '../../basketball/dashboards';
 import { LEAGUES, leaguePath } from '../../utils/league';
-import { IMPACT_DEFAULT, IMPACT_METRICS, SCATTER_METRICS, TEAM_DEFAULT, TEAM_METRICS } from '../../nba/scatterMetrics';
+import { IMPACT_DEFAULT, IMPACT_METRICS, SCATTER_DEFAULT, SCATTER_METRICS, TEAM_DEFAULT, TEAM_METRICS } from '../../nba/scatterMetrics';
+import { axesFromQuery } from '../../nba/scatterExtras';
 
 interface Props { data: NbaScatterParams }
 const { season, seasons, current, q, points, min, coverage, view } = Astro.props.data;
@@ -43,6 +44,15 @@ const viewProps = !view ? {}
     : { metrics: [...IMPACT_METRICS, ...SCATTER_METRICS], initial: IMPACT_DEFAULT, impactPopulation: `players with ${poss}+ offensive possessions`,
         lead: `Players with ${poss}+ offensive possessions on the impact axes and ${min.fga}+ FGA on the shooting axes.`,
         tail: 'RAPM and SPM are points per 100 possessions over the regular season; shooting is season stats where the release has them, shots otherwise.' };
+// 'bball-scatter-extras': a shared link's ?x=&y= (this view's axes only) is the server's first view too, so the page
+// opens on them rather than switching after hydration; a chosen conference names itself in the generated title
+const extrasProps = (() => {
+  if (!extras) return {};
+  const base = ('initial' in viewProps && viewProps.initial) || SCATTER_DEFAULT;
+  const asked = axesFromQuery(Astro.url.search, ('metrics' in viewProps && viewProps.metrics) || SCATTER_METRICS);
+  const conf = conference && conference.selected !== 'all' ? conference.options.find((o) => o.slug === conference.selected)?.label : undefined;
+  return { initial: { x: asked.x ?? base.x, y: asked.y ?? base.y }, ...(conf ? { subject: `${name} ${label}, ${conf}` } : {}) };
+})();
 const title = `${name} scatter, ${label} | Game on Paper`;
 const description = view?.kind === 'teams'
   ? `Every ${name} team in ${label}, plotted on two ratings or four factors${ft ? `, the ${ft.menuLabel} highlighted` : ''}.`
@@ -84,7 +94,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
         {points.length === 0
           ? (view?.kind === 'teams' ? (<p class="text-muted" id="nba-teams-empty">{view.failed ? 'The team numbers are temporarily unavailable.' : `No ${name} team is rated for ${label} yet.`}</p>) : (<p class="text-muted">No {scope.adj} shots in {label} yet.</p>))
           : extras
-            ? (<ScatterBuilder client:load points={points} subject={`${name} ${label}`} {...('highlight' in ip ? { highlight: ip.highlight } : {})} {...(ip.minFga ? { minFga: ip.minFga } : {})} {...viewProps} />)
+            ? (<ScatterBuilder client:load points={points} subject={`${name} ${label}`} {...('highlight' in ip ? { highlight: ip.highlight } : {})} {...(ip.minFga ? { minFga: ip.minFga } : {})} {...viewProps} {...extrasProps} />)
             : (<ScatterExplorer client:load points={points} subject={`${name} ${label}`} {...('highlight' in ip ? { highlight: ip.highlight } : {})} {...(ip.minFga ? { minFga: ip.minFga } : {})} {...viewProps} />)}
       </div>
     </div>
