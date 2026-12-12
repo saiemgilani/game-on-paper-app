@@ -117,7 +117,8 @@ describe("the game page's stylesheets", () => {
     test('public and preview: one link, to game-lean.css, where the four were', async () => {
         for (const locals of [undefined, { league: 'cfb', preview: true }]) {
             const html = await page(locals);
-            expect(html).toContain(LEAN);
+            expect(html.split(LEAN)).toHaveLength(2); // exactly one link
+            expect(html.match(/game-lean/g)).toHaveLength(1);
             for (const s of SHEETS) expect(html).not.toContain(`/assets/css/${s}`);
         }
     }, 120_000);
