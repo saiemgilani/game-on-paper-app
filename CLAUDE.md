@@ -305,8 +305,9 @@ again if a page still shows the old markup):
   back to the Game box. A `python/CACHE_GENERATION` bump and a
   `packs-backfill --stale` pass need the same purge, and it is automatic: deploy.yml
   runs `purge-game-cache` with `tags=game-completed` once a deploy that changed the
-  generation is out, and packs-backfill.yml once a `--stale` pass stops. Run it by
-  hand only if that job failed.
+  generation is out, and packs-backfill.yml once a `--stale` pass that built a copy
+  stops. Run it by hand if that job failed or was skipped (a dropped session; the
+  workflows' comments say when).
 - `'lean-game-css'`: no purge while `public/assets/css/game-lean.css` stays, since
   cached pages keep loading it. Removing the sheet, or regenerating it with
   `node scripts/lean-css.mjs --prune` (the generator only adds rules otherwise),

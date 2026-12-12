@@ -14,8 +14,8 @@
 #   stale:   also rewrite copies another processor wrote (run only after a change that alters payloads). Once the
 #            builder stops, the purge job runs purge-game-cache with tags=game-completed: a cached lean page's
 #            spans.json is bound to the copy it read ('lean-game-html'), so a rewritten copy needs its page re-rendered.
-#            Only on an exit that means the builder has stopped; any other (a dropped session, 255, can leave it running
-#            on the host) purges nothing, so purge by hand once it is done
+#            Only when the log shows a copy built, and never after a dropped session (255), which can leave the builder
+#            still running on the host: purge by hand once it is done
 #
 # Exit codes from the builder: 0 done, 130 its time ran out (a scheduled run: the window's end), 4 some games failed
 # or could not be read (a warning here), 3 deploy mid-run (a notice), 2 a refused login (admin API or Data API),
@@ -63,6 +63,7 @@ jobs:
     timeout-minutes: 195
     outputs:
       code: ${{ steps.build.outputs.code }}
+      rewrote: ${{ steps.build.outputs.rewrote }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -137,6 +138,9 @@ jobs:
           code=${PIPESTATUS[1]}
           set -e
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          # a batch line names each game's state (`<league>: <season> <id>:built,<id>:fresh | built N ...`)
+          rewrote=false; grep -qE '[0-9]:built([, ]|$)' build.log && rewrote=true
+          echo "rewrote=$rewrote" >> "$GITHUB_OUTPUT"
           # take the manifests and clean up only once no builder holds the lock (one still running keeps its dir)
           ssh -n "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" \
             "if flock -n $lock true; then ls '$RUN_DIR'/out/manifest-*.json >/dev/null 2>&1 && tar cz -C '$RUN_DIR' out; rm -rf '$RUN_DIR'; fi" > manifests.tgz || true
@@ -160,14 +164,14 @@ jobs:
           retention-days: 14
 
   purge:
-    # after a --stale pass whose builder has stopped: done (0), out of time (130), some games failed (4), a deploy
-    # mid-run (3) or a traceback partway (1). Copies it rewrote need their pages re-rendered. Not after a refused login
-    # (2) or a held lock (75), which rewrote nothing, nor after an exit that can leave the builder still running on the
-    # host (255, a dropped session): a purge then would come before its last rewrites. A dry run rewrites nothing.
+    # after a --stale pass that built a copy, whatever its exit (done, out of time, a refused login or a kill partway):
+    # the copies it rewrote need their pages re-rendered. Not when it built none (outside its window, every copy
+    # fresh, a held lock), nor when the builder may still be running on the host (255, a dropped session; or no exit
+    # code at all): a purge then would come before its last rewrites. A dry run rewrites nothing.
     needs: build
     if: >-
-      always() && inputs.stale && !inputs.dry_run
-      && contains(fromJSON('["0", "130", "4", "3", "1"]'), needs.build.outputs.code)
+      always() && inputs.stale && !inputs.dry_run && needs.build.outputs.rewrote == 'true'
+      && needs.build.outputs.code != '' && needs.build.outputs.code != '255'
     uses: ./.github/workflows/purge-game-cache.yml
     with:
       tags: game-completed

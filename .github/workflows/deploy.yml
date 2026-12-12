@@ -286,9 +286,11 @@ jobs:
   generation-bump:
     # A deploy that changes the python/CACHE_GENERATION value re-keys every settled final's processed copy, and a cached
     # lean page's spans.json is bound to the copy it read ('lean-game-html', astro/src/routes/gameSpans.ts): every final
-    # game page is purged once the Worker is out (after deploy-web, smoke check included). The value is compared with
-    # the last successful deploy's, as astro/src/resources/python.ts reads it, so a comment edit purges nothing and a
-    # bump that rode in on a superseded run is still seen.
+    # game page is purged once the Worker is out (after deploy-web, its smoke check included). The value, read as
+    # astro/src/resources/python.ts reads it, is compared with the one the last settled deploy shipped: the newest
+    # earlier run whose check here succeeded and whose purge did not fail. So a comment edit purges nothing, a bump
+    # whose run was superseded or failed before this job is still seen, and a purge that failed is tried again by the
+    # next deploy, while a run that went red elsewhere after its purge is not purged again.
     needs: deploy-web
     runs-on: ubuntu-latest
     permissions:
@@ -303,24 +305,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          # the first line that is neither blank nor a comment, trimmed (resources/python.ts CACHE_GENERATION)
+          # the first line that is neither blank nor a comment, trimmed; none reads as 0 (resources/python.ts)
           gen() {
             gh api "repos/$REPO/contents/python/CACHE_GENERATION?ref=$1" --jq .content | base64 -d \
-              | awk '{ gsub(/^[ \t\r]+|[ \t\r]+$/, "") } $0 != "" && substr($0, 1, 1) != "#" { print; exit }'
+              | awk '{ gsub(/^[ \t\r]+|[ \t\r]+$/, "") } !seen && $0 != "" && substr($0, 1, 1) != "#" { print; seen = 1 }'
           }
-          # this run is still in progress, so the newest successful one is the deploy before it
-          prev="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=1" \
-            --jq '.workflow_runs[0].head_sha // empty')"
-          now="$(gen "$SHA")"
+          # every deploy.yml run deploys production, whatever its branch or trigger. A run from before this job
+          # existed counts when the whole run succeeded.
+          runs="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?status=completed&per_page=30" \
+            --jq ".workflow_runs[] | select(.id != $RUN_ID) | \"\(.id) \(.head_sha) \(.conclusion)\"")"
+          prev=""
+          while read -r id sha conclusion; do
+            [ -n "$id" ] || continue
+            jobs="$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[] | {name, conclusion}]')"
+            check="$(jq -r '[.[] | select(.name == "generation-bump")][0].conclusion // empty' <<<"$jobs")"
+            purge="$(jq -r '[.[] | select(.name | startswith("purge-after-generation-bump"))][0].conclusion // empty' <<<"$jobs")"
+            if { [ "$check" = success ] && [ "$purge" != failure ] && [ "$purge" != cancelled ]; } \
+              || { [ -z "$check" ] && [ "$conclusion" = success ]; }; then prev="$sha"; break; fi
+          done <<<"$runs"
+          now="$(gen "$SHA")"; now="${now:-0}"
           if [ -z "$prev" ]; then
-            echo "::notice::no earlier successful deploy to compare CACHE_GENERATION with: nothing purged"
+            echo "::warning::no settled deploy among the last 30 runs to compare CACHE_GENERATION with: nothing purged (purge-game-cache tags=game-completed by hand if it changed)"
             bumped=false
           else
-            was="$(gen "$prev")"
+            was="$(gen "$prev")"; was="${was:-0}"
             if [ "$now" != "$was" ]; then bumped=true; else bumped=false; fi
-            echo "CACHE_GENERATION ${was:-?} at ${prev:0:7}, ${now:-?} at ${SHA:0:7}: bumped=$bumped"
+            echo "CACHE_GENERATION $was at ${prev:0:7}, $now at ${SHA:0:7}: bumped=$bumped"
           fi
           echo "bumped=$bumped" >> "$GITHUB_OUTPUT"
 
