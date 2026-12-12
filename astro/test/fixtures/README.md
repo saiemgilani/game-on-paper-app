@@ -2098,6 +2098,23 @@ from Week 9 on (238 of 525). The test's expected numbers were computed from thes
 
 **Used by:** `test/passDirection.render.test.ts`.
 
+## `pass-plays-nfl-2025-12-{off,def}.json.gz`
+The NFL Passing Direction panel ('nfl-pass-direction', ACC-2026-0361): Kansas City's (ESPN 12) 2025 pass attempts from
+the Data API's `nfl.espn_pbp` table, its own (`pos_team_id=12`) and its opponents' (`def_pos_team_id=12`), each the
+gzipped body of `/v1/nfl/espn_pbp?season=2025&<side>=12&pass_attempt=true&select=game_id,sack,completion,pass_direction,pass_depth,air_yards,EPA,EPA_success&limit=3000`
+(`PASS_PLAY_COLUMNS`), read 2026-12-12: 584 and 509 rows, `next` null, no sack among them. The offense charts 581 of
+584, the defense all 509. The test's expected numbers were computed from these files in Python. Nothing is edited.
+
+**Used by:** `test/nflTeamPanels.test.ts`, `test/nflTeamPanels.reads.test.ts`.
+
+## `ratings-weekly-nfl-2025-KC.json`
+Kansas City's 2025 rows of the Data API's `nfl.ratings_weekly` (nfl-data's weekly ratings, keyed by the nflverse
+abbreviation), the body of `/v1/nfl/ratings_weekly?season=2025&team_id=KC&select=as_of_week,games,adj_net,adj_off_epa,adj_def_epa,net_rank,off_rank,def_rank&limit=100`
+under a `source` line, read 2026-12-12: 21 rows, as_of_week 2-22, `games` 1 at as_of_week 2 and 17 from 19 on (no
+playoff games). No hand edits.
+
+**Used by:** `test/nflTeamPanels.test.ts` ('nfl-rating-trajectory'), `test/nflTeamPanels.reads.test.ts`.
+
 ## `game-story-{cfb-401628333,nfl-401772921,nba-401810169}.json`
 The `gameStory` object the processor adds to a final's payload (`python/game_story.py`, 'game-story' preview), for a
 2024 college overtime game (34-27), the 2025 GB 40, DAL 40 NFL tie and a 2025-26 NBA game. **Provenance

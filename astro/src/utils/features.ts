@@ -483,6 +483,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // and rank, and expected wins = the sum of the win probabilities. Reads the season-wide team_summaries rank-neighbors
     // already makes and the season's team_opponent_splits (the game-set panel's read). Off: no new read, and the page is today's.
     'cfb-projected-schedule': 'on',
+    // ACC-2026-0361 (owner 2026-12-12, NFL team-page parity): the NFL team-season page's Rating Trajectory panel, the
+    // college panel on nfl-data's weekly ratings (nfl/ratings_weekly, keyed by the nflverse abbreviation, postseason
+    // games included; utils/ratingTrajectory.ts nflRatingWeeks), its league rank on a toggle and every week in a table.
+    // Off: no read, and the page is today's.
+    'nfl-rating-trajectory': 'preview',
+    // ACC-2026-0361: the NFL team-season page's Passing Direction panel, the college panel on the team's and its
+    // opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is
+    // under 16 air yards). Off: no read, and the page is today's.
+    'nfl-pass-direction': 'preview',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts

@@ -1,0 +1,148 @@
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { nflRatingWeeks, pointTitle, ratingTrajectory, trajectorySummary, type RatingWeek } from '../src/utils/ratingTrajectory';
+import { passDirectionTable, passDirectionFirstSeason, type PassPlay } from '../src/utils/passDirection';
+
+// ACC-2026-0361 on the NFL team-season page: 'nfl-rating-trajectory' and 'nfl-pass-direction', on Kansas City's (ESPN 12)
+// real 2025 rows (fixtures/README.md: ratings-weekly-nfl-2025-KC.json, pass-plays-nfl-2025-12-{off,def}.json.gz). The
+// expected numbers were computed from the same files in Python, apart from this code (2026-12-12).
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+const weeks: RatingWeek[] = nflRatingWeeks(JSON.parse(readFileSync(new URL('./fixtures/ratings-weekly-nfl-2025-KC.json', import.meta.url), 'utf8')).data);
+const plays = (side: 'off' | 'def'): PassPlay[] =>
+    JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/pass-plays-nfl-2025-12-${side}.json.gz`, import.meta.url))).toString()).data;
+const kc = { off: plays('off'), def: plays('def') };
+
+describe('the NFL rows through the college code', () => {
+    test("Kansas City 2025: 21 weeks, the summary in the college sentence, the tooltip in the NFL's words", () => {
+        const t = ratingTrajectory(weeks)!;
+        expect(t.points).toHaveLength(21);
+        expect(trajectorySummary('Kansas City', t)).toBe("Kansas City's Net Adj EPA/Play is +0.01 (#19) after week 21, from -0.08 (#26) after week 1. Season high +0.15 after week 8; low -0.08 after week 2; best rank #3 after week 8.");
+        expect(pointTitle(t.points[0], 'nfl')).toBe('After week 1: -0.08 Net Adj EPA/Play, #26 in the NFL, 1 game');
+        expect(pointTitle(t.last, 'nfl')).toBe('After week 21: +0.01 Net Adj EPA/Play, #19 in the NFL, 17 games');
+        // the college wording is unchanged
+        expect(pointTitle(t.last)).toBe('After week 21: +0.01 Net Adj EPA/Play, #19 nationally, 17 FBS games');
+    });
+
+    test('passing direction: offense 581 of 584 charted, defense all 509; the depth and direction cells', () => {
+        const off = passDirectionTable(kc.off), def = passDirectionTable(kc.def);
+        expect([off.attempts, off.charted, def.attempts, def.charted]).toEqual([584, 581, 509, 509]);
+        const row = (t: typeof off, key: string) => t.rows.find((r) => r.key === key)!;
+        expect(row(off, 'all')).toMatchObject({ completions: 364, attempts: 581 });
+        expect(row(off, 'all').epa_per_play).toBeCloseTo(0.126404, 5);
+        expect(row(off, 'all').success_rate).toBeCloseTo(0.476764, 5);
+        expect(row(off, 'all').adot).toBeCloseTo(4.772853, 5);
+        expect(row(off, 'deep')).toMatchObject({ completions: 40, attempts: 113 });
+        expect(row(off, 'deep').epa_per_play).toBeCloseTo(0.266885, 5);
+        expect(row(off, 'deep-left')).toMatchObject({ completions: 13, attempts: 39 });
+        expect(row(def, 'deep')).toMatchObject({ completions: 38, attempts: 85 });
+        expect(row(def, 'deep').adot).toBeCloseTo(21.270270, 5);
+    });
+
+    test('the first season with depth and direction: 2006 for the NFL, 2025 for college', () => {
+        expect([passDirectionFirstSeason('nfl'), passDirectionFirstSeason('cfb')]).toEqual([2006, 2025]);
+    });
+});
+
+const reads: unknown[][] = [];
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrieveTeamSummaries: async () => [],
+    retrieveTeamSeasonInformation: async () => ({ team: null, events: [] }),
+    retrievePlayerSummaries: async () => [],
+    retrieveTeamOpponentSplits: async () => null,
+    retrieveTeamTendencies: async () => [],
+    retrieveTeamAdjustmentLedger: async () => [],
+    retrieveTeamAdjustedBreakdowns: async () => [],
+    retrieveTeamSpecialTeamsPhase: async () => [],
+    resolveEspnAthleteId: async () => null,
+    retrieveTeamPassPlays: async (...a: unknown[]) => { reads.push(['pass', ...a]); return kc; },
+    retrieveTeamRatingsWeekly: async (...a: unknown[]) => { reads.push(['ratings', ...a]); return weeks; },
+}));
+vi.mock('../src/resources/espn', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/espn')>()),
+    retrieveTeamInformation: async (id: string) => ({ id, location: 'Kansas City', name: 'Chiefs', abbreviation: 'KC', color: 'e31837', alternateColor: 'ffb612' }),
+}));
+
+describe('the panels with league="nfl"', () => {
+    let container: AstroContainer;
+    beforeAll(async () => { container = await AstroContainer.create(); });
+
+    test('Rating Trajectory: the NFL subtitle and switch, a dot per week, no FBS anywhere', async () => {
+        const { default: Panel } = await import('../src/components/team/RatingTrajectory.astro');
+        const html = await container.renderToString(Panel, { props: { team: 'Kansas City', rows: weeks, league: 'nfl' } });
+        expect(html).toContain("accounting for quality of opponent; postseason games included) after each week's games");
+        expect(html).toContain('Show league rank');
+        expect(html).toContain("fit apart from the season Net Adj EPA/Play shown above, on a narrower scale, so the last week's value and rank can differ from it.");
+        expect(html).toContain('Weeks past the regular season are the postseason: a team out of it keeps a point each week');
+        expect(html).not.toContain('FBS');
+        expect(html.match(/<circle /g)).toHaveLength(21);
+        expect(html).toContain('title="Games in the rating so far"');
+        // the subtitle is the panel's subtitle slot, ahead of the body
+        expect(html.indexOf('postseason games included')).toBeLessThan(html.indexOf('id="rating-trajectory-summary"'));
+    });
+
+    test("Rating Trajectory, college: the subtitle keeps its literal apostrophe and the switch its words", async () => {
+        const { default: Panel } = await import('../src/components/team/RatingTrajectory.astro');
+        const html = await container.renderToString(Panel, { props: { team: 'Kansas City', rows: weeks } });
+        expect(html).toContain("FBS vs FBS games only) after each week's games, each point the season to date.</p>");
+        expect(html).toContain('>Show national rank</label>');
+        expect(html).toContain('title="FBS vs FBS games in the rating so far"');
+    });
+
+    test("Passing Direction: the NFL's 16-yard split and note; no air yards before 2025 said in the caption", async () => {
+        const { default: Panel } = await import('../src/components/team/PassDirectionTable.astro');
+        const render = (season: number) => container.renderToString(Panel, { props: { plays: kc, season, league: 'nfl' }, request: new Request(`https://gameonpaper.com/nfl/year/${season}/team/12`) });
+        const html = await render(2025);
+        expect(html).toContain('Short = under 16 air yards, throws behind the line included; Deep = 16+.');
+        expect(html).toContain('All regular-season and postseason games.');
+        expect(html).not.toContain('FCS');
+        expect(html).not.toContain('no air yards');
+        expect(html).toContain('aDOT = average depth of target (air yards per attempt that carries them; not every NFL attempt does).');
+        const cells = [...html.matchAll(/<tr data-side="off"[^>]*>([\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1].replace(/<[^>]*>/g, '').trim()));
+        expect(cells[0]).toEqual(['All', '364/581', '100.0%', '0.13', '47.7%', '4.8']);
+        expect(cells[5]).toEqual(['Deep', '40/113', '19.4%', '0.27', '35.4%', '23.2']);
+        expect(await render(2024)).toContain('(no air yards in the play-by-play before 2025)');
+    });
+});
+
+describe('the NFL team-season page', () => {
+    let page: AstroContainer;
+    beforeAll(async () => {
+        const { loadRenderers } = await import('astro:container');
+        const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
+        page = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
+    });
+    const render = async (locals: object, year = '2025') => {
+        const { default: Page } = await import('../src/pages/nfl/year/[year]/team/[id].astro');
+        return page.renderToString(Page, { params: { year, id: '12' }, request: new Request(`https://gameonpaper.com/nfl/year/${year}/team/12`), locals: { league: 'nfl', ...locals } as App.Locals });
+    };
+
+    test("an anonymous viewer gets neither panel and no read; a preview viewer gets both, each under its own data-flag", async () => {
+        reads.length = 0;
+        const pub = await render({});
+        expect(reads).toEqual([]);
+        expect(pub).not.toContain('rating-trajectory');
+        expect(pub).not.toContain('pass-direction');
+        const pv = await render({ preview: true });
+        expect(reads.toSorted()).toEqual([['pass', 2025, '12', 'nfl'], ['ratings', 2025, '12', 'nfl']]);
+        expect(pv).toContain('<div class="container mb-3" data-flag="nfl-rating-trajectory">');
+        expect(pv).toContain('<div class="container mb-3" data-flag="nfl-pass-direction">');
+        expect(pv).toContain('Show league rank');
+        expect(pv).toContain('Deep = 16+.');
+    });
+
+    test('2005 reads no pass plays (no charted season) but still the ratings; one flag on alone reads only its own', async () => {
+        reads.length = 0;
+        await render({ preview: true }, '2005');
+        expect(reads).toEqual([['ratings', 2005, '12', 'nfl']]);
+        reads.length = 0;
+        await render({ flagOverrides: { 'nfl-pass-direction': true } });
+        expect(reads).toEqual([['pass', 2025, '12', 'nfl']]);
+    });
+});

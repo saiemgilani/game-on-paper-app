@@ -1,28 +1,38 @@
 ---
 // Behind 'team-pass-direction': a side's pass attempts by depth and direction (utils/passDirection.ts), laid out as the
 // Situational Splits panel is (TeamSplitsTable.astro): one table, a side select, each depth's directions indented under it.
+import type { League } from '../../utils/league';
 import { formatNumber, formatPercent } from '../../utils/misc';
 import { PASS_DIRECTION_COVERAGE_FLOOR, passDepthSplit, passDirectionTable, type PassPlay } from '../../utils/passDirection';
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
 
+// 'nfl-pass-direction': the NFL page passes league="nfl" (its depth split, its own notes)
 interface Props {
     plays: { off: PassPlay[], def: PassPlay[] }
     season: number
+    league?: League
 }
 
-const { plays, season } = Astro.props;
+const { plays, season, league = 'cfb' } = Astro.props;
+const nfl = league === 'nfl';
 // the caveat under a side charting less than PASS_DIRECTION_COVERAGE_FLOOR of its attempts
-const thin = season <= 2025
+const thin = !nfl && season <= 2025
     ? ' ESPN\'s play text carries depth and direction from 2025 Week 9 on.'
-    : ' Some games\' play text carries no depth or direction.';
+    : nfl && season <= 2006
+        ? ' ESPN\'s play text carries depth and direction from part of 2006 on.'
+        : ' Some games\' play text carries no depth or direction.';
 // both sides render; the select shows one, and ?pass_side=def opens on Defense
 const side = Astro.url.searchParams.get('pass_side') === 'def' ? 'def' : 'off';
 const sides = [['off', 'Offense'], ['def', 'Defense']] as const;
 // the route mounts this only when a side charts an attempt (utils/passDirection.ts anyCharted)
 const bySide = sides.map(([s]) => [s, passDirectionTable(plays[s])] as const);
-const note = 'All regular-season and postseason games, FCS opponents included.';
-const split = passDepthSplit('cfb');
-const caption = `Defense = opponents' pass attempts against this team. Short = under ${split} air yards, throws behind the line included; Deep = ${split}+. Share = of the charted attempts. aDOT = average depth of target (air yards per attempt). Sacks and passes without depth and direction are left out.`;
+const note = nfl ? 'All regular-season and postseason games.' : 'All regular-season and postseason games, FCS opponents included.';
+const split = passDepthSplit(league);
+// the NFL table carries air yards from 2025 only (Kansas City's attempts, read 2026-12-12: none in 2002, 2006,
+// 2010, 2015, 2020 or 2024; 361 of 584 in 2025, 336 of 513 in 2026)
+// 2025 on, only some attempts carry them, so the mean is over those
+const adot = !nfl ? 'air yards per attempt' : season < 2025 ? 'no air yards in the play-by-play before 2025' : 'air yards per attempt that carries them; not every NFL attempt does';
+const caption = `Defense = opponents' pass attempts against this team. Short = under ${split} air yards, throws behind the line included; Deep = ${split}+. Share = of the charted attempts. aDOT = average depth of target (${adot}). Sacks and passes without depth and direction are left out.`;
 ---
 
 <TeamPlayerTable id="pass-direction" title="Passing Direction" show={true} note={note} caption={caption}>

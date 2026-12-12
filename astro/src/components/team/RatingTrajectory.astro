@@ -4,14 +4,19 @@
 // (no shift on a phone). The national rank is a CSS-only toggle over the picture only; for a screen reader the SVG is named
 // by its title and described by the visible summary line, and the table carries every number, ranks included, in text.
 import GenericPanel from '../../layouts/panel/GenericPanel.astro';
+import type { League } from '../../utils/league';
 import { fmtCell, fmtNet, fmtRank, pointTitle, ratingTrajectory, trajectorySummary, TRAJ_FONT, TRAJ_H, TRAJ_W, type RatingWeek } from '../../utils/ratingTrajectory';
 
+// 'nfl-rating-trajectory': the NFL page passes league="nfl" for its own wording (no FBS, a league rank); the rows are
+// already in the college shape (utils/ratingTrajectory.ts nflRatingWeeks)
 interface Props {
     team: string
     rows: RatingWeek[]
+    league?: League
 }
 
-const { team, rows } = Astro.props;
+const { team, rows, league = 'cfb' } = Astro.props;
+const nfl = league === 'nfl';
 const t = ratingTrajectory(rows);
 const summary = t ? trajectorySummary(team, t) : '';
 const axisMid = t ? (t.plotLeft + t.plotRight) / 2 : 0;
@@ -19,12 +24,15 @@ const axisMid = t ? (t.plotLeft + t.plotRight) / 2 : 0;
 
 {t && (
     <GenericPanel id="rating-trajectory" title="Rating Trajectory" show={true}>
-        <p slot="panel-subtitle" class="text-muted text-small m-0">Net Adj EPA/Play (offense minus defense, accounting for quality of opponent, home-field advantage and garbage time; FBS vs FBS games only) after each week's games, each point the season to date.</p>
+        {/* template text, not a string expression, so the college line keeps its bytes (an expression escapes the apostrophe) */}
+        {nfl
+            ? <p slot="panel-subtitle" class="text-muted text-small m-0">Net Adj EPA/Play (offense minus defense, accounting for quality of opponent; postseason games included) after each week's games, each point the season to date. These weekly ratings are fit apart from the season Net Adj EPA/Play shown above, on a narrower scale, so the last week's value and rank can differ from it. Weeks past the regular season are the postseason: a team out of it keeps a point each week, its rating moving with the teams it played.</p>
+            : <p slot="panel-subtitle" class="text-muted text-small m-0">Net Adj EPA/Play (offense minus defense, accounting for quality of opponent, home-field advantage and garbage time; FBS vs FBS games only) after each week's games, each point the season to date.</p>}
         <div slot="panel-body" class="rating-trajectory">
             <p class="mb-2" id="rating-trajectory-summary">{summary}</p>
             <div class="form-check form-switch mb-1">
                 <input class="form-check-input" type="checkbox" role="switch" id="rating-trajectory-rank" />
-                <label class="form-check-label text-small" for="rating-trajectory-rank">Show national rank</label>
+                <label class="form-check-label text-small" for="rating-trajectory-rank">Show {nfl ? 'league' : 'national'} rank</label>
             </div>
             {/* half the width from lg up, as the site's other server-drawn charts sit in a column: full width there it was ~770px tall */}
             <div class="row"><div class="col-lg-6">
@@ -36,7 +44,7 @@ const axisMid = t ? (t.plotLeft + t.plotRight) / 2 : 0;
                     {t.xTicks.map((x) => (<text x={x.p} y={t.plotBottom + 15} text-anchor="middle" font-size={TRAJ_FONT} fill="currentColor">{x.v}</text>))}
                     <text x={axisMid} y={TRAJ_H - 5} text-anchor="middle" font-size={TRAJ_FONT} fill="currentColor" opacity="0.8">After week</text>
                     {t.runs.map((run) => (<polyline points={run} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />))}
-                    {t.points.map((p) => (<circle cx={p.px} cy={p.py} r={p === t.last ? 4.5 : 3.5} fill="currentColor" data-week={p.through_week}><title>{pointTitle(p)}</title></circle>))}
+                    {t.points.map((p) => (<circle cx={p.px} cy={p.py} r={p === t.last ? 4.5 : 3.5} fill="currentColor" data-week={p.through_week}><title>{pointTitle(p, league)}</title></circle>))}
                     {t.points.filter((p, i) => p.net_rank != null && (i % t.rankEvery === 0 || p === t.last)).map((p) => (<text class="rank-label" x={p.px} y={p.ly} text-anchor="middle" font-size={TRAJ_FONT - 2} font-weight="bold" fill="currentColor" data-week={p.through_week}>{fmtRank(p.net_rank)}</text>))}
                 </svg>
             </figure>
@@ -48,7 +56,7 @@ const axisMid = t ? (t.plotLeft + t.plotRight) / 2 : 0;
                         <thead>
                             <tr>
                                 <th scope="col">After week</th>
-                                <th scope="col" class="text-end" title="FBS vs FBS games in the rating so far">Games</th>
+                                <th scope="col" class="text-end" title={nfl ? 'Games in the rating so far' : 'FBS vs FBS games in the rating so far'}>Games</th>
                                 <th scope="col" class="text-end">Net</th>
                                 <th scope="col" class="text-end">Net rank</th>
                                 <th scope="col" class="text-end">Off</th>

@@ -132,10 +132,11 @@ const breadcrumbs: PageBreadcrumb[] = [
             </div></div>
         </GenericPanel>
     </div>
-    {/* ratingWeeks is read only with 'cfb-rating-trajectory' on; a team-season with no rated week has no panel (and no empty wrapper) */}
+    {/* ratingWeeks is read only with 'cfb-rating-trajectory' (or, on the NFL page, 'nfl-rating-trajectory') on; a team-season
+        with no rated week has no panel (and no empty wrapper) */}
     {ratingWeeks && ratingWeeks.some((r) => r.adj_net != null) && (
-        <div class="container mb-3">
-            <RatingTrajectory team={cleanLocation(team)} rows={ratingWeeks} />
+        <div class="container mb-3" data-flag={league === 'nfl' ? 'nfl-rating-trajectory' : undefined}>
+            <RatingTrajectory team={cleanLocation(team)} rows={ratingWeeks} league={league} />
         </div>
     )}
     {/* projSchedule is built only with 'cfb-projected-schedule' on; a team with no rating this season has no panel */}
@@ -199,10 +200,11 @@ const breadcrumbs: PageBreadcrumb[] = [
             <TeamSplitsTable row={teamTendency} season={seasonTendencies ?? []} />
         </div>
     )}
-    {/* passPlays is read only with 'team-pass-direction' on (college only); a season with no charted attempt has no panel */}
+    {/* passPlays is read only with 'team-pass-direction' (or, on the NFL page, 'nfl-pass-direction') on; a season with no
+        charted attempt has no panel */}
     {passPlays && anyCharted(passPlays) && (
-        <div class="container mb-3">
-            <PassDirectionTable plays={passPlays} season={Number(year)} />
+        <div class="container mb-3" data-flag={league === 'nfl' ? 'nfl-pass-direction' : undefined}>
+            <PassDirectionTable plays={passPlays} season={Number(year)} league={league} />
         </div>
     )}
     {/* no games, no panel: the read is empty before a season's first kickoff */}
