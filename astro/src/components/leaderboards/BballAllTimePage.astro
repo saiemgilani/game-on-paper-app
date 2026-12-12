@@ -52,9 +52,10 @@ const ranks = rows === null ? [] : allTimeRanks(rows.map((r) => Number((r as unk
 
 const columns: [string, string][] = [["games", "G"], ["minutes", "Min"], ...BBALL_ALL_TIME_COLUMNS[group]];
 const cell = (key: string, v: unknown) => {
-    if (v === null || v === undefined) return "-";
+    // a numeric column can arrive as a string: Number() it, as the ranks do
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return "-";
     const decimals = key === "games" || key === "minutes" || BBALL_ALL_TIME_COLUMNS.totals.some(([k]) => k === key) ? 0 : 1;
-    return roundNumber(v as number, decimals, decimals);
+    return roundNumber(Number(v), decimals, decimals);
 };
 const span = (r: BballCareerRow) => r.first_season === null || r.last_season === null ? "-"
     : r.first_season === r.last_season ? seasonLabelFor(league, r.first_season)

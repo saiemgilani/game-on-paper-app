@@ -21,7 +21,7 @@ import { BBALL_PLUS_FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from '
 import { isAllTimePath } from './players';
 import { isStatSearchPath } from './statSearch';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeasonSearch';
-import { BBALL_ALL_TIME_FLAG, bballAllTimeLeague } from './bballAllTime';
+import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
 
@@ -73,7 +73,7 @@ export function teaserCutsBoard(qualifyingRows: number): boolean {
  * query, not a page to rank.
  */
 export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }): boolean {
-    return isFeatureEnabled('plus-teasers', locals) && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeLeague(path) !== null);
+    return isFeatureEnabled('plus-teasers', locals) && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null);
 }
 
 /**
@@ -149,7 +149,8 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     const board = plusTeamBoard(path);
     if (board) return teamBoardLive(board.slug, board.year, on, board.league);
     // a basketball all-time board renders only inside its league's namespace: with the league off it is the 404, never a sale
-    const allTimeLeague = bballAllTimeLeague(path);
+    // (and a category the board list lacks is the page's 404, never a sale either)
+    const allTimeLeague = bballAllTimeBoardLeague(path);
     if (allTimeLeague) return on(allTimeLeague) && on(BBALL_ALL_TIME_FLAG);
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards'))

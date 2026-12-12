@@ -61,6 +61,17 @@ export function bballAllTimeLeague(pathname: string): BasketballLeague | null {
     return (PATH_RE.exec(pathname)?.[1] as BasketballLeague | undefined) ?? null;
 }
 
+const BOARD_RE = /^\/(nba|wnba|mbb|wbb)\/all-time\/players\/([a-z0-9_]+)\/?$/;
+
+/**
+ * The league of a basketball all-time board that exists (a whitelisted category), or null. The Plus gate sells only
+ * these: any other path in the namespace is the site's 404 for everyone, never a redirect to the Plus card.
+ */
+export function bballAllTimeBoardLeague(pathname: string): BasketballLeague | null {
+    const m = BOARD_RE.exec(pathname);
+    return m && isBballAllTimeCategory(m[2]) ? m[1] as BasketballLeague : null;
+}
+
 /** What a league's careers cover (sdv-db docs/api.md "Career box"): the seasons the season box table holds. */
 export const BBALL_ALL_TIME_SCOPE: Record<BasketballLeague, string> = {
     nba: 'Regular season games from 2001-02 on. ESPN files the All-Star and Rising Stars games as regular season, so they count.',

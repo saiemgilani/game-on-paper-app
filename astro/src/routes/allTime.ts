@@ -110,8 +110,10 @@ export async function loadBballAllTime(Astro: AstroGlobal, league: BasketballLea
     const { category } = Astro.params;
     if (!isBballAllTimeCategory(category)) return { notFound: true };
     const rows = await retrieveBballCareers(league, category);
-    try { (Astro as any).cache?.set(rows === null ? false : ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
-    if (rows === null) {
+    // an empty board (a table loaded before its rows) is not kept for three days either
+    const keep = rows !== null && rows.length > 0;
+    try { (Astro as any).cache?.set(keep ? ALL_TIME_CACHE : false); } catch { /* cache provider absent in dev */ }
+    if (!keep) {
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
     return { category, rows };

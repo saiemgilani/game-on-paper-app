@@ -87,6 +87,11 @@ describe('the cache policy (routes/allTime.ts loadBballAllTime)', () => {
         expect(x.set).toHaveBeenCalledWith(false);
         expect(x.headers.get('Cache-Control')).toBe('no-store');
         expect(x.r).toMatchObject({ category: 'pts', rows: null });
+        // a table loaded before its rows: an empty board, not kept either
+        st.fail = null; st.rows = [];
+        x = await load('nba', 'pts');
+        expect(x.set).toHaveBeenCalledWith(false);
+        expect(x.headers.get('Cache-Control')).toBe('no-store');
     });
 
     test('a category outside the whitelist is the 404, and nothing is read (the URL never reaches the API\'s order=)', async () => {
@@ -125,6 +130,11 @@ describe('the gates', () => {
             expect(isPlusGatedPage(p, {}), p).toBe(false);
             expect(plusTeaserPage(p, preview), p).toBe(plusTeaserPage('/all-time/players/passing', preview));
             expect(plusTeaserPage(p, preview), p).toBe(true);
+        }
+        // a path in the namespace that is no board is the page's 404 for everyone, never a sale or a teaser
+        for (const p of ['/nba/all-time', '/nba/all-time/players', '/nba/all-time/players/bogus', '/wbb/all-time/players/pts/x', '/mbb/all-time/players/__proto__']) {
+            expect(isPlusGatedPage(p, preview), p).toBe(false);
+            expect(plusTeaserPage(p, preview), p).toBe(false);
         }
         // Season Search stays a redirect (its content is the query), as football's
         expect(plusTeaserPage('/nba/search/seasons', { preview: true })).toBe(false);
@@ -168,12 +178,13 @@ describe('the page', () => {
         expect(html).not.toContain('all-time-min-minutes');
     }, 60_000);
 
-    test('a rate board states the 500-minute bar and shows the per-game columns to one decimal', async () => {
-        st.rows = [career(1, 'A', { pts_pg: 30.123 }), career(2, 'B', { pts_pg: 22 })];
+    test('a rate board states the 500-minute bar and shows the per-game columns to one decimal (numbers sent as strings too)', async () => {
+        st.rows = [career(1, 'A', { pts_pg: 30.123 }), career(2, 'B', { pts_pg: '22.04' })];
         const html = await render('wbb', 'pts_pg');
         expect(html).toContain('id="all-time-min-minutes">500 minutes<');
         expect(html).toContain('Pts/G');
         expect(bodyRows(html)[0]).toMatch(/data-stat="pts_pg"[^>]*>30\.1</);
+        expect(bodyRows(html)[1]).toMatch(/data-stat="pts_pg"[^>]*>22\.0</);
         expect(html).toContain('2013-14 on.');
         expect(html).toContain('https://a.espncdn.com/i/teamlogos/ncaa/500/13.png');
     }, 60_000);
