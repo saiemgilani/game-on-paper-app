@@ -329,7 +329,7 @@ describe('POST /admin/api/source-override', () => {
         expect(audit[0].row).toMatchObject({ action: 'source-override', ok: false, actor: 'saiem' });
     });
 
-    test('pins durably, purges the page and its card, and audits who did it', async () => {
+    test('pins durably, purges the page, its card and its spans.json, and audits who did it', async () => {
         respond = registry;
         const { res, json, invalidated, audit } = await post({ league: 'nfl', id: '401772944', source: 'shield' });
         expect(res.status).toBe(200);
@@ -337,7 +337,7 @@ describe('POST /admin/api/source-override', () => {
         expect(env.ESPN_API_CACHE.put).toHaveBeenCalledWith('source-override:nfl:401772944', expect.any(String), expect.objectContaining({ metadata: expect.objectContaining({ source: 'shield', actor: 'saiem' }) }));
         // no expirationTtl: it lasts until removed
         expect(vi.mocked(env.ESPN_API_CACHE.put).mock.calls[0][2]).not.toHaveProperty('expirationTtl');
-        expect(invalidated).toEqual([{ path: '/nfl/game/401772944' }, { path: '/nfl/game/401772944/card.png' }]);
+        expect(invalidated).toEqual([{ path: '/nfl/game/401772944' }, { path: '/nfl/game/401772944/card.png' }, { path: '/nfl/game/401772944/spans.json' }]);
         expect(json.purged).toBe(true);
         expect(audit[0].row).toMatchObject({ action: 'source-override', detail: 'nfl:401772944 shield', ok: true, actor: 'saiem' });
     });

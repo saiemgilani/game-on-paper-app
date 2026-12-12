@@ -156,11 +156,12 @@ async function purge(context: Parameters<APIRoute>[0]): Promise<Response> {
     if (ids.length === 0 && tags.length === 0) return Response.json({ ok: false, error: 'give ?ids= and/or ?tags=' }, { status: 400 });
 
     // An ESPN game id belongs to one league, but the caller need not say which: purging the other leagues' paths and
-    // marks is a harmless miss. Each id's game page, and its share card, which caches for up to a year once final: a
-    // re-purge after a source pin changes (utils/sourceOverride.ts) has to reach it too.
+    // marks is a harmless miss. Each id's game page, its share card, which caches for up to a year once final (a
+    // re-purge after a source pin changes, utils/sourceOverride.ts, has to reach it too), and its spans.json
+    // ('lean-game-html', routes/gameSpans.ts), cached as the page is: the re-rendered page reads the same URL.
     const idPaths = new Map<string, string[]>(ids.map((id) => [id, GAME_LEAGUES.flatMap((lg) => {
         const page = leaguePath(lg, `/game/${id}`);
-        return [page, `${page}/card.png`];
+        return [page, `${page}/card.png`, `${page}/spans.json`];
     })] as [string, string[]]));
     // what failed for each result key (`tag:<t>` or an id); every step runs even when one fails, so one league's
     // error leaves no other stale

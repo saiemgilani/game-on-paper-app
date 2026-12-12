@@ -86,7 +86,7 @@ export const POST: APIRoute = async (context) => {
         auditAdmin(context.locals, 'source-override', detail, false);
         return Response.json({ ok: false, error: String(e?.message ?? e) }, { status: 500, headers: NO_STORE });
     }
-    // The page and its card were rendered from the old source: drop them so the
+    // The page, its card and its spans.json were rendered from the old source: drop them so the
     // next request follows the pin. The pin itself is written either way, so
     // `ok` stays true; a failed purge is reported (`purged: false`, shown by both
     // admin clients) and audited as not ok, with the fix: Purge on /admin.
@@ -95,6 +95,7 @@ export const POST: APIRoute = async (context) => {
     try {
         await context.cache.invalidate({ path: page });
         await context.cache.invalidate({ path: `${page}/card.png` });
+        await context.cache.invalidate({ path: `${page}/spans.json` });
     } catch { purged = false; }
     context.cache.set(false);
     auditAdmin(context.locals, 'source-override', purged ? detail : `${detail} (page purge failed)`, purged);

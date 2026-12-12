@@ -37,6 +37,8 @@ export interface GameRouteData {
     statusName: string | undefined;
     /** the header came from the API's payload because ESPN's cdn had nothing */
     headerFallback: boolean;
+    /** the source the game was processed from (an admin's ?source= or the game's pin behind 'source-switch'); none: the default */
+    source?: string;
 }
 
 export type GameRouteResult = { redirect: string } | GameRouteData;
@@ -69,10 +71,12 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     let espnGame: ESPNPlayByPlayResponse | null = null;
     let game: ProcessedGame | null = null;
     let headerFallback = false;
+    let renderSource: string | undefined;
     try {
         const guarded = await retrieveGamePageGuarded(id, league);
         // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
         const { source, unknown: pinUnknown } = await sourceRead;
+        renderSource = source;
         espnGame = guarded.page;
         // fetchFailed: an outage, not ESPN saying the game does not exist. A made-up id stays
         // "Game Not Found" without a processor call.
@@ -202,7 +206,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     const pregameState = PREGAME_STATUSES.includes(statusName ?? "")
         && (!game || !Array.isArray(game.plays) || game.plays.length === 0);
     const gameRenderable = !!game && evaluateManifest(GAME_PAGE_MANIFEST, game).requiredMissing.length === 0;
-    return { league, id, espnGame, game, pregameState, gameRenderable, statusName, headerFallback };
+    return { league, id, espnGame, game, pregameState, gameRenderable, statusName, headerFallback, source: renderSource };
 }
 
 /** ESPN's statuses for a game not started: with no processed plays, the page is its pregame preview. */

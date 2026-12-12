@@ -55,6 +55,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'entity', 'category', 'pos',
     // game pages and share cards
     'spoilers', 'state', 'variant',
+    // spans.json's binding to the page that links it: its generation and source (routes/gameSpans.ts spansBinding)
+    'gen', 'src',
     // /api/search
     'q', 'league', 'type',
     // admin view, flag override and source switch (utils/adminView.ts), preview links (utils/preview.ts)

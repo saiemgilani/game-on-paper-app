@@ -12,7 +12,7 @@ import { LEAGUES } from '../../utils/league';
 import type { GameRouteData } from '../../routes/game';
 
 type Props = GameRouteData;
-const { league, id, espnGame, game, pregameState, gameRenderable } = Astro.props;
+const { league, id, espnGame, game, pregameState, gameRenderable, source } = Astro.props;
 const espnPath = LEAGUES[league].espnPath;
 const espnLink = `This may be due to a lack of data from ESPN. Double check that play-by-play is available at ESPN <a href='https://www.espn.com/${espnPath}/game/_/gameId/${id}' target='__blank'>here</a>.`;
 ---
@@ -64,5 +64,5 @@ const espnLink = `This may be due to a lack of data from ESPN. Double check that
     )
 }
 {
-    (espnGame && game && gameRenderable && !pregameState) && (<GamePage id={id} game={game} league={league} />)
+    (espnGame && game && gameRenderable && !pregameState) && (<GamePage id={id} game={game} league={league} source={source} />)
 }
