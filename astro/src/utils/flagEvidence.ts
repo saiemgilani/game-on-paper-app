@@ -519,7 +519,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'player-pass-direction': {
         leagues: ['cfb', 'nfl'], routes: ['/players/5141629?season=2026', '/nfl/players/3139477?season=2025'],
-        reads: ['cfb/pbp?season={season}', 'nfl/espn_pbp?season={season}'], gates: ['owner-decision'], prs: [809],
+        reads: ['cfb/pbp?season={season}', 'nfl/espn_pbp?season={season}'], gates: ['owner-decision'], prs: [811],
     },
     'nfl-projected-schedule': {
         // the remaining games render only while the season is on; a past season shows its finals
