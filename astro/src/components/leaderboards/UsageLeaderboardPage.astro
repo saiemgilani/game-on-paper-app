@@ -1,0 +1,105 @@
+---
+/**
+ * USAGE-LB ('usage-leaderboard'): the season Usage board, a player category beside Passing, Rushing and Receiving. The
+ * page reads its rows (routes/leaderboards.ts prepareUsageRead) and passes them; null is a failed read. Sorted by
+ * `metric`, one of utils/usageBoard.ts USAGE_METRICS, which the column heads link to.
+ */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import DarkModeLogos from "../DarkModeLogos.astro";
+import PlayerLink from "../player/PlayerLink.astro";
+import { SELECT_NAV } from "../../utils/adminView";
+import { PLAYER_LEADERBOARD_CATEGORIES } from "../../utils/seo";
+import { LEAGUES, espnLogoLeague, leaguePath } from "../../utils/league";
+import { USAGE, USAGE_METRICS, USAGE_MINIMUM_LABEL, formatUsage, type UsageRow } from "../../utils/usageBoard";
+import "../../styles/bootstrap-icons-subset.css";
+
+interface Props { season: number; metric: string; rows: UsageRow[] | null }
+const { season, metric, rows } = Astro.props;
+const league = Astro.locals.league ?? 'cfb';
+const seasons = LEAGUES[league].seasons;
+const pageUrl = leaguePath(league, `/year/${season}/players/${USAGE}`);
+const sortUrl = (k: string) => `${pageUrl}?sort=${k}`;
+const title = `${season} ${league === 'nfl' ? 'NFL' : 'College Football'} Player Usage Leaders | Game on Paper`;
+const h1 = `${season} Player Usage Leaders`;
+const description = `${season} ${league === 'nfl' ? 'NFL' : 'FBS'} players by their share of their team's touches, targets and first downs, with red-zone touches and EPA per opportunity.`;
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: "Seasons", active: false },
+    { title: `${season}`, url: leaguePath(league, `/year/${season}`), active: false },
+    { title: "Usage", url: pageUrl, active: true },
+];
+const content = rows ?? [];
+// the board's selects: plain links (SELECT_NAV keeps an admin's view and flag params), so no island
+const categoryUrl = (c: string) => leaguePath(league, `/year/${season}/players/${c}`);
+const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USAGE}`)}?sort=${metric}`;
+---
+
+<GenericPage title={title} subtitle={`Usage during the ${season} season`} description={description} slug={pageUrl} breadcrumbs={breadcrumbs}>
+    <div class="container" data-flag="usage-leaderboard">
+        <div class="row mb-3">
+            <div class="col-lg-6 col-xs-12 mb-xs-3">
+                <h1 class="h3 board-title">{h1}</h1>
+                <p class="m-0 text-muted"><strong>Available Seasons:</strong> {seasons[0]} to {seasons[seasons.length - 1]}{league === 'cfb' && " - FBS players."}</p>
+                <p class="m-0 mb-2 text-muted text-small">A player's share of his team's touches (carries plus catches), targets and first downs in the games he played, from <a href="https://www.sportsdataverse.org">Sportsdataverse</a> play-by-play. Opps = carries plus targets. To qualify, {USAGE_MINIMUM_LABEL}.</p>
+            </div>
+            <div class="ms-auto col-lg-6 col-xs-12">
+                <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">
+                    <div class="row flex-lg-nowrap">
+                        <div class="col-lg-auto mb-3">
+                            <select class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV}>
+                                {seasons.map((s) => <option value={seasonUrl(s)} selected={s === season}>{s}</option>)}
+                            </select>
+                        </div>
+                        <div class="col-auto mb-3 mb-sm-0">
+                            <select class="form-select form-select-md" aria-label="Category" onchange={SELECT_NAV}>
+                                {PLAYER_LEADERBOARD_CATEGORIES.map((c) => <option value={categoryUrl(c)}>{c[0].toUpperCase() + c.slice(1)}</option>)}
+                                <option value={categoryUrl(USAGE)} selected>Usage</option>
+                            </select>
+                        </div>
+                        <div class="col-auto mb-3 mb-sm-0">
+                            <select class="form-select form-select-md" aria-label="Metric" onchange={SELECT_NAV}>
+                                {Object.entries(USAGE_METRICS).map(([k, v]) => <option value={sortUrl(k)} selected={k === metric}>{v.title}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <DarkModeLogos teamIds={content.map((p) => p.pos_team_id)} />
+    <div class="container">
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="table-responsive">
+                    <table class="table table-sm table-responsive" id="usage-board">
+                        <thead>
+                            <tr>
+                                <th class="text-right">Rk</th>
+                                <th class="text-left">Player</th>
+                                <th class="text-left">Team</th>
+                                <th class="text-center">Pos</th>
+                                <th class="text-center">Games</th>
+                                {Object.entries(USAGE_METRICS).map(([k, v]) => (
+                                    <th class="text-center text-nowrap"><a href={sortUrl(k)} aria-current={k === metric ? 'true' : undefined}>{v.title}</a> <i class="bi bi-arrow-down" hidden={k !== metric}></i></th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {content.map((p, i) => (
+                                <tr>
+                                    <td class="text-right">{i + 1}</td>
+                                    <td class="text-left text-nowrap"><PlayerLink id={p.player_id} season={season}><strong>{p.player_name}</strong></PlayerLink></td>
+                                    <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${season}/team/${p.pos_team_id}`)}><img class={`img-fluid team-logo-${p.pos_team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${p.pos_team_id}.png`} alt="" /><span>{p.pos_team}</span></a></td>
+                                    <td class="text-center">{p.position_group ?? ""}</td>
+                                    <td class="text-center">{formatUsage('games', p.games)}</td>
+                                    {Object.keys(USAGE_METRICS).map((k) => <td class={`text-center${k === metric ? " fw-bold" : ""}`}>{formatUsage(k, p[k])}</td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                {rows === null && <p class="text-muted" id="usage-unavailable">The usage numbers are temporarily unavailable. Please try again shortly.</p>}
+                {rows !== null && content.length === 0 && <p class="text-muted">No player has {USAGE_MINIMUM_LABEL} in {season} yet.</p>}
+            </div>
+        </div>
+    </div>
+</GenericPage>

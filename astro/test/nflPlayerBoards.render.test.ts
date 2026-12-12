@@ -87,7 +87,7 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
     });
 }
 
-const NFL_FLAGS = ['nfl-weekly-leaders', 'nfl-leaderboard-consistency', 'nfl-leaderboard-division-filter'];
+const NFL_FLAGS = ['nfl-weekly-leaders', 'nfl-leaderboard-consistency', 'nfl-leaderboard-division-filter', 'usage-leaderboard'];
 const off = (base: Record<string, unknown>) => ({ ...base, flagOverrides: { ...(base.flagOverrides as object), ...Object.fromEntries(NFL_FLAGS.map((f) => [f, false])) } });
 /** a public viewer, and a preview viewer with the three flags overridden off */
 const OFF = { public: off({}), 'preview-off': off({ preview: true }) };

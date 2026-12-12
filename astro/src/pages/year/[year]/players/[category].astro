@@ -1,6 +1,8 @@
 ---
 import PlayerLeaderboardPage from "../../../../components/leaderboards/PlayerLeaderboardPage.astro";
-import { prepareClassRead, preparePlayerCategory, prepareWeekRead } from "../../../../routes/leaderboards";
+import UsageLeaderboardPage from "../../../../components/leaderboards/UsageLeaderboardPage.astro";
+import { prepareClassRead, preparePlayerCategory, prepareUsageRead, prepareWeekRead } from "../../../../routes/leaderboards";
+import { USAGE } from "../../../../utils/usageBoard";
 
 const r = preparePlayerCategory(Astro, 'cfb');
 if ('notFound' in r) {
@@ -9,8 +11,13 @@ if ('notFound' in r) {
 if ('redirect' in r) {
     return Astro.redirect(r.redirect);
 }
+// USAGE-LB: the Usage board (preparePlayerCategory admits it only with 'usage-leaderboard' on) has its own page and read
+const usage = r.category === USAGE;
 // independent reads, both before the headers are built: in parallel
-const [classRead, weekRead] = await Promise.all([prepareClassRead(Astro, 'cfb', r.season), prepareWeekRead(Astro, 'cfb', r.season, r.category ?? "passing")]);
+const [classRead, weekRead, usageRows] = usage ? [undefined, undefined, await prepareUsageRead(Astro, 'cfb', r.season, r.metric!)]
+    : [...await Promise.all([prepareClassRead(Astro, 'cfb', r.season), prepareWeekRead(Astro, 'cfb', r.season, r.category ?? "passing")]), null];
 ---
 
-<PlayerLeaderboardPage season={r.season} category={r.category} metric={r.metric} {...(classRead ? { classRead } : {})} {...(weekRead ? { weekRead } : {})} />
+{usage
+    ? <UsageLeaderboardPage season={r.season} metric={r.metric!} rows={usageRows ?? null} />
+    : <PlayerLeaderboardPage season={r.season} category={r.category} metric={r.metric} {...(classRead ? { classRead } : {})} {...(weekRead ? { weekRead } : {})} />}

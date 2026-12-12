@@ -449,6 +449,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- football and shared ----
+    'usage-leaderboard': {
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/players/usage', '/nfl/year/2025/players/usage'],
+        reads: ['cfb/usage_players', 'nfl/usage_players'],
+        gates: ['owner-decision'], prs: [813],
+    },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
         sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [568],

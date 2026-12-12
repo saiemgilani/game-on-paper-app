@@ -722,6 +722,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // direction of play, the down and distance, and a red-zone chip (components/game/BallSpotStrip.astro, spot from
     // utils/ballSpot.ts). Off, or no scrimmage down to show: nothing rendered, the header is unchanged.
     'ball-spot-strip': 'on',
+    // USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL):
+    // each player's share of his team's touches, targets and first downs, from sdv-py's season usage table
+    // (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The Category select offers it. Off: a 404, and the
+    // other boards' select is today's.
+    'usage-leaderboard': 'preview',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.

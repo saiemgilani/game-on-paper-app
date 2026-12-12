@@ -14,8 +14,9 @@ import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
-import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, sdvIngestStamp, sdvPin, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
+import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
+import { USAGE, usageSort, type UsageRow } from '../utils/usageBoard';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
 
 export interface LeaderboardParams {
@@ -126,7 +127,9 @@ export async function prepareTeamBoardRead(Astro: AstroGlobal, league: League, s
 export function preparePlayerCategory(Astro: AstroGlobal, league: League): LeaderboardPrep {
     Astro.locals.league = league;
     const { category } = Astro.params;
-    if (!category || !PLAYER_LEADERBOARD_CATEGORIES.includes(category)) {
+    // USAGE-LB: the Usage board, a category only with 'usage-leaderboard' on (a 404 with it off, as today)
+    const usage = category === USAGE && usageBoardOn(league, Astro.locals);
+    if (!category || !(usage || PLAYER_LEADERBOARD_CATEGORIES.includes(category))) {
         return { notFound: true };
     }
     const season = seasonOf(Astro);
@@ -134,8 +137,23 @@ export function preparePlayerCategory(Astro: AstroGlobal, league: League): Leade
     if (season === CURRENT_YEAR && METRIC_YEAR != CURRENT_YEAR) {
         return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/players/${category}`) };
     }
-    const metric = Astro.url.searchParams.get("sort") || "TEPA";
+    const metric = usage ? usageSort(Astro.url.searchParams.get("sort")) : Astro.url.searchParams.get("sort") || "TEPA";
     return { season, category, metric };
+}
+
+/** USAGE-LB: the Usage board is a player category for this viewer (college and NFL, behind 'usage-leaderboard'). */
+export function usageBoardOn(league: League, locals: AstroGlobal['locals']): boolean {
+    return (league === 'cfb' || league === 'nfl') && isFeatureEnabled('usage-leaderboard', locals);
+}
+
+/**
+ * USAGE-LB: the Usage board's rows, read in the page's frontmatter so a failed or empty read marks the response
+ * uncacheable in time (as prepareTeamBoardRead). Null when the read failed.
+ */
+export async function prepareUsageRead(Astro: AstroGlobal, league: League, season: number, sort: string): Promise<UsageRow[] | null> {
+    const rows = await retrieveUsageLeaders(season, sort, league);
+    if (!rows?.length) uncacheable(Astro);
+    return rows;
 }
 
 export interface CoachBoardParams {

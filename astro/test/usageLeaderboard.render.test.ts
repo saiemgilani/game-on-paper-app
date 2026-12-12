@@ -1,0 +1,140 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { loadGzJson } from './helpers/tables';
+import { formatUsage, usageSort, USAGE_COLUMNS, USAGE_METRICS } from '../src/utils/usageBoard';
+
+// USAGE-LB, 'usage-leaderboard': the season Usage board from sdv-py's usage_players, on real Data API captures
+// (fixtures/README.md, usage-board-*): 2025 college (the top 600 by touch share past the floor, and the season's FBS
+// team_summaries ids) and 2025 NFL (the top 150). Every request goes through the mocked wrappedFetch.
+const CFB = loadGzJson('usage-board-cfb-2025.json.gz') as { usage_players: any[]; team_summaries: any[] };
+const NFL = loadGzJson('usage-board-nfl-2025.json.gz') as { usage_players: any[] };
+const seen: URL[] = [];
+let respond: (url: URL) => Response;
+const json = (data: unknown) => new Response(JSON.stringify({ data, next: null }), { status: 200 });
+const capture = (url: URL) => {
+    const table = url.pathname.split('/').pop();
+    if (table === 'team_summaries') return json(CFB.team_summaries);
+    const rows = (url.pathname.includes('/nfl/') ? NFL : CFB).usage_players;
+    return json(rows.slice(0, Number(url.searchParams.get('limit'))));
+};
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => {
+        if (String(url).endsWith('/v1/meta')) return new Response('{}', { status: 200 });
+        const u = new URL(String(url));
+        seen.push(u);
+        return respond(u);
+    },
+}));
+vi.mock('cloudflare:workers', () => {
+    const kv = { get: async () => null, getWithMetadata: async () => ({ value: null, metadata: null }), put: async () => {}, delete: async () => {} };
+    return { env: new Proxy({}, { get: (_, k) => (typeof k === 'string' && k.endsWith('_CACHE') ? kv : undefined) }) };
+});
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+beforeEach(() => { seen.length = 0; respond = capture; });
+
+describe('retrieveUsageLeaders', () => {
+    test('college: the floor, the sort and the columns; FBS players only, cut at 150', async () => {
+        const { retrieveUsageLeaders } = await import('../src/resources/sdv');
+        const rows = (await retrieveUsageLeaders(2025, 'touch_share', 'cfb'))!;
+        const u = seen.find((x) => x.pathname.endsWith('/cfb/usage_players'))!;
+        expect(Object.fromEntries(u.searchParams)).toMatchObject({ season: '2025', opportunities__gte: '30', order: '-touch_share', limit: '600', select: USAGE_COLUMNS.join(',') });
+        expect(seen.some((x) => x.pathname.endsWith('/cfb/team_summaries'))).toBe(true);
+        const fbs = new Set(CFB.team_summaries.map((t) => String(t.team_id)));
+        expect(rows).toHaveLength(150);
+        expect(rows.every((r) => fbs.has(String(r.pos_team_id)))).toBe(true);
+        // the capture's FCS rows are gone (North Dakota State, 2449, is in the top 600), and the order is the read's
+        expect(CFB.usage_players.some((r) => r.pos_team_id === 2449)).toBe(true);
+        expect(rows.some((r) => r.pos_team_id === 2449)).toBe(false);
+        expect(rows[0].player_name).toBe('Emmett Johnson');
+        expect(rows.map((r) => r.touch_share)).toEqual(rows.map((r) => r.touch_share).toSorted((a, b) => b - a));
+    });
+    test('NFL: one read, no FBS list', async () => {
+        const { retrieveUsageLeaders } = await import('../src/resources/sdv');
+        const rows = (await retrieveUsageLeaders(2025, 'target_share', 'nfl'))!;
+        expect(seen.map((x) => x.pathname.split('/').slice(-2).join('/'))).toEqual(['nfl/usage_players']);
+        expect(seen[0].searchParams.get('order')).toBe('-target_share');
+        expect(seen[0].searchParams.get('limit')).toBe('150');
+        expect(rows).toHaveLength(150);
+    });
+    test('a failed read, a failed FBS list or an empty one: null, never an unfiltered board', async () => {
+        const { retrieveUsageLeaders } = await import('../src/resources/sdv');
+        respond = () => new Response('nope', { status: 500 });
+        expect(await retrieveUsageLeaders(2024, 'touch_share', 'cfb')).toBeNull();
+        respond = (u) => (u.pathname.endsWith('team_summaries') ? new Response('nope', { status: 500 }) : capture(u));
+        expect(await retrieveUsageLeaders(2023, 'touch_share', 'cfb')).toBeNull();
+        respond = (u) => (u.pathname.endsWith('team_summaries') ? json([]) : capture(u));
+        expect(await retrieveUsageLeaders(2022, 'touch_share', 'cfb')).toBeNull();
+    });
+});
+
+describe('usageBoard', () => {
+    test('formatUsage: shares as percents, counts whole, EPA to two places, missing blank', () => {
+        expect(formatUsage('touch_share', 0.48360655737704916)).toBe('48.4%');
+        expect(formatUsage('opportunities', 309)).toBe('309');
+        expect(formatUsage('epa_per_opportunity', 0.42163)).toBe('0.42');
+        expect(formatUsage('games', 12)).toBe('12');
+        expect([null, undefined, '', 'x', NaN].map((v) => formatUsage('touch_share', v))).toEqual(['', '', '', '', '']);
+    });
+    test('usageSort: a board column, else touch share', () => {
+        expect(usageSort('target_share')).toBe('target_share');
+        expect([null, '', 'TEPA', 'constructor', 'games'].map(usageSort)).toEqual(Array(5).fill('touch_share'));
+    });
+});
+
+describe('preparePlayerCategory', () => {
+    const astro = (league: string, on: boolean, query = '') => ({ params: { year: '2025', category: 'usage' }, url: new URL(`https://gameonpaper.com/year/2025/players/usage${query}`),
+        locals: { league, flagOverrides: { 'usage-leaderboard': on } }, cache: { set: vi.fn() }, response: { headers: new Headers() } }) as any;
+    test('off: a 404, as today; on: the board, touch share by default and a bad sort falls back', async () => {
+        const { preparePlayerCategory } = await import('../src/routes/leaderboards');
+        expect(preparePlayerCategory(astro('cfb', false), 'cfb')).toEqual({ notFound: true });
+        expect(preparePlayerCategory(astro('nfl', false), 'nfl')).toEqual({ notFound: true });
+        expect(preparePlayerCategory(astro('cfb', true), 'cfb')).toMatchObject({ season: 2025, category: 'usage', metric: 'touch_share' });
+        expect(preparePlayerCategory(astro('nfl', true, '?sort=rz_touches'), 'nfl')).toMatchObject({ category: 'usage', metric: 'rz_touches' });
+        expect(preparePlayerCategory(astro('cfb', true, '?sort=TEPA'), 'cfb')).toMatchObject({ metric: 'touch_share' });
+    });
+});
+
+let container: AstroContainer;
+beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+
+describe('the Usage board page', () => {
+    test('college: the rows in order, the sorted column marked, every head a sort link, the select on Usage', async () => {
+        const { retrieveUsageLeaders } = await import('../src/resources/sdv');
+        const rows = await retrieveUsageLeaders(2025, 'touch_share', 'cfb');
+        const { default: Page } = await import('../src/components/leaderboards/UsageLeaderboardPage.astro');
+        const html = await container.renderToString(Page, { props: { season: 2025, metric: 'touch_share', rows },
+            request: new Request('https://gameonpaper.com/year/2025/players/usage'), locals: { league: 'cfb', flagOverrides: { 'usage-leaderboard': true } } as any });
+        expect(html).toContain('data-flag="usage-leaderboard"');
+        const body = html.slice(html.indexOf('id="usage-board"'));
+        expect(body.match(/<tr>/g)).toHaveLength(151);
+        expect(body.indexOf('Emmett Johnson')).toBeLessThan(body.indexOf('Austyn Dendy'));
+        expect(body).toContain('>48.4%</td>');
+        for (const k of Object.keys(USAGE_METRICS)) expect(body).toContain(`href="/year/2025/players/usage?sort=${k}"`);
+        expect(body).toContain('aria-current="true">Touch Share</a>');
+        // the selects: Usage chosen, the season keeps the sort, the metric select's choice is the sort
+        expect(html).toContain('<option value="/year/2025/players/usage" selected>Usage</option>');
+        expect(html).toContain('<option value="/year/2024/players/usage?sort=touch_share"');
+        expect(html).toMatch(/<option value="\/year\/2025\/players\/usage\?sort=touch_share" selected/);
+        expect(html).not.toContain('PlayerMetricDropdown');
+    });
+    test('the other season boards link it with the flag on, and not with it off', async () => {
+        vi.doMock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()),
+            retrievePlayerSummaries: async () => [], retrieveSeasonConferences: async () => [], retrievePercentiles: async () => [], sdvIngestStamp: async () => undefined }));
+        const { default: Board } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
+        const render = (on: boolean) => container.renderToString(Board, { props: { season: 2025, category: 'rushing', metric: 'EPAplay' },
+            request: new Request('https://gameonpaper.com/year/2025/players/rushing'), locals: { league: 'cfb', flagOverrides: { 'usage-leaderboard': on } } as any });
+        expect(await render(true)).toContain('<a href="/year/2025/players/usage">Usage board</a>');
+        expect(await render(false)).not.toContain('usage-leaderboard');
+        vi.doUnmock('../src/resources/sdv');
+    });
+    test('a failed read says so; an empty one says nothing qualifies', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/UsageLeaderboardPage.astro');
+        const render = (rows: unknown) => container.renderToString(Page, { props: { season: 2025, metric: 'touch_share', rows },
+            request: new Request('https://gameonpaper.com/nfl/year/2025/players/usage'), locals: { league: 'nfl' } as any });
+        expect(await render(null)).toContain('id="usage-unavailable"');
+        expect(await render([])).toContain('No player has min. 30 opportunities');
+    });
+});

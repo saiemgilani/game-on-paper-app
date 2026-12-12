@@ -1,6 +1,8 @@
 ---
 import PlayerLeaderboardPage from "../../../../../components/leaderboards/PlayerLeaderboardPage.astro";
-import { preparePlayerCategory, prepareWeekRead } from "../../../../../routes/leaderboards";
+import UsageLeaderboardPage from "../../../../../components/leaderboards/UsageLeaderboardPage.astro";
+import { preparePlayerCategory, prepareUsageRead, prepareWeekRead } from "../../../../../routes/leaderboards";
+import { USAGE } from "../../../../../utils/usageBoard";
 
 const r = preparePlayerCategory(Astro, 'nfl');
 if ('notFound' in r) {
@@ -10,7 +12,12 @@ if ('redirect' in r) {
     return Astro.redirect(r.redirect);
 }
 // N8 ('nfl-weekly-leaders'): the ?week= read, before the headers are built (routes/leaderboards.ts prepareWeekRead)
-const weekRead = await prepareWeekRead(Astro, 'nfl', r.season, r.category ?? "passing");
+// USAGE-LB: the Usage board (preparePlayerCategory admits it only with 'usage-leaderboard' on) has its own page and read
+const usage = r.category === USAGE;
+const weekRead = usage ? undefined : await prepareWeekRead(Astro, 'nfl', r.season, r.category ?? "passing");
+const usageRows = usage ? await prepareUsageRead(Astro, 'nfl', r.season, r.metric!) : null;
 ---
 
-<PlayerLeaderboardPage season={r.season} category={r.category} metric={r.metric} {...(weekRead ? { weekRead } : {})} />
+{usage
+    ? <UsageLeaderboardPage season={r.season} metric={r.metric!} rows={usageRows} />
+    : <PlayerLeaderboardPage season={r.season} category={r.category} metric={r.metric} {...(weekRead ? { weekRead } : {})} />}

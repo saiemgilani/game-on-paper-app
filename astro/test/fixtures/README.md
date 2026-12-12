@@ -2515,3 +2515,11 @@ The 12 best-ranked qualifiers (`TEPA_rank` 1-12) of each 2025 NFL player table, 
 edited; the consistency columns (`dispersion_games`, `EPAplay_sd`, `EPAplay_p10`, `EPAplay_p90`, `boom_rate`,
 `bust_rate`), `conference` and `division` are the producer's. **Used by:** `test/nflPlayerBoards.render.test.ts`
 (the consistency columns, and the season rows a filtered board's reads answer with). **To regenerate:** the same reads.
+
+## `usage-board-cfb-2025.json.gz` / `usage-board-nfl-2025.json.gz`
+
+USAGE-LB, `test/usageLeaderboard.render.test.ts`. Captured from the Data API on 2026-12-12 with the board's own query:
+`/v1/{cfb,nfl}/usage_players?season=2025&opportunities__gte=30&order=-touch_share&select=<USAGE_COLUMNS>`, limit 600
+(college, the FBS read's depth) and 150 (NFL), plus `/v1/cfb/team_summaries?season=2025&select=team_id` (the 136 FBS
+teams). Keys: `usage_players`, `team_summaries` (college only). 578 of the 600 college rows are FBS teams'; North Dakota
+State (2449) is one of the FCS rows the board drops.
