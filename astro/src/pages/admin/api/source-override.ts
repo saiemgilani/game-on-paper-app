@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+import { collectInvalidationTags } from 'astro/cache/provider-utils';
+import { workersPurge } from './purge-game';
 import { capRequest } from '../../../utils/feedback';
 import { env } from 'cloudflare:workers';
 import { retrieveGameSources } from '../../../resources/python';
@@ -91,11 +93,15 @@ export const POST: APIRoute = async (context) => {
     // `ok` stays true; a failed purge is reported (`purged: false`, shown by both
     // admin clients) and audited as not ok, with the fix: Purge on /admin.
     const page = leaguePath(league, `/game/${id}`);
+    const paths = [page, `${page}/card.png`, `${page}/spans.json`];
     let purged = true;
     try {
-        await context.cache.invalidate({ path: page });
-        await context.cache.invalidate({ path: `${page}/card.png` });
-        await context.cache.invalidate({ path: `${page}/spans.json` });
+        const direct = workersPurge();
+        if (direct) {
+            // called directly, as purge-game does: Astro's cache.invalidate drops a `{ success: false }` result
+            const res = await direct({ tags: paths.flatMap((path) => collectInvalidationTags({ path })) });
+            purged = !res || res.success !== false;
+        } else for (const path of paths) await context.cache.invalidate({ path }); // dev and the tests
     } catch { purged = false; }
     context.cache.set(false);
     auditAdmin(context.locals, 'source-override', purged ? detail : `${detail} (page purge failed)`, purged);

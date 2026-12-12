@@ -324,6 +324,25 @@ describe('POST /admin/api/source-override', () => {
         expect(audit[0].row).toMatchObject({ ok: false, detail: 'nfl:401772944 shield (page purge failed)' });
     });
 
+    test('on Workers the purge is called directly, so one that resolves { success: false } is reported, not read as done', async () => {
+        const { cache } = await import('cloudflare:workers') as any;
+        const tags: string[][] = [];
+        try {
+            cache.purge = async (o: { tags: string[] }) => { tags.push(o.tags); return { success: false, errors: [{ code: 1134 }] }; };
+            respond = registry;
+            const { json, invalidated, audit } = await post({ league: 'nfl', id: '401772944', source: 'shield' });
+            expect(invalidated).toEqual([]);
+            expect(tags).toEqual([['/nfl/game/401772944', '/nfl/game/401772944/card.png', '/nfl/game/401772944/spans.json'].map((p) => `astro-path:${p}`)]);
+            expect(json).toMatchObject({ ok: true, purged: false });
+            expect(audit[0].row).toMatchObject({ ok: false });
+            cache.purge = async () => ({ success: true });
+            respond = registry;
+            expect((await post({ league: 'nfl', id: '401772944', source: 'cbs' })).json.purged).toBe(true);
+        } finally {
+            delete cache.purge;
+        }
+    });
+
     test("rejects a source outside the game's registry, and audits the attempt", async () => {
         respond = registry;
         const { res, audit } = await post({ league: 'nfl', id: '401772944', source: 'yahoo' });

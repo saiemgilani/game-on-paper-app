@@ -157,7 +157,7 @@ describe('the Team Stats island', () => {
         const { SPANS_DIGEST_PARAM, SPANS_GEN_PARAM, SPANS_SOURCE_PARAM } = await import('../src/routes/gameSpans');
         const keyed = (u: string) => keyedRequest(new Request(`https://gameonpaper.com${u}`)).url.replace('https://gameonpaper.com', '');
         expect([SPANS_GEN_PARAM, SPANS_SOURCE_PARAM, SPANS_DIGEST_PARAM]).toEqual(['gen', 'src', 'h']);
-        expect(keyed(`/game/${GAME_ID}/spans.json?utm_source=a&src=nflfastr&h=${h}&gen=${GEN}`)).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}&src=nflfastr`);
+        expect(keyed(`/game/${GAME_ID}/spans.json?utm_source=a&src=nflfastr&spoilers=off&state=1&h=${h}&gen=${GEN}`)).toBe(`/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}&src=nflfastr`);
         expect(keyed(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}`)).toBe(`/nfl/game/${GAME_ID}/spans.json?gen=${GEN}&h=${h}`);
         expect(keyed(`/game/${GAME_ID}?gen=${GEN}&src=nflfastr&h=${h}&spoilers=off`)).toBe(`/game/${GAME_ID}?spoilers=off`);
     }, 60_000);

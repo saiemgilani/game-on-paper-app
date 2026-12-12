@@ -70,7 +70,7 @@ export const TAG_PRESETS: Record<string, readonly string[]> = {
 type WorkersPurge = (o: { tags: string[] }) => Promise<{ success?: boolean; errors?: unknown[] } | undefined>;
 
 /** Workers Caching's purge, when this runs on Workers (dev and tests have none). */
-function workersPurge(): WorkersPurge | undefined {
+export function workersPurge(): WorkersPurge | undefined {
     try {
         const c = (workers as any).cache;
         return typeof c?.purge === 'function' ? (o) => c.purge(o) : undefined;
