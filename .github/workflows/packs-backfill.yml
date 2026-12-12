@@ -138,8 +138,9 @@ jobs:
           code=${PIPESTATUS[1]}
           set -e
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          # a batch line names each game's state (`<league>: <season> <id>:built,<id>:fresh | built N ...`)
-          rewrote=false; grep -qE '[0-9]:built([, ]|$)' build.log && rewrote=true
+          # a batch line names each game's state (`<league>: <season> <id>:built,<id>:fresh | built N ...`); a batch
+          # whose request failed (`<league>: batch <id>.. failed: ...`) may have written copies before its answer was lost
+          rewrote=false; grep -qE '[0-9]:built([, ]|$)|: batch [0-9]+\.\. failed: ' build.log && rewrote=true
           echo "rewrote=$rewrote" >> "$GITHUB_OUTPUT"
           # take the manifests and clean up only once no builder holds the lock (one still running keeps its dir)
           ssh -n "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" \
@@ -164,7 +165,9 @@ jobs:
           retention-days: 14
 
   purge:
-    # after a --stale pass that built a copy, whatever its exit (done, out of time, a refused login or a kill partway):
+    # after a --stale pass that built a copy (or sent a batch whose answer was lost), whatever its exit (done, out of
+    # time, a refused login or a kill partway). A purge that fails is not tried again by a later run: the run goes red,
+    # and purge-game-cache tags=game-completed is run by hand.
     # the copies it rewrote need their pages re-rendered. Not when it built none (outside its window, every copy
     # fresh, a held lock), nor when the builder may still be running on the host (255, a dropped session; or no exit
     # code at all): a purge then would come before its last rewrites. A dry run rewrites nothing.

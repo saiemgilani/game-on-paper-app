@@ -31,13 +31,14 @@ type Run = { id: number; sha: string; conclusion: string; jobs?: Record<string, 
  * its jobs' conclusions (none for a run from before the check existed); `files` is python/CACHE_GENERATION at each
  * sha (a sha without one is a 404). `--jq` is applied as gh applies it. Returns the exit status, `bumped` and output.
  */
-function decide(runs: Run[], files: Record<string, string>, sha = 'new0000') {
+function decide(runs: Run[] | null, files: Record<string, string>, sha = 'new0000') {
     const dir = mkdtempSync(join(tmpdir(), 'gop-gen-'));
     try {
         const put = (name: string, v: unknown) => writeFileSync(join(dir, name), JSON.stringify(v));
         // the run in progress is listed too: the step must skip it
-        put('runs.json', { workflow_runs: [{ id: 999, head_sha: sha, conclusion: null }, ...runs.map((r) => ({ id: r.id, head_sha: r.sha, conclusion: r.conclusion }))] });
-        for (const r of runs) put(`jobs-${r.id}.json`, { jobs: Object.entries(r.jobs ?? { 'deploy-web': r.conclusion }).map(([name, conclusion]) => ({ name, conclusion })) });
+        // null: the runs list itself fails
+        if (runs) put('runs.json', { workflow_runs: [{ id: 999, head_sha: sha, conclusion: null }, ...runs.map((r) => ({ id: r.id, head_sha: r.sha, conclusion: r.conclusion }))] });
+        for (const r of runs ?? []) put(`jobs-${r.id}.json`, { jobs: Object.entries(r.jobs ?? { 'deploy-web': r.conclusion }).map(([name, conclusion]) => ({ name, conclusion })) });
         // the contents API wraps its base64 at 60 columns
         for (const [ref, body] of Object.entries(files)) put(`gen-${ref}.json`, { content: Buffer.from(body).toString('base64').replace(/.{60}/g, '$&\n') });
         writeFileSync(join(dir, 'gh'), [
@@ -45,7 +46,7 @@ function decide(runs: Run[], files: Record<string, string>, sha = 'new0000') {
             'f=""',
             'case "$2" in',
             // every completed deploy run, whatever its branch: each one deployed production
-            '  */actions/workflows/deploy.yml/runs\\?status=completed\\&per_page=30) f=runs.json ;;',
+            '  */actions/workflows/deploy.yml/runs\\?status=completed\\&per_page=100) f=runs.json ;;',
             '  */actions/runs/*/jobs\\?per_page=100) id=${2#*/actions/runs/}; f=jobs-${id%%/*}.json ;;',
             '  */contents/python/CACHE_GENERATION\\?ref=*) f=gen-${2##*ref=}.json ;;',
             '  *) echo "unexpected gh call: $*" >&2; exit 9 ;;',
@@ -109,28 +110,39 @@ describe.runIf(bash)('what the generation step decides (deploy.yml)', { timeout:
         expect(r).toMatchObject({ status: 0, bumped: 'false' });
         expect(r.stdout).toMatch(/at red0000/);
     });
-    test('a run whose purge failed or was cancelled, or that stopped before the check, is not: the next deploy purges', () => {
+    test('a run whose purge failed, was cancelled or timed out, or that stopped before the check, is not: the next deploy purges', () => {
         for (const latest of [settled(5, 'red0000', 'failure', 'failure'), settled(5, 'red0000', 'cancelled', 'cancelled'),
+            settled(5, 'red0000', 'timed_out', 'failure'),
             { id: 5, sha: 'red0000', conclusion: 'failure', jobs: { 'deploy-web': 'failure', 'generation-bump': 'skipped' } }]) {
             const r = decide([latest, settled(4, 'old0000')], { old0000: '3\n', red0000: '4\n', new0000: '4\n' });
             expect(r).toMatchObject({ status: 0, bumped: 'true' });
-            expect(r.stdout).toMatch(/CACHE_GENERATION 3 at old0000, 4 at new0000/);
+            expect(r.stdout).toMatch(/^CACHE_GENERATION 3 at old0000$/m);
         }
+    });
+    test('a revert to the settled value after an unsettled bump still purges the pages that bump cached', () => {
+        const r = decide([settled(5, 'red0000', 'failure', 'failure'), settled(4, 'old0000')], { old0000: '3\n', red0000: '4\n', new0000: '3\n' });
+        expect(r).toMatchObject({ status: 0, bumped: 'true' });
+        expect(r.stdout).toMatch(/^CACHE_GENERATION 4 at red0000$/m);
     });
     test('a run from before the check existed counts when it succeeded', () => {
         const r = decide([{ id: 5, sha: 'bad0000', conclusion: 'failure' }, { id: 4, sha: 'old0000', conclusion: 'success' }],
-            { old0000: '3\n', bad0000: '9\n', new0000: '4\n' });
-        expect(r).toMatchObject({ status: 0, bumped: 'true' });
-        expect(r.stdout).toMatch(/at old0000/);
-    });
-    test('with no settled deploy to compare with nothing is purged, and the run warns', () => {
-        const r = decide([{ id: 5, sha: 'bad0000', conclusion: 'failure' }], { bad0000: '3\n', new0000: '4\n' });
+            { old0000: '4\n', bad0000: '4\n', new0000: '4\n' });
         expect(r).toMatchObject({ status: 0, bumped: 'false' });
+        expect(r.stdout).toMatch(/^CACHE_GENERATION 4 at old0000$/m);
+    });
+    test('with no settled deploy to compare with it purges, so that run settles, and warns', () => {
+        const r = decide([{ id: 5, sha: 'bad0000', conclusion: 'failure' }], { bad0000: '4\n', new0000: '4\n' });
+        expect(r).toMatchObject({ status: 0, bumped: 'true' });
         expect(r.stdout).toMatch(/^::warning::no settled deploy/m);
     });
-    test('an API failure fails the step and decides nothing, never a purge', () => {
+    test('a past value it cannot read purges rather than staying red on every deploy', () => {
         // the baseline's file is a 404 (a sha force-pushed away)
         const r = decide([settled(5, 'gone000')], { new0000: '4\n' });
+        expect(r).toMatchObject({ status: 0, bumped: 'true' });
+        expect(r.stdout).toMatch(/^::warning::CACHE_GENERATION at gone000 could not be read/m);
+    });
+    test('a runs list it cannot read fails the step and decides nothing', () => {
+        const r = decide(null, { new0000: '4\n' });
         expect(r.status).not.toBe(0);
         expect(r.bumped).toBeUndefined();
     });
@@ -179,6 +191,8 @@ describe('packs-backfill.yml purges every final game page once a --stale pass th
         ['2026-12-12T08:00:00Z cfb: 2025 401752759:built,401752738:fresh | built 1 failed 0 of 40\n', 'true'],
         ['2026-12-12T08:00:00Z nfl: 2024 401671789:failed,401671790:built | built 3 failed 1 of 9\n', 'true'],
         ['2026-12-12T08:00:00Z cfb: 2025 401752759:fresh,401752738:failed | built 0 failed 1 of 40\n', 'false'],
+        // a request whose answer was lost may have written its batch
+        ['2026-12-12T08:00:00Z cfb: batch 401752759.. failed: timed out; this league stops\n', 'true'],
         // the summary line alone is no rewrite
         ['2026-12-12T08:00:00Z cfb: copies for 40/40 finals (100.0%; 0 without pbp skipped), built 0, failed 0\n', 'false'],
         ['', 'false'],
