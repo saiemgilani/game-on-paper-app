@@ -11,8 +11,8 @@ const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/
 const IMPACT: Record<string, unknown>[] = read('player_impact_2026_bkn');
 const STRENGTH: Record<string, unknown>[] = read('team_strength_2026');
 
-const views = vi.hoisted(() => ({ impact: vi.fn(), teams: vi.fn() }));
-vi.mock('../../src/resources/scatterViews', () => ({ retrieveSeasonImpact: views.impact, retrieveSeasonTeamStrength: views.teams }));
+const views = vi.hoisted(() => ({ impact: vi.fn(), teams: vi.fn(), college: vi.fn() }));
+vi.mock('../../src/resources/scatterViews', () => ({ retrieveSeasonImpact: views.impact, retrieveSeasonTeamStrength: views.teams, retrieveCollegeSeasonImpact: views.college }));
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
     retrieveSeasonPlayerRows: async () => apiSeasonPlayerRows(),
@@ -142,10 +142,16 @@ describe('prepareBasketballScatter, BB-G10', () => {
         expect(views.impact).toHaveBeenCalledWith('wnba', 2025);
         expect(w.r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 800 });
         views.impact.mockClear();
-        const { astro } = fakeAstro('/mbb/scatter?view=teams', ON);
-        await prepareBasketballScatter(astro, 'mbb').catch(() => null);
+        // college, both views, with the pros' flag on: no view and no view read of any kind (nothing swallowed)
+        for (const path of ['/mbb/scatter', '/mbb/scatter?view=teams']) {
+            vi.spyOn(console, 'error').mockImplementation(() => {}); // the unmocked college conference read is refused here
+            const { astro } = fakeAstro(path, ON);
+            const m = await prepareBasketballScatter(astro, 'mbb');
+            expect('view' in m ? m.view : undefined).toBeUndefined();
+        }
         expect(views.impact).not.toHaveBeenCalled();
         expect(views.teams).not.toHaveBeenCalled();
+        expect(views.college).not.toHaveBeenCalled();
     });
 });
 
@@ -203,7 +209,7 @@ describe('/nba/scatter render, BB-G10', () => {
     test('early season: the shooting axes and a note that says why, not "not published"', async () => {
         views.impact.mockResolvedValue(IMPACT.map((x) => ({ ...x, off_poss: Math.min(Number(x.off_poss), 1684) })));
         const html = await render('/nba/scatter?season=2026', ON);
-        expect(html).toContain('No player has reached 2,000 offensive possessions in 2025-26 yet; the shooting axes are shown.');
+        expect(html).toContain('No player shown has reached 2,000 offensive possessions in 2025-26 yet; the shooting axes are shown.');
         expect(html).not.toContain('not published');
         expect(html).not.toMatch(/<option value="oRapm"/);
         expect(html).not.toContain('impact, shooting');

@@ -43,8 +43,8 @@ export interface BasketballScatterParams {
 export type ScatterView = 'players' | 'teams';
 /**
  * Why a players view has nothing on its impact axes: `unpublished`, the producer has no row for the season yet;
- * `early`, it has rows but nobody has reached the possessions bar (a full-season number) yet; `unmatched`, some players
- * have, but none of the points shown (the chosen conference, or a crosswalk that pairs nobody).
+ * `early`, some of the points shown have rows but none has reached the possessions bar (a full-season number) yet;
+ * `unmatched`, the producer has rows but none of them is one of the points shown (a crosswalk that pairs nobody).
  */
 export type ImpactUnrated = 'unpublished' | 'early' | 'unmatched';
 
@@ -100,10 +100,12 @@ export async function prepareBasketballScatter(Astro: AstroGlobal, league: Baske
             const viewRows = await viewP;
             if (kind === 'players') {
                 points = withImpact(points, viewRows, minOffPoss);
-                // nothing to plot on the impact axes: the shooting axes, and the page says which case it is
-                const unrated: ImpactUnrated | undefined = viewRows.length === 0 ? 'unpublished'
-                    : !viewRows.some((r) => Number(r.off_poss) >= minOffPoss) ? 'early'
-                    : !points.some((p) => IMPACT_METRICS.some((m) => pointValue(p, m) !== null)) ? 'unmatched' : undefined;
+                // nothing to plot on the impact axes: the shooting axes, and the page says which case it is, judged on the
+                // points shown (a chosen conference can be all under the bar while another conference is not)
+                const rated = points.some((p) => IMPACT_METRICS.some((m) => pointValue(p, m) !== null));
+                const matched = new Set(viewRows.filter((r) => r.player_id != null).map((r) => Number(r.player_id)));
+                const unrated: ImpactUnrated | undefined = rated ? undefined : viewRows.length === 0 ? 'unpublished'
+                    : points.some((p) => matched.has(p.person_id)) ? 'early' : 'unmatched';
                 view = unrated ? { kind, failed: false, minOffPoss, unrated } : { kind, failed: false, minOffPoss };
             } else {
                 points = teamPoints(viewRows, (id) => cfg.teams.inSeason(id, resolved.season), ft?.statsTeamId ?? null, (t) => teamLogoUrl(league, t.espn_id, false, resolved.season));

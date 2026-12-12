@@ -68,7 +68,7 @@ const extrasProps = (() => {
 // why the impact axes are empty (ImpactUnrated); the shooting axes stay either way
 const unratedNote = !view?.unrated ? undefined
   : `${view.unrated === 'unpublished' ? `${impactNames} for ${label} ${pro ? 'are' : 'is'} not published yet`
-    : view.unrated === 'early' ? `No player has reached ${poss} offensive possessions in ${label} yet`
+    : view.unrated === 'early' ? `No player shown has reached ${poss} offensive possessions in ${label} yet`
     : `None of the players shown is matched to ${impactNames} for ${label}`}; the shooting axes are shown.`;
 const title = `${name} scatter, ${label} | Game on Paper`;
 const description = view?.kind === 'teams'

@@ -16,14 +16,15 @@ const FIX = readFix<{ sec_espn_team_ids: number[]; crosswalk: Pair[]; ncaa_rapm:
 const state = vi.hoisted(() => ({ crosswalk: [] as unknown[], rapm: [] as unknown[], teams: [] as unknown[], down: false, calls: [] as { schema: string; table: string; q: Record<string, string> }[] }));
 vi.mock('../../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/sdv')>()),
-    // the Data API's select and limit on the three tables, as the API applies them (the fixture is one season already)
+    // the Data API's select and limit on the three tables, as the API applies them (the fixture is one season already);
+    // a read without a limit gets a small default page, so a dropped limit shows up as missing rows
     retrieveRowsFrom: async (source: { schema: string }, table: string, q: Record<string, string>) => {
         state.calls.push({ schema: source.schema, table, q });
         if (state.down) throw new Error('down');
         const rows = (table === 'ncaa_player_crosswalk' ? state.crosswalk : table === 'ncaa_rapm' ? state.rapm : table === 'team_strength' ? state.teams : null) as Record<string, unknown>[] | null;
         if (!rows) throw new Error(`unexpected read ${table}`);
         const cols = q.select?.split(',');
-        return rows.slice(0, q.limit === undefined ? undefined : Number(q.limit))
+        return rows.slice(0, q.limit === undefined ? 100 : Number(q.limit))
             .map((r) => (cols ? Object.fromEntries(cols.filter((c) => c in r).map((c) => [c, r[c]])) : r));
     },
 }));
@@ -97,8 +98,8 @@ describe('retrieveCollegeSeasonImpact', () => {
     test("two season reads; every ncaa_rapm league-estimand row, re-keyed to the ESPN id, renamed to player_impact's columns", async () => {
         const rows = await retrieveCollegeSeasonImpact('mbb', 2026);
         expect(state.calls.map((c) => [c.schema, c.table])).toEqual([['mbb', 'ncaa_player_crosswalk'], ['mbb', 'ncaa_rapm']]);
-        expect(state.calls[0].q).toMatchObject({ season: '2026', select: 'ncaa_player_id,espn_athlete_id' });
-        expect(state.calls[1].q).toMatchObject({ season: '2026', estimand: 'league', select: 'player_id,off_poss,orapm,drapm,rapm_net' });
+        expect(state.calls[0].q).toMatchObject({ season: '2026', select: 'ncaa_player_id,espn_athlete_id', limit: '9000' });
+        expect(state.calls[1].q).toMatchObject({ season: '2026', estimand: 'league', select: 'player_id,off_poss,orapm,drapm,rapm_net', limit: '9000' });
         // unfiltered on the server: an empty read means the season is not published, not that nobody reached the bar
         expect(state.calls[1].q.off_poss__gte).toBeUndefined();
         const paired = FIX.ncaa_rapm.filter((r) => ESPN_OF.has(r.player_id));
@@ -190,6 +191,14 @@ describe('prepareBasketballScatter, college views', () => {
         expect(r.points.every((p) => IMPACT_METRICS.every((m) => pointValue(p, m) === null))).toBe(true); // a null id pairs nobody
     });
 
+    test("a conference all under the bar is early even when another conference's player clears it, not unmatched", async () => {
+        // the SEC capped at 449; one player outside the SEC (paired, not a point here) at 900
+        state.crosswalk = [...FIX.crosswalk, { ncaa_player_id: 'elsewhere', espn_athlete_id: 999999001, espn_team_id: 99999 }];
+        state.rapm = [...FIX.ncaa_rapm.map((x) => ({ ...x, off_poss: Math.min(x.off_poss, 449) })), { ...FIX.ncaa_rapm[0], player_id: 'elsewhere', off_poss: 900 }];
+        const { r } = await prep('/mbb/scatter?season=2026&conference=sec');
+        expect(r.view).toEqual({ kind: 'players', failed: false, minOffPoss: 450, unrated: 'early' });
+    });
+
     test('a season with no ncaa_rapm rows yet (2026-27 today) is unpublished: the shooting axes, said on the page', async () => {
         state.rapm = [];
         const { r } = await prep('/mbb/scatter?season=2026&conference=sec');
@@ -276,7 +285,7 @@ describe('/mbb/scatter render, college views', () => {
         expect(html).not.toMatch(/<option value="oRapm"/);
         expect(html).not.toContain('impact, shooting');
         state.rapm = FIX.ncaa_rapm.map((x) => ({ ...x, off_poss: Math.min(x.off_poss, 449) }));
-        expect(await render('/mbb/scatter?season=2026&conference=sec')).toContain('No player has reached 450 offensive possessions in 2025-26 yet; the shooting axes are shown.');
+        expect(await render('/mbb/scatter?season=2026&conference=sec')).toContain('No player shown has reached 450 offensive possessions in 2025-26 yet; the shooting axes are shown.');
         state.rapm = FIX.ncaa_rapm;
         state.crosswalk = [];
         expect(await render('/mbb/scatter?season=2026&conference=sec')).toContain('None of the players shown is matched to RAPM for 2025-26; the shooting axes are shown.');
