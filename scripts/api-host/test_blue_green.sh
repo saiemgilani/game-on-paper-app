@@ -233,6 +233,14 @@ GOP_API_MIN_AVAIL_MB=999999 deploy bluegreen && fail "low memory passed"
 running gop-api-blue && ! running gop-api-green || fail "low memory: the leftover slot is still up"
 ok "interrupted run: the leftover idle slot is removed first"
 
+# 13f2. the memory gate is the compose limits of one slot + 512 MB (NM-0297): a limit change must move the gate too
+compose=$(tr -d '\r' < "$HERE/../../docker-compose.do.yml")  # a Windows checkout may have CRLF
+lim=$(awk '$1 == "mem_limit:" { v = $2; n = v + 0; if (v ~ /g$/) n *= 1024; s += n } END { print s }' <<< "$compose")
+gate=$(sed -n 's/^MIN_AVAIL_MB=\${GOP_API_MIN_AVAIL_MB:-\([0-9]*\)}$/\1/p' "$HERE/gop-api-deploy.sh")
+[ "$(grep -c '^ *mem_limit: [0-9]*[mg]$' <<< "$compose")" = 2 ] && [ -n "$gate" ] \
+  && [ "$gate" = $((lim + 512)) ] || fail "memory gate $gate MB != compose limits $lim MB + 512"
+ok "memory gate matches the compose limits ($lim MB + 512)"
+
 # 13g. a TERM before the switch (a cancelled run) removes the new slot too
 reset blue gop-api-blue
 cat > "$T/bin/curl" <<'EOF'
@@ -249,6 +257,22 @@ reset blue gop-api-blue
 STUB_TERM_AFTER_SWITCH=1 deploy bluegreen && fail "a TERMed deploy exited 0"
 running gop-api-green && [ "$(cat "$T/active-slot")" = green ] || fail "TERM after the switch removed the serving slot"
 ok "TERM as the switch returns: the serving slot stays"
+
+# 13i. the run is cut off while the old slot drains (a cancel here; a dropped SSH session's HUP or PIPE takes the same
+# exit path, and either may be ignored where this test runs): the old slot is still drained and removed
+reset blue gop-api-blue
+cat > "$T/bin/sleep" <<'EOF'
+#!/usr/bin/env bash
+# the drain's first wait, not gop-api-switch's reload wait (it ignores TERM)
+grep -q gop-api-deploy "/proc/$PPID/cmdline" && [ ! -f "$STUB/killed" ] && { touch "$STUB/killed"; kill -TERM "$PPID"; }
+exit 0
+EOF
+rc=0; STUB_ESTABLISHED=3000 GOP_API_DRAIN_MAX=10 deploy bluegreen || rc=$?
+printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/sleep"; rm -f "$T/killed"
+[ "$rc" = 143 ] && running gop-api-green && ! running gop-api-blue && [ "$(cat "$T/active-slot")" = green ] \
+  && grep -q "stopped after the nginx switch: green serves; draining and removing the blue slot" "$T/out" \
+  || fail "cut off after the switch: rc=$rc projects=$(ls "$T/projects")"
+ok "cut off after the switch: old slot drained and removed, the run still fails"
 
 # 14. gop-api-switch: a reload that logs [emerg] is undone and exits 1
 reset blue
@@ -292,6 +316,22 @@ echo "MemAvailable:   9971712 kB" > "$T/meminfo"
 [ "$(line_of "compose -p gop-api-green .* down")" -lt "$(line_of "compose -p gop-api .* up -d")" ] && ! running gop-api-green && running gop-api \
   || fail "low-memory legacy: green not stopped first"
 ok "legacy on low memory: green stopped before gop-api starts"
+
+# 15b3. ... and if that run's switch then fails, it says the API is down (nginx still on the stopped green slot)
+reset green gop-api-green
+echo "MemAvailable:   2097152 kB" > "$T/meminfo"
+STUB_NGINX_T=1 deploy legacy && fail "low-memory legacy with a failed switch exited 0"
+echo "MemAvailable:   9971712 kB" > "$T/meminfo"
+grep -q "the API is down until 'sudo .*gop-api-switch blue' works" "$T/out" && [ "$(slot_inc)" = green ] \
+  || fail "low-memory legacy, failed switch: wrong message or state"
+ok "legacy on low memory, failed switch: says the API is down"
+
+# 15b4. legacy whose switch cannot run (no sudo rule or helper): refused before anything is taken down
+reset green gop-api-green
+GOP_API_SWITCH=$T/nonexistent deploy legacy && fail "legacy ran without a usable gop-api-switch"
+grep -q "nothing was taken down" "$T/out" && running gop-api-green && ! grep -q "compose.* \(down\|up\)" "$T/calls" \
+  || fail "legacy preflight: something changed"
+ok "legacy: an unusable switch is refused before any downtime"
 
 # 15c. check refuses what it cannot trust: a pending switch, a commented-out include, edited upstreams
 sw() { bash "$HERE/gop-api-switch" "$@" > "$T/out" 2>&1; }

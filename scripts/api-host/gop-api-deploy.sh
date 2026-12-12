@@ -12,7 +12,8 @@
 # as blue); green = 127.0.0.1:3010/3011, project gop-api-green. A slot runs from its own copy of the compose file and
 # .env, and a reboot starts the containers that exist without recreating them, so it never picks up an image a failed
 # deploy uploaded.
-# Anything that fails before nginx switches leaves the old slot serving and tears the new one down.
+# Anything that fails before nginx switches leaves the old slot serving and tears the new one down; an interruption
+# after the switch (a dropped SSH session, a cancel) still drains and removes the old slot.
 set -euo pipefail
 
 DIR=${GOP_API_DIR:-/home/gop-api}
@@ -21,8 +22,10 @@ SLOT_FILE=${GOP_API_SLOT_FILE:-/var/lib/gop-api/active-slot}
 NGINX_SITE=${GOP_API_NGINX_SITE:-/etc/nginx/sites-enabled/api.gameonpaper.com}
 NGINX_UPSTREAMS=${GOP_API_NGINX_UPSTREAMS:-/etc/nginx/gop-api-upstream.conf}
 MEMINFO=${GOP_API_MEMINFO:-/proc/meminfo}
-# A second pair has to fit beside the serving one: heavy ~4.4 GiB + light ~1.0 GiB on 2026-12-10, plus headroom.
-MIN_AVAIL_MB=${GOP_API_MIN_AVAIL_MB:-6144}
+# A second slot has to fit beside the serving one at its full memory limits (docker-compose.do.yml mem_limit: heavy
+# 5888 + light 1536 MB), plus 512 MB for the serving slot's growth while both run. test_blue_green.sh fails when this
+# and the compose limits drift apart.
+MIN_AVAIL_MB=${GOP_API_MIN_AVAIL_MB:-7936}
 # How long the old slot may keep requests nginx already sent it. nginx gives up on an upstream that sends nothing for
 # 120 s (proxy_read_timeout, conf.d/proxy-common.conf) and a /process call takes seconds, so this covers any request
 # that is still making progress; a stuck one is cut off when the old slot stops (gunicorn's own timeout never reaps a
@@ -131,6 +134,14 @@ finish() {
 
 legacy() {
   prepare
+  local has_switch=0
+  if grep -Fqs "include $NGINX_UPSTREAMS;" "$NGINX_SITE"; then
+    has_switch=1
+    # The switch to blue at the end must be able to run, or nginx is left on a slot this run removes: prove the sudo
+    # rule and the helper before any downtime (render is read-only).
+    sudo -n "$SWITCH" render blue > /dev/null \
+      || die "cannot run 'sudo -n $SWITCH' (the sudo rule or the helper): nothing was taken down"
+  fi
   # pull with the old containers still serving: a failure (disk, registry) stops here with nothing down
   run dc gop-api pull
   # After the blue/green setup the blue slot may hold 3000/3001: it goes first (the down/up outage of a legacy
@@ -148,9 +159,13 @@ legacy() {
   run dc gop-api up -d
   run dc gop-api ps
   check_pools gop-api
-  if grep -Fqs "include $NGINX_UPSTREAMS;" "$NGINX_SITE"; then
+  if [ "$has_switch" = 1 ]; then
     # the setup moved nginx's upstreams to gop-api-switch: 3000/3001 is blue, point nginx there and record it
-    run sudo -n "$SWITCH" blue || die "the API is up on 3000/3001 but nginx could not be pointed at it (it still serves what it did): run 'sudo $SWITCH blue'"
+    if ! run sudo -n "$SWITCH" blue; then
+      [ -n "$(docker ps -q --filter label=com.docker.compose.project=gop-api-green)" ] \
+        || die "the API is up on 3000/3001 but nginx could not be pointed at it and still points at the green slot, which low memory stopped: the API is down until 'sudo $SWITCH blue' works"
+      die "the API is up on 3000/3001 but nginx could not be pointed at it (it still serves what it did): run 'sudo $SWITCH blue'"
+    fi
   fi
   down_project gop-api-green
   finish
@@ -175,7 +190,7 @@ drain() {
   done
 }
 
-PHASE=""; TARGET=""
+PHASE=""; TARGET=""; ACTIVE=""
 # On the way out before the switch, for any reason (a failed check, a dropped SSH session, a cancelled run), the new
 # slot goes: it serves nothing, and left up it would hold ~5 GB the next deploy needs. Decided on PHASE, not on the
 # exit status, which is 0 when a signal ends the script.
@@ -197,6 +212,18 @@ on_exit() {
     for p in $(slot_projects "$TARGET"); do down_project "$p" || true; done
     [ "$rc" -ne 0 ] || rc=1
   fi
+  # After the switch the new slot serves and the old one only finishes what nginx already sent it: an interruption
+  # there (the runner's SSH session gone, a cancel) still drains and removes the old slot, so both are not left up.
+  # The signals stay ignored from here, and what docker runs inherits that.
+  if [ "$PHASE" = switched ]; then
+    PHASE=cleanup
+    log "stopped after the nginx switch: $TARGET serves; draining and removing the $ACTIVE slot" || true
+    drain "$ACTIVE" || true
+    local q
+    for q in $(slot_projects "$ACTIVE"); do
+      down_project "$q" || echo "::warning::could not remove $q; the $ACTIVE slot is still running beside $TARGET" || true
+    done
+  fi
   exit "$rc"
 }
 
@@ -209,7 +236,7 @@ bluegreen() {
   target=$(other "$active"); tp=gop-api-$target
   log "nginx serves $active; deploying to $target (127.0.0.1:$(heavy_port "$target") and :$(light_port "$target"))"
 
-  TARGET=$target; PHASE=before-switch
+  TARGET=$target; ACTIVE=$active; PHASE=before-switch
   # Leftovers of an interrupted run go first, before the memory check they would fail. Safe: the check above proved
   # nginx's files point at $active, and gop-api-switch only reports a switch done once the reload took.
   for p in $(slot_projects "$target"); do down_project "$p"; done
@@ -243,6 +270,7 @@ bluegreen() {
     # the new slot serves and passed every check: a failure here leaves the old slot running, worth a look, not a red deploy
     down_project "$p" || echo "::warning::could not remove $p; the $active slot is still running beside $target"
   done
+  PHASE=done
   finish
 }
 

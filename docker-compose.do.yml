@@ -46,6 +46,13 @@ services:
       nofile:
         soft: 65536
         hard: 65536
+    # Memory limits (NM-0297): a blue/green deploy runs two slots for a few minutes, and without limits the kernel's
+    # OOM killer could pick a worker of the serving slot. Each slot is held to 5888 + 1536 MiB = 7424 MiB, so two fit
+    # the droplet's 15991 MiB beside the host's own ~0.3 GiB, and a slot past its limit only loses its own workers.
+    # The busiest 10 minutes of 2026-12-04..11 (sar, 12-05 20:30 ET) had ~7.2 GiB in use by one slot, so at a peak like
+    # that gunicorn.conf.py's recycle caps, held inside the limit (heavy ~981 MB a worker, was 1399), recycle workers
+    # sooner. gop-api-deploy.sh's MemAvailable gate is these two limits + 512 MiB (test_blue_green.sh holds them together).
+    mem_limit: 5888m
     healthcheck:
       # localhost, not the service name: the light pool shares this block and must check itself
       test: curl --fail http://localhost:5000/healthcheck || exit 1
@@ -58,6 +65,7 @@ services:
   python-light:
     # the same service (image, env, limits, healthcheck) with its own pool and port
     extends: python
+    mem_limit: 1536m
     environment:
       - GOP_POOL=light
     ports: !override

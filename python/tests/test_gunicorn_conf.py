@@ -140,3 +140,23 @@ def test_a_small_host_stays_within_its_budget_and_keeps_two_heavy_workers():
         assert heavy + light == box, box
         if box >= 3:
             assert heavy >= 2, box
+
+
+def test_a_split_pools_container_limit_bounds_its_recycle_caps():
+    # docker-compose.do.yml (NM-0297): heavy 5888 MB over 6 workers, light 1536 MB over 2
+    assert conf._pool_recycle_share(1399, 5888.0, 6) == 981
+    assert conf._pool_recycle_share(1399, 1536.0, 2) == 768
+    assert conf._pool_recycle_share(1399, 64000.0, 6) == 1399  # a roomy limit never raises the host share
+    assert conf._pool_recycle_share(1399, 2000.0, 6) == conf.WORKER_RSS_MB  # never below one loaded worker
+    assert conf._pool_recycle_share(1399, None, 6) == 1399
+    assert conf._pool_recycle_share(None, 5888.0, 6) is None
+
+
+def test_a_split_pool_sizes_the_box_from_the_host_not_its_own_limit(monkeypatch):
+    # a pool's limit is its share of the box: counting it as the box would cut production's 8 workers to 5
+    monkeypatch.setattr(conf, "_cores", lambda: 8)
+    monkeypatch.setattr(conf, "_host_mem_mb", lambda: 15991.0)
+    monkeypatch.setattr(conf, "_cgroup_limit_mb", lambda: 5888.0)
+    for pool, want in [("heavy", 8), ("light", 8), ("", 5)]:
+        monkeypatch.setattr(conf, "POOL", pool)
+        assert conf._pick_workers()[0] == want, pool
