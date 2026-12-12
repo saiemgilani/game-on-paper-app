@@ -129,13 +129,25 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             }
         }
 
+        // 'football-best-games' (ACC-2026-0363): the final's game_excitement row, read here before the cache policy as the
+        // chip's is, and alongside it. The table fills nightly, so a final whose row is missing or not yet completed in its
+        // first 3 days is "not ingested yet" and the render takes an hour, not the year; a failed read takes 5 minutes.
+        // A render that is never cached (below) skips the read. GamePage reads Astro.locals.gameExcitement.
+        const comp = espnGame.gamepackageJSON.header.competitions[0] as any;
+        const excitementRead = (league === 'cfb' || league === 'nfl') && comp.status?.type?.completed === true
+            && !(guarded.regressed || headerFallback || pinUnknown) && isFeatureEnabled('football-best-games', Astro.locals)
+            ? retrieveGameExcitement(league, id).then((row) => ({ row, failed: false }), (e) => {
+                console.error(`ERROR while loading the ${league} game excitement for ${id}: ${e}`);
+                return { row: null, failed: true };
+            })
+            : null;
+
         // 'final-score-first': the chip's lookup runs here, before the cache policy, so a FAILED
         // lookup caches this render for 5 minutes only. Cached for the final-game TTL, a game that
         // really is first would stay chipless; not cached at all, a Data API outage would send every
         // final to the processor on every view. GameHeader reads the label.
         let firstFinalFailed = false;
         let firstFinalPending = false;
-        const comp = espnGame.gamepackageJSON.header.competitions[0] as any;
         if (isFeatureEnabled('final-score-first', Astro.locals) && comp.status?.type?.completed === true) {
             const [a, b] = (comp.competitors ?? []).map((c: any) => (c?.score == null ? NaN : Number(c.score)));
             if (Number.isInteger(a) && Number.isInteger(b)) {
@@ -148,20 +160,13 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             }
         }
 
-        // 'football-best-games' (ACC-2026-0363): the final's game_excitement row, read here before the cache policy as the
-        // chip's is. The table fills nightly, so a final with no row in its first 3 days is "not ingested yet" and the render
-        // takes an hour, not the year; a failed read takes 5 minutes. GamePage reads Astro.locals.gameExcitement.
         let excitementFailed = false;
         let excitementPending = false;
-        if ((league === 'cfb' || league === 'nfl') && comp.status?.type?.completed === true && isFeatureEnabled('football-best-games', Astro.locals)) {
-            try {
-                Astro.locals.gameExcitement = await retrieveGameExcitement(league, id);
-                excitementPending = Astro.locals.gameExcitement === null && Date.now() - Date.parse(comp.date) < 3 * 24 * 60 * 60 * 1000;
-            } catch (e) {
-                console.error(`ERROR while loading the ${league} game excitement for ${id}: ${e}`);
-                Astro.locals.gameExcitement = null;
-                excitementFailed = true;
-            }
+        if (excitementRead) {
+            const { row, failed } = await excitementRead;
+            Astro.locals.gameExcitement = row;
+            excitementFailed = failed;
+            excitementPending = !failed && row?.completed !== true && Date.now() - Date.parse(comp.date) < 3 * 24 * 60 * 60 * 1000;
         }
 
         // the processor call failed and the page renders a final's copy from an older generation (resources/python.ts

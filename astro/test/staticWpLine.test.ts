@@ -8,6 +8,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { geiRamp } from '../src/utils/geiRamp';
+import { geiExtrasOf, geiExtrasText } from '../src/utils/footballGei';
 
 const GAME_ID = 401729745;
 const apiPayload = gunzipSync(readFileSync('test/fixtures/game-401729745.json.gz')).toString();
@@ -148,11 +149,18 @@ describe('the server copy against the chart', () => {
         ['no odds listed: the note shows', (g) => { for (const p of g.plays) p.gameSpreadAvailable = false; }, null, (c) => expect(c.noteHidden).toBe(false)],
         ['no GEI ladder: no colour class, no "null"', () => {}, [], (c) => { expect(c.chipClass).toBe('px-1'); expect(c.chipTitle).toContain('%ile'); }],
         ["'football-best-games': the game's lead changes, biggest swing and season rank", () => { excitement.row = EXCITEMENT_ROW; }, null,
-            (c) => expect(c.line).toContain('| Lead changes: 4 | Biggest WP swing: 28% | Season rank: 120 of 940 | Odds:')],
+            (c) => {
+                expect(c.line).toContain('| Lead changes: 4 | Biggest WP swing: 28% | Season rank: 120 of 940 | Odds:');
+                // GamePage's invisible CLS placeholder carries geiExtrasText: it must read as the rendered line does
+                expect(c.line).toContain(geiExtrasText(geiExtrasOf(EXCITEMENT_ROW as any, '/best-games', 2026)) + 'Odds:');
+            }],
         ["'football-best-games': a game the producer left open shows no extras", () => { excitement.row = { ...EXCITEMENT_ROW, completed: false, gei_rank: null }; }, null,
             (c) => expect(c.line).not.toContain('Lead changes')],
         ["'football-best-games': the season being played shows no rank (a final page is cached a year)", () => { excitement.row = { ...EXCITEMENT_ROW, season: 2026 }; }, null,
-            (c) => { expect(c.line).toContain('| Lead changes: 4 | Biggest WP swing: 28% | Odds:'); expect(c.line).not.toContain('Season rank'); }],
+            (c) => {
+                expect(c.line).toContain('| Lead changes: 4 | Biggest WP swing: 28% | Odds:'); expect(c.line).not.toContain('Season rank');
+                expect(c.line).toContain(geiExtrasText(geiExtrasOf({ ...EXCITEMENT_ROW, season: 2026 } as any, '/best-games', 2026)) + 'Odds:');
+            }],
     ];
     for (const [name, edit, rows, check] of CASES) {
         test(`reads the same as the chart: ${name}`, async () => {

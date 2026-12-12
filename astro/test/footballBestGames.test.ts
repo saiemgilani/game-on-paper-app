@@ -139,7 +139,7 @@ describe('the template', () => {
         expect(html.match(/<tr>/g)).toHaveLength(BOARD_SIZE + 1);
         expect(html).toContain('href="/game/401760426"');
         expect(html).toContain('>8.60</td>');
-        expect(html).toContain('The top 50 of 955 completed games.');
+        expect(html).toContain('The top 50 of 955 ranked games.');
         expect(html).toContain('<option value="2004"');
         expect(html).not.toContain('2024-25');
         expect(html).toContain("the index each game page shows beside its win probability chart");
@@ -150,7 +150,7 @@ describe('the template', () => {
         const html = await page('nfl', '/nfl/best-games?season=2025');
         expect(html).toContain('<h1 class="fs-3 m-0">NFL Best Games, 2025</h1>');
         expect(html).toContain('href="/nfl/game/401772834"');
-        expect(html).toContain('The top 50 of 285 completed games.');
+        expect(html).toContain('The top 50 of 285 ranked games.');
     });
 });
 

@@ -1065,8 +1065,8 @@ match these rows cell for cell (the same 312 ids each, no differing value).
 312 games, the top game (401736289, GEI 11.18) and the 24 postseason games.
 ## `best-games-cfb-2025.json.gz`, `best-games-nfl-2025.json.gz`
 `{ game_excitement, schedule }` for the 2025 college and NFL seasons, exactly as the football Best Games boards read them
-(ACC-2026-0363, `resources/footballBestGames.ts`): college 955 `game_excitement` rows (every completed game, 45 of them bowls
-and playoff games) and the season's 3,831 `cfb.schedule` rows; the NFL 285 rows (272 regular season, 13 playoff) and its 285
+(ACC-2026-0363, `resources/footballBestGames.ts`): college 955 `game_excitement` rows (every final with play-by-play win probability; the other
+scored schedule rows, FCS games among them, have none; 45 are bowls and playoff games) and the season's 3,831 `cfb.schedule` rows; the NFL 285 rows (272 regular season, 13 playoff) and its 285
 `nfl.espn_schedule` rows.
 
 **Provenance (2026-12-12):** captured from the live Data API with the boards' own queries, after sdv-db #405's backfill:

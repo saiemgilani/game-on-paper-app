@@ -65,7 +65,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
     </div>
     {fallback && (
       <p class="text-muted" id="best-games-fallback">{currentTotal === 0
-          ? (<Fragment>The {seasonLabel(current)} season has no completed games yet. These are {label}'s best games.</Fragment>)
+          ? (<Fragment>The {seasonLabel(current)} season has no {football ? 'ranked' : 'completed'} games yet. These are {label}'s best games.</Fragment>)
           : (<Fragment>The {seasonLabel(current)} season has only {currentTotal} ranked {currentTotal === 1 ? 'game' : 'games'} so far (<a href={withParams(path, { season: String(current) })} id="best-games-current">see them</a>). These are {label}'s best games.</Fragment>)}</p>
     )}
     {total === 0 && (
@@ -74,8 +74,8 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
     {matched > 0 && (
       <p class="small text-muted" id="best-games-scope">
         {filtered
-          ? `The top ${games.length} of ${matched.toLocaleString()} completed games${teamName ? ` involving ${teamName}` : ''}${filter.from || filter.to ? `, ${filter.from ? shortDay(filter.from) : 'the start'} to ${filter.to ? shortDay(filter.to) : 'the end'}` : ''} (${total.toLocaleString()} in the season).`
-          : `The top ${games.length} of ${total.toLocaleString()} completed games.`}
+          ? `The top ${games.length} of ${matched.toLocaleString()} ${football ? 'ranked' : 'completed'} games${teamName ? ` involving ${teamName}` : ''}${filter.from || filter.to ? `, ${filter.from ? shortDay(filter.from) : 'the start'} to ${filter.to ? shortDay(filter.to) : 'the end'}` : ''} (${total.toLocaleString()} in the season).`
+          : `The top ${games.length} of ${total.toLocaleString()} ${football ? 'ranked' : 'completed'} games.`}
         {!fallback && season === current && seasons.includes(current - 1) && (<Fragment> Last season: <a href={withParams(path, { season: String(current - 1) })}>{seasonLabel(current - 1)}</a>.</Fragment>)}
       </p>
     )}
@@ -93,7 +93,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
               <th class="text-center" title="Game excitement index: the win probability's total movement, scaled to a game of average length">GEI</th>
               <th class="text-center" title="How often the leader changed (a tie is not a lead)">Lead Changes</th>
               <th class="text-center" title="The largest single-play change in win probability, in percentage points">Biggest Swing</th>
-              <th class="text-center" title="Rank among the season's completed games">Season Rank</th>
+              <th class="text-center" title={`Rank among the season's ${football ? 'ranked' : 'completed'} games`}>Season Rank</th>
             </tr>
           </thead>
           <tbody>
@@ -118,7 +118,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
                 <td class="text-center numeral fw-bold">{roundNumber(g.gei, 2, 2)}</td>
                 <td class="text-center numeral">{g.leadChanges ?? '—'}</td>
                 <td class="text-center numeral">{g.maxSwingPts == null ? '—' : roundNumber(g.maxSwingPts, 1, 1)}</td>
-                <td class="text-center text-muted numeral" title={g.n == null ? undefined : `of ${g.n.toLocaleString()} completed games`}>{g.rank ?? '—'}</td>
+                <td class="text-center text-muted numeral" title={g.n == null ? undefined : `of ${g.n.toLocaleString()} ${football ? 'ranked' : 'completed'} games`}>{g.rank ?? '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -128,7 +128,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
 
     {total > 0 && (
       <p class="small text-muted mt-3">
-        How this works: sportsdataverse-py adds up how far the home team's win probability moved on every play, taking the last play to the final result, and scales the sum to a game of average length, {football ? "the index each game page shows beside its win probability chart" : "as Game on Paper's football pages do"}. The biggest swing is the largest of those single-play moves. Hover a season rank for the season's number of completed games.
+        How this works: sportsdataverse-py adds up how far the home team's win probability moved on every play, taking the last play to the final result, and scales the sum to a game of average length, {football ? "the index each game page shows beside its win probability chart" : "as Game on Paper's football pages do"}. The biggest swing is the largest of those single-play moves. Hover a season rank for the season's number of {football ? 'ranked' : 'completed'} games.{football ? ' A ranked game is a final with play-by-play win probability.' : ''}
       </p>
     )}
   </div>

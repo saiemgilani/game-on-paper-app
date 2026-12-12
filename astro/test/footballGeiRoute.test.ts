@@ -8,10 +8,10 @@ import { describe, expect, test, vi } from 'vitest';
 import { loadGzJson } from './helpers/tables';
 
 const net = vi.hoisted(() => ({ urls: [] as string[], rows: (_u: URL): any[] | number | 'hang' => [], process: null as any }));
-const espn = vi.hoisted(() => ({ page: null as any }));
+const espn = vi.hoisted(() => ({ page: null as any, regressed: false }));
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
-    retrieveGamePageGuarded: async () => ({ page: espn.page, regressed: false, reason: null }),
+    retrieveGamePageGuarded: async () => ({ page: espn.page, regressed: espn.regressed, reason: espn.regressed ? 'test' : null }),
 }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -32,9 +32,11 @@ const FIXTURES = { cfb: 'usage-cfb-400869270.json.gz', nfl: 'usage-nfl-401872922
 const YEAR = 60 * 60 * 24 * 7 * 52;
 const row = (id: string) => ({ game_id: Number(id), season: 2016, gei: 4.2, lead_changes: 3, max_swing_pts: 31.5, completed: true, gei_rank: 40, gei_pct: 0.9, gei_n: 800 });
 
-async function run(league: 'cfb' | 'nfl', on: boolean, rows: () => any[] | number | 'hang', date?: string) {
+async function run(league: 'cfb' | 'nfl', on: boolean, rows: () => any[] | number | 'hang', date?: string, opts: { live?: boolean; regressed?: boolean } = {}) {
     const game = loadGzJson(FIXTURES[league]);
     if (date) game.header.competitions[0].date = date;
+    if (opts.live) game.header.competitions[0].status.type.completed = false;
+    espn.regressed = opts.regressed ?? false;
     espn.page = { gameId: Number(game.header.id), gamepackageJSON: { header: game.header } };
     net.urls = [];
     net.process = game;
@@ -48,7 +50,7 @@ async function run(league: 'cfb' | 'nfl', on: boolean, rows: () => any[] | numbe
     const r: any = await loadGameRoute(astro, league);
     expect(r.game, 'the fixture loaded').toBeTruthy();
     const asked = net.urls.filter((u) => u.includes('/game_excitement?')).map((u) => new URL(u));
-    return { id: String(game.header.id), locals, cache: cacheCalls.at(-1) as any, asked };
+    return { id: String(game.header.id), locals, cache: cacheCalls.at(-1) as any, asked, headers };
 }
 
 describe("the football game route's game_excitement read", () => {
@@ -81,7 +83,24 @@ describe("the football game route's game_excitement read", () => {
             const old = await run(league, true, () => []);
             expect(old.cache.maxAge).toBe(YEAR);
         });
+        test(`[${league}] a fresh final whose row is still open (completed false) holds an hour, with no extras`, async () => {
+            const id = loadGzJson(FIXTURES[league]).header.id;
+            const r = await run(league, true, () => [{ ...row(id), completed: false }], new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString());
+            expect(r.asked).toHaveLength(1);
+            expect(r.cache.maxAge).toBe(60 * 60);
+        });
+        test(`[${league}] a game ESPN does not mark completed is not read`, async () => {
+            const r = await run(league, true, () => [row('1')], undefined, { live: true });
+            expect(r.asked).toHaveLength(0);
+            expect(r.locals.gameExcitement).toBeUndefined();
+        });
     }
+    test('a render that is never cached (a regressed ESPN payload) skips the read', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const r = await run('cfb', true, () => [row('1')], undefined, { regressed: true });
+        expect(r.asked).toHaveLength(0);
+        expect(r.headers.get('Cache-Control')).toBe('no-store');
+    });
     test('a stalled Data API times out to the 5-minute hold instead of hanging the final page', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const t = Date.now();
