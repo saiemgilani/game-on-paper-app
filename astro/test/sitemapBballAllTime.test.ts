@@ -43,4 +43,9 @@ describe('sitemap.xml and the basketball all-time boards', () => {
         const xml = await sitemap({ nba: 'on', 'bball-all-time': 'on', 'gop-plus': 'on', 'plus-teasers': 'off' });
         expect(xml).not.toContain('/nba/all-time/');
     });
+
+    test("'gop-plus' on with teasers on: they stay (a crawler gets the teaser page)", async () => {
+        const xml = await sitemap({ nba: 'on', 'bball-all-time': 'on', 'gop-plus': 'on', 'plus-teasers': 'on' });
+        expect(xml).toContain('<loc>https://gameonpaper.com/nba/all-time/players/pts</loc>');
+    });
 });

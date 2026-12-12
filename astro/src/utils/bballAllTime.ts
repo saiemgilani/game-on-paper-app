@@ -49,7 +49,11 @@ export const BBALL_ALL_TIME_COLUMNS: Record<BballAllTimeGroup, [string, string][
 };
 
 /** A rate board: sdv-db leaves its value null under BBALL_CAREER_MIN_MINUTES, so the board ranks only careers past it. */
-export const isBballRateCategory = (category: string): boolean => BBALL_ALL_TIME_CATEGORIES[category]?.group !== 'totals';
+// an unknown category is no rate board (every caller whitelists first, but a new one should not get the games floor)
+export const isBballRateCategory = (category: string): boolean => {
+    const group = Object.hasOwn(BBALL_ALL_TIME_CATEGORIES, category) ? BBALL_ALL_TIME_CATEGORIES[category].group : undefined;
+    return group !== undefined && group !== 'totals';
+};
 
 export const isBballAllTimeCategory = (category: string | undefined): category is string =>
     !!category && Object.hasOwn(BBALL_ALL_TIME_CATEGORIES, category);

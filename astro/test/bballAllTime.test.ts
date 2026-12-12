@@ -18,7 +18,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 }));
 
 import { CAREER_SELECT, retrieveBballCareers } from '../src/resources/bballCareers';
-import { BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_LIMIT, bballAllTimeLeague } from '../src/utils/bballAllTime';
+import { BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_LIMIT, bballAllTimeLeague, isBballRateCategory } from '../src/utils/bballAllTime';
 import { isPlusGatedPage, plusTeaserPage, PLUS_TEASER_ROWS } from '../src/utils/plus';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
@@ -293,4 +293,13 @@ describe('the page', () => {
         expect(html).not.toMatch(/img\.team-logo-3\s*\{/);
         expect(html).toContain('the All-Star Game as regular season');
     }, 60_000);
+});
+
+test('a rate board is a per-game or per-36 category; a totals board or an unknown category is not', () => {
+    expect(isBballRateCategory('pts_pg')).toBe(true);
+    expect(isBballRateCategory('ast_per36')).toBe(true);
+    expect(isBballRateCategory('pts')).toBe(false);
+    expect(isBballRateCategory('games')).toBe(false);
+    expect(isBballRateCategory('nope')).toBe(false);
+    expect(isBballRateCategory('toString')).toBe(false);
 });
