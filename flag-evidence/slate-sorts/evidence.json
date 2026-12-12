@@ -1,8 +1,8 @@
 {
  "flag": "slate-sorts",
- "generated_at": "2026-12-12T11:13:19.123Z",
+ "generated_at": "2026-12-12T12:47:58.005Z",
  "base": "https://gameonpaper.com",
- "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "commit": "e4aed5118d91590886c0df63a44d43f106b12946",
  "method": "production-preview",
  "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.",
  "manifest": {
@@ -104,7 +104,7 @@
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2150.86485,
+     "lcp_ms": 2293.2905,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,7 +112,7 @@
     {
      "route": "/?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2152.4348999999997,
+     "lcp_ms": 2281.459785498047,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,7 +120,7 @@
     {
      "route": "/?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2152.87605,
+     "lcp_ms": 2280.9453000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -145,8 +145,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+    "sha": "e4aed5118d91590886c0df63a44d43f106b12946",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48974153356"
    }
   },
   "E6": {
@@ -162,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T11:13:19.123Z"
+   "generated_at": "2026-12-12T12:47:58.005Z"
   },
   "E5": {
    "status": "n/a",

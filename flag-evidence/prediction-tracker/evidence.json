@@ -1,8 +1,8 @@
 {
  "flag": "prediction-tracker",
- "generated_at": "2026-12-12T11:13:19.123Z",
+ "generated_at": "2026-12-12T12:47:58.005Z",
  "base": "https://gameonpaper.com",
- "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "commit": "e4aed5118d91590886c0df63a44d43f106b12946",
  "method": "production-preview",
  "summary": "The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each league's pregame projection as its pregame page shows it (football: Net Adj EPA/play margin and win probability, GameEssentials; basketball: the pregame card's rated_priors numbers) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week (basketball: month). A league whose pregame number is behind a flag that is off ('nfl-pregame-projection', 'bball-pregame-projection') records nothing. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
  "manifest": {
@@ -171,7 +171,7 @@
     {
      "route": "/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2302.13715,
+     "lcp_ms": 2297.6023000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -179,23 +179,23 @@
     {
      "route": "/nfl/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2151.8871,
-     "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
-    },
-    {
-     "route": "/nba/predictions",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2149.4472000000005,
+     "lcp_ms": 2426.6609000000003,
      "runs": 3,
      "cls_observed": 0,
      "status": "pass"
     },
     {
+     "route": "/nba/predictions",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2145.1905,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
      "route": "/mbb/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2149.4784,
+     "lcp_ms": 2147.7715500000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -216,8 +216,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+    "sha": "e4aed5118d91590886c0df63a44d43f106b12946",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48974153356"
    }
   },
   "E6": {
@@ -231,7 +231,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T11:13:19.123Z"
+   "generated_at": "2026-12-12T12:47:58.005Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-12T11:13:19.123Z",
+ "generated_at": "2026-12-12T12:47:58.005Z",
  "base": "https://gameonpaper.com",
- "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "commit": "e4aed5118d91590886c0df63a44d43f106b12946",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -65,7 +65,7 @@
      "read": "wnba/team_box",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-05T15:25:51.633620+00:00",
+     "ingested_at": "2026-12-12T11:35:16.559446+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -81,7 +81,7 @@
      "read": "wnba/play_wp",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-12T07:25:58.902476+00:00",
+     "ingested_at": "2026-12-12T11:38:40.894550+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -89,7 +89,7 @@
      "read": "wnba/game_team_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-12T07:25:58.399496+00:00",
+     "ingested_at": "2026-12-12T11:38:40.300353+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -97,7 +97,7 @@
      "read": "wnba/game_player_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-12T07:25:58.515820+00:00",
+     "ingested_at": "2026-12-12T11:38:40.433868+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -113,7 +113,7 @@
      "read": "wnba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-12T07:22:57.968731+00:00",
+     "ingested_at": "2026-12-12T11:35:41.325475+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -121,7 +121,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-12T07:22:55.965994+00:00",
+     "ingested_at": "2026-12-12T11:35:39.224076+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -129,7 +129,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-12T07:23:00.330208+00:00",
+     "ingested_at": "2026-12-12T11:35:43.668408+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -137,7 +137,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-12T07:22:50.981831+00:00",
+     "ingested_at": "2026-12-12T11:35:34.764657+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -189,7 +189,7 @@
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2453.60385,
+     "lcp_ms": 2294.2594999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -197,7 +197,7 @@
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2003.8224,
+     "lcp_ms": 2146.1916,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -380,8 +380,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+    "sha": "e4aed5118d91590886c0df63a44d43f106b12946",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48974153356"
    }
   },
   "E6": {
@@ -394,7 +394,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T11:13:19.123Z"
+   "generated_at": "2026-12-12T12:47:58.005Z"
   },
   "E5": {
    "status": "n/a",

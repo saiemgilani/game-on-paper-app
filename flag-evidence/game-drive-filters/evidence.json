@@ -1,8 +1,8 @@
 {
  "flag": "game-drive-filters",
- "generated_at": "2026-12-12T11:13:19.123Z",
+ "generated_at": "2026-12-12T12:47:58.005Z",
  "base": "https://gameonpaper.com",
- "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "commit": "e4aed5118d91590886c0df63a44d43f106b12946",
  "method": "production-preview",
  "summary": "G23 (ACC-2026-0152): the game page's Drives section gets a filter and sort bar (components/game/drives/ DriveFilterBar.astro, utils/driveFilters.ts): offense, period (a quarter, a half or overtime) and result (the shading guide's scoring and turnover groups, then each result the game has); sort by success rate, total EPA or EPA/play, best first, or game order. A page script hides and reorders the row pairs; no request. Both leagues. Off: no bar and the rows carry no data attributes, so the section is byte-for-byte today's.",
  "manifest": {
@@ -69,20 +69,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401869533: CLS 0.000, LCP 2902 ms; /nfl/game/401873108: CLS 0.000, LCP 2754 ms",
+   "reason": "/game/401869533: CLS 0.000, LCP 2895 ms; /nfl/game/401873108: CLS 0.000, LCP 2745 ms",
    "routes": [
     {
      "route": "/game/401869533",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2901.7658999999994,
+     "lcp_ms": 2894.7216000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/game/401873108",
-     "cls": 0,
-     "lcp_ms": 2753.7538499999996,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2744.9947999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,8 +102,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+    "sha": "e4aed5118d91590886c0df63a44d43f106b12946",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48974153356"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T11:13:19.123Z"
+   "generated_at": "2026-12-12T12:47:58.005Z"
   },
   "E5": {
    "status": "n/a",

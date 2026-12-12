@@ -1,0 +1,206 @@
+{
+ "flag": "bball-scatter-extras",
+ "generated_at": "2026-12-12T12:47:58.005Z",
+ "base": "https://gameonpaper.com",
+ "commit": "e4aed5118d91590886c0df63a44d43f106b12946",
+ "method": "production-preview",
+ "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0396 \"Port football's extras\"): football's chart-builder extras on the basketball scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner labels (Better/Worse, or High/Low for volume axes), a one-line summary, and ?x=&y= kept in the URL with a Copy link button (components/nba/ScatterBuilder.svelte, nba/scatterExtras.ts). Off: the scatter pages are today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/scatter?x=tsPct&y=usgPct",
+   "/wbb/scatter"
+  ],
+  "reads": [],
+  "sources": [
+   "the scatter page's own reads"
+  ],
+  "prs": [
+   804
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the scatter page's own reads)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/nba/scatter?x=tsPct&y=usgPct",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/scatter?x=tsPct&y=usgPct",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/scatter",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/scatter",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/scatter?x=tsPct&y=usgPct",
+     "cls": 0.006737525470728563,
+     "lcp_ms": 2310.804600000001,
+     "runs": 3,
+     "cls_observed": 0.014295171638967265,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/scatter",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2307.5191500000005,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/mbb/scatterConference.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/scatterExtras.test.ts"
+   ],
+   "naming": [
+    "astro/test/mbb/scatterConference.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/scatterBuilder.dom.test.ts",
+    "astro/test/nba/scatterExtras.test.ts",
+    "astro/test/nba/scatterQuadrants.dom.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "e4aed5118d91590886c0df63a44d43f106b12946",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48974153356"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    804
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-12T12:47:58.005Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/scatter?x=tsPct&y=usgPct",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-scatter_x_tsPct_y_usgPct/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/scatter?x=tsPct&y=usgPct",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-scatter_x_tsPct_y_usgPct/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/scatter?x=tsPct&y=usgPct",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-scatter_x_tsPct_y_usgPct/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/scatter?x=tsPct&y=usgPct",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-scatter_x_tsPct_y_usgPct/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-scatter/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-scatter/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-scatter/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-scatter/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "b20e077afbfeb247c427624029d848de77b82a942b89e784be27b6b7ecd723b4"
+}

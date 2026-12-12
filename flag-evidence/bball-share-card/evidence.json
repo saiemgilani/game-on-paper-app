@@ -1,8 +1,8 @@
 {
  "flag": "bball-share-card",
- "generated_at": "2026-12-12T11:13:19.123Z",
+ "generated_at": "2026-12-12T12:47:58.005Z",
  "base": "https://gameonpaper.com",
- "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "commit": "e4aed5118d91590886c0df63a44d43f106b12946",
  "method": "production-preview",
  "summary": "Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football: a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/ shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI. G-R5: the player and team pages too: og:image is the season card (`/<league>/players/<id>/card.png`, `/<league>/team/<id>/card.png`, routes/basketball/statCard.ts, render_basketball_stats) from the producer's shot_season_players / team_strength row and its ranks, plus a Share button beside the season select. A game page's ?spoilers=off shares the spoiler-free card (variant=spoilerfree: the matchup, Final or Live, the date, a final's GEI; no score, detail or WP line) and a head with no score. With 'bball-series', a series page's og:image is the series card (`/<league>/series/<id>/card.png`, routes/basketball/seriesCard.ts, render_basketball_series), its ?spoilers=off variant the matchup and round only. Off: the heads and pages are today's, byte for byte. The card endpoints are not gated (a crawler carries no cookie).",
  "manifest": {
@@ -45,7 +45,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-12T06:59:46.090311+00:00",
+     "ingested_at": "2026-12-12T11:14:00.905833+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-12T07:22:55.965994+00:00",
+     "ingested_at": "2026-12-12T11:35:39.224076+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -110,7 +110,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x8, not counted)",
+   "reason": "8 loads clean (8 loads reported ResizeObserver loop completed with undelivered notifications. x9, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -206,7 +206,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     },
@@ -228,20 +228,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4683 ms; /mbb/game/401920536: CLS 0.000, LCP 3095 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3634 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2604 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4738 ms; /mbb/game/401920536: CLS 0.000, LCP 2931 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2762 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2733 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 4683.088600000001,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4738.454,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 3094.5569000000005,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2930.6825000000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -249,7 +249,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3634.2855999999992,
+     "lcp_ms": 2762.1568000000007,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -257,7 +257,7 @@
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2604.3528000000006,
+     "lcp_ms": 2733.1078843750156,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -279,8 +279,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+    "sha": "e4aed5118d91590886c0df63a44d43f106b12946",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48974153356"
    }
   },
   "E6": {
@@ -293,7 +293,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T11:13:19.123Z"
+   "generated_at": "2026-12-12T12:47:58.005Z"
   },
   "E5": {
    "status": "n/a",

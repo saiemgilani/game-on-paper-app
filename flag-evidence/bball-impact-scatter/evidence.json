@@ -1,8 +1,8 @@
 {
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-12T11:13:19.123Z",
+ "generated_at": "2026-12-12T12:47:58.005Z",
  "base": "https://gameonpaper.com",
- "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "commit": "e4aed5118d91590886c0df63a44d43f106b12946",
  "method": "production-preview",
  "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. Off: no read and the scatter page is today's, byte for byte. College is unchanged either way.",
  "manifest": {
@@ -164,49 +164,51 @@
    "routes": [
     {
      "route": "/nba/scatter?season=2027",
-     "cls": 0.01232524079412613,
-     "lcp_ms": 2474.8428,
+     "cls": 0.006737525470728563,
+     "lcp_ms": 2308.38435,
      "runs": 3,
-     "cls_observed": 0.020629392778991073,
+     "cls_observed": 0.014295171638967265,
      "status": "pass"
     },
     {
      "route": "/nba/scatter?season=2027&view=teams",
-     "cls": 0.005591327455672651,
-     "lcp_ms": 2474.5165000000006,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2309.545,
      "runs": 3,
-     "cls_observed": 0.012995844225629046,
+     "cls_observed": 0.0022763930655887543,
      "status": "pass"
     },
     {
      "route": "/wnba/scatter",
-     "cls": 0.01232524079412613,
-     "lcp_ms": 2303.6173500000004,
+     "cls": 0.006737525470728563,
+     "lcp_ms": 2308.8445499999993,
      "runs": 3,
-     "cls_observed": 0.020629392778991073,
+     "cls_observed": 0.014295171638967265,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "4 tests turn it on",
+   "reason": "5 tests turn it on",
    "covering": [
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/impactScatter.test.ts",
     "astro/test/nba/scatter.render.test.ts",
+    "astro/test/nba/scatterExtras.test.ts",
     "astro/test/wnba/pages.render.test.ts"
    ],
    "naming": [
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/impactScatter.test.ts",
     "astro/test/nba/scatter.render.test.ts",
+    "astro/test/nba/scatterExtras.test.ts",
     "astro/test/wnba/pages.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+    "sha": "e4aed5118d91590886c0df63a44d43f106b12946",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48974153356"
    }
   },
   "E6": {
@@ -219,7 +221,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T11:13:19.123Z"
+   "generated_at": "2026-12-12T12:47:58.005Z"
   },
   "E5": {
    "status": "n/a",

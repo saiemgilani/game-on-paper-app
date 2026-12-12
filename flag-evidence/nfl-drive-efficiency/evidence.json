@@ -1,8 +1,8 @@
 {
  "flag": "nfl-drive-efficiency",
- "generated_at": "2026-12-12T11:13:19.123Z",
+ "generated_at": "2026-12-12T12:47:58.005Z",
  "base": "https://gameonpaper.com",
- "commit": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
+ "commit": "e4aed5118d91590886c0df63a44d43f106b12946",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nfl/team_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-11T22:11:39.921553+00:00",
+     "ingested_at": "2026-12-12T11:34:56.359581+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -89,12 +89,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 3031 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 2882 ms",
+   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 3327 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 2874 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/drive-efficiency",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3031.3332000000005,
+     "lcp_ms": 3327.1798499999995,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -102,7 +102,7 @@
     {
      "route": "/nfl/year/2015/teams/drive-efficiency",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2881.8093000000003,
+     "lcp_ms": 2873.5171,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -122,8 +122,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "5c4238d7c2b159fb713a5931d84c5e783d7e8329",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48955453363"
+    "sha": "e4aed5118d91590886c0df63a44d43f106b12946",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48974153356"
    }
   },
   "E6": {
@@ -134,7 +134,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T11:13:19.123Z"
+   "generated_at": "2026-12-12T12:47:58.005Z"
   },
   "E5": {
    "status": "n/a",
