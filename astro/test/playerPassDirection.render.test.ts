@@ -81,12 +81,17 @@ describe('PassDirectionTable, passer mode (no def side)', () => {
 });
 
 describe('loadPlayerSections: the read is gated', () => {
-    // McCord's real 2024 passing row, relabeled 2026 where a charted season is needed
+    // McCord's real 2024 passing row, relabeled 2026 where a charted season is needed; the plays the mock returns are
+    // another passer's (any real season works: these tests pin the gate and the id passed, not the numbers)
     const row2024 = mccord.seasons.data.find((r: any) => r.category === 'passing');
     const row2026 = { ...row2024, season: 2026 };
     const load = async (season: number, on: boolean, league: 'cfb' | 'nfl' = 'cfb') => {
         const { loadPlayerSections } = await import('../src/routes/player');
         return (await loadPlayerSections(mccord.identity, season, league, { flagOverrides: { 'player-pass-direction': on } })).sections.passPlays;
+    };
+    const degraded = async (season: number) => {
+        const { loadPlayerSections } = await import('../src/routes/player');
+        return (await loadPlayerSections(mccord.identity, season, 'cfb', { flagOverrides: { 'player-pass-direction': true } })).degraded;
     };
     test('on, a passing row that season: his attempts, read by his ESPN id', async () => {
         feed.seasons = [row2026]; feed.pass = russell;
@@ -108,10 +113,22 @@ describe('loadPlayerSections: the read is gated', () => {
         expect(await load(2024, true)).toBeNull();
         expect(feed.passCalls).toEqual([]);
     });
-    test('a failed read is null, no panel', async () => {
+    test('a failed read is null, no panel, and the page is degraded (not cached without it)', async () => {
         feed.seasons = [row2026]; feed.pass = null;
         expect(await load(2026, true)).toBeNull();
         expect(feed.passCalls).toHaveLength(1);
+        expect(await degraded(2026)).toBe(true);
+        feed.pass = russell;
+        expect(await degraded(2026)).toBe(false);
+    });
+    test('NFL: an NFL player\'s string ESPN id and a string season reach the read; before 2006, no read', async () => {
+        // the producer's season can arrive as text; the gate compares numbers
+        feed.seasons = [{ ...row2024, season: '2025' }, { ...row2024, season: 2005 }]; feed.pass = mahomes;
+        expect(await load(2025, true, 'nfl')).toBe(mahomes);
+        expect(feed.passCalls).toEqual([[2025, '4433971', 'nfl']]);
+        feed.passCalls = [];
+        expect(await load(2005, true, 'nfl')).toBeNull();
+        expect(feed.passCalls).toEqual([]);
     });
 });
 

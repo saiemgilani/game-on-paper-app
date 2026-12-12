@@ -277,7 +277,13 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
         // 'player-pass-direction': only a season he has a passing row in, from the first season ESPN's text charts
         season === null || !isFeatureEnabled('player-pass-direction', locals) || season < passDirectionFirstSeason(league) ? Promise.resolve(null)
             : seasons.catch((): SeasonRow[] => [])
-                .then((rows) => (rows.some((r) => r.category === 'passing' && Number(r.season) === season) ? retrievePlayerPassPlays(season, player.espn_id, league) : null)),
+                .then(async (rows) => {
+                    if (!rows.some((r) => r.category === 'passing' && Number(r.season) === season)) return null;
+                    // a failed read rejects, so the page is degraded and not cached without the panel (as the team page's dontCache)
+                    const plays = await retrievePlayerPassPlays(season, player.espn_id, league);
+                    if (plays === null) throw new Error('the pass-plays read failed');
+                    return plays;
+                }),
     ] as Promise<unknown>[]).map((read) => withDeadline(read)));
     const value = (i: number, empty: any): any => {
         const r = reads[i];
