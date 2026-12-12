@@ -263,6 +263,29 @@ describe('the /plus gate', () => {
         expect(gated.res.headers.get('Cache-Control')).toBe('no-store');
     });
 
+    test("the basketball all-time boards (ACC-2026-0360): the site's 404 unless their league and 'bball-all-time' are on; then a Plus page as football's", async () => {
+        // no preview: the league namespace and the flag are both off
+        expect((await run('/nba/all-time/players/pts')).rewrittenTo).toBe('/404');
+        const was = FLAGS['bball-all-time'];
+        try {
+            FLAGS['bball-all-time'] = 'off';
+            for (const p of ['/wbb/all-time/players/pts_pg', '/nba/all-time', '/wnba/all-time/players/nope']) {
+                expect((await run(p, { preview: true })).rewrittenTo, p).toBe('/404');
+            }
+        } finally { FLAGS['bball-all-time'] = was; }
+        // both on for a preview viewer: the gate answers as on football's all-time boards (to the Plus card, uncached; the
+        // teaser has its own test below), and a subscriber gets the page
+        for (const p of ['/wbb/all-time/players/pts_pg', '/all-time/players/passing']) {
+            const gated = await run(p, { preview: true });
+            expect(gated.res.status, p).toBe(302);
+            expect(gated.res.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(gated.res.headers.get('Cache-Control'), p).toBe('no-store');
+            const fan = await run(p, { preview: true, email: 'fan@example.com' });
+            expect(fan.rewrittenTo, p).toBeUndefined();
+            expect(fan.locals.plus, p).toMatchObject({ email: 'fan@example.com' });
+        }
+    });
+
     test('a public page pays no KV read and gets no locals.plus', async () => {
         expect((await run('/', { preview: true, email: 'fan@example.com' })).locals.plus).toBeUndefined();
     });
@@ -1314,7 +1337,9 @@ describe('return-to after sign-in', () => {
 
 describe("'plus-teasers': the boards people search for render a teaser instead of the redirect", () => {
     const nextCookie = (res: Response) => (res.headers.getSetCookie?.() ?? []).find((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`)) ?? null;
-    const TEASED = ['/year/2025/teams/drive-efficiency', '/year/2025/teams/position-defense/', '/all-time/players/passing', '/nfl/all-time/players/rushing'];
+    const TEASED = ['/year/2025/teams/drive-efficiency', '/year/2025/teams/position-defense/', '/all-time/players/passing', '/nfl/all-time/players/rushing',
+        // basketball's all-time boards (ACC-2026-0360, 'bball-all-time'), teased as football's
+        '/nba/all-time/players/pts', '/wbb/all-time/players/pts_per36'];
     beforeEach(() => { FLAGS['plus-teasers'] = 'preview'; });
 
     test('no entitlement: the page renders (200, no-store) with locals.plusTeaser, and remembers the page', async () => {

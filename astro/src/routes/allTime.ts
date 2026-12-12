@@ -3,6 +3,8 @@
  * and the /nfl twin, S17): the category check, the sort, the read and the cache
  * policy. Both leagues' pages call `loadAllTime` and render
  * `components/leaderboards/AllTimePage.astro`, which reuses the season board's table.
+ * The basketball boards (`/<league>/all-time/players/[category]`, 'bball-all-time') call
+ * `loadBballAllTime` and render `components/leaderboards/BballAllTimePage.astro`.
  * The namespace gate (`isAllTimePath`) lives in utils/players.ts, beside isPlayerPath,
  * so the middleware never imports the Data API client.
  */
@@ -12,6 +14,9 @@ import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { allTimeMetrics } from '../utils/constants';
 import { retrieveAllTimePlayerSeasons, sdvIngestStamp, sdvPin, type SDVPlayerSummary, type SummaryType } from '../resources/sdv';
 import { freshnessStamp } from '../utils/freshness';
+import type { BasketballLeague } from '../utils/league';
+import { isBballAllTimeCategory } from '../utils/bballAllTime';
+import { retrieveBballCareers, type BballCareerRow } from '../resources/bballCareers';
 
 /**
  * The first season each league's player tables hold a qualified row for. Checked
@@ -87,4 +92,27 @@ export async function loadAllTime(Astro: AstroGlobal, league: 'cfb' | 'nfl'): Pr
         try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
     }
     return { ...r, rows, stamp: pin?.held ? freshnessStamp(pin.version) : null };
+}
+
+export type BballAllTimeLoad = { notFound: true } | {
+    category: string;
+    /** null: the read failed (or the table is not loaded yet), and the page says the board is unavailable */
+    rows: BballCareerRow[] | null;
+};
+
+/**
+ * Basketball's twin (ACC-2026-0360, 'bball-all-time'; the middleware 404s the namespace without it): the category check
+ * (a column outside utils/bballAllTime.ts BBALL_ALL_TIME_CATEGORIES is the 404), the career read and the same cache
+ * policy. A failed read is never cached, for the reason above.
+ */
+export async function loadBballAllTime(Astro: AstroGlobal, league: BasketballLeague): Promise<BballAllTimeLoad> {
+    Astro.locals.league = league;
+    const { category } = Astro.params;
+    if (!isBballAllTimeCategory(category)) return { notFound: true };
+    const rows = await retrieveBballCareers(league, category);
+    try { (Astro as any).cache?.set(rows === null ? false : ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
+    if (rows === null) {
+        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    }
+    return { category, rows };
 }

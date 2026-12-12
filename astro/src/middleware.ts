@@ -22,6 +22,7 @@ import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './utils/bballSeasonSearch';
+import { BBALL_ALL_TIME_FLAG, bballAllTimeLeague } from './utils/bballAllTime';
 import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
@@ -223,6 +224,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   // Basketball Season Search (/<league>/search/seasons, ACC-2026-0360): its own flag, inside the league's.
   if (bballSeasonSearchLeague(effectivePath) && !isFeatureEnabled(BBALL_SEASON_SEARCH_FLAG, context.locals)) {
+    previewRewrite = '/404';
+  }
+  // The basketball all-time boards (/<league>/all-time/players/<category>, ACC-2026-0360): the same, under 'bball-all-time'.
+  if (bballAllTimeLeague(effectivePath) && !isFeatureEnabled(BBALL_ALL_TIME_FLAG, context.locals)) {
     previewRewrite = '/404';
   }
   // The model prediction tracker (/predictions and each league's /<league>/predictions): same gate, and the league's

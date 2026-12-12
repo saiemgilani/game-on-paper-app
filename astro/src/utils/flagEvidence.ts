@@ -362,6 +362,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: ['/nba/search/seasons?pts=2000&ast=500', '/wnba/search/seasons?pts=500', '/wbb/search/seasons?pts=700'],
         reads: games(['player_season_box_rates', 'player_season_stats']), prs: [802],
     },
+    'bball-all-time': {
+        leagues: BB, routes: ['/nba/all-time/players/pts', '/wnba/all-time/players/reb', '/mbb/all-time/players/ast_pg', '/wbb/all-time/players/pts_per36'],
+        reads: games(['player_career_box']), prs: [0],
+    },
     'bball-pregame-projection': {
         leagues: BB, routes: [NBA_PREGAME, MBB_PREGAME], reads: games(['rated_priors']), prs: [470],
         todo: 'renders before tip only: replace the sample games once they are played',

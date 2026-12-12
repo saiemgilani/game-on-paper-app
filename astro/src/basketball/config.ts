@@ -158,6 +158,8 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
                 { label: 'Wins Above Replacement', path: '/leaderboards?board=value', flags: [LB, 'bball-war-boards'] },
                 { label: 'Shot Making', path: '/leaderboards?board=poe', flags: [LB, 'bball-war-boards'] },
                 { label: 'Recent Form', path: '/leaders' },
+                // the career boards (utils/bballAllTime.ts), as football's Header lists its All-Time boards
+                { label: 'All-Time', path: '/all-time/players/pts', flags: ['bball-all-time'] },
             ] },
             { heading: 'Teams', items: [
                 teamBoard('Team Ratings', 'ratings'), teamBoard('Four Factors', 'factors'), teamBoard('Team Strength', 'strength'), teamBoard('Game Flow', 'flow'),

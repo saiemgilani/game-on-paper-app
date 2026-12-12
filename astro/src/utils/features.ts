@@ -133,6 +133,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // player_season_stats (the generic route has no __in). A Plus page once
     // 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.
     'bball-season-search': 'preview',
+    // ACC-2026-0360 (owner 2026-12-12, NM-0395): all-time player boards for basketball
+    // (/nba|wnba|mbb|wbb/all-time/players/<category>, inside each league's flag), football's all-time boards over the Data
+    // API's {lg}.player_career_box: the top 100 careers by points, rebounds, assists, games, minutes, or a per-game or
+    // per-36 rate (careers of 500+ minutes), with a Leaderboards entry in the Header. A Plus board once 'gop-plus' is on,
+    // teased like football's ('plus-teasers'). Off: the paths are the site's 404, nothing is read and the Header is today's.
+    'bball-all-time': 'preview',
     // ACC-2026-0360 (owner 2026-12-12, NM-0396 "Port football's extras"): football's chart-builder extras on the basketball
     // scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner
     // labels (Better/Worse, or High/Low for volume axes), a one-line summary, and ?x=&y= kept in the URL with a Copy link
