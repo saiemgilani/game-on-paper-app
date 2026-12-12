@@ -1,8 +1,8 @@
 {
  "flag": "nfl-playoff-picture",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
  "summary": "GoP N15 (owner 2026-12-10, \"build it now\"): the NFL playoff picture at /nfl/playoff-picture, the NBA standings page's layout on sdv-db's daily NFL season snapshots (nfl.season_sims and nfl.season_standings: sdv-py's nflseedR port and the official tiebreakers). Views: the standings with division / bye / playoff / title odds, the seed distribution, the divisions, each round's odds, the wild-card bracket and the draft order; /nfl/standings links it. Off: the page is the site's 404 and /nfl/standings is today's.",
  "manifest": {
@@ -106,20 +106,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nfl/playoff-picture: CLS 0.000, LCP 3180 ms; /nfl/playoff-picture?view=seeds: CLS 0.000, LCP 3628 ms; /nfl/playoff-picture?view=bracket: CLS 0.000, LCP 4683 ms",
+   "reason": "/nfl/playoff-picture?view=seeds: CLS 0.000, LCP 3185 ms; /nfl/playoff-picture?view=bracket: CLS 0.000, LCP 4693 ms",
    "routes": [
     {
      "route": "/nfl/playoff-picture",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3180.2307,
+     "lcp_ms": 2232.1544249999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/playoff-picture?view=seeds",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3627.5344,
+     "lcp_ms": 3184.8227500000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -127,7 +127,7 @@
     {
      "route": "/nfl/playoff-picture?view=bracket",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4682.9051500000005,
+     "lcp_ms": 4692.84455,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -146,8 +146,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
@@ -158,7 +158,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",

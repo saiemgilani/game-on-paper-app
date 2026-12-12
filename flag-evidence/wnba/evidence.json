@@ -1,8 +1,8 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -189,7 +189,7 @@
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2455.2363499999997,
+     "lcp_ms": 2456.07895,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -197,7 +197,7 @@
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2006.7109000000003,
+     "lcp_ms": 2007.7668,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -206,7 +206,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "62 tests turn it on",
+   "reason": "65 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -223,6 +223,7 @@
     "astro/test/garbageTime.test.ts",
     "astro/test/headerLeagueSwitch.test.ts",
     "astro/test/impactBox.test.ts",
+    "astro/test/impactPlus.test.ts",
     "astro/test/inGameLineups.test.ts",
     "astro/test/insideTheGame.test.ts",
     "astro/test/latestStrip.test.ts",
@@ -241,6 +242,8 @@
     "astro/test/playerWar.test.ts",
     "astro/test/playoffPicture.test.ts",
     "astro/test/playoffSeries.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/seriesCard.test.ts",
@@ -288,6 +291,7 @@
     "astro/test/glossaryBySport.test.ts",
     "astro/test/headerLeagueSwitch.test.ts",
     "astro/test/impactBox.test.ts",
+    "astro/test/impactPlus.test.ts",
     "astro/test/inGameLineups.test.ts",
     "astro/test/insideTheGame.test.ts",
     "astro/test/latestStrip.test.ts",
@@ -308,6 +312,8 @@
     "astro/test/playerWar.test.ts",
     "astro/test/playoffPicture.test.ts",
     "astro/test/playoffSeries.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/predictions.test.ts",
     "astro/test/pregameProjection.test.ts",
     "astro/test/purgeGame.test.ts",
@@ -368,8 +374,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
@@ -382,7 +388,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",

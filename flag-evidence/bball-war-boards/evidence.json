@@ -1,10 +1,10 @@
 {
  "flag": "bball-war-boards",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
- "summary": "BB-G27's boards inside 'bball-leaderboards-v2': \"Players: WAR and VORP\" (sdv-db's player_war, BB-D26; WAR always with its 90% interval) and \"Players: Points over expected\" (shot_quality_season, BB-D9); the impact board keeps player_impact's WAR. Off: the board select and every board are today's, byte for byte.",
+ "summary": "BB-G27's boards inside 'bball-leaderboards-v2': \"Wins Above Replacement\" (WAR and VORP from sdv-db's player_war, BB-D26; WAR always with its 90% interval) and \"Shot Making\" (points over expected, shot_quality_season, BB-D9); the impact board keeps player_impact's WAR. Off: the board select and every board are today's, byte for byte.",
  "manifest": {
   "leagues": [
    "nba",
@@ -185,8 +185,8 @@
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027&board=value",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2322.1031999999996,
+     "cls": 0,
+     "lcp_ms": 2008.6207999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -194,34 +194,44 @@
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "cls": 0.00001192577005105735,
-     "lcp_ms": 2302.3800999999994,
+     "lcp_ms": 2160.61935,
      "runs": 3,
-     "cls_observed": 0.0003259923768688242,
+     "cls_observed": 0.005084952482449941,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "5 tests turn it on",
+   "reason": "10 tests turn it on",
    "covering": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
+    "astro/test/impactPlus.test.ts",
     "astro/test/leaderboardsV2.test.ts",
     "astro/test/plus.test.ts",
-    "astro/test/warBoards.test.ts"
+    "astro/test/warBoards.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "naming": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
+    "astro/test/impactPlus.test.ts",
     "astro/test/leaderboardsV2.test.ts",
     "astro/test/plus.test.ts",
-    "astro/test/warBoards.test.ts"
+    "astro/test/warBoards.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
@@ -232,7 +242,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",

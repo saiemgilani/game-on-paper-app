@@ -1,8 +1,8 @@
 {
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
  "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
  "manifest": {
@@ -282,7 +282,7 @@
     {
      "route": "/nba/leaderboards?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2008.4815999999998,
+     "lcp_ms": 2004.9516000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -290,7 +290,7 @@
     {
      "route": "/mbb/leaderboards?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2004.89955,
+     "lcp_ms": 2009.1518,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -299,39 +299,52 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "6 tests turn it on",
+   "reason": "12 tests turn it on",
    "covering": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
+    "astro/test/impactPlus.test.ts",
     "astro/test/leaderboardsV2.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/warBoards.test.ts",
-    "astro/test/nba/byteIdentity.render.test.ts"
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "naming": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/classFilter.test.ts",
+    "astro/test/impactPlus.test.ts",
     "astro/test/leaderboardsV2.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/warBoards.test.ts",
-    "astro/test/nba/byteIdentity.render.test.ts"
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     470,
-    613
+    613,
+    785
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",
@@ -389,5 +402,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "90c5976eba36cc75e1982355c6db215be6aa2901acc80254b7531c0b990c2d25"
+ "verdict_digest": "53a883da9ee219d245c81a48e48976fcea648ca94806f5077752ee96e5b29bed"
 }

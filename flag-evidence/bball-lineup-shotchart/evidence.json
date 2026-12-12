@@ -1,8 +1,8 @@
 {
  "flag": "bball-lineup-shotchart",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
  "summary": "The team page's lineup shot chart (BB-G52) on /<league>/team/[id], inside each league's flag: the team's offense or defense season shots with up to five of its players on or off the floor, by square or zone against the league (sdv-db's shot_lineups, filtered in the route). Off: no read and the team page is today's, byte for byte.",
  "manifest": {
@@ -90,7 +90,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x8, not counted)",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027&p=1629008&s=on",
@@ -102,7 +102,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -130,7 +130,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     },
@@ -144,7 +144,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -180,28 +180,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027&p=1629008&s=on: CLS 0.000, LCP 2610 ms; /wbb/team/36?season=2027: CLS 0.000, LCP 3027 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2625 ms",
+   "reason": "/nba/team/1610612751?season=2027&p=1629008&s=on: CLS 0.000, LCP 2612 ms; /wbb/team/36?season=2027: CLS 0.000, LCP 3025 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2608 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027&p=1629008&s=on",
      "cls": 0,
-     "lcp_ms": 2610.0947999999994,
+     "lcp_ms": 2611.5714000000007,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/wbb/team/36?season=2027",
-     "cls": 0,
-     "lcp_ms": 3027.3803302117067,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3024.5836465944203,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2624.8178,
+     "cls": 0,
+     "lcp_ms": 2607.6474,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -210,8 +210,9 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "5 tests turn it on",
+   "reason": "6 tests turn it on",
    "covering": [
+    "astro/test/plusCard.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/team.render.test.ts",
@@ -219,6 +220,7 @@
     "astro/test/wnba/pages.render.test.ts"
    ],
    "naming": [
+    "astro/test/plusCard.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
     "astro/test/nba/team.render.test.ts",
@@ -227,8 +229,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
@@ -241,7 +243,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",

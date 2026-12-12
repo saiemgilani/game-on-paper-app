@@ -1,10 +1,10 @@
 {
  "flag": "gop-plus",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
- "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the basketball player and compare pages cached with the full depth layer drop it (Impact turns BPM alone, #747). Rolling back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in preview closes to the public.",
+ "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374). Rolling back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in preview closes to the public.",
  "manifest": {
   "leagues": [
    "cfb",
@@ -40,15 +40,22 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/year/2025/teams/deserved-wins @ mobile: no [data-flag=\"gop-plus\"]; /year/2025/teams/deserved-wins @ desktop: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ mobile: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ desktop: no [data-flag=\"gop-plus\"]",
+   "reason": "/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN; /year/2025/teams/deserved-wins @ mobile: no [data-flag=\"gop-plus\"]; /year/2025/teams/deserved-wins @ desktop: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ mobile: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ desktop: no [data-flag=\"gop-plus\"]",
    "loads": [
     {
      "route": "/pricing",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
     },
     {
      "route": "/pricing",
@@ -121,20 +128,20 @@
    ]
   },
   "E3": {
-   "reason": "/pricing: CLS 0.058, LCP 2662 ms; /year/2025/teams/deserved-wins: CLS 0.000, LCP 3324 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing); /all-time/players/passing: CLS 0.000, LCP 2954 ms",
+   "reason": "/pricing: CLS 0.058, LCP 2304 ms; /year/2025/teams/deserved-wins: CLS 0.000, LCP 3327 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing); /all-time/players/passing: CLS 0.000, LCP 2952 ms",
    "routes": [
     {
      "route": "/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2662.1648999999998,
+     "lcp_ms": 2304.319299999999,
      "runs": 3,
-     "cls_observed": 0.05651431994927199,
+     "cls_observed": 0.056516890041518865,
      "status": "warn"
     },
     {
      "route": "/year/2025/teams/deserved-wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 3323.801197005005,
+     "lcp_ms": 3327.1873,
      "runs": 3,
      "cls_observed": 0.00001457825434151213,
      "status": "warn"
@@ -149,7 +156,7 @@
     {
      "route": "/all-time/players/passing",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 2953.8374249999997,
+     "lcp_ms": 2952.359525,
      "runs": 3,
      "cls_observed": 0.00000842299139731812,
      "status": "warn"
@@ -158,13 +165,14 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "14 tests turn it on",
+   "reason": "15 tests turn it on",
    "covering": [
     "astro/test/basketballCompare.test.ts",
     "astro/test/cfbParityBoards.render.test.ts",
     "astro/test/disagreedResults.render.test.ts",
     "astro/test/fiveFactors.render.test.ts",
     "astro/test/fiveFactors.test.ts",
+    "astro/test/impactPlus.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/playerImpact.test.ts",
     "astro/test/plus.test.ts",
@@ -181,6 +189,7 @@
     "astro/test/disagreedResults.render.test.ts",
     "astro/test/fiveFactors.render.test.ts",
     "astro/test/fiveFactors.test.ts",
+    "astro/test/impactPlus.test.ts",
     "astro/test/localStoreFixtures.test.ts",
     "astro/test/myTeams.render.test.ts",
     "astro/test/myTeams.test.ts",
@@ -189,6 +198,7 @@
     "astro/test/plusCacheRules.test.ts",
     "astro/test/plusMarks.render.test.ts",
     "astro/test/plusTeasers.render.test.ts",
+    "astro/test/proPanelsCache.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
     "astro/test/scoreboardFullNames.render.test.ts",
     "astro/test/sitemapAllTimeOn.test.ts",
@@ -196,8 +206,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
@@ -218,7 +228,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",

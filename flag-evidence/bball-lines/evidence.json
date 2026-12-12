@@ -1,10 +1,10 @@
 {
  "flag": "bball-lines",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
- "summary": "BB-G43's Lines and markets on /<league>/game/[id], pregame, live and final: the game's open and close spread, total and moneylines with the no-vig market win % (sdv-db game_lines, BB-D33) side by side with ours (the game's rated_priors row, BB-G18's number, #459); a final's cover, total and upset; a live game's \"at this pace\" projection against the line. A game with no row (the current season is mostly unmapped) gets no panel. Off: no read, and the pregame and game pages are today's.",
+ "summary": "BB-G43's Lines and markets on /<league>/game/[id], pregame, live and final: the game's open and close spread, total and moneylines with the no-vig market win % (sdv-db game_lines, BB-D33) side by side with ours (the game's rated_priors row, BB-G18's number, #459); a final's cover, total and upset; a live game's \"at this pace\" projection against the line. A game with no row (the current season is mostly unmapped) gets no panel. Off: no read, and the pregame and game pages are today's. A Pro panel (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads, ours included, only for a viewer whose entitlement opens /pro/odds; our win chance stays free on BB-G18's pregame card ('bball-pregame-projection').",
  "manifest": {
   "leagues": [
    "nba",
@@ -28,7 +28,11 @@
   ],
   "prs": [
    470
-  ]
+  ],
+  "requires": [
+   "pro"
+  ],
+  "todo": "a Pro panel: renders only for a viewer whose entitlement opens /pro/odds, so the live check finds no root until the evidence job loads the game page with a Pro session"
  },
  "checks": {
   "E1": {
@@ -103,29 +107,27 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "status": "fail",
+   "reason": "/nba/game/401909088 @ mobile: no [data-flag=\"bball-lines\"]; /nba/game/401909088 @ desktop: no [data-flag=\"bball-lines\"]; /mbb/game/401920536 @ mobile: no [data-flag=\"bball-lines\"]; /mbb/game/401920536 @ desktop: no [data-flag=\"bball-lines\"]",
    "loads": [
     {
      "route": "/nba/game/401909088",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-lines\"]"
+     ],
+     "errors": []
     },
     {
      "route": "/nba/game/401909088",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-lines\"]"
+     ],
      "errors": [],
      "notices": [
       {
@@ -138,8 +140,10 @@
      "route": "/mbb/game/401920536",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-lines\"]"
+     ],
      "errors": [],
      "notices": [
       {
@@ -152,8 +156,10 @@
      "route": "/mbb/game/401920536",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-lines\"]"
+     ],
      "errors": [],
      "notices": [
       {
@@ -166,20 +172,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4470 ms; /mbb/game/401920536: CLS 0.000, LCP 2903 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4491 ms; /mbb/game/401920536: CLS 0.000, LCP 2779 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 4469.512799999999,
+     "lcp_ms": 4491.422700000001,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0003536309923104568,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2903.4485999999997,
+     "lcp_ms": 2778.5521999999996,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -208,6 +214,7 @@
     "astro/test/garbageTime.test.ts",
     "astro/test/impactBox.test.ts",
     "astro/test/pregameProjection.test.ts",
+    "astro/test/proPanelsCache.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
     "astro/test/mbb/game.render.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
@@ -217,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
@@ -232,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",
@@ -290,5 +297,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "d342a6014997f8ca42a85dc0f0c7126235f8972b11087aebd7d9afd4f5fa0d34"
+ "verdict_digest": "84990f53cf4fa4f4f2b5eb534c88a313f9e3c5e86f9bcfecec1cbb2ec5a673db"
 }

@@ -1,8 +1,8 @@
 {
  "flag": "bball-nba-cup",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
  "summary": "The NBA Cup (BB-G30): /nba/cup inside 'nba', linked from /nba/standings and, in the Cup window (November and December, utils/nbaCup.ts isCupWindow), from the NBA Header. sdv-db's daily Cup snapshots (cup_standings, cup_sims): the six groups in the Cup's tiebreak order, the wild-card race, the knockout on the CFP page's bracket component and the odds to advance and win. Off: the page is the site's 404, and the standings page and the Header have no link.",
  "manifest": {
@@ -106,54 +106,60 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/cup: CLS 0.000, LCP 4233 ms; /nba/cup?view=odds: CLS 0.000, LCP 3930 ms; /nba/standings: CLS 0.000, LCP 4075 ms",
+   "reason": "/nba/cup: CLS 0.000, LCP 3778 ms; /nba/cup?view=odds: CLS 0.000, LCP 4529 ms; /nba/standings: CLS 0.000, LCP 3630 ms",
    "routes": [
     {
      "route": "/nba/cup",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4232.939500000001,
-     "runs": 3,
-     "cls_observed": 0.0003227095699652541,
-     "status": "fail"
-    },
-    {
-     "route": "/nba/cup?view=odds",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3929.9570000000003,
+     "lcp_ms": 3778.024996854872,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
-     "route": "/nba/standings",
+     "route": "/nba/cup?view=odds",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4075.3624000000013,
+     "lcp_ms": 4529.4911378283505,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
+    },
+    {
+     "route": "/nba/standings",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3629.9625999999994,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "4 tests turn it on",
+   "reason": "7 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/nbaCup.test.ts",
     "astro/test/basketball/header.test.ts",
-    "astro/test/nba/byteIdentity.render.test.ts"
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "naming": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/flagReadyNotify.test.ts",
     "astro/test/nbaCup.test.ts",
     "astro/test/basketball/header.test.ts",
-    "astro/test/nba/byteIdentity.render.test.ts"
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
@@ -161,12 +167,13 @@
    "prs": [
     470,
     597,
-    613
+    613,
+    785
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",
@@ -248,5 +255,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "9f622f84090ea3c1842d95f0518364be6bc7421d7da933906df073c376811855"
+ "verdict_digest": "83467791832102e9ae1bff894dc0578440f49844661bf5c2cee839bc7d267ba8"
 }

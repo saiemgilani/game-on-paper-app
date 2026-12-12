@@ -1,8 +1,8 @@
 {
  "flag": "bball-bracketology",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
  "summary": "College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -125,12 +125,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/mbb/bracketology: CLS 0.000, LCP 5426 ms; /wbb/bracketology: CLS 0.000, LCP 6179 ms",
+   "reason": "/mbb/bracketology: CLS 0.000, LCP 5294 ms; /wbb/bracketology: CLS 0.000, LCP 3637 ms",
    "routes": [
     {
      "route": "/mbb/bracketology",
-     "cls": 0,
-     "lcp_ms": 5425.515999999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 5293.7503,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -138,30 +138,38 @@
     {
      "route": "/wbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6179.409423319554,
+     "lcp_ms": 3636.8757231411655,
      "runs": 3,
-     "cls_observed": 0.013541695913164575,
-     "status": "fail"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "3 tests turn it on",
+   "reason": "7 tests turn it on",
    "covering": [
     "astro/test/bracketology.test.ts",
     "astro/test/pregameProjection.test.ts",
-    "astro/test/pregameProjectionOff.test.ts"
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "naming": [
     "astro/test/bracketology.test.ts",
     "astro/test/pregameProjection.test.ts",
-    "astro/test/pregameProjectionOff.test.ts"
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
@@ -170,12 +178,13 @@
     470,
     474,
     596,
-    613
+    613,
+    785
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",
@@ -233,5 +242,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "d2fa3ba3571ae28d5422b69756e63b7678daf6b9dd50de6c30c5fc68c63cace8"
+ "verdict_digest": "3dd34f3138bb9eb1c7517c0b8e5b496a7cd823d31f30241d20001057854b7a61"
 }

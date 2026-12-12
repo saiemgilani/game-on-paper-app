@@ -1,8 +1,8 @@
 {
  "flag": "game-finder",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
  "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for the NBA, WNBA and NFL, the leagues with a head coach of record per game. While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
  "manifest": {
@@ -212,7 +212,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "11 tests turn it on",
+   "reason": "16 tests turn it on",
    "covering": [
     "astro/test/bestDeservingFlagOff.render.test.ts",
     "astro/test/classFilter.byteIdentity.test.ts",
@@ -220,11 +220,16 @@
     "astro/test/gameFinder.test.ts",
     "astro/test/leaderboardConsistency.render.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/plusMarks.render.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
     "astro/test/ratingTrajectoryFlagOff.render.test.ts",
     "astro/test/weeklyLeaders.render.test.ts",
-    "astro/test/nba/byteIdentity.render.test.ts"
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "naming": [
     "astro/test/bestDeservingFlagOff.render.test.ts",
@@ -233,16 +238,21 @@
     "astro/test/gameFinder.test.ts",
     "astro/test/leaderboardConsistency.render.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/plusMarks.render.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
     "astro/test/ratingTrajectoryFlagOff.render.test.ts",
     "astro/test/weeklyLeaders.render.test.ts",
-    "astro/test/nba/byteIdentity.render.test.ts"
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
@@ -255,7 +265,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",

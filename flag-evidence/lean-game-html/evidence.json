@@ -1,10 +1,10 @@
 {
  "flag": "lean-game-html",
- "generated_at": "2026-12-12T03:12:11.360Z",
+ "generated_at": "2026-12-12T04:46:41.145Z",
  "base": "https://gameonpaper.com",
- "commit": "3133c1492e468c9d30898b03c9f076e74335a6aa",
+ "commit": "0724df03e8afe41db3b08130cbe274874592e801",
  "method": "production-preview",
- "summary": "Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against; the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404.",
+ "summary": "Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against; the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404. spans.json is bound to the spans the page read (generation, source, digest; 409 otherwise) and cached as the page is. Demoting this needs purge-game-cache with tags=game-completed once the deploy is out (CLAUDE.md, Feature flags).",
  "manifest": {
   "leagues": [
    "cfb",
@@ -22,7 +22,9 @@
   "prs": [
    687
   ],
-  "todo": "before promotion: (1) bind spans.json to the render it serves: a year-cached page can pair its Game box with spans read under the viewer's own flags (a pinned source behind source-switch) or a newer CACHE_GENERATION, so put the page's source and generation in spansUrl and answer 409 on a mismatch; (2) measure the Worker CPU of a spans.json call (ESPN header, pin read, settled-copy read and parse), which the year-cached page never cost; (3) after promotion, demoting the flag or removing the route needs the game pages purged (purge-game-cache, tags=html), or their span picks fall back to the Game box"
+  "evidence": [
+   787
+  ]
  },
  "checks": {
   "E1": {
@@ -71,20 +73,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2658 ms; /nfl/game/401772944: CLS 0.000, LCP 2900 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2771 ms; /nfl/game/401772944: CLS 0.000, LCP 2833 ms",
    "routes": [
     {
      "route": "/game/401856682",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2657.727425,
+     "cls": 0,
+     "lcp_ms": 2770.9431999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/game/401772944",
-     "cls": 0,
-     "lcp_ms": 2899.9533,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2832.9543749999993,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -99,24 +101,26 @@
    ],
    "naming": [
     "astro/test/leanGameHtml.test.ts",
-    "astro/test/leanGameHtmlIsland.test.ts"
+    "astro/test/leanGameHtmlIsland.test.ts",
+    "astro/test/purgeGame.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "3133c1492e468c9d30898b03c9f076e74335a6aa",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48922102041"
+    "sha": "0724df03e8afe41db3b08130cbe274874592e801",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48930518210"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     687,
-    772
+    772,
+    787
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T03:12:11.360Z"
+   "generated_at": "2026-12-12T04:46:41.145Z"
   },
   "E5": {
    "status": "n/a",
@@ -174,5 +178,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "973b6c1ab6c3b98f7798b3e7121fcb06dba3bcc31488d276cfd0ba75c5f9b661"
+ "verdict_digest": "d01e95ea710e2a1d27f9f7143b7f05bfaf3129ac66b9441b2d7e1fb05df943c9"
 }
