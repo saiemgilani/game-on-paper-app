@@ -49,7 +49,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
         <form id="best-games-filters" method="get" action="" class="d-flex flex-wrap align-items-center gap-2" onsubmit="const off = [...this.elements].filter((e) => e.name && !e.value); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
           <label class="visually-hidden" for="best-games-season">Season</label>
           <select id="best-games-season" name="season" class="form-select form-select-sm w-auto" onchange="this.form.from.value = ''; this.form.to.value = ''; this.form.requestSubmit()">
-            {[...seasons].reverse().map((s) => (<option value={s === current && !football ? '' : String(s)} selected={s === season}>{seasonLabel(s)}</option>))}
+            {[...seasons].reverse().map((s) => (<option value={String(s)} selected={s === season}>{seasonLabel(s)}</option>))}
           </select>
           <label class="small text-muted" for="best-games-from">From</label>
           <input id="best-games-from" type="date" name="from" class="form-control form-control-sm w-auto" value={filter.from ?? undefined} min={days?.first} max={days?.last} />
