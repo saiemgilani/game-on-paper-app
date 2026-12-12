@@ -150,7 +150,7 @@ const graphics: GraphicTemplate[] = isFeatureEnabled('bball-share-builder', Astr
 <GenericPage title={title} subtitle={description} slug={gameHref(league, game.id)} breadcrumbs={breadcrumbs} description={description} jsonLd={spoilerFree ? [] : [jsonLd]} image={shareImage} canonicalPath={spoilerFree ? `${gameHref(league, game.id)}?spoilers=off` : undefined}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   <div class="container">
-    <NbaGameHeader game={game} />{graphics.length > 0 && (<div class="d-flex justify-content-end mb-2"><ShareGraphicBuilder client:visible templates={graphics} filename={`${league}-game-${game.id}`} /></div>)}{sourceTools && <NbaAdminSourceTools game={game} tools={sourceTools} />}{info && !game.status.completed && <NbaGameInfo info={info} home={game.home.team} away={game.away.team} season={game.season} part="summary" />}
+    <NbaGameHeader game={game} />{graphics.length > 0 && (<div class="d-flex justify-content-end mb-2"><ShareGraphicBuilder client:load templates={graphics} filename={`${league}-game-${game.id}`} /></div>)}{sourceTools && <NbaAdminSourceTools game={game} tools={sourceTools} />}{info && !game.status.completed && <NbaGameInfo info={info} home={game.home.team} away={game.away.team} season={game.season} part="summary" />}
     <div class="game-nav-sticky py-1 mb-3 border-top border-bottom"><NavScroller items={items} /></div>
     {latestOn && !latest && !game.status.completed && <template data-latest-pending></template>}
     {latest && (<Panel id="latest" title="Latest" show={true}><div slot="panel-body" data-flag="bball-latest-strip"><NbaLatest game={game} latest={latest} /></div></Panel>)}

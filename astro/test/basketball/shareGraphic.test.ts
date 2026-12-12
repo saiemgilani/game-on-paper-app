@@ -109,7 +109,7 @@ describe('the drawing', () => {
         const { ctx } = fakeCtx();
         expect(fitPx(ctx, 'abcd', 40, true, 1000)).toBe(40); // 80 wide: fits
         expect(fitPx(ctx, 'abcd', 40, true, 60)).toBe(30); // 4 * 30 * 0.5 = 60
-        expect(ctx.font).toBe('700 30px Chivo, sans-serif');
+        expect(ctx.font).toBe('700 30px Chivo, "Fira Mono", serif');
         expect(fitPx(ctx, 'a'.repeat(200), 40, false, 10)).toBe(16);
     });
     test('the background, the bands, the texts and a logo fitted into its box both ways', async () => {
@@ -125,13 +125,13 @@ describe('the drawing', () => {
             `rect ${THEMES.dark.bg} 0,0,${GRAPHIC_W},${GRAPHIC_H}`,
             'rect #000000 0,0,1080,24',
             'image 410,255,260,130',
-            'text 700 80px Chivo, sans-serif #212529 Brooklyn Nets 540,540',
+            'text 700 80px Chivo, "Fira Mono", serif #212529 Brooklyn Nets 540,540',
         ]);
     });
     test("a logo that fails to load is the team's abbreviation in its color", async () => {
         const { ctx, calls } = fakeCtx();
         expect(await drawGraphic(ctx, [{ op: 'logo', src: 'gone.png', abbr: 'BKN', color: '#123456', cx: 540, cy: 320, size: 260, plate: null }], 'light', async () => null)).toBe(0);
-        expect(calls.at(-1)).toBe('text 700 83px Chivo, sans-serif #123456 BKN 540,351.2');
+        expect(calls.at(-1)).toBe('text 700 83px Chivo, "Fira Mono", serif #123456 BKN 540,351.2');
     });
     test('the dark theme sets each logo on a light disc, so a dark mark stays visible; the light theme does not', async () => {
         const tmpl = { id: 'final', label: 'Final score', kind: 'final' as const, body: finalBody(GAME) };

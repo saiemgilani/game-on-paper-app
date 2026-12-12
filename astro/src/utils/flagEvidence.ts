@@ -326,10 +326,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         selector: 'meta[property="og:image"][content*="/card.png"]', prs: [476],
     },
     'bball-share-builder': {
-        // the page's own reads only: the player and team pages' season rows, the season block's team_strength row (the
-        // ratings card, with 'bball-team-season') and a final game's payload
+        // no read of its own: it draws what the page already read (the shooting line, 'bball-team-season''s team_strength
+        // row, a final's payload)
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL, NBA_PLAYER, NBA_TEAM],
-        reads: stats(['shot_season_players', 'team_strength']), sources: ['browser canvas: no read of its own'], prs: [796],
+        reads: [], sources: ["the page's own reads, drawn on a browser canvas"], prs: [796],
     },
     'bball-pregame-projection': {
         leagues: BB, routes: [NBA_PREGAME, MBB_PREGAME], reads: games(['rated_priors']), prs: [470],

@@ -137,7 +137,8 @@ export function graphicOps(template: GraphicTemplate, theme: GraphicTheme): Grap
 export type GraphicContext = Pick<CanvasRenderingContext2D, 'fillStyle' | 'font' | 'textAlign' | 'textBaseline' | 'fillRect' | 'fillText' | 'measureText' | 'drawImage' | 'beginPath' | 'arc' | 'fill'>;
 type LoadedImage = { width: number; height: number } & CanvasImageSource;
 
-const fontOf = (px: number, bold: boolean) => `${bold ? 700 : 400} ${px}px Chivo, sans-serif`;
+/** The site's stack (index.css): Chivo, then Fira Mono, then serif. */
+const fontOf = (px: number, bold: boolean) => `${bold ? 700 : 400} ${px}px Chivo, "Fira Mono", serif`;
 /** The text's size, shrunk 2px at a time (to 16px at least) until it fits its width, as the link card shrinks it. */
 export function fitPx(ctx: Pick<GraphicContext, 'font' | 'measureText'>, text: string, px: number, bold: boolean, maxW: number): number {
     ctx.font = fontOf(px, bold);

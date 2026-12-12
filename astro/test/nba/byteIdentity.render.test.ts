@@ -241,9 +241,8 @@ describe('PR 0 byte-identity: every /nba route state', () => {
     });
     // ACC-2026-0171 ('bball-share-builder'): the Graphic island on the player, team and final game pages, and nothing else
     const builderIsland = /<astro-island uid="" component-url="<astro-root>\/src\/components\/nba\/ShareGraphicBuilder\.svelte"[\s\S]*?<\/astro-island>/;
-    // the client:visible directive script rides before the page's first client:visible island
-    const visibleScript = /<script>\(\(\)=>\{var [^<]*?Astro\.visible=[^<]*<\/script>|<script>\(function\(\)\{[^<]*?\.visible=[^<]*<\/script>/;
-    const withoutBuilder = (html: string) => html.replaceAll('\r\n', '\n').replace(builderIsland, '').replace(visibleScript, '').replace('<div class="d-flex justify-content-end mb-2"></div>', '');
+    // hydrated at load, as the Share button is, so a tap never lands before its handler; the load script rides with it
+    const withoutBuilder = (html: string) => html.replaceAll('\r\n', '\n').replace(builderIsland, '').replace(loadScript, '').replace('<div class="d-flex justify-content-end mb-2"></div>', '');
     test("player: 'bball-share-builder' on adds the Graphic island with the shooting card, and nothing else", () => withPlayers(seasonPlayerRows, async () => {
         const on = await page('players/[id].astro', `/nba/players/${PID}?season=2026`, { id: String(PID) }, { 'bball-share-builder': true });
         expect(on).toMatch(builderIsland);

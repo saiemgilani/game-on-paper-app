@@ -21,8 +21,8 @@
         file = null;
         error = '';
         try {
-            // the site's Chivo, before the first measure; a browser without the Font Loading API draws the fallback
-            try { await document.fonts?.load('700 80px Chivo'); } catch { /* the fallback face */ }
+            // the site's Chivo, before the first measure, waited on for 3 s at most; without it the fallback face draws
+            try { await Promise.race([document.fonts?.load('700 80px Chivo'), new Promise((r) => setTimeout(r, 3000))]); } catch { /* the fallback face */ }
             if (run !== drawn) return; // a newer pick started; let it draw
             const logos = await drawGraphic(canvas.getContext('2d'), graphicOps(template, th), th, undefined, () => run !== drawn);
             if (logos == null) return;
