@@ -116,9 +116,9 @@ in KV (`GOP_ADMIN` `admin:account:<user>`, hashes only), beside the secret, whic
 wins on any name; a new or reset reviewer must choose their own password at `/admin/password` before
 anything else in `/admin` opens, and can change it there later. An invite's temporary password works
 for 14 days; after that sign-in says the invite expired and the owner presses *Reset password* for a
-new one. Every change is an `admin-account` row in the Audit tab, and the latest 50 are also kept in KV
-(`admin:account-log:*`, 400 days) and listed under *Account changes* on the tab. A UI reviewer's
-flag-ready emails go to the address on their row; the secret's accounts keep theirs in
+new one. Every change is an `admin-account` row in the Audit tab, and is also kept in KV for 400 days
+(`admin:account-log:*`); *Account changes* on the tab lists the latest 50. A UI reviewer's
+flag-ready emails go to the address set for them (`admin:account-email:<user>`); the secret's accounts keep theirs in
 `FLAG_REVIEW_EMAILS`. Every admin, a UI reviewer included, can grant paid access: the Add form says
 so (owner 2026-12-12; a per-account "can grant" box comes before a 4th person is added). Accounts in the secret
 are changed with the script as before. Setting the flag to `off` ignores every KV account. When it is

@@ -5,10 +5,9 @@
 // the site's Resend sender.
 //
 // Recipients are the named admin accounts (ADMIN_ACCOUNTS) that have an address in the FLAG_REVIEW_EMAILS secret, a
-// JSON object of account name to address, e.g. {"saiem":"...","jack":"..."}. No address is ever in code; an unset
-// secret means no email at all, so setting it with the owner's address alone is the staged first send.
-// Reviewers the Accounts tab manages (utils/adminAccounts.ts, flag 'admin-accounts' not 'off') carry their own address
-// on their KV row instead (withUiReviewers); the secret's accounts keep theirs in FLAG_REVIEW_EMAILS.
+// JSON object of account name to address, e.g. {"saiem":"...","jack":"..."}, plus the reviewers the Accounts tab manages
+// (utils/adminAccounts.ts, flag 'admin-accounts' not 'off'), at the address the owner set for each (withUiReviewers).
+// No address is ever in code. With neither source set, nothing is sent.
 
 import { ADMIN_USERNAME_RE, type AdminAccount, type AdminRole } from './adminSession';
 import type { FeatureState } from './features';
@@ -122,8 +121,10 @@ export const flagNotifyDue = (scheduledTime: number) => new Date(scheduledTime).
  * What the cron logs for a run: nothing while FLAG_REVIEW_EMAILS is unset (the expected state until the owner sets it),
  * a line for everything else, a misconfigured secret or names it ignored included. Names only, never an address.
  */
+/** the run's answer when nobody has an address: the quiet state, logged only when something was ignored */
+export const NO_REVIEWERS = 'no reviewer addresses (FLAG_REVIEW_EMAILS or the Accounts tab)';
 export function flagNotifyLog(r: { sent: number; failed: number; skipped?: string; ignored?: string[]; ready?: number }): string | null {
-    if (r.skipped === 'no reviewer addresses (FLAG_REVIEW_EMAILS)' && !r.ignored?.length) return null;
+    if (r.skipped === NO_REVIEWERS && !r.ignored?.length) return null;
     return `flag-ready emails: ${JSON.stringify(r)}`;
 }
 
@@ -133,6 +134,7 @@ export type Reviewer = { user: string; name: string; role: AdminRole; email: str
  * FLAG_REVIEW_EMAILS, kept to the named accounts. Never throws; a malformed secret is an `error` naming the problem
  * (never an address), and an address for a name that has no account is listed in `ignored`, never mailed. `ignored` is
  * logged, so a key that is not account-name-shaped (an address pasted as a key) is listed as `(not an account name)`.
+ * One email per address: a second name with an address already listed is ignored (the owner's, then by name, wins).
  */
 export function parseReviewerEmails(raw: string | undefined | null, accounts: AdminAccount[]):
     { reviewers: Reviewer[]; ignored: string[]; error?: string } {
@@ -153,11 +155,17 @@ export function parseReviewerEmails(raw: string | undefined | null, accounts: Ad
     }
     // owner first, then by account name: a stable order, so a capped run always reaches the same people first
     reviewers.sort((a, b) => (a.role === 'owner' ? 0 : 1) - (b.role === 'owner' ? 0 : 1) || a.user.localeCompare(b.user));
-    return { reviewers, ignored };
+    const seen = new Set<string>();
+    const unique = reviewers.filter((r) => {
+        if (!seen.has(r.email)) { seen.add(r.email); return true; }
+        ignored.push(`${r.user} (address already a recipient)`);
+        return false;
+    });
+    return { reviewers: unique, ignored };
 }
 
 /**
- * The secret's reviewers plus the Accounts tab's: a UI account is mailed at its own row's address once it has chosen
+ * The secret's reviewers plus the Accounts tab's: a UI account is mailed at the address set for it once it has chosen
  * its password, unless the secret has its name (a shadowed row never signs in) or the address is already a
  * recipient (one email per address). Skipped ones are named in `ignored`, never by address. Same order rule as
  * parseReviewerEmails: owner first, then by account name.

@@ -82,12 +82,12 @@ export function logRows(log: AccountLogEntry[]): string[][] {
 }
 export const LOG_HEAD = ['When (UTC)', 'By', 'Change'];
 
-function fillLog(table: HTMLTableElement, rows: string[][]) {
+function fillLog(table: HTMLTableElement, rows: string[][], unavailable = false) {
     const thead = el('thead'), htr = el('tr');
     for (const h of LOG_HEAD) htr.appendChild(el('th', h));
     thead.appendChild(htr);
     const tbody = el('tbody');
-    if (!rows.length) { const tr = el('tr'); tr.appendChild(el('td', 'No changes yet.')); tbody.appendChild(tr); }
+    if (!rows.length) { const tr = el('tr'); tr.appendChild(el('td', unavailable ? 'Unavailable: the account store could not be read.' : 'No changes yet.')); tbody.appendChild(tr); }
     for (const r of rows) {
         const tr = el('tr');
         r.forEach((c, i) => tr.appendChild(el('td', c, i === 0 ? 'mono' : undefined)));
@@ -128,11 +128,11 @@ function say(msg: string, ok: boolean) {
 }
 
 export async function refreshAccounts() {
-    type Listing = { ok: boolean; error?: string; me: string; accounts: AccountView[]; log?: AccountLogEntry[]; storeError?: string };
+    type Listing = { ok: boolean; error?: string; me: string; accounts: AccountView[]; log?: AccountLogEntry[]; logError?: boolean; storeError?: string };
     const d: Listing = await fetch('/admin/api/accounts').then((r) => r.json() as Promise<Listing>)
         .catch(() => ({ ok: false, error: 'the account list could not be loaded', me: '', accounts: [] }));
     const lt = document.getElementById('t-account-log') as HTMLTableElement | null;
-    if (lt) fillLog(lt, logRows(d.ok ? d.log ?? [] : []));
+    if (lt) fillLog(lt, logRows(d.ok ? d.log ?? [] : []), !d.ok || d.logError === true);
     const t = document.getElementById('t-accounts') as HTMLTableElement | null;
     if (!t) return;
     if (!d.ok) {
@@ -175,6 +175,7 @@ export function wireAccounts() {
         if (action === 'set-email') {
             email = prompt(`Flag-ready emails for ${user} go to (leave empty for none):`);
             if (email === null) return;
+            email = email.trim();
         } else if (!confirm(CONFIRM[action](user))) return;
         b.disabled = true;
         const d = await post(email === null ? { action, user } : { action, user, email });

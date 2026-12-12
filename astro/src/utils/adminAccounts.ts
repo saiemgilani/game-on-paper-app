@@ -1,13 +1,16 @@
 // UI-managed admin accounts (ACC-2026-0141, flag 'admin-accounts'): reviewer accounts the owner adds, resets and
 // removes from the Accounts tab in /admin, kept in the GOP_ADMIN KV namespace beside the ADMIN_ACCOUNTS secret.
 //
-//   admin:account:<user>  ->  {u, name, role: 'reviewer', salt, hash, iter, mustChange, invited, email?, created, createdBy,
+//   admin:account:<user>  ->  {u, name, role: 'reviewer', salt, hash, iter, mustChange, invited, created, createdBy,
 //                              updated, updatedBy}
+//   admin:account-email:<user>  ->  the address flag-ready emails go to (optional, set by the owner)
 //   admin:account-log:<9e15 - ms>:<rand>  ->  '' with metadata {ts, actor, detail}: each account change, newest first
 //
 // `invited` is when the current temporary password was made (add or reset): a first sign-in more than INVITE_TTL_DAYS
-// later is refused, and the owner resets the account for a new invite. `email` (optional, set by the owner) is where
-// flag-ready emails go (resources/flagReadyNotify.ts), beside FLAG_REVIEW_EMAILS for the secret's accounts.
+// later is refused, and the owner resets the account for a new invite. The address has its own key, so setting it
+// never rewrites the row: a stale read of the row (KV is eventually consistent) can't undo a password the reviewer
+// just chose, and a password change can't drop an address. resources/flagReadyNotify.ts mails it, beside
+// FLAG_REVIEW_EMAILS for the secret's accounts.
 //
 // The secret stays the source of the owner (and of any reviewer the script made) and always wins on a name, so a KV
 // write can never shadow or mint an owner: a row must pass the secret's own entry checks (adminSession.ts
@@ -25,7 +28,7 @@ export type UiAccount = AdminAccount & {
     mustChange: boolean;
     /** when the current temporary password was made; '' on a row older than this field (its `updated` stands in) */
     invited: string;
-    /** where flag-ready emails go (lowercased); absent when the owner hasn't set one */
+    /** where flag-ready emails go (lowercased), from its own key; set by listUiAccountsIn only */
     email?: string;
     created: string; createdBy: string;
     updated: string; updatedBy: string;
@@ -44,6 +47,8 @@ export type AccountView = {
 
 export const ACCOUNT_PREFIX = 'admin:account:';
 export const accountKey = (u: string) => `${ACCOUNT_PREFIX}${u}`;
+/** not under ACCOUNT_PREFIX ('-' after 'account', not ':'), so listing accounts never picks it up */
+export const emailKey = (u: string) => `admin:account-email:${u}`;
 /** the Accounts tab shows a handful of rows; a hard cap keeps a list bounded whatever is in KV */
 export const MAX_UI_ACCOUNTS = 50;
 export const MIN_PASSWORD_LEN = 12;
@@ -74,7 +79,6 @@ export function parseUiAccount(raw: unknown, u: string): UiAccount | null {
         ...v.account, role: 'reviewer',
         mustChange: r.mustChange !== false,  // anything but an explicit false makes them choose a password
         invited: isStamp(r.invited) ? r.invited : '',
-        ...(typeof r.email === 'string' && isEmail(r.email) ? { email: r.email } : {}),
         created: isStamp(r.created) ? r.created : '', createdBy: isActor(r.createdBy) ? r.createdBy : '',
         updated: isStamp(r.updated) ? r.updated : '', updatedBy: isActor(r.updatedBy) ? r.updatedBy : '',
     };
@@ -109,14 +113,16 @@ export async function listUiAccounts(): Promise<UiAccount[] | null> {
     return listUiAccountsIn(kv());
 }
 
-/** listUiAccounts against a given namespace (the Worker's cron passes its own binding). */
+/** listUiAccounts against a given namespace (the Worker's cron passes its own binding), each with its address. */
 export async function listUiAccountsIn(store: KVNamespace | undefined): Promise<UiAccount[] | null> {
     try {
         if (!store) return null;
         const page = await store.list({ prefix: ACCOUNT_PREFIX, limit: MAX_UI_ACCOUNTS });
         const rows = await Promise.all(page.keys.map(async (k) => {
             const u = k.name.slice(ACCOUNT_PREFIX.length);
-            return parseUiAccount(await store.get(k.name, 'json'), u);
+            const [raw, email] = await Promise.all([store.get(k.name, 'json'), store.get(emailKey(u))]);
+            const a = parseUiAccount(raw, u);
+            return a && typeof email === 'string' && isEmail(email) ? { ...a, email } : a;
         }));
         return rows.filter((r): r is UiAccount => r !== null).sort((a, b) => a.u.localeCompare(b.u));
     } catch (e: any) {
@@ -130,6 +136,16 @@ export async function writeUiAccount(a: UiAccount): Promise<boolean> {
         const store = kv();
         if (!store) return false;
         await store.put(accountKey(a.u), JSON.stringify(a));
+        return true;
+    } catch { return false; }
+}
+
+/** Set (or with '', clear) a UI account's address. False when KV refused. */
+export async function writeUiEmail(u: string, email: string): Promise<boolean> {
+    try {
+        const store = kv();
+        if (!store) return false;
+        if (email) await store.put(emailKey(u), email); else await store.delete(emailKey(u));
         return true;
     } catch { return false; }
 }

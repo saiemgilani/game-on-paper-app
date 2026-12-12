@@ -14,7 +14,7 @@ import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 import { FLAGS, type FeatureState } from '../src/utils/features';
 import {
     backingOff, BASELINE_KEY, briefSummary, composeReadyEmail, DIGESTS_KEPT, downKey, FAILED_BACKOFF_MS, FAILED_KEPT_S, FLAG_EVIDENCE_BASE, flagNotifyDue, flagNotifyLog, hasCurrentVote, MAX_EMAILS_PER_RUN, notifyKey,
-    parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, previewShots, previewUrl, readyFlags, readyIdempotencyKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
+    NO_REVIEWERS, parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, previewShots, previewUrl, readyFlags, readyIdempotencyKey, VOTE_STALE_MS, voteKeyPrefix, type EvidenceIndex,
 } from '../src/utils/flagReadyNotify';
 
 const INDEX: EvidenceIndex = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url))).toString());
@@ -178,8 +178,8 @@ describe('which flags are ready', () => {
         expect(hasCurrentVote([{ ...old, role: 'owner' }], DIGEST, now, [{ user: 'jack', block_id: 'b1' }], 'saiem')).toBe(false);
     });
     test('the cron logs every run but the unset secret, and never an address', () => {
-        expect(flagNotifyLog({ sent: 0, failed: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS)' })).toBeNull();
-        expect(flagNotifyLog({ sent: 0, failed: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS)', ignored: ['jak'] })).toContain('"ignored":["jak"]');
+        expect(flagNotifyLog({ sent: 0, failed: 0, skipped: NO_REVIEWERS })).toBeNull();
+        expect(flagNotifyLog({ sent: 0, failed: 0, skipped: NO_REVIEWERS, ignored: ['jak'] })).toContain('"ignored":["jak"]');
         expect(flagNotifyLog({ sent: 0, failed: 0, skipped: 'FLAG_REVIEW_EMAILS is not valid JSON' })).toContain('not valid JSON');
         expect(flagNotifyLog({ sent: 2, failed: 1, ready: 4 })).toBe('flag-ready emails: {"sent":2,"failed":1,"ready":4}');
     });
@@ -898,9 +898,12 @@ describe('the hourly run', () => {
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send }))).toEqual({ sent: 1, failed: 0, ready: 1 });
         expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com']);
     });
-    test('nothing is read or sent until FLAG_REVIEW_EMAILS is set, or without named accounts or the namespace', async () => {
+    test('nothing is read, sent or logged with no address set (FLAG_REVIEW_EMAILS or the Accounts tab), or without named accounts or the namespace', async () => {
         const fetchFn = fakeFetch();
-        expect(await runFlagReadyNotify(deps({ emailsRaw: undefined, fetchFn }))).toMatchObject({ sent: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS or the Accounts tab)' });
+        const quiet = await runFlagReadyNotify(deps({ emailsRaw: undefined, fetchFn, flags: { ...ONLY, 'admin-accounts': 'preview' } }));
+        expect(quiet).toMatchObject({ sent: 0, skipped: NO_REVIEWERS });
+        // the hourly log line stays quiet in that state
+        expect(flagNotifyLog(quiet)).toBeNull();
         expect(await runFlagReadyNotify(deps({ accountsRaw: undefined, fetchFn }))).toMatchObject({ skipped: 'no named admin accounts (ADMIN_ACCOUNTS)' });
         expect(await runFlagReadyNotify(deps({ kv: undefined, fetchFn }))).toMatchObject({ skipped: 'the GOP_ADMIN KV namespace is not bound' });
         expect(fetchFn.urls).toEqual([]);
@@ -916,6 +919,12 @@ describe('the hourly run', () => {
     });
 
     // M2 (ACC-2026-0141): the Accounts tab's reviewers at their own row's address, beside FLAG_REVIEW_EMAILS
+    // an account row and, when `email` is given, its address key (utils/adminAccounts.ts emailKey)
+    const putUi = async (kv: ReturnType<typeof fakeKv>, u: string, name: string, o: Record<string, unknown> = {}) => {
+        const { email, ...row } = o;
+        kv.m.set(`admin:account:${u}`, await uiRow(u, name, row));
+        if (typeof email === 'string') kv.m.set(`admin:account-email:${u}`, email);
+    };
     const uiRow = async (u: string, name: string, o: Record<string, unknown> = {}) => {
         const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
         return JSON.stringify({ u, name, role: 'reviewer', salt, hash: await pbkdf2('pw-' + u, salt, 100_000), iter: 100_000,
@@ -924,11 +933,11 @@ describe('the hourly run', () => {
     const WITH_TAB = { ...ONLY, 'admin-accounts': 'preview' } as Record<string, FeatureState>;
     test('a UI reviewer with an address is mailed beside the secret\'s; pending, shadowed and duplicate rows are not', async () => {
         const kv = fakeKv(); const box = mailbox();
-        kv.m.set('admin:account:erin', await uiRow('erin', 'Erin', { email: 'erin@example.com' }));
-        kv.m.set('admin:account:finn', await uiRow('finn', 'Finn', { email: 'finn@example.com', mustChange: true }));
-        kv.m.set('admin:account:gus', await uiRow('gus', 'Gus'));  // no address: nothing to say
-        kv.m.set('admin:account:jack', await uiRow('jack', 'Jack shadow', { email: 'shadow@example.com' }));  // the secret has jack
-        kv.m.set('admin:account:hal', await uiRow('hal', 'Hal', { email: 'AKSHAY@example.com' }));  // akshay's address already
+        await putUi(kv, 'erin', 'Erin', { email: 'erin@example.com' });
+        await putUi(kv, 'finn', 'Finn', { email: 'finn@example.com', mustChange: true });
+        await putUi(kv, 'gus', 'Gus');  // no address: nothing to say
+        await putUi(kv, 'jack', 'Jack shadow', { email: 'shadow@example.com' });  // the secret has jack
+        await putUi(kv, 'hal', 'Hal', { email: 'akshay@example.com' });  // akshay's address already
         const r = await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, flags: WITH_TAB }));
         expect(r).toEqual({ sent: 4, failed: 0, ready: 1, ignored: ['finn (first sign-in pending)', 'hal (address already a recipient)'] });
         expect(box.sent.map((m) => m.to)).toEqual(['owner@example.com', 'akshay@example.com', 'erin@example.com', 'jack@example.com']);
@@ -937,11 +946,11 @@ describe('the hourly run', () => {
     });
     test('with the flag off no account row is read; with FLAG_REVIEW_EMAILS unset a UI reviewer alone is mailed', async () => {
         const kv = fakeKv(); const box = mailbox();
-        kv.m.set('admin:account:erin', await uiRow('erin', 'Erin', { email: 'erin@example.com' }));
+        await putUi(kv, 'erin', 'Erin', { email: 'erin@example.com' });
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send }))).toEqual({ sent: 3, failed: 0, ready: 1 });
         expect(box.sent.map((m) => m.to)).not.toContain('erin@example.com');
         const kv2 = fakeKv(); const box2 = mailbox();
-        kv2.m.set('admin:account:erin', await uiRow('erin', 'Erin', { email: 'erin@example.com' }));
+        await putUi(kv2, 'erin', 'Erin', { email: 'erin@example.com' });
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv2), send: box2.send, flags: WITH_TAB, emailsRaw: undefined }))).toEqual({ sent: 1, failed: 0, ready: 1 });
         expect(box2.sent.map((m) => m.to)).toEqual(['erin@example.com']);
     });
@@ -950,7 +959,7 @@ describe('the hourly run', () => {
         expect(await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, flags: WITH_TAB }))).toMatchObject({ sent: 3 });
         // jack leaves the secret and FLAG_REVIEW_EMAILS, and comes back as a UI account at the same address
         const moved = JSON.stringify(ACCOUNTS.filter((a) => a.u !== 'jack'));
-        kv.m.set('admin:account:jack', await uiRow('jack', 'Jack', { email: 'jack@example.com' }));
+        await putUi(kv, 'jack', 'Jack', { email: 'jack@example.com' });
         const r = await runFlagReadyNotify(deps({ kv: asKv(kv), send: box.send, flags: WITH_TAB, accountsRaw: moved,
             emailsRaw: JSON.stringify({ saiem: 'owner@example.com', akshay: 'akshay@example.com' }) }));
         expect(r).toEqual({ sent: 0, failed: 0, ready: 1 });
@@ -977,5 +986,10 @@ describe('the hourly run', () => {
         ]);
         expect(out.reviewers.map((r) => r.user)).toEqual(['saiem', 'akshay', 'jack', 'zed']);
         expect(out.ignored).toEqual(['bob']);
+    });
+    test('FLAG_REVIEW_EMAILS: two names with one address get one email (the owner, then by name, keeps it)', () => {
+        const { reviewers, ignored } = parseReviewerEmails(JSON.stringify({ jack: 'shared@example.com', saiem: 'Shared@example.com', akshay: 'a@example.com' }), ACCOUNTS);
+        expect(reviewers.map((r) => r.user)).toEqual(['saiem', 'akshay']);
+        expect(ignored).toEqual(['jack (address already a recipient)']);
     });
 });

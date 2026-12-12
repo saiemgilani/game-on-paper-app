@@ -5,7 +5,7 @@ import { ADMIN_USERNAME_RE } from '../../../utils/adminSession';
 import { adminAuthConfig, bumpSessVer } from '../../../utils/adminAuth';
 import {
     credentialFor, deleteUiAccount, generatePassword, inviteExpired, inviteText, listAccountLog, listUiAccounts, logAccountChange,
-    normalizeReviewerEmail, readUiAccount, writeUiAccount, MAX_UI_ACCOUNTS, type AccountView, type UiAccount,
+    normalizeReviewerEmail, readUiAccount, writeUiAccount, writeUiEmail, MAX_UI_ACCOUNTS, type AccountView, type UiAccount,
 } from '../../../utils/adminAccounts';
 import { auditAdmin } from '../../../utils/telemetry';
 
@@ -57,7 +57,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
             ...(inviteExpired(a, now) ? { expired: true } : {}), ...(secretNames.has(a.u) ? { shadowed: true } : {}),
         })),
     ];
-    return json({ ok: true, me: g.owner, accounts, log: log ?? [], ...(ui === null || log === null ? { storeError: 'the account store is unavailable: UI accounts or their changes are not listed' } : {}) });
+    const storeError = [ui === null ? 'UI accounts are not listed' : '', log === null ? 'account changes are not listed' : ''].filter(Boolean).join('; ');
+    return json({ ok: true, me: g.owner, accounts, log: log ?? [], ...(log === null ? { logError: true } : {}),
+        ...(storeError ? { storeError: `the account store is unavailable: ${storeError}` } : {}) });
 };
 
 export const POST: APIRoute = async ({ request, locals, url }) => {
@@ -97,8 +99,10 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
         // have left cookies on an old version, and a re-add must never make them valid again
         if (!(await bumpSessVer(user, 'ui'))) return refuse('the session store is unavailable', 503);
         const password = generatePassword();
+        // the address first ('' clears one an earlier account by this name left): the row is what makes the account
+        if (!(await writeUiEmail(user, email))) return refuse('the account store is unavailable', 503);
         const row: UiAccount = { u: user, name, role: 'reviewer', ...await credentialFor(password), mustChange: true, invited: now,
-            ...(email ? { email } : {}), created: now, createdBy: g.owner, updated: now, updatedBy: g.owner };
+            created: now, createdBy: g.owner, updated: now, updatedBy: g.owner };
         if (!(await writeUiAccount(row))) return refuse('the account store is unavailable', 503);
         await done(`added ${user} (reviewer)${email ? ', with an email' : ''}`);
         return json({ ok: true, invite: inviteText(url.origin, row, password) });
@@ -113,6 +117,8 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
         if (action === 'remove') {
             // the row going is what stops its cookies (they verify only while it exists); the bump is belt and braces
             if (!(await deleteUiAccount(user))) return refuse('the account store is unavailable', 503);
+            // the address goes too (a later account by this name sets its own); a miss is cleared by that add
+            await writeUiEmail(user, '');
             const ended = await bumpSessVer(user, 'ui');
             await done(ended ? `removed ${user}` : `removed ${user}; session version not bumped (the account no longer verifies)`);
             return json({ ok: true });
@@ -144,10 +150,8 @@ export const POST: APIRoute = async ({ request, locals, url }) => {
         const acct = await readUiAccount(user);
         if (acct === 'unavailable') return refuse('the account store is unavailable', 503);
         if (!acct) return refuse(`${user} is not a UI account`, 404);
-        // `invited` is carried over (or pinned to `updated` on an older row), so an address change never extends an invite
-        const { email: _old, ...rest } = acct;
-        const row: UiAccount = { ...rest, ...(email ? { email } : {}), invited: acct.invited || acct.updated, updated: now, updatedBy: g.owner };
-        if (!(await writeUiAccount(row))) return refuse('the account store is unavailable', 503);
+        // its own key: the row (password, invite, `invited`) is never rewritten for an address
+        if (!(await writeUiEmail(user, email))) return refuse('the account store is unavailable', 503);
         await done(email ? `set email for ${user}` : `cleared email for ${user}`);
         return json({ ok: true });
     }

@@ -32,7 +32,7 @@ import { POST as passwordApi } from '../src/pages/admin/api/password';
 import { POST as logoutApi } from '../src/pages/admin/api/logout';
 import { ADMIN_COOKIE, pbkdf2 } from '../src/utils/adminSession';
 import {
-    ACCOUNT_LOG_PREFIX, ACCOUNT_LOG_TTL_S, accountKey, accountLogKey, generatePassword, GENERATED_LEN, INVITE_TTL_DAYS, inviteExpired,
+    ACCOUNT_LOG_PREFIX, ACCOUNT_LOG_TTL_S, accountKey, accountLogKey, emailKey, generatePassword, GENERATED_LEN, INVITE_TTL_DAYS, inviteExpired,
     newPasswordProblem, parseUiAccount,
 } from '../src/utils/adminAccounts';
 import { accountRows, logRows } from '../src/utils/adminAccountsTab';
@@ -425,33 +425,39 @@ describe('reviewer email on a UI account', () => {
         expect(h.kv.m.has(accountKey('eve'))).toBe(false);
         const { body, audit } = await act(owner, { action: 'add', user: 'jack', name: 'Jack', email: ' Jack@Example.com ' });
         expect(body.ok).toBe(true);
-        expect(JSON.parse(h.kv.m.get(accountKey('jack')).v).email).toBe('jack@example.com');
+        // its own key, never the row
+        expect(h.kv.m.get(emailKey('jack')).v).toBe('jack@example.com');
+        expect(h.kv.m.get(accountKey('jack')).v).not.toContain('example.com');
         expect(audit[0].detail).toBe('added jack (reviewer), with an email');
         expect(JSON.stringify(audit)).not.toContain('example.com');
         expect(JSON.stringify(logMeta())).not.toContain('example.com');
         const listed = (await list(owner)).body.accounts.find((a: any) => a.u === 'jack');
         expect(listed.email).toBe('jack@example.com');
-        // no address: the row has none
+        // no address: none kept, and one an earlier account by that name left is cleared
+        await h.kv.put(emailKey('akshay'), 'stale@example.com');
         await act(owner, { action: 'add', user: 'akshay', name: 'Akshay' });
-        expect(JSON.parse(h.kv.m.get(accountKey('akshay')).v)).not.toHaveProperty('email');
+        expect(h.kv.m.has(emailKey('akshay'))).toBe(false);
+        // remove takes the address with the account
+        await act(owner, { action: 'remove', user: 'jack' });
+        expect(h.kv.m.has(emailKey('jack'))).toBe(false);
     });
 
-    test('set-email sets and clears it, never on a secret account, and never extends an invite', async () => {
-        vi.useFakeTimers({ toFake: ['Date'] });
-        vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+    test('set-email sets and clears it without touching the row, so it can never undo a password or extend an invite', async () => {
         const owner = await ownerLocals();
-        await act(owner, { action: 'add', user: 'jack', name: 'Jack' });
-        const invited = JSON.parse(h.kv.m.get(accountKey('jack')).v).invited;
-        vi.setSystemTime(new Date('2026-12-10T00:00:00Z'));
-        const set = await act(owner, { action: 'set-email', user: 'jack', email: 'jack@example.com' });
+        await onboardJack(owner);
+        const row = h.kv.m.get(accountKey('jack')).v;
+        const set = await act(owner, { action: 'set-email', user: 'jack', email: 'Jack@Example.com' });
         expect(set.body.ok).toBe(true);
         expect(set.audit[0].detail).toBe('set email for jack');
-        const row = JSON.parse(h.kv.m.get(accountKey('jack')).v);
-        expect(row).toMatchObject({ email: 'jack@example.com', invited, updated: '2026-12-10T00:00:00.000Z' });
+        expect(h.kv.m.get(emailKey('jack')).v).toBe('jack@example.com');
+        expect(h.kv.m.get(accountKey('jack')).v).toBe(row);
+        expect((await list(owner)).body.accounts.find((a: any) => a.u === 'jack').email).toBe('jack@example.com');
+        expect((await signIn('jack', 'jacks own password')).location).toBe('/admin');
         expect((await act(owner, { action: 'set-email', user: 'jack', email: 'nope' })).res.status).toBe(400);
         const cleared = await act(owner, { action: 'set-email', user: 'jack', email: '' });
         expect(cleared.audit[0].detail).toBe('cleared email for jack');
-        expect(JSON.parse(h.kv.m.get(accountKey('jack')).v)).not.toHaveProperty('email');
+        expect(h.kv.m.has(emailKey('jack'))).toBe(false);
+        expect(h.kv.m.get(accountKey('jack')).v).toBe(row);
         expect((await act(owner, { action: 'set-email', user: 'rev', email: 'rev@example.com' })).res.status).toBe(409);
         expect((await act(owner, { action: 'set-email', user: 'ghost', email: 'g@example.com' })).res.status).toBe(404);
     });

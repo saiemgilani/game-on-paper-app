@@ -12,7 +12,7 @@ import { listUiAccountsIn } from '../utils/adminAccounts';
 import type { FeatureState } from '../utils/features';
 import {
     BASELINE_KEY, baselineDigests, composeReadyEmail, DIGESTS_KEPT, backingOff, downKey, FAILED_KEPT_S, failedAt, FLAG_EVIDENCE_BASE, hasCurrentVote, mailedDigests, MAX_EMAILS_PER_RUN,
-    notifyKey, parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, readyIdempotencyKey, overrideKeyPrefix, replyInstruction, reusablePending, voteKeyPrefix,
+    NO_REVIEWERS, notifyKey, parseReviewerEmails, withUiReviewers, PENDING_TTL_S, pendingKey, previewFlags, previewShots, readyFlags, readyIdempotencyKey, overrideKeyPrefix, replyInstruction, reusablePending, voteKeyPrefix,
     type EvidenceIndex, type PendingMail,
 } from '../utils/flagReadyNotify';
 
@@ -66,7 +66,7 @@ export async function runFlagReadyNotify(d: FlagNotifyDeps): Promise<FlagNotifyR
     const merged = withUiReviewers(fromSecret.reviewers, parsed.accounts, ui ?? []);
     const reviewers = merged.reviewers;
     const ignored = [...fromSecret.ignored, ...merged.ignored];
-    if (!reviewers.length) return { sent: 0, failed: 0, skipped: 'no reviewer addresses (FLAG_REVIEW_EMAILS or the Accounts tab)', ignored };
+    if (!reviewers.length) return { sent: 0, failed: 0, skipped: NO_REVIEWERS, ignored };
     const owner = reviewers.find((r) => r.role === 'owner');
 
     // a vote on this evidence, or a block that stands, means the flag is past "ready to proof" (votes are one key per
