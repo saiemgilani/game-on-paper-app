@@ -38,13 +38,13 @@ export function espnTeamId(league: BasketballLeague, season: number, teamId: num
     return BASKETBALL[league].teams.inSeason(teamId, season)?.espn_id ?? (BASKETBALL[league].currentMembers ? teamId : 0);
 }
 
-function cardTeam(league: BasketballLeague, season: number, teamId: number, abbr: string) {
+export function cardTeam(league: BasketballLeague, season: number, teamId: number, abbr: string) {
     const espnId = espnTeamId(league, season, teamId);
     const color = BASKETBALL[league].teams.inSeason(teamId, season)?.color?.replace('#', '') ?? null;
     return { id: String(espnId), abbr, color, logo: new URL(teamLogoUrl(league, espnId, false, season), 'https://gameonpaper.com').href };
 }
 
-const stamp = (league: BasketballLeague, season: number) => `${LEAGUES[league].shortName} / ${seasonLabelFor(league, season)} ${dashboardScope(league, season).noun}`;
+export const stamp = (league: BasketballLeague, season: number) => `${LEAGUES[league].shortName} / ${seasonLabelFor(league, season)} ${dashboardScope(league, season).noun}`;
 
 /** His primary team's row (the percentages and their ranks are the same on every team row of his, sdv-db#225). */
 export function playerRow(rows: SeasonPlayerRow[], personId: number): SeasonPlayerRow | undefined {

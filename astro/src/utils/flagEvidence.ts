@@ -325,6 +325,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // head-only on the game page (no Share button there): the og:image is the card
         selector: 'meta[property="og:image"][content*="/card.png"]', prs: [476],
     },
+    'bball-share-builder': {
+        // no read of its own: it draws what the page already read (the shooting line, 'bball-team-season''s team_strength
+        // row, a final's payload)
+        leagues: BB, routes: [NBA_FINAL, MBB_FINAL, NBA_PLAYER, NBA_TEAM],
+        reads: [], sources: ["the page's own reads, drawn on a browser canvas"], prs: [796],
+    },
     'bball-pregame-projection': {
         leagues: BB, routes: [NBA_PREGAME, MBB_PREGAME], reads: games(['rated_priors']), prs: [470],
         todo: 'renders before tip only: replace the sample games once they are played',

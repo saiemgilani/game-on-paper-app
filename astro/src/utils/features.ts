@@ -111,6 +111,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // ?spoilers=off variant the matchup and round only.
     // Off: the heads and pages are today's, byte for byte. The card endpoints are not gated (a crawler carries no cookie).
     'bball-share-card': 'preview',
+    // ACC-2026-0171 (A): a "Graphic" button on the basketball player, team and final game pages (nba/wnba/mbb/wbb, so
+    // inside each league's flag) that builds a 1080x1350 portrait graphic in the browser from the page's own numbers:
+    // the shooting card, the team's ratings card (with 'bball-team-season''s row) or a final's score, light or dark, to
+    // download or share (basketball/shareGraphic.ts, components/nba/ShareGraphicBuilder.svelte). No API or Data API read
+    // of its own. Off: the pages are today's, byte for byte.
+    'bball-share-builder': 'preview',
     // The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.
