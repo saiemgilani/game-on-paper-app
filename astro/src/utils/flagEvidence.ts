@@ -487,7 +487,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'cfb-best-deserving-cards': {
         leagues: ['cfb'], routes: ['/playoff'], reads: [], sources: ['static/cfb_best_deserving.json (scripts/update_best_deserving.py)'],
-        requires: ['cfb-best-deserving'], prs: [PR_C_NUM],
+        requires: ['cfb-best-deserving'], prs: [797],
         todo: "the board (and so the cards) shows only while the snapshot's season is the current one: the live check fails in the off-season",
     },
     'cfb-turnover-luck': {
