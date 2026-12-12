@@ -181,6 +181,21 @@ export function bballPlusParts(enabled: (flag: string) => boolean): string[] {
     return Object.entries(BBALL_PLUS_PARTS).filter(([, flags]) => flags.some(enabled)).map(([name]) => name);
 }
 
+/** A part flag that renders only inside another: the WAR and Shot Making boards live in 'bball-leaderboards-v2' (config.ts).
+ *  The changelog's list (bballPlusItems) honors it; the Plus card names a part from any one of its flags (plusCard.test). */
+const BBALL_PART_REQUIRES: Record<string, string> = { 'bball-war-boards': 'bball-leaderboards-v2' };
+const partLive = (enabled: (flag: string) => boolean) => (f: string) => enabled(f) && (!BBALL_PART_REQUIRES[f] || enabled(BBALL_PART_REQUIRES[f]));
+
+const BBALL_WAR_PART = 'WAR and impact beyond BPM';
+const BBALL_WAR_FLAGS = ['bball-war', 'bball-war-boards', 'bball-career'];
+/** bballPlusParts with the card's WAR group as two items, each named only when its own flags are live (the changelog's list). */
+export function bballPlusItems(enabled: (flag: string) => boolean): string[] {
+    return bballPlusParts(enabled).flatMap((p) => (p !== BBALL_WAR_PART ? [p] : [
+        ...(BBALL_WAR_FLAGS.some(partLive(enabled)) ? ['WAR'] : []),
+        ...(BBALL_PLUS_PARTS[p].filter((f) => !BBALL_WAR_FLAGS.includes(f)).some(partLive(enabled)) ? ['impact beyond BPM'] : []),
+    ]));
+}
+
 /**
  * The public pages Plus adds, as the pricing card names them: only those whose own flags are on for the viewer. With them,
  * the season Expected and Luck turnover rows the team pages drop while a Turnover Luck board is gated (utils/fiveFactors.ts).

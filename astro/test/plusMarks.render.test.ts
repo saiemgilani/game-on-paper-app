@@ -4,7 +4,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { modifyMetricForCategory } from '../src/utils/misc';
-import { PLUS_MARK, plusMark } from '../src/utils/plus';
+import { BBALL_PLUS_PARTS, PLUS_MARK, plusMark } from '../src/utils/plus';
 import { withPlusMarks, generateGlossaryItems } from '../src/resources/glossary';
 import { FLAGS } from '../src/utils/features';
 
@@ -167,6 +167,58 @@ describe('the changelog notes what became Plus', () => {
 
     test('the 2026-12-01 entry carries its note', () => {
         const md = readFileSync(new URL('../src/pages/changelog/2026-12-01.md', import.meta.url)).toString();
-        expect(md.split('---')[1]).toMatch(/\nplus: ".+part of Plus\."\n/);
+        expect(md.split('---')[1]).toMatch(/\nplus: ".+part of Plus\."\r?\n/);
+    });
+
+    // the basketball depth layer's note (owner 2026-12-11: drafted now, shown once 'gop-plus' launches): only live leagues and parts
+    async function bball(locals: Record<string, unknown>, plusBasketball = true) {
+        const { default: Layout } = await import('../src/layouts/ContentPage.astro');
+        return container.renderToString(Layout, {
+            props: { frontmatter: { title: '2026-12-04', subtitle: 'S', ...(plusBasketball ? { plusBasketball: true } : {}) }, url: '/changelog/2026-12-04' },
+            locals: locals as any,
+        });
+    }
+    const note = (html: string) => html.match(/<p[^>]*data-changelog-plus-basketball[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? null;
+    // every flag the note reads, pinned (not the FLAGS defaults): the four leagues and each part's flags
+    const LEAGUES_ON = { nba: true, wnba: true, mbb: true, wbb: true };
+    const PART_FLAGS = Object.values(BBALL_PLUS_PARTS).flat();
+    const parts = (on: string[]) => Object.fromEntries(PART_FLAGS.map((f) => [f, on.includes(f)]));
+    const ALL_PARTS = parts(PART_FLAGS);
+    test('basketball, launched, every league and part live: the full note', async () => {
+        expect(note(await bball({ flagOverrides: { 'gop-plus': true, ...LEAGUES_ON, ...ALL_PARTS } }))).toBe(
+            'In the NBA, the WNBA, men’s college basketball and women’s college basketball, <a href="/pricing#plus">GoP Plus</a> includes lineups, on/off, WAR, impact beyond BPM, play types and the shot finder.');
+    });
+    test('basketball, launched, one league and some parts live: only those', async () => {
+        const on = { 'gop-plus': true, nba: true, wnba: false, mbb: false, wbb: false, ...parts(['bball-lineups', 'bball-war', 'bball-league-shots']) };
+        expect(note(await bball({ flagOverrides: on }))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes lineups, WAR and the shot finder.');
+    });
+    test('basketball, launched, WAR and impact each from their own flags', async () => {
+        const at = (on: string[]) => bball({ flagOverrides: { 'gop-plus': true, nba: true, wnba: false, mbb: false, wbb: false, ...parts(on) } });
+        expect(note(await at(['bball-impact']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes impact beyond BPM.');
+        expect(note(await at(['bball-war-boards', 'bball-leaderboards-v2', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes lineups, WAR and impact beyond BPM.');
+        // the WAR boards render only inside 'bball-leaderboards-v2': without it they name nothing
+        expect(note(await at(['bball-war-boards', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes impact beyond BPM.');
+    });
+    test('basketball, launched, one part live: one item', async () => {
+        const on = { 'gop-plus': true, nba: false, wnba: true, mbb: false, wbb: true, ...parts(['bball-shot-filters']) };
+        expect(note(await bball({ flagOverrides: on }))).toBe('In the WNBA and women’s college basketball, <a href="/pricing#plus">GoP Plus</a> includes the shot finder.');
+    });
+    test('basketball, launched, no basketball league live: no note', async () => {
+        expect(note(await bball({ flagOverrides: { 'gop-plus': true, nba: false, wnba: false, mbb: false, wbb: false, ...ALL_PARTS } }))).toBeNull();
+        expect(note(await bball({ flagOverrides: { 'gop-plus': true, ...LEAGUES_ON, ...parts([]) } })), 'no part live').toBeNull();
+    });
+    test('basketball, not launched: no note, and the page is the one without the field', async () => {
+        const locals = { flagOverrides: { 'gop-plus': false, ...LEAGUES_ON, ...ALL_PARTS } };
+        expect(note(await bball(locals))).toBeNull();
+        expect(await bball(locals)).toBe(await bball(locals, false));
+        // the defaults ('gop-plus' preview) and a preview cookie: still not launched
+        for (const l of [{}, { preview: true }]) expect(await bball(l)).toBe(await bball(l, false));
+    });
+    test('an entry without the field: no basketball note, launched or not', async () => {
+        expect(note(await bball({ flagOverrides: { 'gop-plus': true, ...LEAGUES_ON, ...ALL_PARTS } }, false))).toBeNull();
+    });
+    test('the 2026-12-04 entry carries the basketball note', () => {
+        const md = readFileSync(new URL('../src/pages/changelog/2026-12-04.md', import.meta.url)).toString();
+        expect(md.split('---')[1]).toMatch(/\nplusBasketball: true\r?\n/);
     });
 });
