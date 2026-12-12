@@ -162,7 +162,9 @@ legacy() {
   if [ "$has_switch" = 1 ]; then
     # the setup moved nginx's upstreams to gop-api-switch: 3000/3001 is blue, point nginx there and record it
     if ! run sudo -n "$SWITCH" blue; then
-      # what nginx serves now: the helper put the previous upstream file back
+      # what nginx serves now: the helper put the previous upstream file back, unless it could not (its pending mark)
+      [ ! -e "$SLOT_FILE.pending" ] \
+        || die "the API is up on 3000/3001 but the nginx switch failed and could not be undone: what nginx serves is unknown; check it, then run 'sudo $SWITCH blue'"
       if [ "$(upstream_slot)" = green ] && [ -z "$(docker ps -q --filter label=com.docker.compose.project=gop-api-green)" ]; then
         die "the API is up on 3000/3001 but nginx could not be pointed at it and still points at the green slot, which is stopped: the API is down until 'sudo $SWITCH blue' works"
       fi
@@ -196,13 +198,13 @@ drain() {
 upstream_slot() { awk '$1 == "#" && $2 == "slot:" { print $3; exit }' "$NGINX_UPSTREAMS" 2>/dev/null || true; }
 
 # drain the old slot, then remove it, unless nginx no longer serves $TARGET (someone switched back by hand meanwhile,
-# or a switch is pending): then both stay up for a person to look at
+# or a switch is pending): then both stay up for a person to look at, and it returns 1
 retire_old() {
   local p
   drain "$ACTIVE" || true
   if [ "$DRY_RUN" != 1 ] && { [ "$(upstream_slot)" != "$TARGET" ] || [ -e "$SLOT_FILE.pending" ]; }; then
     echo "::warning::nginx no longer serves $TARGET as recorded: leaving the $ACTIVE slot up beside it; check nginx" || true
-    return 0
+    return 1
   fi
   for p in $(slot_projects "$ACTIVE"); do
     # the new slot serves and passed every check: a failure here leaves the old slot running, worth a look, not a red deploy
@@ -241,7 +243,7 @@ on_exit() {
   if [ "$PHASE" = switched ]; then
     PHASE=cleanup
     log "stopped after the nginx switch: $TARGET serves; draining and removing the $ACTIVE slot" || true
-    retire_old
+    retire_old || true
     [ "$rc" -ne 0 ] || rc=1
   fi
   exit "$rc"
@@ -285,7 +287,8 @@ bluegreen() {
   PHASE=switched
   log "nginx serves $target"
 
-  retire_old
+  # a red deploy when nginx was switched away meanwhile: what serves is not what this run deployed
+  retire_old || { PHASE=finished; die "nginx stopped serving $target during the drain: both slots are left up"; }
   PHASE=finished
   finish
 }

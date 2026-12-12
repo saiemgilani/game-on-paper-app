@@ -284,11 +284,11 @@ cat > "$T/bin/sleep" <<'EOF'
 grep -q gop-api-deploy "/proc/$PPID/cmdline" && bash "$GOP_API_SWITCH" render blue > "$TEST_INC"
 exit 0
 EOF
-STUB_ESTABLISHED=3000 GOP_API_DRAIN_MAX=10 deploy bluegreen || fail "switched-back deploy failed: $(cat "$T/out")"
+STUB_ESTABLISHED=3000 GOP_API_DRAIN_MAX=10 deploy bluegreen && fail "switched-back deploy exited 0"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/sleep"
 running gop-api-blue && running gop-api-green && grep -q "nginx no longer serves green" "$T/out" \
   || fail "switched back during the drain: projects=$(ls "$T/projects")"
-ok "switched back by hand during the drain: the old slot stays"
+ok "switched back by hand during the drain: the old slot stays, the deploy fails"
 
 # 13j. the same after a dropped SSH session (SIGHUP): output goes to the host's log, the old slot still goes. Skipped
 # where this shell started with SIGHUP ignored (bash cannot trap it then).
