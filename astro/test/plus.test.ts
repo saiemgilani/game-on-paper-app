@@ -756,9 +756,11 @@ describe('CSV', () => {
 });
 
 describe('saved teams', () => {
+    /** every SAVED_TEAM_LEAGUES league with no team (basketball's since ACC-2026-0360) */
+    const NO_TEAMS = { cfb: [], nfl: [], nba: [], wnba: [], mbb: [], wbb: [] };
     test('parse: ids only, distinct, capped, per league; anything else dropped', () => {
-        expect(parseSavedTeams({ cfb: ['333', 333, '57', 'x', '-1', '1'.repeat(9)], nfl: '12', extra: ['1'] })).toEqual({ cfb: ['333', '57'], nfl: [] });
-        expect(parseSavedTeams(null)).toEqual({ cfb: [], nfl: [] });
+        expect(parseSavedTeams({ cfb: ['333', 333, '57', 'x', '-1', '1'.repeat(9)], nfl: '12', extra: ['1'] })).toEqual({ ...NO_TEAMS, cfb: ['333', '57'] });
+        expect(parseSavedTeams(null)).toEqual(NO_TEAMS);
         expect(parseSavedTeams({ cfb: Array.from({ length: 100 }, (_, i) => String(i)) }).cfb).toHaveLength(SAVED_TEAMS_MAX);
     });
 
@@ -774,8 +776,8 @@ describe('saved teams', () => {
         const cfbKey = SESSION.m.get('plus:teams:a@example.com:cfb');
         await writeSavedTeams('a@example.com', { nfl: ['13'] });
         expect(SESSION.m.get('plus:teams:a@example.com:cfb')).toBe(cfbKey);  // untouched object: never re-put
-        expect(await readSavedState('a@example.com')).toEqual({ teams: { cfb: ['1'], nfl: ['13'] }, set: ['cfb', 'nfl'] });
-        expect(await readSavedTeams('')).toEqual({ cfb: [], nfl: [] });
+        expect(await readSavedState('a@example.com')).toEqual({ teams: { ...NO_TEAMS, cfb: ['1'], nfl: ['13'] }, set: ['cfb', 'nfl'] });
+        expect(await readSavedTeams('')).toEqual(NO_TEAMS);
     });
 
     test('the API: GET and PUT for a subscriber; a cross-site, non-JSON or oversized PUT is refused', async () => {
@@ -788,14 +790,14 @@ describe('saved teams', () => {
         expect(saved.status).toBe(200);
         expect(await saved.json()).toMatchObject({ teams: { cfb: ['333'], nfl: ['12'] }, set: ['cfb', 'nfl'] });
         // one league at a time: a college save never touches the NFL list another device saved
-        expect((await (await put(JSON.stringify({ cfb: ['57'] }), json)).json()).teams).toEqual({ cfb: ['57'], nfl: ['12'] });
-        expect((await (await put(JSON.stringify({ cfb: ['333'] }), json)).json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
+        expect((await (await put(JSON.stringify({ cfb: ['57'] }), json)).json()).teams).toEqual({ ...NO_TEAMS, cfb: ['57'], nfl: ['12'] });
+        expect((await (await put(JSON.stringify({ cfb: ['333'] }), json)).json()).teams).toEqual({ ...NO_TEAMS, cfb: ['333'], nfl: ['12'] });
         expect((await put('{}', { ...json, 'content-length': '999999' })).status).toBe(413);
         // no content-length (a stream): the read stops at the cap
         const stream = new ReadableStream({ start(c) { for (let i = 0; i < 10; i++) c.enqueue(new TextEncoder().encode('x'.repeat(1000))); c.close(); } });
         const streamed: Response = await (PUT as any)({ request: new Request('https://gameonpaper.com/plus/api/teams', { method: 'PUT', body: stream, headers: json, duplex: 'half' } as any), locals: { plus } });
         expect(streamed.status).toBe(413);
-        expect((await (await (GET as any)({ locals: { plus } })).json()).teams).toEqual({ cfb: ['333'], nfl: ['12'] });
+        expect((await (await (GET as any)({ locals: { plus } })).json()).teams).toEqual({ ...NO_TEAMS, cfb: ['333'], nfl: ['12'] });
         expect((await put('{}', { ...json, origin: 'https://evil.example' })).status).toBe(403);
         expect((await put('{}', { 'content-type': 'application/json' })).status).toBe(403);
         expect((await put('cfb=1', { ...json, 'content-type': 'application/x-www-form-urlencoded' })).status).toBe(415);

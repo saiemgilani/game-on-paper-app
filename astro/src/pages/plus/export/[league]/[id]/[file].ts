@@ -4,22 +4,27 @@ import { isFeatureEnabled } from '../../../../../utils/features';
 import { gameSource } from '../../../../../utils/sourceOverride';
 import { claimExport, PLUS_EXPORTS_PER_DAY, refundExport } from '../../../../../resources/plus';
 import { retrieveProcessedGameAsPage } from '../../../../../routes/game';
-import { boxCsv, exportFilename, isExportFile, isExportLeague, isGameId, playsCsv } from '../../../../../utils/plus';
+import { retrieveBasketballGameAsPage } from '../../../../../routes/basketball/game';
+import { BBALL_EXPORT_FLAG, bballBoxCsv, bballPlaysCsv, boxCsv, exportFilename, isExportFile, isExportLeague, isGameId, playsCsv, plusPieceLive } from '../../../../../utils/plus';
 
 export const prerender = false;
 
 let warnedNoLimiter = false;
 
-// 'gop-plus': /plus/export/<cfb|nfl>/<game id>/<plays|box>.csv, a football game page's play-by-play or advanced
-// box score as CSV. The middleware has checked the flag and the entitlement and keeps it no-store; the check below
-// is a second lock. The game is the one the page renders: the game route's own processor call (its TTLs and the
-// settled-final copy, the invalid-status and no-header rules, routes/game.ts retrieveProcessedGameAsPage) and the same
-// pinned source. A slot of the daily cap is taken atomically before processing and given back when no file comes of it.
+// 'gop-plus': /plus/export/<league>/<game id>/<plays|box>.csv, a game page's play-by-play or box score as CSV: football's
+// (cfb, nfl) and, with 'bball-csv-export', basketball's (nba, wnba, mbb, wbb; ACC-2026-0360). The middleware has checked
+// the flag and the entitlement and keeps it no-store; the check below is a second lock. The game is the one the page
+// renders: football's game route's own processor call (its TTLs and the settled-final copy, the invalid-status and
+// no-header rules, routes/game.ts retrieveProcessedGameAsPage) and the same pinned source; basketball's ingested final or
+// processor payload (routes/basketball/game.ts retrieveBasketballGameAsPage). A slot of the daily cap is taken
+// atomically before processing and given back when no file comes of it.
 export const GET: APIRoute = async ({ params, locals }) => {
     const headers = { 'Cache-Control': 'no-store' };
     if (!locals.plus) return new Response('Forbidden', { status: 403, headers });
     const { league, id, file } = params;
-    if (!isExportLeague(league) || !isGameId(id) || !isExportFile(file)) {
+    // a league whose site, or whose basketball export flag, is off for the viewer has no export: its game page has no link
+    if (!isExportLeague(league) || !isGameId(id) || !isExportFile(file)
+        || !plusPieceLive(league, BBALL_EXPORT_FLAG, (f) => isFeatureEnabled(f, locals))) {
         return new Response('Not found', { status: 404, headers });
     }
     const email = locals.plus.email;
@@ -41,20 +46,25 @@ export const GET: APIRoute = async ({ params, locals }) => {
     if (claim === 'busy') {
         return new Response('Too many downloads at once. Try again in a few seconds.', { status: 429, headers: { ...headers, 'Retry-After': '5' } });
     }
-    let game;
+    let csv: string | null;
     try {
-        const sourceSwitch = isFeatureEnabled('source-switch', locals);
-        game = await retrieveProcessedGameAsPage(id, league, await gameSource(league, id, sourceSwitch, null), sourceSwitch);
+        if (league !== 'cfb' && league !== 'nfl') {
+            const game = await retrieveBasketballGameAsPage(id, league);
+            csv = !game?.plays?.length ? null : file === 'plays.csv' ? bballPlaysCsv(game, id) : bballBoxCsv(game, id);
+        } else {
+            const sourceSwitch = isFeatureEnabled('source-switch', locals);
+            const game = await retrieveProcessedGameAsPage(id, league, await gameSource(league, id, sourceSwitch, null), sourceSwitch);
+            csv = !game?.plays?.length ? null : file === 'plays.csv' ? playsCsv(game, id) : boxCsv(game, id);
+        }
     } catch (e) {
         console.error(`plus export ${league}/${id}/${file}: ${e}`);
         await refundExport(email, claimedAt);
         return new Response('That game could not be processed. Try again in a minute.', { status: 503, headers });
     }
-    if (!game?.plays?.length) {
+    if (csv === null) {
         await refundExport(email, claimedAt);
         return new Response('No play-by-play for that game yet.', { status: 404, headers });
     }
-    const csv = file === 'plays.csv' ? playsCsv(game, id) : boxCsv(game, id);
     return new Response(csv, {
         headers: {
             ...headers,

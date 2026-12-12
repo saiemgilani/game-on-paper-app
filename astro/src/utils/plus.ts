@@ -11,6 +11,7 @@
 
 import type { League } from './league';
 import type { ProcessedGame, ProcessedPlay } from '../resources/python';
+import type { NbaGame } from '../resources/nbaGame';
 import type { StoredEntitlement } from './pro';
 import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
@@ -220,15 +221,34 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
     ];
 }
 
-/** "college football and NFL": the football leagues of a Plus piece (PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES) whose site is live. */
-export function footballLeagues(leagues: readonly ('cfb' | 'nfl')[], enabled: (flag: string) => boolean): string {
-    return listPhrase(leagues.filter((l) => l === 'cfb' || enabled(l)).map((l) => l === 'cfb' ? 'college football' : 'NFL'));
+/** How the Plus card and /plus name each league of a Plus piece, in the order they list them. */
+export const PLUS_LEAGUE_NAMES: Record<PlusPieceLeague, string> = {
+    cfb: 'college football', nfl: 'NFL', nba: 'NBA', wnba: 'WNBA', mbb: "men's college basketball", wbb: "women's college basketball",
+};
+type PlusPieceLeague = 'cfb' | 'nfl' | 'nba' | 'wnba' | 'mbb' | 'wbb';
+/** The basketball flag that carries each per-league Plus piece to the basketball pages (ACC-2026-0360). */
+export const BBALL_EXPORT_FLAG = 'bball-csv-export';
+export const BBALL_MY_TEAMS_FLAG = 'bball-my-teams';
+
+/**
+ * Whether a per-league Plus piece reaches a league's pages for this viewer: college football always, the NFL with its site,
+ * a basketball league with its site and the piece's own basketball flag. Otherwise its pages are the 404 (or lack the
+ * piece), so neither the card nor /plus names it, and the export answers 404.
+ */
+export function plusPieceLive(league: PlusPieceLeague, bballFlag: string, enabled: (flag: string) => boolean): boolean {
+    if (league === 'cfb') return true;
+    return enabled(league) && (league === 'nfl' || enabled(bballFlag));
+}
+
+/** "college football, NFL and NBA": the leagues of a Plus piece (PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES) live for the viewer. */
+export function plusLeagues(leagues: readonly PlusPieceLeague[], bballFlag: string, enabled: (flag: string) => boolean): string {
+    return listPhrase(leagues.filter((l) => plusPieceLive(l, bballFlag, enabled)).map((l) => PLUS_LEAGUE_NAMES[l]));
 }
 
 /**
  * Everything the Plus card on /pricing says Plus includes, each part only while its own flags are on for the viewer: the
- * /plus pieces (CSV export and My teams sync, football only: PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES; the fourth-down
- * history), then the public pages Plus gates (plusGatedPageNames).
+ * /plus pieces (CSV export and My teams sync: PLUS_EXPORT_LEAGUES, SAVED_TEAM_LEAGUES, basketball with its own flags;
+ * the fourth-down history), then the public pages Plus gates (plusGatedPageNames).
  */
 export function plusCardItems(enabled: (flag: string) => boolean): string[] {
     // /plus/fourth-downs: college always, its FBS season board with 'cfb-plus-fourth-downs', the NFL view with its board
@@ -238,8 +258,8 @@ export function plusCardItems(enabled: (flag: string) => boolean): string[] {
         ...(enabled('nfl') && enabled('nfl-fourth-down') ? ['the NFL (with a season board of every team)'] : []),
     ];
     return [
-        `CSV export of the play-by-play and box score from ${footballLeagues(PLUS_EXPORT_LEAGUES, enabled)} game pages`,
-        `My teams on the ${footballLeagues(SAVED_TEAM_LEAGUES, enabled)} scoreboards synced to your account`,
+        `CSV export of the play-by-play and box score from ${plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, enabled)} game pages`,
+        `My teams on the ${plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, enabled)} scoreboards synced to your account`,
         `the searchable fourth-down decision history for ${listPhrase(fourth)}`,
         ...plusGatedPageNames(enabled),
     ];
@@ -310,8 +330,8 @@ export function isPlusExportPath(path: string): boolean {
     return path.startsWith('/plus/export/');
 }
 
-/** The leagues whose game pages export (the football game page; basketball's pages are another component tree). */
-export const PLUS_EXPORT_LEAGUES = ['cfb', 'nfl'] as const satisfies readonly League[];
+/** The leagues whose game pages export: football's game page, and basketball's with 'bball-csv-export' (plusPieceLive). */
+export const PLUS_EXPORT_LEAGUES = ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const satisfies readonly League[];
 export const PLUS_EXPORT_FILES = ['plays.csv', 'box.csv'] as const;
 export type PlusExportFile = typeof PLUS_EXPORT_FILES[number];
 
@@ -349,13 +369,14 @@ export function plusPlans(get: (name: string) => string | undefined): { monthly:
 
 // ---- saved teams ----
 
-export const SAVED_TEAM_LEAGUES = ['cfb', 'nfl'] as const;
+/** The scoreboards with "My teams": football's, and basketball's with 'bball-my-teams' (plusPieceLive). */
+export const SAVED_TEAM_LEAGUES = ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const;
 export type SavedTeamLeague = typeof SAVED_TEAM_LEAGUES[number];
 export type SavedTeams = Record<SavedTeamLeague, string[]>;
 /** Per league; a scoreboard filter, not a roster. */
 export const SAVED_TEAMS_MAX = 40;
 
-/** Any input to a clean `{cfb, nfl}` of distinct ESPN team ids, capped; anything else is dropped. */
+/** Any input to a clean `{cfb, nfl, ...}` of distinct ESPN team ids per SAVED_TEAM_LEAGUES league, capped; anything else is dropped. */
 export function parseSavedTeams(raw: unknown): SavedTeams {
     const src = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
     const out = {} as SavedTeams;
@@ -464,6 +485,66 @@ export function boxCsv(game: Pick<ProcessedGame, 'advBoxScore' | 'header'>, game
                 const v = typeof value === 'number' ? round(value, 4) : value;
                 rows.push([gameId, section, teamId, teamId ? teams.get(teamId) ?? null : null, player, stat, v]);
             }
+        }
+    }
+    return toCsv([[...BOX_CSV_COLUMNS], ...rows]);
+}
+
+export const BBALL_PLAYS_CSV_COLUMNS = [
+    'game_id', 'play_number', 'play_id', 'period', 'clock', 'team_id', 'team', 'play_type', 'description', 'away_score', 'home_score',
+    'scoring_play', 'score_value', 'shooting_play', 'athlete_id', 'athlete_id_2', 'home_win_prob', 'wp_delta', 'x', 'y',
+] as const;
+
+const sideAbbr = (game: Pick<NbaGame, 'home' | 'away'>) => {
+    const m = new Map<string, string>();
+    for (const s of [game.home, game.away]) if (s?.team?.id != null) m.set(String(s.team.id), cleanAbbreviation(s.team));
+    return m;
+};
+
+/**
+ * A basketball game page's play-by-play (ACC-2026-0360) as CSV: one row per play in the game's order, with what its plays
+ * table and win-probability chart read (period, clock, team, description, score, the home win probability and its change)
+ * and the shot's court location (the feed's legacy x/y, null for a play with none). The page's `NbaGame`, whichever source
+ * the page read it from (resources/nbaGame.ts fromDataApi / fromProcessor), so the file matches the page.
+ */
+export function bballPlaysCsv(game: Pick<NbaGame, 'plays' | 'home' | 'away'>, gameId: string): string {
+    const teams = sideAbbr(game);
+    const rows = (game.plays ?? []).map((p) => [
+        gameId, p.n, p.id, p.period, p.clock, p.teamId, p.teamId == null ? null : teams.get(String(p.teamId)) ?? null,
+        p.typeText, p.text, p.awayScore, p.homeScore, p.scoringPlay, p.scoreValue, p.shootingPlay, p.athleteId, p.athleteId2,
+        round(p.homeWinProb, 4), round(p.wpDelta, 4), p.xLegacy, p.yLegacy,
+    ]);
+    return toCsv([[...BBALL_PLAYS_CSV_COLUMNS], ...rows]);
+}
+
+/** Player fields that name the player or draw the page (the `player` column carries the name). */
+const BBALL_PLAYER_SKIP = new Set(['name', 'short_name', 'headshot', 'split']);
+
+/**
+ * A basketball game page's box score as tidy CSV, football's BOX_CSV_COLUMNS: one row per section, team, player and stat.
+ * Sections: `team` (the team box), `rates` (four factors and ratings), `splits` and `expected` (the processor's BB-D31 and
+ * BB-D40 rows, when the page has them), `player` (each player's box line) and `player_split` (BB-D31's, processor only).
+ * A null stat is exported as an empty cell, as the page shows a dash; nothing is invented.
+ */
+export function bballBoxCsv(game: Pick<NbaGame, 'home' | 'away'>, gameId: string): string {
+    const rows: unknown[][] = [];
+    for (const side of [game.away, game.home]) {
+        if (!side?.team) continue;
+        const teamId = String(side.team.id);
+        const abbr = cleanAbbreviation(side.team);
+        const push = (section: string, player: string | null, rec: object | null | undefined, skip?: Set<string>) => {
+            for (const [stat, value] of Object.entries(rec ?? {})) {
+                if (skip?.has(stat) || (value !== null && typeof value === 'object')) continue;
+                rows.push([gameId, section, teamId, abbr, player, stat, typeof value === 'number' ? round(value, 4) : value]);
+            }
+        };
+        push('team', null, side.box, new Set(['team_id']));
+        push('rates', null, side.rates);
+        push('splits', null, side.splits);
+        push('expected', null, side.expected);
+        for (const p of side.players ?? []) {
+            push('player', p.name, p, BBALL_PLAYER_SKIP);
+            push('player_split', p.name, p.split);
         }
     }
     return toCsv([[...BOX_CSV_COLUMNS], ...rows]);

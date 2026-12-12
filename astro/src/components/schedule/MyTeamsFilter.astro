@@ -1,6 +1,7 @@
 ---
 /**
- * 'gop-plus': "My teams" on the CFB and NFL scoreboards. Star teams in a native <dialog>, then filter the cards and
+ * 'gop-plus': "My teams" on the CFB and NFL scoreboards, and with 'bball-my-teams' the basketball ones (ACC-2026-0360,
+ * NbaScoreboardRoute). Star teams in a native <dialog>, then filter the cards and
  * the phone rows to their games. The list lives in localStorage (`gop:myteams:<league>`), so the page HTML is the same
  * for every viewer and stays cacheable. A browser that has opened /plus signed in (`gop:plus`) also syncs the list
  * with /plus/api/teams, so it follows the subscriber; a 401 there drops the hint and the local list carries on. No JS:
@@ -11,8 +12,10 @@
  * logo and abbreviation as the cards show them) built by the script, so a scoreboard pays for the bar and one script
  * tag, never per team or per game.
  */
+import type { SavedTeamLeague } from '../../utils/plus';
+
 interface Props {
-    league: 'cfb' | 'nfl'
+    league: SavedTeamLeague
 }
 const { league } = Astro.props;
 ---

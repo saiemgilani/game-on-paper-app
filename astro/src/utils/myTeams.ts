@@ -106,7 +106,7 @@ function hide(el: HTMLElement, off: boolean) {
     else el.style.removeProperty('display');
 }
 
-/** Show or hide every game (and the phone list's empty kickoff headers); returns how many show. */
+/** Show or hide every game (and the phone list's empty kickoff headers and empty status sections); returns how many show. */
 export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering: boolean, games = gamesOnPage(doc)): number {
     let shown = 0;
     games.forEach((ids, el) => {
@@ -120,6 +120,11 @@ export function applyMyTeams(doc: Document, mine: ReadonlySet<string>, filtering
             if (games.has(n as HTMLElement) && !(n as HTMLElement).hidden) { any = true; break; }
         }
         hide(h, filtering && !any);
+    });
+    // the basketball scoreboard's status sections (Live / Final / Upcoming): one with no game left showing goes too
+    doc.querySelectorAll<HTMLElement>('section').forEach((s) => {
+        const inside = [...games.keys()].filter((g) => s.contains(g));
+        if (inside.length) hide(s, filtering && inside.every((g) => g.hidden));
     });
     return shown;
 }

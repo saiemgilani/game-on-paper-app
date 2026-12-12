@@ -117,6 +117,16 @@ export const FLAGS: Record<string, FeatureState> = {
     // download or share (basketball/shareGraphic.ts, components/nba/ShareGraphicBuilder.svelte). No API or Data API read
     // of its own. Off: the pages are today's, byte for byte.
     'bball-share-builder': 'preview',
+    // ACC-2026-0360: Plus's CSV export on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag), as
+    // football's: a "Download CSV" line under the header of a game with plays, linking /plus/export/<league>/<id>/plays.csv
+    // and box.csv (the page's play-by-play and its team and player box, utils/plus.ts bballPlaysCsv / bballBoxCsv), read
+    // the way the page reads the game (an ingested final from the Data API, else the processor). The downloads are
+    // Plus's (the middleware gates /plus/**). Off: the pages are today's, byte for byte, and the export is a 404.
+    'bball-csv-export': 'preview',
+    // ACC-2026-0360: Plus's "My teams" on the basketball scoreboards (nba/wnba/mbb/wbb), football's MyTeamsFilter: star
+    // teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key
+    // per league). Off: the scoreboards are today's, byte for byte.
+    'bball-my-teams': 'preview',
     // The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.

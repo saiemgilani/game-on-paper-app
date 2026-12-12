@@ -479,6 +479,39 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
     }
 }
 
+/**
+ * The game as its page renders it, without a page (ACC-2026-0360's CSV export; football's routes/game.ts
+ * retrieveProcessedGameAsPage): an ingested final that passes the sanity gate from the Data API (the page's step 1), else
+ * ESPN's status (step 2) and the processor under the page's own TTL (step 3), the same cached request, so an export of a
+ * game someone just opened costs no second play-by-play run. Null before the tip (the states the page renders as pregame);
+ * an outage or a failed processor throws. Never an admin `?source=`: the export is the public page's game.
+ */
+export async function retrieveBasketballGameAsPage(id: string, league: BasketballLeague): Promise<NbaGame | null> {
+    try {
+        if (isTrue((await retrieveNbaSchedule(id, league))?.status_type_completed)) {
+            const rows = await retrieveNbaGameRows(id, league);
+            if (!sanityGate(rows, league)) return fromDataApi(rows, league);
+        }
+    } catch (e: any) {
+        console.warn(`${league} game ${id} (as page): Data API unavailable (${e?.message ?? e}); falling through to the processor`);
+    }
+    const guarded = await retrieveGamePageGuarded(id, league);
+    if (!guarded.page) {
+        if (guarded.fetchFailed) throw new Error('ESPN unavailable'); // an outage, never "no such game"
+        return null;
+    }
+    const comp = (guarded.page as any)?.gamepackageJSON?.header?.competitions?.[0];
+    if (!comp?.status?.type || ['STATUS_SCHEDULED', 'STATUS_DELAYED', ...ESPN_INVALID_GAME_STATUS_NAMES].includes(comp.status.type.name)) return null;
+    const config = getBasketballGameCacheConfig(comp.date, comp.status, BASKETBALL[league].scoreboardRefresh, league);
+    try {
+        return fromProcessor(await retrieveNbaProcessedGame(id, config.maxAge || 30, league, undefined, isLiveGame(comp)), league);
+    } catch (e) {
+        // no plays yet before ESPN calls the game is "nothing to export", as the page's pregame
+        if (e instanceof ProcessorError && e.status === 404 && comp.status.type.completed !== true) return null;
+        throw e;
+    }
+}
+
 /** BB-G15: the game's two team rows. No pair (a playoff game, the model's warm-up season) is `{}`; a failed read is null. */
 async function readGamePoe(id: string, game: NbaGame, league: BasketballLeague): Promise<GameShotQuality | null> {
     const cfg = BASKETBALL[league];

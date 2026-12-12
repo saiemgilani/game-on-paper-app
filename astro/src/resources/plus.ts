@@ -18,11 +18,12 @@ const teamsKey = (email: string, league: SavedTeamLeague) => `plus:teams:${email
 export async function readSavedState(email: string): Promise<SavedState> {
     const teams = {} as SavedTeams;
     const set: SavedTeamLeague[] = [];
-    for (const lg of SAVED_TEAM_LEAGUES) {
-        const raw = email ? await kv().get(teamsKey(email, lg), 'json') : null;
-        teams[lg] = parseSavedTeams({ [lg]: raw })[lg];
-        if (raw !== null) set.push(lg);
-    }
+    // one key per league, read together: six leagues one after another would be six KV round trips per scoreboard sync
+    const raws = await Promise.all(SAVED_TEAM_LEAGUES.map((lg) => (email ? kv().get(teamsKey(email, lg), 'json') : null)));
+    SAVED_TEAM_LEAGUES.forEach((lg, i) => {
+        teams[lg] = parseSavedTeams({ [lg]: raws[i] })[lg];
+        if (raws[i] !== null) set.push(lg);
+    });
     return { teams, set };
 }
 
