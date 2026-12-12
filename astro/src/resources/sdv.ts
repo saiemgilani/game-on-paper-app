@@ -600,8 +600,8 @@ async function generateSDVCacheKey(fullKey: string): Promise<string> {
 // after the new rows commit. That stamp goes into the table's cache key, so
 // the first read after an ingest misses instead of serving pre-ingest numbers
 // for the rest of a multi-day TTL; entries under an old stamp are never read
-// again and expire on their own TTL. A table meta doesn't list (qa, the player
-// routes) or a failed meta read keeps the unversioned key -- the behaviour
+// again and expire on their own TTL. A table meta doesn't list (qa, most player
+// routes; see PLAYER_ROUTE_TABLES) or a failed meta read keeps the unversioned key -- the behaviour
 // before this. Meta is held in memory per isolate and shared through KV, both
 // for SDV_META_TTL: one small Data API call per colo per 5 minutes, never one
 // per request. A new ingest therefore shows within ~10 minutes (both windows).
@@ -719,13 +719,14 @@ const SDV_NOT_FOUND = '__sdv_404';
  *  is seen at once); under the unversioned key the caller's TTL, from KV's 60 s minimum to an hour (an hour when the
  *  TTL depends on the content). /v1/meta has no entry for a player route, and a game page links a player before his
  *  rows are ingested, so a longer hold would keep a real player's page a 404 that long after his ingest; the routes in
- *  PLAYER_ROUTE_TABLES are keyed by the tables they read instead, so theirs get the day. 30% of a week's Data API calls
+ *  PLAYER_ROUTE_TABLES are keyed by the tables they read instead, so theirs get the day, unless sdv-db answered from its
+ *  own 15-minute miss cache (X-SDV-Cache: hit), which can predate the ingest the key names. 30% of a week's Data API calls
  *  were 404s that repeat, missing player ids above all (ClaudeCowork data/2026-12-06-capacity-abuse/gop-api.md). */
 const SDV_404_TTL = { stamped: 60 * 60 * 24, unversioned: 60 * 60, kvMin: 60 };
 /** Only an id lookup's 404 is cached: sdv-db's player routes say "no cfb player with ESPN id 9" (or "no cfb rows / games
  *  / plays for ESPN id 9 ..."). Every other 404 is left alone, so a route or table GoP reads before sdv-db serves it
  *  (FastAPI's "Not Found", "unknown table cfb.x", "unknown schema"), a league-config 404, and a proxy's non-JSON page
- *  all work again as soon as sdv-db does. A ladder's empty cohort is cached under a stamp only (cohortEmpty). */
+ *  all work again as soon as sdv-db does. A ladder's empty cohort is cached an hour (cohortEmpty). */
 function rowMissing(body: string): boolean {
     return /\bESPN id \d+\b/.test(notFoundDetail(body) ?? '');
 }
@@ -738,26 +739,28 @@ function notFoundDetail(body: string): string | undefined {
     }
 }
 /** A percentile ladder's empty cohort ("no cfb player-games for {...}", "only 12 ... player-games for {...}", "no cfb
- *  split with >= 30 player-seasons for {...}"). Cached only under the ladder's stamp (requestSDV): the next pbp or
- *  roster ingest changes the key, so a cohort that fills is read at once. Uncached, every player page asked again and
- *  sdv-db charged each one, a season scan (sdv-db docs/api-tiers.md); 22k CFB ladder 404s in a week, 2026-12-12. */
+ *  split with >= 30 player-seasons for {...}"), cached an hour: sdv-db keeps the ladder itself an hour too, so a cohort
+ *  that fills shows no later than it would uncached. Uncached, every player page asked again and sdv-db charged each
+ *  one as a season scan (sdv-db docs/api-tiers.md): 22k CFB ladder 404s in 8 days to 2026-12-12. */
 function cohortEmpty(endpoint: string, body: string): boolean {
     return /^players\/(?:games|splits)\/percentiles$/.test(endpoint)
         && /\bplayer-(?:games|seasons) for \{/.test(notFoundDetail(body) ?? '');
 }
 /** The /v1/meta tables a player route reads (sdv-db player_routes.py), for a route with no meta entry of its own:
- *  seasons the season tables, splits the play-by-play, the ladders the play-by-play and the rosters their position
- *  cohorts come from. A key stamped with all of them moves when any one ingests. The identity route and the game log
- *  stay unversioned (an hour for a 404): they read more tables and 404 far less. */
+ *  seasons the season tables, splits (always read with a season here) the play-by-play, and for NFL also the
+ *  ESPN-to-gsis crosswalk both resolve the id through (players, then rosters). A key stamped with all of them moves
+ *  when any one ingests. The identity route, the game log and the ladders keep the unversioned key: they read more
+ *  tables, 404 far less, or (the ladders) would recompute a season scan at every ingest. */
 const PLAYER_ROUTE_TABLES: [RegExp, string[]][] = [
     [/^players\/[^/]+\/seasons$/, ['passing', 'rushing', 'receiving']],
     [/^players\/[^/]+\/splits$/, ['pbp']],
-    [/^players\/(?:games|splits)\/percentiles$/, ['pbp', 'rosters']],
 ];
+const NFL_ID_TABLES = ['players', 'rosters'];
 /** The ingest stamp a read is keyed by: its own table's, or every table a player route reads (undefined, so the key
  *  stays unversioned, when meta lacks any of them). */
 async function endpointStamp(schema: string, endpoint: string): Promise<string | undefined> {
-    const tables = PLAYER_ROUTE_TABLES.find(([route]) => route.test(endpoint))?.[1];
+    const route = PLAYER_ROUTE_TABLES.find(([r]) => r.test(endpoint))?.[1];
+    const tables = route && schema === LEAGUES.nfl.sdvSchema ? [...route, ...NFL_ID_TABLES] : route;
     if (!tables) return ingestStamp(schema, endpoint);
     const stamps = await Promise.all(tables.map((t) => ingestStamp(schema, t)));
     return stamps.every(Boolean) ? stamps.join('|') : undefined;
@@ -868,8 +871,10 @@ async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLS
         const contentRaw: string = await req.text();
         if (!req.ok) {
             // Not under a pin: its key is the render's stamp, which a 404 from a newer ingest can't vouch for.
-            if (req.status === 404 && cacheEnabled && !pin && (rowMissing(contentRaw) || (stamp && cohortEmpty(endpoint, contentRaw)))) {
-                const ttl = stamp ? SDV_404_TTL.stamped
+            const cohort = cohortEmpty(endpoint, contentRaw);
+            if (req.status === 404 && cacheEnabled && !pin && (rowMissing(contentRaw) || cohort)) {
+                const ttl = cohort ? SDV_404_TTL.unversioned
+                    : stamp && req.headers.get('x-sdv-cache') !== 'hit' ? SDV_404_TTL.stamped
                     : typeof cacheTTL === 'number' ? Math.min(SDV_404_TTL.unversioned, Math.max(SDV_404_TTL.kvMin, cacheTTL))
                     : SDV_404_TTL.unversioned;
                 await safeCachePut(env.SDV_API_CACHE, cacheKey, JSON.stringify({ [SDV_NOT_FOUND]: contentRaw.slice(0, 300) }), ttl)

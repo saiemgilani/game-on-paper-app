@@ -209,7 +209,7 @@ export async function loadGameLadder(season: number, league: League, group: stri
         { group: null, minPlays: GAME_PERCENTILE_MIN_PLAYS },
         NO_COHORT,
     ];
-    // all steps at once (an empty cohort's 404 is cached only under an ingest stamp, so serial reads can cost a round trip each),
+    // all steps at once (an empty cohort's 404 is cached only an hour, so serial reads can cost a round trip each),
     // read back in order exactly as the serial chain would: the first non-empty wins, an
     // empty one moves on, and a throw counts only if no earlier step had answered
     const reads = await Promise.allSettled(steps.map((c) => retrievePlayerGamePercentiles(season, league, c.group, c.minPlays)));
