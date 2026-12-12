@@ -2409,6 +2409,14 @@ rows for those teams and every opponent they play; 495 and 435 rows).
 this file (math.erf normal CDF), apart from the code under test: `python test/fixtures/projected-schedule-golden.py
 test/fixtures/projected-schedule-cfb.json` prints them.
 
+## `projected-schedule-nfl-2026.json`
+The NFL Schedule panel's and scoreboard sort's golden test (ACC-2026-0361, `nflProjectedScheduleSlate.test.ts`), read
+2026-12-12: `events` holds Kansas City's (12) and Seattle's (26) 2026 `nfl/espn_schedule` rows (home and away reads, as
+`retrieveTeamSchedule` makes them; 17 games each, 12 final), cut to the columns the panel reads; `summaries` every team's
+2026 `nfl/team_summaries` `team_id`, `season`, `valid_games`, `net_adj_epa`, `net_adj_epa_rank` (32 rows). The expected
+wins (3.50898, 2.848724) and the week-13 scoreboard's closest-margin order were computed from it by a separate Python
+script with the NFL fit's constants (NFL_PREGAME_PREDICTION), as of 2026-12-12T12:00Z.
+
 ## `wp-plays-cfb-401860911.json`
 The Win Probability chart's input for Boise State at Colorado State (2026 week 10, Final 64-38): the 125 charted
 (scrimmage) plays with only the fields the chart and its lenses read (`period`, `pos_team`, `winProbability.before`,

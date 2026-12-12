@@ -1134,7 +1134,7 @@ export interface SDVTeamSummaryRequest {
     maxLookback?: number
     league?: League
     pin?: SdvPin // a stamped render's pin; see requestSDV
-    withGames?: boolean // also read valid_games: only 'nfl-pregame-projection' asks, so flag-off reads are unchanged
+    withGames?: boolean // also read valid_games: only 'nfl-pregame-projection' and the team page's 'nfl-projected-schedule' ask, so flag-off reads are unchanged
 }
 export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, maxLookback, league = 'cfb', pin, withGames = false }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];

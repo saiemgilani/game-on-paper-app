@@ -502,6 +502,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is
     // under 16 air yards). Off: no read, and the page is today's.
     'nfl-pass-direction': 'preview',
+    // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
+    // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
+    // expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no
+    // read, and the page is today's.
+    'nfl-projected-schedule': 'preview',
+    // ACC-2026-0361: the NFL scoreboard's sort row and "red zone now" strip (the college 'slate-sorts': live first,
+    // closest projected margin, closest win %, game quality) from the NFL pregame projection on this season's ratings.
+    // Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's.
+    'nfl-slate-sorts': 'preview',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts

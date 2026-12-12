@@ -141,12 +141,12 @@ const playoffKinds = new Set(league === 'nfl' && isFeatureEnabled('nfl-playoff-b
 const PLAYOFF_LEGEND = ([
     ['Red', 'afc', 'AFC playoff game'], ['Blue', 'nfc', 'NFC playoff game'], ['Gold', 'championship', 'Conference championship or Super Bowl'],
 ] as const).filter(([, kind]) => playoffKinds.has(kind));
-// TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row. CFB only: the projection
-// behind three of the four sorts reads no games played, which the NFL fit needs (resources/sdv.ts NFL_PREGAME_PREDICTION). Off, `?sort=` is
-// never read and the page is unchanged.
+// TFD-3 'slate-sorts' (preview): the CFB scoreboard's sort row and its "red zone now" row; the NFL's behind
+// 'nfl-slate-sorts' (ACC-2026-0361), whose ratings carry the games played its fit needs (resources/sdv.ts
+// NFL_PREGAME_PREDICTION). Off, `?sort=` is never read and the page is unchanged.
 // The page reads the sort and its ratings (routes/scoreboard.ts prepareSlate), so a failed ratings read, shown as the
 // live-first order and said as such, marks the response uncacheable in time.
-const slateOn = isScoreboard === true && league === 'cfb' && slate !== undefined;
+const slateOn = isScoreboard === true && (league === 'cfb' || league === 'nfl') && slate !== undefined;
 const slateSort = slateOn ? slate!.sort : 'live';
 const slateUnavailable = slateOn && slate!.unavailable;
 // the sort itself stays here, after the live-first sort above, so ties keep the live-first order
@@ -161,6 +161,8 @@ const SLATE_NOTES: Record<string, string> = {
     wp: "Games in progress by ESPN's live win probability, the rest by the projection from current ratings, closest to 50% first; finals last.",
     quality: "Game quality, 0-100, from current ratings: how highly both teams rate this season and how even the projection is; best first.",
 };
+// the NFL fit projects nothing until both teams have 4 rated games (resources/sdv.ts NFL_PREGAME_PREDICTION)
+const slateNote = SLATE_NOTES[slateSort] && (league === 'nfl' ? `${SLATE_NOTES[slateSort]} A game with a team under 4 rated games has no projection and goes last.` : SLATE_NOTES[slateSort]);
 const redZone = slateOn ? redZoneNow(games) : [];
 const etFmt = (d: string, opts: Intl.DateTimeFormatOptions) => {
     try {
@@ -244,14 +246,14 @@ if (compactRows && slateSort !== 'live') {
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
             {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}
             {slateOn && (
-                <nav class="mb-3" id="slate-sort" aria-label="Sort games" data-flag="slate-sorts">
+                <nav class="mb-3" id="slate-sort" aria-label="Sort games" data-flag={league === 'nfl' ? 'nfl-slate-sorts' : 'slate-sorts'}>
                     <div class="d-flex align-items-center flex-wrap gap-1">
                         <span class="text-small text-muted me-1" aria-hidden="true">Sort:</span>
                         {SLATE_SORTS.map(([key, label]) => (
                             <a href={slateHref(key)} class:list={['btn btn-sm btn-outline-secondary', { active: key === slateSort }]} aria-current={key === slateSort ? 'true' : undefined}>{label}</a>
                         ))}
                     </div>
-                    {SLATE_NOTES[slateSort] && <p class="text-small text-muted m-0 mt-1">{SLATE_NOTES[slateSort]}</p>}
+                    {slateNote && <p class="text-small text-muted m-0 mt-1">{slateNote}</p>}
                     {slateUnavailable && <p class="text-small text-muted m-0 mt-1">Team ratings are unavailable right now, so this is the live-first order.</p>}
                 </nav>
             )}

@@ -56,7 +56,7 @@ export interface SeasonTeamData {
     specialTeams?: SpecialTeamsRow[] | null;
     /** 'cfb-rating-trajectory' (NFL: 'nfl-rating-trajectory') only: the team-season's ratings_weekly rows ([] when the season has none for the team); null with the flag off (no read) or when the read failed */
     ratingWeeks?: RatingWeek[] | null;
-    /** 'cfb-projected-schedule' only: the Schedule panel's rows; null with the flag off (no read) or for a team with no rating this season */
+    /** 'cfb-projected-schedule' (NFL: 'nfl-projected-schedule') only: the Schedule panel's rows; null with the flag off (no read) or for a team with no rating this season */
     projSchedule?: ProjectedSchedule | null;
     /** 'season-target-tree' only: the tree's box for `?games=`; null with the flag off (no read), when the usage read failed or the team has no usage rows */
     targetTree?: SeasonTargetTree | null;
@@ -127,14 +127,17 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // started here and awaited below, beside the season summaries it is ranked with
     const gameSetOn = isFeatureEnabled('game-set-filter', Astro.locals);
     // the Schedule panel's scoring averages read the same season splits (one URL, one KV entry when both flags are on)
-    const projScheduleOn = league === 'cfb' && isFeatureEnabled('cfb-projected-schedule', Astro.locals);
+    // the NFL's projects as its pregame page does, so it needs that page's projection on too, and valid_games (below)
+    const projScheduleOn = (league === 'cfb' && isFeatureEnabled('cfb-projected-schedule', Astro.locals))
+        || (league === 'nfl' && isFeatureEnabled('nfl-projected-schedule', Astro.locals) && isFeatureEnabled('nfl-pregame-projection', Astro.locals));
     // the season target tree cuts its games by the same sets, from the same splits and membership reads
     const treeOn = isFeatureEnabled('season-target-tree', Astro.locals);
     // 'target-tree-epa' (and the league's own flag) adds target_epa to the read, only for a league with figures whose
     // usage table carries it (utils/targetEpaShade.ts)
     const treeEpa = treeOn && SEASON_TARGET_EPA.includes(league) && targetEpaEnabled(league, Astro.locals);
     const usageRead = treeOn ? retrieveTeamSeasonUsage(Number(year), id, league, treeEpa) : undefined;
-    const seasonSplits = gameSetOn || projScheduleOn || treeOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
+    // the NFL's panel shows no projected score (utils/projectedSchedule.ts), so it reads no splits of its own
+    const seasonSplits = gameSetOn || (projScheduleOn && league === 'cfb') || treeOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
     const opponentSplits = isFeatureEnabled('vs-opponent', Astro.locals) ? await retrieveTeamOpponentSplits(Number(year), id, league) : null;
     // A render around a failed read is never cached: set(false), and an explicit no-store, since set(false) alone emits no
     // header and Workers Caching holds a header-less 200 ~2 h. The reads that return null only on failure (ledger,
@@ -186,7 +189,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const rankNeighbors = isFeatureEnabled('rank-neighbors', Astro.locals);
     // The Schedule panel's ratings and ranks are the same read's net_adj_epa columns.
     const neighborRows = rankNeighbors || gameSetOn || projScheduleOn || treeOn
-        ? await retrieveTeamSummaries({ season: Number(year), columns: TEAM_NEIGHBOR_METRICS, league })
+        ? await retrieveTeamSummaries({ season: Number(year), columns: TEAM_NEIGHBOR_METRICS, league, withGames: projScheduleOn && league === 'nfl' })
         : [];
     const neighborLists = teamNeighborLists(rankNeighbors ? neighborRows : [], id, league, Number(year));
     const splits = await seasonSplits;
@@ -205,7 +208,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     if (treeDegraded) dontCache();
     // retrieveTeamSummaries falls back to the season before on a failed read: never project with last season's ratings
     const projRatings = projScheduleOn ? ratingsByTeam(neighborRows.filter((r) => Number(r.season) === Number(year))) : null;
-    const projSchedule = projRatings ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now()) : null;
+    const projSchedule = projRatings ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now(), league) : null;
     // A failed leader read shows the no-photo image: keep that render out of the cache, as the game-set read does.
     const leaders = await leadersRead;
     if (leaders.failed) {

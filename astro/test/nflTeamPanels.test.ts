@@ -44,14 +44,17 @@ describe('the NFL rows through the college code', () => {
 });
 
 const reads: unknown[][] = [];
+// 'nfl-projected-schedule' (ACC-2026-0361 part 2): the team page's season-wide summaries read, and the season it renders
+const summaryReqs: { team_id?: unknown; withGames?: boolean }[] = [];
+const sched: { events: unknown[]; summaries: unknown[] } = { events: [], summaries: [] };
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async () => new Response('{"data":[]}', { status: 200 }),
 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
-    retrieveTeamSummaries: async () => [],
-    retrieveTeamSeasonInformation: async () => ({ team: null, events: [] }),
+    retrieveTeamSummaries: async (req: { team_id?: unknown; withGames?: boolean }) => { summaryReqs.push(req); return req.team_id ? [] : sched.summaries; },
+    retrieveTeamSeasonInformation: async () => ({ team: null, events: sched.events }),
     retrievePlayerSummaries: async () => [],
     retrieveTeamOpponentSplits: async () => null,
     retrieveTeamTendencies: async () => [],
@@ -147,5 +150,25 @@ describe('the NFL team-season page', () => {
         reads.length = 0;
         await render({ flagOverrides: { 'nfl-pass-direction': true } });
         expect(reads).toEqual([['pass', 2025, '12', 'nfl']]);
+    });
+
+    test("'nfl-projected-schedule': on, the Schedule panel under its data-flag from a summaries read with valid_games; off, neither", async () => {
+        const fx = JSON.parse(readFileSync(new URL('./fixtures/projected-schedule-nfl-2026.json', import.meta.url), 'utf8'));
+        Object.assign(sched, { events: fx.events['12'], summaries: fx.summaries });
+        try {
+            summaryReqs.length = 0;
+            const off = await render({}, '2026');
+            expect(off).not.toContain('projected-schedule');
+            expect(summaryReqs.some((r) => r.withGames)).toBe(false);
+            const on = await render({ flagOverrides: { 'nfl-projected-schedule': true } }, '2026');
+            expect(on).toContain('<div class="container mb-3" data-flag="nfl-projected-schedule">');
+            expect(on).toMatch(/id="projected-schedule-summary">Kansas City is \d+-\d+/);
+            expect(on).not.toContain('Proj. score');
+            expect(summaryReqs.some((r) => r.team_id == null && r.withGames === true)).toBe(true);
+            // the NFL pregame projection off: no panel, whatever this flag says
+            expect(await render({ flagOverrides: { 'nfl-projected-schedule': true, 'nfl-pregame-projection': false } }, '2026')).not.toContain('projected-schedule');
+        } finally {
+            Object.assign(sched, { events: [], summaries: [] });
+        }
     });
 });

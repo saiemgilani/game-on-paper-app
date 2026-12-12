@@ -4,8 +4,10 @@
 import SchedulePage from "../../components/schedule/SchedulePage.astro";
 import { CURRENT_YEAR } from "../../utils/constants";
 import { LEAGUES } from "../../utils/league";
-import { loadScoreboard } from "../../routes/scoreboard";
+import { loadScoreboard, prepareSlate } from "../../routes/scoreboard";
 
 const games = await loadScoreboard(Astro, 'nfl');
+// 'nfl-slate-sorts': undefined with the flag off, so the page is unchanged
+const slate = await prepareSlate(Astro, 'nfl', CURRENT_YEAR, games);
 ---
-<SchedulePage title={`${LEAGUES.nfl.name} | Game on Paper`} season={CURRENT_YEAR} week={games[0]?.week?.number} seasontype={games[0]?.season?.type} isScoreboard={true} games={games} />
+<SchedulePage title={`${LEAGUES.nfl.name} | Game on Paper`} season={CURRENT_YEAR} week={games[0]?.week?.number} seasontype={games[0]?.season?.type} isScoreboard={true} games={games} {...(slate ? { slate } : {})} />

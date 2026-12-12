@@ -10,8 +10,13 @@
  * games, averages from earlier weeks only) that total's MAE was 12.94 / 12.54 points against 13.27 / 13.06 for the mean
  * total of the games to date (545 / 566 games), measured 2026-12-01 on the Data API's team_opponent_splits. sportsdataverse-py's
  * predict_total is not used: its constants were fit on the rating scale before the 2026-11-26 refit and want a blended pace.
+ *
+ * The NFL's (behind 'nfl-projected-schedule', ACC-2026-0361) is its pregame page's projection too: the NFL fit
+ * (NFL_PREGAME_PREDICTION), whose slope is set by the fewer of the two teams' valid_games, and none until both have 4.
+ * It shows no projected score: the scoring-average total above was measured on college games only.
  */
 import { calculatePredictedPointMargin, calculatePredictedWinProb, type SDVGame, type SDVTeamOpponentSplit } from '../resources/sdv';
+import type { League } from './league';
 
 /** A game still unplayed this long after its start is not "to play": the schedule table keeps cancelled games unfinished. */
 export const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
@@ -36,13 +41,15 @@ export function projectionTtl(remaining: readonly { start: string }[], now: numb
 }
 
 export type Site = 'vs' | 'at' | 'neutral';
-export interface ProjRating { net: number; rank: number | null }
+/** games: the NFL's valid_games, which set its projection's slope (undefined for college, which has no such term) */
+export interface ProjRating { net: number; rank: number | null; games?: number | null }
 export interface ScoringAvg { pf: number; pa: number; games: number }
 interface Row { gameId: number; week: number; post: boolean; site: Site; oppId: number; opponent: string }
 export interface FinalRow extends Row { teamScore: number; oppScore: number; result: 'W' | 'L' | 'T' }
 export interface RemainingRow extends Row {
     start: string;
-    /** the opponent's season-to-date rating; null: not rated (an FCS opponent), so no projection */
+    /** the opponent's season-to-date rating; null: not rated (an FCS opponent), so no projection (the NFL: also none
+     *  while either team has fewer than 4 games) */
     opp: ProjRating | null;
     /** the team's projected margin, points (positive: projected to win by) */
     margin: number | null;
@@ -63,10 +70,13 @@ export interface ProjectedSchedule {
     notPlayed: number;
 }
 
-/** team_summaries rows (season-wide) to team id -> Net Adj EPA/Play and its national rank; a row without a rating is left out. */
-export function ratingsByTeam(rows: readonly { team_id?: number | string; net_adj_epa?: number | null; net_adj_epa_rank?: number | null }[]): Map<string, ProjRating> {
+/** team_summaries rows (season-wide) to team id -> Net Adj EPA/Play and its rank (and the NFL's valid_games, when read); a row without a rating is left out. */
+export function ratingsByTeam(rows: readonly { team_id?: number | string; net_adj_epa?: number | null; net_adj_epa_rank?: number | null; valid_games?: number | null }[]): Map<string, ProjRating> {
     const m = new Map<string, ProjRating>();
-    for (const r of rows) if (r.team_id != null && r.net_adj_epa != null && Number.isFinite(r.net_adj_epa)) m.set(String(r.team_id), { net: r.net_adj_epa, rank: r.net_adj_epa_rank ?? null });
+    for (const r of rows) {
+        if (r.team_id == null || r.net_adj_epa == null || !Number.isFinite(r.net_adj_epa)) continue;
+        m.set(String(r.team_id), { net: r.net_adj_epa, rank: r.net_adj_epa_rank ?? null, ...('valid_games' in r ? { games: Number.isFinite(Number(r.valid_games)) && r.valid_games != null ? Number(r.valid_games) : null } : {}) });
+    }
     return m;
 }
 
@@ -94,7 +104,8 @@ export function projectedScore(margin: number, us: ScoringAvg | undefined, them:
  * The panel's rows, or null when the team has no rating this season (not FBS, or no summaries yet). `now` is epoch ms.
  * (A failed schedule read never gets here: retrieveTeamGames throws and the page is not found.)
  */
-export function projectedSchedule(events: readonly SDVGame[], teamId: string, ratings: ReadonlyMap<string, ProjRating>, scoring: ReadonlyMap<string, ScoringAvg> | null, now: number): ProjectedSchedule | null {
+export function projectedSchedule(events: readonly SDVGame[], teamId: string, ratings: ReadonlyMap<string, ProjRating>, scoring: ReadonlyMap<string, ScoringAvg> | null, now: number, league: League = 'cfb'): ProjectedSchedule | null {
+    const nfl = league === 'nfl';
     const us = ratings.get(teamId);
     if (!us) return null;
     const out: ProjectedSchedule = { finals: [], remaining: [], wins: 0, losses: 0, ties: 0, expectedWins: 0, projected: 0, unprojected: 0, notPlayed: 0 };
@@ -117,11 +128,13 @@ export function projectedSchedule(events: readonly SDVGame[], teamId: string, ra
         if (!(start >= now - STALE_AFTER_MS)) { out.notPlayed++; continue; }
         const opp = ratings.get(String(base.oppId)) ?? null;
         // the pregame page's projection is home minus away; turned to the team's side
-        const homeMargin = opp ? calculatePredictedPointMargin(home ? opp.net : us.net, home ? us.net : opp.net, neutral) : null;
+        // the NFL's slope follows the fewer games of the two (PreGamePage.astro nflGamesPlayed); a missing count is none
+        const gamesPlayed = nfl && opp ? (us.games == null || opp.games == null ? null : Math.min(us.games, opp.games)) : undefined;
+        const homeMargin = opp && (!nfl || gamesPlayed != null) ? calculatePredictedPointMargin(home ? opp.net : us.net, home ? us.net : opp.net, neutral, league, gamesPlayed) : null;
         const margin = homeMargin == null ? null : home ? homeMargin : -homeMargin;
-        const p = margin == null ? null : calculatePredictedWinProb(margin);
+        const p = margin == null ? null : calculatePredictedWinProb(margin, league);
         if (p == null) out.unprojected++; else { out.projected++; out.expectedWins += p; }
-        out.remaining.push({ ...base, start: g.start_date, opp, margin, p, score: margin == null || !scoring ? null : projectedScore(margin, scoring.get(teamId), scoring.get(String(base.oppId))) });
+        out.remaining.push({ ...base, start: g.start_date, opp, margin, p, score: margin == null || !scoring || nfl ? null : projectedScore(margin, scoring.get(teamId), scoring.get(String(base.oppId))) });
     }
     return out;
 }
@@ -130,12 +143,16 @@ const games = (n: number) => `${n} game${n === 1 ? '' : 's'}`;
 export const recordOf = (s: Pick<ProjectedSchedule, 'wins' | 'losses' | 'ties'>) => `${s.wins}-${s.losses}${s.ties ? `-${s.ties}` : ''}`;
 
 /** The panel's lead sentence: the record, and with games to play, Σp and the projected season total. */
-export function scheduleSummary(team: string, s: ProjectedSchedule): string {
+export function scheduleSummary(team: string, s: ProjectedSchedule, league: League = 'cfb'): string {
     if (s.remaining.length === 0) return `${team} finished ${recordOf(s)}.`;
     const left = `${team} is ${recordOf(s)} with ${games(s.remaining.length)} to play.`;
-    const unrated = s.unprojected ? ` ${games(s.unprojected)} against an unrated opponent ${s.unprojected === 1 ? 'has' : 'have'} no projection and ${s.unprojected === 1 ? 'is' : 'are'} not counted.` : '';
+    const one = s.unprojected === 1;
+    // the NFL rates every team: a game goes unprojected only while a side has fewer than 4 games (or no rating yet)
+    const unrated = !s.unprojected ? ''
+        : league === 'nfl' ? ` ${games(s.unprojected)} ${one ? 'has' : 'have'} no projection, since a team in ${one ? 'it' : 'them'} has fewer than 4 rated games, and ${one ? 'is' : 'are'} not counted.`
+        : ` ${games(s.unprojected)} against an unrated opponent ${one ? 'has' : 'have'} no projection and ${one ? 'is' : 'are'} not counted.`;
     if (!s.projected) return `${left}${unrated}`;
     // with an unrated game left, the total is said to leave it out: it is not a season projection then
-    const total = `${(s.wins + s.expectedWins).toFixed(1)} wins${s.unprojected ? ` before the unrated ${s.unprojected === 1 ? 'game' : 'games'}` : ''}`;
+    const total = `${(s.wins + s.expectedWins).toFixed(1)} wins${s.unprojected ? ` before the ${league === 'nfl' ? 'unprojected' : 'unrated'} ${one ? 'game' : 'games'}` : ''}`;
     return `${left} Expected wins in the ${games(s.projected)} with a projection: ${s.expectedWins.toFixed(2)}, the sum of the win probabilities, for a projected ${total}.${unrated}`;
 }
