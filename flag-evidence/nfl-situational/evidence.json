@@ -1,8 +1,8 @@
 {
  "flag": "nfl-situational",
- "generated_at": "2026-12-12T06:14:12.300Z",
+ "generated_at": "2026-12-12T07:39:14.362Z",
  "base": "https://gameonpaper.com",
- "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -80,20 +80,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/situational: CLS 0.000, LCP 3321 ms; /nfl/year/2021/teams/situational: CLS 0.000, LCP 3172 ms",
+   "reason": "/nfl/year/2025/teams/situational: CLS 0.000, LCP 2874 ms; /nfl/year/2021/teams/situational: CLS 0.000, LCP 3026 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3320.654781872822,
+     "lcp_ms": 2873.8333,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2021/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3172.1961,
+     "lcp_ms": 3025.5202,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -117,8 +117,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T06:14:12.300Z"
+   "generated_at": "2026-12-12T07:39:14.362Z"
   },
   "E5": {
    "status": "n/a",

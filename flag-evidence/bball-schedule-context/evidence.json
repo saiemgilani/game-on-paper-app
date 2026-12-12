@@ -1,8 +1,8 @@
 {
  "flag": "bball-schedule-context",
- "generated_at": "2026-12-12T06:14:12.300Z",
+ "generated_at": "2026-12-12T07:39:14.362Z",
  "base": "https://gameonpaper.com",
- "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
  "method": "production-preview",
  "summary": "BB-G53: schedule context and rotation on /<league>/team/[id], inside 'bball-team-season'. The schedule gains each game's rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.",
  "manifest": {
@@ -85,7 +85,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T15:21:38.049900+00:00",
+     "ingested_at": "2026-12-12T06:56:31.267749+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -109,7 +109,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:21:39.352505+00:00",
+     "ingested_at": "2026-12-12T07:22:43.595387+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -182,7 +182,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -194,7 +194,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -244,12 +244,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2717 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2602 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2723 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2600 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0,
-     "lcp_ms": 2716.7583017146558,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2722.5009656987854,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -257,7 +257,7 @@
     {
      "route": "/mbb/team/150?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2601.7622,
+     "lcp_ms": 2599.7847,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -275,8 +275,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
    }
   },
   "E6": {
@@ -289,7 +289,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T06:14:12.300Z"
+   "generated_at": "2026-12-12T07:39:14.362Z"
   },
   "E5": {
    "status": "n/a",

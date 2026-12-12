@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-shooting",
- "generated_at": "2026-12-12T06:14:12.300Z",
+ "generated_at": "2026-12-12T07:39:14.362Z",
  "base": "https://gameonpaper.com",
- "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
  "method": "production-preview",
  "summary": "BB-G39's shooting signature and FG% distance bars beside each team's shot chart on /<league>/game/[id] for a final: the game's shots by distance against the season's league curve (sdv-db's shot_league_context, BB-D1), linked to the shot chart (hover or click a distance and the shots outside it fade). Off: no read and the game page is today's.",
  "manifest": {
@@ -35,7 +35,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T15:23:21.569512+00:00",
+     "ingested_at": "2026-12-12T06:58:11.649037+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -43,7 +43,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:30:41.679943+00:00",
+     "ingested_at": "2026-12-12T07:22:50.981831+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +68,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "4 loads clean (3 loads reported ResizeObserver loop completed with undelivered notifications. x3, not counted)",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -104,13 +104,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -130,12 +124,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4702 ms; /mbb/game/401920536: CLS 0.000, LCP 3040 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4585 ms; /mbb/game/401920536: CLS 0.000, LCP 3101 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 4701.868799999998,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4585.227499999999,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -143,7 +137,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3039.5833499999994,
+     "lcp_ms": 3100.7106000000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -165,8 +159,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
    }
   },
   "E6": {
@@ -178,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T06:14:12.300Z"
+   "generated_at": "2026-12-12T07:39:14.362Z"
   },
   "E5": {
    "status": "n/a",

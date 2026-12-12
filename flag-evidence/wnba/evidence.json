@@ -1,8 +1,8 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-12T06:14:12.300Z",
+ "generated_at": "2026-12-12T07:39:14.362Z",
  "base": "https://gameonpaper.com",
- "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -57,7 +57,7 @@
      "read": "wnba/pbp?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T15:19:35.959804+00:00",
+     "ingested_at": "2026-12-12T07:22:29.908034+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -81,7 +81,7 @@
      "read": "wnba/play_wp",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T15:33:00.486906+00:00",
+     "ingested_at": "2026-12-12T07:25:58.902476+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -89,7 +89,7 @@
      "read": "wnba/game_team_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T15:32:59.829056+00:00",
+     "ingested_at": "2026-12-12T07:25:58.399496+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -97,7 +97,7 @@
      "read": "wnba/game_player_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T15:32:59.964442+00:00",
+     "ingested_at": "2026-12-12T07:25:58.515820+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -113,7 +113,7 @@
      "read": "wnba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:30:50.251705+00:00",
+     "ingested_at": "2026-12-12T07:22:57.968731+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -121,7 +121,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:30:47.837604+00:00",
+     "ingested_at": "2026-12-12T07:22:55.965994+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -129,7 +129,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:30:52.616949+00:00",
+     "ingested_at": "2026-12-12T07:23:00.330208+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -137,7 +137,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:30:41.679943+00:00",
+     "ingested_at": "2026-12-12T07:22:50.981831+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -183,21 +183,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/wnba: CLS 0.000, LCP 2544 ms",
    "routes": [
     {
      "route": "/wnba",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2364.3983249999997,
+     "cls": 0,
+     "lcp_ms": 2544.0342,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2139.4396500000003,
+     "lcp_ms": 2146.2906000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -376,8 +376,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
    }
   },
   "E6": {
@@ -390,7 +390,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T06:14:12.300Z"
+   "generated_at": "2026-12-12T07:39:14.362Z"
   },
   "E5": {
    "status": "n/a",
@@ -448,5 +448,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "6e08f8731409ef4c6295510b2a9df57b455c2d1a04e35b34eae7d8e3e7943b51"
+ "verdict_digest": "b30552466fd9c7ae242854249c5dc18546f269ded246693f38ec8b63d0e650f5"
 }

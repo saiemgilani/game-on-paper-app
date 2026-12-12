@@ -1,8 +1,8 @@
 {
  "flag": "slate-sorts",
- "generated_at": "2026-12-12T06:14:12.300Z",
+ "generated_at": "2026-12-12T07:39:14.362Z",
  "base": "https://gameonpaper.com",
- "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
  "method": "production-preview",
  "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.",
  "manifest": {
@@ -104,7 +104,7 @@
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2278.162485498047,
+     "lcp_ms": 2301.0113,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,15 +112,15 @@
     {
      "route": "/?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2278.3410354980465,
+     "lcp_ms": 2299.8797999999997,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "pass"
     },
     {
      "route": "/?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1976.5908500000003,
+     "lcp_ms": 2133.2857,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -143,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
    }
   },
   "E6": {
@@ -159,7 +159,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T06:14:12.300Z"
+   "generated_at": "2026-12-12T07:39:14.362Z"
   },
   "E5": {
    "status": "n/a",

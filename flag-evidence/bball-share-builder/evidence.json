@@ -1,0 +1,323 @@
+{
+ "flag": "bball-share-builder",
+ "generated_at": "2026-12-12T07:39:14.362Z",
+ "base": "https://gameonpaper.com",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0171 (A): a \"Graphic\" button on the basketball player, team and final game pages (nba/wnba/mbb/wbb, so inside each league's flag) that builds a 1080x1350 portrait graphic in the browser from the page's own numbers: the shooting card, the team's ratings card (with 'bball-team-season''s row) or a final's score, light or dark, to download or share (basketball/shareGraphic.ts, components/nba/ShareGraphicBuilder.svelte). No API or Data API read of its own. Off: the pages are today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/game/401909088",
+   "/mbb/game/401920536",
+   "/nba/players/1629029?season=2027",
+   "/nba/team/1610612751?season=2027"
+  ],
+  "reads": [],
+  "sources": [
+   "the page's own reads, drawn on a browser canvas"
+  ],
+  "prs": [
+   796
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the page's own reads, drawn on a browser canvas)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean (7 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
+   "loads": [
+    {
+     "route": "/nba/game/401909088",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/game/401909088",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4585 ms; /mbb/game/401920536: CLS 0.000, LCP 3101 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3774 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2723 ms",
+   "routes": [
+    {
+     "route": "/nba/game/401909088",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4585.227499999999,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3100.7106000000003,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3773.5741999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2722.5009656987854,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wnba/game.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/basketball/shareGraphic.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wnba/game.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    796
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-12T07:39:14.362Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401909088/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401909088",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401909088/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-game-401920536/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/game/401920536",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-game-401920536/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "64972bd866508fa915695e03b6adbe9dfed7674e4f20fa5c95b18e0633d554c3"
+}

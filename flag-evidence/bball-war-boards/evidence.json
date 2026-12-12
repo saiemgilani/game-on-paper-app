@@ -1,8 +1,8 @@
 {
  "flag": "bball-war-boards",
- "generated_at": "2026-12-12T06:14:12.300Z",
+ "generated_at": "2026-12-12T07:39:14.362Z",
  "base": "https://gameonpaper.com",
- "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
  "method": "production-preview",
  "summary": "BB-G27's boards inside 'bball-leaderboards-v2': \"Wins Above Replacement\" (WAR and VORP from sdv-db's player_war, BB-D26; WAR always with its 90% interval) and \"Shot Making\" (points over expected, shot_quality_season, BB-D9); the impact board keeps player_impact's WAR. Off: the board select and every board are today's, byte for byte.",
  "manifest": {
@@ -62,7 +62,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T15:25:08.043689+00:00",
+     "ingested_at": "2026-12-12T06:59:46.090311+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -86,7 +86,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:30:47.837604+00:00",
+     "ingested_at": "2026-12-12T07:22:55.965994+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -186,7 +186,7 @@
     {
      "route": "/nba/leaderboards?season=2027&board=value",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2132.8817999999997,
+     "lcp_ms": 2148.97065,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -194,7 +194,7 @@
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
      "cls": 0.00001192577005105735,
-     "lcp_ms": 2450.8495,
+     "lcp_ms": 2303.8772000000004,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -232,8 +232,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
    }
   },
   "E6": {
@@ -244,7 +244,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T06:14:12.300Z"
+   "generated_at": "2026-12-12T07:39:14.362Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,0 +1,129 @@
+{
+ "flag": "cfb-best-deserving-cards",
+ "generated_at": "2026-12-12T07:39:14.362Z",
+ "base": "https://gameonpaper.com",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
+ "method": "production-preview",
+ "summary": "ACC-2026-0171 (C): under the Best and Most Deserving board, a card per team (the 25 highest at the board's equal weight) with its Best (points rating) and Most Deserving (wins above the bubble) side by side, each with its rank among the board's FBS teams (components/BestDeservingBoard.astro, utils/bestDeserving.ts dualCards). The board's own static snapshot, no read of its own. Off: the playoff page is today's.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/playoff"
+  ],
+  "reads": [],
+  "sources": [
+   "static/cfb_best_deserving.json (scripts/update_best_deserving.py)"
+  ],
+  "requires": [
+   "cfb-best-deserving"
+  ],
+  "prs": [
+   797
+  ],
+  "todo": "the board (and so the cards) shows only while the snapshot's season is the current one: the live check fails in the off-season"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static/cfb_best_deserving.json (scripts/update_best_deserving.py))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/playoff",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/playoff",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/playoff: CLS 0.000, LCP 3326 ms",
+   "routes": [
+    {
+     "route": "/playoff",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3326.2651992533374,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/bestDeservingFlagOff.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestDeserving.test.ts",
+    "astro/test/bestDeservingFlagOff.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    797
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-12T07:39:14.362Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/playoff",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/playoff/preview-mobile.jpg"
+    },
+    {
+     "route": "/playoff",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/playoff/preview-desktop.jpg"
+    },
+    {
+     "route": "/playoff",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/playoff/public-mobile.jpg"
+    },
+    {
+     "route": "/playoff",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/playoff/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "8384ee4e0b3e4950da8e6ad69d439b22088b56516ccb2c37a4762c5a67bb0264"
+}

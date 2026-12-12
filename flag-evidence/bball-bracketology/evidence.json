@@ -1,8 +1,8 @@
 {
  "flag": "bball-bracketology",
- "generated_at": "2026-12-12T06:14:12.300Z",
+ "generated_at": "2026-12-12T07:39:14.362Z",
  "base": "https://gameonpaper.com",
- "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
  "method": "production-preview",
  "summary": "College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -125,12 +125,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/mbb/bracketology: CLS 0.000, LCP 4822 ms; /wbb/bracketology: CLS 0.000, LCP 6028 ms",
+   "reason": "/mbb/bracketology: CLS 0.000, LCP 5429 ms; /wbb/bracketology: CLS 0.000, LCP 6178 ms",
    "routes": [
     {
      "route": "/mbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4821.7642000000005,
+     "lcp_ms": 5429.337500000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -138,7 +138,7 @@
     {
      "route": "/wbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6028.248150160731,
+     "lcp_ms": 6177.739913003517,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -168,8 +168,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
    }
   },
   "E6": {
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T06:14:12.300Z"
+   "generated_at": "2026-12-12T07:39:14.362Z"
   },
   "E5": {
    "status": "n/a",

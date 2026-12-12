@@ -1,8 +1,8 @@
 {
  "flag": "bball-lineups",
- "generated_at": "2026-12-12T06:14:12.300Z",
+ "generated_at": "2026-12-12T07:39:14.362Z",
  "base": "https://gameonpaper.com",
- "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
  "method": "production-preview",
  "summary": "The team page's Lineups tab (BB-G3) on /<league>/team/[id], inside each league's flag: the team's 5-, 3- and 2-man units over a possession gate, per 100 possessions or in totals (sdv-db's lineup_seasons). Off: no read and the team page is today's, byte for byte.",
  "manifest": {
@@ -169,12 +169,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2027#lineups: CLS 0.000, LCP 2865 ms; /mbb/team/150?season=2027&unit=2&basis=zones: CLS 0.000, LCP 2600 ms",
+   "reason": "/nba/team/1610612750?season=2027#lineups: CLS 0.000, LCP 2873 ms; /mbb/team/150?season=2027&unit=2&basis=zones: CLS 0.000, LCP 2600 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2027#lineups",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2865.3062999999993,
+     "cls": 0,
+     "lcp_ms": 2872.7869999999994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -182,7 +182,7 @@
     {
      "route": "/mbb/team/150?season=2027&unit=2&basis=zones",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2600.1559999999995,
+     "lcp_ms": 2600.249999999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -220,8 +220,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
    }
   },
   "E6": {
@@ -234,7 +234,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T06:14:12.300Z"
+   "generated_at": "2026-12-12T07:39:14.362Z"
   },
   "E5": {
    "status": "n/a",

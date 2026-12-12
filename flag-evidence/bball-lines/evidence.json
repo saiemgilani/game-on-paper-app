@@ -1,8 +1,8 @@
 {
  "flag": "bball-lines",
- "generated_at": "2026-12-12T06:14:12.300Z",
+ "generated_at": "2026-12-12T07:39:14.362Z",
  "base": "https://gameonpaper.com",
- "commit": "9269e8d31369568b07f7c494a8c8e4f608272561",
+ "commit": "3ccec5a118b1fe06b52c50bb927e704f82542487",
  "method": "production-preview",
  "summary": "BB-G43's Lines and markets on /<league>/game/[id], pregame, live and final: the game's open and close spread, total and moneylines with the no-vig market win % (sdv-db game_lines, BB-D33) side by side with ours (the game's rated_priors row, BB-G18's number, #459); a final's cover, total and upset; a live game's \"at this pace\" projection against the line. A game with no row (the current season is mostly unmapped) gets no panel. Off: no read, and the pregame and game pages are today's. A Pro panel (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads, ours included, only for a viewer whose entitlement opens /pro/odds or a signed-in admin; our win chance stays free on BB-G18's pregame card ('bball-pregame-projection').",
  "manifest": {
@@ -40,7 +40,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-10T15:21:38.049900+00:00",
+     "ingested_at": "2026-12-12T06:56:31.267749+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -56,7 +56,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-10T15:21:39.352505+00:00",
+     "ingested_at": "2026-12-12T07:22:43.595387+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -147,13 +147,7 @@
      "problems": [
       "no [data-flag=\"bball-lines\"]"
      ],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -175,12 +169,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4702 ms; /mbb/game/401920536: CLS 0.000, LCP 3040 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4585 ms; /mbb/game/401920536: CLS 0.000, LCP 3101 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0,
-     "lcp_ms": 4701.868799999998,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4585.227499999999,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -188,7 +182,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3039.5833499999994,
+     "lcp_ms": 3100.7106000000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -230,8 +224,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "620387688d265cfbec8ee25c029d011c3246a78c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48936407358"
+    "sha": "1cb03e6428877a35dba8e4a2a167b47f28c5b363",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/48946023915"
    }
   },
   "E6": {
@@ -245,7 +239,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-12T06:14:12.300Z"
+   "generated_at": "2026-12-12T07:39:14.362Z"
   },
   "E5": {
    "status": "n/a",
