@@ -228,7 +228,16 @@ describe("the 'bball-bracketology-odds' flag", () => {
         const data = withOdds();
         const section = odds(await render(params({ data })));
         expect(section).toBeDefined();
-        expect([...section.matchAll(/<th[^>]*>([^<]+)<\/th>/g)].map((m) => m[1])).toEqual(['Team', 'Bid', 'Sweet 16', 'Elite 8', 'Final Four', 'Final', 'Title']);
+        const heads = [...section.matchAll(/<th(\s[^>]*)?>(.*?)<\/th>/g)];
+        const label = (cls: string) => heads.map(([, , h]) => h.match(new RegExp(`<span class="${cls}"[^>]*>([^<]+)</span>`))?.[1] ?? h);
+        // desktop keeps the full round names; phones (below md) get short ones, so the Title column fits 375px
+        expect(label('d-none d-md-inline')).toEqual(['Team', 'Bid', 'Sweet 16', 'Elite 8', 'Final Four', 'Final', 'Title']);
+        expect(label('d-md-none')).toEqual(['Team', 'Bid', 'S16', 'E8', 'F4', 'Final', 'Title']);
+        // screen readers hear the full name at every width
+        expect(heads.slice(2, 5).map(([, , h]) => h.match(/<span class="visually-hidden d-md-none">([^<]+)<\/span>/)?.[1])).toEqual(['Sweet 16', 'Elite 8', 'Final Four']);
+        expect(heads.slice(2, 5).every(([, , h]) => /<span class="d-md-none" aria-hidden="true">/.test(h))).toBe(true);
+        // and the desktop name stays in the accessibility tree (no aria-hidden on it)
+        expect(heads.slice(2, 5).map(([, , h]) => h.match(/<span class="d-none d-md-inline"([^>]*)>/)?.[1])).toEqual(['', '', '']);
         // only rows that print as at least 1% at the Sweet 16
         const shown = data.sims.filter((r) => r.reach_s16_prob >= 0.005).sort((a, b) => b.champion_prob - a.champion_prob);
         expect(shown.length).toBeLessThan(data.sims.filter((r) => r.reach_s16_prob > 0).length);
