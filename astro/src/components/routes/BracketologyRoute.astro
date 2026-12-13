@@ -205,7 +205,7 @@ const shownIds = view === 'bracket'
                 <thead>
                   <tr><th>Team</th><th class="text-center" title="Chance to make the field on Selection Sunday">Bid</th>{ROUNDS.map(([, l, s]) => (s === l
                     ? <th class="text-center">{l}</th>
-                    : <th class="text-center" aria-label={l} title={l}><span class="d-md-none" aria-hidden="true">{s}</span><span class="d-none d-md-inline" aria-hidden="true">{l}</span></th>))}</tr>
+                    : <th class="text-center"><span class="d-md-none" aria-hidden="true">{s}</span><span class="visually-hidden d-md-none">{l}</span><span class="d-none d-md-inline">{l}</span></th>))}</tr>
                 </thead>
                 <tbody>
                   {tourney.map((r) => (

@@ -234,7 +234,8 @@ describe("the 'bball-bracketology-odds' flag", () => {
         expect(label('d-none d-md-inline')).toEqual(['Team', 'Bid', 'Sweet 16', 'Elite 8', 'Final Four', 'Final', 'Title']);
         expect(label('d-md-none')).toEqual(['Team', 'Bid', 'S16', 'E8', 'F4', 'Final', 'Title']);
         // screen readers hear the full name at every width
-        expect(heads.slice(2, 5).map(([, attrs]) => attrs?.match(/aria-label="([^"]+)"/)?.[1])).toEqual(['Sweet 16', 'Elite 8', 'Final Four']);
+        expect(heads.slice(2, 5).map(([, , h]) => h.match(/<span class="visually-hidden d-md-none">([^<]+)<\/span>/)?.[1])).toEqual(['Sweet 16', 'Elite 8', 'Final Four']);
+        expect(heads.slice(2, 5).every(([, , h]) => /<span class="d-md-none" aria-hidden="true">/.test(h))).toBe(true);
         // only rows that print as at least 1% at the Sweet 16
         const shown = data.sims.filter((r) => r.reach_s16_prob >= 0.005).sort((a, b) => b.champion_prob - a.champion_prob);
         expect(shown.length).toBeLessThan(data.sims.filter((r) => r.reach_s16_prob > 0).length);
