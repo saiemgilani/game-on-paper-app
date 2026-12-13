@@ -190,7 +190,7 @@ describe('the page', () => {
         expect(rows[0]).toContain('2003-04 to 2025-26');
         expect(rows[0]).toContain('https://a.espncdn.com/i/teamlogos/nba/500/13.png');
         expect(rows[0]).toContain('<span>LAL</span>');
-        expect(rows[0]).toMatch(/data-stat="pts"[^>]*>40000</);
+        expect(rows[0]).toMatch(/data-stat="pts"[^>]*>40,000</);
         // Curry and Bryant share 25,000: both T-3, then 5
         expect(rows.map((r) => /<td class="text-right numeral"[^>]*>([^<]+)</.exec(r)![1])).toEqual(['1', '2', 'T-3', 'T-3', '5', '6', '7', '8']);
         expect(rows[3]).toContain('2001-02 to 2015-16');
