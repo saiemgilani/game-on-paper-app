@@ -4,7 +4,7 @@
 // The token goes to api.github.com only (no redirect followed with it) and never leaves this module: never logged, never in a URL, never in a response;
 // plain fetch, not wrappedFetch/timedFetch, which record URLs and headers into telemetry.
 import { getSecret } from 'astro:env/server';
-import type { CapFile } from '../utils/nbaCap';
+import { isCapFile, type CapFile } from '../utils/nbaCap';
 
 export const CAP_RELEASE_URL = 'https://api.github.com/repos/sportsdataverse/nba-cap-data/releases/tags/nba_cap_sheets';
 export const CAP_ASSET = 'gop_team_cap.json';
@@ -20,10 +20,10 @@ const FETCH_MS = 5_000;
 /** How old a copy may get while reads fail; past it the page is the 404 again (and an admin's notice). */
 const STALE_MS = 24 * 60 * 60 * 1000;
 /** Tests only: forget the in-memory copy. */
-export const resetCapMemo = (): void => { memo = null; failedAt = -Infinity; };
+export const resetCapMemo = (): void => { memo = null; failedAt = -Infinity; inflight = null; };
+/** One re-read per isolate at a time: concurrent views wait on it, so an expiry is one GitHub round trip and an older read never lands after a newer one. */
+let inflight: Promise<CapRead> | null = null;
 
-const isCapFile = (v: any): v is CapFile => !!v && typeof v === 'object' && typeof v.as_of_date === 'string'
-    && Array.isArray(v.seasons) && Array.isArray(v.teams) && v.teams.every((t: unknown) => !!t && typeof t === 'object') && Array.isArray(v.admin_only_fields) && v.admin_only_fields.every((f: unknown) => typeof f === 'string');
 
 /** The cap file, from memory while under 6 hours old, else from the release. A missing token or any failure is a reason, never a throw. */
 export async function readCapFile(now = Date.now()): Promise<CapRead> {
@@ -32,6 +32,10 @@ export async function readCapFile(now = Date.now()): Promise<CapRead> {
     if (!token) return { ok: false, reason: 'unconfigured' };
     const stale = (): CapRead => (memo && now - memo.at < STALE_MS ? { ok: true, file: memo.file } : { ok: false, reason: 'unavailable' });
     if (now - failedAt < RETRY_MS) return stale();
+    return (inflight ??= refresh(token, now, stale).finally(() => { inflight = null; }));
+}
+
+async function refresh(token: string, now: number, stale: () => CapRead): Promise<CapRead> {
     const auth = { Authorization: `Bearer ${token}`, 'User-Agent': 'game-on-paper', 'X-GitHub-Api-Version': '2022-11-28' };
     try {
         const rel = await fetch(CAP_RELEASE_URL, { headers: { ...auth, Accept: 'application/vnd.github+json' }, redirect: 'error', signal: AbortSignal.timeout(FETCH_MS) });

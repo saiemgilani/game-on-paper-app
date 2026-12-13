@@ -9,6 +9,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vi
 const secrets: Record<string, string | undefined> = { ADMIN_PASS: 'test-secret' };
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
+const PLUS_VIEWER = { tier: 'plus', email: 'reader@example.test' };
+const plusViewer = vi.hoisted(() => vi.fn());
+vi.mock('../src/resources/pro', async (orig) => ({ ...(await orig<object>()), plusViewer }));
 
 import { CAP_RELEASE_URL, CAP_TTL_MS, readCapFile, resetCapMemo } from '../src/resources/nbaCap';
 import { CAP_UNAVAILABLE, CAP_UNCONFIGURED, prepareNbaTeamCap } from '../src/routes/nba/teamCap';
@@ -44,7 +47,7 @@ function github(body: unknown, opts: { releaseStatus?: number; assetUrl?: string
     return { calls, fetchMock };
 }
 
-beforeEach(() => { resetCapMemo(); secrets.NBA_CAP_DATA_TOKEN = TOKEN; });
+beforeEach(() => { resetCapMemo(); secrets.NBA_CAP_DATA_TOKEN = TOKEN; plusViewer.mockReset().mockResolvedValue(PLUS_VIEWER); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('the path the flag gates', () => {
@@ -104,6 +107,10 @@ describe('admin_only_fields (one mapping, ADMIN_FIELD_PATHS)', () => {
         expect(f(Object.keys(file().field_sources))).toEqual([]);
         expect(f(['players.age', 'teams.players.age', 'logo', 'as_of_date'])).toEqual([]);
         expect(f(['players.contract', 'toString', 'constructor', 'players.age'])).toEqual(['players.contract', 'toString', 'constructor']);
+        expect(f(['team', 'teams']), 'the team itself cannot be stripped').toEqual(['team', 'teams']);
+        const moved = file();
+        for (const p of moved.teams.flatMap((t) => t.players ?? [])) { (p as any).trade = { out: p.outgoing_trade_value }; delete p.outgoing_trade_value; }
+        expect(unknownAdminFields({ ...moved, admin_only_fields: ['players.trade_value'] }), 'a mapped group whose fields moved').toEqual(['players.trade_value']);
     });
     test('an empty list strips nothing', () => {
         expect(stripAdminOnly(nets(), [])).toEqual(nets());
@@ -190,9 +197,11 @@ describe('readCapFile: the private release asset', () => {
     });
     test('every request carries a timeout; a stale copy is served while GitHub is down', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
+        const timeout = vi.spyOn(AbortSignal, 'timeout');
         const { fetchMock } = github(file());
         await readCapFile(1_000);
-        for (const [, init] of fetchMock.mock.calls) expect((init as RequestInit).signal).toBeInstanceOf(AbortSignal);
+        expect(timeout.mock.calls, 'a 5 s timeout on each of the three requests').toEqual([[5_000], [5_000], [5_000]]);
+        for (const [, init] of fetchMock.mock.calls) expect((init as RequestInit).signal).toBe(timeout.mock.results[fetchMock.mock.calls.findIndex(([, i]) => i === init)].value);
         github(file(), { releaseStatus: 503 });
         const stale = await readCapFile(1_000 + CAP_TTL_MS);
         expect(stale.ok && stale.file.as_of_date).toBe('2026-12-13');
@@ -201,6 +210,28 @@ describe('readCapFile: the private release asset', () => {
         expect(idle).not.toHaveBeenCalled();
         github(file(), { releaseStatus: 503 });
         expect(await readCapFile(1_000 + 24 * 60 * 60 * 1000), 'never older than a day').toEqual({ ok: false, reason: 'unavailable' });
+    });
+    test('views that land together share one read', async () => {
+        const { fetchMock } = github(file());
+        const [a, b, c] = await Promise.all([readCapFile(1_000), readCapFile(1_000), readCapFile(1_000)]);
+        expect([a.ok, b.ok, c.ok]).toEqual([true, true, true]);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+    test('a file the page cannot render, or one with duplicates, is unavailable and never kept', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const broken: [string, (f: any) => void][] = [
+            ['players not a list', (f) => { f.teams[0].players = {}; }],
+            ['a duplicate team', (f) => { f.teams[1].espn_team_id = 17; }],
+            ['a duplicate player', (f) => { f.teams[0].players[1].espn_athlete_id = f.teams[0].players[0].espn_athlete_id; }],
+            ['a duplicate season total', (f) => { f.teams[0].by_season[1].season = 2027; }],
+            ['a duplicate salary season', (f) => { f.teams[0].players[0].salary_by_season[1].season = 2027; }],
+            ['swap_with not a list', (f) => { f.teams[0].picks[0].swap_with = 'PHX'; }],
+        ];
+        for (const [label, breakIt] of broken) {
+            resetCapMemo();
+            const f = file(); breakIt(f); github(f);
+            expect(await readCapFile(), label).toEqual({ ok: false, reason: 'unavailable' });
+        }
     });
     test('an asset URL off api.github.com never gets the token; a body that is not a cap file is unavailable', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -236,7 +267,8 @@ describe('the middleware gate', () => {
         const r = await rewrite(`/nba/team/${NETS}/cap`, cookie);
         expect(r.to).toBeUndefined();
         expect(r.locals.preview).toBe(true);
-        expect('plus' in r.locals, 'the entitlement is read for the sheet').toBe(true);
+        expect(plusViewer, 'the entitlement is read for the sheet').toHaveBeenCalled();
+        expect(r.locals.plus, 'and the reader it returns is what the route sees').toEqual(PLUS_VIEWER);
         // the team page itself is untouched by the cap gate
         expect((await rewrite(`/nba/team/${NETS}`, cookie)).locals).not.toHaveProperty('plus');
     });
@@ -338,6 +370,12 @@ describe('the render', () => {
         const html = await render({ sheet: s });
         expect(html).not.toContain('Pick ledger not yet reviewed');
         expect(html).not.toContain('15%');
+    });
+    test('a stripped season or as-of date renders blank, never NaN', async () => {
+        const html = await render({ sheet: stripAdminOnly(sheetFor(file(), 17, 'BKN')!, ['season', 'as_of_date']) });
+        expect(html).not.toContain('NaN');
+        expect(html).not.toContain('As of');
+        expect(html).toContain('$150,000,000');
     });
     test('a card whose field is admin-only is gone, not shown as missing', async () => {
         const html = await render({ sheet: stripAdminOnly(sheetFor(file(), 17, 'BKN')!, ['picks', 'depth']) });

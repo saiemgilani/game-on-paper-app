@@ -33,7 +33,7 @@ const tone = (v: number | null | undefined) => (v !== null && v !== undefined &&
 const depth = depthChart(players);
 const picks = sheet?.team.picks ?? [];
 // A field in admin_only_fields is gone from the sheet, so its card goes too rather than claiming the data is missing.
-const showDepth = players.length === 0 || players.some((p) => 'depth_position' in p);
+const showDepth = players.some((p) => 'depth_position' in p);
 const showPicks = sheet?.team.picks !== undefined;
 ---
 <GenericPage title={title} subtitle={subtitle} slug={`/nba/team/${team.team_id}/cap`} breadcrumbs={breadcrumbs}>
@@ -48,10 +48,10 @@ const showPicks = sheet?.team.picks !== undefined;
         {!sheet && !notice && <PlusTeaser inPanel rest={`the ${team.name} cap sheet`} />}
         {sheet && (
             <Fragment>
-                <p class="text-muted mb-2">As of {fmtAsOf(sheet.as_of_date)}</p>
+                {sheet.as_of_date && <p class="text-muted mb-2">As of {fmtAsOf(sheet.as_of_date)}</p>}
                 {capLines.length > 0 && (
                     <div class="d-flex flex-wrap gap-3 mb-3" id="nba-cap-lines">
-                        <div><span class="text-muted small d-block">Season</span><span class="numeral">{capSeasonLabel(sheet.season)}</span></div>
+                        <div><span class="text-muted small d-block">Season</span><span class="numeral">{Number.isInteger(sheet.season) ? capSeasonLabel(sheet.season) : ''}</span></div>
                         {capLines.map(([label, v]) => <div><span class="text-muted small d-block">{label}</span><span class="numeral">{money(v)}</span></div>)}
                     </div>
                 )}

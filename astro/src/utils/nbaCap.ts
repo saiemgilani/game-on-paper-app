@@ -84,8 +84,35 @@ function has(node: unknown, parts: string[]): boolean {
  * fails closed on any (an admin gets a notice, everyone else the 404), so a new producer field group never leaks.
  */
 export function unknownAdminFields(file: CapFile): string[] {
-    return file.admin_only_fields.filter((name) => !Object.hasOwn(ADMIN_FIELD_PATHS, name)
-        && !file.teams.some((team) => adminFieldPaths(name).some((path) => has({ ...file, team }, path.split('.')))));
+    // every path a name maps to must exist in some team (a mapped group whose fields moved would strip nothing), and
+    // none may be the team itself, which the page cannot render without
+    return file.admin_only_fields.filter((name) => adminFieldPaths(name).some((path) => path === 'team'
+        || !file.teams.some((team) => has({ ...file, team }, path.split('.')))));
+}
+
+const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
+const arrOrNone = (v: unknown): boolean => v === undefined || v === null || Array.isArray(v);
+const distinct = (xs: unknown[]): boolean => new Set(xs).size === xs.length;
+
+/**
+ * The shape the page reads, checked before the file is kept: a file that would throw in the render, or one with
+ * duplicate teams, players or seasons (the page would show whichever came first), is unavailable instead.
+ */
+export function isCapFile(v: unknown): v is CapFile {
+    if (!isObj(v) || typeof v.as_of_date !== 'string' || !Array.isArray(v.seasons) || !Array.isArray(v.teams)
+        || !Array.isArray(v.admin_only_fields) || !v.admin_only_fields.every((f: unknown) => typeof f === 'string')) return false;
+    const teams: any[] = v.teams;
+    if (!teams.every((t) => isObj(t) && Number.isInteger(t.espn_team_id) && typeof t.abbr === 'string' && typeof t.name === 'string'
+        && arrOrNone(t.by_season) && arrOrNone(t.players) && arrOrNone(t.picks))) return false;
+    if (!distinct(teams.map((t) => t.espn_team_id)) || !distinct(teams.map((t) => t.abbr))) return false;
+    return teams.every((t) => {
+        const rows: any[] = t.by_season ?? [], players: any[] = t.players ?? [], picks: any[] = t.picks ?? [];
+        return rows.every(isObj) && distinct(rows.map((r) => r.season))
+            && picks.every((k) => isObj(k) && arrOrNone(k.swap_with))
+            && distinct(players.map((p) => p?.espn_athlete_id))
+            && players.every((p) => isObj(p) && typeof p.name === 'string' && arrOrNone(p.salary_by_season)
+                && (p.salary_by_season ?? []).every(isObj) && distinct((p.salary_by_season ?? []).map((r: any) => r.season)));
+    });
 }
 
 /** A copy of `sheet` without the fields `adminOnly` names: the server-side strip for every viewer but an admin. */
