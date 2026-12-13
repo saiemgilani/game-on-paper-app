@@ -144,7 +144,7 @@ export function passDirectionLocked(locals: { flagOverrides?: Record<string, boo
 /**
  * The basketball depth pages of their own (features.ts BBALL_PLUS_FLAGS): the league shot map, the WAR/VORP,
  * points-over-expected and lineup leaderboards, and the impact board beyond BPM (owner 2026-12-11, NM-0374: "BPM free,
- * rest Plus"): the NBA's Season vs Current view and the college impact board, which is RAPM alone. Live only with the
+ * rest Plus"): the NBA's Season vs Current view (the WNBA's too, with 'wnba-current-impact') and the college impact board, which is RAPM alone. Live only with the
  * league's flag and the page's own flag on (isFlagLive: the flag before its Plus gate); otherwise the route serves what it
  * serves today.
  */
@@ -161,7 +161,8 @@ export function isBasketballPlusPage(path: string, query: URLSearchParams, live:
     // Season vs Current is the impact board's: the board the route resolves (utils/leaderboards.ts parseControls), which is
     // impact for a missing, empty or unknown ?board= too
     const resolved = boardsFor(live('bball-war-boards')).find((b) => b === board) ?? 'impact';
-    return m[1] === 'nba' && resolved === 'impact' && query.get('impact') === 'current';
+    const vsCurrent = m[1] === 'nba' || (m[1] === 'wnba' && live('wnba-current-impact')); // the WNBA's view, NM-0407
+    return vsCurrent && resolved === 'impact' && query.get('impact') === 'current';
 }
 
 /**
@@ -219,7 +220,7 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     // 'bball-leaderboards-v2' alone renders the Lineups board, a Plus page (isBasketballPlusPage) with no flag of its own
     lineups: ['bball-lineups', 'bball-ingame-lineups', 'bball-lineup-shotchart', 'bball-leaderboards-v2'],
     'on/off': ['bball-on-off', 'bball-player-on-off'],
-    'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-career'],
+    'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'wnba-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-career'],
     'play types': ['bball-play-types', 'bball-play-styles', 'bball-situational'],
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
     'tournament odds': ['bball-bracketology-odds'],

@@ -21,8 +21,8 @@ import { isNcaaDashboards } from '../../basketball/dashboards';
 // player_war's WAR with its interval) closes the section. `rows` is absent with 'bball-impact' off; `current` is BB-G56's
 // two reads (each null when it failed), present only with 'bball-current-impact' on. `bpmOnly`: a viewer without Plus once
 // 'gop-plus' is on keeps BPM, the free headline number (owner 2026-12-07); the rest of the panel is Plus
-interface Props { rows?: PlayerImpactRow[] | null; current?: { seasonRows: PlayerImpactRow[] | null; current: CurrentImpactRow[] | null }; season: number; name: string; relabelWar?: boolean; bpmOnly?: boolean }
-const { rows, current, season, name, relabelWar = false, bpmOnly = false } = Astro.props;
+interface Props { rows?: PlayerImpactRow[] | null; current?: { seasonRows: PlayerImpactRow[] | null; current: CurrentImpactRow[] | null }; season: number; name: string; relabelWar?: boolean; /** the WNBA page: the two rows carry 'wnba-current-impact' (resources/currentImpact.ts currentImpactFlag) */ wnba?: boolean; bpmOnly?: boolean }
+const { rows, current, season, name, relabelWar = false, bpmOnly = false, wnba = false } = Astro.props;
 const league = basketball(Astro.locals.league).league;
 const college = isNcaaDashboards(league);
 const label = seasonLabelFor(league, season);
@@ -69,7 +69,7 @@ const collegeSample = panel && [
       <thead><tr><th scope="col"></th>{sides.map((s) => (<Fragment><th scope="col" class="text-end">{head[s]}</th>{ranked && (<th scope="col" class="text-end">Rank</th>)}</Fragment>))}</tr></thead>
       <tbody>
         {measures.map((m) => (
-          <tr id={`impact-${m.net.col}`} data-flag={extra.includes(m) ? 'bball-current-impact' : undefined}>
+          <tr id={`impact-${m.net.col}`} data-flag={extra.includes(m) ? (wnba ? 'wnba-current-impact' : 'bball-current-impact') : undefined}>
             <th scope="row" class="text-nowrap fw-normal"><abbr title={m.hover}>{m.label}</abbr></th>
             {sides.map((s) => {
               const c = m[s];

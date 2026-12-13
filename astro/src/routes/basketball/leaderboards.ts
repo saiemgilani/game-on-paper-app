@@ -59,7 +59,8 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     // owner 2026-12-11 (NM-0374): "BPM free, rest Plus". Without Plus once 'gop-plus' launched, impact is BPM alone; the
     // Season vs Current view and the college board (RAPM alone) are Plus pages the middleware sends to the Plus card
     const bpmOnly = isPlusLaunched(Astro.locals) && !hasPlusView(Astro.locals);
-    const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly);
+    const wnbaCurrent = isFeatureEnabled('wnba-current-impact', Astro.locals);
+    const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly, wnbaCurrent);
     // ACC-2026-0118: college only; the Impact board is keyed by stats.ncaa.org ids, the WAR and POE boards by ESPN's
     const classOffered = (league === 'mbb' || league === 'wbb') && CLASS_ID_COL[asked.board] !== undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);
     const playerClass = classOffered ? parseClass(sp) : undefined;
@@ -89,7 +90,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     const all = rows ?? [];
     // a failed read keeps every basis: the page says the board is unavailable, not that a basis is
     const read = pool ?? [];
-    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly);
+    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly, wnbaCurrent);
     const spec = boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly);
     const sortCol = spec.cols.find((c) => c.key === controls.sort)!;
     const kept = controls.qualified ? all.filter((r) => isQualified(r, spec, league)) : all;

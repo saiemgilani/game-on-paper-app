@@ -87,6 +87,7 @@ const WNBA_TEAM = '/wnba/team/1611661328?season=2026';
 const WBB_TEAM = '/wbb/team/2579?season=2027';
 const NBA_PLAYER = '/nba/players/1629029?season=2027';
 const NBA_PLAYER_2026 = '/nba/players/1629008?season=2026';
+const WNBA_PLAYER = '/wnba/players/1628932?season=2026';
 const NBA_FINAL = '/nba/game/401909088';
 const NBA_FINAL_2 = '/nba/game/401909834';
 const MBB_FINAL = '/mbb/game/401920536';
@@ -306,6 +307,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-current-impact': {
         leagues: ['nba'], routes: [NBA_PLAYER], reads: games(['current_impact', 'player_impact'], ['nba']), prs: [470], todo: 'nba current_impact had no 2026-27 rows at the 12-02 evidence run',
+    },
+    'wnba-current-impact': {
+        leagues: ['wnba'], routes: [WNBA_PLAYER, '/wnba/leaderboards?season=2026&impact=current'], reads: games(['current_impact', 'player_impact'], ['wnba']),
+        releases: ['wnba_current_impact', 'wnba_player_impact'], prs: [827], todo: 'wnba current_impact and player_impact reml_rapm are not loaded in sdv-db yet (sdv-db #413, NM-0407)',
     },
     'bball-war': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['player_war', 'epv_player_seasons']), prs: [470], evidence: [596],

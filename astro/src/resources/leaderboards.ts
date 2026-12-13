@@ -116,7 +116,8 @@ export async function retrieveBoard(league: BasketballLeague, season: number, bo
     const pro = PRO_LEAGUES.includes(league);
     if (board === 'impact') {
         const q = { season: s, off_poss__gte: String(IMPACT_FLOOR[league]), order: '-off_poss', limit: String(cap) };
-        if (impact === 'current' && impactViewsFor(league).includes('current')) return retrieveSeasonVsCurrent(league, s, q);
+        // parseControls already offered the view only where it shows (the WNBA's behind 'wnba-current-impact')
+        if (impact === 'current' && impactViewsFor(league, true).includes('current')) return retrieveSeasonVsCurrent(league, s, q);
         const rows = pro
             ? await retrieveRowsFrom<BoardRow>(BASKETBALL[league].gamesSource, 'player_impact', { ...q, season_type: 'Regular Season', select: selectFor(spec, PRO_IMPACT_IDENTITY, false) }, TTL, true)
             : await retrieveRows<BoardRow>(league, 'ncaa_rapm', { ...q, estimand: 'league', select: selectFor(spec, COLLEGE_IMPACT_IDENTITY, false) }, TTL, true);

@@ -1189,7 +1189,7 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isFeatureEnabled('bball-war', on({ 'gop-plus': false }))).toBe(true); // gop-plus off: today's page
         expect(isFeatureEnabled('bball-war', { ...on({ 'bball-war': false }), plus: { tier: 'plus' } })).toBe(false); // its own flag still rules
         expect(isFeatureEnabled('nba', on())).toBe(true); // the league and the free sections stay free
-        expect(BBALL_PLUS_FLAGS.size).toBe(21); // 'bball-bracketology-odds' (owner 2026-12-12, "Bracket free, odds Plus")
+        expect(BBALL_PLUS_FLAGS.size).toBe(22); // 'bball-bracketology-odds' (owner 2026-12-12, "Bracket free, odds Plus"); 'wnba-current-impact' (NM-0407)
         expect(BBALL_PLUS_FLAGS.has('game-finder'), 'the finder is a Plus page of its own, not a section').toBe(false);
         for (const f of BBALL_PLUS_FLAGS) expect(FLAGS[f as keyof typeof FLAGS], f).toBeDefined();
     });
@@ -1216,7 +1216,8 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isBasketballPlusPage('/nba/leaderboards', q('impact=current'), v2('nba'))).toBe(true);
         expect(isBasketballPlusPage('/nba/leaderboards', q('board=impact&impact=current'), v2('nba'))).toBe(true);
         expect(isBasketballPlusPage('/nba/leaderboards', q('board=teams&impact=current'), v2('nba')), 'the view is the impact board\'s').toBe(false);
-        expect(isBasketballPlusPage('/wnba/leaderboards', q('board=impact&impact=current'), v2('wnba')), 'the NBA alone has the view').toBe(false);
+        expect(isBasketballPlusPage('/wnba/leaderboards', q('board=impact&impact=current'), v2('wnba')), 'the WNBA view is off').toBe(false);
+        expect(isBasketballPlusPage('/wnba/leaderboards', q('impact=current'), live(['wnba', 'bball-leaderboards-v2', 'wnba-current-impact'])), 'NM-0407').toBe(true);
         expect(isBasketballPlusPage('/wnba/leaderboards', q('board=impact'), v2('wnba'))).toBe(false);
         expect(isBasketballPlusPage('/mbb/leaderboards', q(), live(['mbb', 'bball-war-boards']))).toBe(false);
         expect(isBasketballPlusPage('/nba/shots', q(), live(['bball-league-shots'])), 'league off: its 404').toBe(false);

@@ -452,11 +452,14 @@ describe('Season vs Current impact (#463 Q18): two producer reads joined by play
         expect(r.asOf).toBeNull();
         expect(r.rows.every((x) => x.current_impact === undefined)).toBe(true);
     });
-    test('the control: NBA only, whitelisted; elsewhere the Impact board is unchanged', () => {
+    test("the control: the NBA, and the WNBA with 'wnba-current-impact' on (NM-0407), whitelisted; elsewhere the Impact board is unchanged", () => {
         expect(parseControls(new URLSearchParams('impact=current'), 'nba', () => true).impact).toBe('current');
         for (const lg of ['wnba', 'mbb', 'wbb'] as const) expect(parseControls(new URLSearchParams('impact=current'), lg, () => true).impact).toBe('measures');
+        expect(parseControls(new URLSearchParams('impact=current'), 'wnba', () => true, false, undefined, false, true).impact).toBe('current');
+        expect(parseControls(new URLSearchParams('impact=current'), 'wbb', () => true, false, undefined, false, true).impact).toBe('measures');
         expect(parseControls(new URLSearchParams('impact=<x>'), 'nba', () => true).impact).toBe('measures');
-        expect(boardSpec('impact', 'wnba', 'ratings', 'current').cols).toBe(boardSpec('impact', 'wnba', 'ratings').cols);
+        expect(boardSpec('impact', 'wbb', 'ratings', 'current').cols).toBe(boardSpec('impact', 'wbb', 'ratings').cols);
+        expect(boardSpec('impact', 'wnba', 'ratings', 'current').cols).toBe(boardSpec('impact', 'nba', 'ratings', 'current').cols);
         expect(boardSpec('impact', 'nba', 'ratings', 'current').cols.map((c) => c.key)).toEqual(['gp', 'off_poss', 'def_poss', 'season_o', 'season_d', 'season', 'current_o', 'current_d', 'current']);
     });
     test('the page: the Columns select, best Current impact first, the producer’s values, the as-of date in the caption', async () => {
