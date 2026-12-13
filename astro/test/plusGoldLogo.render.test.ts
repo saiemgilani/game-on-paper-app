@@ -31,7 +31,7 @@ describe('the Header logo', () => {
         expect(logo(await header({}))).toBe(logo(await header({}, { 'plus-gold-logo': false })));
     });
 
-    test("flag on before Plus launches: a Plus viewer's page is everyone's, logo included", async () => {
+    test("flag on with 'gop-plus' off: a Plus viewer's page is everyone's, logo included", async () => {
         const flags = { 'plus-gold-logo': true, 'gop-plus': false };
         expect(await header({ plus: PLUS_VIEWER, preview: true }, flags)).toBe(await header({ preview: true }, flags));
         expect(logo(await header({ plus: PLUS_VIEWER }, flags))).toBe(logo(await header({}, { 'plus-gold-logo': false })));
@@ -47,6 +47,15 @@ describe('the Header logo', () => {
     test("flag on, a Plus viewer's own render: the gold shield, and the hint kept", async () => {
         const inner = logo(await header({ plus: PLUS_VIEWER }, ON));
         expect(inner).toBe(`<img src="${PLUS_LOGO_SRC}" height="25px" class="align-self-center me-2" data-flag="plus-gold-logo">Game on Paper<script>${PLUS_HINT_SET}</script>`);
+    });
+
+    test('a Pro viewer counts (every Pro tier includes Plus), as on /pro and a Pro game page', async () => {
+        expect(logo(await header({ pro: { ...PLUS_VIEWER, tier: 'pro' } }, ON))).toBe(logo(await header({ plus: PLUS_VIEWER }, ON)));
+    });
+
+    test('a preview viewer (the cookie, every preview flag on) gets it with no overrides, so the preview link shows it', async () => {
+        const html = await container.renderToString(Header, { locals: { league: 'cfb', preview: true, plus: PLUS_VIEWER, flagOverrides: { 'bball-nba-cup': false } } as any });
+        expect(logo(html)).toContain(`src="${PLUS_LOGO_SRC}"`);
     });
 });
 

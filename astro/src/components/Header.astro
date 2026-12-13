@@ -9,7 +9,7 @@ import { isCupWindow } from "../utils/nbaCup";
 import SiteSearch from "./search/SiteSearch.svelte";
 import { glossaryNavHref } from "../utils/glossaryNav";
 import { plusMark } from "../utils/plus";
-import { PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusGoldLogo } from "../utils/plusLogo";
+import { PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusGoldLogo, plusViewerRender } from "../utils/plusLogo";
 
 const league: League = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
@@ -27,7 +27,7 @@ const pm = (p: string) => plusMark(lp(p), Astro.locals);
 // 'plus-gold-logo' (utils/plusLogo.ts): a Plus viewer's own render draws the gold shield and keeps the hint; any other,
 // possibly cached for everyone, draws the blue one and swaps it in the browser when the hint is there
 const goldLogo = plusGoldLogo(Astro.locals);
-const plusRender = goldLogo && !!Astro.locals.plus;
+const plusRender = goldLogo && plusViewerRender(Astro.locals);
 // a switch link keeps an admin's ?admin_view= / ?flags= override, so a cookieless ?admin_view=preview lands on the league it offered
 const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.url.search);
 // basketball's grouped menus (BASKETBALL_NAV): only the entries this viewer's flags, league and the Cup window allow, and a

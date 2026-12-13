@@ -2,24 +2,30 @@
  * 'plus-gold-logo' (Jack, 2026-12-13: S3 of the gold GP+ mockups): a browser signed into Plus shows the gold GP+ shield
  * as the Header logo on every page.
  *
- * A render made for a Plus viewer (`locals.plus`, which the middleware keeps out of Workers Caching) draws the gold
+ * A render made for a Plus viewer (`locals.plus`, or `locals.pro`: every Pro tier includes Plus; the middleware keeps both
+ * out of Workers Caching) draws the gold
  * shield itself and leaves the Plus hint in this browser (myTeams.ts PLUS_HINT_KEY). Any other render can be a cached
  * copy served to everyone, so it draws the blue shield followed by a few bytes of inline script, run before the first
  * paint, that swap in the gold one when the browser holds the hint. The hint is left by /plus and every Plus render, set
  * or cleared by /account from the entitlement, and cleared by a sign-out form or a 401 from /plus/api/teams. No hint, no
  * script or no storage: the blue shield, as today.
  */
-import { isFeatureEnabled, isPlusLaunched } from './features';
+import { isFeatureEnabled } from './features';
 import { PLUS_HINT_KEY } from './myTeams';
+import { hasPlus } from './pro';
 
 export const PLUS_LOGO_SRC = '/assets/img/favicon-plus.svg';
 
-/**
- * The flag, once Plus has launched (isPlusLaunched, as the menu's " (Plus)" marks): before the launch a Plus viewer's
- * page is everyone's, logo included.
- */
-export function plusGoldLogo(locals: Parameters<typeof isFeatureEnabled>[1]): boolean {
-    return isFeatureEnabled('plus-gold-logo', locals) && isPlusLaunched(locals);
+type Locals = Parameters<typeof isFeatureEnabled>[1];
+
+/** The flag, with 'gop-plus' on for this request: without Plus itself a Plus viewer's page is everyone's, logo included. */
+export function plusGoldLogo(locals: Locals): boolean {
+    return isFeatureEnabled('plus-gold-logo', locals) && isFeatureEnabled('gop-plus', locals);
+}
+
+/** A render the middleware made for a viewer with Plus (a Plus row, or any Pro tier), never one it caches. */
+export function plusViewerRender(locals: App.Locals): boolean {
+    return hasPlus(locals.plus) || hasPlus(locals.pro);
 }
 
 /** Inline, after the logo <img> and its link text: the script's previous element sibling is the image it swaps. */
