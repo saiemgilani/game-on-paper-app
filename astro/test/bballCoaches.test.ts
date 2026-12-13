@@ -201,7 +201,9 @@ describe("college (NM-0408, 'bball-college-coaches')", () => {
     });
     test("a whole D-I season: every row, the producer's rank 1 first, the college coverage notice", async () => {
         const html = await render({ league: 'mbb', seasons: [2026, 2025], season: 2025, board: 'ratings', sort: 'net_rtg', rows: college.mbb.seasons });
-        expect(html).toMatch(/id="coach-coverage"[^>]*>[^<]*a season that changed coach mid-way has no row, about 1% of/);
+        expect(html).toContain('2024-25 MBB Head Coaches: Ratings');
+        expect(html).toContain('<option value="/mbb/coaches?season=2025" selected>2024-25</option>');
+        expect(html).toMatch(/id="coach-coverage"[^>]*>[^<]*a season that changed coach mid-way has no row, about 1% of MBB team-seasons\./);
         const trs = html.slice(html.indexOf('<tbody')).split('<tr').slice(1);
         // a college row is a whole season with one coach (a mid-season change has no row), so every row is ranked: no divider
         expect(trs).toHaveLength(362);
@@ -210,6 +212,18 @@ describe("college (NM-0408, 'bball-college-coaches')", () => {
         expect(trs[0]).toMatch(/<td class="text-right">1<\/td>/);
         expect(trs[0]).toContain('/mbb/team/150');
         expect(html).toContain('<option value="/mbb/coaches">Career</option>');
+    });
+    test('the WBB season and the college careers board: labels, teams and spans, careers wording', async () => {
+        const w = await render({ league: 'wbb', seasons: [2026, 2025], season: 2025, board: 'four-factors', sort: 'efg_pct', rows: college.wbb.seasons });
+        expect(w).toContain('2024-25 WBB Head Coaches: Four Factors');
+        expect(w).toContain('Geno Auriemma');
+        const c = await render({ league: 'mbb', seasons: [2026, 2025, 2014], season: null, board: 'ratings', sort: 'net_rtg', rows: college.mbb.careers });
+        expect(c).toContain('MBB Head Coach Careers: Ratings');
+        expect(c).toContain('about 1% of MBB team-seasons, so careers count only the credited games');
+        const self = c.slice(c.indexOf('<tbody')).split('<tr').slice(1).find((tr) => tr.includes('Bill Self'))!;
+        expect(self).toContain('Kansas');
+        expect(self).toMatch(/2014–2026 \(\d+\)/);
+        expect(c).not.toMatch(/<img[^>]*team-logo-/);
     });
     test("off: the college pages are the site 404 with no read and no Header entry; the pros' flag does not gate them", async () => {
         const off = { league: 'mbb', preview: true, flagOverrides: { 'bball-college-coaches': false } } as unknown as App.Locals;

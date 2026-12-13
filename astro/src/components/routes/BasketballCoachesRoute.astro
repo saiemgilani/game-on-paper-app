@@ -60,6 +60,7 @@ const totalColumns = (careers ? 6 : 5) + def.columns.length;
 const cutoff = careers ? 'one full season of games' : "half the most games any team played";
 ---
 <GenericPage title={title} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} heading={heading} canonicalPath={url({})}>
+    {/* both flag names spelled out: test/flagEvidence.test.ts finds a page's flag root by its literal name */}
     <div class="container" data-flag={bballCoachFlag(league) === 'bball-college-coaches' ? 'bball-college-coaches' : 'bball-coaches'}>
         <div class="row mb-3">
             <div class="col-lg-7 col-xs-12 mb-xs-3">
@@ -68,7 +69,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                 <p class="m-0 text-muted text-small">Ranked among coaches with at least {cutoff}; the rest are listed below the divider without a rank. Ratings and the four factors come from the games with play-by-play.</p>
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {sourcing.source}. Click a column heading to sort by it.</p>
                 {sourcing.college ? (
-                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record matches the team's: a season that changed coach mid-way has no row, {BBALL_COACH_UNCREDITED[league]} of {shortName} games{careers ? ', so careers count only the credited games' : ''}.</p>
+                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record matches the team's: a season that changed coach mid-way has no row, {BBALL_COACH_UNCREDITED[league]} of {shortName} team-seasons{careers ? ', so careers count only the credited games' : ''}.</p>
                 ) : (
                     <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when his games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
                 )}
@@ -153,8 +154,10 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                             </Fragment>
                                         ) : (
                                             <td class="text-left text-nowrap">
-                                                {team ? (
-                                                    <a href={href ?? undefined}><img class={`img-fluid team-logo-${team.espn_id} me-2`} width="20" height="20" src={teamLogoUrl(league, team.espn_id, false, season)} alt="" loading="lazy" />{name}</a>
+                                                {team && href ? (
+                                                    <a href={href}><img class={`img-fluid team-logo-${team.espn_id} me-2`} width="20" height="20" src={teamLogoUrl(league, team.espn_id, false, season)} alt="" loading="lazy" />{name}</a>
+                                                ) : team ? (
+                                                    <Fragment><img class={`img-fluid team-logo-${team.espn_id} me-2`} width="20" height="20" src={teamLogoUrl(league, team.espn_id, false, season)} alt="" loading="lazy" />{name}</Fragment>
                                                 ) : name}
                                             </td>
                                         )}
