@@ -207,12 +207,19 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-career'],
     'play types': ['bball-play-types', 'bball-play-styles', 'bball-situational'],
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
+    'tournament odds': ['bball-bracketology-odds'],
+};
+
+/** A part that renders only on one page: the tournament odds live on the college bracketology view, so the card names them
+ *  only with that page live. */
+const BBALL_PART_PAGE: Record<string, (enabled: (flag: string) => boolean) => boolean> = {
+    'tournament odds': (enabled) => enabled('bball-bracketology') && (enabled('mbb') || enabled('wbb')),
 };
 
 /** The basketball depth layer's parts (BBALL_PLUS_PARTS) live for the viewer; none without a basketball league live. */
 export function bballPlusParts(enabled: (flag: string) => boolean): string[] {
     if (!['nba', 'wnba', 'mbb', 'wbb'].some(enabled)) return [];
-    return Object.entries(BBALL_PLUS_PARTS).filter(([, flags]) => flags.some(enabled)).map(([name]) => name);
+    return Object.entries(BBALL_PLUS_PARTS).filter(([name, flags]) => flags.some(enabled) && (BBALL_PART_PAGE[name]?.(enabled) ?? true)).map(([name]) => name);
 }
 
 /** A part flag that renders only inside another: the WAR and Shot Making boards live in 'bball-leaderboards-v2' (config.ts).

@@ -155,6 +155,10 @@ export const FLAGS: Record<string, FeatureState> = {
     'bball-bracketology': 'preview',
     // Tournament odds on /<mbb|wbb>/bracketology (ACC-2026-0171 B): each team's chance to reach the Sweet 16 ..
     // win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's.
+    // Plus (owner 2026-12-12, "Bracket free, odds Plus"; BBALL_PLUS_FLAGS): once 'gop-plus' is on, a reader without Plus gets
+    // the first PLUS_TEASER_ROWS rows and the Plus card. Keep it at 'preview' until 'gop-plus' is on: before the launch the gate
+    // is open (isPlusLaunched), so 'on' would show every reader the full odds; for the same reason, a 'gop-plus' rollback takes
+    // this flag back to 'preview' first (test/bracketology.test.ts fails CI on 'on' here with 'gop-plus' not 'on').
     'bball-bracketology-odds': 'preview',
     // Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each
     // league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official
@@ -1073,7 +1077,8 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
 
 /**
  * The basketball depth layer Plus sells (owner 2026-12-06, Option B; gap G-B on ACC-2026-0181): lineups and on/off, the
- * impact and WAR family, play types and styles, situational splits, shot filters, the league shot map and careers. The
+ * impact and WAR family, play types and styles, situational splits, shot filters, the league shot map, careers and the
+ * college bracketology's tournament odds (owner 2026-12-12: a reader without Plus gets the first rows and the Plus card). The
  * game finder, every league's, is a Plus page of its own ('game-finder', utils/plus.ts isGameFinderPage), not a section.
  * Free keeps scoreboards, game pages, traditional stats, standings, the basic boards and BPM, the one headline impact
  * number (owner 2026-12-07: the player page's and compare's Impact show BPM alone without Plus).
@@ -1090,7 +1095,7 @@ export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
     'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
     'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
-    'bball-shot-filters', 'bball-league-shots', 'bball-career',
+    'bball-shot-filters', 'bball-league-shots', 'bball-career', 'bball-bracketology-odds',
 ]);
 
 /**
