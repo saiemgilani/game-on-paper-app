@@ -9,16 +9,18 @@ import {
  * it only while pushSendingOn holds: the flags not off, the VAPID pair set and WEB_PUSH_SEND "1".
  */
 export async function runPushCron(env: Env, now: number): Promise<PushRunResult> {
+    // `now` is the cron's scheduled time: the first pass of each hour (minute 1) also looks ahead, and reports a bad pair
+    const hourly = new Date(now).getUTCMinutes() < 2;
     const e = env as unknown as { ESPN_API_CACHE: PushKv; VAPID_PUBLIC_KEY?: string; VAPID_PRIVATE_KEY?: string; VAPID_SUBJECT?: string };
     const keys = pushKeys(e.VAPID_PUBLIC_KEY, e.VAPID_PRIVATE_KEY);
     // A pair that does not match would get every push refused (403), and a refused follow is deleted: send nothing. The
     // failure row (the daily digest lists it) is written in the first pass of each hour only, not every two minutes.
     if (!keys || !(await keysMatchCached(keys))) {
-        if (new Date(now).getUTCMinutes() < 2) throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not one key pair');
+        if (hourly) throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not one key pair');
         return { ...EMPTY_PUSH_RUN };
     }
     return runPushAlerts({
-        kv: e.ESPN_API_CACHE, keys, subject: vapidSubject(e.VAPID_SUBJECT), now,
+        kv: e.ESPN_API_CACHE, keys, subject: vapidSubject(e.VAPID_SUBJECT), now, refreshAhead: hourly,
         // the summary's header carries the status, the score and the current kickoff; its drives, the last play's time
         status: async (league, game) => {
             const summary = await retrieveGameSummary(game, league) as { header?: PushStatusHeader } | null;

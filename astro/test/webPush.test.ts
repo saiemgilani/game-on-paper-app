@@ -342,6 +342,8 @@ describe('kickoffs that move, and old news', () => {
         expect(kickoffOf({ competitions: [{ date: new Date(day).toISOString(), timeValid: false }] })).toBe(day + 12 * 3600_000);
         expect(kickoffOf({ competitions: [{ date: new Date(day).toISOString(), timeValid: true }] })).toBe(day);
         expect(kickoffOf({ competitions: [{}] })).toBeNull();
+        // ESPN's game header carries timeValid at the top
+        expect(kickoffOf({ timeValid: false, competitions: [{ date: new Date(day).toISOString() }] })).toBe(day + 12 * 3600_000);
         expect(lastPlayAt({ drives: { previous: [{ plays: [{ wallclock: '2026-12-13T21:00:00Z' }, { wallclock: '2026-12-13T21:40:00Z' }] }],
             current: { plays: [{ wallclock: '2026-12-13T21:20:00Z' }, { wallclock: 'n/a' }] } } })).toBe(Date.parse('2026-12-13T21:40:00Z'));
         expect(lastPlayAt({})).toBeNull();
@@ -367,7 +369,7 @@ describe('kickoffs that move, and old news', () => {
 
     test('a final is old news 90 minutes after its last play, or 6 hours after kickoff without one', async () => {
         for (const [game, expected] of [
-            [{ header: header('post', true, '20', '17', 'STATUS_FINAL', KICKED), lastPlayAt: NOW - 2 * 3600_000 }, { sent: 0, stale: 1 }],
+            [{ header: header('post', true, '20', '17', 'STATUS_FINAL', NOW - 5 * 3600_000), lastPlayAt: NOW - 2 * 3600_000 }, { sent: 0, stale: 1 }],
             [{ header: header('post', true, '20', '17', 'STATUS_FINAL', KICKED), lastPlayAt: NOW - 10 * 60_000 }, { sent: 1, stale: 0 }],
             [{ header: header('post', true, '20', '17', 'STATUS_FINAL', NOW - 7 * 3600_000), lastPlayAt: null }, { sent: 0, stale: 1 }],
         ] as const) {
@@ -384,6 +386,37 @@ describe('kickoffs that move, and old news', () => {
         expect(posts).toEqual([]);
         expect(result).toMatchObject({ stale: 1 });
         expect(kv.store.size).toBe(0);
+    });
+
+    test('a game moved earlier is caught by the hourly look ahead, before its old kickoff', async () => {
+        const kv = fakeKv();
+        // followed for 8:20 pm, flexed to 1:00 pm: over half an hour ago, by ESPN's clock
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', NOW + 4 * 3600_000);
+        const ended = { header: header('post', true, '20', '17', 'STATUS_FINAL', NOW - 3.5 * 3600_000), lastPlayAt: NOW - 30 * 60_000 };
+        expect((await run(kv, () => ended, () => 201)).statusCalls).toEqual([]);  // not due by the stored kickoff
+        const { result } = await run(kv, () => ended, () => 201, { refreshAhead: true });
+        expect(result).toMatchObject({ sent: 1, stale: 0 });
+        // and a game two days out is left alone
+        const far = fakeKv();
+        await follow(far, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772901', NOW + 48 * 3600_000);
+        expect((await run(far, () => null, () => 201, { refreshAhead: true })).statusCalls).toEqual([]);
+    });
+
+    test('a kickoff that did not move is not rewritten', async () => {
+        const kv = fakeKv();
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', NOW + 3600_000);
+        const puts = (kv.put as any).mock.calls.length;
+        const { result } = await run(kv, () => header('pre', false, '0', '0', 'STATUS_SCHEDULED', NOW + 3600_000 + 60_000), () => 201, { refreshAhead: true });
+        expect(result).toMatchObject({ checked: 1, moved: 0 });
+        expect((kv.put as any).mock.calls.length).toBe(puts);
+    });
+
+    test('a last play too soon after kickoff is not trusted: the kickoff rule decides', async () => {
+        const kv = fakeKv();
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', KICKED);
+        // wall clocks only on the first quarter: 2.5 hours old, but 30 minutes after kickoff
+        const game = { header: header('post', true, '20', '17', 'STATUS_FINAL', KICKED), lastPlayAt: KICKED + 30 * 60_000 };
+        expect((await run(kv, () => game, () => 201)).result).toMatchObject({ sent: 1, stale: 0 });
     });
 
     test('a pass spends at most maxKvOps KV operations, deletes included', async () => {

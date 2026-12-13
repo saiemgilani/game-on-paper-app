@@ -64,11 +64,11 @@ export const POST: APIRoute = async (context) => {
 
 /**
  * The PUSH_FOLLOW_RATE binding, per address (an IPv6 one by its /64): counted per Cloudflare location with no
- * read-then-write race. It fails closed: a limiter error refuses the call, since each one can read ESPN.
+ * read-then-write race. A limiter error refuses the call (each one can read ESPN); a missing binding lets it through.
  */
 async function withinRate(ip: string): Promise<boolean> {
     const rate = (env as unknown as { PUSH_FOLLOW_RATE?: RateLimit }).PUSH_FOLLOW_RATE;
-    if (!rate) return true;  // a build without the binding (tests)
+    if (!rate) return true;  // no binding (the tests, a local build without it): nothing to count with
     try { return (await rate.limit({ key: `push:${ipRateKey(ip)}` })).success; }
     catch (e) { console.warn(`push follow limiter failed closed: ${e}`); return false; }
 }

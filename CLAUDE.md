@@ -578,7 +578,7 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
 - **Off until the owner acts, in three steps.**
   - With the secrets `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` unset, malformed or not one key pair, there is no
     bell, `/api/push` answers 503 and the cron sends nothing. A mismatched pair also fails the cron task once an
-    hour, which the daily digest lists.
+    hour (the pass at minute 1), which the daily digest lists.
   - Local `wrangler dev`/`astro preview` loads only the secrets in `secrets.required` from `.dev.vars`, so to see the
     bell locally add the two names there in the built `dist/server/wrangler.json`, never in `wrangler.jsonc`.
   - With the pair set, a viewer the flags are on for can follow a game, and still nothing is sent.
@@ -595,16 +595,18 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
     every follow with list calls alone.
   - It expires two days after kickoff (one day at least, two weeks at most).
   - Limits: 25 follows per subscription, and 10 calls per address a minute through the `PUSH_FOLLOW_RATE` binding
-    (an IPv6 address by its /64), which fails closed.
+    (an IPv6 address by its /64). A limiter error refuses the call.
   - The endpoint is a capability URL. Nothing logs it, and the Sentry scrubber strips its path (`utils/sentryScrub.ts`).
 - **The cron** (odd minutes, `worker.ts` → `resources/webPush.ts`):
   - It lists the follows (5 pages at most) and asks ESPN about each game from 2.5 hours after kickoff on: 40 games a
     pass, 5 at a time. The kickoff is ESPN's current one each pass: a game flexed, postponed to a new date or given
     its TBD time has its follows rewritten with it, and a game still not final 10 hours after kickoff is given up.
+    The first pass each hour also asks about games kicking off in the next 36 hours, so a game moved earlier is
+    rewritten before its old kickoff.
   - On a final it sends each follower one payload, encrypted to its subscription (RFC 8291, aes128gcm) and signed with
     the VAPID key (RFC 8292). A pass makes at most 100 sends and starts nothing new after 60 s.
-  - A final is old news, dropped unsent, 90 minutes after its last play (the summary's newest play `wallclock`), or 6
-    hours after kickoff where ESPN has no wall clock (most college games). That covers an outage and follows made
+  - A final is old news, dropped unsent, 90 minutes after its last play (the summary's newest play `wallclock`, trusted
+    only from 2 hours after kickoff), or 6 hours after kickoff where ESPN has none (most college games). That covers an outage and follows made
     before go-live.
   - What happens to a follow after a send:
 
@@ -620,8 +622,8 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
   - A pass cut short between a send and that write can repeat a push. The notification's tag is the game, so the
     repeat replaces the first (silently while it is still showing; a dismissed one alerts again).
   - A canceled game's follows are deleted unsent.
-  - A pass spends at most 300 KV operations (the cron minute's tasks share 1,000); a follow left undeleted expires
-    two days after kickoff. A failed KV read or write is counted (`kvErrors`); a failed list ends the pass.
+  - A pass spends about 300 KV operations at most (a game's done record may go one past; the cron minute's tasks
+    share 1,000); a follow left undeleted expires two days after kickoff. A failed KV read or write is counted (`kvErrors`); a failed list ends the pass.
 - **Before promotion** (the flag's `flagEvidence.ts` todo):
   - Set the pair and follow a game from an installed app on Android Chrome and on iOS 16.4+. iOS Safari has push only
     in a Home Screen app, so the bell stays hidden in the browser.

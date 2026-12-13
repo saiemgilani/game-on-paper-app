@@ -156,7 +156,8 @@ export function kickoffOf(header: PushStatusHeader | null | undefined): number |
     const comp = header?.competitions?.[0];
     const t = Date.parse(comp?.date ?? '');
     if (!Number.isFinite(t)) return null;
-    return comp?.timeValid === false ? t + TBD_OFFSET_MS : t;
+    // ESPN's game header carries it at the top (the scoreboard, on the competition)
+    return (header?.timeValid ?? comp?.timeValid) === false ? t + TBD_OFFSET_MS : t;
 }
 
 /**
@@ -237,9 +238,10 @@ export async function vapidAuthorization(endpoint: string, keys: PushKeys, subje
 
 /** The slice of ESPN's summary header the alert reads. */
 export interface PushStatusHeader {
+    /** false while ESPN has the day but not the time (a TBD kickoff): the competition's `date` is then a placeholder */
+    timeValid?: boolean;
     competitions?: {
         date?: string;
-        /** false while ESPN has the day but not the time (a TBD kickoff): `date` is then a placeholder */
         timeValid?: boolean;
         status?: { type?: { state?: string; completed?: boolean; name?: string } };
         competitors?: { homeAway?: string; score?: string; team?: { shortDisplayName?: string; displayName?: string; location?: string } }[];
@@ -306,6 +308,11 @@ export interface PushRunDeps {
     maxKvOps?: number;
     /** nothing new (an ESPN read, a send) is started past this long into the pass, so one pass never runs into the next */
     budgetMs?: number;
+    /**
+     * Also ask ESPN about games kicking off in the next 36 hours (after the due ones, inside maxGames), so a game moved
+     * earlier is rewritten before its final; the Worker sets it on the first pass of each hour.
+     */
+    refreshAhead?: boolean;
     clock?: () => number;
 }
 
@@ -336,6 +343,10 @@ export const STALE_AFTER_LAST_PLAY_MS = 90 * 60_000;
 export const STALE_AFTER_KICKOFF_MS = 6 * 3600_000;
 /** A game still not final this long after kickoff (postponed or stuck, with no new date) is given up on. */
 export const GIVE_UP_AFTER_KICKOFF_MS = 10 * 3600_000;
+/** How far ahead the hourly refresh looks for kickoffs ESPN may have moved earlier. */
+export const REFRESH_AHEAD_MS = 36 * 3600_000;
+/** A last play earlier than this after kickoff is not the end of a game (a wall clock ESPN filled for early plays only). */
+const MIN_GAME_MS = 2 * 3600_000;
 /** A kickoff ESPN moved by more than this (a flex, a TBD set) is written back to the game's follows. */
 const KICKOFF_MOVED_MS = 5 * 60_000;
 /** malformed follows deleted in one pass, at most */
@@ -354,7 +365,8 @@ const STATUS_CONCURRENCY = 5;
  *   under KV's one write a second to a key. A pass cut short between a send and that write can repeat the push on the
  *   next pass; the notification's tag (the game) makes the repeat replace the first.
  * - A failed KV read or write is counted and skipped; a failed list ends the pass. KV operations are capped per pass
- *   (`maxKvOps`); a follow left undeleted expires on its own two days after kickoff.
+ *   (`maxKvOps`; a game's done record may go one past it); a follow left undeleted expires on its own two days after
+ *   kickoff.
  */
 export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
     const { kv, now } = deps;
@@ -400,10 +412,16 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
     const due = [...byGame.values()].filter((ws) => stored(ws) + FIRST_CHECK_AFTER_KICKOFF_MS <= now)
         .sort((a, b) => stored(a) - stored(b));
     if (due.length > maxGames) result.truncated = true;
+    // the hourly look ahead: a game flexed earlier, or a TBD set for the day before, would otherwise be read only after
+    // its old kickoff, its final by then old news
+    const ahead = deps.refreshAhead
+        ? [...byGame.values()].filter((ws) => stored(ws) + FIRST_CHECK_AFTER_KICKOFF_MS > now && stored(ws) <= now + REFRESH_AHEAD_MS)
+            .sort((a, b) => stored(a) - stored(b))
+        : [];
 
     // ESPN first, a few at a time, inside the budget
     const games = new Map<Watch[], PushGame>();
-    const queue = due.slice(0, maxGames);
+    const queue = [...due, ...ahead].slice(0, maxGames);
     await Promise.all(Array.from({ length: STATUS_CONCURRENCY }, async () => {
         for (let ws = queue.shift(); ws; ws = queue.shift()) {
             if (overBudget()) { result.truncated = true; return; }
@@ -435,7 +453,9 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
         if (outcome.kind === 'gone') { for (const w of ws) await remove(w, true); continue; }
         if (outcome.kind === 'pending') {
             if (now - kickoff > GIVE_UP_AFTER_KICKOFF_MS) { for (const w of ws) if (await remove(w, false)) result.stale++; continue; }
-            // flexed, postponed to a new date, or a TBD given its time: the follows carry the new kickoff from now on
+            // Flexed, postponed to a new date, or a TBD given its time: the follows carry the new kickoff from now on. A
+            // follow removed between this pass's list and the rewrite comes back (rare: only a moved kickoff rewrites);
+            // its push then still arrives once.
             if (Math.abs(kickoff - stored(ws)) > KICKOFF_MOVED_MS) {
                 for (const w of ws) {
                     const meta = { ...w.meta, k: kickoff };
@@ -444,7 +464,9 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
             }
             continue;
         }
-        const old = game.lastPlayAt !== null ? now - game.lastPlayAt > STALE_AFTER_LAST_PLAY_MS : now - kickoff > STALE_AFTER_KICKOFF_MS;
+        // a last play too soon after kickoff to end a game is not trusted: the kickoff rule decides instead
+        const ended = game.lastPlayAt !== null && game.lastPlayAt >= kickoff + MIN_GAME_MS ? game.lastPlayAt : null;
+        const old = ended !== null ? now - ended > STALE_AFTER_LAST_PLAY_MS : now - kickoff > STALE_AFTER_KICKOFF_MS;
         if (old) { for (const w of ws) if (await remove(w, false)) result.stale++; continue; }
 
         const doneKey = `${DONE_PREFIX}${league}:${id}`;

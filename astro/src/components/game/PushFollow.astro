@@ -26,10 +26,14 @@ const keys = isFeatureEnabled('web-push', Astro.locals) && isFeatureEnabled('pwa
 const on = keys !== null && await keysMatchCached(keys);
 ---
 {on && (
-    <button type="button" class="btn btn-sm btn-outline-secondary p-2 d-none" data-flag="web-push" data-push-follow
+    <button type="button" class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2 d-none" data-flag="web-push" data-push-follow
         data-key={key} data-league={league} data-game={String(gameId)}
         aria-pressed="false" title="Notify me when this game ends">
-        <i class="bi-bell" aria-hidden="true"></i><span class="visually-hidden" data-push-sr>Notify me when this game ends</span>
+        {/* Bootstrap Icons' bell.svg and bell-fill.svg inline, as ShareButton does: the site's icon font is a subset
+            without them, and an inline icon can't be hidden by a blocker's class rule */}
+        <svg data-push-icon="off" width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="vertical-align: -.125em"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6"/></svg>
+        <svg data-push-icon="on" class="d-none" width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="vertical-align: -.125em"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901"/></svg>
+        <span class="visually-hidden" data-push-sr>Notify me when this game ends</span>
     </button>
 )}
 {on && (
@@ -47,7 +51,7 @@ const on = keys !== null && await keysMatchCached(keys);
             let reg: ServiceWorkerRegistration | null = null;
             let current: PushSubscription | null = null;
             const ready = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)
-                .then(async (r) => { reg = r; current = await r.pushManager.getSubscription().catch(() => null); return r; });
+                .then(async (r) => { current = await r.pushManager.getSubscription().catch(() => null); reg = r; return r; });
             ready.catch((err) => console.warn('push alert: service worker', err));
             const id = `${league}:${game}`;
             const read = (): string[] => {
@@ -63,7 +67,8 @@ const on = keys !== null && await keysMatchCached(keys);
                     b.classList.remove('d-none');
                     b.setAttribute('aria-pressed', String(following));
                     b.title = text;
-                    b.querySelector('i')!.className = following ? 'bi-bell-fill' : 'bi-bell';
+                    b.querySelector('[data-push-icon="off"]')?.classList.toggle('d-none', following);
+                    b.querySelector('[data-push-icon="on"]')?.classList.toggle('d-none', !following);
                     const sr = b.querySelector('[data-push-sr]');
                     if (sr) sr.textContent = text;
                 }

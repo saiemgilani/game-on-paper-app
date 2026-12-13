@@ -104,7 +104,7 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         // Final-score alerts ('web-push', utils/webPush.ts): on odd minutes, only with the flags not off, the VAPID pair
         // set and WEB_PUSH_SEND "1" (the owner's go-live switch). Registered before the scoreboard await, like the purge.
         if (scheduledMinute % 2 == 1 && pushSendingOn(FLAGS, env as any)) {
-            ctx.waitUntil(runPushCron(env, Date.now())
+            ctx.waitUntil(runPushCron(env, controller.scheduledTime)
                 .then((r) => { const line = pushRunLog(r); if (line) console.info(line); })
                 .catch(failed('push alerts')));
         }

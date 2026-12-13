@@ -199,7 +199,7 @@ async function header(game: any, locals: Record<string, unknown>) {
     });
     return html.replace(/ uid="[^"]*"/g, '');
 }
-const BELL = /<button type="button" class="btn btn-sm btn-outline-secondary p-2 d-none" data-flag="web-push"[^>]*>[\s\S]*?<\/button>/g;
+const BELL = /<button type="button" class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2 d-none" data-flag="web-push"[^>]*>[\s\S]*?<\/button>/g;
 
 describe('the bell', () => {
     test('off, keyless, mismatched or on a final: the header is byte-for-byte the one without the flag', async () => {
