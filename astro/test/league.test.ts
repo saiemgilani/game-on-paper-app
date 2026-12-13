@@ -84,13 +84,19 @@ describe('no component builds an ESPN team-logo URL from a league variable', () 
   });
   const files = walk(SRC).filter((p) => /\.(astro|svelte|ts|js)$/.test(p) && relative(SRC, p).replace(/\\/g, '/') !== 'utils/league.ts');
   test('there are files to check', () => expect(files.length).toBeGreaterThan(200));
-  test('no teamlogos/<nfl|nba|${...}>/500/${...} outside teamLogoUrl', () => {
-    // a light (500) file named by an interpolated id, under the NFL, the NBA or a league picked at runtime
+  const hitsOf = (re: RegExp, allow: string[] = []) => files
+    .filter((p) => !allow.includes(relative(SRC, p).replace(/\\/g, '/')))
+    .flatMap((p) => readFileSync(p, 'utf8').split(/\r?\n/)
+      .flatMap((line, i) => (re.test(line) ? [`${relative(SRC, p)}:${i + 1}`] : [])));
+  test('no teamlogos/<nfl|nba|wnba|${...}>/500/<id> outside teamLogoUrl', () => {
+    // a light (500) file named by an interpolated or concatenated id, under a pro league or a league picked at runtime
     // (espnLogoLeague(...), cfg.logoLeague, ...); a hard-coded college path (ncaa/500/${id}) is current and allowed
-    const inline = /teamlogos\/(?:nfl|nba|\$\{[^`'"]*?\})\/500\/\$\{/;
-    const hits = files.flatMap((p) => readFileSync(p, 'utf8').split(/\r?\n/)
-      .flatMap((line, i) => (inline.test(line) ? [`${relative(SRC, p)}:${i + 1}`] : [])));
-    expect(hits).toEqual([]);
+    expect(hitsOf(/teamlogos\/(?:nfl|nba|wnba|\$\{[^}]*\})\/500\/(?:\$\{|['"]\s*\+)/)).toEqual([]);
+  });
+  test('only teamLogoUrl turns a league into a logo path', () => {
+    // catches the paths a URL pattern can't see (concatenation, a path built in its own variable). nba/scoreboard.ts is
+    // the one exception: its dark-logo CSS is keyed by abbreviation already, and its espnLogoLeague call is a college test
+    expect(hitsOf(/\bespnLogoLeague\(|\.logoLeague\b/, ['nba/scoreboard.ts'])).toEqual([]);
   });
 });
 

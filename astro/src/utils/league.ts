@@ -218,9 +218,9 @@ export const WNBA_HOSTED_LOGOS: Record<string, string> = {
 
 /**
  * ESPN logo URL for a team, light or dark. NFL and NBA logos go through the abbreviation path in both modes: ESPN has
- * no numeric dark files for either league, and its numeric light files stopped being refreshed (all stamped 2018-2022
- * on 2026-12-13, so `nfl/500/10.png` is the Titans' pre-2026 logo while `nfl/500/ten.png` is current, and the NBA's
- * numeric files predate the Clippers' 2024 and the Jazz's 2025 marks). An id missing from the map falls back to the
+ * no numeric dark files for either league, and its numeric light files stopped being refreshed (on 2026-12-13 mostly
+ * stamped 2018, none carrying a 2026 mark: `nfl/500/10.png` is the Titans' pre-2026 logo while `nfl/500/ten.png` is
+ * current, and the NBA's numeric files predate the Clippers' 2024 and the Jazz's 2025 marks). An id missing from the map falls back to the
  * numeric light logo rather than a 404.
  * A WNBA team's logo is keyed by wnbaLogoId(id, season), which picks a relocated franchise's era logo: a site-hosted file
  * ESPN has none for (a root-relative path), else ESPN's by abbreviation (WNBA_LOGO_ABBR), else ESPN's default shield.
