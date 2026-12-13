@@ -122,6 +122,7 @@ describe('formatNgs groups its whole-number columns only', () => {
         expect(formatNgs(1921, yds, true)).toBe('1,921');
         expect(formatNgs(1234.4, ryoe, true)).toBe('+1,234');
         expect(formatNgs(-1234, ryoe, true)).toBe('-1,234');
+        expect(formatNgs(-0.3, ryoe, true)).toBe(formatNgs(-0.3, ryoe));
         expect(formatNgs(0.4567, perAtt, true)).toBe('+0.46');
         expect(formatNgs(0.4567, pct, true)).toBe('45.7');
     });
@@ -145,7 +146,11 @@ describe('every covered surface reads the flag', () => {
         'components/team/tables/TeamRushingTable.astro', 'pages/nfl/year/[year]/ngs/[board].astro',
     ];
     test.each(SURFACES)('%s', (file) => {
-        const src = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
-        expect(/'football-count-grouping'|groupCounts|group=\{|\bgroup\b/.test(src)).toBe(true);
+        // comments stripped, so a surface that keeps only its explanatory comment fails
+        const src = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
+            .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+        // the island takes the flag as its `group` prop (ChartBuilderRoute reads it) and hands it to the formatter
+        const reads = file.endsWith('.svelte') ? /formatPlayerAxis\([^)]*\bgroup\)/ : /isFeatureEnabled\(\s*'football-count-grouping'/;
+        expect(reads.test(src)).toBe(true);
     });
 });
