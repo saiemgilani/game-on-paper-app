@@ -10,6 +10,7 @@
 
 import { hmacHex } from './preview';
 import { timingSafeEqual } from './adminSession';
+import { BBALL_PRO_FLAGS, NFL_PRO_FLAGS } from './features';
 import { cleanTextForTeam, formatPercent, roundNumber } from './misc';
 import { toCsv } from './csv';
 import { ENTITLEMENT_TIERS, entitlementParts, entitlementRow, isProTier, type EntitlementTier, type ProAddon, type ProTier } from './entitlements';
@@ -206,11 +207,24 @@ export function isProPath(path: string): boolean {
 }
 
 /**
- * A basketball game page (/<league>/game/<id>, pregame, live or final): the one page the Pro market panels render on
- * (features.ts BBALL_PRO_FLAGS), so the only public page whose render reads the Pro entitlement.
+ * A basketball game page (/<league>/game/<id>, pregame, live or final): the page the basketball Pro market panels render
+ * on (features.ts BBALL_PRO_FLAGS).
  */
 export function isBasketballGamePath(path: string): boolean {
     return /^\/(nba|wnba|mbb|wbb)\/game\/[^/]+\/?$/.test(path);
+}
+
+/** An NFL game page (/nfl/game/<id>): the page the NFL props panel renders on (features.ts NFL_PRO_FLAGS). */
+export function isNflGamePath(path: string): boolean {
+    return /^\/nfl\/game\/[^/]+\/?$/.test(path);
+}
+
+/**
+ * Whether `path` is a game page one of whose Pro panels is live (`live(flag)`): the only public pages whose render reads
+ * the Pro entitlement (middleware.ts) and whose Pro render skips Workers Caching (cacheKey.ts rendersForPro).
+ */
+export function hasProPanels(path: string, live: (flag: string) => boolean): boolean {
+    return (isBasketballGamePath(path) && [...BBALL_PRO_FLAGS].some(live)) || (isNflGamePath(path) && [...NFL_PRO_FLAGS].some(live));
 }
 
 // ---- formatting (contract.md "Formatting rules", matching the PDF) ----

@@ -21,6 +21,7 @@
      {"book": "Book A", "updated": "2026-11-26T00:00:00Z", "away_price": 100, "home_price": -120, "hold": 0.0455, "away_fair": null, "home_fair": null, "note": "draw possible but not priced"}
     ]}
   ]},
-  {"key": "nhl", "name": "NHL", "games": []}
+  {"key": "nhl", "name": "NHL", "games": []},
+  {"key": "mbb", "name": "Men's college basketball", "games": []}
  ]
 }

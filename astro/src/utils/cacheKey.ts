@@ -11,11 +11,11 @@
  */
 import { ADMIN_COOKIE } from './adminSession';
 import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from './adminView';
-import { BBALL_PRO_FLAGS, FLAGS } from './features';
+import { FLAGS } from './features';
 import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from './gameFinder';
 import { isBasketballPath, isPlusGatedPage } from './plus';
 import { readCookie } from './preview';
-import { isBasketballGamePath } from './pro';
+import { hasProPanels } from './pro';
 import { STAT_FILTERS } from './statSearch';
 import { BBALL_STAT_FILTERS } from './bballSeasonSearch';
 
@@ -139,18 +139,18 @@ export async function rendersForPlus(request: Request, isPlus: (cookieHeader: st
 
 /**
  * Once 'bball-lines' or 'bball-props' is 'on', a basketball game page renders those market panels (features.ts
- * BBALL_PRO_FLAGS) for a Pro viewer only, so a Pro viewer's game-page request skips Workers Caching: a HIT would serve them
- * the free copy. Everyone else, signed in or not, gets the cached free page, which never carries the panels: the
+ * BBALL_PRO_FLAGS) for a Pro viewer only, and once 'nfl-props' is 'on' an NFL game page its props panel (NFL_PRO_FLAGS),
+ * so a Pro viewer's request for such a page skips Workers Caching: a HIT would serve them the free copy. Everyone else, signed in or not, gets the cached free page, which never carries the panels: the
  * middleware renders them only with `locals.pro` or for a signed-in admin (whose request skipsCache sends past the cache
  * anyway), and withPreviewCacheGuard marks either render no-store. `isPro` is the
  * odds board's entitlement check (worker.ts: resources/pro.ts proOddsViewer, never rejecting), asked only for a GET or
- * HEAD with cookies on a basketball game page. While both flags are 'preview' this is false: a preview viewer's render is
- * no-store anyway, and their surface is /preview/<path>, as for every preview feature.
+ * HEAD with cookies on such a game page (utils/pro.ts hasProPanels). While the flags are 'preview' this is false: a
+ * preview viewer's render is no-store anyway, and their surface is /preview/<path>, as for every preview feature.
  */
 export async function rendersForPro(request: Request, isPro: (cookieHeader: string) => Promise<boolean>): Promise<boolean> {
-    if (![...BBALL_PRO_FLAGS].some((f) => FLAGS[f] === 'on') || (request.method !== 'GET' && request.method !== 'HEAD')) return false;
+    if (request.method !== 'GET' && request.method !== 'HEAD') return false;
     const cookie = request.headers.get('cookie');
-    if (!cookie || !isBasketballGamePath(new URL(request.url).pathname)) return false;
+    if (!cookie || !hasProPanels(new URL(request.url).pathname, (f) => FLAGS[f] === 'on')) return false;
     return isPro(cookie);
 }
 

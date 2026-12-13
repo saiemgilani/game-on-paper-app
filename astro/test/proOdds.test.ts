@@ -50,6 +50,12 @@ describe('the /pro/odds page', () => {
         expect(await (await render('/pro/odds?league=nhl', { preview: true, pro })).text()).toContain('No upcoming NHL games');
     });
 
+    test('a league the board adds renders with no page change (ACC-2026-0367: gop-pro adds mbb and wnba)', async () => {
+        const html = await (await render('/pro/odds?league=mbb', { preview: true, pro })).text();
+        expect(html).toContain('href="/pro/odds?league=mbb"');
+        expect(html).toContain("No upcoming Men&#39;s college basketball games");
+    });
+
     test("is the site's 404 with the flag off and sends a signed-out viewer to pricing", async () => {
         // flag off: the page rewrites to the site's 404 (the container has no 404 route, so the rewrite surfaces as this error)
         await expect(render('/pro/odds', { preview: false, pro })).rejects.toThrow('/404');

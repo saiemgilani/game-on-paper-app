@@ -1,0 +1,144 @@
+/**
+ * ACC-2026-0367: the NFL game page's player props panel ('nfl-props', preview; a Pro panel, features.ts NFL_PRO_FLAGS).
+ * The real 401873094 page (CAR 38 at TB, 2026 wk 13, final) with a stubbed nfl.player_props read: the box adapter's counts
+ * against the fixture's box score, and when the read runs (flag live and Pro or admin; never for CFB) and what a failed
+ * read leaves (the page, no panel).
+ */
+import { gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import type { PropRow } from '../src/resources/playerProps';
+
+const GAMES = {
+    nfl: { id: 401873094, payload: gunzipSync(readFileSync(new URL('./fixtures/game-401873094-nfl.json.gz', import.meta.url))).toString() },
+    cfb: { id: 401729745, payload: gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString() },
+} as const;
+type Lg = keyof typeof GAMES;
+
+const read = vi.hoisted(() => ({ fn: vi.fn() }));
+vi.mock('../src/resources/playerProps', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/playerProps')>()),
+    retrieveNflPlayerProps: (...a: unknown[]) => read.fn(...a),
+}));
+vi.mock('../src/resources/gameStory', () => ({ retrieveGameStory: async () => null }));
+vi.mock('../src/utils/telemetry', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/telemetry')>()),
+    wrappedFetch: async (url: string) => {
+        for (const [lg, g] of Object.entries(GAMES)) {
+            if (String(url).includes(`/${lg}/${g.id}/process`)) return new Response(g.payload, { status: 200, headers: { 'content-type': 'application/json' } });
+        }
+        throw new Error(`unexpected fetch in test: ${url}`);
+    },
+}));
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePercentiles: async () => [],
+    retrieveTeamSummaries: async () => [],
+    retrieveTeamSeasonInformation: async () => null,
+    retrieveMatchupHistory: async () => [],
+}));
+
+import { NFL_PROPS_OPTIONS, nflPropsBox, propsView } from '../src/utils/playerProps';
+import { FLAGS } from '../src/utils/features';
+import { PRO_VIEWER } from './helpers/viewers';
+
+const TB = '27', CAR = '29';
+const YOUNG = 4685720, HUBBARD = 4241416, MAYFIELD = 3052587, COKER = 4695883, BENCH = 9999999;
+const row = (athlete_id: number, team_id: number, player_name: string, stat: string, line: number): PropRow =>
+    ({ athlete_id, team_id, player_name, stat, line, n_books: 5, over_price: -110, under_price: -110, over_prob: 0.5 });
+const ROWS: PropRow[] = [
+    row(YOUNG, 29, 'Bryce Young', 'pass_yds', 215.5), row(YOUNG, 29, 'Bryce Young', 'pass_tds', 1.5),
+    row(HUBBARD, 29, 'Chuba Hubbard', 'rush_yds', 60.5), row(COKER, 29, 'Jalen Coker', 'receptions', 3.5),
+    row(COKER, 29, 'Jalen Coker', 'rec_yds', 45.5), row(MAYFIELD, 27, 'Baker Mayfield', 'pass_yds', 330.5),
+    row(MAYFIELD, 27, 'Baker Mayfield', 'rush_yds', 9.5), row(BENCH, 27, 'Bench Player', 'rec_yds', 20.5),
+];
+
+let container: AstroContainer;
+const games: Partial<Record<Lg, any>> = {};
+const savedFlag = FLAGS['nfl-props'];
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    const { retrieveProcessedGame } = await import('../src/resources/python');
+    for (const lg of Object.keys(GAMES) as Lg[]) games[lg] = await retrieveProcessedGame(GAMES[lg].id, 30, lg);
+}, 60_000);
+afterEach(() => { read.fn.mockReset(); FLAGS['nfl-props'] = savedFlag; });
+
+const render = async (lg: Lg, locals: Record<string, unknown>) => {
+    const { default: GamePage } = await import('../src/components/game/GamePage.astro');
+    return container.renderToString(GamePage, {
+        props: { id: GAMES[lg].id, game: structuredClone(games[lg]), league: lg },
+        locals: { league: lg, ...locals } as any,
+        request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/game/${GAMES[lg].id}`),
+    });
+};
+
+describe('the NFL props view', () => {
+    test('counts from the page box score, by ESPN athlete id; no row is no count, never a void', () => {
+        const g = games.nfl;
+        const view = propsView(ROWS, nflPropsBox(g, TB, CAR, true), NFL_PROPS_OPTIONS)!;
+        expect(view.final).toBe(true);
+        expect(view.stats).toEqual(['pass_yds', 'pass_tds', 'rush_yds', 'receptions', 'rec_yds']);
+        const cell = (side: 'home' | 'away', id: number, stat: string) => view[side].find((p) => p.athleteId === id)?.cells[stat];
+        expect(cell('away', YOUNG, 'pass_yds')).toMatchObject({ actual: 304, result: 'over' });
+        expect(cell('away', YOUNG, 'pass_tds')).toMatchObject({ actual: 2, result: 'over' });
+        expect(cell('away', HUBBARD, 'rush_yds')).toMatchObject({ actual: 198, result: 'over' });
+        expect(cell('away', COKER, 'receptions')).toMatchObject({ actual: 6, result: 'over' });
+        expect(cell('away', COKER, 'rec_yds')).toMatchObject({ actual: 162, result: 'over' });
+        expect(cell('home', MAYFIELD, 'pass_yds')).toMatchObject({ actual: 322, result: 'under' });
+        expect(cell('home', MAYFIELD, 'rush_yds')).toMatchObject({ actual: 20, result: 'over' });
+        // no box row: the line with no count or result, not a DNP, and nothing voided
+        const bench = view.home.find((p) => p.athleteId === BENCH)!;
+        expect(bench.dnp).toBe(false);
+        expect(bench.cells['rec_yds']).toMatchObject({ actual: null, result: null });
+        expect(view.voided).toEqual([]);
+    });
+    test('a player with a row counts 0 for a stat they have none for', () => {
+        const box = nflPropsBox(games.nfl, TB, CAR, true);
+        const young = box.away.players.find((p) => p.athlete_id === YOUNG)!;
+        expect(NFL_PROPS_OPTIONS.actual!(young, 'rec_yds')).toBe(0);
+    });
+});
+
+describe("the NFL game page's props panel", () => {
+    const PRO = { preview: true, pro: PRO_VIEWER };
+    test('flag off: no read, no panel, even for Pro', async () => {
+        FLAGS['nfl-props'] = 'off';
+        const html = await render('nfl', PRO);
+        expect(read.fn).not.toHaveBeenCalled();
+        expect(html).not.toContain('data-flag="nfl-props"');
+    }, 60_000);
+    test('preview without Pro: no read, no panel', async () => {
+        const html = await render('nfl', { preview: true });
+        expect(read.fn).not.toHaveBeenCalled();
+        expect(html).not.toContain('data-flag="nfl-props"');
+    }, 60_000);
+    test.each([['Pro', PRO], ['a signed-in admin', { preview: true, adminAuthed: true }]])('%s: the read with the ESPN season and game id, and the panel', async (_who, locals) => {
+        read.fn.mockResolvedValue(ROWS);
+        const html = await render('nfl', locals);
+        expect(read.fn).toHaveBeenCalledWith(2026, '401873094');
+        expect(html).toContain('data-flag="nfl-props"');
+        expect(html).toContain('Bryce Young');
+        expect(html).toContain('Pass yds');
+    }, 60_000);
+    test('a failed read (the table is not loaded: 404) drops the panel and keeps the page', async () => {
+        read.fn.mockRejectedValue(new Error('SDV request failed: 404 player_props'));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const html = await render('nfl', PRO);
+        expect(read.fn).toHaveBeenCalledTimes(1);
+        expect(html).not.toContain('data-flag="nfl-props"');
+        expect(html).toContain('id="player-stats"');
+        expect(err.mock.calls.filter((c) => String(c[0]).includes('nfl player props'))).toHaveLength(1);
+        err.mockRestore();
+    }, 60_000);
+    test('no matched line: no panel', async () => {
+        read.fn.mockResolvedValue([]);
+        expect(await render('nfl', PRO)).not.toContain('data-flag="nfl-props"');
+    }, 60_000);
+    test('a CFB game page never reads', async () => {
+        await render('cfb', PRO);
+        expect(read.fn).not.toHaveBeenCalled();
+    }, 60_000);
+});

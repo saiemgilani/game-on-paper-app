@@ -13,9 +13,9 @@
  *                         the page an anonymous visitor gets (every 'preview'
  *                         entry in FLAGS off) even though the admin holds a
  *                         preview cookie (an admin still counts as Pro for the
- *                         basketball market panels once their flags are 'on':
- *                         add &flags=bball-lines:off,bball-props:off for the
- *                         anonymous page); `preview` renders them all on. It was
+ *                         game pages' Pro panels once their flags are 'on':
+ *                         add &flags=bball-lines:off,bball-props:off (or
+ *                         nfl-props:off) for the anonymous page); `preview` renders them all on. It was
  *                         ?view= until 2026-12-11, which the page tabs also use
  *                         (?view=odds on bracketology, ?view=seeds on the playoff
  *                         picture), so a tab switch dropped the override. The old

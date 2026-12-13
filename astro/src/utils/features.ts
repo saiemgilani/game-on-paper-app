@@ -549,6 +549,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // closest projected margin, closest win %, game quality) from the NFL pregame projection on this season's ratings.
     // Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's.
     'nfl-slate-sorts': 'preview',
+    // ACC-2026-0367: the NFL game page's player props panel, basketball's 'bball-props' for football: each player's closing
+    // line for passing yards and TDs, rushing yards, receptions and receiving yards with the no-vig over chance (sdv-db's
+    // nfl.player_props), beside the page's box score count. No panel when the game has no matched lines or the read fails
+    // (the table is not loaded yet). Off: no read and the game page is today's. A Pro panel (NFL_PRO_FLAGS): on, it still
+    // renders and reads only for a viewer whose entitlement opens /pro/odds, or a signed-in admin.
+    'nfl-props': 'preview',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
@@ -1105,6 +1111,8 @@ export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
  * render is no-store and skips Workers Caching already.
  */
 export const BBALL_PRO_FLAGS: ReadonlySet<string> = new Set(['bball-lines', 'bball-props']);
+/** The NFL game page's Pro panel (ACC-2026-0367): gated exactly like BBALL_PRO_FLAGS, on an NFL game page. */
+export const NFL_PRO_FLAGS: ReadonlySet<string> = new Set(['nfl-props']);
 
 /** Whether a flag's own state (and an admin override) turns it on for this viewer, before any Plus gate. */
 export function isFlagLive(
@@ -1141,7 +1149,7 @@ export function isFeatureEnabled(
     if (!isFlagLive(name, locals)) return false;
     // A signed-in admin counts as Pro for these flags alone (owner 2026-12-11 23:05 ET), so the admin flag toggle shows them;
     // an admin's render is no-store and skips Workers Caching already (middleware.ts withPreviewCacheGuard, cacheKey.ts skipsCache).
-    if (BBALL_PRO_FLAGS.has(name)) return !!locals?.pro || locals?.adminAuthed === true;
+    if (BBALL_PRO_FLAGS.has(name) || NFL_PRO_FLAGS.has(name)) return !!locals?.pro || locals?.adminAuthed === true;
     return !BBALL_PLUS_FLAGS.has(name) || !isPlusLaunched(locals) || !!locals?.plus;
 }
 
