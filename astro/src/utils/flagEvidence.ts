@@ -109,7 +109,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: [BASKETBALL_SIGNOFF], prs: [312], evidence: [595, 597],
     },
     'wnba': {
-        leagues: ['wnba'], routes: ['/wnba', '/wnba/teams'], reads: namespace('wnba'),
+        // the player page and the board's Season vs Current view carry 'wnba-current-impact' ('on' since NM-0434)
+        leagues: ['wnba'], routes: ['/wnba', '/wnba/teams', WNBA_PLAYER, '/wnba/leaderboards?season=2026&impact=current'], reads: namespace('wnba'),
         sources: ['processor: GET /wnba/<id>/process'],
         gates: [BASKETBALL_SIGNOFF], prs: [332], evidence: [595],
     },
