@@ -24,7 +24,9 @@ export function driveSummaryLines(summary: DriveSummary | null | undefined, team
         return {
             teamId: id,
             drives: typeof t?.total_drives === 'number' && Number.isFinite(t.total_drives) ? String(t.total_drives) : '—',
-            td: n('TD'), fg: n('FG'), punt: n('PUNT'), turnovers: n('INT', 'FUMBLE'),
+            // the producer's codes (cfb_drive_summary.py): a pick-six or fumble-return TD is the offense's turnover,
+            // a punt returned for a TD still its punt
+            td: n('TD'), fg: n('FG', 'MADE FG'), punt: n('PUNT', 'PUNT RETURN TD'), turnovers: n('INT', 'FUMBLE', 'INT TD', 'FUMBLE TD'),
             start: t?.avg_start_text || '—',
         };
     });

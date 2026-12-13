@@ -38,6 +38,15 @@ describe('driveSummaryLines on real payloads (away, home)', () => {
     test('NFL: a team with no turnovers', () => {
         expect(line(game('nfl'))).toEqual([['5', '9', '1', '1', '3', '2', 'OWN 33'], ['30', '9', '4', '2', '2', '0', 'OWN 32']]);
     });
+    test('return touchdowns count where the offense lost the ball: a pick-six is a turnover, a punt return TD a punt', () => {
+        const g = game('cfb');
+        const away = String(ids(g)[0]);
+        const mine = g.driveSummary.chart.filter((c: any) => String(c.team_id) === away);
+        mine.find((c: any) => c.result === 'INT').result = 'INT TD';
+        mine.find((c: any) => c.result === 'PUNT').result = 'PUNT RETURN TD';
+        mine.find((c: any) => c.result === 'FG').result = 'MADE FG';
+        expect(line(g)[0]).toEqual(['2117', '13', '4', '1', '6', '2', 'OWN 21']);
+    });
     test('no summary, or none for these teams: no table, never invented numbers', () => {
         expect(driveSummaryLines(null, [1, 2])).toBeNull();
         expect(driveSummaryLines({ teams: {} }, [1, 2])).toBeNull();
@@ -81,7 +90,10 @@ describe('the game page renders it at the top of the Drives panel, not in Team S
             expect(at).toBeLessThan(html.indexOf('id="all-plays"'));
             expect(html.indexOf('data-flag="game-drive-summary"', at + 1)).toBe(-1);
             expect(html).toContain('<th class="box-heading" style="text-align: left;">Drive Summary</th>');
-            expect(html).toContain(league === 'cfb' ? '>OWN 21</td>' : '>OWN 33</td>');
+            // the away row's cells in column order: drives, TD, FG, punt, TO, average start
+            const cells = (v: string[]) => v.map((x, i) => `<td class="numeral" style="text-align: center;${i === 5 ? ' white-space: nowrap;' : ''}">${x}</td>`).join('');
+            expect(html.replace(/>\s+</g, '><')).toContain(league === 'cfb' ? cells(['13', '4', '1', '6', '2', 'OWN 21']) : cells(['9', '1', '1', '3', '2', 'OWN 33']));
+            expect(html.slice(html.indexOf('id="team-stats"'), html.indexOf('id="drives"'))).not.toContain('game-drive-summary');
             expect(teamStatsIsland(html)).not.toContain('driveRows');
         });
         test(`[${league}] on, a payload without the summary (an older copy): no table`, async () => {
