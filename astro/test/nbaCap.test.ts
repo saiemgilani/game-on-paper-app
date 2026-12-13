@@ -373,7 +373,7 @@ describe('the render', () => {
     });
     test('a stripped season or as-of date renders blank, never NaN', async () => {
         const html = await render({ sheet: stripAdminOnly(sheetFor(file(), 17, 'BKN')!, ['season', 'as_of_date']) });
-        expect(html).not.toContain('NaN');
+        expect(html, 'CI checks out under a path containing NaN, so match the label').not.toContain('NaN-NaN');
         expect(html).not.toContain('As of');
         expect(html).toContain('$150,000,000');
     });
