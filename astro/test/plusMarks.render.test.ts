@@ -180,7 +180,7 @@ describe('the changelog notes what became Plus', () => {
     }
     const note = (html: string) => html.match(/<p[^>]*data-changelog-plus-basketball[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? null;
     // every flag the note reads, pinned (not the FLAGS defaults): the four leagues and each part's flags
-    const LEAGUES_ON = { nba: true, wnba: true, mbb: true, wbb: true };
+    const LEAGUES_ON = { nba: true, wnba: true, mbb: true, wbb: true, 'bball-bracketology': true };
     const PART_FLAGS = Object.values(BBALL_PLUS_PARTS).flat();
     const parts = (on: string[]) => Object.fromEntries(PART_FLAGS.map((f) => [f, on.includes(f)]));
     const ALL_PARTS = parts(PART_FLAGS);

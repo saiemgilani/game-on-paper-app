@@ -13,7 +13,7 @@ import type { BracketologyParams } from '../src/routes/basketball/bracketology';
 import type { CollegeSnapshot } from '../src/resources/bracketology';
 import { bubbleGroups, collegeSeasonOf, pickSnapshot, projectedField, type Snapshot } from '../src/utils/bracketology';
 import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
-import { BBALL_PLUS_PARTS, PLUS_TEASER_ROWS } from '../src/utils/plus';
+import { BBALL_PLUS_PARTS, bballPlusParts, PLUS_TEASER_ROWS } from '../src/utils/plus';
 import { withoutRoot } from './helpers/astroRoot';
 
 const fixture = (): CollegeSnapshot & { snapshot: Snapshot } =>
@@ -275,6 +275,12 @@ describe("the 'bball-bracketology-odds' flag", () => {
         test('is a Plus flag, named on the Plus card', () => {
             expect(BBALL_PLUS_FLAGS.has('bball-bracketology-odds')).toBe(true);
             expect(BBALL_PLUS_PARTS['tournament odds']).toEqual(['bball-bracketology-odds']);
+            // named only with the college bracketology page live
+            const named = (on: string[]) => bballPlusParts((f) => on.includes(f)).includes('tournament odds');
+            expect(named(['mbb', 'bball-bracketology', 'bball-bracketology-odds'])).toBe(true);
+            expect(named(['wbb', 'bball-bracketology', 'bball-bracketology-odds'])).toBe(true);
+            expect(named(['nba', 'bball-bracketology', 'bball-bracketology-odds'])).toBe(false);
+            expect(named(['mbb', 'bball-bracketology-odds'])).toBe(false);
         });
         test('once Plus launched, a reader without Plus gets the first rows and the Plus card; the bracket and bids stay free', async () => {
             const full = await as({});
@@ -306,7 +312,8 @@ describe("the 'bball-bracketology-odds' flag", () => {
             expect(odds(html)).not.toContain('id="plus-teaser"');
         });
         test('the public never sees the odds before the launch: the flag stays at preview, and a reader without the preview cookie gets no section', async () => {
-            expect(FLAGS['gop-plus']).toBe('preview');
+            // never 'on' before Plus is: the gate is open until the launch
+            expect(FLAGS['bball-bracketology-odds'] !== 'on' || FLAGS['gop-plus'] === 'on').toBe(true);
             expect(FLAGS['bball-bracketology-odds']).toBe('preview');
             expect(odds(await as({ preview: false, flagOverrides: { 'bball-bracketology': true } }))).toBeUndefined();
         });

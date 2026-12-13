@@ -87,7 +87,8 @@ describe('the Plus card (plusCardItems)', () => {
         for (const f of BBALL_PLUS_FLAGS) expect(parts.some(([, flags]) => flags.includes(f)), `${f} belongs to a part`).toBe(true);
         for (const [name, flags] of parts) {
             for (const f of flags) {
-                const line = plusCardItems((x) => x === 'nba' || x === f).find((l) => l.startsWith('basketball '));
+                // 'mbb' and 'bball-bracketology' are the tournament odds' page (plus.ts BBALL_PART_PAGE)
+                const line = plusCardItems((x) => x === 'nba' || x === 'mbb' || x === 'bball-bracketology' || x === f).find((l) => l.startsWith('basketball '));
                 expect(line, f).toBe(`basketball ${name}`);
             }
             // every other flag on: the part's name drops out with its own flags

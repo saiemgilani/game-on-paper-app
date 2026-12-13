@@ -157,8 +157,7 @@ export const FLAGS: Record<string, FeatureState> = {
     // win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's.
     // Plus (owner 2026-12-12, "Bracket free, odds Plus"; BBALL_PLUS_FLAGS): once 'gop-plus' is on, a reader without Plus gets
     // the first PLUS_TEASER_ROWS rows and the Plus card. Keep it at 'preview' until 'gop-plus' is on: before the launch the gate
-    // is open (isPlusLaunched), so 'on' would show every reader the full odds. The Plus card names it from this flag alone
-    // (utils/plus.ts BBALL_PLUS_PARTS), so turn it on only with 'bball-bracketology' and the college leagues on.
+    // is open (isPlusLaunched), so 'on' would show every reader the full odds (test/bracketology.test.ts pins the order).
     'bball-bracketology-odds': 'preview',
     // Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each
     // league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official
