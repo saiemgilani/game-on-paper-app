@@ -214,7 +214,8 @@ export function formatStat(value: unknown, power10: number, fixed: number, multi
 export function groupCount<T>(value: T, group: boolean): T | string {
     if (!group) return value;
     const v = numberOrNull(value);
-    return v === null ? value : v.toLocaleString('en-US');
+    // a whole count only: a fractional value (never expected in a count) is left as it came rather than cut to 3 decimals
+    return v === null || !Number.isInteger(v) ? value : v.toLocaleString('en-US');
 }
 
 /** A leader line ("0.42 EPA/play, 70 rec, 819 yds"): its parts joined by ", ", a part that is '' (a rate the

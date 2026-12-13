@@ -99,6 +99,23 @@ describe('the surfaces', () => {
     }, 60_000);
 });
 
+describe('the player page season table', () => {
+    // McMillan's CFB receiving seasons (2022-2024): his Career row sums past a thousand yards
+    const fx = JSON.parse(readFileSync(new URL('./fixtures/cfb-receiving-2024-nulls.json', import.meta.url)).toString());
+    const seasons = fx.player_4685472_seasons.data;
+    const yards = seasons.filter((r: any) => r.category === 'receiving').reduce((t: number, r: any) => t + Number(r.yards), 0);
+    test('the Career row\'s yards grouped under the flag, today\'s cells without it', async () => {
+        expect(yards).toBeGreaterThan(999);
+        const { default: Table } = await import('../src/components/player/PlayerSeasonTable.astro');
+        const render = (locals: App.Locals) => container.renderToString(Table, { props: { rows: seasons, season: null, espnId: '4685472' }, locals });
+        const grouped = await render(on('cfb')), today = await render(off('cfb'));
+        expect(grouped).toContain(`>${yards.toLocaleString('en-US')}<`);
+        expect(today).toContain(`>${yards}<`);
+        expect(today).not.toContain(yards.toLocaleString('en-US'));
+        expect(today).not.toContain('football-count-grouping');
+    }, 60_000);
+});
+
 describe('formatNgs groups its whole-number columns only', () => {
     const yds = { digits: 0 } as any, ryoe = { digits: 0, signed: true } as any, perAtt = { digits: 2, signed: true } as any, pct = { digits: 1, scale: 100 } as any;
     test('on: 1921 -> 1,921, a signed count keeps its sign, rates and percentages unchanged', () => {
@@ -111,6 +128,9 @@ describe('formatNgs groups its whole-number columns only', () => {
     test('off: today\'s text', () => {
         expect(formatNgs(1921, yds)).toBe('1921');
         expect(formatNgs(1234.4, ryoe)).toBe('+1234');
+    });
+    test('groupCount leaves a fractional value as it came', () => {
+        expect(groupCount(1234.5, true)).toBe(1234.5);
     });
 });
 

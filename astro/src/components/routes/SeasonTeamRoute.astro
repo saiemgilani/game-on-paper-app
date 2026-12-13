@@ -119,7 +119,7 @@ const breadcrumbs: PageBreadcrumb[] = [
             <div class="col-lg-4 col-md-12 mb-md-3 mb-lg-0 margin-override">
                 <TeamCard team={team} season={year} teamSeason={teamSeason} summary={teamSummaries[0]} hideNavigation={true} />
             </div>
-            <div class="col-lg-8 col-md-12">
+            <div class="col-lg-8 col-md-12" data-flag={group ? 'football-count-grouping' : undefined}>
                 <TeamPlayerCard team={team} season={year} players={leaders} />
             </div>
         </div>
