@@ -64,13 +64,18 @@ describe('teamLogoUrl', () => {
     expect(teamLogoUrl('cfb', 251, true)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500-dark/251.png');
     expect(teamLogoUrl(undefined, 251, false)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/251.png');
   });
-  test('the map covers all 32 NFL teams with distinct abbreviations', () => {
-    expect(Object.keys(NFL_LOGO_ABBR)).toHaveLength(32);
+  // ESPN's team ids: the NFL's are 1-30, 33 and 34 (31 and 32 were never used); the NBA's are 1-30
+  const ids = (n: number, ...extra: number[]) => [...Array.from({ length: n }, (_, i) => i + 1), ...extra].map(String).sort();
+  test('the map covers exactly the 32 NFL ESPN ids with distinct abbreviations', () => {
+    expect(Object.keys(NFL_LOGO_ABBR).sort()).toEqual(ids(30, 33, 34));
     expect(new Set(Object.values(NFL_LOGO_ABBR)).size).toBe(32);
+    // the ids whose abbreviation a reader can't guess from the city (relocations and the Titans' rebrand)
+    expect(NFL_LOGO_ABBR).toMatchObject({ '10': 'ten', '13': 'lv', '14': 'lar', '24': 'lac', '28': 'wsh', '30': 'jax', '33': 'bal', '34': 'hou' });
   });
-  test('the NBA map covers all 30 teams with distinct abbreviations', () => {
-    expect(Object.keys(NBA_LOGO_ABBR)).toHaveLength(30);
+  test('the NBA map covers exactly the 30 NBA ESPN ids with distinct abbreviations', () => {
+    expect(Object.keys(NBA_LOGO_ABBR).sort()).toEqual(ids(30));
     expect(new Set(Object.values(NBA_LOGO_ABBR)).size).toBe(30);
+    expect(NBA_LOGO_ABBR).toMatchObject({ '3': 'no', '12': 'lac', '17': 'bkn', '25': 'okc', '26': 'utah', '29': 'mem', '30': 'cha' });
   });
 });
 
