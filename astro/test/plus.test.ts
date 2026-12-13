@@ -1452,6 +1452,13 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
             expect(admin.res.headers.get('Cache-Control'), p).toBe('no-store');
             expect((await run(p, { preview: true })).res.headers.get('Location'), p).toBe('/pricing#plus');
         }
+        // a basketball depth board (the NBA's Season vs Current impact view), gated once its flags are on for the viewer
+        const depth = { path: '/nba/leaderboards', q: 'board=value&impact=current' };
+        const depthFlags = { 'gop-plus': true, 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'bball-current-impact': true };
+        expect(isPlusGatedPage(depth.path, { preview: true, flagOverrides: depthFlags }, new URLSearchParams(depth.q))).toBe(true);
+        const depthAdmin = await run(`${depth.path}?${depth.q}&flags=${Object.keys(depthFlags).map((f) => `${f}:on`).join(',')}`, { preview: true, admin: true });
+        expect(depthAdmin.res.headers.get('Location')).toBeNull();
+        expect(depthAdmin.locals.plusTeaser).toBeUndefined();
         // /plus/** acts on a subscriber's own account (saved teams, exports): an admin without Plus still goes to the card
         const own = await run('/plus/fourth-downs', { preview: true, admin: true });
         expect(own.res.headers.get('Location')).toBe('/pricing#plus');

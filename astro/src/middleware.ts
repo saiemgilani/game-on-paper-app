@@ -344,7 +344,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     ua: context.request.headers.get('user-agent') ?? '',
     page: url.pathname,
   };
-  // A Plus or Pro-panel render is never cached (withPreviewCacheGuard), so its Data API reads go through the per-isolate
+  // A Plus, admin or Pro-panel render is never cached (withPreviewCacheGuard), so its Data API reads go through the per-isolate
   // data copy (resources/sdv.ts): the rows, never the page. Every other render reads SDV_API_CACHE as before.
   if (hasPlusView(context.locals) || (proPanels && context.locals.pro)) collector.payloadMemo = true;
 

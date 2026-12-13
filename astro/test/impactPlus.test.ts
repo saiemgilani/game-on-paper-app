@@ -101,7 +101,9 @@ describe("launched: the pros' impact board", () => {
     });
     test('an admin reads it as Plus does; on ?admin_view=live, as a viewer without Plus', async () => {
         expect((await board('nba', '', 'admin', true)).data.bpmOnly).toBeUndefined();
-        expect(keys((await board('nba', '', 'admin', true)).data)).toEqual(ALL_PRO);
+        const admin = await board('nba', '', 'admin', true);
+        expect(keys(admin.data)).toEqual(ALL_PRO);
+        expect(admin.html).not.toContain('lb-plus-note');
         expect((await board('nba', '', 'adminLive', true)).data.bpmOnly).toBe(true);
     });
     test.each(['plus', 'pro'] as const)('a %s viewer: every measure, no line to Plus', async (who) => {
