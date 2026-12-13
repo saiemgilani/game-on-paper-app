@@ -51,7 +51,8 @@ import { adminParams, carryAdminParams, SOURCE_PARAM } from '../../utils/adminVi
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
 import { footballWpLenses } from '../../utils/wpLenses';
-import { driveSummaryTables } from '../../utils/driveSummary';
+import { driveSummaryLines } from '../../utils/driveSummary';
+import DriveSummary from './drives/DriveSummary.astro';
 import GamePhoneLayout from './GamePhoneLayout.astro';
 import GamePhoneTabs from './GamePhoneTabs.astro';
 import GamePhoneTeams from './GamePhoneTeams.astro';
@@ -231,12 +232,10 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 // counts: a cookieless request is cache-keyed without it (utils/cacheKey.ts), so its render must not depend on it. Not on
 // a render from an older generation's copy either (a failed re-process, resources/python.ts): spans.json answers 409 there.
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
-// 'game-drive-summary' (on, G2): Team Stats' Drive Summary under the "Show only" select, from the payload's
-// driveSummary / driveSummarySpans as display rows (about 19 KB of escaped strings in the island's props, 1 KB gzipped).
-// Off: no prop, unchanged.
-const driveRows = isFeatureEnabled('game-drive-summary', Astro.locals) ? driveSummaryTables(game, [game.teamInfo.away.id, game.teamInfo.home.id]) : {};
-// a payload without the summary (an older copy) gets no table and no note
-const driveProps = Object.keys(driveRows).length ? { driveRows } : {};
+// 'game-drive-summary' (preview, G2): a condensed Drive Summary at the top of the Drives panel, one row per team for the
+// whole game, from the payload's driveSummary (Jack 2026-12-13: not in Team Stats). Server-rendered, no island prop.
+// Off, or a payload without the summary (an older copy): no table.
+const driveLines = isFeatureEnabled('game-drive-summary', Astro.locals) ? driveSummaryLines(game.driveSummary, [game.teamInfo.away.id, game.teamInfo.home.id]) : null;
 const leanHtml = isFeatureEnabled('lean-game-html', Astro.locals) && isSettledFinal(game.header.competitions[0])
     && !(Astro.locals.adminAuthed === true && Astro.url.searchParams.has(SOURCE_PARAM)) && olderCopyMaxAge(game) === null;
 const leanSpans = leanHtml ? firstRenderSpans(teamStatsSpans) : null;
@@ -484,7 +483,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
                         {phoneLayout && <GamePhoneTabs slot="panel-body" />}
-                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps} {...driveProps}>
+                        <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps}>
                         </SituationalSection>
                         {/* outside the island, so its markup is main's with the flag off: after the last column (Turnovers
                             is the last table, so on a phone it sits right under it in the Drives tab) */}
@@ -566,6 +565,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <Panel id="drives" title="Drives" show={false}>
                         <div class="row" slot="panel-body">
+                            {driveLines && gameDrives.length > 0 && <DriveSummary lines={driveLines} teams={[game.teamInfo.away, game.teamInfo.home]} season={game.season.year} />}
                             {
                                 (gameDrives.length == 0) && (<p class="text-center text-muted">{"No drives in this game"}</p>)
                             }

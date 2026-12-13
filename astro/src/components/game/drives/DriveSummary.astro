@@ -1,0 +1,51 @@
+---
+// 'game-drive-summary' (G2): the Drives panel's condensed drive summary, one row per team (utils/driveSummary.ts).
+// Server-rendered, no island. Laid out as the Scoring Plays panel's QuarterEpa table: logo and abbreviation, auto width.
+import type { ESPNTeam } from '../../../resources/espn';
+import type { DriveSummaryLine } from '../../../utils/driveSummary';
+import { cleanAbbreviation } from '../../../utils/misc';
+import { espnLogoLeague, leaguePath } from '../../../utils/league';
+
+interface Props {
+    /** driveSummaryLines; each names its team by id */
+    lines: DriveSummaryLine[];
+    /** away, then home */
+    teams: ESPNTeam[];
+    season: number;
+}
+const { lines, teams, season } = Astro.props;
+---
+<div class="table-responsive mb-2" data-flag="game-drive-summary">
+    <table class="table table-sm" style="width: auto;">
+        <caption class="text-muted text-small">How each team's drives ended. Not shown: downs, a missed or blocked field goal, a safety, or time running out. TO = interception or lost fumble. Avg start includes overtime.</caption>
+        <thead>
+            <tr>
+                <th class="box-heading">Drive Summary</th>
+                <th class="numeral" style="text-align: center;">Drives</th>
+                <th class="numeral" style="text-align: center;" title="Touchdown drives">TD</th>
+                <th class="numeral" style="text-align: center;" title="Field goal drives">FG</th>
+                <th class="numeral" style="text-align: center;">Punt</th>
+                <th class="numeral" style="text-align: center;" title="Drives ending in an interception or lost fumble">TO</th>
+                <th class="numeral" style="text-align: center;" title="Average starting field position">Avg start</th>
+            </tr>
+        </thead>
+        <tbody>
+            {lines.map((l) => (
+                <tr>
+                    <td style="text-align: left; white-space: nowrap;">
+                        <a href={leaguePath(Astro.locals.league, `/year/${season}/team/${l.teamId}`)}>
+                            <img class={`img-fluid team-logo-${l.teamId}`} width="22px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${l.teamId}.png`} alt={`ESPN team id ${l.teamId}`} />
+                        </a>
+                        <span class="ms-1">{cleanAbbreviation(teams.find((t) => String(t.id) === l.teamId))}</span>
+                    </td>
+                    <td class="numeral" style="text-align: center;">{l.drives}</td>
+                    <td class="numeral" style="text-align: center;">{l.td}</td>
+                    <td class="numeral" style="text-align: center;">{l.fg}</td>
+                    <td class="numeral" style="text-align: center;">{l.punt}</td>
+                    <td class="numeral" style="text-align: center;">{l.turnovers}</td>
+                    <td class="numeral" style="text-align: center; white-space: nowrap;">{l.start}</td>
+                </tr>
+            ))}
+        </tbody>
+    </table>
+</div>

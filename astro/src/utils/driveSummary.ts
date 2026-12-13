@@ -1,71 +1,73 @@
 /**
- * G2, 'game-drive-summary': the Team Stats "Drive Summary" table, from the /process payload's `driveSummary` (the whole
- * game) and `driveSummarySpans` (each quarter and half), which sportsdataverse-py's cfb_drive_summary builds for both
- * leagues (python/app.py). Rows are labels plus one display string per team, in the order the page passes teams
- * (away, home), computed on the server so the island carries strings, not the payload. Pure, so vitest runs it.
+ * G2, 'game-drive-summary': the Drives panel's condensed drive summary (moved out of Team Stats, Jack 2026-12-13), from
+ * the /process payload's `driveSummary` (the whole game), which sportsdataverse-py's cfb_drive_summary builds for both
+ * leagues (python/app.py). One line of display strings per team, in the order the page passes teams (away, home).
+ * Pure, so vitest runs it.
  */
-import { clockText } from './garbageTime';
 
-export interface DriveSummaryRow { label: string; values: string[]; sub?: boolean }
-
-interface DriveTeam {
-    total_drives?: number; top_seconds?: number; forced_three_and_outs?: number; points_off_turnovers?: number;
-    first_downs?: { rush?: number; pass?: number; penalty?: number };
-    largest_lead?: number; time_leading_seconds?: number; top_by_quarter?: Record<string, number>;
-}
+interface DriveTeam { total_drives?: number; avg_start_text?: string | null }
 interface DriveChartRow { team_id: string | number; obtained?: string | null; result?: string | null }
-export interface DriveSummary { teams?: Record<string, DriveTeam>; chart?: DriveChartRow[] }
+interface DriveScore { team_id: string | number; result?: string | null; finishing_play?: string | null }
+export interface DriveSummary { teams?: Record<string, DriveTeam>; chart?: DriveChartRow[]; scores?: DriveScore[] }
 
-// the producer's codes; anything else counts as Other, so a new code never drops a drive from the totals
-const OBTAINED: [string, string][] = [['KO', 'Kickoff'], ['PUNT', 'Punt'], ['INT', 'Interception'], ['FUM', 'Fumble'], ['DOWNS', 'Downs'], ['FG MISS', 'Missed FG']];
-const LOST: [string, string][] = [['TD', 'Touchdown'], ['FG', 'Field goal'], ['PUNT', 'Punt'], ['INT', 'Interception'], ['FUMBLE', 'Fumble'],
-    ['DOWNS', 'Downs'], ['MISSED FG', 'Missed FG'], ['END OF HALF', 'End of half'], ['END OF GAME', 'End of game']];
+export interface DriveSummaryLine { teamId: string; drives: string; td: string; fg: string; punt: string; turnovers: string; start: string }
 
-// the producer charges a drive's whole time to the quarter it started in, so these rows say so (a quarter's two can pass 15:00)
-const quarter = (p: number) => `Drives started in ${p <= 4 ? `Q${p}` : p === 5 ? 'OT' : `${p - 4}OT`}`;
+export type DriveEnd = 'td' | 'fg' | 'punt' | 'turnover';
 
-/** The table's rows for one window, or null when the payload has no summary for it (the table is then left out). */
-export function driveSummaryRows(summary: DriveSummary | null | undefined, teamIds: (string | number)[]): DriveSummaryRow[] | null {
-    const teams = summary?.teams;
-    if (!teams || !teamIds.length || !teamIds.some((id) => teams[String(id)])) return null;
-    const ids = teamIds.map(String);
-    const per = (f: (t: DriveTeam) => number | undefined, fmt: (n: number) => string = String) =>
-        ids.map((id) => { const v = teams[id] ? f(teams[id]) : undefined; return typeof v === 'number' && Number.isFinite(v) ? fmt(v) : '—'; });
-    const counts = (field: 'obtained' | 'result', codes: [string, string][]): DriveSummaryRow[] => {
-        const by = ids.map((id) => (summary!.chart ?? []).filter((c) => String(c.team_id) === id).map((c) => String(c[field] ?? '').toUpperCase()));
-        // a team the summary leaves out reads as dashes here too, like its other rows
-        const n = (i: number, keep: (x: string) => boolean) => (teams[ids[i]] ? String(by[i].filter(keep).length) : '—');
-        const rows = codes.map(([code, label]) => ({ label, sub: true, values: by.map((_, i) => n(i, (x) => x === code)) }));
-        rows.push({ label: 'Other', sub: true, values: by.map((_, i) => n(i, (x) => !codes.some(([c]) => c === x))) });
-        // a row no team has is noise on a phone
-        return rows.filter((r) => r.values.some((v) => v !== '0' && v !== '—'));
-    };
-    const periods = [...new Set(ids.flatMap((id) => Object.keys(teams[id]?.top_by_quarter ?? {})))].map(Number).filter(Number.isFinite).sort((a, b) => a - b);
-    const chart = !!summary!.chart?.length;
-    return [
-        { label: 'Drives', values: per((t) => t.total_drives) },
-        ...(chart ? [{ label: 'Took over on', values: ids.map(() => '') }, ...counts('obtained', OBTAINED)] : []),
-        ...(chart ? [{ label: 'Ended in', values: ids.map(() => '') }, ...counts('result', LOST)] : []),
-        { label: 'Three-and-outs forced', values: per((t) => t.forced_three_and_outs) },
-        { label: 'Points off turnovers', values: per((t) => t.points_off_turnovers) },
-        { label: 'First downs', values: ids.map(() => '') },
-        { label: 'Rushing', sub: true, values: per((t) => t.first_downs?.rush) },
-        { label: 'Passing', sub: true, values: per((t) => t.first_downs?.pass) },
-        { label: 'Penalty', sub: true, values: per((t) => t.first_downs?.penalty) },
-        { label: 'Largest lead', values: per((t) => t.largest_lead) },
-        { label: 'Time in lead', values: per((t) => t.time_leading_seconds, clockText) },
-        { label: 'Time of possession', values: per((t) => t.top_seconds, clockText) },
-        ...periods.map((p) => ({ label: quarter(p), sub: true, values: per((t) => t.top_by_quarter?.[String(p)], clockText) })),
-    ];
+/**
+ * How a drive ended, from its chart `result`: ESPN's own free text, uppercased and passed through by the producer, so
+ * the codes vary by season (RUSHING TD / FG GOOD before about 2014, TD / FG since) and a return TD names the play that
+ * lost the ball (INT TD, FUMBLE RETURN TD, PUNT TD, BLOCKED PUNT TD). Word boundaries, so 2 POINT never reads as INT.
+ * 2004's doubles it (PASSING TD TD). A safety (FUMBLE, SF) is none of the columns, nor are downs, a missed or blocked
+ * FG or the clock running out: null. A scoring drive whose code reads null is read from its play instead (scoringPlayEnd).
+ */
+export function driveEnd(result: string | null | undefined): DriveEnd | null {
+    const r = String(result ?? '').trim().toUpperCase();
+    if (/\b(SF|SAFETY)\b/.test(r)) return null;
+    if (/\bPUNT\b/.test(r)) return 'punt';
+    if (/\b(INT|INTERCEPT\w*|FUMBLE)\b/.test(r)) return 'turnover';
+    if (/^(FG|MADE FG|FG GOOD|FIELD GOAL)$/.test(r)) return 'fg';
+    if (/^((RUSHING|PASSING) )?(TD|TOUCHDOWN)( TD)?$/.test(r)) return 'td';
+    return null;
 }
 
-/** Every window's rows: 'all' from `driveSummary`, each span key from `driveSummarySpans`; a window without a summary is absent. */
-export function driveSummaryTables(game: { driveSummary?: DriveSummary | null; driveSummarySpans?: Record<string, DriveSummary> | null },
-    teamIds: (string | number)[]): Record<string, DriveSummaryRow[]> {
-    const out: Record<string, DriveSummaryRow[]> = {};
-    for (const [key, s] of [['all', game.driveSummary], ...Object.entries(game.driveSummarySpans ?? {})] as [string, DriveSummary | null | undefined][]) {
-        const rows = driveSummaryRows(s, teamIds);
-        if (rows) out[key] = rows;
-    }
-    return out;
+/**
+ * A scoring drive whose `result` reads as none of the columns (a clock code such as END OF HALF TD, DOWNS, an empty
+ * code, BLOCKED FG TD): the payload's `scores` row carries its finishing play, which says how it ended. A pick-six,
+ * fumble return or punt return is still the drive team's turnover or punt; a safety or a missed or blocked kick
+ * returned for a score is none of the columns. Loose on purpose: CFB and NFL word the same play differently
+ * ("Fumble Return" / "fumbled, recovered by", "field goal is BLOCKED").
+ */
+export function scoringPlayEnd(play: string | null | undefined): DriveEnd | null {
+    const p = String(play ?? '');
+    if (/safety|\bblocked\b|\bmissed\b|no good/i.test(p)) return null;
+    if (/intercept|fumble/i.test(p)) return 'turnover';
+    if (/\bpunts?\b/i.test(p)) return 'punt';
+    if (/field goal|\bFG\b/i.test(p)) return 'fg';
+    if (/\b(TD|touchdown)\b|\byd (run|pass)\b/i.test(p)) return 'td';
+    return null;
+}
+
+/** One line per team for the whole game, or null when the payload has no summary (an older copy): the table is then left out. */
+export function driveSummaryLines(summary: DriveSummary | null | undefined, teamIds: (string | number)[]): DriveSummaryLine[] | null {
+    const teams = summary?.teams;
+    if (!teams || !teamIds.some((id) => teams[String(id)])) return null;
+    const chart = summary!.chart ?? [];
+    return teamIds.map(String).map((id) => {
+        const t = teams[id];
+        const ends = [
+            ...chart.filter((c) => String(c.team_id) === id).map((c) => driveEnd(c.result)),
+            // a scoring drive its code missed (null above, so each drive counts once: the producer writes the chart row and
+            // the scores row from the same result)
+            ...(summary!.scores ?? []).filter((s) => String(s.team_id) === id && driveEnd(s.result) === null).map((s) => scoringPlayEnd(s.finishing_play)),
+        ];
+        // drive results come from the chart, so a team the summary leaves out (or a payload with no chart) reads as dashes
+        const n = (end: DriveEnd) => (t && chart.length ? String(ends.filter((x) => x === end).length) : '—');
+        return {
+            teamId: id,
+            drives: typeof t?.total_drives === 'number' && Number.isFinite(t.total_drives) ? String(t.total_drives) : '—',
+            td: n('td'), fg: n('fg'), punt: n('punt'), turnovers: n('turnover'),
+            start: t?.avg_start_text || '—',
+        };
+    });
 }

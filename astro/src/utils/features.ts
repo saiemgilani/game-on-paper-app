@@ -791,12 +791,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // page once 'gop-plus' is on (owner 2026-12-12, "Plus with a teaser"): utils/plus.ts isUsageBoardPage, and a reader without
     // Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.
     'usage-leaderboard': 'preview',
-    // G2 (NM-0211): Team Stats gets a Drive Summary table under its "Show only" select, for the window it picks: how each
-    // team took over and how its drives ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and
-    // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
-    // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged. 'on' (owner 2026-12-12
-    // 17:45 ET): one game's own drives on that game's page, a per-game value, so free under the Plus rule (owner 2026-12-07).
-    // Back to preview (owner 2026-12-13, Jack: not needed in Team Stats; a condensed version in the Drives tab instead).
+    // G2 (NM-0211): the Drives panel opens with a condensed Drive Summary, one row per team for the whole game: drives,
+    // touchdowns, field goals, punts, turnovers and average starting field position, from the payload's driveSummary
+    // (sportsdataverse-py's drive summary, already sent; utils/driveSummary.ts, components/game/drives/DriveSummary.astro).
+    // Off: the Drives panel is unchanged. One game's own drives on that game's page, a per-game value, so free under the
+    // Plus rule (owner 2026-12-07). It was a full table in Team Stats ('on' 2026-12-12); back to preview and moved here
+    // (owner 2026-12-13, Jack: not needed in Team Stats, condense it into Drives).
     'game-drive-summary': 'preview',
     // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
     // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
