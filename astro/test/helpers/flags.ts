@@ -4,8 +4,9 @@
 // the rest stay off. Spread a test's own overrides after it: `{ ...bballOnly('bball-game-info'), 'bball-epv': true }`.
 // 'image-fallback' (ACC-2026-0153, on) is forced off too unless named: it adds the Footer's script to every page, which the
 // byte-identity captures (test/nba/__byte_identity__) predate. 'game-finder' (every league, was 'bball-game-finder') is
-// forced off the same way: its Tools-menu link would otherwise land in every preview capture.
+// forced off the same way: its Tools-menu link would otherwise land in every preview capture. So is 'pwa' (NM-0385):
+// its manifest link and Footer line are on every page.
 import { FLAGS } from '../../src/utils/features';
 
 export const bballOnly = (...keep: string[]): Record<string, boolean> =>
-    Object.fromEntries(Object.keys(FLAGS).filter((k) => ((k.startsWith('bball-') && FLAGS[k] === 'preview') || k === 'image-fallback' || k === 'game-finder') && !keep.includes(k)).map((k) => [k, false]));
+    Object.fromEntries(Object.keys(FLAGS).filter((k) => ((k.startsWith('bball-') && FLAGS[k] === 'preview') || k === 'image-fallback' || k === 'game-finder' || k === 'pwa') && !keep.includes(k)).map((k) => [k, false]));

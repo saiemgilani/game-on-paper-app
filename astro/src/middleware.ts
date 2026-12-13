@@ -27,6 +27,7 @@ import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
 import { PAGE_CACHE_TAG } from './utils/pageCacheTag';
+import { markOfflineFinal } from './utils/pwa';
 
 const GAME_ID_RE = /\/game\/(\d+)/;
 
@@ -433,7 +434,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       captureException(err); // Sentry (utils/sentry.ts); a no-op until SENTRY_DSN is set
       throw err;
     }
-    return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, plain))), plusTeaserNext, url);
+    return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, markOfflineFinal(context, plain, isPerViewerRender(context, url))))), plusTeaserNext, url);
   }
 
   let response: Response;
@@ -460,7 +461,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     gopStorage.run(collector, () => featureEvent('Flag Preview Opened', viewer?.tier, url.pathname, context.request.headers));
   }
   emit(context, collector, url, response, response.status, t0, key);
-  return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, response))), plusTeaserNext, url);
+  return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, markOfflineFinal(context, response, isPerViewerRender(context, url))))), plusTeaserNext, url);
 });
 
 /** A teaser render (middleware's Plus gate, 'plus-teasers') remembers its page like the redirect it replaces. */
@@ -567,31 +568,37 @@ export { isPlusGatedPage };
 // explicit opt-out, and cache.set(false) after render wins over any options
 // the page itself accumulated.
 
+/**
+ * A render for one viewer, or of a path that is always per viewer: never shared from Workers Caching, never kept by the
+ * 'pwa' service worker (utils/pwa.ts markOfflineFinal). The preview state is withPreviewCacheGuard's own test, not this.
+ */
+export function isPerViewerRender(context: any, url: URL): boolean {
+  // An authenticated admin's render carries the admin tools and may have had
+  // its flag state overridden per request (?admin_view=live renders the public page
+  // while locals.preview is false), so the preview test alone does not cover
+  // it. A cached copy would reach the wrong viewer.
+  // A ?preview_key= URL must never produce a cacheable response under any
+  // path: the redeem intercepts these before render, but if that ever
+  // regresses, this keeps a keyed URL out of Workers Caching entirely.
+  // Pro and Plus pages, /account and the billing routes are per subscriber, and a HIT would skip the entitlement check.
+  return context.locals?.adminAuthed === true || url.pathname.startsWith('/admin')
+      || url.searchParams.has(PREVIEW_LINK_PARAM) || isProPath(url.pathname) || isPlusPath(url.pathname)
+      || (isPlusGatedPage(url.pathname, context.locals, url.searchParams) && isFeatureEnabled('gop-plus', context.locals))
+      // a page rendered for a Plus viewer may carry the basketball depth sections (BBALL_PLUS_FLAGS), and one rendered for
+      // a Pro viewer the Pro game-page panels (BBALL_PRO_FLAGS, NFL_PRO_FLAGS): never shared
+      || !!context.locals?.plus || !!context.locals?.pro
+      || /^\/(account(\/|$)|billing\/)/.test(url.pathname);
+}
+
 export function withPreviewCacheGuard(context: any, response: Response): Response {
   const url = new URL(context.request.url);
-  const isAdmin = url.pathname.startsWith('/admin');
   // Scoped to the preview state: once the flag is 'on' the span means the same
   // thing to everyone and these URLs become cacheable again.
   // Preview renders are per-viewer; /admin responses are authenticated. Either
   // way a cached copy would be served to the wrong audience on a HIT -- and a
   // HIT never runs the Worker, so the auth check would be skipped entirely.
-  // A ?preview_key= URL must never produce a cacheable response under any
-  // path: the redeem intercepts these before render, but if that ever
-  // regresses, this keeps a keyed URL out of Workers Caching entirely.
-  const carriesPreviewKey = url.searchParams.has(PREVIEW_LINK_PARAM);
   const isPreviewPath = url.pathname === PREVIEW_PATH_PREFIX || url.pathname.startsWith(PREVIEW_PATH_PREFIX + '/');
-  // An authenticated admin's render carries the admin tools and may have had
-  // its flag state overridden per request (?admin_view=live renders the public page
-  // while locals.preview is false), so the preview test alone no longer covers
-  // it. Same reason as the others: a cached copy would reach the wrong viewer.
-  // Pro and Plus pages, /account and the billing routes are per subscriber, and a HIT would skip the entitlement check.
-  if (context.locals?.preview === true || context.locals?.adminAuthed === true
-      || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname) || isPlusPath(url.pathname)
-      || (isPlusGatedPage(url.pathname, context.locals, url.searchParams) && isFeatureEnabled('gop-plus', context.locals))
-      // a page rendered for a Plus viewer may carry the basketball depth sections (BBALL_PLUS_FLAGS), and one rendered for
-      // a Pro viewer the Pro game-page panels (BBALL_PRO_FLAGS, NFL_PRO_FLAGS): never shared
-      || !!context.locals?.plus || !!context.locals?.pro
-      || /^\/(account(\/|$)|billing\/)/.test(url.pathname)) {
+  if (context.locals?.preview === true || isPreviewPath || isPerViewerRender(context, url)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     response.headers.set('Cache-Control', 'no-store');
     if (isPreviewPath) response.headers.set('X-Robots-Tag', 'noindex');

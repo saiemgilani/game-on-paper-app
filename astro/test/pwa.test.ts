@@ -1,0 +1,284 @@
+/**
+ * 'pwa' (NM-0385): the server's offline mark (utils/pwa.ts) and public/sw.js, run in a fake worker scope (no browser):
+ * a page is kept only when marked, a kept page is read only when the network fails, and the per-viewer paths, the APIs
+ * and every non-navigation fetch (a game page's JSON, the live polls) never reach the worker's caches.
+ */
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { describe, expect, test, vi } from 'vitest';
+import { isPerViewerRender } from '../src/middleware';
+import { isSettledFinal, markOfflineFinal, OFFLINE_HEADER } from '../src/utils/pwa';
+
+const YEAR = 60 * 60 * 24 * 7 * 52;
+const html = () => new Response('<p>page</p>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
+const ON = { flagOverrides: { pwa: true } };
+
+describe('isSettledFinal', () => {
+    test("a final's full year only: any hold, a cleared decision or a non-final tag is not settled", () => {
+        expect(isSettledFinal({ maxAge: YEAR, tags: ['game-completed', 'favorites-enabled'] })).toBe(true);
+        expect(isSettledFinal({ maxAge: 60 * 60, tags: ['game-completed', 'nba'] })).toBe(false);   // a hold shortened it
+        expect(isSettledFinal({ maxAge: 21600, tags: ['game-completed', 'nba'] })).toBe(false);     // a season window
+        expect(isSettledFinal({ tags: [] })).toBe(false);                                            // cache.set(false)
+        expect(isSettledFinal({ maxAge: YEAR, tags: ['nba'] })).toBe(false);
+        expect(isSettledFinal(undefined)).toBe(false);
+    });
+});
+
+describe('markOfflineFinal', () => {
+    const final = { maxAge: YEAR, tags: ['game-completed'] };
+    const mark = (locals: Record<string, unknown>, res = html(), options: any = final, path = '/game/401856682') => {
+        const context = { locals: locals as unknown as App.Locals, cache: { options } };
+        return markOfflineFinal(context, res, isPerViewerRender(context, new URL(`https://gameonpaper.com${path}`))).headers.get(OFFLINE_HEADER);
+    };
+    test('flag on, a settled final, a public render: marked', () => expect(mark(ON)).toBe('final'));
+    test('flag off: untouched', () => expect(mark({})).toBeNull());
+    test("never a per-viewer render (withPreviewCacheGuard's rule): admin, Plus, Pro, their paths", () => {
+        expect(mark({ ...ON, adminAuthed: true })).toBeNull();
+        expect(mark({ ...ON, plus: { email: 'a@b.c', tier: 'plus' } })).toBeNull();
+        expect(mark({ ...ON, pro: { email: 'a@b.c' } })).toBeNull();
+        for (const p of ['/account', '/billing/checkout', '/pro/auth', '/plus', '/admin', '/game/1?preview_key=x'])
+            expect(isPerViewerRender({ locals: {} }, new URL(`https://gameonpaper.com${p}`)), p).toBe(true);
+        expect(isPerViewerRender({ locals: {} }, new URL('https://gameonpaper.com/game/1'))).toBe(false);
+    });
+    test('never a held page, an error or a non-HTML answer', () => {
+        expect(mark(ON, html(), { maxAge: 300, tags: ['game-completed'] })).toBeNull();
+        expect(mark(ON, new Response('x', { status: 503, headers: { 'content-type': 'text/html' } }))).toBeNull();
+        expect(mark(ON, new Response('{}', { headers: { 'content-type': 'application/json' } }))).toBeNull();
+    });
+});
+
+// ---- public/sw.js in a fake worker scope ----
+
+type Req = { url: string; method: string; mode?: string };
+const ORIGIN = 'https://gameonpaper.com';
+const keyOf = (r: Req | string): string => (typeof r === 'string' ? new URL(r, ORIGIN).href : r.url);
+
+const failing = { put: false, open: false };
+function fakeCaches() {
+    const stores = new Map<string, Map<string, Response>>();
+    const open = async (name: string) => {
+        if (failing.open) throw new Error('SecurityError');
+        if (!stores.has(name)) stores.set(name, new Map());
+        const m = stores.get(name)!;
+        return {
+            match: async (r: Req | string) => m.get(keyOf(r))?.clone(),
+            put: async (r: Req | string, res: Response) => { if (failing.put) throw new Error('QuotaExceededError'); m.delete(keyOf(r)); m.set(keyOf(r), res); },
+            delete: async (r: Req | string) => m.delete(keyOf(r)),
+            keys: async () => [...m.keys()].map((url) => ({ url })),
+        };
+    };
+    return {
+        stores,
+        api: {
+            open,
+            keys: async () => [...stores.keys()],
+            delete: async (n: string) => stores.delete(n),
+            match: async (r: Req | string) => { for (const m of stores.values()) { const hit = m.get(keyOf(r)); if (hit) return hit.clone(); } },
+        },
+    };
+}
+
+async function worker() {
+    const handlers: Record<string, (e: any) => void> = {};
+    const net = vi.fn(async (r: Req | string): Promise<Response> => {
+        if (keyOf(r).endsWith('/offline')) return new Response('offline page', { headers: { 'content-type': 'text/html' } });
+        return new Response('img');
+    });
+    const { stores, api } = fakeCaches();
+    const self = {
+        location: { origin: ORIGIN },
+        addEventListener: (type: string, fn: (e: any) => void) => { handlers[type] = fn; },
+        skipWaiting: async () => undefined,
+        clients: { claim: async () => undefined },
+    };
+    vm.runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'),
+        { self, caches: api, fetch: (r: Req | string) => net(r), URL, Response, Promise, Math, Error, setTimeout, console });
+    const waits: Promise<unknown>[] = [];
+    handlers.install({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
+    await Promise.all(waits);
+    /** dispatches a fetch; undefined when the worker let it go to the network untouched */
+    /** dispatches a fetch and returns the answer without waiting on the copies behind it */
+    const respond = (path: string, init: { mode?: string; method?: string; origin?: string } = {}) => {
+        let answer: Promise<Response> | undefined;
+        handlers.fetch({
+            request: { url: (init.origin ?? ORIGIN) + path, method: init.method ?? 'GET', mode: init.mode },
+            respondWith: (p: Promise<Response>) => { answer = p; },
+            waitUntil: (p: Promise<unknown>) => waits.push(p),
+        });
+        return answer;
+    };
+    const get = async (path: string, init: { mode?: string; method?: string; origin?: string } = {}) => {
+        let answer: Promise<Response> | undefined;
+        handlers.fetch({
+            request: { url: (init.origin ?? ORIGIN) + path, method: init.method ?? 'GET', mode: init.mode },
+            respondWith: (p: Promise<Response>) => { answer = p; },
+            waitUntil: (p: Promise<unknown>) => waits.push(p),
+        });
+        const res = answer ? await answer : undefined;
+        await Promise.all(waits);  // the copies are kept behind the answer
+        return res;
+    };
+    return { net, stores, get, respond, settle: () => Promise.all(waits) };
+}
+
+const nav = { mode: 'navigate' };
+const finalPage = (body: string) => new Response(body, { headers: { 'content-type': 'text/html', [OFFLINE_HEADER]: 'final' } });
+const down = () => Promise.reject(new TypeError('Failed to fetch'));
+
+describe('public/sw.js', () => {
+    test('a marked final is kept and read only when the network fails', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(async () => finalPage('final v1'));
+        expect(await (await w.get('/game/401856682', nav))!.text()).toBe('final v1');
+        // online, the network answers again: never the copy
+        w.net.mockImplementationOnce(async () => finalPage('final v2'));
+        expect(await (await w.get('/game/401856682', nav))!.text()).toBe('final v2');
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get('/game/401856682', nav))!.text()).toBe('final v2');
+    });
+
+    test('an unmarked page (a live game) is never kept: offline it is the offline page', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(async () => new Response('live', { headers: { 'content-type': 'text/html' } }));
+        expect(await (await w.get('/game/401999999', nav))!.text()).toBe('live');
+        expect([...(w.stores.get('gop-pages-v1')?.keys() ?? [])]).toEqual([]);
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get('/game/401999999', nav))!.text()).toBe('offline page');
+    });
+
+    test('per-viewer paths, APIs, non-GETs, other origins and non-navigation fetches are left to the network', async () => {
+        const w = await worker();
+        for (const p of ['/account', '/account/delete', '/billing/checkout', '/pro/auth', '/plus', '/plus/x', '/admin', '/api/x', '/preview/account', '/preview/plus/x'])
+            expect(await w.get(p, nav), p).toBeUndefined();
+        expect(await w.get('/game/1', { ...nav, method: 'POST' })).toBeUndefined();
+        expect(await w.get('/game/1', { ...nav, origin: 'https://a.espncdn.com' })).toBeUndefined();
+        expect(await w.get('/game/401856682/spans.json')).toBeUndefined();
+        expect(await w.get('/nba/game/1/latest')).toBeUndefined();
+        // a path that only starts with a never-list word is a page like any other
+        w.net.mockImplementationOnce(async () => new Response('ok', { headers: { 'content-type': 'text/html' } }));
+        expect(await w.get('/products', nav)).toBeDefined();
+    });
+
+    test('a copy that cannot be kept (a full quota) never fails or delays the answer', async () => {
+        const w = await worker();
+        failing.put = true;
+        try {
+            w.net.mockImplementationOnce(async () => finalPage('final'));
+            expect(await (await w.get('/game/401856682', nav))!.text()).toBe('final');
+            w.net.mockImplementationOnce(async () => new Response('js'));
+            expect(await (await w.get('/_astro/app.abc123.js'))!.text()).toBe('js');
+        } finally { failing.put = false; }
+    });
+
+    test('the offline page is kept as a plain 200 copy of /offline, not /offline.html (a 307 there)', async () => {
+        const w = await worker();
+        const kept = w.stores.get('gop-shell-v1')!.get(`${ORIGIN}/offline`)!;
+        expect(kept.status).toBe(200);
+        expect(kept.redirected).toBe(false);
+        expect(kept.headers.get('content-type')).toBe('text/html');
+    });
+
+    test('hashed static files: fetched once, then from the copy', async () => {
+        const w = await worker();
+        w.net.mockClear();
+        await w.get('/_astro/app.abc123.js');
+        await w.get('/_astro/app.abc123.js');
+        expect(w.net).toHaveBeenCalledTimes(1);
+    });
+
+    test('a server error shows the kept final; a 404 stands; no copy, the error stands', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(async () => finalPage('final'));
+        await w.get('/game/1', nav);
+        w.net.mockImplementationOnce(async () => new Response('bad gateway', { status: 502 }));
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('final');
+        w.net.mockImplementationOnce(async () => new Response('bad gateway', { status: 502 }));
+        expect((await w.get('/game/2', nav))!.status).toBe(502);
+        w.net.mockImplementationOnce(async () => new Response('gone', { status: 404 }));
+        expect((await w.get('/game/1', nav))!.status).toBe(404);
+    });
+
+    test('an unmarked 200 (a failed read can answer one) leaves the copy; a page that is gone drops it', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(async () => finalPage('final'));
+        await w.get('/game/1', nav);
+        w.net.mockImplementationOnce(async () => new Response('Game Not Found', { headers: { 'content-type': 'text/html' } }));
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('Game Not Found');
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('final');
+        w.net.mockImplementationOnce(async () => new Response('gone', { status: 404, headers: { 'content-type': 'text/html' } }));
+        await w.get('/game/1', nav);
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('offline page');
+    });
+
+    test('a failed write keeps the copy it would have replaced', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(async () => finalPage('final v1'));
+        await w.get('/game/1', nav);
+        failing.put = true;
+        try {
+            w.net.mockImplementationOnce(async () => finalPage('final v2'));
+            await w.get('/game/1', nav);
+        } finally { failing.put = false; }
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('final v1');
+    });
+
+    test('a Cache Storage that fails is a miss: the network still answers', async () => {
+        const w = await worker();
+        failing.open = true;
+        try {
+            w.net.mockImplementationOnce(async () => finalPage('final'));
+            expect(await (await w.get('/game/1', nav))!.text()).toBe('final');
+            w.net.mockImplementationOnce(async () => new Response('js'));
+            expect(await (await w.get('/_astro/app.abc123.js'))!.text()).toBe('js');
+            w.net.mockImplementationOnce(async () => new Response('png'));
+            expect(await (await w.get('/assets/img/logo.png'))!.text()).toBe('png');
+            w.net.mockImplementationOnce(down);
+            expect((await w.get('/game/1', nav))!.type).toBe('error');
+        } finally { failing.open = false; }
+    });
+
+    test('a stalled network shows the kept final after 30 s, past an uncached render; a page with no copy keeps waiting', async () => {
+        vi.useFakeTimers();
+        try {
+            const w = await worker();
+            w.net.mockImplementationOnce(async () => finalPage('final v1'));
+            await w.get('/game/1', nav);
+            let late: (r: Response) => void = () => undefined;
+            w.net.mockImplementationOnce(() => new Promise<Response>((resolve) => { late = resolve; }));
+            w.net.mockImplementation(() => new Promise<Response>(() => undefined));
+            let kept: Response | undefined;
+            w.respond('/game/1', nav)!.then((r) => { kept = r; });
+            let none: Response | undefined;
+            w.respond('/game/2', nav)!.then((r) => { none = r; });
+            await vi.advanceTimersByTimeAsync(29_000);
+            expect(kept).toBeUndefined();
+            await vi.advanceTimersByTimeAsync(1_000);
+            expect(await kept!.text()).toBe('final v1');
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(none).toBeUndefined();
+            // the network's late answer still replaces the copy, for the next visit
+            late(finalPage('final v2'));
+            for (let i = 0; i < 20; i++) await vi.advanceTimersByTimeAsync(1);  // not settle(): the stalled /game/2 never ends
+            expect(await w.stores.get('gop-pages-v1')!.get(`${ORIGIN}/game/1`)!.clone().text()).toBe('final v2');
+        } finally { vi.useRealTimers(); }
+    });
+
+    test('offline, the offline page\'s icon comes from the shell copy', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(down);
+        const res = await w.get('/assets/img/web-app-manifest-192x192.png');
+        expect(await res!.text()).toBe('img');
+    });
+
+    test('kept finals are capped at 40, oldest first', async () => {
+        const w = await worker();
+        w.net.mockImplementation(async () => finalPage('f'));
+        for (let i = 0; i < 41; i++) await w.get(`/game/${i}`, nav);
+        const kept = [...w.stores.get('gop-pages-v1')!.keys()];
+        expect(kept).toHaveLength(40);
+        expect(kept[0]).toBe(`${ORIGIN}/game/1`);
+    });
+});

@@ -3,7 +3,9 @@
 // GamePage, PreGamePage): the tab favicon, the iOS home-screen icon, and the
 // web app manifest Android reads for its home-screen icon (#142). The PNGs
 // are the favicon's own renders, shipped with the favicon in #166.
+// 'pwa' (NM-0385): the installable app's manifest in place of site.webmanifest; off, the same bytes as before.
+import { isFeatureEnabled } from '../utils/features';
 ---
 <link rel="icon" type="image/x-icon" href="/assets/img/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
+<link rel="manifest" href={isFeatureEnabled('pwa', Astro.locals) ? '/app.webmanifest' : '/site.webmanifest'}>

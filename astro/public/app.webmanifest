@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Game on Paper",
+  "short_name": "Game on Paper",
+  "description": "Advanced stats, win probability and play-by-play for college football, the NFL and basketball.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f8f9fa",
+  "icons": [
+    { "src": "/assets/img/web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/web-app-manifest-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/web-app-maskable-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/assets/img/web-app-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "College football scores", "short_name": "CFB scores", "url": "/", "icons": [{ "src": "/assets/img/web-app-manifest-192x192.png", "sizes": "192x192" }] },
+    { "name": "NFL scores", "short_name": "NFL scores", "url": "/nfl", "icons": [{ "src": "/assets/img/web-app-manifest-192x192.png", "sizes": "192x192" }] }
+  ]
+}
