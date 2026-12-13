@@ -505,8 +505,12 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
         try { done = new Set(((await kv.get(doneKey, 'json')) as string[] | null) ?? []); } catch { result.kvErrors++; continue; }
         const before = done.size;
         const body = enc.encode(JSON.stringify(outcome.alert));
+        // each pass starts further along a game's followers, so ones a push service keeps refusing with a retryable
+        // answer can't take every send ahead of followers not yet tried
+        const start = ws.length > 1 ? (Math.floor(now / 120_000) * maxSends) % ws.length : 0;
+        const order = start ? [...ws.slice(start), ...ws.slice(0, start)] : ws;
         try {
-            for (const w of ws) {
+            for (const w of order) {
                 if (done.has(w.sub)) { await remove(w, false); continue; }  // pushed on an earlier pass: a stale listing
                 if (goneSubs.has(w.sub)) { await remove(w, true); continue; }
                 // a send costs one KV operation after it (the delete), and the done record one at the end

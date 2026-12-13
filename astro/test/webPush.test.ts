@@ -454,6 +454,17 @@ describe('kickoffs that move, and old news', () => {
         expect(seen.size).toBe(3);
     });
 
+    test("followers a push service keeps refusing can't take every send: each pass starts further along", async () => {
+        const kv = fakeKv();
+        for (const e of ['a', 'b', 'c']) await follow(kv, `https://fcm.googleapis.com/fcm/send/${e}`, 'cfb', '401752900', KICKED);
+        const tried = new Set<string>();
+        for (let pass = 0; pass < 3; pass++) {
+            const { posts } = await run(kv, () => header('post', true, '31', '24'), () => 500, { maxSends: 1, now: NOW + pass * 120_000 });
+            posts.forEach((p) => tried.add(p.endpoint));
+        }
+        expect(tried.size).toBe(3);
+    });
+
     test('a failed list ends the pass with what it read, counted, not thrown', async () => {
         const kv = fakeKv();
         await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'cfb', '401752900', KICKED);

@@ -606,7 +606,8 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
     an unfollow. A follow keeps its own expiry, so a game moved more than about two days later loses it. A game still
     not final 10 hours after kickoff is given up. The first pass each hour (minute 1) also asks about games kicking
     off in the next 72 hours, so a game moved earlier is caught before its old kickoff.
-  - On a final it sends each follower one payload, encrypted to its subscription (RFC 8291, aes128gcm) and signed with
+  - On a final it sends each follower one payload (each pass starting further along a game's followers, so ones a
+    push service keeps refusing can't hold every send), encrypted to its subscription (RFC 8291, aes128gcm) and signed with
     the VAPID key (RFC 8292). A pass makes at most 100 sends and starts nothing new after 60 s.
   - Staleness is judged by the run's own clock, so a late start never sends past the cutoff. A final is old news,
     dropped unsent, 90 minutes after its last play (the summary's newest play `wallclock`, trusted
