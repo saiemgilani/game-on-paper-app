@@ -9,7 +9,8 @@ export default async (page, base) => {
   if (!res || !res.ok()) throw new Error(`goto ${PATH} failed: status ${res ? res.status() : '(no response)'}`);
   const link = page.locator('a[href="#impact"]');
   if ((await link.count()) !== 1) throw new Error(`${PATH}: expected one "Impact" link (is the preview cookie set?)`);
-  if ((await page.locator('#impact-current_impact').count()) !== 1) throw new Error(`${PATH}: no Current impact row in the Impact table`);
+  // before the WNBA releases load there is no Current impact row: the walkthrough shows the table and hovers what is there
+  if ((await page.locator('#impact-current_impact').count()) !== 1) console.warn(`${PATH}: no Current impact row yet (releases not loaded)`);
   await page.waitForTimeout(1000);
   await link.click();
   const table = page.locator('#impact-table');

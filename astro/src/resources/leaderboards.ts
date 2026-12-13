@@ -83,12 +83,14 @@ const CURRENT_COL = /^(o_|d_)?current_impact(_rank|_pct)?$/;
 async function retrieveSeasonVsCurrent(league: BasketballLeague, s: string, q: Record<string, string>): Promise<BoardReads> {
     const games = BASKETBALL[league].gamesSource;
     const select = [...PRO_IMPACT_IDENTITY, 'gp', 'off_poss', 'def_poss', 'o_reml_rapm', 'd_reml_rapm', 'reml_rapm'].join(',');
+    // a failed or stalled current read leaves the season rows without current columns, not an unavailable board
+    const currentRows = <T>(cq: Record<string, string>) => retrieveRowsFrom<T>(games, 'current_impact', cq, TTL, true, NBA_READ_TIMEOUT_MS).catch((): T[] => []);
     const [rows, latest] = await Promise.all([
-        retrieveRowsFrom<BoardRow>(games, 'player_impact', { ...q, season_type: 'Regular Season', select }, TTL, true),
-        retrieveRowsFrom<{ as_of: string }>(games, 'current_impact', { season: s, select: 'as_of', order: '-as_of', limit: '1' }, TTL, true),
+        retrieveRowsFrom<BoardRow>(games, 'player_impact', { ...q, season_type: 'Regular Season', select }, TTL, true, NBA_READ_TIMEOUT_MS),
+        currentRows<{ as_of: string }>({ season: s, select: 'as_of', order: '-as_of', limit: '1' }),
     ]);
     const asOf = latest[0]?.as_of ?? null;
-    const current = asOf ? await retrieveRowsFrom<BoardRow>(games, 'current_impact', { season: s, as_of: asOf, order: '-off_poss', limit: String(BOARD_CAP) }, TTL, true) : [];
+    const current = asOf ? await currentRows<BoardRow>({ season: s, as_of: asOf, order: '-off_poss', limit: String(BOARD_CAP) }) : [];
     const byId = new Map(current.map((r) => [Number(r.player_id), r]));
     const joined = rows.map((r) => ({ ...r, ...Object.fromEntries(Object.entries(byId.get(Number(r.player_id)) ?? {}).filter(([k]) => CURRENT_COL.test(k))) }));
     return { rows: joined, names: new Map(), asOf };

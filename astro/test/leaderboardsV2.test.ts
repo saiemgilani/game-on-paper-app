@@ -467,6 +467,17 @@ describe('Season vs Current impact (#463 Q18): two producer reads joined by play
         expect(r.asOf).toBeNull();
         expect(r.rows.every((x) => x.current_impact === undefined)).toBe(true);
     });
+    test('a failed current read: the season rows alone, every read with a timeout', async () => {
+        sdv.from.mockImplementation(async (_src: unknown, table: string) => {
+            if (table === 'player_impact') return CI.seasonRows;
+            throw new Error('current_impact 404');
+        });
+        const r = await retrieveBoard('wnba', 2026, 'impact', 'ratings', 5, 'current');
+        expect(r.rows).toHaveLength(CI.seasonRows.length);
+        expect(r.asOf).toBeNull();
+        expect(r.rows.every((x) => x.current_impact === undefined)).toBe(true);
+        expect(sdv.from.mock.calls.map((c) => typeof c[5])).toEqual(['number', 'number']);
+    });
     test("the control: the NBA, and the WNBA with 'wnba-current-impact' on (NM-0407), whitelisted; elsewhere the Impact board is unchanged", () => {
         expect(parseControls(new URLSearchParams('impact=current'), 'nba', () => true).impact).toBe('current');
         for (const lg of ['wnba', 'mbb', 'wbb'] as const) expect(parseControls(new URLSearchParams('impact=current'), lg, () => true).impact).toBe('measures');
