@@ -687,7 +687,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'game-drive-summary': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary)'],
-        gates: ['owner-decision'], prs: [812, 836],
+        gates: ['owner-decision'], prs: [812, 836, 840],
     },
     'chart-builder-players': {
         // back to preview 2026-12-13 until Plus launches; promoting it with 'gop-plus' on puts player charts behind the Plus card
