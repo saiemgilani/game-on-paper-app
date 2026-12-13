@@ -17,7 +17,7 @@ import { CAP_RELEASE_URL, CAP_TTL_MS, readCapFile, resetCapMemo } from '../src/r
 import { CAP_UNAVAILABLE, CAP_UNCONFIGURED, evidenceFixtureOn, prepareNbaTeamCap } from '../src/routes/nba/teamCap';
 import {
     ADMIN_FIELD_PATHS, adminFieldPaths, depthChart, fmtMoney, isNbaTeamCapPath, overUnder, picksNeedReview, playerBadges, salaryCell,
-    salaryKnown, sheetFor, stripAdminOnly, teamSalaryLabel, tradeKicker, unknownAdminFields, type CapFile,
+    salaryKnown, sheetFor, STATUS_BADGE, stripAdminOnly, teamSalaryLabel, tradeKicker, unknownAdminFields, type CapFile,
 } from '../src/utils/nbaCap';
 import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
@@ -154,6 +154,23 @@ describe('the cells', () => {
         expect(picksNeedReview(undefined)).toBe(true);
         expect(picksNeedReview(sheetFor(file(), 17, 'BKN')!.team.picks)).toBe(true);
         expect(picksNeedReview(sheetFor(file(), 17, 'BKN')!.team.picks!.map((k) => ({ ...k, reviewed: true })))).toBe(false);
+    });
+    test('status chips use the house ramp, green to purple, never Bootstrap red, yellow or blue (owner, 12-13)', () => {
+        expect(STATUS_BADGE).toEqual({
+            under_cap: 'hulk-bg-green', under_minimum: 'bg-secondary', over_cap: 'hulk-bg-level-3', over_tax: 'hulk-bg-level-2',
+            over_first_apron: 'hulk-bg-level-1', over_second_apron: 'hulk-bg-purple',
+        });
+        expect(Object.values(STATUS_BADGE).join(' ')).not.toMatch(/bg-(danger|warning|info|primary)/);
+        // each hulk class has a light rule (nav-header.css) and a dark one (dark-game.css), both with black text: AA on every step
+        for (const file of ['nav-header.css', 'dark-game.css']) {
+            const css = readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8');
+            for (const cls of Object.values(STATUS_BADGE).filter((c) => c.startsWith('hulk-'))) {
+                // the bare class as a whole selector (not .x:hover or .x .y), so a pseudo-class rule cannot stand in for it
+                const body = css.match(new RegExp(`\\.${cls}(?=\\s*[,{])[^{]*\\{([^}]*)\\}`))?.[1];
+                expect(body, `${file} ${cls}`).toMatch(/background:\s*#[0-9a-f]{6}/i);
+                expect(body, `${file} ${cls}`).toMatch(/color:\s*black/);
+            }
+        }
     });
     test('a team is found by ESPN id, then abbreviation', () => {
         expect(sheetFor(file(), 1, 'XXX')!.team.abbr).toBe('ATL');
