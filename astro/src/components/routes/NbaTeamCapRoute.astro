@@ -1,0 +1,152 @@
+---
+// src/components/routes/NbaTeamCapRoute.astro: the private-beta cap sheet ('nba-team-cap-sheet', ACC-0375). The route
+// (routes/nba/teamCap.ts) hands it one of: an admin notice, the Plus card (no file data at all), or the team's sheet,
+// already stripped of admin-only fields for a non-admin. A stripped field reads as blank, never as zero.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import { teamLogoUrl } from '../../utils/league';
+import { assetUrl } from '../../utils/assetUrl';
+import type { Team } from '../../nba/data/teams';
+import {
+    capSeasonLabel, depthChart, fmtAsOf, fmtMoney, overUnder, picksNeedReview, playerBadges, salaryCell, STATUS_BADGE, STATUS_LABEL,
+    teamSalaryLabel, tradeKicker, type CapSheet,
+} from '../../utils/nbaCap';
+
+interface Props { team: Team; sheet?: CapSheet; notice?: string; teaser?: boolean }
+const { team, sheet, notice } = Astro.props;
+const title = `${team.name} cap sheet | Game on Paper`;
+const subtitle = `${team.name} salaries, cap lines, depth chart and draft picks.`;
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: 'NBA', url: '/nba', active: false }, { title: 'Teams', url: '/nba/teams', active: false },
+    { title: team.tricode, url: `/nba/team/${team.team_id}`, active: false }, { title: 'Cap', active: true },
+];
+const seasons = sheet?.seasons ?? [];
+const players = sheet?.team.players ?? [];
+const bySeason = (s: number) => sheet?.team.by_season?.find((r) => r.season === s);
+const lines = sheet?.cap_lines;
+const capLines: [string, number | null | undefined][] = lines
+    ? [['Cap', lines.salary_cap], ['Minimum', lines.minimum_team_salary], ['Tax', lines.tax_level], ['1st apron', lines.first_apron], ['2nd apron', lines.second_apron]]
+    : [];
+const money = (v: number | null | undefined) => (v === null || v === undefined ? '' : fmtMoney(v));
+const tone = (v: number | null | undefined) => (v !== null && v !== undefined && v < 0 ? 'numeral text-center text-danger' : 'numeral text-center');
+const depth = depthChart(players);
+const picks = sheet?.team.picks ?? [];
+---
+<GenericPage title={title} subtitle={subtitle} slug={`/nba/team/${team.team_id}/cap`} breadcrumbs={breadcrumbs}>
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <DarkModeLogos teamIds={[team.espn_id]} league="nba" />
+    <div class="container mb-4" data-flag="nba-team-cap-sheet" id="nba-team-cap">
+        <div class="d-flex align-items-center mb-2">
+            <img class={`team-logo-${team.espn_id} me-2`} width="48" height="48" src={teamLogoUrl('nba', team.espn_id, false)} alt="" />
+            <h1 class="h3 mb-0">{team.tricode} <span class="fw-normal">{team.name}</span></h1>
+        </div>
+        {notice && <p class="alert alert-warning small" role="status" id="nba-cap-notice">{notice}</p>}
+        {!sheet && !notice && <PlusTeaser inPanel rest={`the ${team.name} cap sheet`} />}
+        {sheet && (
+            <Fragment>
+                <p class="text-muted mb-2">As of {fmtAsOf(sheet.as_of_date)}</p>
+                {capLines.length > 0 && (
+                    <div class="d-flex flex-wrap gap-3 mb-3" id="nba-cap-lines">
+                        <div><span class="text-muted small d-block">Season</span><span class="numeral">{capSeasonLabel(sheet.season)}</span></div>
+                        {capLines.map(([label, v]) => <div><span class="text-muted small d-block">{label}</span><span class="numeral">{money(v)}</span></div>)}
+                    </div>
+                )}
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-fix-first-col" id="nba-cap-grid">
+                        <thead>
+                            <tr>
+                                <th class="text-left">Player</th>
+                                <th class="text-center">Age</th>
+                                <th class="text-center text-nowrap">Yrs w/ team</th>
+                                {seasons.map((s) => <th class="text-center">{capSeasonLabel(s)}</th>)}
+                                <th class="text-center text-nowrap">Trade kicker</th>
+                                <th class="text-left">Flags</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {players.map((p) => (
+                                <tr>
+                                    <td class="text-left text-nowrap"><strong>{p.name}</strong>{p.position && <span class="text-muted small ms-1">{p.position}</span>}</td>
+                                    <td class="numeral text-center">{p.age ?? ''}</td>
+                                    <td class="numeral text-center">{p.years_with_team ?? ''}</td>
+                                    {seasons.map((s) => {
+                                        const c = salaryCell(p, s);
+                                        return c.kind === 'amount' ? <td class="numeral text-center text-nowrap">{fmtMoney(c.amount)}</td>
+                                            : c.kind === 'under-contract' ? <td class="text-center text-muted small text-nowrap">under contract</td>
+                                            : <td></td>;
+                                    })}
+                                    <td class="numeral text-center text-nowrap">{tradeKicker(p)}</td>
+                                    <td class="text-left">{playerBadges(p).map((b) => <span class="badge bg-secondary me-1">{b}</span>)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                        <tfoot id="nba-cap-totals">
+                            <tr class="border-top">
+                                <th class="text-left">Team salary</th><td></td><td></td>
+                                {/* "N under contract" may wrap, so it never widens a season column past its amounts */}
+                                {seasons.map((s) => { const row = bySeason(s); return <td class={`numeral text-center${row?.team_salary != null ? ' text-nowrap' : ''}`}>{teamSalaryLabel(row)}</td>; })}
+                                <td></td><td></td>
+                            </tr>
+                            <tr>
+                                <th class="text-left text-nowrap">Over/(under) cap</th><td></td><td></td>
+                                {seasons.map((s) => { const v = overUnder(bySeason(s)?.cap_space); return <td class={`${tone(v)} text-nowrap`}>{money(v)}</td>; })}
+                                <td></td><td></td>
+                            </tr>
+                            <tr>
+                                <th class="text-left text-nowrap">Over/(under) tax</th><td></td><td></td>
+                                {seasons.map((s) => { const v = overUnder(bySeason(s)?.tax_space); return <td class={`${tone(v)} text-nowrap`}>{money(v)}</td>; })}
+                                <td></td><td></td>
+                            </tr>
+                            <tr>
+                                <th class="text-left">Status</th><td></td><td></td>
+                                {seasons.map((s) => { const st = bySeason(s)?.status; return <td class="text-center">{st && <span class={`badge ${STATUS_BADGE[st]}`}>{STATUS_LABEL[st]}</span>}</td>; })}
+                                <td></td><td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-6">
+                        <div class="card border rounded h-100" id="nba-cap-depth">
+                            <div class="card-body">
+                                <h2 class="h6">Depth chart</h2>
+                                {depth.length === 0 ? <p class="text-muted small mb-0">No depth chart on file.</p> : (
+                                    <table class="table table-sm mb-0">
+                                        <tbody>
+                                            {depth.map((g) => <tr><th class="text-left">{g.position}</th><td class="text-left">{g.players.map((p) => p.name).join(', ')}</td></tr>)}
+                                        </tbody>
+                                    </table>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="card border rounded h-100" id="nba-cap-picks">
+                            <div class="card-body">
+                                <h2 class="h6">Draft picks that moved</h2>
+                                {picks.length > 0 && (
+                                    <table class="table table-sm mb-2">
+                                        <thead><tr><th class="text-center">Year</th><th class="text-center">Rd</th><th class="text-left">From / to</th><th class="text-left">Protection</th></tr></thead>
+                                        <tbody>
+                                            {picks.map((k) => (
+                                                <tr>
+                                                    <td class="numeral text-center">{k.draft_year}</td>
+                                                    <td class="numeral text-center">{k.round}</td>
+                                                    <td class="text-left text-nowrap">{k.from} &rarr; {k.to}</td>
+                                                    <td class="text-left">{[k.protection, k.swap_with?.length ? `swap with ${k.swap_with.join(', ')}` : null].filter(Boolean).join('; ')}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                )}
+                                {picksNeedReview(sheet.team.picks) && <p class="text-muted small mb-0" id="nba-cap-picks-unreviewed">Pick ledger not yet reviewed</p>}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">Private beta. Sources: ESPN, NBA cap rules, curated pick ledger.</p>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>

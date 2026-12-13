@@ -296,6 +296,14 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'the sdv-db WNBA play-styles backfill (2006-2026) must run before the route shows a chip; on promotion, add wnba to '
             + "the glossary's Play style entry (glossary-basketball.json: its leagues and its last sentence)",
     },
+    // ACC-0375: the Nets' cap sheet; no Data API read, the private release asset only (resources/nbaCap.ts)
+    'nba-team-cap-sheet': {
+        leagues: ['nba'], routes: ['/nba/team/1610612751/cap'], reads: [],
+        sources: ['GitHub release sportsdataverse/nba-cap-data nba_cap_sheets: gop_team_cap.json (private, read with NBA_CAP_DATA_TOKEN)'],
+        prs: [0],
+        todo: 'set the NBA_CAP_DATA_TOKEN Worker secret (a read-only fine-grained token on sportsdataverse/nba-cap-data) before the '
+            + 'route renders; the sheet itself needs a Plus or admin viewer (owner D5), so the evidence check sees the Plus card otherwise',
+    },
     'bball-poe': {
         leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, '/nba/game/401811022'], reads: stats(['shot_quality_game', 'shot_quality_season']), prs: [470], evidence: [596],
     },

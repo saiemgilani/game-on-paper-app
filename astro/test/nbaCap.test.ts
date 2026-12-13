@@ -1,0 +1,295 @@
+// 'nba-team-cap-sheet' (ACC-0375): the admin-only strip, the private release read, the middleware gate, the route's
+// viewer split (owner D5) and the render, on the synthetic fixture (test/fixtures/nba-team-cap.json).
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+
+const secrets: Record<string, string | undefined> = { ADMIN_PASS: 'test-secret' };
+vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
+vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
+
+import { CAP_RELEASE_URL, CAP_TTL_MS, readCapFile, resetCapMemo } from '../src/resources/nbaCap';
+import { CAP_UNAVAILABLE, CAP_UNCONFIGURED, prepareNbaTeamCap } from '../src/routes/nba/teamCap';
+import {
+    ADMIN_FIELD_PATHS, adminFieldPaths, depthChart, fmtMoney, isNbaTeamCapPath, overUnder, picksNeedReview, playerBadges, salaryCell,
+    sheetFor, stripAdminOnly, teamSalaryLabel, tradeKicker, type CapFile,
+} from '../src/utils/nbaCap';
+import { FLAGS } from '../src/utils/features';
+import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
+
+const FIXTURE = readFileSync(new URL('./fixtures/nba-team-cap.json', import.meta.url), 'utf8');
+const file = (): CapFile => JSON.parse(FIXTURE);
+const TOKEN = 'github_pat_TESTONLY';
+const NETS = '1610612751';
+const ASSET_URL = 'https://api.github.com/repos/sportsdataverse/nba-cap-data/releases/assets/42';
+const STORAGE_URL = 'https://objects.githubusercontent.com/signed/gop_team_cap.json?sig=x';
+
+/** A GitHub that serves `body` as the asset: the release JSON, a 302 from the asset URL, the signed storage URL. */
+function github(body: unknown, opts: { releaseStatus?: number; assetUrl?: string } = {}) {
+    const calls: { url: string; headers: Record<string, string>; redirect?: string }[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        calls.push({ url, headers: { ...(init?.headers as Record<string, string>) }, redirect: init?.redirect });
+        if (url === CAP_RELEASE_URL) {
+            return opts.releaseStatus ? new Response('nope', { status: opts.releaseStatus })
+                : Response.json({ assets: [{ name: 'other.json', url: `${ASSET_URL}0` }, { name: 'gop_team_cap.json', url: opts.assetUrl ?? ASSET_URL }] });
+        }
+        if (url === (opts.assetUrl ?? ASSET_URL)) return new Response(null, { status: 302, headers: { Location: STORAGE_URL } });
+        if (url === STORAGE_URL) return Response.json(body);
+        return new Response('unexpected', { status: 599 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return { calls, fetchMock };
+}
+
+beforeEach(() => { resetCapMemo(); secrets.NBA_CAP_DATA_TOKEN = TOKEN; });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe('the path the flag gates', () => {
+    test('only /nba/team/<id>/cap', () => {
+        expect(isNbaTeamCapPath(`/nba/team/${NETS}/cap`)).toBe(true);
+        expect(isNbaTeamCapPath(`/nba/team/${NETS}/cap/`)).toBe(true);
+        for (const p of [`/nba/team/${NETS}`, `/nba/team/${NETS}/card.png`, `/wnba/team/1/cap`, `/nba/team/abc/cap`, `/nba/team/${NETS}/cap/x`]) {
+            expect(isNbaTeamCapPath(p), p).toBe(false);
+        }
+    });
+});
+
+describe('admin_only_fields (one mapping, ADMIN_FIELD_PATHS)', () => {
+    const nets = () => sheetFor(file(), 17, 'BKN')!;
+    test('players.trade_value removes both trade values and nothing else', () => {
+        const before = nets();
+        const after = stripAdminOnly(before, ['players.trade_value']);
+        for (const p of after.team.players!) {
+            expect(p).not.toHaveProperty('outgoing_trade_value');
+            expect(p).not.toHaveProperty('incoming_trade_value');
+            expect(p.salary_by_season).toBeDefined();
+            expect(p).toHaveProperty('trade_kicker_pct');
+        }
+        expect(before.team.players![0].outgoing_trade_value, 'the cached file is never mutated').toBe(42000000);
+    });
+    test('every field_sources name has a mapping, and each mapping removes something real', () => {
+        const f = file();
+        for (const name of Object.keys(f.field_sources)) {
+            expect(ADMIN_FIELD_PATHS[name], name).toBeDefined();
+            expect(JSON.stringify(stripAdminOnly(nets(), [name])), name).not.toBe(JSON.stringify(nets()));
+        }
+    });
+    test('the other names strip their fields; an unmapped dotted name is its own path', () => {
+        const s = stripAdminOnly(nets(), ['players.trade_kicker', 'picks', 'cap_lines', 'team_salary', 'players.age']);
+        expect(s.team.players![0]).not.toHaveProperty('trade_kicker_pct');
+        expect(s.team.players![0]).not.toHaveProperty('age');
+        expect(s.team.players![0].years_with_team).toBe(3);
+        expect(s.team.picks).toBeUndefined();
+        expect(s.cap_lines).toBeUndefined();
+        expect(s.team.by_season![0]).not.toHaveProperty('team_salary');
+        expect(s.team.by_season![0]).not.toHaveProperty('cap_space');
+        expect(s.team.by_season![0].status).toBe('over_cap');
+        expect(adminFieldPaths('players.age')).toEqual(['team.players.age']);
+        expect(adminFieldPaths('as_of_date')).toEqual(['as_of_date']);
+    });
+    test('an empty list strips nothing', () => {
+        expect(stripAdminOnly(nets(), [])).toEqual(nets());
+    });
+});
+
+describe('the cells', () => {
+    const p1 = () => sheetFor(file(), 17, 'BKN')!.team.players![0];
+    test('amount, under contract, blank', () => {
+        expect(salaryCell(p1(), 2027)).toEqual({ kind: 'amount', amount: 40000000 });
+        expect(salaryCell(p1(), 2030)).toEqual({ kind: 'under-contract' });
+        expect(salaryCell(p1(), 2031)).toEqual({ kind: 'blank' });
+        expect(salaryCell(p1(), 2040)).toEqual({ kind: 'blank' });
+    });
+    test('money, over/(under), the totals label', () => {
+        expect(fmtMoney(40000000)).toBe('$40,000,000');
+        expect(fmtMoney(-29000000)).toBe('($29,000,000)');
+        expect(overUnder(-1000000)).toBe(1000000); // $1M over the cap
+        expect(overUnder(29000000)).toBe(-29000000); // $29M under the tax
+        expect(overUnder(null)).toBeNull();
+        const rows = sheetFor(file(), 17, 'BKN')!.team.by_season!;
+        expect(teamSalaryLabel(rows[0])).toBe('$151,000,000');
+        expect(teamSalaryLabel(rows[3])).toBe('3 under contract');
+        expect(teamSalaryLabel(undefined)).toBe('');
+    });
+    test('badges, kicker, depth chart, pick note', () => {
+        const players = sheetFor(file(), 17, 'BKN')!.team.players!;
+        expect(playerBadges(players[3])).toEqual(['Poison pill', 'Base year']);
+        expect(playerBadges(players[8])).toEqual(['No contract on file']);
+        expect(tradeKicker(players[0])).toBe('15% ($2,000,000)');
+        expect(tradeKicker(players[2])).toBe('5%');
+        expect(tradeKicker(players[1])).toBe('');
+        expect(depthChart(players).map((g) => [g.position, g.players.map((p) => p.name)])).toEqual([
+            ['PG', ['Player One', 'Player Six']], ['SG', ['Player Two']], ['SF', ['Player Three', 'Player Seven']], ['PF', ['Player Four']], ['C', ['Player Five', 'Player Eight']],
+        ]);
+        expect(picksNeedReview([])).toBe(true);
+        expect(picksNeedReview(undefined)).toBe(true);
+        expect(picksNeedReview(sheetFor(file(), 17, 'BKN')!.team.picks)).toBe(true);
+        expect(picksNeedReview(sheetFor(file(), 17, 'BKN')!.team.picks!.map((k) => ({ ...k, reviewed: true })))).toBe(false);
+    });
+    test('a team is found by ESPN id, then abbreviation', () => {
+        expect(sheetFor(file(), 1, 'XXX')!.team.abbr).toBe('ATL');
+        expect(sheetFor(file(), 999, 'ATL')!.team.espn_team_id).toBe(1);
+        expect(sheetFor(file(), 999, 'XXX')).toBeNull();
+    });
+});
+
+describe('readCapFile: the private release asset', () => {
+    test('no token: unconfigured, and no request at all', async () => {
+        secrets.NBA_CAP_DATA_TOKEN = undefined;
+        const { fetchMock } = github(file());
+        expect(await readCapFile()).toEqual({ ok: false, reason: 'unconfigured' });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+    test('reads the asset by name, follows the redirect without the token, and keeps it 6 hours', async () => {
+        const { calls, fetchMock } = github(file());
+        const r = await readCapFile(1_000);
+        expect(r.ok && r.file.teams.length).toBe(2);
+        expect(calls.map((c) => c.url)).toEqual([CAP_RELEASE_URL, ASSET_URL, STORAGE_URL]);
+        expect(calls[0].headers.Authorization).toBe(`Bearer ${TOKEN}`);
+        expect(calls[1].headers).toMatchObject({ Authorization: `Bearer ${TOKEN}`, Accept: 'application/octet-stream' });
+        expect(calls[1].redirect).toBe('manual');
+        expect(calls[2].headers.Authorization, 'the signed storage URL never sees the token').toBeUndefined();
+        await readCapFile(1_000 + CAP_TTL_MS - 1);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        await readCapFile(1_000 + CAP_TTL_MS);
+        expect(fetchMock).toHaveBeenCalledTimes(6);
+    });
+    test('a failed read is unavailable, logs no token, and is not kept', async () => {
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        github(file(), { releaseStatus: 404 });
+        expect(await readCapFile()).toEqual({ ok: false, reason: 'unavailable' });
+        expect(JSON.stringify(err.mock.calls)).not.toContain(TOKEN);
+        const { fetchMock } = github(file());
+        expect((await readCapFile()).ok).toBe(true);
+        expect(fetchMock).toHaveBeenCalled();
+    });
+    test('an asset URL off api.github.com never gets the token; a body that is not a cap file is unavailable', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { calls } = github(file(), { assetUrl: 'https://evil.example/gop_team_cap.json' });
+        expect(await readCapFile()).toEqual({ ok: false, reason: 'unavailable' });
+        expect(calls.map((c) => c.url)).toEqual([CAP_RELEASE_URL]);
+        resetCapMemo();
+        github({ hello: 'world' });
+        expect(await readCapFile()).toEqual({ ok: false, reason: 'unavailable' });
+    });
+});
+
+describe('the middleware gate', () => {
+    async function rewrite(path: string, cookie?: string) {
+        let to: string | undefined = 'never-called';
+        const headers = cookie ? { cookie } : undefined;
+        const ctx: any = { request: new Request(`https://gameonpaper.com${path}`, { headers }), locals: {}, cache: { set: () => {} }, redirect: (l: string, s = 302) => new Response(null, { status: s, headers: { Location: l } }) };
+        const { onRequest } = await import('../src/middleware');
+        await (onRequest as any)(ctx, async (t?: string) => { to = t; return new Response('ok'); });
+        return { to, locals: ctx.locals };
+    }
+    test('the flag is preview, never on', () => expect(FLAGS['nba-team-cap-sheet']).toBe('preview'));
+    test('a public viewer is 404d; a preview viewer reaches the page with the Plus entitlement read', async () => {
+        expect((await rewrite(`/nba/team/${NETS}/cap`)).to).toBe('/404');
+        const cookie = `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}`;
+        const r = await rewrite(`/nba/team/${NETS}/cap`, cookie);
+        expect(r.to).toBeUndefined();
+        expect(r.locals.preview).toBe(true);
+        expect('plus' in r.locals, 'the entitlement is read for the sheet').toBe(true);
+        // the team page itself is untouched by the cap gate
+        expect((await rewrite(`/nba/team/${NETS}`, cookie)).locals).not.toHaveProperty('plus');
+    });
+});
+
+describe('the route: who sees what (owner D5)', () => {
+    const astro = (locals: Record<string, unknown>, id = NETS) => ({ params: { id }, locals, response: { headers: new Headers() } } as any);
+    test('every render is no-store; an unknown team is the 404', async () => {
+        const a = astro({ plus: { tier: 'plus' } }, '123');
+        expect(await prepareNbaTeamCap(a)).toEqual({ notFound: true });
+        expect(a.response.headers.get('Cache-Control')).toBe('no-store');
+    });
+    test('no token or a failed read: a notice for an admin, the 404 for anyone else', async () => {
+        secrets.NBA_CAP_DATA_TOKEN = undefined;
+        expect(await prepareNbaTeamCap(astro({ adminAuthed: true, adminPlus: true }))).toMatchObject({ notice: CAP_UNCONFIGURED });
+        expect(await prepareNbaTeamCap(astro({ plus: { tier: 'plus' } }))).toEqual({ notFound: true });
+        secrets.NBA_CAP_DATA_TOKEN = TOKEN;
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        github(file(), { releaseStatus: 500 });
+        expect(await prepareNbaTeamCap(astro({ adminAuthed: true, adminPlus: true }))).toMatchObject({ notice: CAP_UNAVAILABLE });
+        expect(await prepareNbaTeamCap(astro({ preview: true }))).toEqual({ notFound: true });
+    });
+    test('a preview viewer without Plus gets the Plus card and none of the file', async () => {
+        github(file());
+        const r = await prepareNbaTeamCap(astro({ preview: true, plus: null }));
+        expect(r).toMatchObject({ teaser: true });
+        expect(r).not.toHaveProperty('sheet');
+    });
+    test('Plus gets the sheet without admin_only_fields; an admin keeps them, except in ?admin_view=live', async () => {
+        const f = file();
+        f.admin_only_fields = ['players.trade_value'];
+        github(f);
+        const plus = await prepareNbaTeamCap(astro({ preview: true, plus: { tier: 'plus' } })) as any;
+        expect(plus.sheet.team.players[0]).not.toHaveProperty('outgoing_trade_value');
+        expect(plus.sheet.team.players[0].salary_by_season).toHaveLength(6);
+        const admin = await prepareNbaTeamCap(astro({ adminAuthed: true, adminPlus: true })) as any;
+        expect(admin.sheet.team.players[0].outgoing_trade_value).toBe(42000000);
+        const live = await prepareNbaTeamCap(astro({ adminAuthed: true, adminPlus: false, plus: { tier: 'plus' } })) as any;
+        expect(live.sheet.team.players[0]).not.toHaveProperty('outgoing_trade_value');
+    });
+});
+
+describe('the render', () => {
+    let container: AstroContainer;
+    beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+    const team = { team_id: 1610612751, tricode: 'BKN', name: 'Brooklyn Nets', color: '#000000', espn_id: 17 };
+    async function render(props: Record<string, unknown>) {
+        const { default: Route } = await import('../src/components/routes/NbaTeamCapRoute.astro');
+        return container.renderToString(Route, {
+            props: { team, ...props },
+            request: new Request(`https://gameonpaper.com/nba/team/${NETS}/cap`),
+            locals: { league: 'nba', preview: true } as any,
+        });
+    }
+    test('the sheet: header, grid, totals band, cards, footer', async () => {
+        const html = await render({ sheet: sheetFor(file(), 17, 'BKN') });
+        expect(html).toContain('data-flag="nba-team-cap-sheet"');
+        expect(html).toContain('As of Dec 13, 2026');
+        expect(html).toMatch(/Cap<\/span><span class="numeral">\$150,000,000/);
+        expect(html).toContain('2026-27');
+        expect(html).toContain('2031-32');
+        expect(html).toContain('Player One');
+        expect(html).toContain('$40,000,000');
+        expect(html).toContain('under contract</td>');
+        expect(html).toContain('3 under contract');
+        expect(html).toMatch(/text-danger[^"]*">\(\$29,000,000\)/); // 2026-27: $29M under the tax, red in parentheses
+        expect(html).toMatch(/class="numeral text-center text-nowrap">\$1,000,000/); // $1M over the cap: not red
+        expect(html).toContain('Over cap</span>');
+        expect(html).toContain('Poison pill');
+        expect(html).toContain('15% ($2,000,000)');
+        expect(html).toContain('BKN &rarr; SAS');
+        expect(html).toContain('swap with PHX');
+        expect(html).toContain('Pick ledger not yet reviewed');
+        expect(html).toContain('Private beta. Sources: ESPN, NBA cap rules, curated pick ledger.');
+        expect(html).toContain('team-logo-17');
+        expect(html).not.toContain('plus-teaser');
+    });
+    test('a reviewed ledger carries no note; a stripped field renders blank', async () => {
+        const s = stripAdminOnly(sheetFor(file(), 17, 'BKN')!, ['players.trade_kicker']);
+        s.team.picks = s.team.picks!.map((k) => ({ ...k, reviewed: true }));
+        const html = await render({ sheet: s });
+        expect(html).not.toContain('Pick ledger not yet reviewed');
+        expect(html).not.toContain('15%');
+    });
+    test('the teaser: the Plus card, no figures, no names', async () => {
+        const html = await render({ teaser: true });
+        expect(html).toContain('id="plus-teaser"');
+        expect(html).toContain('the Brooklyn Nets cap sheet');
+        expect(html).toContain('data-flag="nba-team-cap-sheet"');
+        expect(html).not.toMatch(/\$\d/);
+        expect(html).not.toContain('Player One');
+    });
+    test("the admin's notice", async () => {
+        const html = await render({ notice: CAP_UNCONFIGURED });
+        expect(html).toContain('id="nba-cap-notice"');
+        expect(html).toContain('NBA_CAP_DATA_TOKEN');
+        expect(html).not.toContain('plus-teaser');
+    });
+});

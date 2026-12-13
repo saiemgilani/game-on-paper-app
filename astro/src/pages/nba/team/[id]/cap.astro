@@ -1,0 +1,12 @@
+---
+// src/pages/nba/team/[id]/cap.astro: the private-beta cap sheet ('nba-team-cap-sheet', gated in middleware)
+import NbaTeamCapRoute from '../../../../components/routes/NbaTeamCapRoute.astro';
+import { prepareNbaTeamCap } from '../../../../routes/nba/teamCap';
+
+const r = await prepareNbaTeamCap(Astro);
+if ('notFound' in r) {
+    return Astro.rewrite('/404');
+}
+---
+
+<NbaTeamCapRoute {...r} />

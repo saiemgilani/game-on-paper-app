@@ -2570,3 +2570,14 @@ USAGE-LB, `test/usageLeaderboard.render.test.ts`. Captured from the Data API on 
 (college, the FBS read's depth) and 150 (NFL), plus `/v1/cfb/team_summaries?season=2025&select=team_id` (the 136 FBS
 teams). Keys: `usage_players`, `team_summaries` (college only). 578 of the 600 college rows are FBS teams'; North Dakota
 State (2449) is one of the FCS rows the board drops.
+
+## `nba-team-cap.json`
+A synthetic `gop_team_cap.json` (ACC-0375, `'nba-team-cap-sheet'`) in the private file's contract: two teams (the Nets,
+ESPN id 17, nine players; the Hawks, ESPN id 1, two), the 2027 season and five more, invented names ("Player One") and
+round numbers. No real salary, contract, depth or pick data: the real file is private (sportsdataverse/nba-cap-data,
+release `nba_cap_sheets`) and never enters this repo. `admin_only_fields` is empty, as the real file's is today; the
+tests set it on a copy.
+
+**Used by:** `test/nbaCap.test.ts` (the strip, the read, the route and the render) and the PR's screenshots.
+
+**To regenerate:** edit by hand, keeping it synthetic and the by-season totals equal to the players' amounts.

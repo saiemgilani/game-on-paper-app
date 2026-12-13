@@ -153,6 +153,22 @@ refuses until the window ends. A locked-out IP writes one *throttled* audit row 
 and account, not one per refused request. To lift a lock early, delete its `admin:fail:*` keys in the
 `GOP_ADMIN` namespace (username buckets are keyed by a hash of the name).
 
+## NBA cap sheet data
+
+The `nba-team-cap-sheet` preview page (`/nba/team/<id>/cap`) reads `gop_team_cap.json` from the
+`nba_cap_sheets` release of the private repo `sportsdataverse/nba-cap-data`, server-side, and keeps it
+6 hours in memory. Optional secret:
+
+- `NBA_CAP_DATA_TOKEN`: a fine-grained GitHub token, read-only (Contents: read) on that one repo. It is
+  sent only to `api.github.com`, never logged or rendered; the raw file never reaches a browser. Unset
+  or failing, a signed-in admin sees a "cap data not configured/unavailable" notice on the page and
+  everyone else gets the 404.
+  - Production: `cd astro && npx wrangler secret put NBA_CAP_DATA_TOKEN`.
+  - Local: add it to `astro/.dev.vars` and, in your working copy only, to `wrangler.jsonc`
+    `secrets.required` (as for `DISCORD_INBOX_WEBHOOK_URL` below). Don't commit either.
+
+The Python processor never reads it, so `docker-compose.yml` does not carry it.
+
 ## Team feedback inbox
 
 With the `feedback-inbox` flag on, a signed-in admin (the `gop_admin`
