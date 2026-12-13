@@ -60,6 +60,8 @@ const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.leagu
 // a filtered board's rank column: the FBS rank on college boards, the NFL rank on an AFC / NFC / division board
 const pool = LEAGUES[Astro.locals.league ?? 'cfb'].pool;
 const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
+// 'football-count-grouping' (ACC-2026-0382): the count columns (Games, Dropbacks, Yards, ...) grouped by thousands
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
 
 // Phones (below md): the sorted metric is the 9th column, off-screen at 390 px, so a copy of it sits
 // right after Player there and the original hides; md and up see the table unchanged. Both cells come
@@ -70,7 +72,7 @@ const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 
 function generateMetricCell(player: any, c: string, m: string, visibility = ""): string {
-    const valString = formatPlayerMetric(c, m, retrieveValue(player, m), "");
+    const valString = formatPlayerMetric(c, m, retrieveValue(player, m), "", group);
     // a value the producer did not publish is a blank, unshaded cell, never NaN: a consistency column is null under 3
     // games (early in a season, every row), as its glossary entry says, and some seasons' receiving rows carry no
     // EPA/play, success, catch rate or yards/play
@@ -117,7 +119,7 @@ if (category == "passing") {
 // anything that reads the markup.
 // ponytail: longest by characters approximates widest; the top 3 per column cover wide letters and digits.
 const rankText = (p: any, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1));
-const metricText = (p: any, m: string) => formatPlayerMetric(category, m, retrieveValue(p, m), "");
+const metricText = (p: any, m: string) => formatPlayerMetric(category, m, retrieveValue(p, m), "", group);
 const longest = (texts: string[], n = 1) => [...new Set(texts)].toSorted((a, b) => b.length - a.length).slice(0, n);
 const sizerNames = longest(content.map((p) => String(cleanField(p, nameField) ?? "")), 3);
 const sizerSchools = longest(content.map((p) => String(cleanField(p, "pos_team") ?? "")), 3);
@@ -153,7 +155,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                             ))
                         }
                     </thead>
-                    <tbody>
+                    <tbody data-flag={group ? 'football-count-grouping' : undefined}>
                         {/* name and school cells are text-nowrap like the rest of the row: the table scrolls sideways on a phone, and a
                            name or school that wrapped re-flowed by a line (21px) when Chivo loaded and the columns widened */}
                         {

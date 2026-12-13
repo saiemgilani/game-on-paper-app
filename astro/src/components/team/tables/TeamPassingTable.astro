@@ -1,6 +1,7 @@
 ---
 import type { SDVPassingSummary } from '../../../resources/sdv';
-import { formatStat, roundNumber } from '../../../utils/misc';
+import { formatStat, groupCount, roundNumber } from '../../../utils/misc';
+import { isFeatureEnabled } from '../../../utils/features';
 import TeamPlayerTable from './TeamPlayerTable.astro';
 
 interface Props {
@@ -8,9 +9,12 @@ interface Props {
 }
 
 const { players } = Astro.props;
+// 'football-count-grouping' (ACC-2026-0382): the count cells grouped by thousands
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
+function count<T>(v: T) { return groupCount(v, group); }
 ---
 
-<TeamPlayerTable id="passing-players" title="Passing" show={true}>
+<TeamPlayerTable id="passing-players" title="Passing" show={true} flag={group ? 'football-count-grouping' : undefined}>
     <Fragment slot="header">
         <th rowspan="1" colspan="1"></th>
         <th rowspan="1" colspan="1" class="box-heading" style="text-align: center;">Comp/Att</th>
@@ -32,11 +36,11 @@ const { players } = Astro.props;
                 return (
                     <tr>
                     <td style="text-align: left;">{ p.passer_player_name }</td>
-                    <td class="numeral" style="text-align: center;">{ p.comp }/{ p.att } ({roundNumber(compPct * 100, 2, 0)}% Comp)</td>
-                    <td class="numeral" style="text-align: center;">{ p.yards }</td>
-                    <td class="numeral" style="text-align: center;">{ p.passing_td }</td>
-                    <td class="numeral" style="text-align: center;">{ p.pass_int }</td>
-                    <td class="numeral" style="text-align: center;">{ p.sacked }</td>
+                    <td class="numeral" style="text-align: center;">{ count(p.comp) }/{ count(p.att) } ({roundNumber(compPct * 100, 2, 0)}% Comp)</td>
+                    <td class="numeral" style="text-align: center;">{ count(p.yards) }</td>
+                    <td class="numeral" style="text-align: center;">{ count(p.passing_td) }</td>
+                    <td class="numeral" style="text-align: center;">{ count(p.pass_int) }</td>
+                    <td class="numeral" style="text-align: center;">{ count(p.sacked) }</td>
                     {/* <td class="numeral" style="text-align: center;">{ roundNumber(parseFloat(p.statistics.detmer || 0), 2, 2) }</td> */}
                     <td class="numeral" style="text-align: center;">{ formatStat(p.yardsdropback, 2, 2) }</td>
                     <td class="numeral" style="text-align: center;">{ formatStat(p.EPAplay, 2, 2) }</td>

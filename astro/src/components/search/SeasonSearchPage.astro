@@ -8,7 +8,8 @@ import DarkModeLogos from "../DarkModeLogos.astro";
 import PlayerLink from "../player/PlayerLink.astro";
 import type { SDVPlayerSeasonWide } from "../../resources/sdv";
 import { espnLogoLeague, leaguePath } from "../../utils/league";
-import { roundNumber } from "../../utils/misc";
+import { groupCount, roundNumber } from "../../utils/misc";
+import { isFeatureEnabled } from "../../utils/features";
 import { STAT_FILTERS, STAT_SEARCH_LIMIT } from "../../utils/statSearch";
 import { keepPreviewSurface } from "../../utils/preview";
 import "../../styles/bootstrap-icons-subset.css";
@@ -30,7 +31,9 @@ const breadcrumbs: PageBreadcrumb[] = [
     { title: "Tools", active: false },
     { title: "Season Search", url: pageUrl, active: true },
 ];
-const cell = (v: unknown) => (v === null || v === undefined ? "-" : roundNumber(v as number, 0, 0));
+// 'football-count-grouping' (ACC-2026-0382): the box-score totals grouped by thousands ("4,191")
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
+const cell = (v: unknown) => (v === null || v === undefined ? "-" : groupCount(roundNumber(v as number, 0, 0), group));
 ---
 
 <GenericPage title="Season Search" subtitle="Player-seasons meeting every stat threshold" slug={pageUrl} breadcrumbs={breadcrumbs}>
@@ -69,7 +72,7 @@ const cell = (v: unknown) => (v === null || v === undefined ? "-" : roundNumber(
                     <div class="row mb-3">
                         <div class="col-12">
                             <div class="table-responsive">
-                                <table class="table table-sm table-responsive">
+                                <table class="table table-sm table-responsive" data-flag={group ? 'football-count-grouping' : undefined}>
                                     <thead>
                                         <th class="text-right" colspan="1">Rk</th>
                                         <th class="text-left" colspan="1">Player</th>

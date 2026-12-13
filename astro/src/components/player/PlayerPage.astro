@@ -46,7 +46,7 @@ import { passDirectionTable } from '../../utils/passDirection';
 import type { SDVPlayer } from '../../resources/sdv';
 import type { PlayerSections } from '../../routes/player';
 import { LEAGUES, espnLogoLeague, leaguePath, teamCountOf } from '../../utils/league';
-import { cleanTextForTeam, formatRank, formatNumber, formatPercent, generateColorRampValue, numberOrNull, cleanField } from '../../utils/misc';
+import { cleanTextForTeam, formatRank, formatNumber, formatPercent, generateColorRampValue, groupCount, numberOrNull, cleanField } from '../../utils/misc';
 import { datasetJsonLd, playerDescription, playerTitle, PLAYER_PAGE_VARIABLES } from '../../utils/seo';
 import { formatHeight, playerPath, splitPercentileCaption, totalGameLog } from '../../utils/players';
 import { SPLIT_PERCENTILE_MIN_PLAYS } from '../../resources/sdv';
@@ -165,11 +165,13 @@ const bio: string[] = [
     college.length === 0 ? null
         : `College: ${college.map((c) => cleanTextForTeam(c, cfbTeamIdByName(c))).join('; ')}`,
 ].filter(Boolean) as string[];
+// 'football-count-grouping' (ACC-2026-0382): the summary's counts grouped by thousands, as the season table's are
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
 // the season summary, in the same table format as every other section rather
 // than a row of loose tiles (review on #267)
 const summary: { label: string, value: string, title: string }[] = [
-    { label: 'Games', value: `${totals.games}`, title: 'Games with a play carrying this player' },
-    { label: 'Plays', value: `${totals.plays}`, title: 'Plays from scrimmage on a numbered down carrying this player' },
+    { label: 'Games', value: `${groupCount(totals.games, group)}`, title: 'Games with a play carrying this player' },
+    { label: 'Plays', value: `${groupCount(totals.plays, group)}`, title: 'Plays from scrimmage on a numbered down carrying this player' },
     { label: 'EPA', value: formatNumber(totals.epa, 2), title: 'Total Expected Points Added over those plays' },
     { label: 'EPA/play', value: totals.plays > 0 ? formatNumber(totals.epa_per_play, 2) : '—', title: 'Expected Points Added per play' },
     { label: 'SR%', value: formatPercent(totals.success_rate), title: 'Share of those plays with positive EPA' },
@@ -249,7 +251,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
         <Panel id="player-summary" title={season === null ? 'Career Summary' : `${season} Season Summary`} show={true} class="mb-md-3">
             <Fragment slot="panel-body">
                 {season !== null && (
-                <div class="table-responsive mb-4" id="player-summary-totals">
+                <div class="table-responsive mb-4" id="player-summary-totals" data-flag={group ? 'football-count-grouping' : undefined}>
                     <table class="table table-sm">
                         <thead>
                             <tr>{summary.map((t) => <th class="text-center" colspan="1"><abbr title={t.title}>{t.label}</abbr></th>)}</tr>
