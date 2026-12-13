@@ -37,6 +37,8 @@ export interface LeaderboardsParams {
     bpmOnly?: true;
     /** Season vs Current: the current_impact rows' date (null: none this season); undefined on the other views */
     asOf?: string | null;
+    /** Season vs Current: the current read failed; the page says so and is not cached */
+    currentFailed?: true;
     /** ACC-2026-0118 ('leaderboard-class-filter', college player boards): the class select is offered; absent when off */
     classOffered?: true;
     /** the class the board is filtered to */
@@ -68,6 +70,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     let rows: BoardRow[] | null = null;
     let names = new Map<string, string>();
     let asOf: string | null | undefined;
+    let currentFailed: true | undefined;
     // the rows the board read, before a class filter: its "no rows yet" line, the cap, and which bases and views have
     // percentiles (a class with no rows does not make the producer's percentiles disappear)
     let pool: BoardRow[] | null = null;
@@ -78,7 +81,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
             retrieveBoard(league, season, asked.board, asked.group, asked.unit, asked.impact, cap),
             playerClass ? retrieveClassIds(league, season, playerClass, asked.board === 'impact') : undefined,
         ]);
-        ({ rows, names, asOf } = read);
+        ({ rows, names, asOf, currentFailed } = read);
         pool = rows;
         if (ids) {
             classMissing = ids.size === 0;
@@ -94,7 +97,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     const spec = boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly);
     const sortCol = spec.cols.find((c) => c.key === controls.sort)!;
     const kept = controls.qualified ? all.filter((r) => isQualified(r, spec, league)) : all;
-    if (rows && rows.length > 0) setCache(Astro, seasonCache(league));
+    if (rows && rows.length > 0 && !currentFailed) setCache(Astro, seasonCache(league));
     else uncacheable(Astro);
     return {
         league, season, seasons, current, controls, spec,
@@ -106,6 +109,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
         boards: boardsFor(isFlagLive('bball-war-boards', Astro.locals)),
         ...(bpmOnly ? { bpmOnly: true as const } : {}),
         ...(asOf !== undefined ? { asOf } : {}),
+        ...(currentFailed ? { currentFailed } : {}),
         ...(classOffered ? { classOffered: true as const } : {}),
         ...(playerClass ? { playerClass, cap } : {}),
         ...(classMissing ? { classMissing: true as const } : {}),

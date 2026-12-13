@@ -476,7 +476,18 @@ describe('Season vs Current impact (#463 Q18): two producer reads joined by play
         expect(r.rows).toHaveLength(CI.seasonRows.length);
         expect(r.asOf).toBeNull();
         expect(r.rows.every((x) => x.current_impact === undefined)).toBe(true);
-        expect(sdv.from.mock.calls.map((c) => typeof c[5])).toEqual(['number', 'number']);
+        expect(r.currentFailed).toBe(true);
+        expect(sdv.from.mock.calls.every((c) => c[5] === 8000)).toBe(true);
+        // the page says the view is unavailable and is not cached (the next request retries the read)
+        const { data, html, A } = await board('wnba', '?season=2026&impact=current');
+        expect(data.currentFailed).toBe(true);
+        expect(html).toContain('Current impact is her expected impact going forward, unavailable right now.');
+        expect(A.response.headers.get('Cache-Control')).toBe('no-store');
+    });
+    test('a found season with no current rows yet is cached and says not built yet', async () => {
+        serveCurrent([], []);
+        const r = await retrieveBoard('nba', 2027, 'impact', 'ratings', 5, 'current');
+        expect(r.currentFailed).toBeUndefined();
     });
     test("the control: the NBA, and the WNBA with 'wnba-current-impact' on (NM-0407), whitelisted; elsewhere the Impact board is unchanged", () => {
         expect(parseControls(new URLSearchParams('impact=current'), 'nba', () => true).impact).toBe('current');

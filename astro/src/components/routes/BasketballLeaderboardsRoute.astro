@@ -25,7 +25,7 @@ import { basketballHelpKey, metricHelpButton, metricHelpPopovers } from '../../u
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: LeaderboardsParams }
-const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, classOffered, playerClass, cap, classMissing, bpmOnly = false } = Astro.props.data;
+const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, bpmOnly = false } = Astro.props.data;
 const { board, group, unit, impact, bases, basis, view, qualified, sort, basisFallback, viewFallback } = controls;
 const vsCurrent = board === 'impact' && impact === 'current';
 // 'bball-metric-help': a "?" beside each column with a glossary entry, its definition in a popover on tap (the column
@@ -125,7 +125,7 @@ const unitNote = board === 'impact' ? (vsCurrent || bpmOnly ? 'Per 100 possessio
     : board === 'value' ? `Rating per 100 possessions; VORP and WAR are season totals, WAR in wins with its 90% interval (Low to High).${pro ? '' : ' College seasons are short, so VORP (a full season one point per 100 above replacement is 1) reads above WAR (wins); both are the producer’s.'}`
     : board === 'poe' ? 'Field goals only: free throws are not shots in the model.' : false;
 // Season vs Current: what each rating is, and Current impact's date (the producer's latest weekly as_of)
-const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s plus-minus impact, shrunk toward ${pronoun} box-score prior. Current impact is ${pronoun} expected impact going forward, ${asOf ? `as of ${fmtDate(asOf)}, from games before that date` : 'not built for this season yet'}.`;
+const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s plus-minus impact, shrunk toward ${pronoun} box-score prior. Current impact is ${pronoun} expected impact going forward, ${asOf ? `as of ${fmtDate(asOf)}, from games before that date` : currentFailed ? 'unavailable right now' : 'not built for this season yet'}.`;
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={url({})}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
