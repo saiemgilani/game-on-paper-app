@@ -108,7 +108,7 @@ import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO
 import { csvCell, toCsv } from '../src/utils/csv';
 import { builderTeamAxis, isPlusBuilderMetric } from '../src/utils/chartBuilder';
 import { METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../src/utils/constants';
-import { BOX_CSV_COLUMNS, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
+import { BOX_CSV_COLUMNS, passDirectionLocked, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
 import { clearPlusViewerMemo, proSignInResponse } from '../src/resources/pro';
@@ -1457,6 +1457,8 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
         const depthFlags = { 'gop-plus': true, 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'bball-current-impact': true };
         expect(isPlusGatedPage(depth.path, { preview: true, flagOverrides: depthFlags }, new URLSearchParams(depth.q))).toBe(true);
         const depthAdmin = await run(`${depth.path}?${depth.q}&flags=${Object.keys(depthFlags).map((f) => `${f}:on`).join(',')}`, { preview: true, admin: true });
+        expect(depthAdmin.rewrittenTo).toBeUndefined();
+        expect(depthAdmin.res.status).toBe(200);
         expect(depthAdmin.res.headers.get('Location')).toBeNull();
         expect(depthAdmin.locals.plusTeaser).toBeUndefined();
         // /plus/** acts on a subscriber's own account (saved teams, exports): an admin without Plus still goes to the card
@@ -1467,6 +1469,9 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
         expect(isFeatureEnabled('bball-war', { flagOverrides: launched, adminAuthed: true, adminPlus: true })).toBe(true);
         expect(isFeatureEnabled('bball-war', { flagOverrides: launched, adminAuthed: true, adminPlus: false })).toBe(false);
         expect(isFeatureEnabled('bball-war', { flagOverrides: launched })).toBe(false);
+        // and the football player page's Passing Direction panel
+        expect(passDirectionLocked({ flagOverrides: { 'gop-plus': true }, adminPlus: true })).toBe(false);
+        expect(passDirectionLocked({ flagOverrides: { 'gop-plus': true }, adminPlus: false })).toBe(true);
     });
 
     test('a Usage board teases its default view only: another season or sort redirects there; Plus keeps every view', async () => {
