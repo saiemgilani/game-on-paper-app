@@ -22,6 +22,9 @@ const PRECACHE = [OFFLINE_URL, '/assets/img/web-app-manifest-192x192.png'];
 // how many final game pages and static files are kept; the oldest go first
 const MAX_PAGES = 40;
 const MAX_STATIC = 300;
+// how long a page waits on a stalled network before its kept final is shown (only a page with a kept copy waits less
+// than the browser would: an uncached page can take 15-20 s to render, so a page with no copy never gives up early)
+const STALL_MS = 10_000;
 
 // never read or kept: per-viewer pages, sign-in, billing, the admin tools and the APIs (also under /preview)
 const NEVER = /^\/(preview\/)?(account|billing|pro|plus|admin|api)(\/|$)/;
@@ -59,10 +62,12 @@ self.addEventListener('fetch', (event) => {
     else if (REFRESHED.test(url.pathname)) event.respondWith(refreshBehind(req, event));
 });
 
-/** Keeps a copy as the newest entry and drops the oldest past `max` (Cache keys come back in insertion order). */
+/**
+ * Keeps a copy as the newest entry and drops the oldest past `max` (Cache keys come back in insertion order, and a put
+ * replaces an entry by appending it). The old copy goes only once the new one is in: a failed write leaves it.
+ */
 async function keep(name, req, res, max) {
     const cache = await caches.open(name);
-    await cache.delete(req);
     await cache.put(req, res);
     const keys = await cache.keys();
     await Promise.all(keys.slice(0, Math.max(0, keys.length - max)).map((k) => cache.delete(k)));
@@ -73,20 +78,46 @@ function keepBehind(event, name, req, res, max) {
     event.waitUntil(keep(name, req, res, max).catch(() => undefined));
 }
 
+/** Cache Storage can fail (a full or disabled store, a private window): a read that fails is a miss. */
+async function lookup(name, req, options) {
+    try {
+        return await (await caches.open(name)).match(req, options);
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * What a page's answer means for its copy: a marked final is kept; any other HTML page answered 200 drops the copy,
+ * since the server no longer calls it a settled final for this viewer. Called before the body is read (the clone).
+ */
+function record(event, req, res) {
+    if (!res.ok) return;  // an error says nothing about the copy
+    if (res.headers.get(OFFLINE_HEADER) === 'final') { keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES); return; }
+    if (!(res.headers.get('content-type') ?? '').startsWith('text/html')) return;
+    event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.delete(req, { ignoreVary: true })).catch(() => undefined));
+}
+
+const stall = () => new Promise((resolve) => setTimeout(resolve, STALL_MS));
+
 async function page(req, event) {
+    const network = Promise.resolve(event.preloadResponse).then((r) => r ?? fetch(req));
+    // the copy follows the network's answer, even one that comes after a kept copy was shown
+    event.waitUntil(network.then((res) => record(event, req, res), () => undefined));
+    const kept = await lookup(PAGE_CACHE, req, { ignoreVary: true });
     let res;
     try {
-        res = (await event.preloadResponse) ?? await fetch(req);
+        res = kept ? await Promise.race([network, stall()]) : await network;
     } catch {
-        const kept = await (await caches.open(PAGE_CACHE)).match(req, { ignoreVary: true });
-        return kept ?? (await caches.match(OFFLINE_URL)) ?? Response.error();
+        return kept ?? (await lookup(SHELL_CACHE, OFFLINE_URL)) ?? Response.error();
     }
-    if (res.ok && res.headers.get(OFFLINE_HEADER) === 'final') keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES);
+    // a stalled network, or a server error while a settled final is kept: the copy (a 404 and the like stand)
+    if (!res || (res.status >= 500 && kept)) return kept;
     return res;
 }
 
 async function cacheFirst(req, event) {
-    const kept = await (await caches.open(STATIC_CACHE)).match(req);
+    const kept = await lookup(STATIC_CACHE, req);
     if (kept) return kept;
     const res = await fetch(req);
     if (res.ok) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
@@ -94,7 +125,8 @@ async function cacheFirst(req, event) {
 }
 
 async function refreshBehind(req, event) {
-    const kept = await (await caches.open(STATIC_CACHE)).match(req);
+    // the offline page's icon is precached in the shell, so it shows offline before any refresh kept it
+    const kept = (await lookup(STATIC_CACHE, req)) ?? (await lookup(SHELL_CACHE, req));
     const fresh = fetch(req).then((res) => {
         if (res.ok) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
         return res;

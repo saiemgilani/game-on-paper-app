@@ -14,20 +14,28 @@ const on = isFeatureEnabled('pwa', Astro.locals);
   <script is:inline>
     (function () {
       if (!('serviceWorker' in navigator)) return;
-      var register = function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); };
-      if (document.readyState === 'complete') register(); else window.addEventListener('load', register);
       var row = document.getElementById('pwa-install');
+      // no worker, no offline finals: the line is never offered, and the console says why
+      var failed = false;
+      var register = function () {
+        navigator.serviceWorker.register('/sw.js').catch(function (err) {
+          failed = true;
+          if (row) row.hidden = true;
+          console.warn('Game on Paper: the offline worker did not register', err);
+        });
+      };
+      if (document.readyState === 'complete') register(); else window.addEventListener('load', register);
       if (!row) return;
       var installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       if (installed) return;
       var btn = row.querySelector('[data-pwa="prompt"]');
       var ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      if (ios) { row.querySelector('[data-pwa="ios"]').hidden = false; row.hidden = false; return; }
+      if (ios) { row.querySelector('[data-pwa="ios"]').hidden = false; row.hidden = failed; return; }
       var deferred = null;
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferred = e;
-        btn.hidden = false; row.hidden = false;
+        btn.hidden = false; row.hidden = failed;
       });
       btn.addEventListener('click', function () {
         if (!deferred) return;

@@ -53,10 +53,11 @@ type Req = { url: string; method: string; mode?: string };
 const ORIGIN = 'https://gameonpaper.com';
 const keyOf = (r: Req | string): string => (typeof r === 'string' ? new URL(r, ORIGIN).href : r.url);
 
-const failing = { put: false };
+const failing = { put: false, open: false };
 function fakeCaches() {
     const stores = new Map<string, Map<string, Response>>();
     const open = async (name: string) => {
+        if (failing.open) throw new Error('SecurityError');
         if (!stores.has(name)) stores.set(name, new Map());
         const m = stores.get(name)!;
         return {
@@ -91,11 +92,21 @@ async function worker() {
         clients: { claim: async () => undefined },
     };
     vm.runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'),
-        { self, caches: api, fetch: (r: Req | string) => net(r), URL, Response, Promise, Math, Error });
+        { self, caches: api, fetch: (r: Req | string) => net(r), URL, Response, Promise, Math, Error, setTimeout, console });
     const waits: Promise<unknown>[] = [];
     handlers.install({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
     await Promise.all(waits);
     /** dispatches a fetch; undefined when the worker let it go to the network untouched */
+    /** dispatches a fetch and returns the answer without waiting on the copies behind it */
+    const respond = (path: string, init: { mode?: string; method?: string; origin?: string } = {}) => {
+        let answer: Promise<Response> | undefined;
+        handlers.fetch({
+            request: { url: (init.origin ?? ORIGIN) + path, method: init.method ?? 'GET', mode: init.mode },
+            respondWith: (p: Promise<Response>) => { answer = p; },
+            waitUntil: (p: Promise<unknown>) => waits.push(p),
+        });
+        return answer;
+    };
     const get = async (path: string, init: { mode?: string; method?: string; origin?: string } = {}) => {
         let answer: Promise<Response> | undefined;
         handlers.fetch({
@@ -107,7 +118,7 @@ async function worker() {
         await Promise.all(waits);  // the copies are kept behind the answer
         return res;
     };
-    return { net, stores, get, settle: () => Promise.all(waits) };
+    return { net, stores, get, respond, settle: () => Promise.all(waits) };
 }
 
 const nav = { mode: 'navigate' };
@@ -173,6 +184,83 @@ describe('public/sw.js', () => {
         await w.get('/_astro/app.abc123.js');
         await w.get('/_astro/app.abc123.js');
         expect(w.net).toHaveBeenCalledTimes(1);
+    });
+
+    test('a server error shows the kept final; a 404 stands; no copy, the error stands', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(async () => finalPage('final'));
+        await w.get('/game/1', nav);
+        w.net.mockImplementationOnce(async () => new Response('bad gateway', { status: 502 }));
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('final');
+        w.net.mockImplementationOnce(async () => new Response('gone', { status: 404 }));
+        expect((await w.get('/game/1', nav))!.status).toBe(404);
+        w.net.mockImplementationOnce(async () => new Response('bad gateway', { status: 502 }));
+        expect((await w.get('/game/2', nav))!.status).toBe(502);
+    });
+
+    test('a page the server no longer marks drops its copy', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(async () => finalPage('final'));
+        await w.get('/game/1', nav);
+        w.net.mockImplementationOnce(async () => new Response('held', { headers: { 'content-type': 'text/html' } }));
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('held');
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('offline page');
+    });
+
+    test('a failed write keeps the copy it would have replaced', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(async () => finalPage('final v1'));
+        await w.get('/game/1', nav);
+        failing.put = true;
+        try {
+            w.net.mockImplementationOnce(async () => finalPage('final v2'));
+            await w.get('/game/1', nav);
+        } finally { failing.put = false; }
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('final v1');
+    });
+
+    test('a Cache Storage that fails is a miss: the network still answers', async () => {
+        const w = await worker();
+        failing.open = true;
+        try {
+            w.net.mockImplementationOnce(async () => finalPage('final'));
+            expect(await (await w.get('/game/1', nav))!.text()).toBe('final');
+            w.net.mockImplementationOnce(async () => new Response('js'));
+            expect(await (await w.get('/_astro/app.abc123.js'))!.text()).toBe('js');
+            w.net.mockImplementationOnce(async () => new Response('png'));
+            expect(await (await w.get('/assets/img/logo.png'))!.text()).toBe('png');
+            w.net.mockImplementationOnce(down);
+            expect((await w.get('/game/1', nav))!.type).toBe('error');
+        } finally { failing.open = false; }
+    });
+
+    test('a stalled network shows the kept final after 10 s; a page with no copy keeps waiting', async () => {
+        vi.useFakeTimers();
+        try {
+            const w = await worker();
+            w.net.mockImplementationOnce(async () => finalPage('final'));
+            await w.get('/game/1', nav);
+            w.net.mockImplementation(() => new Promise<Response>(() => undefined));
+            let kept: Response | undefined;
+            w.respond('/game/1', nav)!.then((r) => { kept = r; });
+            let none: Response | undefined;
+            w.respond('/game/2', nav)!.then((r) => { none = r; });
+            await vi.advanceTimersByTimeAsync(9_000);
+            expect(kept).toBeUndefined();
+            await vi.advanceTimersByTimeAsync(1_000);
+            expect(await kept!.text()).toBe('final');
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(none).toBeUndefined();
+        } finally { vi.useRealTimers(); }
+    });
+
+    test('offline, the offline page\'s icon comes from the shell copy', async () => {
+        const w = await worker();
+        w.net.mockImplementationOnce(down);
+        const res = await w.get('/assets/img/web-app-manifest-192x192.png');
+        expect(await res!.text()).toBe('img');
     });
 
     test('kept finals are capped at 40, oldest first', async () => {
