@@ -174,8 +174,8 @@ describe('the WNBA (NM-0407)', () => {
         a.astro.url = new URL(`https://gameonpaper.com/wnba/players/${PID}?season=2026`);
         return a.astro;
     };
-    test("its own flag, 'preview'; the NBA's flag alone does not show it", async () => {
-        expect(FLAGS['wnba-current-impact']).toBe('preview');
+    test("its own flag, 'on' since NM-0434; the NBA's flag alone does not show it", async () => {
+        expect(FLAGS['wnba-current-impact']).toBe('on'); // NM-0434, promoted 2026-12-13
         expect([currentImpactFlag('wnba'), currentImpactFlag('nba')]).toEqual(['wnba-current-impact', 'bball-current-impact']);
         const r = ok(await prepareBasketballPlayer(wnba({ 'bball-current-impact': true }), 'wnba'));
         expect(reads.current).not.toHaveBeenCalled();

@@ -5,7 +5,7 @@
 // 'image-fallback' (ACC-2026-0153, on) is forced off too unless named: it adds the Footer's script to every page, which the
 // byte-identity captures (test/nba/__byte_identity__) predate. 'game-finder' (every league, was 'bball-game-finder') is
 // forced off the same way: its Tools-menu link would otherwise land in every preview capture. So is 'pwa' (NM-0385):
-// its manifest link and Footer line are on every page. 'wnba-current-impact' (NM-0407) is the WNBA's 'bball-current-impact';
+// its manifest link and Footer line are on every page. 'wnba-current-impact' (NM-0407; 'on' since NM-0434) is the WNBA's 'bball-current-impact';
 // 'wnba-*' preview flags (sections inside a 'bball-*' one, such as 'wnba-play-styles', NM-0406) are forced off the same way.
 import { FLAGS } from '../../src/utils/features';
 
