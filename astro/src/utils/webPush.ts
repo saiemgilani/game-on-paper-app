@@ -14,6 +14,8 @@
  */
 
 const enc = new TextEncoder();
+/** bytes backed by a plain ArrayBuffer, which is what WebCrypto and fetch take */
+export type Bytes = Uint8Array<ArrayBuffer>;
 
 /** The leagues whose game pages carry the bell (GameHeader.astro is the football header). */
 export const PUSH_LEAGUES = ['cfb', 'nfl'] as const;
@@ -33,19 +35,19 @@ const PUSH_HOSTS = ['fcm.googleapis.com', 'push.services.mozilla.com', 'push.app
 
 // ---- bytes ----
 
-export function b64urlToBytes(s: string): Uint8Array {
+export function b64urlToBytes(s: string): Bytes {
     const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
     const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
     return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
-export function bytesToB64url(bytes: Uint8Array): string {
+export function bytesToB64url(bytes: Bytes): string {
     let s = '';
     for (const b of bytes) s += String.fromCharCode(b);
     return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function concat(...parts: Uint8Array[]): Uint8Array {
+function concat(...parts: Bytes[]): Bytes {
     const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
     let at = 0;
     for (const p of parts) { out.set(p, at); at += p.length; }
@@ -53,7 +55,7 @@ function concat(...parts: Uint8Array[]): Uint8Array {
 }
 
 /** a base64url string that decodes to exactly `length` bytes (and, for a P-256 public key, starts 0x04), else null */
-function decodeExact(s: unknown, length: number, uncompressedPoint = false): Uint8Array | null {
+function decodeExact(s: unknown, length: number, uncompressedPoint = false): Bytes | null {
     if (typeof s !== 'string' || !/^[A-Za-z0-9_-]+$/.test(s)) return null;
     try {
         const b = b64urlToBytes(s);
@@ -62,20 +64,20 @@ function decodeExact(s: unknown, length: number, uncompressedPoint = false): Uin
     } catch { return null; }
 }
 
-async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+async function hmac(key: Bytes, data: Bytes): Promise<Bytes> {
     const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     return new Uint8Array(await crypto.subtle.sign('HMAC', k, data));
 }
 
 /** a P-256 private key from its 32-byte scalar and its 65-byte public point */
-export function importP256Private(d: Uint8Array, pub: Uint8Array, algorithm: 'ECDH' | 'ECDSA'): Promise<CryptoKey> {
+export function importP256Private(d: Bytes, pub: Bytes, algorithm: 'ECDH' | 'ECDSA'): Promise<CryptoKey> {
     const jwk = { kty: 'EC', crv: 'P-256', d: bytesToB64url(d), x: bytesToB64url(pub.slice(1, 33)), y: bytesToB64url(pub.slice(33, 65)), ext: true };
     return crypto.subtle.importKey('jwk', jwk, { name: algorithm, namedCurve: 'P-256' }, true, algorithm === 'ECDH' ? ['deriveBits'] : ['sign']);
 }
 
 // ---- keys and settings ----
 
-export interface PushKeys { publicKey: string; privateKey: Uint8Array; publicBytes: Uint8Array }
+export interface PushKeys { publicKey: string; privateKey: Bytes; publicBytes: Bytes }
 
 /** The VAPID pair, or null when either secret is missing or malformed: then push is off everywhere. */
 export function pushKeys(publicKey: unknown, privateKey: unknown): PushKeys | null {
@@ -157,11 +159,11 @@ export function parseKickoff(v: unknown, now: number): number | null {
  * One aes128gcm record (RFC 8188) holding `plaintext`, readable only by the browser holding the subscription's keys.
  * `salt` and `asKeys` are for the RFC's test vector; each push gets fresh ones.
  */
-export async function encryptPayload(plaintext: Uint8Array, uaPublic: Uint8Array, authSecret: Uint8Array,
-    opts: { salt?: Uint8Array; asKeys?: { privateKey: CryptoKey; publicKey: Uint8Array } } = {}): Promise<Uint8Array> {
+export async function encryptPayload(plaintext: Bytes, uaPublic: Bytes, authSecret: Bytes,
+    opts: { salt?: Bytes; asKeys?: { privateKey: CryptoKey; publicKey: Bytes } } = {}): Promise<Bytes> {
     if (plaintext.length > 3000) throw new Error('push payload too large');
     const salt = opts.salt ?? crypto.getRandomValues(new Uint8Array(16));
-    let asPrivate: CryptoKey, asPublic: Uint8Array;
+    let asPrivate: CryptoKey, asPublic: Bytes;
     if (opts.asKeys) {
         asPrivate = opts.asKeys.privateKey;
         asPublic = opts.asKeys.publicKey;
