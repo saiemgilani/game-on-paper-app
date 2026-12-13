@@ -440,8 +440,9 @@ async function runBrowser() {
     let chrome = null;
     let profile = null;
     // A fresh Chrome per path: Lighthouse's storage reset unregisters the page's service worker (the 'pwa' flag's
-    // /sw.js) before every run, and a long-lived Chrome keeps each unregistered worker's process, ~120 MB a run, until
-    // the runner runs out of memory ~430 runs in (every run of 2026-12-13 after #825). Closing Chrome ends them all.
+    // /sw.js) before every run, and in a local reproduction a long-lived Chrome kept one more process per run (none
+    // without the worker). One Chrome for every path lost the runner ~100 minutes in, on every run of 2026-12-13 after
+    // #825. Closing Chrome ends them all.
     // Each launch gets its own profile folder, so one a late Chrome helper still holds is only left for the end.
     const closeChrome = async () => {
         if (chrome) await chrome.close().catch(() => {});
