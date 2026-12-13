@@ -300,7 +300,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'nba-team-cap-sheet': {
         leagues: ['nba'], routes: ['/nba/team/1610612751/cap'], reads: [],
         sources: ['GitHub release sportsdataverse/nba-cap-data nba_cap_sheets: gop_team_cap.json (private, read with NBA_CAP_DATA_TOKEN)'],
-        prs: [0],
+        prs: [831],
         todo: 'set the NBA_CAP_DATA_TOKEN Worker secret (a read-only fine-grained token on sportsdataverse/nba-cap-data) before the '
             + 'route renders; the sheet itself needs a Plus or admin viewer (owner D5), so the evidence check sees the Plus card otherwise',
     },
