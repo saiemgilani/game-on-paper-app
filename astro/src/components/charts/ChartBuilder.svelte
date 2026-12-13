@@ -6,7 +6,7 @@
     import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS, SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../../utils/constants';
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
-    import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
+    import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, reconfigureChart, isPlusBuilderMetric } from '../../utils/chartBuilder';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
 
@@ -502,11 +502,7 @@
                 config
             )
         } else {
-            console.log("reloading data with new config")
-            builderChart.data = config.data
-            builderChart.plugins = config.plugins
-            builderChart.options = config.options
-            builderChart.update()
+            reconfigureChart(builderChart, config)
         }
     }
 

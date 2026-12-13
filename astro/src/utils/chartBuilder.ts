@@ -436,3 +436,21 @@ export function labelOrder(points: readonly { x: unknown; y: unknown; name?: str
     const score = (p: P) => Math.hypot((p.x - mx) / sx, (p.y - my) / sy);
     return plotted.toSorted((a, b) => Number(hit(b.p)) - Number(hit(a.p)) || score(b.p) - score(a.p)).map(({ i }) => i);
 }
+
+/**
+ * Redraw a built Chart.js chart with a new config. Chart.js reads a chart's inline plugins from `chart.config.plugins`,
+ * which has a getter and no setter, so they are replaced in place: assigning `chart.plugins` did nothing, and the first
+ * render's plugins kept drawing. Player mode's name labels close over the points they were built for, so a filtered
+ * chart kept naming the unfiltered players at its new marks (ACC-2026-0377: QBs named under "RB").
+ */
+export function reconfigureChart(
+    chart: { data: unknown; options: unknown; config: { plugins?: unknown[] }; update: () => void },
+    config: { data: unknown; options?: unknown; plugins?: unknown[] },
+): void {
+    chart.data = config.data;
+    chart.options = config.options;
+    // the builder always builds with a plugins array (Chart.js keeps that same array as config.plugins)
+    const live = chart.config.plugins!;
+    live.splice(0, live.length, ...(config.plugins ?? []));
+    chart.update();
+}
