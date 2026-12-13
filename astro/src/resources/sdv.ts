@@ -1136,8 +1136,9 @@ export interface SDVTeamSummaryRequest {
     league?: League
     pin?: SdvPin // a stamped render's pin; see requestSDV
     withGames?: boolean // also read valid_games: only 'nfl-pregame-projection' and the team page's 'nfl-projected-schedule' ask, so flag-off reads are unchanged
+    timeoutMs?: number // a board read's bound (TEAM_BOARD_TIMEOUT_MS); unset, the read waits as it always has
 }
-export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, maxLookback, league = 'cfb', pin, withGames = false }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
+export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, maxLookback, league = 'cfb', pin, withGames = false, timeoutMs }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
     if (!season && !category && !team_id) {
         console.error(`failed to retreive remote league data, must provide 'year' AND/OR 'type'`)
@@ -1187,7 +1188,7 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
     payload["limit"] = 150;
 
     try {        
-        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV(endpoint, new URLSearchParams(payload), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, undefined, pin);
+        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV(endpoint, new URLSearchParams(payload), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, timeoutMs, pin);
         // a 200 without a data array reads as a failed read ([]), never as undefined rows every caller would filter
         if (!Array.isArray(content?.data)) {
             console.error(`team summaries ${league} ${season}: the response carried no data array`);
@@ -1204,7 +1205,7 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
         } else if ((season >= SDV_MAX_LOOKBACK_YEAR) && ((season - 1) < (maxLookback || SDV_MAX_LOOKBACK_YEAR))) {
             return [];
         } else {
-            return await retrieveTeamSummaries({ season: (season - 1), category, week, team_id, columns, maxLookback, league, pin, withGames });
+            return await retrieveTeamSummaries({ season: (season - 1), category, week, team_id, columns, maxLookback, league, pin, withGames, timeoutMs });
         }
     }
 }
@@ -1240,7 +1241,9 @@ const NFL_DRIVE_RANKED: readonly (readonly [string, boolean])[] = [
  * strength faced: those ranks are worked out here over the 32 teams, in the producers' order. team_tendencies counts the
  * postseason too, team_summaries the regular season only (the board's note says so).
  */
-/** A board read's bound: a stalled Data API answer fails the read instead of holding the page */
+/** A board read's bound: a stalled Data API answer fails the read instead of holding the page. Every team board with a read
+ *  of its own (routes/leaderboards.ts prepareTeamBoardRead) is bounded by it (fourth downs by its own CFB_FOURTH_DOWNS_TIMEOUT_MS), so a stall is an empty, uncacheable board (#644).
+ *  It bounds the read itself: the ingest-stamp meta check before it (SDV_META_TIMEOUT_MS) adds up to 5 s, so ~20 s worst case. */
 export const TEAM_BOARD_TIMEOUT_MS = 10_000;
 async function retrieveNflDriveEfficiency(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
     // strict and bounded: a failed, stalled or empty read throws, and the page (routes/leaderboards.ts
@@ -1270,8 +1273,8 @@ export async function retrieveDriveEfficiency(season: number, pin?: SdvPin, leag
     const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['drive-efficiency']).filter((c) => !DRIVE_RATING_COLUMNS.includes(c));
     const select = ['team_id', ...DRIVE_RATING_COLUMNS, ...DRIVE_RATING_COLUMNS.map((c) => `${c}_rank`)].join(',');
     const [summaries, ratings] = await Promise.all([
-        retrieveTeamSummaries({ season, columns, maxLookback: season, league: 'cfb', ...(pin ? { pin } : {}) }),
-        requestSDV('ratings', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'))
+        retrieveTeamSummaries({ season, columns, maxLookback: season, league: 'cfb', timeoutMs: TEAM_BOARD_TIMEOUT_MS, ...(pin ? { pin } : {}) }),
+        requestSDV('ratings', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, TEAM_BOARD_TIMEOUT_MS)
             .then((c: SDVAPIResponse<Record<string, unknown>>) => c?.data ?? [])
             .catch((err: unknown) => { console.error(`ERROR while loading ratings from SDV: ${err}`); return []; }),
     ]);
@@ -1316,7 +1319,7 @@ export function pivotDefenseVsPosition(rows: Record<string, any>[]): SDVTeamSumm
 export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
     const select = ['team_id', 'pos_team', 'conference', 'position_group', ...DVP_METRICS, ...DVP_METRICS.map((m) => `${m}_pct`)].join(',');
     const query = new URLSearchParams({ season: String(season), ...(league === 'cfb' ? { division: 'fbs' } : {}), select, limit: '1000' });
-    const content: SDVAPIResponse<Record<string, any>> = await requestSDV('defense_vs_position', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, undefined, pin);
+    const content: SDVAPIResponse<Record<string, any>> = await requestSDV('defense_vs_position', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, TEAM_BOARD_TIMEOUT_MS, pin);
     return pivotDefenseVsPosition(content?.data ?? []);
 }
 
@@ -1337,7 +1340,7 @@ export async function retrieveDeservedWins(season: number, pin?: SdvPin, league:
     const select = ['pos_team', 'team_id', 'season', 'conference', 'division', ...(nfl ? [] : ['fbs_class']), 'paper_index_span', ...columns,
         ...columns.filter((c) => !SDV_TEAM_UNRANKED_COLUMNS.includes(c)).map((c) => `${c}_rank`)].join(',');
     try {
-        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, undefined, pin);
+        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, TEAM_BOARD_TIMEOUT_MS, pin);
         const rows = content?.data ?? [];
         return nfl ? rows.map((r: any) => ({ ...r, paper_index_wins: r.deserved_wins != null && r.luck_wins != null ? Math.round(r.deserved_wins + r.luck_wins) : null })) : rows;
     } catch (err) {
