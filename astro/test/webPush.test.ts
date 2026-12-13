@@ -222,7 +222,32 @@ async function run(kv: ReturnType<typeof fakeKv>, status: (l: string, g: string)
         post: async (endpoint, init) => { posts.push({ endpoint, init }); return new Response(null, { status: post(endpoint) }); },
         ...extra,
     });
-    return { result, posts, statusCalls };
+    return { result, posts, statusCalls, keys: k };
+}
+
+/** RFC 8291 decryption with the RFC's user-agent keys (SUB's p256dh and auth), as a browser would */
+async function decrypt(body: Uint8Array): Promise<string> {
+    const hmac = async (key: Uint8Array, data: Uint8Array) => new Uint8Array(await crypto.subtle.sign('HMAC',
+        await crypto.subtle.importKey('raw', key as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), data as BufferSource));
+    const cat = (...parts: Uint8Array[]) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parts) { out.set(p, i); i += p.length; } return out; };
+    const te = new TextEncoder();
+    const salt = body.slice(0, 16), idlen = body[20], asPublic = body.slice(21, 21 + idlen), ct = body.slice(21 + idlen);
+    expect(new DataView(body.buffer, body.byteOffset).getUint32(16)).toBe(4096);
+    const uaPublic = b64urlToBytes(RFC.uaPublic);
+    const ua = await importP256Private(b64urlToBytes(RFC.uaPrivate), uaPublic, 'ECDH');
+    const as = await crypto.subtle.importKey('raw', asPublic as BufferSource, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: as }, ua, 256));
+    const prkKey = await hmac(b64urlToBytes(RFC.auth), ecdh);
+    const ikm = await hmac(prkKey, cat(te.encode('WebPush: info\0'), uaPublic, asPublic, new Uint8Array([1])));
+    const prk = await hmac(salt, ikm);
+    const cek = (await hmac(prk, cat(te.encode('Content-Encoding: aes128gcm\0'), new Uint8Array([1])))).slice(0, 16);
+    const nonce = (await hmac(prk, cat(te.encode('Content-Encoding: nonce\0'), new Uint8Array([1])))).slice(0, 12);
+    const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']);
+    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, key, ct));
+    let end = plain.length - 1;
+    while (end > 0 && plain[end] === 0) end--;
+    expect(plain[end]).toBe(2);  // the last record's delimiter
+    return new TextDecoder().decode(plain.slice(0, end));
 }
 
 describe('runPushAlerts', () => {
@@ -232,13 +257,22 @@ describe('runPushAlerts', () => {
         const kv = fakeKv();
         await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'cfb', '401752900', KICKED);
         await follow(kv, 'https://web.push.apple.com/b', 'cfb', '401752900', KICKED);
-        const { result, posts } = await run(kv, () => header('post', true, '31', '24'), () => 201);
+        const { result, posts, keys } = await run(kv, () => header('post', true, '31', '24'), () => 201);
+        const runKeys = Promise.resolve(keys);
         expect(result).toMatchObject({ follows: 2, games: 1, checked: 1, sent: 2, dropped: 0, failed: 0, kvErrors: 0 });
         expect(posts.map((p) => p.endpoint).sort()).toEqual(['https://fcm.googleapis.com/fcm/send/a', 'https://web.push.apple.com/b']);
         const h = posts[0].init.headers as Record<string, string>;
         expect(h).toMatchObject({ 'Content-Encoding': 'aes128gcm', TTL: '21600', Topic: 'cfbfinal401752900' });
-        expect(h.Authorization).toMatch(/^vapid t=.+, k=.+$/);
-        expect((posts[0].init.body as Uint8Array).length).toBeGreaterThan(86);
+        // the token verifies with the pair's public key, for the push service's origin
+        const m = h.Authorization.match(/^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/)!;
+        const k = (await runKeys)!;
+        expect(m[4]).toBe(k.pub);
+        expect(JSON.parse(new TextDecoder().decode(b64urlToBytes(m[2])))).toMatchObject({ aud: new URL(posts[0].endpoint).origin });
+        expect(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k.verifyKey, b64urlToBytes(m[3]), new TextEncoder().encode(`${m[1]}.${m[2]}`))).toBe(true);
+        // and the body is aes128gcm that the subscription's keys decrypt to the alert
+        expect(JSON.parse(await decrypt(posts[0].init.body as Uint8Array))).toEqual({
+            title: 'Final: Ohio State 31, Michigan 24', body: 'Tap for the box score, win probability and every play.',
+            url: '/game/401752900', tag: 'final-cfb-401752900' });
         expect([...kv.store.keys()].filter((k) => k.startsWith('push:watch:'))).toEqual([]);
         expect(JSON.parse(kv.store.get('push:done:cfb:401752900')!.value)).toHaveLength(2);
         // the record is written once for the game, not once a send (KV takes one write a second to a key)
@@ -350,14 +384,15 @@ describe('kickoffs that move, and old news', () => {
         expect(lastPlayAt(null)).toBeNull();
     });
 
-    test("a game ESPN moved is judged by its new kickoff, and its follows are rewritten with it", async () => {
+    test("a game ESPN moved is judged by its new kickoff, kept in the game's record; the follows are never rewritten", async () => {
         const kv = fakeKv();
         await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', KICKED);
         // flexed to tonight: still scheduled, the follow now carries the new kickoff (and is not asked about until then)
         const flexed = NOW + 4 * 3600_000;
         const first = await run(kv, () => header('pre', false, '0', '0', 'STATUS_SCHEDULED', flexed), () => 201);
         expect(first.result).toMatchObject({ moved: 1, sent: 0 });
-        expect(metaK(kv)).toEqual([flexed]);
+        expect(metaK(kv)).toEqual([KICKED]);
+        expect(kv.store.get('push:kick:nfl:401772900')!.metadata).toEqual({ k: flexed });
         expect((await run(kv, () => null, () => 201)).statusCalls).toEqual([]);
 
         // a follow made before a flex, read once the late game is over: its stored kickoff is 10 hours old, ESPN's is 3
@@ -396,10 +431,32 @@ describe('kickoffs that move, and old news', () => {
         expect((await run(kv, () => ended, () => 201)).statusCalls).toEqual([]);  // not due by the stored kickoff
         const { result } = await run(kv, () => ended, () => 201, { refreshAhead: true });
         expect(result).toMatchObject({ sent: 1, stale: 0 });
-        // and a game two days out is left alone
+        // and a game four days out is left alone
         const far = fakeKv();
-        await follow(far, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772901', NOW + 48 * 3600_000);
+        await follow(far, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772901', NOW + 96 * 3600_000);
         expect((await run(far, () => null, () => 201, { refreshAhead: true })).statusCalls).toEqual([]);
+    });
+
+    test('more due games than a pass reads: each pass starts further along', async () => {
+        const kv = fakeKv();
+        for (let i = 0; i < 3; i++) await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', `40177290${i}`, KICKED + i * 60_000);
+        const seen = new Set<string>();
+        for (let pass = 0; pass < 3; pass++) {
+            const { statusCalls, result } = await run(kv, () => header('in', false, '7', '3', 'STATUS_IN_PROGRESS', KICKED), () => 201,
+                { maxGames: 1, now: NOW + pass * 120_000 });
+            expect(result.truncated).toBe(true);
+            statusCalls.forEach((c) => seen.add(c));
+        }
+        expect(seen.size).toBe(3);
+    });
+
+    test('a failed list ends the pass with what it read, counted, not thrown', async () => {
+        const kv = fakeKv();
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'cfb', '401752900', KICKED);
+        (kv.list as any).mockImplementationOnce(async () => { throw new Error('KV list failed'); });
+        const { result, posts } = await run(kv, () => header('post', true, '31', '24'), () => 201);
+        expect(result).toMatchObject({ follows: 0, kvErrors: 1, truncated: true });
+        expect(posts).toEqual([]);
     });
 
     test('a kickoff that did not move is not rewritten', async () => {

@@ -42,7 +42,10 @@ const on = keys !== null && await keysMatchCached(keys);
         const STORE = 'gop-push-follows';
         const bells = [...document.querySelectorAll<HTMLButtonElement>('button[data-push-follow]')];
         const first = bells[0];
-        const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+        // iOS has push only in a Home Screen app, so a Safari tab gets no bell even where it exposes the APIs
+        const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+        const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && (!ios || standalone);
         if (first && supported && Notification.permission !== 'denied') {
             const { key = '', league = '', game = '' } = first.dataset;
             // The worker and the current subscription are read before the press, so a first tap calls subscribe() with no
@@ -52,6 +55,7 @@ const on = keys !== null && await keysMatchCached(keys);
             let current: PushSubscription | null = null;
             const ready = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)
                 .then(async (r) => { current = await r.pushManager.getSubscription().catch(() => null); reg = r; return r; });
+            // the bell shows once the worker is ready, so a tap never waits on it before subscribe()
             ready.catch((err) => console.warn('push alert: service worker', err));
             const id = `${league}:${game}`;
             const read = (): string[] => {
@@ -91,8 +95,10 @@ const on = keys !== null && await keysMatchCached(keys);
                 try {
                     const following = Notification.permission === 'granted' && read().includes(id);
                     if (following) {
-                        await ready;
-                        if (current && !(await post('unfollow', { endpoint: current.endpoint })).ok) throw new Error('unfollow failed');
+                        // read again if the lookup at load found nothing; a lookup that fails keeps the follow on (the
+                        // server would still push). No subscription at all: nothing can be pushed, so the follow is gone.
+                        const sub = current ?? await (reg ?? await ready).pushManager.getSubscription();
+                        if (sub && !(await post('unfollow', { endpoint: sub.endpoint })).ok) throw new Error('unfollow failed');
                         write(read().filter((x) => x !== id));
                         show(false);
                         return;
@@ -127,7 +133,7 @@ const on = keys !== null && await keysMatchCached(keys);
             };
             for (const b of bells) b.addEventListener('click', toggle);
             // notifications turned off since (or a follow made in another profile): the bell reads off
-            show(Notification.permission === 'granted' && read().includes(id));
+            ready.then(() => show(Notification.permission === 'granted' && read().includes(id)), () => undefined);
         }
     </script>
 )}

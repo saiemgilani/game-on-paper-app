@@ -8,9 +8,10 @@ import {
  * The cron's final-score pass ('web-push', utils/webPush.ts runPushAlerts) on the Worker's own bindings. worker.ts calls
  * it only while pushSendingOn holds: the flags not off, the VAPID pair set and WEB_PUSH_SEND "1".
  */
-export async function runPushCron(env: Env, now: number): Promise<PushRunResult> {
-    // `now` is the cron's scheduled time: the first pass of each hour (minute 1) also looks ahead, and reports a bad pair
-    const hourly = new Date(now).getUTCMinutes() < 2;
+export async function runPushCron(env: Env, scheduledTime: number, now = Date.now()): Promise<PushRunResult> {
+    // the schedule sets the cadence (the first pass of each hour, minute 1, also looks ahead and reports a bad pair); the
+    // run's own clock judges what is old news, so a late start never sends a score past its cutoff
+    const hourly = new Date(scheduledTime).getUTCMinutes() < 2;
     const e = env as unknown as { ESPN_API_CACHE: PushKv; VAPID_PUBLIC_KEY?: string; VAPID_PRIVATE_KEY?: string; VAPID_SUBJECT?: string };
     const keys = pushKeys(e.VAPID_PUBLIC_KEY, e.VAPID_PRIVATE_KEY);
     // A pair that does not match would get every push refused (403), and a refused follow is deleted: send nothing. The

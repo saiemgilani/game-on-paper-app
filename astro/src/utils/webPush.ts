@@ -23,6 +23,8 @@ export type PushLeague = (typeof PUSH_LEAGUES)[number];
 
 export const WATCH_PREFIX = 'push:watch:';
 const DONE_PREFIX = 'push:done:';
+/** a game whose kickoff ESPN moved since it was followed: `push:kick:<league>:<game>`, the new kickoff in its metadata */
+const KICK_PREFIX = 'push:kick:';
 /** follows one subscription may hold at once */
 export const MAX_FOLLOWS = 25;
 /** KV metadata is capped at 1,024 bytes serialized; an endpoint plus keys this long is refused at follow time */
@@ -309,7 +311,7 @@ export interface PushRunDeps {
     /** nothing new (an ESPN read, a send) is started past this long into the pass, so one pass never runs into the next */
     budgetMs?: number;
     /**
-     * Also ask ESPN about games kicking off in the next 36 hours (after the due ones, inside maxGames), so a game moved
+     * Also ask ESPN about games kicking off in the next 72 hours (after the due ones, inside maxGames), so a game moved
      * earlier is rewritten before its final; the Worker sets it on the first pass of each hour.
      */
     refreshAhead?: boolean;
@@ -344,10 +346,10 @@ export const STALE_AFTER_KICKOFF_MS = 6 * 3600_000;
 /** A game still not final this long after kickoff (postponed or stuck, with no new date) is given up on. */
 export const GIVE_UP_AFTER_KICKOFF_MS = 10 * 3600_000;
 /** How far ahead the hourly refresh looks for kickoffs ESPN may have moved earlier. */
-export const REFRESH_AHEAD_MS = 36 * 3600_000;
+export const REFRESH_AHEAD_MS = 72 * 3600_000;
 /** A last play earlier than this after kickoff is not the end of a game (a wall clock ESPN filled for early plays only). */
 const MIN_GAME_MS = 2 * 3600_000;
-/** A kickoff ESPN moved by more than this (a flex, a TBD set) is written back to the game's follows. */
+/** A kickoff ESPN moved by more than this (a flex, a TBD set) is recorded for the game. */
 const KICKOFF_MOVED_MS = 5 * 60_000;
 /** malformed follows deleted in one pass, at most */
 const MAX_CLEANUP = 50;
@@ -357,14 +359,14 @@ const STATUS_CONCURRENCY = 5;
  * One pass: read every follow, ask ESPN about each game far enough past kickoff to be over, and push the final to its
  * followers.
  * - The kickoff is ESPN's current one, read each pass: a game flexed or given its time since the follow is judged by
- *   the new one, and its follows are rewritten with it.
+ *   the new one, which a per-game record (`push:kick:`) keeps for the passes after.
  * - A follow is deleted once its push is accepted, or when its subscription is gone (404/410), refused (400/403/413)
  *   or unusable (its keys do not encrypt); a busy or failing push service keeps it for the next pass.
  * - Each game's sent subscriptions are recorded once per pass in `push:done:<league>:<game>` (two days), so a follow a
  *   stale KV list still shows is not pushed twice. Passes are two minutes apart, so the record's one write a pass stays
  *   under KV's one write a second to a key. A pass cut short between a send and that write can repeat the push on the
  *   next pass; the notification's tag (the game) makes the repeat replace the first.
- * - A failed KV read or write is counted and skipped; a failed list ends the pass. KV operations are capped per pass
+ * - A failed KV read, write or list is counted and skipped (a failed list ends the pass with what it read). KV operations are capped per pass
  *   (`maxKvOps`; a game's done record may go one past it); a follow left undeleted expires on its own two days after
  *   kickoff.
  */
@@ -391,7 +393,9 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
     let cursor: string | undefined, pages = 0, cleaned = 0;
     do {
         if (!spend()) break;
-        const page = await kv.list({ prefix: WATCH_PREFIX, cursor });
+        let page: Awaited<ReturnType<PushKv['list']>>;
+        // a failed list ends the pass with what it read: counted, never a failed task
+        try { page = await kv.list({ prefix: WATCH_PREFIX, cursor }); } catch { result.kvErrors++; result.truncated = true; break; }
         for (const k of page.keys) {
             const w = parseWatch(k.name, k.metadata);
             if (w) watches.push(w);
@@ -402,16 +406,36 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
     } while (cursor && !result.truncated);
     result.follows = watches.length;
 
+    // the kickoffs ESPN moved (a flex, a postponement, a TBD set), one record a game: the follows themselves are never
+    // rewritten, so an unfollow can't be undone by a pass that read the follow before it
+    const moved = new Map<string, number>();
+    for (let kc: string | undefined, kp = 0; kp < 2 && spend(); kp++) {
+        let page: Awaited<ReturnType<PushKv['list']>>;
+        try { page = await kv.list({ prefix: KICK_PREFIX, cursor: kc }); } catch { result.kvErrors++; break; }
+        for (const k of page.keys) {
+            const at = (k.metadata as { k?: unknown } | undefined)?.k;
+            if (typeof at === 'number' && Number.isFinite(at)) moved.set(k.name.slice(KICK_PREFIX.length), at);
+        }
+        if (page.list_complete) break;
+        kc = page.cursor;
+    }
+
     const byGame = new Map<string, Watch[]>();
     for (const w of watches) {
         const id = `${w.league}:${w.game}`;
         byGame.set(id, [...(byGame.get(id) ?? []), w]);
     }
     result.games = byGame.size;
-    const stored = (ws: Watch[]) => Math.min(...ws.map((w) => w.meta.k ?? 0));
-    const due = [...byGame.values()].filter((ws) => stored(ws) + FIRST_CHECK_AFTER_KICKOFF_MS <= now)
+    const stored = (ws: Watch[]) => moved.get(`${ws[0].league}:${ws[0].game}`) ?? Math.min(...ws.map((w) => w.meta.k ?? 0));
+    let due = [...byGame.values()].filter((ws) => stored(ws) + FIRST_CHECK_AFTER_KICKOFF_MS <= now)
         .sort((a, b) => stored(a) - stored(b));
-    if (due.length > maxGames) result.truncated = true;
+    if (due.length > maxGames) {
+        // more due games than a pass reads: start each two-minute pass further along, so games still in play (or ESPN
+        // failing for some) can't hold every slot
+        result.truncated = true;
+        const offset = (Math.floor(now / 120_000) * maxGames) % due.length;
+        due = [...due.slice(offset), ...due.slice(0, offset)];
+    }
     // the hourly look ahead: a game flexed earlier, or a TBD set for the day before, would otherwise be read only after
     // its old kickoff, its final by then old news
     const ahead = deps.refreshAhead
@@ -453,14 +477,12 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
         if (outcome.kind === 'gone') { for (const w of ws) await remove(w, true); continue; }
         if (outcome.kind === 'pending') {
             if (now - kickoff > GIVE_UP_AFTER_KICKOFF_MS) { for (const w of ws) if (await remove(w, false)) result.stale++; continue; }
-            // Flexed, postponed to a new date, or a TBD given its time: the follows carry the new kickoff from now on. A
-            // follow removed between this pass's list and the rewrite comes back (rare: only a moved kickoff rewrites);
-            // its push then still arrives once.
+            // flexed, postponed to a new date, or a TBD given its time: the game's record carries the new kickoff from now
+            // on. A follow keeps its own expiry (two days after the kickoff it was made for), so a game moved later than
+            // that loses it.
             if (Math.abs(kickoff - stored(ws)) > KICKOFF_MOVED_MS) {
-                for (const w of ws) {
-                    const meta = { ...w.meta, k: kickoff };
-                    if (await quietly(() => kv.put(w.key, '1', { metadata: meta, expirationTtl: watchTtlS(kickoff, now) }))) result.moved++;
-                }
+                const at = kickoff;
+                if (await quietly(() => kv.put(`${KICK_PREFIX}${league}:${id}`, '1', { metadata: { k: at }, expirationTtl: watchTtlS(at, now) }))) result.moved++;
             }
             continue;
         }
