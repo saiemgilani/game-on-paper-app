@@ -35,6 +35,8 @@ export function evidenceFixtureOn(pageUrl: URL): boolean {
 
 export async function prepareNbaTeamCap(Astro: Pick<AstroGlobal, 'params' | 'locals' | 'response' | 'url'>): Promise<NbaTeamCapPrep> {
     uncacheable(Astro as AstroGlobal);
+    // the header, footer and NBA styles read the league from here, as every basketball route sets it
+    Astro.locals.league = 'nba';
     const team = /^\d+$/.test(Astro.params.id ?? '') ? teamById(Number(Astro.params.id)) : undefined;
     if (!team) return { notFound: true };
     const admin = Astro.locals.adminAuthed === true;

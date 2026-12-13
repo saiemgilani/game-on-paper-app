@@ -326,6 +326,7 @@ describe('the route: who sees what (owner D5)', () => {
         const a = astro({ plus: { tier: 'plus' } }, '123');
         expect(await prepareNbaTeamCap(a)).toEqual({ notFound: true });
         expect(a.response.headers.get('Cache-Control')).toBe('no-store');
+        expect(a.locals.league, 'the nav, footer and NBA styles key off it').toBe('nba');
     });
     test('no token or a failed read: a notice for an admin, the 404 for anyone else', async () => {
         secrets.NBA_CAP_DATA_TOKEN = undefined;
