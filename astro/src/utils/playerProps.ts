@@ -8,7 +8,7 @@
  * `nfl.player_props` and the page's own box score (nflPropsBox).
  */
 import type { NbaPlayerRow } from '../resources/nbaGame';
-import type { NflPropStat, PropRow, PropStat } from '../resources/playerProps';
+import type { AnyPropStat, NflPropStat, PropRow, PropStat } from '../resources/playerProps';
 import type { ProcessedGame } from '../resources/python';
 import type { BasketballLeague } from './league';
 
@@ -16,7 +16,7 @@ import type { BasketballLeague } from './league';
 export const PROPS_LEAGUES: readonly BasketballLeague[] = ['nba', 'wnba', 'mbb'];
 
 /** A panel column: the table's `stat`, its header text and title. */
-export interface PropStatDef<S extends string = string> { stat: S; label: string; title: string }
+export interface PropStatDef<S extends AnyPropStat = AnyPropStat> { stat: S; label: string; title: string }
 
 /** Column order and header text; a stat no row carries (college has no threes or P+R+A lines) is left out. */
 export const PROP_STATS: PropStatDef<PropStat>[] = [
@@ -47,9 +47,9 @@ export interface PropCell {
     result: PropResult | null
 }
 /** `dnp`: never checked in (ESPN's DNP; on a final, no box row too); the row is greyed, its lines void (Nov 17 decisions, #456) */
-export interface PropPlayer { athleteId: number; name: string; dnp: boolean; cells: Partial<Record<string, PropCell>> }
+export interface PropPlayer { athleteId: number; name: string; dnp: boolean; cells: Partial<Record<AnyPropStat, PropCell>> }
 export interface PropsView {
-    final: boolean; stats: string[]; away: PropPlayer[]; home: PropPlayer[]
+    final: boolean; stats: AnyPropStat[]; away: PropPlayer[]; home: PropPlayer[]
     /** Q34: a final's players whose lines are void (they never checked in), named once each; empty live */
     voided: string[]
 }
@@ -95,7 +95,7 @@ export interface PropsViewOptions<P> {
     /** the columns (default basketball's PROP_STATS) */
     stats?: readonly PropStatDef[]
     /** a box player's count for a stat (default basketball's actualStat) */
-    actual?: (p: P, stat: string) => number | null
+    actual?: (p: P, stat: AnyPropStat) => number | null
     /**
      * whether a final's player with no box row never checked in (default true: basketball's box lists every rostered
      * player). False for the NFL, whose box lists only players with a pass, carry or catch: no row is no count, not a DNP.
@@ -110,7 +110,7 @@ export interface PropsViewOptions<P> {
  */
 export function propsView<P extends PropsBoxPlayer>(rows: PropRow[], game: PropsBox<P>, opts: PropsViewOptions<P> = {}): PropsView | null {
     const stats = opts.stats ?? PROP_STATS;
-    const actualOf = opts.actual ?? (actualStat as unknown as (p: P, stat: string) => number | null);
+    const actualOf = opts.actual ?? (actualStat as unknown as (p: P, stat: AnyPropStat) => number | null);
     const absentIsDnp = opts.absentIsDnp ?? true;
     const final = game.status.completed;
     const sideOf = (r: PropRow): 'home' | 'away' | null => {
@@ -120,7 +120,7 @@ export function propsView<P extends PropsBoxPlayer>(rows: PropRow[], game: Props
         return null;
     };
     const players = { home: new Map<number, PropPlayer>(), away: new Map<number, PropPlayer>() };
-    const seen = new Set<string>();
+    const seen = new Set<AnyPropStat>();
     const voided = new Map<number, string>();
     for (const r of rows) {
         const id = num(r.athlete_id), line = num(r.line), s = sideOf(r);
@@ -187,7 +187,7 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
 }
 
 /** An NFL box player's count: their row's number, 0 for a stat they have no row for. */
-export function nflActualStat(p: NflPropsPlayer, stat: string): number | null {
+export function nflActualStat(p: NflPropsPlayer, stat: AnyPropStat): number | null {
     return p.stats[stat as NflPropStat] ?? 0;
 }
 

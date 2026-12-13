@@ -9,6 +9,7 @@ import { METHOD_NOTES } from '../../utils/methodNotes';
 import Panel from '../../layouts/panel/GenericPanel.astro';
 import NbaPlayerProps from '../nba/game/NbaPlayerProps.astro';
 import { retrieveNflPlayerProps } from '../../resources/playerProps';
+import { SDVRequestError } from '../../resources/sdv';
 import { NFL_PROP_STATS, NFL_PROPS_OPTIONS, nflPropsBox, propsView } from '../../utils/playerProps';
 import Scripts from '../Scripts.astro';
 import PlaysTable from './plays/PlaysTable.astro';
@@ -204,9 +205,10 @@ const storyPanel = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyVie
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
 // 'nfl-props' (ACC-2026-0367, a Pro panel: features.ts NFL_PRO_FLAGS): each player's closing prop line from sdv-db's
 // nfl.player_props beside this page's box score count. Any failed read (until the table is loaded the read is a 404)
-// drops the panel, as does a game with no matched line; nothing is read for CFB or without the flag and Pro
+// drops the panel, as does a game with no matched line; nothing is read for CFB or without the flag and Pro. A Data API
+// failure is logged once, by requestSDV (resources/sdv.ts); anything else (the row cap) here
 const nflPropsOn = league === 'nfl' && game.season?.year != null && isFeatureEnabled('nfl-props', Astro.locals);
-const nflPropRows = nflPropsOn ? await retrieveNflPlayerProps(game.season.year, String(id)).catch((e) => { console.error(`ERROR while loading the nfl player props for ${id}: ${e}`); return null; }) : null;
+const nflPropRows = nflPropsOn ? await retrieveNflPlayerProps(game.season.year, String(id)).catch((e) => { if (!(e instanceof SDVRequestError)) console.error(`ERROR while loading the nfl player props for ${id}: ${e}`); return null; }) : null;
 const nflProps = nflPropRows?.length ? propsView(nflPropRows, nflPropsBox(game, homeTeam.id, awayTeam.id, gameStatus.type.completed == true), NFL_PROPS_OPTIONS) : null;
 // 'decision-near-ties' (on): decisions within NEAR_TIE_WP_POINTS of WP are counted apart; a game of only those
 // still gets the panel, so none is hidden

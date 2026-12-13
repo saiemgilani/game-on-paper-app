@@ -10,7 +10,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import type { PropRow } from '../src/resources/playerProps';
+import type { AnyPropStat, PropRow } from '../src/resources/playerProps';
 
 const GAMES = {
     nfl: { id: 401873094, payload: gunzipSync(readFileSync(new URL('./fixtures/game-401873094-nfl.json.gz', import.meta.url))).toString() },
@@ -47,7 +47,7 @@ import { PRO_VIEWER } from './helpers/viewers';
 
 const TB = '27', CAR = '29';
 const YOUNG = 4685720, HUBBARD = 4241416, MAYFIELD = 3052587, COKER = 4695883, BENCH = 9999999;
-const row = (athlete_id: number, team_id: number, player_name: string, stat: string, line: number): PropRow =>
+const row = (athlete_id: number, team_id: number, player_name: string, stat: AnyPropStat, line: number): PropRow =>
     ({ athlete_id, team_id, player_name, stat, line, n_books: 5, over_price: -110, under_price: -110, over_prob: 0.5 });
 const ROWS: PropRow[] = [
     row(YOUNG, 29, 'Bryce Young', 'pass_yds', 215.5), row(YOUNG, 29, 'Bryce Young', 'pass_tds', 1.5),
@@ -81,7 +81,7 @@ describe('the NFL props view', () => {
         const view = propsView(ROWS, nflPropsBox(g, TB, CAR, true), NFL_PROPS_OPTIONS)!;
         expect(view.final).toBe(true);
         expect(view.stats).toEqual(['pass_yds', 'pass_tds', 'rush_yds', 'receptions', 'rec_yds']);
-        const cell = (side: 'home' | 'away', id: number, stat: string) => view[side].find((p) => p.athleteId === id)?.cells[stat];
+        const cell = (side: 'home' | 'away', id: number, stat: AnyPropStat) => view[side].find((p) => p.athleteId === id)?.cells[stat];
         expect(cell('away', YOUNG, 'pass_yds')).toMatchObject({ actual: 304, result: 'over' });
         expect(cell('away', YOUNG, 'pass_tds')).toMatchObject({ actual: 2, result: 'over' });
         expect(cell('away', HUBBARD, 'rush_yds')).toMatchObject({ actual: 198, result: 'over' });
@@ -131,6 +131,15 @@ describe("the NFL game page's props panel", () => {
         expect(html).not.toContain('data-flag="nfl-props"');
         expect(html).toContain('id="player-stats"');
         expect(err.mock.calls.filter((c) => String(c[0]).includes('nfl player props'))).toHaveLength(1);
+        err.mockRestore();
+    }, 60_000);
+    test('a Data API failure is logged by requestSDV alone: the page adds no second line', async () => {
+        const { SDVRequestError } = await import('../src/resources/sdv');
+        read.fn.mockRejectedValue(new SDVRequestError(404, 'player_props?season=2026', 'not found'));
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const html = await render('nfl', PRO);
+        expect(html).not.toContain('data-flag="nfl-props"');
+        expect(err.mock.calls.filter((c) => String(c[0]).includes('nfl player props'))).toEqual([]);
         err.mockRestore();
     }, 60_000);
     test('no matched line: no panel', async () => {
