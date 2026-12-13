@@ -125,6 +125,8 @@ export function skipsCache(request: Request): boolean {
  * Once 'gop-plus' is on, a basketball page renders the depth sections (features.ts BBALL_PLUS_FLAGS) for a Plus viewer
  * only, so only a Plus viewer's request skips Workers Caching. Anyone else signed in (a lapsed or unpaid account) gets the
  * cached free page anonymous visitors get, which is the same page: nothing else on a basketball page reads the cookie.
+ * The football player page joins once 'player-pass-direction' is 'on': its Passing Direction panel is a Plus section
+ * (utils/plus.ts isFootballPlayerPath, passDirectionLocked), so a Plus viewer's player page skips the cache the same way.
  * `isPlus` is the entitlement check (worker.ts: resources/pro.ts plusViewer, never rejecting), asked only for a GET or
  * HEAD with cookies on a basketball path; it reads KV only for a valid gop_pro cookie (proSession verifies it first).
  * No leak either way: Site caches only renders the middleware made without Plus (withPreviewCacheGuard marks a Plus

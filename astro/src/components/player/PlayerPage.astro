@@ -295,7 +295,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
             <div class="mb-md-3" data-flag="player-pass-direction">
                 {passDirectionLocked(Astro.locals)
                     ? <Panel id="pass-direction" title="Passing Direction" show={true}>
-                        <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} pass attempts by depth and direction: completions, share, EPA/play and success rate.</p>
+                        <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} pass attempts by depth and direction.</p>
                         <Fragment slot="panel-body"><PlusTeaser inPanel rest={`his ${season} passing splits by depth and direction`} /></Fragment>
                     </Panel>
                     : <PassDirectionTable plays={{ passer: passPlays }} season={season} league={league} />}
