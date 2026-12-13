@@ -906,7 +906,8 @@ export const FLAGS: Record<string, FeatureState> = {
     'official-team-box': 'on',
     // G16: the game page's Team Stats panel gets an All / Non-garbage toggle beside "Show only" (full game, college games
     // with garbage time: the processor's advBoxScoreNonGarbage, sportsdataverse-py's flag_garbage_time margins), and its
-    // Overall box gets Power Success Rate and Def Run Stop Rate rows. Off: the island's props and the panel are today's.
+    // Overall box gets a Def Run Stop Rate row (its Power Success Rate row was dropped 2026-12-13, Jack: almost always 0%
+    // or 100%). Off: the island's props and the panel are today's.
     'non-garbage-stats': 'on',
     // G18: under the linescore in Scoring Plays, each team's EPA by quarter (components/game/metrics/QuarterEpa.astro,
     // utils/quarterEpa.ts), final games only, and only when the game's net EPA lands within two touchdowns of the final
