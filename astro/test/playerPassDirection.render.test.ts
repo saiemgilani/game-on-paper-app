@@ -162,6 +162,8 @@ describe('the player page mounts it', () => {
         expect(free).not.toMatch(/<div class="container mb-4"[^>]*>\s*<div[^>]*id="plus-teaser"/);
         expect(free).toMatch(/<div>\s*<div[^>]*id="plus-teaser"/);
         expect(free).toContain('See his 2026 passing splits by depth and direction with Game on Paper Plus.');
+        // the sign-in link carries the return-to handoff (PlusTeaser sets gop_plus_next on click: the page is cached, so no response cookie)
+        expect(free).toMatch(/<a href="[^"]*\/pro\/login"[^>]*data-plus-return/);
         expect(free).not.toContain('data-split=');
         expect(free).not.toContain('Charted:');
         expect(free).not.toContain('188/273');
