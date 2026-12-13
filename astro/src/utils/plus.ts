@@ -17,7 +17,7 @@ import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
 import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
 import { isPlusBuilderMetric } from './chartBuilder';
-import { BBALL_PLUS_FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
+import { BBALL_PLUS_FLAGS, hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
 import { isAllTimePath } from './players';
 import { isStatSearchPath } from './statSearch';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeasonSearch';
@@ -137,8 +137,8 @@ export function isFootballPlayerPath(path: string): boolean {
 }
 
 /** Whether the player page's Passing Direction panel shows this viewer its header and the Plus card instead of the splits. */
-export function passDirectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown } | undefined): boolean {
-    return isPlusLaunched(locals) && !locals?.plus;
+export function passDirectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined): boolean {
+    return isPlusLaunched(locals) && !hasPlusView(locals);
 }
 
 /**

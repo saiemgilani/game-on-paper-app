@@ -10,7 +10,7 @@ import { BOARD_CAP, CLASS_CAP, retrieveBoard, type BoardRow } from '../../resour
 import { retrieveClassIds } from '../../resources/playerClass';
 import { inClass, parseClass, type PlayerClass } from '../../utils/classFilter';
 import { boardsFor, boardSpec, hasPercentiles, isQualified, parseControls, sortRows, type Board, type BoardSpec, type Controls } from '../../utils/leaderboards';
-import { isFeatureEnabled, isFlagLive, isPlusLaunched } from '../../utils/features';
+import { isFeatureEnabled, hasPlusView, isFlagLive, isPlusLaunched } from '../../utils/features';
 import type { BasketballLeague } from '../../utils/league';
 import { seasonCache, setCache, uncacheable } from './cache';
 import { resolveBasketballSeason } from './season';
@@ -58,7 +58,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     const war = isFeatureEnabled('bball-war-boards', Astro.locals);
     // owner 2026-12-11 (NM-0374): "BPM free, rest Plus". Without Plus once 'gop-plus' launched, impact is BPM alone; the
     // Season vs Current view and the college board (RAPM alone) are Plus pages the middleware sends to the Plus card
-    const bpmOnly = isPlusLaunched(Astro.locals) && !Astro.locals.plus;
+    const bpmOnly = isPlusLaunched(Astro.locals) && !hasPlusView(Astro.locals);
     const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly);
     // ACC-2026-0118: college only; the Impact board is keyed by stats.ncaa.org ids, the WAR and POE boards by ESPN's
     const classOffered = (league === 'mbb' || league === 'wbb') && CLASS_ID_COL[asked.board] !== undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);

@@ -1093,7 +1093,8 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
  * Free keeps scoreboards, game pages, traditional stats, standings, the basic boards and BPM, the one headline impact
  * number (owner 2026-12-07: the player page's and compare's Impact show BPM alone without Plus).
  *
- * While 'gop-plus' is on for the viewer, each of these flags is on only for a Plus viewer (`locals.plus`), so every
+ * While 'gop-plus' is on for the viewer, each of these flags is on only for a Plus viewer (`locals.plus`) or a signed-in
+ * admin outside ?admin_view=live (`locals.adminPlus`, hasPlusView), so every
  * section that checks its flag drops out of the free page by itself. The middleware reads a signed-in visitor's
  * entitlement on basketball paths (utils/plus.ts isBasketballPath), the page a Plus viewer gets is no-store, and
  * cacheKey.ts rendersForPlus keeps a Plus viewer off the shared copy; everyone else gets the cached free page.
@@ -1153,13 +1154,18 @@ export function isPlusLaunched(locals: { flagOverrides?: Record<string, boolean>
  */
 export function isFeatureEnabled(
     name: string,
-    locals: { preview?: boolean; flagOverrides?: Record<string, boolean>; plus?: unknown; pro?: unknown; adminAuthed?: boolean } | undefined,
+    locals: { preview?: boolean; flagOverrides?: Record<string, boolean>; plus?: unknown; pro?: unknown; adminAuthed?: boolean; adminPlus?: boolean } | undefined,
 ): boolean {
     if (!isFlagLive(name, locals)) return false;
     // A signed-in admin counts as Pro for these flags alone (owner 2026-12-11 23:05 ET), so the admin flag toggle shows them;
     // an admin's render is no-store and skips Workers Caching already (middleware.ts withPreviewCacheGuard, cacheKey.ts skipsCache).
     if (BBALL_PRO_FLAGS.has(name) || NFL_PRO_FLAGS.has(name)) return !!locals?.pro || locals?.adminAuthed === true;
-    return !BBALL_PLUS_FLAGS.has(name) || !isPlusLaunched(locals) || !!locals?.plus;
+    return !BBALL_PLUS_FLAGS.has(name) || !isPlusLaunched(locals) || hasPlusView(locals);
+}
+
+/** A Plus viewer, or a signed-in admin outside ?admin_view=live (middleware.ts sets locals.adminPlus). */
+export function hasPlusView(locals: { plus?: unknown; adminPlus?: boolean } | undefined): boolean {
+    return !!locals?.plus || locals?.adminPlus === true;
 }
 
 /**
