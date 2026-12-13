@@ -5,15 +5,16 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VARIANTS, VARS_CSS, standalone } from './badges.mjs';
+import { VARIANTS, SHIELDS, VARS_CSS, standalone } from './badges.mjs';
+const ALL = { ...VARIANTS, ...SHIELDS };
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pub = '../../../astro/public';
 mkdirSync(join(here, 'svg'), { recursive: true });
 
 const page = (key) => {
-  const v = VARIANTS[key];
-  const menu = v ? ' ' + v.svg(14) : ' (Plus)';          // replaces plusMark's ' (Plus)'
+  const v = ALL[key];
+  const menu = v ? ' ' + v.svg(v.menuPx ?? 14) : ' (Plus)';          // replaces plusMark's ' (Plus)'
   const inline = (px) => (v ? v.svg(px) + ' ' : '');      // before "Game on Paper Plus"
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,7 +33,7 @@ const page = (key) => {
 <header class="p-2 border-bottom">
   <nav class="navbar navbar-expand-sm bg-body-tertiary">
     <div class="container">
-      <a href="#" class="fs-4 blog-header-logo text-decoration-none text-reset me-2"><img src="${pub}/assets/img/favicon.svg" height="25px" class="align-self-center me-2"/>Game on Paper</a>
+      <a href="#" class="fs-4 blog-header-logo text-decoration-none text-reset me-2"><img src="${v?.logo ?? pub + '/assets/img/favicon.svg'}" height="25px" class="align-self-center me-2"/>Game on Paper</a>
       <button class="btn btn-sm btn-outline-primary d-inline d-sm-none" type="button" aria-label="Toggle navigation">&#9776;</button>
       <div class="collapse navbar-collapse show" id="navOptions">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
@@ -112,7 +113,7 @@ body { margin: 0; background: #fff; }
 .row2 { display: inline-flex; flex-direction: column; } .panel { padding: 14px 18px; display: flex; align-items: center; gap: 22px; color: #212529; background: #fff; }
 .panel.dk { background: #181a1b; color: #d1cdc7; --gp-ink: #b3a369; --gp-edge: transparent; }
 </style></head><body>
-${Object.entries(VARIANTS).map(([k, v]) => `<div class="row2" id="spec-${k}">
+${Object.entries(ALL).map(([k, v]) => `<div class="row2" id="spec-${k}">
   <div class="panel">${sizes.map((s) => v.svg(s)).join('')}</div>
   <div class="panel dk">${sizes.map((s) => v.svg(s)).join('')}</div></div>`).join('\n')}
 </body></html>`;
@@ -133,10 +134,20 @@ const checks = [
   ['C mark', '"+" on gold coin (both modes)', '#1b1b1b', '#b3a369', 4.5],
   ['C mark', 'coin edge vs white page (light)', '#7d6e31', '#ffffff', 3],
   ['C mark', 'coin vs dark page (dark)', '#b3a369', '#181a1b', 3],
+  // shields: the lightest 2% of the recolored navy (shield/colors.json worstDark), the worst-case letter and rim
+  ['S1 shield', 'GP letters on the shield\'s white (both modes)', '#796930', '#f8f8f0', 4.5],
+  ['S1 shield', 'shield white vs dark page (dark)', '#f8f8f0', '#181a1b', 3],
+  ['S1 shield', 'gold rim vs white page (light)', '#796930', '#ffffff', 3],
+  ['S2 shield', 'GP letters on the shield\'s white (both modes)', '#836920', '#f8f8f0', 4.5],
+  ['S2 shield', 'shield white vs dark page (dark)', '#f8f8f0', '#181a1b', 3],
+  ['S2 shield', 'gold rim vs white page (light)', '#836920', '#ffffff', 3],
+  ['S3 shield', 'GP letters on the shield\'s white (both modes)', '#836920', '#f8f8f0', 4.5],
+  ['S3 shield', '"+" on its coin (both modes)', '#ffffff', '#7d6e31', 4.5],
+  ['S3 shield', 'shield white vs dark page (dark)', '#f8f8f0', '#181a1b', 3],
 ].map(([variant, pair, fg, bg, min]) => ({ variant, pair, fg, bg, ratio: cr(fg, bg), min, pass: cr(fg, bg) >= min }));
 writeFileSync(join(here, 'contrast.json'), JSON.stringify(checks, null, 1));
 if (checks.some((c) => !c.pass)) { console.error('contrast FAIL', checks.filter((c) => !c.pass)); process.exitCode = 1; }
 
-for (const key of ['today', ...Object.keys(VARIANTS)]) writeFileSync(join(here, `mock-${key}.html`), page(key));
+for (const key of ['today', ...Object.keys(ALL)]) writeFileSync(join(here, `mock-${key}.html`), page(key));
 for (const key of Object.keys(VARIANTS)) writeFileSync(join(here, 'svg', `gp-plus-${key}.svg`), standalone(key));
 console.log('wrote', Object.keys(VARIANTS).length + 1, 'mocks and', Object.keys(VARIANTS).length, 'svgs');

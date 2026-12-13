@@ -59,3 +59,15 @@ export function standalone(key, px = 40) {
   return VARIANTS[key].svg(px, 'Game on Paper Plus')
     .replace('<title>', `<style>${VARS_CSS.replace(/:root/g, 'svg')}</style><title>`);
 }
+
+// Jack's ask (2026-12-13): the GP shield itself turns gold (shield.mjs recolors the site's header logo).
+// For a Plus viewer the header logo would be the gold shield; elsewhere it marks Plus like the badges above.
+const shield = (file, name, blurb) => ({
+  name, blurb, logo: `shield/${file}.png`, menuPx: 18, // a 14px shield blurs its letters
+  svg: (px, label = 'Plus') => `<img class="gp-badge" src="shield/${file}.png" height="${px}" alt="${label}" title="${label}">`,
+});
+export const SHIELDS = {
+  'shield-flat': shield('gp-shield-gold-flat', 'S1 · Gold shield', 'The site\'s GP shield with its blues turned to the site\'s golds: the navy to #7d6e31, the light blue to #b3a369.'),
+  'shield-metal': shield('gp-shield-gold-metal', 'S2 · Gold shield, bright', 'The same shield in a warmer, brighter gold with a light top-to-bottom sheen, closer to a medal.'),
+  'shield-plus': shield('gp-shield-gold-plus', 'S3 · Gold shield with +', 'S2 with a small "+" coin on the corner, so the mark still says GP+ where it stands alone.'),
+};

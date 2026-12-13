@@ -97,5 +97,86 @@
   "ratio": "6.95",
   "min": 3,
   "pass": true
+ },
+ {
+  "variant": "S1 shield",
+  "pair": "GP letters on the shield's white (both modes)",
+  "fg": "#796930",
+  "bg": "#f8f8f0",
+  "ratio": "5.08",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "S1 shield",
+  "pair": "shield white vs dark page (dark)",
+  "fg": "#f8f8f0",
+  "bg": "#181a1b",
+  "ratio": "16.36",
+  "min": 3,
+  "pass": true
+ },
+ {
+  "variant": "S1 shield",
+  "pair": "gold rim vs white page (light)",
+  "fg": "#796930",
+  "bg": "#ffffff",
+  "ratio": "5.42",
+  "min": 3,
+  "pass": true
+ },
+ {
+  "variant": "S2 shield",
+  "pair": "GP letters on the shield's white (both modes)",
+  "fg": "#836920",
+  "bg": "#f8f8f0",
+  "ratio": "4.91",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "S2 shield",
+  "pair": "shield white vs dark page (dark)",
+  "fg": "#f8f8f0",
+  "bg": "#181a1b",
+  "ratio": "16.36",
+  "min": 3,
+  "pass": true
+ },
+ {
+  "variant": "S2 shield",
+  "pair": "gold rim vs white page (light)",
+  "fg": "#836920",
+  "bg": "#ffffff",
+  "ratio": "5.24",
+  "min": 3,
+  "pass": true
+ },
+ {
+  "variant": "S3 shield",
+  "pair": "GP letters on the shield's white (both modes)",
+  "fg": "#836920",
+  "bg": "#f8f8f0",
+  "ratio": "4.91",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "S3 shield",
+  "pair": "\"+\" on its coin (both modes)",
+  "fg": "#ffffff",
+  "bg": "#7d6e31",
+  "ratio": "5.06",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "S3 shield",
+  "pair": "shield white vs dark page (dark)",
+  "fg": "#f8f8f0",
+  "bg": "#181a1b",
+  "ratio": "16.36",
+  "min": 3,
+  "pass": true
  }
 ]

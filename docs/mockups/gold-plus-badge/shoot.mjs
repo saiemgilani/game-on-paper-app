@@ -16,7 +16,7 @@ const exe = process.env.VISUAL_CHECK_EXECUTABLE ?? 'C:/Program Files (x86)/Googl
 
 const browser = await chromium.launch({ executablePath: exe });
 const report = [];
-for (const key of ['today', 'pill', 'outline', 'mark'])
+for (const key of ['today', 'pill', 'outline', 'mark', 'shield-flat', 'shield-metal', 'shield-plus'])
   for (const [dev, width, height] of [['mobile', 375, 812], ['desktop', 1280, 800]])
     for (const scheme of ['light', 'dark']) {
       const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme: scheme });
@@ -39,7 +39,7 @@ for (const key of ['today', 'pill', 'outline', 'mark'])
   const page = await ctx.newPage();
   await page.goto(pathToFileURL(join(here, 'specimen.html')).href);
   await page.evaluate(() => document.fonts.ready);
-  for (const key of ['pill', 'outline', 'mark']) await page.locator(`#spec-${key}`).screenshot({ path: join(out, `${key}-specimen.png`) });
+  for (const key of ['pill', 'outline', 'mark', 'shield-flat', 'shield-metal', 'shield-plus']) await page.locator(`#spec-${key}`).screenshot({ path: join(out, `${key}-specimen.png`) });
   await ctx.close();
 }
 await browser.close();

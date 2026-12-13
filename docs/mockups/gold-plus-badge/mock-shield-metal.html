@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GP+ mock: S2 · Gold shield, bright</title>
+<link href="../../../astro/public/assets/css/bootstrap.min.css" rel="stylesheet">
+<link href="../../../astro/public/assets/css/base.css" rel="stylesheet">
+<link href="../../../astro/public/assets/css/nav-header.css" rel="stylesheet">
+<link href="../../../astro/public/assets/css/dark-game.css" rel="stylesheet">
+<style>
+:root { --gp-gold: #b3a369; --gp-ink: #7d6e31; --gp-edge: #7d6e31; --gp-on: #1b1b1b; }
+@media (prefers-color-scheme: dark) { :root { --gp-ink: #b3a369; --gp-edge: transparent; } }
+.gp-badge { display: inline-block; vertical-align: -0.15em; overflow: visible; }
+/* mock only: hold the open Tools menu inside the header shot */
+#scene-header { padding-bottom: 1px; min-height: 380px; }
+.scene { padding-top: 1rem; }
+</style></head>
+<body>
+<div id="scene-header">
+<header class="p-2 border-bottom">
+  <nav class="navbar navbar-expand-sm bg-body-tertiary">
+    <div class="container">
+      <a href="#" class="fs-4 blog-header-logo text-decoration-none text-reset me-2"><img src="shield/gp-shield-gold-metal.png" height="25px" class="align-self-center me-2"/>Game on Paper</a>
+      <button class="btn btn-sm btn-outline-primary d-inline d-sm-none" type="button" aria-label="Toggle navigation">&#9776;</button>
+      <div class="collapse navbar-collapse show" id="navOptions">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li><a href="#" class="nav-link px-2 link-secondary">Scoreboard</a></li>
+          <li class="nav-item dropdown"><a class="nav-link px-2 link-secondary dropdown-toggle" href="#">Leaderboards</a></li>
+          <li class="nav-item dropdown"><a class="nav-link px-2 link-secondary dropdown-toggle" href="#">Charts</a></li>
+          <li class="nav-item dropdown"><a class="nav-link px-2 link-secondary dropdown-toggle" href="#">Seasons</a></li>
+          <li><a href="#" class="nav-link px-2 link-secondary">Teams</a></li>
+          <li class="nav-item dropdown">
+            <a class="nav-link px-2 link-secondary dropdown-toggle show" href="#" aria-expanded="true">Tools</a>
+            <ul class="dropdown-menu show" data-bs-popper="static">
+              <li><a href="#" class="dropdown-item">Matchup Builder</a></li>
+              <li><a href="#" class="dropdown-item">Season Search <img class="gp-badge" src="shield/gp-shield-gold-metal.png" height="18" alt="Plus" title="Plus"></a></li>
+              <li><a href="#" class="dropdown-item">Game Finder <img class="gp-badge" src="shield/gp-shield-gold-metal.png" height="18" alt="Plus" title="Plus"></a></li>
+              <li><a href="#" class="dropdown-item">Player Compare</a></li>
+              <li><a href="#" class="dropdown-item">Glossary</a></li>
+              <li><a href="#" class="dropdown-item">Data &amp; Sources</a></li>
+              <li><a href="#" class="dropdown-item">Changelog</a></li>
+            </ul>
+          </li>
+        </ul>
+        <form class="col-auto mb-3 mt-1 mb-lg-0 me-lg-3"><a href="#" class="btn btn-md btn-outline-primary league-switch">CFB &rarr;</a></form>
+      </div>
+    </div>
+  </nav>
+</header>
+</div>
+
+<div class="scene" id="scene-card">
+  <div class="container mb-4" id="plus">
+    <h2 class="fs-3 d-flex align-items-center flex-wrap gap-2"><img class="gp-badge" src="shield/gp-shield-gold-metal.png" height="28" alt="Plus" title="Plus"> Game on Paper Plus</h2>
+    <p>For fans who want the numbers to keep. Already subscribed? <a href="#">Sign in</a> or <a href="#">manage your plan</a>.</p>
+    <div class="table-responsive">
+      <table class="table table-sm" id="plus-card">
+        <thead><tr><th class="text-left">Plan</th><th class="text-left">Includes</th><th class="text-center">Annual</th><th class="text-center">Monthly</th></tr></thead>
+        <tbody><tr>
+          <td class="text-left"><img class="gp-badge" src="shield/gp-shield-gold-metal.png" height="18" alt="Plus" title="Plus"><br /><span class="text-muted text-small">Fans, writers and students</span></td>
+          <td class="text-left"><ul class="mb-1 ps-3"><li>CSV export of the play-by-play and box score from college football and NFL game pages</li><li>My teams on the scoreboards synced to your account</li><li>The searchable fourth-down decision history</li><li>Advanced team boards, Season Search and Game Finder</li></ul>Every Pro plan includes Plus.</td>
+          <td class="text-center"><span class="numeral">$55</span><br /><a class="btn btn-sm btn-outline-secondary" href="#">Subscribe</a></td>
+          <td class="text-center"><span class="numeral">$6</span><br /><a class="btn btn-sm btn-outline-secondary" href="#">Subscribe</a></td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="container mb-4">
+    <div class="border rounded p-3" id="plus-teaser">
+      <p class="mb-2 d-flex align-items-center flex-wrap gap-1"><strong>See the rest of the 2025 rankings with <img class="gp-badge" src="shield/gp-shield-gold-metal.png" height="16" alt="Plus" title="Plus"> Game on Paper Plus.</strong></p>
+      <p class="mb-0"><a class="btn btn-sm btn-outline-secondary me-2" href="#">See Plus plans</a><span class="text-small text-muted">Already subscribed? <a href="#">Sign in</a></span></p>
+    </div>
+  </div>
+</div>
+
+<div class="scene" id="scene-hero">
+  <div class="container mb-4" id="plus-home">
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+      <h1 class="fs-3 mb-0 d-flex align-items-center gap-2"><img class="gp-badge" src="shield/gp-shield-gold-metal.png" height="40" alt="Plus" title="Plus"> Game on Paper Plus</h1>
+      <form class="ms-auto mb-0 d-flex align-items-center gap-2">
+        <span class="text-muted text-small d-none d-md-inline">fan@example.com</span>
+        <button class="btn btn-sm btn-outline-secondary" type="button">Sign out</button>
+      </form>
+    </div>
+    <p>Your plan: Plus, through 2027-12-13. <a href="#">Manage your plan</a>.</p>
+    <h2 class="fs-4 mt-4">What Plus opens</h2>
+    <ul><li><strong>CSV export.</strong> Every game page has a "Download CSV" line under the header.</li>
+    <li><strong>My teams sync.</strong> Your starred teams follow you to every browser.</li></ul>
+  </div>
+</div>
+</body></html>
