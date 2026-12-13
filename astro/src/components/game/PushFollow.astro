@@ -22,11 +22,10 @@ const key = getSecret('VAPID_PUBLIC_KEY');
 const on = isFeatureEnabled('web-push', Astro.locals) && isFeatureEnabled('pwa', Astro.locals)
     && pushKeys(key, getSecret('VAPID_PRIVATE_KEY')) !== null
     && isPushLeague(league) && unfinished && /^\d{6,12}$/.test(String(gameId ?? ''));
-const kickoff = Date.parse(game.date);
 ---
 {on && (
     <button type="button" class="btn btn-sm btn-outline-secondary p-2 d-none" data-flag="web-push" data-push-follow
-        data-key={key} data-league={league} data-game={String(gameId)} data-kickoff={Number.isFinite(kickoff) ? String(kickoff) : undefined}
+        data-key={key} data-league={league} data-game={String(gameId)}
         aria-pressed="false" title="Notify me when this game ends">
         <i class="bi-bell" aria-hidden="true"></i><span class="visually-hidden" data-push-sr>Notify me when this game ends</span>
     </button>
@@ -39,7 +38,11 @@ const kickoff = Date.parse(game.date);
         const first = bells[0];
         const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
         if (first && supported && Notification.permission !== 'denied') {
-            const { key = '', league = '', game = '', kickoff } = first.dataset;
+            const { key = '', league = '', game = '' } = first.dataset;
+            // the worker is ready before the press, so subscribing follows the tap with no wait in between (Safari asks for
+            // the permission prompt and the subscription to come from a user gesture)
+            const ready = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);
+            ready.catch((err) => console.warn('push alert: service worker', err));
             const id = `${league}:${game}`;
             const read = (): string[] => {
                 try {
@@ -67,7 +70,7 @@ const kickoff = Date.parse(game.date);
                 !!a && a.byteLength === b.length && new Uint8Array(a).every((x, i) => x === b[i]);
             const post = (action: string, subscription: unknown) => fetch('/api/push', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
-                body: JSON.stringify({ action, league, game, kickoff: kickoff ? Number(kickoff) : undefined, subscription }),
+                body: JSON.stringify({ action, league, game, subscription }),
             });
             let busy = false;
             const toggle = async () => {
@@ -75,10 +78,9 @@ const kickoff = Date.parse(game.date);
                 busy = true;
                 bells.forEach((b) => { b.disabled = true; });
                 try {
-                    const following = read().includes(id);
+                    const following = Notification.permission === 'granted' && read().includes(id);
                     if (following) {
-                        const reg = await navigator.serviceWorker.getRegistration('/');
-                        const sub = await reg?.pushManager.getSubscription();
+                        const sub = await (await ready).pushManager.getSubscription();
                         if (sub && !(await post('unfollow', { endpoint: sub.endpoint })).ok) throw new Error('unfollow failed');
                         write(read().filter((x) => x !== id));
                         show(false);
@@ -89,12 +91,12 @@ const kickoff = Date.parse(game.date);
                         if (permission === 'denied') bells.forEach((b) => b.classList.add('d-none'));
                         return;
                     }
-                    const reg = await navigator.serviceWorker.register('/sw.js');
-                    await navigator.serviceWorker.ready;
+                    const reg = await ready;
                     const appKey = bytes(key);
                     let sub = await reg.pushManager.getSubscription();
-                    // a subscription made under an older key pair cannot be pushed to: replace it
-                    if (sub && !sameKey(sub.options.applicationServerKey, appKey)) { await sub.unsubscribe(); sub = null; }
+                    // a subscription made under an older key pair cannot be pushed to: replace it, and forget the follows
+                    // made with it (the cron drops them when their push is refused)
+                    if (sub && !sameKey(sub.options.applicationServerKey, appKey)) { await sub.unsubscribe(); sub = null; write([]); }
                     sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
                     if (!(await post('follow', sub.toJSON())).ok) throw new Error('follow failed');
                     write([...read().filter((x) => x !== id), id]);
@@ -107,7 +109,8 @@ const kickoff = Date.parse(game.date);
                 }
             };
             for (const b of bells) b.addEventListener('click', toggle);
-            show(read().includes(id));
+            // notifications turned off since (or a follow made in another profile): the bell reads off
+            show(Notification.permission === 'granted' && read().includes(id));
         }
     </script>
 )}

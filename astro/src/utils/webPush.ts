@@ -148,9 +148,15 @@ export function watchTtlS(kickoff: number | null, now: number): number {
     return Math.round(Math.min(14 * 86400, Math.max(86400, untilKickoff + 2 * 86400)));
 }
 
-/** a kickoff the page sent: epoch milliseconds within a year of now, else none */
-export function parseKickoff(v: unknown, now: number): number | null {
-    return typeof v === 'number' && Number.isFinite(v) && Math.abs(v - now) < 366 * 86_400_000 ? Math.round(v) : null;
+/**
+ * Whether ESPN's header shows a game worth following (scheduled or in play), and its kickoff in epoch milliseconds.
+ * The kickoff comes from ESPN, never the page, so the cron's schedule cannot be steered by a follow.
+ */
+export function followable(header: PushStatusHeader | null | undefined): { kickoff: number } | null {
+    const comp = header?.competitions?.[0];
+    const state = comp?.status?.type?.state;
+    const kickoff = Date.parse(comp?.date ?? '');
+    return (state === 'pre' || state === 'in') && Number.isFinite(kickoff) ? { kickoff } : null;
 }
 
 // ---- RFC 8291: the payload, encrypted to one subscription ----
@@ -207,6 +213,7 @@ export async function vapidAuthorization(endpoint: string, keys: PushKeys, subje
 /** The slice of ESPN's summary header the alert reads. */
 export interface PushStatusHeader {
     competitions?: {
+        date?: string;
         status?: { type?: { state?: string; completed?: boolean; name?: string } };
         competitors?: { homeAway?: string; score?: string; team?: { shortDisplayName?: string; displayName?: string; location?: string } }[];
     }[];
@@ -265,12 +272,15 @@ export interface PushRunDeps {
     maxGames?: number;
     maxSends?: number;
     maxListPages?: number;
-    /** no game is started past this long into the pass, so a slow ESPN never runs one pass into the next */
+    /** nothing new (an ESPN read, a send) is started past this long into the pass, so one pass never runs into the next */
     budgetMs?: number;
     clock?: () => number;
 }
 
-export interface PushRunResult { follows: number; games: number; checked: number; sent: number; dropped: number; failed: number; truncated: boolean }
+export interface PushRunResult {
+    follows: number; games: number; checked: number; sent: number; dropped: number; failed: number; stale: number;
+    kvErrors: number; truncated: boolean;
+}
 
 interface Watch { key: string; sub: string; league: PushLeague; game: string; meta: WatchMeta }
 
@@ -282,109 +292,164 @@ export function parseWatch(name: string, metadata: unknown): Watch | null {
     return { key: name, sub: m[0], league: m[1], game: m[2], meta };
 }
 
-/** a game's follows are checked from 10 minutes before its earliest kickoff on (no kickoff: always) */
-const CHECK_LEAD_MS = 10 * 60_000;
+/** No football game ends sooner than this after kickoff: ESPN is not asked about a game before then. */
+export const FIRST_CHECK_AFTER_KICKOFF_MS = 150 * 60_000;
+/** A final found this long after kickoff is old news (a cron outage, or follows made before go-live): dropped unsent. */
+export const STALE_AFTER_KICKOFF_MS = 9 * 3600_000;
+/** malformed follows deleted in one pass, at most (each is a KV operation of the cron minute's budget) */
+const MAX_CLEANUP = 50;
+const STATUS_CONCURRENCY = 5;
 
 /**
- * One pass: read every follow, ask ESPN about each game that has kicked off, and push the final to its followers.
- * A follow is deleted once its push is accepted, or when its subscription is gone (404/410) or refused (400/403/413);
- * a busy or failing push service keeps it for the next pass. Each game's sent subscriptions are kept for two days
- * (`push:done:<league>:<game>`), so a follow KV's list still shows after its delete is not pushed twice.
+ * One pass: read every follow, ask ESPN about each game far enough past kickoff to be over, and push the final to its
+ * followers.
+ * - A follow is deleted once its push is accepted, or when its subscription is gone (404/410), refused (400/403/413)
+ *   or unusable (its keys do not encrypt); a busy or failing push service keeps it for the next pass.
+ * - Each game's sent subscriptions are recorded once per pass in `push:done:<league>:<game>` (two days), so a follow a
+ *   stale KV list still shows is not pushed twice. Passes are two minutes apart, so the record's one write a pass stays
+ *   under KV's one write a second to a key. A pass cut short between a send and that write can repeat the push on the
+ *   next pass; the notification's tag (the game) makes the repeat replace the first, silently.
+ * - A KV call that fails is counted and skipped; only the list failing ends the pass.
  */
 export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
     const { kv, now } = deps;
-    const maxGames = deps.maxGames ?? 20, maxSends = deps.maxSends ?? 100, maxPages = deps.maxListPages ?? 5;
+    const maxGames = deps.maxGames ?? 40, maxSends = deps.maxSends ?? 100, maxPages = deps.maxListPages ?? 5;
     const clock = deps.clock ?? Date.now, started = clock(), budgetMs = deps.budgetMs ?? 60_000;
+    const overBudget = () => clock() - started > budgetMs;
+    const result: PushRunResult = { follows: 0, games: 0, checked: 0, sent: 0, dropped: 0, failed: 0, stale: 0, kvErrors: 0, truncated: false };
+    const quietly = async (op: Promise<unknown>) => { try { await op; return true; } catch { result.kvErrors++; return false; } };
+
     const watches: Watch[] = [];
-    let cursor: string | undefined, pages = 0, truncated = false, malformed = 0;
+    let cursor: string | undefined, pages = 0, cleaned = 0;
     do {
         const page = await kv.list({ prefix: WATCH_PREFIX, cursor });
         for (const k of page.keys) {
             const w = parseWatch(k.name, k.metadata);
             if (w) watches.push(w);
-            else { malformed++; await kv.delete(k.name); }
+            else if (cleaned < MAX_CLEANUP) { cleaned++; if (await quietly(kv.delete(k.name))) result.dropped++; }
         }
         cursor = page.list_complete ? undefined : page.cursor;
-        truncated = !!cursor && ++pages >= maxPages;
-    } while (cursor && !truncated);
+        if (cursor && ++pages >= maxPages) result.truncated = true;
+    } while (cursor && !result.truncated);
+    result.follows = watches.length;
 
     const byGame = new Map<string, Watch[]>();
     for (const w of watches) {
         const id = `${w.league}:${w.game}`;
         byGame.set(id, [...(byGame.get(id) ?? []), w]);
     }
+    result.games = byGame.size;
     const kickoff = (ws: Watch[]) => Math.min(...ws.map((w) => w.meta.k ?? 0));
-    const due = [...byGame.values()].filter((ws) => kickoff(ws) <= now + CHECK_LEAD_MS)
-        .sort((a, b) => kickoff(a) - kickoff(b)).slice(0, maxGames);
+    const due = [...byGame.values()].filter((ws) => kickoff(ws) + FIRST_CHECK_AFTER_KICKOFF_MS <= now)
+        .sort((a, b) => kickoff(a) - kickoff(b));
+    if (due.length > maxGames) result.truncated = true;
 
-    const result: PushRunResult = { follows: watches.length, games: byGame.size, checked: 0, sent: 0, dropped: malformed, failed: 0, truncated };
+    // ESPN first, a few at a time, inside the budget
+    const outcomes = new Map<Watch[], GameOutcome>();
+    const queue = due.slice(0, maxGames);
+    await Promise.all(Array.from({ length: STATUS_CONCURRENCY }, async () => {
+        for (let ws = queue.shift(); ws; ws = queue.shift()) {
+            if (overBudget()) { result.truncated = true; return; }
+            const header = await deps.status(ws[0].league, ws[0].game).catch(() => null);
+            if (!header) continue;
+            result.checked++;
+            outcomes.set(ws, gameOutcome(header, ws[0].league, ws[0].game));
+        }
+    }));
+
     const goneSubs = new Set<string>();
+    const deleted = new Set<string>();
+    const remove = async (w: Watch, counted: boolean) => {
+        if (await quietly(kv.delete(w.key))) { deleted.add(w.key); if (counted) result.dropped++; }
+    };
     const vapid = new Map<string, Promise<string>>();
     const authFor = (endpoint: string) => {
         const aud = new URL(endpoint).origin;
         if (!vapid.has(aud)) vapid.set(aud, vapidAuthorization(endpoint, deps.keys, deps.subject, Math.floor(now / 1000)));
         return vapid.get(aud)!;
     };
-    const deleted = new Set<string>();
-    const drop = async (w: Watch) => { await kv.delete(w.key); deleted.add(w.key); result.dropped++; };
     let attempts = 0;
 
-    for (const ws of due) {
-        if (clock() - started > budgetMs) { result.truncated = true; break; }
-        const { league, game } = ws[0];
-        const header = await deps.status(league, game).catch(() => null);
-        if (!header) continue;
-        result.checked++;
-        const outcome = gameOutcome(header, league, game);
+    games: for (const [ws, outcome] of outcomes) {
         if (outcome.kind === 'pending') continue;
-        if (outcome.kind === 'gone') { for (const w of ws) await drop(w); continue; }
-
+        if (outcome.kind === 'gone') { for (const w of ws) await remove(w, true); continue; }
+        if (kickoff(ws) && now - kickoff(ws) > STALE_AFTER_KICKOFF_MS) {
+            for (const w of ws) { await remove(w, false); result.stale++; }
+            continue;
+        }
+        const { league, game } = ws[0];
         const doneKey = `${DONE_PREFIX}${league}:${game}`;
-        const done = new Set(((await kv.get(doneKey, 'json').catch(() => null)) as string[] | null) ?? []);
+        let done: Set<string>;
+        try { done = new Set(((await kv.get(doneKey, 'json')) as string[] | null) ?? []); } catch { result.kvErrors++; continue; }
+        const before = done.size;
         const body = enc.encode(JSON.stringify(outcome.alert));
-        for (const w of ws) {
-            if (done.has(w.sub)) { await kv.delete(w.key); deleted.add(w.key); continue; }  // pushed on an earlier pass: a stale listing
-            if (goneSubs.has(w.sub)) { await drop(w); continue; }
-            if (attempts++ >= maxSends) break;
-            let res: Response | null = null;
-            try {
-                res = await deps.post(w.meta.e, {
-                    method: 'POST',
-                    headers: {
-                        Authorization: await authFor(w.meta.e),
-                        'Content-Encoding': 'aes128gcm',
-                        'Content-Type': 'application/octet-stream',
-                        TTL: String(PUSH_TTL_S),
-                        Urgency: 'normal',
-                        // a push service keeps one undelivered message per topic: a repeat replaces, never adds
-                        Topic: `${league}final${game}`,
-                    },
-                    body: await encryptPayload(body, b64urlToBytes(w.meta.p), b64urlToBytes(w.meta.a)),
-                });
-            } catch { res = null; }
-            if (res && res.status >= 200 && res.status < 300) {
-                result.sent++;
-                done.add(w.sub);
-                // the record first: a pass cut short after this never pushes the same final twice
-                await kv.put(doneKey, JSON.stringify([...done]), { expirationTtl: 2 * 86400 });
-                await kv.delete(w.key);
-                deleted.add(w.key);
-            } else if (res && (res.status === 404 || res.status === 410)) {
-                goneSubs.add(w.sub);
-                await drop(w);
-            } else if (res && [400, 403, 413].includes(res.status)) {
-                await drop(w);
-            } else {
-                result.failed++;
+        try {
+            for (const w of ws) {
+                if (done.has(w.sub)) { await remove(w, false); continue; }  // pushed on an earlier pass: a stale listing
+                if (goneSubs.has(w.sub)) { await remove(w, true); continue; }
+                if (attempts >= maxSends || overBudget()) { result.truncated = true; break games; }
+                attempts++;
+                let payload: Bytes;
+                try { payload = await encryptPayload(body, b64urlToBytes(w.meta.p), b64urlToBytes(w.meta.a)); } catch { await remove(w, true); continue; }
+                let res: Response | null = null;
+                try {
+                    res = await deps.post(w.meta.e, {
+                        method: 'POST',
+                        headers: {
+                            Authorization: await authFor(w.meta.e),
+                            'Content-Encoding': 'aes128gcm',
+                            'Content-Type': 'application/octet-stream',
+                            TTL: String(PUSH_TTL_S),
+                            Urgency: 'normal',
+                            // a push service keeps one undelivered message per topic: a repeat replaces, never adds
+                            Topic: `${league}final${game}`,
+                        },
+                        body: payload,
+                    });
+                } catch { res = null; }
+                if (res && res.status >= 200 && res.status < 300) {
+                    result.sent++;
+                    done.add(w.sub);
+                    await remove(w, false);
+                } else if (res && (res.status === 404 || res.status === 410)) {
+                    goneSubs.add(w.sub);
+                    await remove(w, true);
+                } else if (res && [400, 403, 413].includes(res.status)) {
+                    await remove(w, true);
+                } else {
+                    result.failed++;
+                }
             }
+        } finally {
+            if (done.size > before) await quietly(kv.put(doneKey, JSON.stringify([...done]), { expirationTtl: 2 * 86400 }));
         }
     }
     // a subscription the push service said is gone: its other follows too
-    for (const w of watches) if (goneSubs.has(w.sub) && !deleted.has(w.key)) await drop(w);
+    for (const w of watches) if (goneSubs.has(w.sub) && !deleted.has(w.key)) await remove(w, true);
     return result;
 }
 
+/** The pair signs what its public key verifies: a mismatch (a rotation half done) would get every push refused. */
+export async function keysMatch(keys: PushKeys): Promise<boolean> {
+    try {
+        const signer = await importP256Private(keys.privateKey, keys.publicBytes, 'ECDSA');
+        const verifier = await crypto.subtle.importKey('raw', keys.publicBytes, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+        const probe = enc.encode('gameonpaper web-push key check');
+        const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signer, probe);
+        return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, verifier, sig, probe);
+    } catch { return false; }
+}
+
+/** A browser key WebCrypto accepts as a P-256 point (the size check alone passes a point off the curve). */
+export async function uaKeyUsable(p256dh: string): Promise<boolean> {
+    try {
+        await crypto.subtle.importKey('raw', b64urlToBytes(p256dh), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+        return true;
+    } catch { return false; }
+}
+
 export function pushRunLog(r: PushRunResult): string | null {
-    if (!r.follows && !r.dropped) return null;
-    return `push alerts: ${r.follows} follows on ${r.games} games, ${r.checked} checked, ${r.sent} sent, ${r.dropped} dropped, ${r.failed} failed${r.truncated ? ' (list cut short)' : ''}`;
+    if (!r.follows && !r.dropped && !r.kvErrors) return null;
+    return `push alerts: ${r.follows} follows on ${r.games} games, ${r.checked} checked, ${r.sent} sent, ${r.dropped} dropped, `
+        + `${r.stale} stale, ${r.failed} failed${r.kvErrors ? `, ${r.kvErrors} KV errors` : ''}${r.truncated ? ' (cut short)' : ''}`;
 }

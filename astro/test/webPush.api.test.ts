@@ -13,11 +13,19 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 const store = new Map<string, { value: string; metadata?: unknown; ttl?: number }>();
 vi.mock('cloudflare:workers', () => ({
     env: { ESPN_API_CACHE: {
+        get: async (k: string) => store.get(k)?.value ?? null,
         list: async ({ prefix, limit }: { prefix: string; limit?: number }) => ({
             keys: [...store.keys()].filter((k) => k.startsWith(prefix)).slice(0, limit ?? 1000).map((name) => ({ name })), list_complete: true }),
         put: async (k: string, value: string, o?: { metadata?: unknown; expirationTtl?: number }) => { store.set(k, { value, metadata: o?.metadata, ttl: o?.expirationTtl }); },
         delete: async (k: string) => { store.delete(k); },
     } },
+}));
+// what ESPN says about the followed game; a test sets it
+let espn: unknown = null;
+const summaries: string[] = [];
+vi.mock('../src/resources/espn', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/espn')>()),
+    retrieveGameSummary: async (id: string, league: string) => { summaries.push(`${league}:${id}`); return espn; },
 }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -33,7 +41,10 @@ beforeAll(async () => {
     secrets.VAPID_PUBLIC_KEY = bytesToB64url(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey) as ArrayBuffer));
     secrets.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey('jwk', pair.privateKey)).d;
 });
-beforeEach(() => store.clear());
+const KICKOFF = '2026-12-13T18:00Z';
+const espnGame = (state: string) => ({ header: { competitions: [{ date: KICKOFF, status: { type: { state } } }] } });
+beforeEach(() => { store.clear(); summaries.length = 0; espn = espnGame('pre'); });
+const watches = () => [...store.keys()].filter((k) => k.startsWith('push:watch:'));
 
 async function call(body: unknown, locals: Record<string, unknown> = ON, origin: string | null = 'https://gameonpaper.com', ip = '203.0.113.1') {
     const { POST } = await import('../src/pages/api/push');
@@ -42,37 +53,52 @@ async function call(body: unknown, locals: Record<string, unknown> = ON, origin:
     const request = new Request('https://gameonpaper.com/api/push', { method: 'POST', headers, body: JSON.stringify(body) });
     return POST({ request, locals } as any) as Promise<Response>;
 }
-const follow = (game = '401772900', extra = {}) => ({ action: 'follow', league: 'nfl', game, kickoff: Date.now() + 3600_000, subscription: SUB, ...extra });
+const follow = (game = '401772900', extra = {}) => ({ action: 'follow', league: 'nfl', game, subscription: SUB, ...extra });
 
 describe('/api/push', () => {
-    test('off for the viewer: 404; keys unset: 503; another site: 403', async () => {
+    test('off for the viewer: 404; keys unset or not one pair: 503; another site: 403', async () => {
         expect((await call(follow(), {})).status).toBe(404);
         expect((await call(follow(), { flagOverrides: { 'web-push': true, pwa: false } })).status).toBe(404);
         const saved = secrets.VAPID_PRIVATE_KEY;
         secrets.VAPID_PRIVATE_KEY = undefined;
         try { expect((await call(follow())).status).toBe(503); } finally { secrets.VAPID_PRIVATE_KEY = saved; }
+        const other = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
+        secrets.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey('jwk', other.privateKey)).d;
+        try { expect((await call(follow())).status).toBe(503); } finally { secrets.VAPID_PRIVATE_KEY = saved; }
         expect((await call(follow(), ON, 'https://evil.example')).status).toBe(403);
         expect((await call(follow(), ON, null)).status).toBe(403);
         expect(store.size).toBe(0);
+        expect(summaries).toEqual([]);
     });
 
-    test('a follow stores the subscription in the key metadata, until two days after kickoff', async () => {
-        const res = await call(follow());
+    test("a follow checks the game with ESPN and stores the subscription and ESPN's kickoff in the key metadata", async () => {
+        const res = await call(follow('401772900', { kickoff: 1 }));  // a kickoff the page sends is ignored
         expect(res.status).toBe(200);
         expect(res.headers.get('cache-control')).toBe('no-store');
+        expect(summaries).toEqual(['nfl:401772900']);
         const id = await subscriptionId(SUB.endpoint);
         const row = store.get(`push:watch:${id}:nfl:401772900`)!;
-        expect(row.metadata).toMatchObject({ e: SUB.endpoint, p: P256DH, a: SUB.keys.auth });
-        expect(row.ttl).toBeGreaterThan(2 * 86400);
-        expect(row.ttl).toBeLessThan(2 * 86400 + 3700);
+        expect(row.metadata).toEqual({ e: SUB.endpoint, p: P256DH, a: SUB.keys.auth, k: Date.parse(KICKOFF) });
+        expect(row.ttl).toBeGreaterThanOrEqual(86400);
+        expect(row.ttl).toBeLessThanOrEqual(14 * 86400);
+    });
+
+    test('a finished game, or one ESPN does not know in that league, cannot be followed', async () => {
+        espn = espnGame('post');
+        expect((await call(follow())).status).toBe(404);
+        espn = null;
+        expect((await call(follow())).status).toBe(404);
+        expect(watches()).toEqual([]);
     });
 
     test('bad input is refused and stores nothing', async () => {
         for (const body of [follow('12'), { ...follow(), league: 'nba' }, { ...follow(), action: 'subscribe' },
             follow('401772900', { subscription: { ...SUB, endpoint: 'https://evil.example/x' } }),
-            follow('401772900', { subscription: { ...SUB, keys: { p256dh: 'x', auth: 'y' } } })])
+            follow('401772900', { subscription: { ...SUB, keys: { p256dh: 'x', auth: 'y' } } }),
+            // the right size, but not a point on the curve
+            follow('401772900', { subscription: { ...SUB, keys: { p256dh: `${P256DH.slice(0, -2)}AA`, auth: SUB.keys.auth } } })])
             expect((await call(body)).status, JSON.stringify(body)).toBe(400);
-        expect(store.size).toBe(0);
+        expect(watches()).toEqual([]);
     });
 
     test('an unfollow deletes that game only', async () => {
@@ -80,15 +106,22 @@ describe('/api/push', () => {
         await call(follow('401772901'));
         const res = await call({ action: 'unfollow', league: 'nfl', game: '401772900', subscription: { endpoint: SUB.endpoint } });
         expect(res.status).toBe(200);
-        expect([...store.keys()].map((k) => k.split(':').pop())).toEqual(['401772901']);
+        expect(watches().map((k) => k.split(':').pop())).toEqual(['401772901']);
     });
 
     test(`one subscription follows at most ${MAX_FOLLOWS} games; a repeat of one it holds still goes through`, async () => {
         for (let i = 0; i < MAX_FOLLOWS; i++) expect((await call(follow(String(401700000 + i)), ON, 'https://gameonpaper.com', `198.51.100.${i}`)).status).toBe(200);
         expect((await call(follow('401799999'), ON, 'https://gameonpaper.com', '198.51.100.200')).status).toBe(429);
         expect((await call(follow('401700000'), ON, 'https://gameonpaper.com', '198.51.100.201')).status).toBe(200);
-        expect(store.size).toBe(MAX_FOLLOWS);
-    });
+        expect(watches()).toHaveLength(MAX_FOLLOWS);
+    }, 30_000);
+
+    test('30 calls per address per 10 minutes, counted in KV', async () => {
+        for (let i = 0; i < 30; i++) expect((await call(follow(), ON, 'https://gameonpaper.com', '192.0.2.9')).status).toBe(200);
+        expect((await call(follow(), ON, 'https://gameonpaper.com', '192.0.2.9')).status).toBe(429);
+        expect((await call(follow(), ON, 'https://gameonpaper.com', '192.0.2.10')).status).toBe(200);
+        expect([...store.keys()].some((k) => k.includes('192.0.2'))).toBe(false);  // the address is hashed
+    }, 30_000);
 });
 
 // ---- the bell on the game header ----
@@ -140,7 +173,6 @@ describe('the bell', () => {
         expect(bells).toHaveLength(2);
         expect(bells[0]).toContain(`data-key="${secrets.VAPID_PUBLIC_KEY}"`);
         expect(bells[0]).toContain('data-league="nfl" data-game="401772900"');
-        expect(bells[0]).toContain(`data-kickoff="${Date.parse('2026-12-13T18:00Z')}"`);
         expect(on).not.toContain(secrets.VAPID_PRIVATE_KEY);
         // its one script (the container renders it as a module reference; the build bundles it)
         const SCRIPT = /<script type="module" src="[^"]*PushFollow\.astro\?astro&type=script[^"]*"><\/script>/g;
