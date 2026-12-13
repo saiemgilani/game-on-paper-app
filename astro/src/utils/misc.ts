@@ -629,13 +629,14 @@ export const NFL_TEAM_COLOR_OVERRIDES: Record<string, { color?: string, alternat
 };
 /** Two dark colours (each L* below NFL_DARK_L) read as one at chart line width well past ΔE 20: they must be this far apart. */
 export const NFL_DARK_PAIR_MIN_DELTA_E = 30;
-const NFL_DARK_L = 30;
+const NFL_DARK_L = 30, NFL_DIM_L = 45;
 
 /**
- * pickGameColors for an NFL game under 'nfl-team-colors': the overrides above, and a game whose colours are two darks
- * re-picked at NFL_DARK_PAIR_MIN_DELTA_E in both themes (so PHI at LV is kelly vs black, not midnight vs black). Two
- * darks are judged on the light theme's pick, which keeps the teams' own colours: the dark theme lifts every colour to
- * read on its background, so its pick is never dark, though the lifted pair can sit as close.
+ * pickGameColors for an NFL game under 'nfl-team-colors': the overrides above, and a theme whose pick is two dark colours
+ * closer than NFL_DARK_PAIR_MIN_DELTA_E re-picked at it (so PHI at LV is kelly vs black, not midnight vs black). Each
+ * theme judges its own pick: on light, two darks are L* < 30; the dark theme lifts every colour to read on its background
+ * (L* ~38 and up), so there two dimmed colours are L* < 45. A clear pair under 30 (kelly vs silver) is left alone: its
+ * re-pick would fall to the dimmed colours.
  */
 export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], away: TeamColorSource | TeamColorSource[]): ThemedGameColors {
     const withOverride = (src: TeamColorSource | TeamColorSource[]): TeamColorSource[] => {
@@ -646,8 +647,12 @@ export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], awa
     };
     const h = withOverride(home), a = withOverride(away);
     const base = pickGameColors(h, a);
-    const darkPair = hexToLab(base.light.home)[0] < NFL_DARK_L && hexToLab(base.light.away)[0] < NFL_DARK_L;
-    return darkPair ? pickGameColors(h, a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E) : base;
+    const murky = (p: GameColors, maxL: number) => hexToLab(p.home)[0] < maxL && hexToLab(p.away)[0] < maxL
+        && deltaE2000(p.home, p.away) < NFL_DARK_PAIR_MIN_DELTA_E;
+    const light = murky(base.light, NFL_DARK_L), dark = murky(base.dark, NFL_DIM_L);
+    if (!light && !dark) return base;
+    const strict = pickGameColors(h, a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E);
+    return { light: light ? strict.light : base.light, dark: dark ? strict.dark : base.dark };
 }
 
 /** '#rrggbb' or null. team_info carries the literal strings 'null' / '#null' for a missing colour. */

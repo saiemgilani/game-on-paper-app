@@ -13,6 +13,8 @@ const T = {
     LV: { id: '13', color: '000000', alternateColor: 'a5acaf' },
     DAL: { id: '6', color: '002a5c', alternateColor: 'b0b7bc' },
     BAL: { id: '33', color: '29126f', alternateColor: '000000' },
+    ATL: { id: '1', color: 'a71930', alternateColor: '000000' },
+    CLE: { id: '5', color: '472a08', alternateColor: 'ff3c00' },
 };
 
 describe('pickNflGameColors', () => {
@@ -32,7 +34,12 @@ describe('pickNflGameColors', () => {
     test('LV at PHI: kelly against black in light; Las Vegas is its silver in dark', () => {
         const c = pickNflGameColors(T.PHI, T.LV);
         expect(c.light).toEqual({ home: '#4c9f38', away: '#000000' });
-        expect(c.dark.away).toBe('#a5acaf');
+        expect(c.dark).toEqual({ home: '#4c9f38', away: '#a5acaf' }); // kelly stays: a clear pair is never re-picked
+    });
+    test('CLE at ATL: two dimmed colours on the dark theme, ΔE 24 apart, are re-picked there', () => {
+        const before = pickGameColors(T.ATL, T.CLE).dark, after = pickNflGameColors(T.ATL, T.CLE).dark;
+        expect(deltaE2000(before.home, before.away)).toBeLessThan(30);
+        expect(deltaE2000(after.home, after.away)).toBeGreaterThanOrEqual(30);
     });
     test('a dark pair is re-picked in the dark theme too (its lifted colours sat ΔE 21 apart)', () => {
         const before = pickGameColors(T.PHI, T.BAL).dark, after = pickNflGameColors(T.PHI, T.BAL).dark;
