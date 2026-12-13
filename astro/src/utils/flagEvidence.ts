@@ -685,6 +685,16 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
         prs: [GOP_INBOX_PR],
     },
+    'game-drive-summary': {
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary, driveSummarySpans)'],
+        gates: ['owner-decision'], prs: [812, 836],
+    },
+    'chart-builder-players': {
+        // back to preview 2026-12-13 until Plus launches; promoting it with 'gop-plus' on puts player charts behind the Plus card
+        leagues: ['cfb', 'nfl'], routes: ['/charts/builder?entity=player&category=passing&season=2026', '/nfl/charts/builder?entity=player&category=passing'],
+        reads: ['cfb/passing', 'cfb/rushing', 'cfb/receiving', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
+        selector: '#builder-entity', gates: ['owner-decision'], prs: [567, 836],
+    },
     'game-drive-filters': {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869533', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (its drives and plays)"],

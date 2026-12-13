@@ -121,19 +121,6 @@ $effect(() => {
     </div>
     {/if}
 </div>
-{#if driveRows}
-<!-- the drives are every play's, so the Non-garbage view has no table rather than one that disagrees with it -->
-{@const rows = showingNonGarbage ? null : driveRows[selectedSpan]}
-<div class="row" aria-busy={pending ? 'true' : undefined} style:opacity={pending ? '0.5' : undefined}>
-    <div class="col-md-4">
-        {#if rows}
-        <DriveSummaryTable rows={rows} teamIds={teamIds} league={league} season={season} phoneTab={tab("drives")} />
-        {:else}
-        <p class="text-muted text-small" data-ptab={tab("drives")} data-flag="game-drive-summary">Drive Summary: {showingNonGarbage ? 'every play, so not in the Non-garbage view' : 'not available for this window'}.</p>
-        {/if}
-    </div>
-</div>
-{/if}
 {#snippet officialBox()}
     {#if officialTeam && selectedSpan == "all" && !showingNonGarbage}
     <TeamMetricsTable
@@ -498,3 +485,17 @@ $effect(() => {
         />
     </div>
 </div>
+<!-- Drive Summary sits last, under the metric tables (Jack, 2026-12-13) -->
+{#if driveRows}
+<!-- the drives are every play's, so the Non-garbage view has no table rather than one that disagrees with it -->
+{@const rows = showingNonGarbage ? null : driveRows[selectedSpan]}
+<div class="row" aria-busy={pending ? 'true' : undefined} style:opacity={pending ? '0.5' : undefined}>
+    <div class="col-md-4">
+        {#if rows}
+        <DriveSummaryTable rows={rows} teamIds={teamIds} league={league} season={season} phoneTab={tab("drives")} />
+        {:else}
+        <p class="text-muted text-small" data-ptab={tab("drives")} data-flag="game-drive-summary">Drive Summary: {showingNonGarbage ? 'every play, so not in the Non-garbage view' : 'not available for this window'}.</p>
+        {/if}
+    </div>
+</div>
+{/if}

@@ -675,7 +675,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with
     // position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and
     // the builder, its props and its one team_summaries read are today's.
-    'chart-builder-players': 'on',
+    // Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.
+    'chart-builder-players': 'preview',
     // The Record panel on the season team page (/year/N/team/<id> and the /nfl
     // twin): the team's record split by home/away/neutral, conference (division
     // in the NFL), one-score games, vs FBS and vs ranked. It pivots the schedule
@@ -795,7 +796,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
     // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged. 'on' (owner 2026-12-12
     // 17:45 ET): one game's own drives on that game's page, a per-game value, so free under the Plus rule (owner 2026-12-07).
-    'game-drive-summary': 'on',
+    // Back to preview (owner 2026-12-13, Jack: not needed in Team Stats; a condensed version in the Drives tab instead).
+    'game-drive-summary': 'preview',
     // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
     // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
     // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only

@@ -119,7 +119,7 @@ async function render(league: keyof typeof FIXTURES, on?: boolean) {
 }
 const teamStatsIsland = (html: string) => [...html.matchAll(/<astro-island\b[^>]*>/g)].map((m) => m[0]).find((t) => t.includes('/SituationalSection.svelte"'))!;
 
-describe('the game page renders it under the Show only select', () => {
+describe('the game page renders it at the bottom of Team Stats, after the select', () => {
     for (const league of ['cfb', 'nfl'] as const) {
         test(`[${league}] on: the table, the whole game, after the select, in the phone Drives tab`, async () => {
             const html = await render(league, true);
@@ -140,10 +140,10 @@ describe('the game page renders it under the Show only select', () => {
             expect(html).not.toContain('game-drive-summary');
             expect(teamStatsIsland(html)).not.toContain('driveRows');
         });
-        test(`[${league}] public (the flag is on, owner 2026-12-12): every viewer gets the table`, async () => {
+        test(`[${league}] public (the flag is preview again, owner 2026-12-13): an anonymous viewer gets no table`, async () => {
             const html = await render(league);
-            expect(html).toContain('<th class="box-heading">Drive Summary</th>');
-            expect(teamStatsIsland(html)).toContain('driveRows');
+            expect(html).not.toContain('box-heading">Drive Summary');
+            expect(teamStatsIsland(html)).not.toContain('driveRows');
         });
         test(`[${league}] off: no table, and the island's props carry nothing new`, async () => {
             const html = await render(league, false);
