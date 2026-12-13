@@ -10,4 +10,4 @@
 import { FLAGS } from '../../src/utils/features';
 
 export const bballOnly = (...keep: string[]): Record<string, boolean> =>
-    Object.fromEntries(Object.keys(FLAGS).filter((k) => (((k.startsWith('bball-') || k.startsWith('wnba-')) && FLAGS[k] === 'preview') || k === 'image-fallback' || k === 'game-finder' || k === 'pwa' || k === 'wnba-current-impact') && !keep.includes(k)).map((k) => [k, false]));
+    Object.fromEntries(Object.keys(FLAGS).filter((k) => (((k.startsWith('bball-') || k.startsWith('wnba-')) && FLAGS[k] === 'preview') || k === 'image-fallback' || k === 'game-finder' || k === 'pwa' || k === 'plus-gold-logo' || k === 'wnba-current-impact') && !keep.includes(k)).map((k) => [k, false]));

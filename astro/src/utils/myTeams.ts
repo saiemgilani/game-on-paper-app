@@ -9,7 +9,9 @@
  * and abbreviation, as the cards show them) the first time it opens.
  */
 
-export const PLUS_HINT_KEY = 'gop:plus';
+import { PLUS_HINT_KEY } from './plusHint';
+
+export { PLUS_HINT_KEY };
 export const listKey = (league: string) => `gop:myteams:${league}`;
 export const viewKey = (league: string) => `gop:myteams:view:${league}`;
 const TEAMS_API = '/plus/api/teams';

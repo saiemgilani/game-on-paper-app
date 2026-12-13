@@ -53,8 +53,9 @@ describe("'gop-plus' off: nothing Plus-related is rendered", () => {
 describe("'gop-plus' on: the bar and one script tag, nothing per game or per team", () => {
     for (const league of ['cfb', 'nfl'] as const) {
         test(`${league}: the page minus the bar and its script is the flag-off page, byte for byte`, async () => {
-            const on = await scoreboard(league, { preview: true });
-            const off = await scoreboard(league, { preview: true, flagOverrides: { 'gop-plus': false } });
+            // 'plus-gold-logo' (the Header's Plus shield) also needs 'gop-plus': off on both sides, so only the bar differs
+            const on = await scoreboard(league, { preview: true, flagOverrides: { 'plus-gold-logo': false } });
+            const off = await scoreboard(league, { preview: true, flagOverrides: { 'gop-plus': false, 'plus-gold-logo': false } });
             expect(on).toMatch(BAR);
             expect(on).toMatch(SCRIPT);
             expect(on.match(/id="my-teams"/g)).toHaveLength(1);

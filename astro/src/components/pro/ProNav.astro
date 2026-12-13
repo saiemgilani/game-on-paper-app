@@ -4,6 +4,8 @@
  * proAllows), so no link bounces them to /pricing; a signed-out viewer sees them all. */
 import { proAllows } from '../../utils/pro';
 import { isFeatureEnabled } from '../../utils/features';
+// signing out drops the Plus hint, so the Header's shield turns blue ('plus-gold-logo', utils/plusLogo.ts)
+import { PLUS_HINT_CLEAR } from '../../utils/plusLogo';
 
 interface Props {
     active?: 'players' | 'compare' | 'portal' | 'teams' | 'rosters' | 'positions' | 'market' | 'roles' | 'odds' | 'methodology'
@@ -36,7 +38,7 @@ const showNav = isFeatureEnabled('pro', Astro.locals) || !isFeatureEnabled('gop-
         ))}
         {viewer
             ? (
-            <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2">
+            <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={PLUS_HINT_CLEAR}>
                 <span class="text-muted text-small d-none d-md-inline">{viewer.email}</span>
                 <button class="btn btn-sm btn-outline-secondary" type="submit">Sign out</button>
             </form>
