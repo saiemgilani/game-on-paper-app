@@ -129,12 +129,19 @@ describe('the NFL team-season page', () => {
         return page.renderToString(Page, { params: { year, id: '12' }, request: new Request(`https://gameonpaper.com/nfl/year/${year}/team/12`), locals: { league: 'nfl', ...locals } as App.Locals });
     };
 
-    test("an anonymous viewer gets neither panel and no read; a preview viewer gets both, each under its own data-flag", async () => {
+    test("an anonymous viewer gets the Rating Trajectory (public, NM-0397) and its one read, not Passing Direction; a preview viewer gets both, each under its own data-flag", async () => {
         reads.length = 0;
         const pub = await render({});
-        expect(reads).toEqual([]);
-        expect(pub).not.toContain('rating-trajectory');
+        expect(reads).toEqual([['ratings', 2025, '12', 'nfl']]);
+        expect(pub).toContain('<div class="container mb-3" data-flag="nfl-rating-trajectory">');
+        expect(pub).toContain('Show league rank');
         expect(pub).not.toContain('pass-direction');
+        // overridden off, the page makes no read and shows no panel (the flag's roll-back)
+        reads.length = 0;
+        const off = await render({ flagOverrides: { 'nfl-rating-trajectory': false } });
+        expect(reads).toEqual([]);
+        expect(off).not.toContain('rating-trajectory');
+        reads.length = 0;
         const pv = await render({ preview: true });
         expect(reads.toSorted()).toEqual([['pass', 2025, '12', 'nfl'], ['ratings', 2025, '12', 'nfl']]);
         expect(pv).toContain('<div class="container mb-3" data-flag="nfl-rating-trajectory">');
@@ -148,7 +155,7 @@ describe('the NFL team-season page', () => {
         await render({ preview: true }, '2005');
         expect(reads).toEqual([['ratings', 2005, '12', 'nfl']]);
         reads.length = 0;
-        await render({ flagOverrides: { 'nfl-pass-direction': true } });
+        await render({ flagOverrides: { 'nfl-pass-direction': true, 'nfl-rating-trajectory': false } });
         expect(reads).toEqual([['pass', 2025, '12', 'nfl']]);
     });
 
