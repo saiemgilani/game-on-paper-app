@@ -14,7 +14,8 @@ const on = isFeatureEnabled('pwa', Astro.locals);
   <script is:inline>
     (function () {
       if (!('serviceWorker' in navigator)) return;
-      window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+      var register = function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); };
+      if (document.readyState === 'complete') register(); else window.addEventListener('load', register);
       var row = document.getElementById('pwa-install');
       if (!row) return;
       var installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

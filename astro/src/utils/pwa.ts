@@ -17,13 +17,14 @@ export function isSettledFinal(options: { maxAge?: number; tags?: string[] } | u
 }
 
 /**
- * Marks a settled final's page for offline reading, read from Astro's cache decision after the render (so after every
- * panel's read), before withPreviewCacheGuard clears it. Never on a per-viewer render: an admin's, a Plus or Pro
- * subscriber's. Flag off: the response is untouched.
+ * Marks a settled final's page for offline reading. It reads Astro's cache decision when the middleware gets the
+ * response, the same decision Workers Caching applies, so the worker keeps exactly what the edge keeps for a year.
+ * Never a per-viewer render (`perViewer`: middleware.ts isPerViewerRender, the rule withPreviewCacheGuard keeps out of
+ * Workers Caching: an admin's, a Plus or Pro subscriber's). A preview render is marked, so the preview exercises it.
+ * Flag off: the response is untouched.
  */
-export function markOfflineFinal(context: { locals: App.Locals; cache?: { options?: { maxAge?: number; tags?: string[] } } }, response: Response): Response {
-    const { locals } = context;
-    if (!isFeatureEnabled('pwa', locals) || locals.adminAuthed === true || locals.plus || locals.pro) return response;
+export function markOfflineFinal(context: { locals: App.Locals; cache?: { options?: { maxAge?: number; tags?: string[] } } }, response: Response, perViewer: boolean): Response {
+    if (perViewer || !isFeatureEnabled('pwa', context.locals)) return response;
     if (response.status !== 200 || !(response.headers.get('content-type') ?? '').startsWith('text/html')) return response;
     if (isSettledFinal(context.cache?.options)) response.headers.set(OFFLINE_HEADER, 'final');
     return response;

@@ -1,9 +1,9 @@
 // Game on Paper's service worker ('pwa', NM-0385). components/PwaInstall.astro registers it for a viewer the flag is on
-// for; nothing else does. Plain script, no build step: test/serviceWorker.test.ts runs it against a fake worker scope.
+// for; nothing else does. Plain script, no build step: test/pwa.test.ts runs it against a fake worker scope.
 //
 // Pages are network first, so a page is never served from here while the network answers: a live game is always
 // fetched. A copy is kept only of a page the server marked as a settled final (the X-GOP-Offline header,
-// src/utils/pwa.ts) and is read only when the network fails; any other page then gets /offline.html. Hashed static
+// src/utils/pwa.ts) and is read only when the network fails; any other page then gets public/offline.html. Hashed static
 // files are kept for good (a change is a new name), images and fonts are served from the copy and refreshed behind it.
 // Only same-origin GETs are handled: every other request (a game page's JSON, the live polls) goes to the network as
 // if there were no worker, and the signed-in, billing, admin and API paths are never touched at all. A page is kept
@@ -15,7 +15,8 @@ const VERSION = 'v1';
 const SHELL_CACHE = `gop-shell-${VERSION}`;
 const STATIC_CACHE = `gop-static-${VERSION}`;
 const PAGE_CACHE = `gop-pages-${VERSION}`;
-const OFFLINE_URL = '/offline.html';
+// public/offline.html: Workers Static Assets answers /offline.html with a 307 to /offline
+const OFFLINE_URL = '/offline';
 const OFFLINE_HEADER = 'X-GOP-Offline';
 const PRECACHE = [OFFLINE_URL, '/assets/img/web-app-manifest-192x192.png'];
 // how many final game pages and static files are kept; the oldest go first
@@ -30,7 +31,14 @@ const IMMUTABLE = /^\/(_astro|assets\/(css-v|js-v))\//;
 const REFRESHED = /^\/assets\/(img|fonts)\//;
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+    // copies made from the body: a redirected response cannot answer a navigation
+    event.waitUntil(caches.open(SHELL_CACHE)
+        .then((c) => Promise.all(PRECACHE.map(async (u) => {
+            const res = await fetch(u);
+            if (!res.ok) throw new Error(`precache ${u}: HTTP ${res.status}`);
+            await c.put(u, new Response(await res.blob(), { status: 200, headers: res.headers }));
+        })))
+        .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -44,47 +52,49 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
     if (url.origin !== self.location.origin || NEVER.test(url.pathname)) return;
-    if (req.mode === 'navigate') event.respondWith(page(req));
-    else if (IMMUTABLE.test(url.pathname)) event.respondWith(cacheFirst(req));
+    if (req.mode === 'navigate') event.respondWith(page(req, event));
+    else if (IMMUTABLE.test(url.pathname)) event.respondWith(cacheFirst(req, event));
     else if (REFRESHED.test(url.pathname)) event.respondWith(refreshBehind(req, event));
 });
 
-/** Drop the oldest entries past `max` (Cache keys come back in insertion order). */
-async function trim(cache, max) {
+/** Keeps a copy as the newest entry and drops the oldest past `max` (Cache keys come back in insertion order). */
+async function keep(name, req, res, max) {
+    const cache = await caches.open(name);
+    await cache.delete(req);
+    await cache.put(req, res);
     const keys = await cache.keys();
     await Promise.all(keys.slice(0, Math.max(0, keys.length - max)).map((k) => cache.delete(k)));
 }
 
-async function page(req) {
+/** A copy is a convenience: keeping it never holds up or fails the answer (a full quota, a `Vary: *` response). */
+function keepBehind(event, name, req, res, max) {
+    event.waitUntil(keep(name, req, res, max).catch(() => undefined));
+}
+
+async function page(req, event) {
+    let res;
     try {
-        const res = await fetch(req);
-        if (res.ok && res.headers.get(OFFLINE_HEADER) === 'final') {
-            const cache = await caches.open(PAGE_CACHE);
-            await cache.delete(req);  // re-put moves it to the newest end
-            await cache.put(req, res.clone());
-            await trim(cache, MAX_PAGES);
-        }
-        return res;
+        res = await fetch(req);
     } catch {
         const kept = await (await caches.open(PAGE_CACHE)).match(req, { ignoreVary: true });
         return kept ?? (await caches.match(OFFLINE_URL)) ?? Response.error();
     }
+    if (res.ok && res.headers.get(OFFLINE_HEADER) === 'final') keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES);
+    return res;
 }
 
-async function cacheFirst(req) {
-    const cache = await caches.open(STATIC_CACHE);
-    const kept = await cache.match(req);
+async function cacheFirst(req, event) {
+    const kept = await (await caches.open(STATIC_CACHE)).match(req);
     if (kept) return kept;
     const res = await fetch(req);
-    if (res.ok) { await cache.put(req, res.clone()); await trim(cache, MAX_STATIC); }
+    if (res.ok) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
     return res;
 }
 
 async function refreshBehind(req, event) {
-    const cache = await caches.open(STATIC_CACHE);
-    const kept = await cache.match(req);
-    const fresh = fetch(req).then(async (res) => {
-        if (res.ok) { await cache.put(req, res.clone()); await trim(cache, MAX_STATIC); }
+    const kept = await (await caches.open(STATIC_CACHE)).match(req);
+    const fresh = fetch(req).then((res) => {
+        if (res.ok) keepBehind(event, STATIC_CACHE, req, res.clone(), MAX_STATIC);
         return res;
     });
     if (kept) { event.waitUntil(fresh.catch(() => undefined)); return kept; }

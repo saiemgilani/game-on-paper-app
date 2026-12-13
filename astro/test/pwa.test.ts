@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, test, vi } from 'vitest';
+import { isPerViewerRender } from '../src/middleware';
 import { isSettledFinal, markOfflineFinal, OFFLINE_HEADER } from '../src/utils/pwa';
 
 const YEAR = 60 * 60 * 24 * 7 * 52;
@@ -25,14 +26,19 @@ describe('isSettledFinal', () => {
 
 describe('markOfflineFinal', () => {
     const final = { maxAge: YEAR, tags: ['game-completed'] };
-    const mark = (locals: Record<string, unknown>, res = html(), options: any = final) =>
-        markOfflineFinal({ locals: locals as unknown as App.Locals, cache: { options } }, res).headers.get(OFFLINE_HEADER);
+    const mark = (locals: Record<string, unknown>, res = html(), options: any = final, path = '/game/401856682') => {
+        const context = { locals: locals as unknown as App.Locals, cache: { options } };
+        return markOfflineFinal(context, res, isPerViewerRender(context, new URL(`https://gameonpaper.com${path}`))).headers.get(OFFLINE_HEADER);
+    };
     test('flag on, a settled final, a public render: marked', () => expect(mark(ON)).toBe('final'));
     test('flag off: untouched', () => expect(mark({})).toBeNull());
-    test('never a per-viewer render: admin, Plus, Pro', () => {
+    test("never a per-viewer render (withPreviewCacheGuard's rule): admin, Plus, Pro, their paths", () => {
         expect(mark({ ...ON, adminAuthed: true })).toBeNull();
         expect(mark({ ...ON, plus: { email: 'a@b.c', tier: 'plus' } })).toBeNull();
         expect(mark({ ...ON, pro: { email: 'a@b.c' } })).toBeNull();
+        for (const p of ['/account', '/billing/checkout', '/pro/auth', '/plus', '/admin', '/game/1?preview_key=x'])
+            expect(isPerViewerRender({ locals: {} }, new URL(`https://gameonpaper.com${p}`)), p).toBe(true);
+        expect(isPerViewerRender({ locals: {} }, new URL('https://gameonpaper.com/game/1'))).toBe(false);
     });
     test('never a held page, an error or a non-HTML answer', () => {
         expect(mark(ON, html(), { maxAge: 300, tags: ['game-completed'] })).toBeNull();
@@ -45,19 +51,19 @@ describe('markOfflineFinal', () => {
 
 type Req = { url: string; method: string; mode?: string };
 const ORIGIN = 'https://gameonpaper.com';
-const keyOf = (r: Req | string) => (typeof r === 'string' ? new URL(r, ORIGIN).href : r.url);
+const keyOf = (r: Req | string): string => (typeof r === 'string' ? new URL(r, ORIGIN).href : r.url);
 
-function fakeCaches(fetchFn: (r: Req) => Promise<Response>) {
+const failing = { put: false };
+function fakeCaches() {
     const stores = new Map<string, Map<string, Response>>();
     const open = async (name: string) => {
         if (!stores.has(name)) stores.set(name, new Map());
         const m = stores.get(name)!;
         return {
             match: async (r: Req | string) => m.get(keyOf(r))?.clone(),
-            put: async (r: Req | string, res: Response) => { m.delete(keyOf(r)); m.set(keyOf(r), res); },
+            put: async (r: Req | string, res: Response) => { if (failing.put) throw new Error('QuotaExceededError'); m.delete(keyOf(r)); m.set(keyOf(r), res); },
             delete: async (r: Req | string) => m.delete(keyOf(r)),
             keys: async () => [...m.keys()].map((url) => ({ url })),
-            addAll: async (urls: string[]) => { for (const u of urls) m.set(keyOf(u), await fetchFn({ url: keyOf(u), method: 'GET' })); },
         };
     };
     return {
@@ -73,11 +79,11 @@ function fakeCaches(fetchFn: (r: Req) => Promise<Response>) {
 
 async function worker() {
     const handlers: Record<string, (e: any) => void> = {};
-    const net = vi.fn(async (r: Req): Promise<Response> => {
-        if (r.url.endsWith('/offline.html')) return new Response('offline page');
+    const net = vi.fn(async (r: Req | string): Promise<Response> => {
+        if (keyOf(r).endsWith('/offline')) return new Response('offline page', { headers: { 'content-type': 'text/html' } });
         return new Response('img');
     });
-    const { stores, api } = fakeCaches((r) => net(r));
+    const { stores, api } = fakeCaches();
     const self = {
         location: { origin: ORIGIN },
         addEventListener: (type: string, fn: (e: any) => void) => { handlers[type] = fn; },
@@ -85,7 +91,7 @@ async function worker() {
         clients: { claim: async () => undefined },
     };
     vm.runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'),
-        { self, caches: api, fetch: (r: Req) => net(r), URL, Response, Promise, Math });
+        { self, caches: api, fetch: (r: Req | string) => net(r), URL, Response, Promise, Math, Error });
     const waits: Promise<unknown>[] = [];
     handlers.install({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
     await Promise.all(waits);
@@ -97,7 +103,9 @@ async function worker() {
             respondWith: (p: Promise<Response>) => { answer = p; },
             waitUntil: (p: Promise<unknown>) => waits.push(p),
         });
-        return answer ? await answer : undefined;
+        const res = answer ? await answer : undefined;
+        await Promise.all(waits);  // the copies are kept behind the answer
+        return res;
     };
     return { net, stores, get, settle: () => Promise.all(waits) };
 }
@@ -138,6 +146,25 @@ describe('public/sw.js', () => {
         // a path that only starts with a never-list word is a page like any other
         w.net.mockImplementationOnce(async () => new Response('ok', { headers: { 'content-type': 'text/html' } }));
         expect(await w.get('/products', nav)).toBeDefined();
+    });
+
+    test('a copy that cannot be kept (a full quota) never fails or delays the answer', async () => {
+        const w = await worker();
+        failing.put = true;
+        try {
+            w.net.mockImplementationOnce(async () => finalPage('final'));
+            expect(await (await w.get('/game/401856682', nav))!.text()).toBe('final');
+            w.net.mockImplementationOnce(async () => new Response('js'));
+            expect(await (await w.get('/_astro/app.abc123.js'))!.text()).toBe('js');
+        } finally { failing.put = false; }
+    });
+
+    test('the offline page is kept as a plain 200 copy of /offline, not /offline.html (a 307 there)', async () => {
+        const w = await worker();
+        const kept = w.stores.get('gop-shell-v1')!.get(`${ORIGIN}/offline`)!;
+        expect(kept.status).toBe(200);
+        expect(kept.redirected).toBe(false);
+        expect(kept.headers.get('content-type')).toBe('text/html');
     });
 
     test('hashed static files: fetched once, then from the copy', async () => {
