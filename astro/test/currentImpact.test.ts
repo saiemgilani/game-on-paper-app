@@ -72,6 +72,7 @@ import { currentImpactMeasures, currentImpactPanel, EARLY_POSS } from '../src/ut
 import { signed1 } from '../src/utils/shotQuality';
 import { fmtDate } from '../src/nba/format';
 import { withoutRoot } from './helpers/astroRoot';
+import { metricHelp } from '../src/utils/metricHelp';
 
 const esc = (t: string) => t.replace(/[+.]/g, (c) => `\\${c}`);
 
@@ -258,6 +259,21 @@ describe('the Impact table', () => {
         expect(ids.slice(-3)).toEqual(['reml_rapm', 'current_impact', 'war']);
         const strip = (h: string) => h.replace(/<tr id="impact-(reml_rapm|current_impact)"[\s\S]*?<\/tr>\s*/g, '').replace(note, '');
         expect(strip(folded)).toBe(plain);
+    });
+    test("the WNBA page (NM-0407): the two rows carry 'wnba-current-impact' and say her", async () => {
+        const wnba = await container.renderToString(PlayerImpact, { props: { current: both, season: 2026, name: 'Her', wnba: true }, locals: { league: 'wnba' } as any });
+        expect(wnba.match(/<tr id="impact-[a-z_]+" data-flag="wnba-current-impact"/g)).toHaveLength(2);
+        expect(wnba).toContain('toward her box-score prior');
+        expect(wnba).toContain('Her expected impact going forward');
+        expect(wnba).not.toMatch(/\bhis\b|\bhe has\b|bball-current-impact/);
+        const nba = await render(both);
+        expect(nba.match(/<tr id="impact-[a-z_]+" data-flag="bball-current-impact"/g)).toHaveLength(2);
+        expect(nba).toContain('toward his box-score prior');
+    });
+    test("the column help is the league's entry: the WNBA board's names the WNBA, the NBA's the NBA", () => {
+        expect(metricHelp('current', 'basketball', 'wnba')?.definition).toContain('WNBA player page');
+        expect(metricHelp('current', 'basketball', 'nba')?.definition).toContain('NBA player page');
+        expect(metricHelp('current', 'basketball', 'nba')?.definition).not.toContain('WNBA');
     });
     test('opening night: the caption says mostly prior', async () => {
         expect(await render({ seasonRows: CI.season, current: CI.opening })).toContain(' Early in the season the current rating is mostly its prior: few of this season’s possessions are in it yet.</caption>');

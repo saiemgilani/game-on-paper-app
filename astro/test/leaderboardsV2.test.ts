@@ -455,7 +455,8 @@ describe('Season vs Current impact (#463 Q18): two producer reads joined by play
         serveCurrent();
         const { data, html } = await board('wnba', '?season=2026&impact=current');
         expect(data.controls.impact).toBe('current');
-        expect(html).toMatch(/<option value="[^"]*impact=current[^"]*" selected>Season vs Current<\/option>/);
+        // the option carries the flag the evidence check looks for
+        expect(html).toMatch(/<option value="[^"]*impact=current[^"]*" selected data-flag="wnba-current-impact">Season vs Current<\/option>/);
         const calls = sdv.from.mock.calls.map(([src, table]) => `${src.schema}.${table}`);
         expect(calls).toEqual(['wnba.player_impact', 'wnba.current_impact', 'wnba.current_impact']);
     });

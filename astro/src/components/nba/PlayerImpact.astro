@@ -28,7 +28,7 @@ const college = isNcaaDashboards(league);
 const label = seasonLabelFor(league, season);
 const panel = rows ? impactPanel(rows, college, relabelWar, bpmOnly) : null;
 const cur = current ? currentImpactPanel(current.seasonRows ?? [], current.current ?? []) : null;
-const extra = currentImpactMeasures(cur);
+const extra = currentImpactMeasures(cur, wnba ? 'her' : 'his');
 // the two rows sit with the per-100 ratings, before WAR (in wins)
 const warAt = panel ? panel.measures.findIndex((m) => m.net.col === 'war') : -1;
 const measures = !panel ? extra : warAt < 0 ? [...panel.measures, ...extra] : [...panel.measures.slice(0, warAt), ...extra, ...panel.measures.slice(warAt)];

@@ -310,7 +310,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'wnba-current-impact': {
         leagues: ['wnba'], routes: [WNBA_PLAYER, '/wnba/leaderboards?season=2026&impact=current'], reads: games(['current_impact', 'player_impact'], ['wnba']),
-        releases: ['wnba_current_impact', 'wnba_player_impact'], prs: [828], todo: 'wnba current_impact and player_impact reml_rapm are not loaded in sdv-db yet (sdv-db #413, NM-0407)',
+        prs: [828], todo: 'wnba current_impact and player_impact reml_rapm are not loaded in sdv-db yet (releases wnba_current_impact and wnba_player_impact with BB-D38, sdv-db #413, NM-0407)',
     },
     'bball-war': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['player_war', 'epv_player_seasons']), prs: [470], evidence: [596],

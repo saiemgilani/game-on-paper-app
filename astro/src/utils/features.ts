@@ -241,7 +241,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // The same Season impact / Current impact rows on the WNBA player page, and the WNBA Impact board's Season vs Current
     // view (NM-0407): wnba.player_impact's reml_rapm trio (BB-D38, WNBA box prior) and wnba.current_impact (BB-D39 at SDs
     // fit on WNBA seasons), 2007 on. Its own flag so the WNBA can stay in preview until its releases are loaded. Off: no
-    // read, the WNBA pages are today's, byte for byte.
+    // read, the WNBA pages are today's, byte for byte. On promotion, purge /wnba/players/* and /wnba/leaderboards*: until then
+    // ?impact=current is cached as the Impact board. EARLY_POSS (utils/currentImpact.ts) is the NBA's cutoff, kept for the WNBA.
     'wnba-current-impact': 'preview',
     // Team strength (BB-G24) inside the season block, so it needs 'bball-team-season' too: adjusted net rating, strength
     // of schedule, strength of victory and pace, each with its league rank (sdv-db's team_strength, BB-D19). Off: the
