@@ -41,12 +41,16 @@ describe('driveEnd: ESPN\'s drive results, which vary by season', () => {
         ['DOWNS', null], ['MISSED FG', null], ['FG MISSED', null], ['END OF HALF', null], ['END OF HALF TD', null],
         ['END OF GAME', null], ['SAFETY', null], ['2 POINT CONVERSION', null], ['', null], [null, null],
     ] as [string | null, string | null][])('%s -> %s', (code, end) => expect(driveEnd(code)).toBe(end));
-    // a score the clock coded, read from its finishing play (real plays from the sdv-py fixtures)
+    // a score whose code reads null, read from its finishing play (real plays from the sdv-py fixtures)
     test.each([
         ['Zabien Brown 99 Yd Interception Return (Max Gilbert Kick)', 'turnover'],
         ['Blake Shapen run for 1 yd for a TD', 'td'],
         ['Jake Moretti 42 Yd Field Goal', 'fg'],
         ['E.James return 77 yards on a punt for a TOUCHDOWN', 'punt'],
+        // NFL and CFB wording of the same plays (sdv-py fixtures 401772839, 302540025)
+        ['J.Karty 44 yard field goal is BLOCKED (J.Davis) ... RECOVERED by PHI-J.Davis ... TOUCHDOWN.', null],
+        ['pass complete to Ryan Deehan, fumbled, recovered by Cal Darian Hagan ... for a TOUCHDOWN.', 'turnover'],
+        ['C.Waitman punts 50 yards ... returned for a TOUCHDOWN', 'punt'],
         ['Team Safety', null], ['Missed Field Goal return 100 yards for a TD', null], ['Blocked Field Goal returned for a TD', null], ['', null],
     ] as [string, string | null][])('%s -> %s', (play, end) => expect(scoringPlayEnd(play)).toBe(end));
 });
