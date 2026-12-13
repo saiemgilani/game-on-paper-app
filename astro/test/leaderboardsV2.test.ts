@@ -445,6 +445,20 @@ describe('Season vs Current impact (#463 Q18): two producer reads joined by play
             expect(x.off_poss).toBe(CI.seasonRows.find((s) => s.player_id === x.player_id)!.off_poss); // the season's sample, never current_impact's
         }
     });
+    test("the WNBA (NM-0407): 'wnba-current-impact' off, the Impact board and no current read; on, the view from the wnba reads", async () => {
+        serveCurrent();
+        const off = fakeAstro('wnba', '?season=2026&impact=current');
+        off.locals.flagOverrides = { ...off.locals.flagOverrides, 'wnba-current-impact': false };
+        expect((await prepareLeaderboards(off, 'wnba')).controls.impact).toBe('measures');
+        expect(sdv.from.mock.calls.filter(([, t]) => t === 'current_impact')).toEqual([]);
+        sdv.from.mockClear();
+        serveCurrent();
+        const { data, html } = await board('wnba', '?season=2026&impact=current');
+        expect(data.controls.impact).toBe('current');
+        expect(html).toMatch(/<option value="[^"]*impact=current[^"]*" selected>Season vs Current<\/option>/);
+        const calls = sdv.from.mock.calls.map(([src, table]) => `${src.schema}.${table}`);
+        expect(calls).toEqual(['wnba.player_impact', 'wnba.current_impact', 'wnba.current_impact']);
+    });
     test('no current rows for the season yet: no third read, the season rows alone', async () => {
         serveCurrent([], []);
         const r = await retrieveBoard('nba', 2027, 'impact', 'ratings', 5, 'current');

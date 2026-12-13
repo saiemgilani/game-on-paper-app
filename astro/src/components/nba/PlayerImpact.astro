@@ -4,7 +4,7 @@
 // RAPM, adjusted RAPM, SPM, BPM, BOBAN and WAR over the possessions they are computed from (sdv-db player_impact);
 // college: RAPM (ncaa_rapm, through ncaa_player_crosswalk) and box BPM (player_value). One number per
 // cell. Rank columns and percentile shading appear only when the producer ships `<m>_rank` / `<m>_pct` (rule B6).
-// BB-G56 ('bball-current-impact', NBA only) adds two rows, Season impact and Current impact, with Current impact's date
+// BB-G56 ('bball-current-impact' on the NBA, 'wnba-current-impact' on the WNBA) adds two rows, Season impact and Current impact, with Current impact's date
 // and, early in the season, the mostly-prior note in the caption; with 'bball-impact' off the table holds just those two.
 // Without Plus once 'gop-plus' is on (`bpmOnly`), the panel is BPM alone, the free headline number (owner 2026-12-07).
 import type { PlayerImpactRow } from '../../resources/playerImpact';
@@ -19,7 +19,7 @@ import { isNcaaDashboards } from '../../basketball/dashboards';
 
 // `relabelWar`: BB-G27's 'bball-war' is on, so this table's WAR reads "Impact WAR" and the Value block (the default slot,
 // player_war's WAR with its interval) closes the section. `rows` is absent with 'bball-impact' off; `current` is BB-G56's
-// two reads (each null when it failed), present only with 'bball-current-impact' on. `bpmOnly`: a viewer without Plus once
+// two reads (each null when it failed), present only with the league's current-impact flag on. `bpmOnly`: a viewer without Plus once
 // 'gop-plus' is on keeps BPM, the free headline number (owner 2026-12-07); the rest of the panel is Plus
 interface Props { rows?: PlayerImpactRow[] | null; current?: { seasonRows: PlayerImpactRow[] | null; current: CurrentImpactRow[] | null }; season: number; name: string; relabelWar?: boolean; /** the WNBA page: the two rows carry 'wnba-current-impact' (resources/currentImpact.ts currentImpactFlag) */ wnba?: boolean; bpmOnly?: boolean }
 const { rows, current, season, name, relabelWar = false, bpmOnly = false, wnba = false } = Astro.props;
