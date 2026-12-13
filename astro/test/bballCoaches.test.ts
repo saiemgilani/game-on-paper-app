@@ -196,8 +196,9 @@ describe("college (NM-0408, 'bball-college-coaches')", () => {
         await prepareBasketballCoaches(astroFor('https://gameonpaper.com/wbb/coaches?season=2025'), 'wbb');
         expect(rows.calls).toEqual([['wbb', 'coach_seasons', { season: '2025', select: bballCoachSelect(false), limit: '500' }]]);
         rows.calls = [];
-        await prepareBasketballCoaches(astroFor('https://gameonpaper.com/mbb/coaches?season=2013'), 'mbb');
+        const pre = await prepareBasketballCoaches(astroFor('https://gameonpaper.com/mbb/coaches?season=2013'), 'mbb');
         expect(rows.calls[0][1]).toBe('coach_careers'); // before the college tables start: the careers board
+        expect(pre.season).toBeNull();
     });
     test("a whole D-I season: every row, the producer's rank 1 first, the college coverage notice", async () => {
         const html = await render({ league: 'mbb', seasons: [2026, 2025], season: 2025, board: 'ratings', sort: 'net_rtg', rows: college.mbb.seasons });
@@ -230,13 +231,19 @@ describe("college (NM-0408, 'bball-college-coaches')", () => {
         expect(c).not.toMatch(/<img[^>]*team-logo-/);
     });
     test('a team with no page that season keeps its logo and name, without an empty link; the live season says when it comes', async () => {
-        // 2024-25's rows under 2013-14: the programs that joined D-I since resolve to a team but have no 2014 page
-        const html = await render({ league: 'mbb', seasons: [2026, 2025, 2014], season: 2014, board: 'ratings', sort: 'net_rtg', rows: college.mbb.seasons });
-        const body = html.slice(html.indexOf('<tbody'));
-        const linked = (body.match(/<a href="\/mbb\/team\//g) ?? []).length;
-        expect(linked).toBeGreaterThan(0);
-        expect(linked).toBeLessThan((body.match(/team-logo-/g) ?? []).length);
-        expect(body).not.toMatch(/<a><img/);
+        // 2024-25's rows under 2018-19: the programs that joined D-I since resolve to a team but have no 2019 page
+        const tbody = (html: string) => html.slice(html.indexOf('<tbody'));
+        const linked = (html: string) => (tbody(html).match(/<a href="\/mbb\/team\//g) ?? []).length;
+        const logos = (html: string) => (tbody(html).match(/team-logo-/g) ?? []).length;
+        const y2019 = await render({ league: 'mbb', seasons: [2026, 2025, 2019], season: 2019, board: 'ratings', sort: 'net_rtg', rows: college.mbb.seasons });
+        expect(linked(y2019)).toBeGreaterThan(0);
+        expect(linked(y2019)).toBeLessThan(logos(y2019));
+        expect(tbody(y2019)).toContain('season=2019');
+        expect(tbody(y2019)).not.toMatch(/<a><img/);
+        // 2013-14 is before the college team pages (2018-19): logos and names, no link to today's page
+        const y2014 = await render({ league: 'mbb', seasons: [2026, 2025, 2014], season: 2014, board: 'ratings', sort: 'net_rtg', rows: college.mbb.seasons });
+        expect(linked(y2014)).toBe(0);
+        expect(logos(y2014)).toBe(college.mbb.seasons.length);
         const live = await render({ league: 'mbb', seasons: [2027, 2026, 2025], season: 2027, board: 'ratings', sort: 'net_rtg', rows: [] });
         expect(live).toContain('No head coach data for the 2026-27 season yet. College seasons are added once the season ends, after the NCAA tournament.');
     });

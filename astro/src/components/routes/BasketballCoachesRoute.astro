@@ -135,7 +135,9 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                             {[...qualified, ...partial].map((row, i) => {
                                 const ranked = i < qualified.length;
                                 const team = teamOf(row);
-                                const href = team ? teamHrefFromEspn({ id: team.espn_id }, league, season) : null;
+                                // a college season before its team pages (shotFirstSeason) has none: no link, not today's page
+                                const pageless = sourcing.college && season != null && season < (BASKETBALL[league as 'mbb' | 'wbb'].shotFirstSeason ?? 0);
+                                const href = team && !pageless ? teamHrefFromEspn({ id: team.espn_id }, league, season) : null;
                                 const name = team?.name ?? String(row.team ?? '—');
                                 return (
                                 <Fragment>
