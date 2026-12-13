@@ -16,6 +16,8 @@ if (!at || !ngsLive((f) => isFeatureEnabled(f, Astro.locals))) {
     return Astro.rewrite("/404");
 }
 const { board, season } = at;
+// 'football-count-grouping' (preview): the whole-number columns (Att, Yds, RYOE…) grouped by thousands
+const groupCounts = isFeatureEnabled('football-count-grouping', Astro.locals);
 const week = ngsWeek(Astro.url.searchParams, season);
 const sortParam = Astro.url.searchParams.get("sort");
 const sort = sortParam && board.columns.some((c) => c.key === sortParam) ? sortParam : board.sort;
@@ -88,7 +90,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                         <td class="text-right">{r.values[sort] === null ? '' : i + 1}</td>
                         <td class="text-left text-nowrap"><PlayerLink id={r.gsis} season={season}><strong>{r.name}</strong></PlayerLink> <span class="text-muted text-small">{r.position}</span></td>
                         <td class="text-left">{r.team ? <a href={`/nfl/year/${season}/team/${r.team.espnId}`}>{r.team.abbr}</a> : ''}</td>
-                        {board.columns.map((c) => <td class="text-center">{formatNgs(r.values[c.key], c)}</td>)}
+                        {board.columns.map((c) => <td class="text-center">{formatNgs(r.values[c.key], c, groupCounts)}</td>)}
                     </tr>
                     ))}
                 </tbody>

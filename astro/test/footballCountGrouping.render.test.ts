@@ -11,6 +11,8 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { groupCount } from '../src/utils/misc';
 import { formatPlayerMetric } from '../src/utils/players';
 import { formatPlayerAxis } from '../src/utils/chartBuilder';
+import { formatNgs } from '../src/utils/ngs';
+import { readFileSync } from 'node:fs';
 import { loadJson } from './helpers/tables';
 
 const nfl = loadJson('nfl-summaries-2025.json');
@@ -95,4 +97,35 @@ describe('the surfaces', () => {
         expect(today).toContain('>1500/2100 (71% Comp)</td>');
         expect(today).not.toContain('football-count-grouping');
     }, 60_000);
+});
+
+describe('formatNgs groups its whole-number columns only', () => {
+    const yds = { digits: 0 } as any, ryoe = { digits: 0, signed: true } as any, perAtt = { digits: 2, signed: true } as any, pct = { digits: 1, scale: 100 } as any;
+    test('on: 1921 -> 1,921, a signed count keeps its sign, rates and percentages unchanged', () => {
+        expect(formatNgs(1921, yds, true)).toBe('1,921');
+        expect(formatNgs(1234.4, ryoe, true)).toBe('+1,234');
+        expect(formatNgs(-1234, ryoe, true)).toBe('-1,234');
+        expect(formatNgs(0.4567, perAtt, true)).toBe('+0.46');
+        expect(formatNgs(0.4567, pct, true)).toBe('45.7');
+    });
+    test('off: today\'s text', () => {
+        expect(formatNgs(1921, yds)).toBe('1921');
+        expect(formatNgs(1234.4, ryoe)).toBe('+1234');
+    });
+});
+
+// every surface the flag covers reads it itself (a render test covers the board and the team passing table); this pins the
+// rest, so dropping one surface's wiring fails here rather than silently printing ungrouped counts
+describe('every covered surface reads the flag', () => {
+    const SURFACES = [
+        'components/charts/ChartBuilder.svelte', 'components/game/PlayersToWatch.astro', 'components/leaderboards/PlayerLeaderboardTable.astro',
+        'components/player/PlayerCompare.astro', 'components/player/PlayerPage.astro', 'components/player/PlayerSeasonTable.astro',
+        'components/routes/ChartBuilderRoute.astro', 'components/routes/SeasonTeamRoute.astro', 'components/search/SeasonSearchPage.astro',
+        'components/team/TeamSplitsTable.astro', 'components/team/tables/TeamPassingTable.astro', 'components/team/tables/TeamReceivingTable.astro',
+        'components/team/tables/TeamRushingTable.astro', 'pages/nfl/year/[year]/ngs/[board].astro',
+    ];
+    test.each(SURFACES)('%s', (file) => {
+        const src = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+        expect(/'football-count-grouping'|groupCounts|group=\{|\bgroup\b/.test(src)).toBe(true);
+    });
 });

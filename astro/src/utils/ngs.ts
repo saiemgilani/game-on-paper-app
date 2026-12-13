@@ -152,10 +152,10 @@ export function ngsRows(rows: Record<string, any>[], teams: Map<number, { abbr: 
         });
 }
 
-/** A value as its column shows it. */
-export function formatNgs(v: number | null, c: NgsColumn): string {
+/** A value as its column shows it; `group` ('football-count-grouping') groups a whole-number column by thousands. */
+export function formatNgs(v: number | null, c: NgsColumn, group = false): string {
     if (v === null) return '';
     const x = v * (c.scale ?? 1);
-    const s = x.toFixed(c.digits);
+    const s = group && c.digits === 0 ? Number(x.toFixed(0)).toLocaleString('en-US') : x.toFixed(c.digits);
     return c.signed && x > 0 ? `+${s}` : s;
 }
