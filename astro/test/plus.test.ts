@@ -101,7 +101,8 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 import { memEnv, PRO_BUCKET, SESSION } from './helpers/memKV';
 import { isPlusGatedPage, onRequest } from '../src/middleware';
 import { skipsCache } from '../src/utils/cacheKey';
-import { FLAGS, isFlagLive } from '../src/utils/features';
+import { FLAGS, isFeatureEnabled, isFlagLive } from '../src/utils/features';
+import { ADMIN_COOKIE, mintAdminCookie } from '../src/utils/adminSession';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { activeEntitlement, activeStoredEntitlement, hasPlus, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { csvCell, toCsv } from '../src/utils/csv';
@@ -136,10 +137,11 @@ beforeEach(async () => {
 beforeEach(() => { FLAGS['plus-teasers'] = 'off'; });
 afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; FLAGS['plus-teasers'] = 'preview'; });
 
-async function run(path: string, opts: { preview?: boolean; email?: string; method?: string } = {}) {
+async function run(path: string, opts: { preview?: boolean; email?: string; method?: string; admin?: boolean } = {}) {
     const cookies = [
         opts.preview ? `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}` : null,
         opts.email ? `${PRO_COOKIE}=${await mintProCookie(opts.email, 'pro-secret')}` : null,
+        opts.admin ? `${ADMIN_COOKIE}=${await mintAdminCookie('test-secret')}` : null,
     ].filter(Boolean).join('; ');
     const locals: Record<string, any> = {};
     let rewrittenTo: string | undefined = 'never-called';
@@ -1421,6 +1423,43 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
             expect(res.headers.get('Location'), p).toBe('/pricing#plus');
             expect(locals.plusTeaser, p).toBeUndefined();
         }
+    });
+
+    test('a signed-in admin reads every teased board whole; ?admin_view=live with gop-plus on is the teaser; /plus/** still needs Plus', async () => {
+        const withParams = (p: string, q: string) => `${p}${p.includes('?') ? '&' : '?'}${q}`;
+        for (const p of TEASED) {
+            const admin = await run(p, { preview: true, admin: true });
+            expect(admin.rewrittenTo, p).toBeUndefined();
+            expect(admin.res.status, p).toBe(200);
+            expect(admin.locals.adminPlus, p).toBe(true);
+            expect(admin.locals.plusTeaser, p).toBeUndefined();
+            expect(admin.locals.plus, p).toBeNull();
+            expect(admin.res.headers.get('Cache-Control'), p).toBe('no-store');
+            // the anonymous page with Plus launched: the teaser, as a reader without Plus gets it
+            const live = await run(withParams(p, 'admin_view=live&flags=gop-plus:on,plus-teasers:on,usage-leaderboard:on,nfl:on,bball-all-time:on,nba:on,wbb:on'), { preview: true, admin: true });
+            expect(live.locals.adminPlus, p).toBe(false);
+            expect(live.locals.plusTeaser, p).toBe(true);
+            // without the admin cookie the same URL is a plain reader's: ?admin_view= and ?flags= are inert
+            const anon = await run(p, { preview: true });
+            expect(anon.locals.adminPlus, p).toBeUndefined();
+            expect(anon.locals.plusTeaser, p).toBe(true);
+        }
+        // the gated pages with no teaser (the finder, a basketball depth board) open for an admin too
+        for (const p of ['/games/find', '/nba/games/find/']) {
+            const admin = await run(p, { preview: true, admin: true });
+            expect(admin.res.headers.get('Location'), p).toBeNull();
+            expect(admin.rewrittenTo, p).toBeUndefined();
+            expect(admin.res.headers.get('Cache-Control'), p).toBe('no-store');
+            expect((await run(p, { preview: true })).res.headers.get('Location'), p).toBe('/pricing#plus');
+        }
+        // /plus/** acts on a subscriber's own account (saved teams, exports): an admin without Plus still goes to the card
+        const own = await run('/plus/fourth-downs', { preview: true, admin: true });
+        expect(own.res.headers.get('Location')).toBe('/pricing#plus');
+        // the basketball depth sections follow the same rule once Plus launched
+        const launched = { 'gop-plus': true, 'bball-war': true };
+        expect(isFeatureEnabled('bball-war', { flagOverrides: launched, adminAuthed: true, adminPlus: true })).toBe(true);
+        expect(isFeatureEnabled('bball-war', { flagOverrides: launched, adminAuthed: true, adminPlus: false })).toBe(false);
+        expect(isFeatureEnabled('bball-war', { flagOverrides: launched })).toBe(false);
     });
 
     test('a Usage board teases its default view only: another season or sort redirects there; Plus keeps every view', async () => {

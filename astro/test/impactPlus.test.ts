@@ -54,6 +54,9 @@ const VIEWERS = {
     free: {},
     plus: { plus: { tier: 'plus', expires: '2099-01-01T00:00:00Z', email: 'p@example.com' } },
     pro: { plus: { tier: 'pro', expires: '2099-01-01T00:00:00Z', email: 'q@example.com' }, pro: { tier: 'pro', expires: '2099-01-01T00:00:00Z' } },
+    // a signed-in admin (middleware.ts sets adminPlus), and the same admin on ?admin_view=live
+    admin: { adminAuthed: true, adminPlus: true },
+    adminLive: { adminAuthed: true, adminPlus: false },
 } as const;
 type Viewer = keyof typeof VIEWERS;
 const localsFor = (who: Viewer, launched: boolean) => ({
@@ -95,6 +98,11 @@ describe("launched: the pros' impact board", () => {
         expect(html).toContain('<span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href="/pricing#plus">GoP Plus</a>.</span>');
         expect(html).not.toMatch(/>RAPM<|>SPM<|>BOBAN<|>WAR</);
         expect(html).toContain('>BPM<');
+    });
+    test('an admin reads it as Plus does; on ?admin_view=live, as a viewer without Plus', async () => {
+        expect((await board('nba', '', 'admin', true)).data.bpmOnly).toBeUndefined();
+        expect(keys((await board('nba', '', 'admin', true)).data)).toEqual(ALL_PRO);
+        expect((await board('nba', '', 'adminLive', true)).data.bpmOnly).toBe(true);
     });
     test.each(['plus', 'pro'] as const)('a %s viewer: every measure, no line to Plus', async (who) => {
         const { data, html } = await board('nba', '', who, true);

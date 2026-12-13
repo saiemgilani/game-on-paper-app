@@ -15,7 +15,9 @@
  *                         preview cookie (an admin still counts as Pro for the
  *                         game pages' Pro panels once their flags are 'on':
  *                         add &flags=bball-lines:off,bball-props:off (or
- *                         nfl-props:off) for the anonymous page); `preview` renders them all on. It was
+ *                         nfl-props:off) for the anonymous page; `live` also drops the
+ *                         admin's Plus view, so &flags=gop-plus:on,plus-teasers:on shows
+ *                         a Plus board's teaser); `preview` renders them all on. It was
  *                         ?view= until 2026-12-11, which the page tabs also use
  *                         (?view=odds on bracketology, ?view=seeds on the playoff
  *                         picture), so a tab switch dropped the override. The old

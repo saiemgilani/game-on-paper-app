@@ -14,9 +14,9 @@ import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './r
 import { isBasketballPath, isFootballPlayerPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
-import { applyAdminView, carryAdminParams } from './utils/adminView';
+import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
-import { FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
+import { FLAGS, hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
 import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
@@ -183,6 +183,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // the API request and the cache key are byte-for-byte today's.
   if (context.locals.adminAuthed === true) {
     applyAdminView(url, context.locals);
+    // A signed-in admin reads Plus boards and sections whole, as a Plus viewer does, so the team can check them
+    // (Plus gate below, features.ts hasPlusView); ?admin_view=live is the anonymous page, teasers included.
+    // An admin's render is no-store and skips Workers Caching already (withPreviewCacheGuard, cacheKey.ts skipsCache).
+    context.locals.adminPlus = readAdminView(url.searchParams) !== 'live';
   }
 
   // The NFL surface is a 'preview' feature (utils/features.ts). The explicit
@@ -285,7 +289,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     } else {
       // A KV failure reads as no entitlement (the Plus card, no-store), never a 500 on a page that was free before 'gop-plus'.
       context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
-      if (!context.locals.plus) {
+      // an admin passes a Plus-gated public page (not /plus/**, whose pages and API act on a subscriber's own account)
+      if (!context.locals.plus && !(plusGatedPage && context.locals.adminPlus === true)) {
         const headers = { 'Cache-Control': 'no-store' };
         if (isPlusApiPath(effectivePath)) {
           return Response.json({ ok: false, error: 'plus required' }, { status: 401, headers });
@@ -341,7 +346,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   };
   // A Plus or Pro-panel render is never cached (withPreviewCacheGuard), so its Data API reads go through the per-isolate
   // data copy (resources/sdv.ts): the rows, never the page. Every other render reads SDV_API_CACHE as before.
-  if (context.locals.plus || (proPanels && context.locals.pro)) collector.payloadMemo = true;
+  if (hasPlusView(context.locals) || (proPanels && context.locals.pro)) collector.payloadMemo = true;
 
   const key = getSecret('GOP_INGEST_KEY') ?? '';
   const enabled = (getSecret('TELEMETRY_ENABLED') ?? '1') !== '0' && !!key;

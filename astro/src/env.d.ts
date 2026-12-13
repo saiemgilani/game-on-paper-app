@@ -15,6 +15,8 @@ declare namespace App {
     interface Locals {
         preview?: boolean;
         adminAuthed?: boolean;
+        /** a signed-in admin sees Plus boards and sections whole, like a Plus viewer, unless ?admin_view=live (middleware.ts) */
+        adminPlus?: boolean;
         /** admin-only per-request flag overrides (?flags=; utils/adminView.ts) */
         flagOverrides?: Record<string, boolean>;
         /** vetted audit identity (set on /admin paths): a named account's username, "svc:<ADMIN_USER>" for basic auth, or "admin-cookie" for a shared-login session */
