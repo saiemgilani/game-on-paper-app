@@ -1,0 +1,89 @@
+// Game on Paper's service worker ('pwa', NM-0385). components/PwaInstall.astro registers it for a viewer the flag is on
+// for; nothing else does. Plain script, no build step: test/serviceWorker.test.ts runs it against a fake worker scope.
+//
+// Pages are network first, so a page is never served from here while the network answers: a live game is always
+// fetched. A copy is kept only of a page the server marked as a settled final (the X-GOP-Offline header,
+// src/utils/pwa.ts) and is read only when the network fails; any other page then gets /offline.html. Hashed static
+// files are kept for good (a change is a new name), images and fonts are served from the copy and refreshed behind it.
+// Signed-in and admin paths are never touched.
+
+const VERSION = 'v1';
+// the offline page and its icon, never trimmed
+const SHELL_CACHE = `gop-shell-${VERSION}`;
+const STATIC_CACHE = `gop-static-${VERSION}`;
+const PAGE_CACHE = `gop-pages-${VERSION}`;
+const OFFLINE_URL = '/offline.html';
+const OFFLINE_HEADER = 'X-GOP-Offline';
+const PRECACHE = [OFFLINE_URL, '/assets/img/web-app-manifest-192x192.png'];
+// how many final game pages and static files are kept; the oldest go first
+const MAX_PAGES = 40;
+const MAX_STATIC = 300;
+
+// never read or kept: per-viewer pages, sign-in, billing, the admin tools and the APIs (also under /preview)
+const NEVER = /^\/(preview\/)?(account|billing|pro|plus|admin|api)(\/|$)/;
+// content-hashed: a change is a new URL (public/_headers: immutable)
+const IMMUTABLE = /^\/(_astro|assets\/(css-v|js-v))\//;
+// fixed names that change in place: serve the copy, refresh it behind
+const REFRESHED = /^\/assets\/(img|fonts)\//;
+
+self.addEventListener('install', (event) => {
+    event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(caches.keys()
+        .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gop-') && ![SHELL_CACHE, STATIC_CACHE, PAGE_CACHE].includes(k)).map((k) => caches.delete(k))))
+        .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (event) => {
+    const req = event.request;
+    if (req.method !== 'GET') return;
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin || NEVER.test(url.pathname)) return;
+    if (req.mode === 'navigate') event.respondWith(page(req));
+    else if (IMMUTABLE.test(url.pathname)) event.respondWith(cacheFirst(req));
+    else if (REFRESHED.test(url.pathname)) event.respondWith(refreshBehind(req, event));
+});
+
+/** Drop the oldest entries past `max` (Cache keys come back in insertion order). */
+async function trim(cache, max) {
+    const keys = await cache.keys();
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - max)).map((k) => cache.delete(k)));
+}
+
+async function page(req) {
+    try {
+        const res = await fetch(req);
+        if (res.ok && res.headers.get(OFFLINE_HEADER) === 'final') {
+            const cache = await caches.open(PAGE_CACHE);
+            await cache.delete(req);  // re-put moves it to the newest end
+            await cache.put(req, res.clone());
+            await trim(cache, MAX_PAGES);
+        }
+        return res;
+    } catch {
+        const kept = await (await caches.open(PAGE_CACHE)).match(req);
+        return kept ?? (await caches.match(OFFLINE_URL)) ?? Response.error();
+    }
+}
+
+async function cacheFirst(req) {
+    const cache = await caches.open(STATIC_CACHE);
+    const kept = await cache.match(req);
+    if (kept) return kept;
+    const res = await fetch(req);
+    if (res.ok) { await cache.put(req, res.clone()); await trim(cache, MAX_STATIC); }
+    return res;
+}
+
+async function refreshBehind(req, event) {
+    const cache = await caches.open(STATIC_CACHE);
+    const kept = await cache.match(req);
+    const fresh = fetch(req).then(async (res) => {
+        if (res.ok) { await cache.put(req, res.clone()); await trim(cache, MAX_STATIC); }
+        return res;
+    });
+    if (kept) { event.waitUntil(fresh.catch(() => undefined)); return kept; }
+    return fresh;
+}

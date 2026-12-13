@@ -16,6 +16,7 @@ import { isStaleLiveCopy, NoPlaysError, olderCopyMaxAge, ProcessorError, retriev
 import { isLiveGame } from '../resources/liveCopy';
 import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
+import { markOfflineFinal } from '../utils/pwa';
 import { isArchiveGame, setNoindex } from '../utils/seo';
 import { SOURCE_PARAM } from '../utils/adminView';
 import { gameSourceRead } from '../utils/sourceOverride';
@@ -206,6 +207,8 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
             const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
+            // 'pwa': a settled final (no hold, so nothing about it is still landing) may be kept for offline reading
+            if (!holds.length && config.tags?.includes('game-completed')) markOfflineFinal(Astro);
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
             // card would outlive
