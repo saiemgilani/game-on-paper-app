@@ -160,10 +160,14 @@ describe('the cells', () => {
             under_cap: 'hulk-bg-green', under_minimum: 'bg-secondary', over_cap: 'hulk-bg-level-3', over_tax: 'hulk-bg-level-2',
             over_first_apron: 'hulk-bg-level-1', over_second_apron: 'hulk-bg-purple',
         });
-        const css = readFileSync(new URL('../public/assets/css/nav-header.css', import.meta.url), 'utf8')
-            + readFileSync(new URL('../public/assets/css/dark-game.css', import.meta.url), 'utf8');
-        for (const cls of Object.values(STATUS_BADGE).filter((c) => c.startsWith('hulk-'))) {
-            expect(css.match(new RegExp(`\\.${cls}\\b`, 'g'))?.length, `${cls}: a light and a dark rule`).toBeGreaterThanOrEqual(2);
+        expect(Object.values(STATUS_BADGE).join(' ')).not.toMatch(/bg-(danger|warning|info|primary)/);
+        // each hulk class has a light rule (nav-header.css) and a dark one (dark-game.css), both with black text: AA on every step
+        for (const file of ['nav-header.css', 'dark-game.css']) {
+            const css = readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8');
+            for (const cls of Object.values(STATUS_BADGE).filter((c) => c.startsWith('hulk-'))) {
+                const body = css.match(new RegExp(`\\.${cls}\\b[^{]*\\{([^}]*)\\}`))?.[1];
+                expect(body, `${file} ${cls}`).toMatch(/color:\s*black/);
+            }
         }
     });
     test('a team is found by ESPN id, then abbreviation', () => {

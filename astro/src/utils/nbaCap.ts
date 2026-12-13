@@ -147,7 +147,6 @@ export const STATUS_LABEL: Record<CapStatus, string> = {
     under_cap: 'Under cap', under_minimum: 'Under minimum', over_cap: 'Over cap', over_tax: 'Over tax',
     over_first_apron: 'Over 1st apron', over_second_apron: 'Over 2nd apron',
 };
-/** Bootstrap's badge colors, room to most restricted. */
 /**
  * The site's good-to-bad ramp, green to purple, never red (docs/design-conventions.md §3): room under the cap is the
  * green end; each line crossed steps toward purple. Under the minimum is neither, so it stays neutral gray. The
