@@ -1,0 +1,40 @@
+---
+// 'game-drive-summary' (G2): the Drives panel's condensed drive summary, one row per team for the whole game
+// (utils/driveSummary.ts). Server-rendered, no island. The logo cell is DriveRow's Offense cell, linking the team's
+// season page as Team Stats' tables do.
+import { espnLogoLeague, leaguePath } from '../../../utils/league';
+import type { DriveSummaryLine } from '../../../utils/driveSummary';
+
+interface Props { lines: DriveSummaryLine[]; season: number }
+const { lines, season } = Astro.props;
+const league = Astro.locals.league;
+---
+<div class="table-responsive" data-flag="game-drive-summary">
+    <table class="table table-sm table-responsive">
+        <caption class="text-muted text-small">Every drive of the game. TO = interceptions and fumbles lost; Avg start = average starting field position.</caption>
+        <thead>
+            <tr>
+                <th class="box-heading" style="text-align: left;">Drive Summary</th>
+                <th style="text-align: center;">Drives</th>
+                <th style="text-align: center;" title="Touchdowns">TD</th>
+                <th style="text-align: center;" title="Field goals">FG</th>
+                <th style="text-align: center;">Punt</th>
+                <th style="text-align: center;" title="Interceptions and fumbles lost">TO</th>
+                <th style="text-align: center;" title="Average starting field position">Avg start</th>
+            </tr>
+        </thead>
+        <tbody class="align-middle">
+            {lines.map((l) => (
+                <tr>
+                    <td style="text-align: left;"><a href={leaguePath(league, `/year/${season}/team/${l.teamId}`)}><img class={`img-fluid team-logo-${l.teamId}`} width="35px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${l.teamId}.png`} alt={`ESPN team id ${l.teamId}`}/></a></td>
+                    <td class="numeral" style="text-align: center;">{l.drives}</td>
+                    <td class="numeral" style="text-align: center;">{l.td}</td>
+                    <td class="numeral" style="text-align: center;">{l.fg}</td>
+                    <td class="numeral" style="text-align: center;">{l.punt}</td>
+                    <td class="numeral" style="text-align: center;">{l.turnovers}</td>
+                    <td class="numeral" style="text-align: center; white-space: nowrap;">{l.start}</td>
+                </tr>
+            ))}
+        </tbody>
+    </table>
+</div>

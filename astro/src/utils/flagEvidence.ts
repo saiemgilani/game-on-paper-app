@@ -686,7 +686,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         prs: [GOP_INBOX_PR],
     },
     'game-drive-summary': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary, driveSummarySpans)'],
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary)'],
         gates: ['owner-decision'], prs: [812, 836],
     },
     'chart-builder-players': {
