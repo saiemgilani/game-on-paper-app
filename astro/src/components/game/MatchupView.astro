@@ -1,6 +1,6 @@
 ---
 import type { SDVGame, SDVTeam, SDVTeamSeasonInformation, SDVTeamSummary } from '../../resources/sdv';
-import { formatYardline, roundNumber, generateColorRampValue, generateMarginalString, produceTeamLogoLink, pickGameColors, type ThemedGameColors } from '../../utils/misc';
+import { formatYardline, roundNumber, generateColorRampValue, generateMarginalString, produceTeamLogoLink, pickGameColors, pickNflGameColors, type ThemedGameColors } from '../../utils/misc';
 import { isFeatureEnabled } from '../../utils/features';
 import MatchupRadarChart from '../charts/MatchupRadarChart.svelte';
 import FallbackSpinner from '../FallbackSpinner.astro';
@@ -18,9 +18,9 @@ interface Props {
 }
 
 const { homeTeamSeason, awayTeamSeason, homeTeamSummary, awayTeamSummary, matchupHistory } = Astro.props;
-const colors = Astro.props.colors ?? (isFeatureEnabled('game-colours', Astro.locals) ? pickGameColors(homeTeamSeason?.team, awayTeamSeason?.team) : undefined);
 
 const league = Astro.locals.league ?? DEFAULT_LEAGUE;
+const colors = Astro.props.colors ?? (isFeatureEnabled('game-colours', Astro.locals) ? (league === 'nfl' && isFeatureEnabled('nfl-team-colors', Astro.locals) ? pickNflGameColors : pickGameColors)(homeTeamSeason?.team, awayTeamSeason?.team) : undefined);
 
 const showSeasons = awayTeamSummary?.season && homeTeamSummary?.season && homeTeamSummary?.season != awayTeamSummary?.season;
 

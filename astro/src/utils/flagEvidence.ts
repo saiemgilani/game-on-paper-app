@@ -472,6 +472,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
     },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
+    'nfl-team-colors': {
+        leagues: ['nfl'], routes: ['/nfl/game/401873112', '/nfl/game/401873114', '/nfl/game/401772906'], reads: [],
+        sources: ['the game\'s team colours: ESPN header and team_info, through utils/misc.ts pickNflGameColors'],
+        selector: 'astro-island[component-url*="WinProbabilityChart"]', prs: [840],
+    },
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],
         todo: 'sdv-db nfl.player_props is not loaded yet (the read 404s and the panel is dropped); and a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',

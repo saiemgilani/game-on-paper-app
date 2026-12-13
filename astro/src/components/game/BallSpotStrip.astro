@@ -3,17 +3,19 @@
 // for an in-progress game whose last play ends on a scrimmage down (utils/ballSpot.ts), so a page without it
 // carries none of its markup or CSS. Away end zone on the left, as the header names the away team first.
 import type { BallSpot } from '../../utils/ballSpot';
-import { cleanAbbreviation, pickGameColors } from '../../utils/misc';
+import { cleanAbbreviation, pickGameColors, pickNflGameColors } from '../../utils/misc';
+import { isFeatureEnabled } from '../../utils/features';
 
 interface Props {
     spot: BallSpot
-    homeTeam: { abbreviation?: string, color?: string, alternateColor?: string }
-    awayTeam: { abbreviation?: string, color?: string, alternateColor?: string }
+    homeTeam: { id?: string, abbreviation?: string, color?: string, alternateColor?: string }
+    awayTeam: { id?: string, abbreviation?: string, color?: string, alternateColor?: string }
 }
 const { spot, homeTeam, awayTeam } = Astro.props;
 const abbr = { home: cleanAbbreviation(homeTeam), away: cleanAbbreviation(awayTeam) };
 const defense = spot.offense === 'home' ? 'away' : 'home';
-const colors = pickGameColors(homeTeam, awayTeam);
+const league = Astro.locals.league;
+const colors = (league === 'nfl' && isFeatureEnabled('nfl-team-colors', Astro.locals) ? pickNflGameColors : pickGameColors)(homeTeam, awayTeam);
 const zones = `--ez-away:${colors.light.away};--ez-home:${colors.light.home};--ez-away-dark:${colors.dark.away};--ez-home-dark:${colors.dark.home}`;
 const right = spot.offense === 'away';
 const label = `${abbr[spot.offense]} ball${spot.downDistance ? `, ${spot.downDistance}` : ''}, ${spot.toGo} ${spot.toGo === 1 ? 'yard' : 'yards'} from the ${abbr[defense]} goal line${spot.redZone ? ', in the red zone' : ''}`;

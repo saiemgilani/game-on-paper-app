@@ -616,7 +616,39 @@ export const GAME_COLOR_MIN_DELTA_E = 20;
 /** Each colour against its theme's background (WCAG ratio). */
 export const GAME_COLOR_MIN_CONTRAST = 2.5;
 
-type TeamColorSource = { color?: string | null, alternateColor?: string | null, alt_color?: string | null } | null | undefined;
+type TeamColorSource = { id?: unknown, team_id?: unknown, color?: string | null, alternateColor?: string | null, alt_color?: string | null } | null | undefined;
+
+/**
+ * 'nfl-team-colors' (preview, ACC-2026-0378): NFL colours that ESPN's header gets wrong for a game chart, by ESPN team
+ * id, read before the team's own. Denver leads with its orange (ESPN lists navy first); Philadelphia's second colour is
+ * its kelly green, not black, so a midnight-green-vs-navy or -black game has a colour that separates.
+ */
+export const NFL_TEAM_COLOR_OVERRIDES: Record<string, { color?: string, alternateColor?: string }> = {
+    '7': { color: '#fc4c02', alternateColor: '#0a2343' }, // DEN
+    '21': { alternateColor: '#4c9f38' }, // PHI
+};
+/** Two dark colours (each L* below NFL_DARK_L) read as one at chart line width well past ΔE 20: they must be this far apart. */
+export const NFL_DARK_PAIR_MIN_DELTA_E = 30;
+const NFL_DARK_L = 30;
+
+/**
+ * pickGameColors for an NFL game under 'nfl-team-colors': the overrides above, and a theme whose pick is two dark
+ * colours re-picked at NFL_DARK_PAIR_MIN_DELTA_E (so PHI at LV is kelly vs black, not midnight vs black).
+ */
+export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], away: TeamColorSource | TeamColorSource[]): ThemedGameColors {
+    const withOverride = (src: TeamColorSource | TeamColorSource[]): TeamColorSource[] => {
+        const list = Array.isArray(src) ? src : [src];
+        const id = list.map((s) => s?.id ?? s?.team_id).find((v) => v !== null && v !== undefined);
+        const o = id === undefined ? undefined : NFL_TEAM_COLOR_OVERRIDES[String(id)];
+        return o ? [o, ...list] : list;
+    };
+    const h = withOverride(home), a = withOverride(away);
+    const base = pickGameColors(h, a);
+    const dark = (p: GameColors) => hexToLab(p.home)[0] < NFL_DARK_L && hexToLab(p.away)[0] < NFL_DARK_L;
+    if (!dark(base.light) && !dark(base.dark)) return base;
+    const strict = pickGameColors(h, a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E);
+    return { light: dark(base.light) ? strict.light : base.light, dark: dark(base.dark) ? strict.dark : base.dark };
+}
 
 /** '#rrggbb' or null. team_info carries the literal strings 'null' / '#null' for a missing colour. */
 function validTeamHex(value: unknown): string | null {
