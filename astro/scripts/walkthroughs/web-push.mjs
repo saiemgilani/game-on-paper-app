@@ -12,17 +12,22 @@ export default async (page, base) => {
   await page.context().grantPermissions(['notifications'], { origin: new URL(base).origin });
   await page.addInitScript((keys) => {
     if (!window.PushManager) return;
-    let sub = null;
-    PushManager.prototype.getSubscription = async () => sub;
+    // the fake subscription outlives a reload, as a real one does (its key is kept in sessionStorage)
+    const STORE = 'walkthrough-push-key';
+    const make = (key) => ({
+      endpoint: 'https://fcm.googleapis.com/fcm/send/walkthrough',
+      options: { applicationServerKey: key.buffer },
+      toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/walkthrough', keys }),
+      unsubscribe: async () => { sessionStorage.removeItem(STORE); return true; },
+    });
+    PushManager.prototype.getSubscription = async () => {
+      const saved = sessionStorage.getItem(STORE);
+      return saved ? make(Uint8Array.from(JSON.parse(saved))) : null;
+    };
     PushManager.prototype.subscribe = async (o) => {
       const key = new Uint8Array(o.applicationServerKey);
-      sub = {
-        endpoint: 'https://fcm.googleapis.com/fcm/send/walkthrough',
-        options: { applicationServerKey: key.buffer },
-        toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/walkthrough', keys }),
-        unsubscribe: async () => { sub = null; return true; },
-      };
-      return sub;
+      sessionStorage.setItem(STORE, JSON.stringify([...key]));
+      return make(key);
     };
   }, FAKE_KEYS);
 
@@ -47,7 +52,11 @@ export default async (page, base) => {
   await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
   await page.locator('button[data-push-follow][aria-pressed="true"]:visible').waitFor({ timeout: 15_000 });
   await page.waitForTimeout(1500);
+  // the unfollow must reach the server, not only turn the bell off
+  const unfollowed = page.waitForResponse((r) => r.url().includes('/api/push') && r.request().postData()?.includes('"unfollow"'), { timeout: 15_000 });
   await page.locator('button[data-push-follow]:visible').first().click();
+  const res = await unfollowed;
+  if (!res.ok()) throw new Error(`web-push: unfollow answered ${res.status()}`);
   await page.locator('button[data-push-follow][aria-pressed="false"]:visible').waitFor({ timeout: 15_000 });
   await page.waitForTimeout(2000);
 };

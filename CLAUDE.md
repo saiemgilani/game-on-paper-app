@@ -588,8 +588,9 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
   - None of these is in `wrangler.jsonc` `secrets.required`: a deploy never waits on them.
 - **Following** (`/api/push`):
   - Each follow is checked with ESPN's summary (cached a minute per game): the game must exist in that league, not
-    have finished and kick off within 12 days, and the kickoff stored is ESPN's, never the page's. A TBD kickoff
-    (`timeValid: false`) counts as noon Eastern of its day.
+    have finished and kick off within 12 days (the bell isn't shown earlier), and the kickoff stored is ESPN's, never
+    the page's. A TBD kickoff (`timeValid: false`, on ESPN's game header) counts as noon Eastern of its day. An admin's
+    `?flags=` / `?admin_view=` ride along to `/api/push`, so a bell an admin sees through them works.
   - A follow is one KV key in `ESPN_API_CACHE`, `push:watch:<subscription id>:<league>:<game id>`. The id is the first
     16 bytes of the endpoint's SHA-256. The key's metadata holds the subscription and the kickoff, so the cron reads
     every follow with list calls alone.

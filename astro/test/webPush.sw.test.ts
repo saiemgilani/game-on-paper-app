@@ -46,7 +46,9 @@ test('an empty or unreadable push still shows a notification, as browsers requir
     await w.dispatch('push', { data: null });
     await w.dispatch('push', payload('{not json'));
     await w.dispatch('push', payload({ title: 42, body: { x: 1 } }));
-    expect(w.shown.map((s) => s.title)).toEqual(['Game on Paper', 'Game on Paper', 'Game on Paper']);
+    await w.dispatch('push', payload('null'));
+    await w.dispatch('push', payload('7'));
+    expect(w.shown.map((s) => s.title)).toEqual(['Game on Paper', 'Game on Paper', 'Game on Paper', 'Game on Paper', 'Game on Paper']);
     expect(w.shown.every((s) => !('tag' in s.options) && s.options.body === undefined)).toBe(true);
 });
 

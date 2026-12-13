@@ -6,7 +6,7 @@ import { describe, expect, test, vi } from 'vitest';
 import {
     b64urlToBytes, bytesToB64url, encryptPayload, followable, gameOutcome, importP256Private, keysMatch, parseSubscription,
     pushKeys, pushRunLog, pushSendingOn, runPushAlerts, subscriptionId, uaKeyUsable, vapidAuthorization, vapidSubject, watchKey,
-    watchMeta, watchTtlS, kickoffOf, lastPlayAt, type PushGame, type PushKv, type PushStatusHeader,
+    watchMeta, watchTtlS, kickoffOf, lastPlayAt, noonEastern, type PushGame, type PushKv, type PushStatusHeader,
 } from '../src/utils/webPush';
 
 // RFC 8291 Appendix A
@@ -378,6 +378,10 @@ describe('kickoffs that move, and old news', () => {
         expect(kickoffOf({ competitions: [{}] })).toBeNull();
         // ESPN's game header carries timeValid at the top
         expect(kickoffOf({ timeValid: false, competitions: [{ date: new Date(day).toISOString() }] })).toBe(day + 12 * 3600_000);
+        // noon Eastern on the day, across the change from daylight time: Nov 1 2026 is the day it ends
+        expect(noonEastern(Date.UTC(2026, 10, 1, 4))).toBe(Date.UTC(2026, 10, 1, 17));
+        expect(noonEastern(Date.UTC(2026, 8, 13, 4))).toBe(Date.UTC(2026, 8, 13, 16));
+        expect(noonEastern(Date.UTC(2026, 2, 8, 5))).toBe(Date.UTC(2026, 2, 8, 16));  // the day daylight time starts
         expect(lastPlayAt({ drives: { previous: [{ plays: [{ wallclock: '2026-12-13T21:00:00Z' }, { wallclock: '2026-12-13T21:40:00Z' }] }],
             current: { plays: [{ wallclock: '2026-12-13T21:20:00Z' }, { wallclock: 'n/a' }] } } })).toBe(Date.parse('2026-12-13T21:40:00Z'));
         expect(lastPlayAt({})).toBeNull();

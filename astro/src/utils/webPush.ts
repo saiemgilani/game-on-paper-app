@@ -27,6 +27,8 @@ const DONE_PREFIX = 'push:done:';
 const KICK_PREFIX = 'push:kick:';
 /** follows one subscription may hold at once */
 export const MAX_FOLLOWS = 25;
+/** A game can be followed from this long before kickoff: a follow lives at most two weeks, two days past kickoff. */
+export const FOLLOW_LEAD_MS = 12 * 86400_000;
 /** KV metadata is capped at 1,024 bytes serialized; an endpoint plus keys this long is refused at follow time */
 export const MAX_METADATA_BYTES = 900;
 /** a push that waits longer than this on the push service is dropped there: a final from yesterday is not news */
@@ -150,8 +152,14 @@ export function watchTtlS(kickoff: number | null, now: number): number {
     return Math.round(Math.min(14 * 86400, Math.max(86400, untilKickoff + 2 * 86400)));
 }
 
-/** A TBD kickoff (ESPN's `timeValid: false`) has a placeholder time, midnight Eastern: it counts as noon Eastern that day. */
-const TBD_OFFSET_MS = 12 * 3600_000;
+const EASTERN = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' });
+
+/** Noon Eastern on the Eastern calendar day of `t`, daylight time or not (a TBD kickoff's placeholder is midnight Eastern). */
+export function noonEastern(t: number): number {
+    const part = (at: number, type: string) => Number(EASTERN.formatToParts(at).find((p) => p.type === type)?.value);
+    const guess = Date.UTC(part(t, 'year'), part(t, 'month') - 1, part(t, 'day'), 17);  // noon EST
+    return guess - (part(guess, 'hour') - 12) * 3600_000;  // an hour earlier in daylight time
+}
 
 /** The kickoff ESPN has now, in epoch milliseconds (a TBD one as noon Eastern of its day), or null without a date. */
 export function kickoffOf(header: PushStatusHeader | null | undefined): number | null {
@@ -159,7 +167,7 @@ export function kickoffOf(header: PushStatusHeader | null | undefined): number |
     const t = Date.parse(comp?.date ?? '');
     if (!Number.isFinite(t)) return null;
     // ESPN's game header carries it at the top (the scoreboard, on the competition)
-    return (header?.timeValid ?? comp?.timeValid) === false ? t + TBD_OFFSET_MS : t;
+    return (header?.timeValid ?? comp?.timeValid) === false ? noonEastern(t) : t;
 }
 
 /**

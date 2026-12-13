@@ -15,6 +15,7 @@ const store = new Map<string, { value: string; metadata?: unknown; ttl?: number 
 const rateCounts = new Map<string, number>();
 let rateDown = false;
 let putDown = false;
+let shortPages = false;  // KV answering one key a page, with more to come
 vi.mock('cloudflare:workers', () => ({
     env: {
     PUSH_FOLLOW_RATE: {
@@ -26,8 +27,12 @@ vi.mock('cloudflare:workers', () => ({
     },
     ESPN_API_CACHE: {
         get: async (k: string) => store.get(k)?.value ?? null,
-        list: async ({ prefix, limit }: { prefix: string; limit?: number }) => ({
-            keys: [...store.keys()].filter((k) => k.startsWith(prefix)).slice(0, limit ?? 1000).map((name) => ({ name })), list_complete: true }),
+        list: async ({ prefix, limit, cursor }: { prefix: string; limit?: number; cursor?: string }) => {
+            const names = [...store.keys()].filter((k) => k.startsWith(prefix)).sort();
+            const start = Number(cursor ?? 0), size = shortPages ? 1 : limit ?? 1000;
+            const keys = names.slice(start, start + size).map((name) => ({ name }));
+            return start + size < names.length ? { keys, list_complete: false, cursor: String(start + size) } : { keys, list_complete: true };
+        },
         put: async (k: string, value: string, o?: { metadata?: unknown; expirationTtl?: number }) => {
             if (putDown) throw new Error('429 Too Many Requests');
             store.set(k, { value, metadata: o?.metadata, ttl: o?.expirationTtl });
@@ -58,7 +63,7 @@ beforeAll(async () => {
 });
 const KICKOFF = '2026-12-13T18:00Z';
 const espnGame = (state: string, date = KICKOFF) => ({ header: { competitions: [{ date, status: { type: { state } } }] } });
-beforeEach(() => { store.clear(); rateCounts.clear(); rateDown = false; putDown = false; summaries.length = 0; espn = espnGame('pre'); });
+beforeEach(() => { store.clear(); rateCounts.clear(); rateDown = false; putDown = false; shortPages = false; summaries.length = 0; espn = espnGame('pre'); });
 const watches = () => [...store.keys()].filter((k) => k.startsWith('push:watch:'));
 
 async function call(body: unknown, locals: Record<string, unknown> = ON, origin: string | null = 'https://gameonpaper.com', ip = '203.0.113.1') {
@@ -129,6 +134,12 @@ describe('/api/push', () => {
         expect((await call(follow('401799999'), ON, 'https://gameonpaper.com', '198.51.100.200')).status).toBe(429);
         expect((await call(follow('401700000'), ON, 'https://gameonpaper.com', '198.51.100.201')).status).toBe(200);
         expect(watches()).toHaveLength(MAX_FOLLOWS);
+        // a list that answers short pages still counts them all (three pages of 1 here: 3 of the 25 seen, so this one
+        // passes; the count is never fooled into seeing none)
+        shortPages = true;
+        store.clear();
+        for (let i = 0; i < 3; i++) await call(follow(String(401700000 + i)), ON, 'https://gameonpaper.com', `198.51.100.${210 + i}`);
+        expect(watches()).toHaveLength(3);
     }, 30_000);
 
     test('10 calls per address a minute through the rate-limit binding, which fails closed', async () => {
@@ -214,6 +225,11 @@ describe('the bell', () => {
         const other = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
         secrets.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey('jwk', other.privateKey)).d;
         try { expect(await header(scheduled('pre'), ON)).toBe(off); } finally { secrets.VAPID_PRIVATE_KEY = savedPriv; }
+        // more than 12 days before kickoff: no bell yet
+        const later = scheduled('pre');
+        later.header.competitions[0].date = new Date(Date.now() + 20 * 86400_000).toISOString();
+        const laterOff = await header(later, {});
+        expect(await header(later, ON)).toBe(laterOff);
         expect(await header(scheduled('post', true), ON)).toBe(await header(scheduled('post', true), {}));
     });
 
@@ -227,7 +243,10 @@ describe('the bell', () => {
         // its one script (the container renders it as a module reference; the build bundles it)
         const SCRIPT = /<script type="module" src="[^"]*PushFollow\.astro\?astro&type=script[^"]*"><\/script>/g;
         expect(on.match(SCRIPT)).toHaveLength(1);
-        const stripped = on.replace(BELL, '').replace(SCRIPT, '');
+        // each bell's status line (where a failed follow is told to a screen reader)
+        const STATUS = /<span class="visually-hidden" role="status" data-push-status><\/span>/g;
+        expect(on.match(STATUS)).toHaveLength(2);
+        const stripped = on.replace(BELL, '').replace(SCRIPT, '').replace(STATUS, '');
         expect(stripped).toBe(off);
     });
 });

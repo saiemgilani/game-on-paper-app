@@ -146,6 +146,7 @@ const ICON = '/assets/img/web-app-manifest-192x192.png';
 self.addEventListener('push', (event) => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+    if (!data || typeof data !== 'object') data = {};  // a body of `null`, a number or a string parses without throwing
     const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : undefined);
     const options = { icon: ICON, body: text(data.body, 200), data: { url: text(data.url, 200) } };
     const tag = text(data.tag, 64);

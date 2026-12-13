@@ -5,14 +5,12 @@ import { retrieveGameSummary } from '../../resources/espn';
 import { isFeatureEnabled } from '../../utils/features';
 import { capRequest, ipRateKey } from '../../utils/feedback';
 import {
-    followable, isGameId, isPushLeague, keysMatchCached, MAX_FOLLOWS, parseSubscription, pushEndpointAllowed, pushKeys,
+    followable, isGameId, isPushLeague, FOLLOW_LEAD_MS, keysMatchCached, MAX_FOLLOWS, parseSubscription, pushEndpointAllowed, pushKeys,
     subscriptionId, uaKeyUsable, WATCH_PREFIX, watchKey, watchMeta, watchTtlS, type PushLeague, type PushStatusHeader,
 } from '../../utils/webPush';
 
 export const prerender = false;
 
-/** a follow is refused this far before kickoff: its key would expire (two weeks at most) before the game ends */
-const MAX_LEAD_MS = 12 * 86400_000;
 
 /**
  * 'web-push' (utils/webPush.ts): follow or unfollow one football game's final for this browser's push subscription.
@@ -49,11 +47,19 @@ export const POST: APIRoute = async (context) => {
     if (!sub || !(await uaKeyUsable(sub.p256dh))) return json({ error: 'bad subscription' }, 400);
     const id = await subscriptionId(sub.endpoint);
     const key = watchKey(id, body.league, body.game);
-    const held = await kv.list({ prefix: `${WATCH_PREFIX}${id}:`, limit: MAX_FOLLOWS + 1 });
-    if (held.keys.length >= MAX_FOLLOWS && !held.keys.some((k) => k.name === key)) return json({ error: 'too many games' }, 429);
+    // KV can answer a page short of the limit with more to come: count across pages (three at most)
+    let count = 0, holds = false;
+    for (let cursor: string | undefined, i = 0; i < 3; i++) {
+        const page = await kv.list({ prefix: `${WATCH_PREFIX}${id}:`, limit: MAX_FOLLOWS + 1, cursor });
+        count += page.keys.length;
+        holds ||= page.keys.some((k) => k.name === key);
+        if (page.list_complete || count > MAX_FOLLOWS) break;
+        cursor = page.cursor;
+    }
+    if (count >= MAX_FOLLOWS && !holds) return json({ error: 'too many games' }, 429);
     const game = await followableCached(body.league, body.game);
     if (!game) return json({ error: 'no game to follow' }, 404);
-    if (game.kickoff - now > MAX_LEAD_MS) return json({ error: 'too early: follow within 12 days of kickoff' }, 409);
+    if (game.kickoff - now > FOLLOW_LEAD_MS) return json({ error: 'too early: follow within 12 days of kickoff' }, 409);
     const meta = watchMeta(sub, game.kickoff);
     if (!meta) return json({ error: 'too large' }, 413);
     // KV takes one write a second to a key: a second tab's follow in the same second is told to try again
