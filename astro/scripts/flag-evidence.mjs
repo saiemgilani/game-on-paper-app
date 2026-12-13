@@ -438,26 +438,32 @@ async function runBrowser() {
     const paths = [...new Set(routes.map((r) => r.split('#')[0]))];
     const measured = {};
     let chrome = null;
-    const profile = join(tmp, 'profile');
+    let profile = null;
     // A fresh Chrome per path: Lighthouse's storage reset unregisters the page's service worker (the 'pwa' flag's
     // /sw.js) before every run, and a long-lived Chrome keeps each unregistered worker's process, ~120 MB a run, until
     // the runner runs out of memory ~430 runs in (every run of 2026-12-13 after #825). Closing Chrome ends them all.
+    // Each launch gets its own profile folder, so one a late Chrome helper still holds is only left for the end.
     const closeChrome = async () => {
         if (chrome) await chrome.close().catch(() => {});
         chrome = null;
-        rmSync(profile, { recursive: true, force: true });
+        if (profile) try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* tmp's removal retries it */ }
+        profile = null;
     };
-    const openChrome = async () => {
+    const openChrome = async (k) => {
         await closeChrome();
+        profile = join(tmp, `profile-${k}`);
         // viewport null: Playwright must not emulate a size on the tabs Lighthouse opens. Port 0: Chrome picks a free
         // port and writes it to DevToolsActivePort in its profile.
         chrome = await chromium.launchPersistentContext(profile, { ...lo, viewport: null, args: [...(lo.args ?? []), '--remote-debugging-port=0'] });
         await chrome.addCookies([previewCookie(), ...bypassCookies(), ...sessionCookies()]);
         // the tabs Lighthouse opens keep the telemetry beacon in the page too (CLIENT_LOG_KEEPER): nothing graded reads it here
         await chrome.addInitScript(CLIENT_LOG_KEEPER);
-        const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
-        if (!port) throw new Error('Chrome reported no debugging port');
-        return port;
+        // up to 5 s for Chrome to write the file, a tiny chance per launch that ~170 launches a run would otherwise meet
+        for (let wait = 0; ; wait++) {
+            try { const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]); if (port) return port; } catch { /* not written yet */ }
+            if (wait >= 50) throw new Error('Chrome reported no debugging port');
+            await new Promise((r) => setTimeout(r, 100));
+        }
     };
     try {
         if (!cli) throw new Error('lighthouse not installed');
@@ -474,7 +480,14 @@ async function runBrowser() {
                 continue;
             }
             const site403 = routes.some((r) => r.split('#')[0] === path && Object.values(pages[r].preview).some((l) => l.status === 403 && !l.blocked));
-            const port = await openChrome();
+            let port;
+            // a launch that fails costs this path, never the paths after it
+            try { port = await openChrome(k); } catch (e) {
+                await closeChrome();
+                measured[path] = { error: `not measured: Chrome did not start: ${String(e?.message ?? e).split('\n')[0]}`, runs: 0 };
+                say(`lighthouse ${k + 1}/${paths.length} ${path}: ${measured[path].error}`);
+                continue;
+            }
             const runs = [];
             for (let i = 0; i < RUNS; i++) {
                 let run;
@@ -500,7 +513,7 @@ async function runBrowser() {
         for (const p of paths) measured[p] ??= { error, runs: 0 };
     } finally {
         await closeChrome();
-        rmSync(tmp, { recursive: true, force: true });
+        try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* the runner's temp folder goes with the job */ }
     }
     // the page phase got through but a path's every Lighthouse run stayed challenged: the same fallback, one method per run
     if (!LOCAL && (fallbackReason = whyFallBack({ paths: measured, bypass: !!BYPASS }))) return;
