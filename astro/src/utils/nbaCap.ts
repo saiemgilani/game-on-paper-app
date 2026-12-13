@@ -10,6 +10,8 @@ export interface CapSeason {
     season: number; under_contract: number | null; team_salary: number | null; cap_space: number | null; tax_space: number | null;
     first_apron_space: number | null; second_apron_space: number | null; minimum_team_salary_gap: number | null;
     tax_payment_est: number | null; is_repeater_est: boolean | null; status: CapStatus | null;
+    /** Current season only (null after it): ESPN has no current contract for some players, so team_salary is a known-only lower bound. */
+    rostered?: number | null; players_without_salary?: number | null;
 }
 export interface CapPlayer {
     espn_athlete_id: number; name: string; position?: string | null; age?: number | null; years_of_service?: number | null;
@@ -35,11 +37,14 @@ export const isNbaTeamCapPath = (path: string): boolean => /^\/nba\/team\/\d+\/c
 
 /**
  * A dotted name in admin_only_fields (the file's field_sources keys) -> the fields it covers, as paths into CapSheet
- * (an array is walked element by element). A name not listed here is read as its own path (`players.age`).
+ * (an array is walked element by element). A name not listed here is read as its own path (`players.age`), and one that
+ * matches nothing in the file makes the read fail closed (unknownAdminFields).
  */
 export const ADMIN_FIELD_PATHS: Record<string, string[]> = {
     team_salary: ['team.by_season.team_salary', 'team.by_season.cap_space', 'team.by_season.tax_space', 'team.by_season.first_apron_space',
-        'team.by_season.second_apron_space', 'team.by_season.minimum_team_salary_gap', 'team.by_season.tax_payment_est', 'team.by_season.is_repeater_est'],
+        'team.by_season.second_apron_space', 'team.by_season.minimum_team_salary_gap', 'team.by_season.tax_payment_est', 'team.by_season.is_repeater_est',
+        // the status chip is read off the payroll, so it goes with it
+        'team.by_season.status'],
     cap_lines: ['cap_lines'],
     'players.salary_by_season': ['team.players.salary_by_season'],
     'players.flags': ['team.players.flags'],
@@ -54,7 +59,7 @@ export const ADMIN_FIELD_PATHS: Record<string, string[]> = {
 const SHEET_KEYS = new Set(['as_of_date', 'season', 'seasons', 'cap_lines', 'cap_rules_verified', 'team']);
 
 export function adminFieldPaths(name: string): string[] {
-    if (ADMIN_FIELD_PATHS[name]) return ADMIN_FIELD_PATHS[name];
+    if (Object.hasOwn(ADMIN_FIELD_PATHS, name)) return ADMIN_FIELD_PATHS[name];
     // The file nests team fields under teams[]; the sheet holds one team, so anything not top-level lives under `team`.
     const path = name.replace(/^teams\./, '');
     return [SHEET_KEYS.has(path.split('.')[0]) ? path : `team.${path}`];
@@ -66,6 +71,21 @@ function drop(node: unknown, parts: string[]): void {
     const [head, ...rest] = parts;
     if (rest.length === 0) delete (node as Record<string, unknown>)[head];
     else drop((node as Record<string, unknown>)[head], rest);
+}
+
+function has(node: unknown, parts: string[]): boolean {
+    if (Array.isArray(node)) return node.some((n) => has(n, parts));
+    if (!node || typeof node !== 'object' || !Object.hasOwn(node, parts[0])) return false;
+    return parts.length === 1 || has((node as Record<string, unknown>)[parts[0]], parts.slice(1));
+}
+
+/**
+ * admin_only_fields names that are neither mapped nor present in any team: a strip that would remove nothing. The route
+ * fails closed on any (an admin gets a notice, everyone else the 404), so a new producer field group never leaks.
+ */
+export function unknownAdminFields(file: CapFile): string[] {
+    return file.admin_only_fields.filter((name) => !Object.hasOwn(ADMIN_FIELD_PATHS, name)
+        && !file.teams.some((team) => adminFieldPaths(name).some((path) => has({ ...file, team }, path.split('.')))));
 }
 
 /** A copy of `sheet` without the fields `adminOnly` names: the server-side strip for every viewer but an admin. */
@@ -144,3 +164,10 @@ export function depthChart(players: readonly CapPlayer[]): { position: string; p
 
 /** The pick ledger carries the "not yet reviewed" note when it is empty or any pick is unreviewed. */
 export const picksNeedReview = (picks: readonly CapPick[] | undefined): boolean => !picks || picks.length === 0 || picks.some((p) => !p.reviewed);
+
+/** How many rostered players the season's salary covers; null when the file does not say (future seasons). */
+export function salaryKnown(row: CapSeason | undefined): { known: number; rostered: number; lowerBound: boolean } | null {
+    if (row?.rostered == null || row.players_without_salary == null) return null;
+    const known = row.rostered - row.players_without_salary;
+    return { known, rostered: row.rostered, lowerBound: known < row.rostered };
+}

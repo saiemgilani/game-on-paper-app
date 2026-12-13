@@ -157,12 +157,13 @@ and account, not one per refused request. To lift a lock early, delete its `admi
 
 The `nba-team-cap-sheet` preview page (`/nba/team/<id>/cap`) reads `gop_team_cap.json` from the
 `nba_cap_sheets` release of the private repo `sportsdataverse/nba-cap-data`, server-side, and keeps it
-6 hours in memory. Optional secret:
+6 hours in memory (while a re-read fails, the last copy serves until it is 24 hours old). Optional secret:
 
 - `NBA_CAP_DATA_TOKEN`: a fine-grained GitHub token, read-only (Contents: read) on that one repo. It is
   sent only to `api.github.com`, never logged or rendered; the raw file never reaches a browser. Unset
-  or failing, a signed-in admin sees a "cap data not configured/unavailable" notice on the page and
-  everyone else gets the 404.
+  or failing with no copy in memory, a signed-in admin sees a "cap data not configured/unavailable" notice on
+  the page and everyone else gets the 404. The same goes for an `admin_only_fields` name the page cannot
+  strip: it fails closed rather than show the field.
   - Production: `cd astro && npx wrangler secret put NBA_CAP_DATA_TOKEN`.
   - Local: add it to `astro/.dev.vars` and, in your working copy only, to `wrangler.jsonc`
     `secrets.required` (as for `DISCORD_INBOX_WEBHOOK_URL` below). Don't commit either.

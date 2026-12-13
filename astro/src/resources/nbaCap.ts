@@ -1,6 +1,7 @@
 // 'nba-team-cap-sheet' (ACC-0375): gop_team_cap.json, a private asset on the nba_cap_sheets release of
 // sportsdataverse/nba-cap-data, read server-side with the read-only NBA_CAP_DATA_TOKEN secret and kept in memory
-// for 6 hours per isolate. The token never leaves this module: never logged, never in a URL, never in a response;
+// for 6 hours per isolate; while a re-read fails, the last copy serves until 24 hours old, retried once a minute.
+// The token goes to api.github.com only (no redirect followed with it) and never leaves this module: never logged, never in a URL, never in a response;
 // plain fetch, not wrappedFetch/timedFetch, which record URLs and headers into telemetry.
 import { getSecret } from 'astro:env/server';
 import type { CapFile } from '../utils/nbaCap';
@@ -16,21 +17,24 @@ let memo: { at: number; file: CapFile } | null = null;
 let failedAt = -Infinity;
 const RETRY_MS = 60_000;
 const FETCH_MS = 5_000;
+/** How old a copy may get while reads fail; past it the page is the 404 again (and an admin's notice). */
+const STALE_MS = 24 * 60 * 60 * 1000;
 /** Tests only: forget the in-memory copy. */
 export const resetCapMemo = (): void => { memo = null; failedAt = -Infinity; };
 
 const isCapFile = (v: any): v is CapFile => !!v && typeof v === 'object' && typeof v.as_of_date === 'string'
-    && Array.isArray(v.seasons) && Array.isArray(v.teams) && Array.isArray(v.admin_only_fields);
+    && Array.isArray(v.seasons) && Array.isArray(v.teams) && Array.isArray(v.admin_only_fields) && v.admin_only_fields.every((f: unknown) => typeof f === 'string');
 
 /** The cap file, from memory while under 6 hours old, else from the release. A missing token or any failure is a reason, never a throw. */
 export async function readCapFile(now = Date.now()): Promise<CapRead> {
     if (memo && now - memo.at < CAP_TTL_MS) return { ok: true, file: memo.file };
     const token = getSecret('NBA_CAP_DATA_TOKEN');
     if (!token) return { ok: false, reason: 'unconfigured' };
-    if (now - failedAt < RETRY_MS) return memo ? { ok: true, file: memo.file } : { ok: false, reason: 'unavailable' };
+    const stale = (): CapRead => (memo && now - memo.at < STALE_MS ? { ok: true, file: memo.file } : { ok: false, reason: 'unavailable' });
+    if (now - failedAt < RETRY_MS) return stale();
     const auth = { Authorization: `Bearer ${token}`, 'User-Agent': 'game-on-paper', 'X-GitHub-Api-Version': '2022-11-28' };
     try {
-        const rel = await fetch(CAP_RELEASE_URL, { headers: { ...auth, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(FETCH_MS) });
+        const rel = await fetch(CAP_RELEASE_URL, { headers: { ...auth, Accept: 'application/vnd.github+json' }, redirect: 'error', signal: AbortSignal.timeout(FETCH_MS) });
         if (!rel.ok) throw new Error(`release answered ${rel.status}`);
         const asset = ((await rel.json()) as { assets?: { name: string; url: string }[] }).assets?.find((a) => a.name === CAP_ASSET);
         if (!asset?.url?.startsWith('https://api.github.com/')) throw new Error(`no ${CAP_ASSET} on the release`);
@@ -47,6 +51,6 @@ export async function readCapFile(now = Date.now()): Promise<CapRead> {
         console.error(`[nba-cap] ${e instanceof Error ? e.message : 'read failed'}`);
         failedAt = now;
         // A stale copy beats a 404 while GitHub is down.
-        return memo ? { ok: true, file: memo.file } : { ok: false, reason: 'unavailable' };
+        return stale();
     }
 }

@@ -14,12 +14,12 @@
     {
       "espn_team_id": 17, "abbr": "BKN", "name": "Brooklyn Nets", "color": "000000", "logo": "https://a.espncdn.com/i/teamlogos/nba/500/bkn.png",
       "by_season": [
-        { "season": 2027, "under_contract": 8, "team_salary": 151000000, "cap_space": -1000000, "tax_space": 29000000, "first_apron_space": 39000000, "second_apron_space": 49000000, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": false, "status": "over_cap" },
-        { "season": 2028, "under_contract": 7, "team_salary": 151000000, "cap_space": -1000000, "tax_space": 29000000, "first_apron_space": 39000000, "second_apron_space": 49000000, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": false, "status": "over_cap" },
-        { "season": 2029, "under_contract": 5, "team_salary": 124000000, "cap_space": 26000000, "tax_space": 56000000, "first_apron_space": 66000000, "second_apron_space": 76000000, "minimum_team_salary_gap": 11000000, "tax_payment_est": null, "is_repeater_est": false, "status": "under_minimum" },
-        { "season": 2030, "under_contract": 3, "team_salary": null, "cap_space": null, "tax_space": null, "first_apron_space": null, "second_apron_space": null, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": null, "status": null },
-        { "season": 2031, "under_contract": 1, "team_salary": null, "cap_space": null, "tax_space": null, "first_apron_space": null, "second_apron_space": null, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": null, "status": null },
-        { "season": 2032, "under_contract": 0, "team_salary": null, "cap_space": null, "tax_space": null, "first_apron_space": null, "second_apron_space": null, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": null, "status": null }
+        { "season": 2027, "under_contract": 8, "team_salary": 151000000, "cap_space": -1000000, "tax_space": 29000000, "first_apron_space": 39000000, "second_apron_space": 49000000, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": false, "status": "over_cap", "rostered": 9, "players_without_salary": 1 },
+        { "season": 2028, "under_contract": 7, "team_salary": 151000000, "cap_space": -1000000, "tax_space": 29000000, "first_apron_space": 39000000, "second_apron_space": 49000000, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": false, "status": "over_cap", "rostered": null, "players_without_salary": null },
+        { "season": 2029, "under_contract": 5, "team_salary": 124000000, "cap_space": 26000000, "tax_space": 56000000, "first_apron_space": 66000000, "second_apron_space": 76000000, "minimum_team_salary_gap": 11000000, "tax_payment_est": null, "is_repeater_est": false, "status": "under_minimum", "rostered": null, "players_without_salary": null },
+        { "season": 2030, "under_contract": 3, "team_salary": null, "cap_space": null, "tax_space": null, "first_apron_space": null, "second_apron_space": null, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": null, "status": null, "rostered": null, "players_without_salary": null },
+        { "season": 2031, "under_contract": 1, "team_salary": null, "cap_space": null, "tax_space": null, "first_apron_space": null, "second_apron_space": null, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": null, "status": null, "rostered": null, "players_without_salary": null },
+        { "season": 2032, "under_contract": 0, "team_salary": null, "cap_space": null, "tax_space": null, "first_apron_space": null, "second_apron_space": null, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": null, "status": null, "rostered": null, "players_without_salary": null }
       ],
       "players": [
         { "espn_athlete_id": 9000001, "name": "Player One", "position": "PG", "age": 28, "years_of_service": 7, "years_with_team": 3,
@@ -68,7 +68,7 @@
     {
       "espn_team_id": 1, "abbr": "ATL", "name": "Atlanta Hawks", "color": "c8102e", "logo": "https://a.espncdn.com/i/teamlogos/nba/500/atl.png",
       "by_season": [
-        { "season": 2027, "under_contract": 2, "team_salary": 210000000, "cap_space": -60000000, "tax_space": -30000000, "first_apron_space": -20000000, "second_apron_space": -10000000, "minimum_team_salary_gap": null, "tax_payment_est": 50000000, "is_repeater_est": true, "status": "over_second_apron" }
+        { "season": 2027, "under_contract": 2, "team_salary": 210000000, "cap_space": -60000000, "tax_space": -30000000, "first_apron_space": -20000000, "second_apron_space": -10000000, "minimum_team_salary_gap": null, "tax_payment_est": 50000000, "is_repeater_est": true, "status": "over_second_apron", "rostered": 2, "players_without_salary": 0 }
       ],
       "players": [
         { "espn_athlete_id": 9000101, "name": "Player Ten", "position": "SF", "age": 29, "years_of_service": 8, "years_with_team": 5,

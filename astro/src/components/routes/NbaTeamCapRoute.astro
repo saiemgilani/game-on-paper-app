@@ -9,7 +9,7 @@ import { teamLogoUrl } from '../../utils/league';
 import { assetUrl } from '../../utils/assetUrl';
 import type { Team } from '../../nba/data/teams';
 import {
-    capSeasonLabel, depthChart, fmtAsOf, fmtMoney, overUnder, picksNeedReview, playerBadges, salaryCell, STATUS_BADGE, STATUS_LABEL,
+    capSeasonLabel, depthChart, salaryKnown, fmtAsOf, fmtMoney, overUnder, picksNeedReview, playerBadges, salaryCell, STATUS_BADGE, STATUS_LABEL,
     teamSalaryLabel, tradeKicker, type CapSheet,
 } from '../../utils/nbaCap';
 
@@ -88,7 +88,10 @@ const showPicks = sheet?.team.picks !== undefined;
                             <tr class="border-top">
                                 <th class="text-left">Team salary</th><td></td><td></td>
                                 {/* "N under contract" may wrap, so it never widens a season column past its amounts */}
-                                {seasons.map((s) => { const row = bySeason(s); return <td class={`numeral text-center${row?.team_salary != null ? ' text-nowrap' : ''}`}>{teamSalaryLabel(row)}</td>; })}
+                                {seasons.map((s) => {
+                                    const row = bySeason(s); const k = salaryKnown(row);
+                                    return <td class={`numeral text-center${row?.team_salary != null ? ' text-nowrap' : ''}`}>{teamSalaryLabel(row)}{k && <span class="d-block text-muted small text-wrap nba-cap-salary-known">Salary known for {k.known} of {k.rostered} players</span>}</td>;
+                                })}
                                 <td></td><td></td>
                             </tr>
                             <tr>
@@ -103,7 +106,11 @@ const showPicks = sheet?.team.picks !== undefined;
                             </tr>
                             <tr>
                                 <th class="text-left">Status</th><td></td><td></td>
-                                {seasons.map((s) => { const st = bySeason(s)?.status; return <td class="text-center">{st && <span class={`badge ${STATUS_BADGE[st]}`}>{STATUS_LABEL[st]}</span>}</td>; })}
+                                {seasons.map((s) => {
+                                    const row = bySeason(s); const st = row?.status;
+                                    // the payroll counts only players with a known salary, so the status is a floor
+                                    return <td class="text-center">{st && <span class={`badge ${STATUS_BADGE[st]}`}>{STATUS_LABEL[st]}</span>}{st && salaryKnown(row)?.lowerBound && <span class="d-block text-muted small nba-cap-lower-bound">lower bound</span>}</td>;
+                                })}
                                 <td></td><td></td>
                             </tr>
                         </tfoot>

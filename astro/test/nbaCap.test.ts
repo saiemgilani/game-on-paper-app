@@ -14,7 +14,7 @@ import { CAP_RELEASE_URL, CAP_TTL_MS, readCapFile, resetCapMemo } from '../src/r
 import { CAP_UNAVAILABLE, CAP_UNCONFIGURED, prepareNbaTeamCap } from '../src/routes/nba/teamCap';
 import {
     ADMIN_FIELD_PATHS, adminFieldPaths, depthChart, fmtMoney, isNbaTeamCapPath, overUnder, picksNeedReview, playerBadges, salaryCell,
-    sheetFor, stripAdminOnly, teamSalaryLabel, tradeKicker, type CapFile,
+    salaryKnown, sheetFor, stripAdminOnly, teamSalaryLabel, tradeKicker, unknownAdminFields, type CapFile,
 } from '../src/utils/nbaCap';
 import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
@@ -86,7 +86,8 @@ describe('admin_only_fields (one mapping, ADMIN_FIELD_PATHS)', () => {
         expect(s.cap_lines).toBeUndefined();
         expect(s.team.by_season![0]).not.toHaveProperty('team_salary');
         expect(s.team.by_season![0]).not.toHaveProperty('cap_space');
-        expect(s.team.by_season![0].status).toBe('over_cap');
+        expect(s.team.by_season![0], 'the status chip is read off the payroll').not.toHaveProperty('status');
+        expect(s.team.by_season![0].season).toBe(2027);
         expect(adminFieldPaths('players.age')).toEqual(['team.players.age']);
         expect(adminFieldPaths('as_of_date')).toEqual(['as_of_date']);
     });
@@ -97,6 +98,12 @@ describe('admin_only_fields (one mapping, ADMIN_FIELD_PATHS)', () => {
         for (const name of ['players.age', 'teams.players.age', 'players.position', 'by_season.status', 'picks.protection', 'as_of_date', 'logo']) {
             expect(JSON.stringify(stripAdminOnly(nets(), [name])), name).not.toBe(JSON.stringify(nets()));
         }
+    });
+    test('a name that strips nothing is reported, so the route fails closed', () => {
+        const f = (names: string[]) => unknownAdminFields({ ...file(), admin_only_fields: names });
+        expect(f(Object.keys(file().field_sources))).toEqual([]);
+        expect(f(['players.age', 'teams.players.age', 'logo', 'as_of_date'])).toEqual([]);
+        expect(f(['players.contract', 'toString', 'constructor', 'players.age'])).toEqual(['players.contract', 'toString', 'constructor']);
     });
     test('an empty list strips nothing', () => {
         expect(stripAdminOnly(nets(), [])).toEqual(nets());
@@ -121,6 +128,9 @@ describe('the cells', () => {
         expect(teamSalaryLabel(rows[0])).toBe('$151,000,000');
         expect(teamSalaryLabel(rows[3])).toBe('3 under contract');
         expect(teamSalaryLabel(undefined)).toBe('');
+        expect(salaryKnown(rows[0])).toEqual({ known: 8, rostered: 9, lowerBound: true });
+        expect(salaryKnown(rows[1]), 'future seasons carry no roster count').toBeNull();
+        expect(salaryKnown(sheetFor(file(), 1, 'ATL')!.team.by_season![0])).toEqual({ known: 2, rostered: 2, lowerBound: false });
     });
     test('badges, kicker, depth chart, pick note', () => {
         const players = sheetFor(file(), 17, 'BKN')!.team.players!;
@@ -184,6 +194,7 @@ describe('readCapFile: the private release asset', () => {
         github(file(), { releaseStatus: 503 });
         const stale = await readCapFile(1_000 + CAP_TTL_MS);
         expect(stale.ok && stale.file.as_of_date).toBe('2026-12-13');
+        expect(await readCapFile(1_000 + 24 * 60 * 60 * 1000), 'never older than a day').toEqual({ ok: false, reason: 'unavailable' });
     });
     test('an asset URL off api.github.com never gets the token; a body that is not a cap file is unavailable', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -197,6 +208,9 @@ describe('readCapFile: the private release asset', () => {
         const { admin_only_fields: _, ...noList } = file();
         github(noList);
         expect(await readCapFile(), 'no admin_only_fields list: fail closed, never show everything').toEqual({ ok: false, reason: 'unavailable' });
+        resetCapMemo();
+        github({ ...file(), admin_only_fields: [7] });
+        expect(await readCapFile(), 'a name that is not a string').toEqual({ ok: false, reason: 'unavailable' });
     });
 });
 
@@ -220,6 +234,15 @@ describe('the middleware gate', () => {
         // the team page itself is untouched by the cap gate
         expect((await rewrite(`/nba/team/${NETS}`, cookie)).locals).not.toHaveProperty('plus');
     });
+    test('the cap gate stands on its own once the NBA league is on', async () => {
+        const was = FLAGS.nba;
+        FLAGS.nba = 'on';
+        try {
+            // (/preview/... without the cookie bounces to the public path, which lands here)
+            for (const p of [`/nba/team/${NETS}/cap`, `/nba/team/${NETS}/cap/`]) expect((await rewrite(p)).to, p).toBe('/404');
+            expect((await rewrite(`/nba/team/${NETS}`)).to, 'the team page itself is not gated').not.toBe('/404');
+        } finally { FLAGS.nba = was; }
+    });
 });
 
 describe('the route: who sees what (owner D5)', () => {
@@ -238,6 +261,12 @@ describe('the route: who sees what (owner D5)', () => {
         github(file(), { releaseStatus: 500 });
         expect(await prepareNbaTeamCap(astro({ adminAuthed: true, adminPlus: true }))).toMatchObject({ notice: CAP_UNAVAILABLE });
         expect(await prepareNbaTeamCap(astro({ preview: true }))).toEqual({ notFound: true });
+    });
+    test('an admin_only_fields name it cannot strip: a notice for an admin, the 404 for anyone else, never the sheet', async () => {
+        github({ ...file(), admin_only_fields: ['players.contract'] });
+        expect(await prepareNbaTeamCap(astro({ plus: { tier: 'plus' } }))).toEqual({ notFound: true });
+        const r = await prepareNbaTeamCap(astro({ adminAuthed: true, adminPlus: true }));
+        expect('notice' in r && r.notice).toContain('players.contract');
     });
     test('a preview viewer without Plus gets the Plus card and none of the file', async () => {
         github(file());
@@ -285,6 +314,9 @@ describe('the render', () => {
         expect(html).toMatch(/text-danger[^"]*">\(\$29,000,000\)/); // 2026-27: $29M under the tax, red in parentheses
         expect(html).toMatch(/class="numeral text-center text-nowrap">\$1,000,000/); // $1M over the cap: not red
         expect(html).toContain('Over cap</span>');
+        expect(html).toContain('Salary known for 8 of 9 players');
+        expect(html.match(/Salary known for/g), 'the current season only').toHaveLength(1);
+        expect(html.match(/nba-cap-lower-bound/g), 'the current status is a floor: 8 of 9 known').toHaveLength(1);
         expect(html).toContain('Poison pill');
         expect(html).toContain('15% ($2,000,000)');
         expect(html).toContain('BKN &rarr; SAS');
@@ -307,6 +339,11 @@ describe('the render', () => {
         expect(html).not.toContain('Pick ledger not yet reviewed');
         expect(html).not.toContain('id="nba-cap-depth"');
         expect(html).not.toContain('No depth chart on file');
+    });
+    test('a fully known payroll is not labeled a lower bound', async () => {
+        const html = await render({ sheet: sheetFor(file(), 1, 'ATL') });
+        expect(html).toContain('Salary known for 2 of 2 players');
+        expect(html).not.toContain('nba-cap-lower-bound');
     });
     test('the teaser: the Plus card, no figures, no names', async () => {
         const html = await render({ teaser: true });
