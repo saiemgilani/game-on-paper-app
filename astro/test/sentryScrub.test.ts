@@ -223,6 +223,21 @@ test('a Discord webhook token leaves a fetch breadcrumb (the beforeBreadcrumb ho
   assert.deepEqual(crumb!.data, { url: `https://discord.com/api/webhooks/123456789012345678/${FILTERED}`, method: 'POST' });
 });
 
+test('a Web Push endpoint keeps its host and loses its path, in a string and a fetch breadcrumb', () => {
+  for (const [url, host] of [
+    ['https://fcm.googleapis.com/fcm/send/dXJ0aW5n:APA91bH-abc_DEF', 'https://fcm.googleapis.com'],
+    ['https://updates.push.services.mozilla.com/wpush/v2/gAAAAABk-xyz', 'https://updates.push.services.mozilla.com'],
+    ['https://web.push.apple.com/QGuQyavXutnMH2QKVlU8W', 'https://web.push.apple.com'],
+    ['https://wns2-par02p.notify.windows.com/w/?token=BQYAAA', 'https://wns2-par02p.notify.windows.com'],
+  ]) {
+    assert.equal(scrubString(`push failed for ${url} (410)`), `push failed for ${host}/${FILTERED} (410)`);
+    const crumb = sentryOptions({ SENTRY_DSN: '' }).beforeBreadcrumb!({ category: 'fetch', data: { url, method: 'POST' } });
+    assert.deepEqual(crumb!.data, { url: `${host}/${FILTERED}`, method: 'POST' });
+  }
+  // another Google API is left alone
+  assert.equal(scrubString('https://www.googleapis.com/oauth2/v3/certs'), 'https://www.googleapis.com/oauth2/v3/certs');
+});
+
 test('the processor token, preview keys and Stripe keys are filtered', () => {
   assert.equal(scrubString(`Authorization: Bearer ${btoa('processor-token-123')}`), `Authorization: Bearer ${FILTERED}`);
   assert.equal(scrubString('/game/401?preview_key=v1.abc.def'), `/game/401?preview_key=${FILTERED}`);

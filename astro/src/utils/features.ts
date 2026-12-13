@@ -1039,6 +1039,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // sign out of /admin and use the preview link. Promoting or demoting it changes every page's head and Footer: after
     // that deploy is out, run purge-game-cache with tags=league-flip, or cached pages keep the markup they were rendered with.
     'pwa': 'preview',
+    // Final-score alerts (NM-0385 Phase 1): a bell beside Share and Watch on a football game that has not finished asks
+    // for notifications and follows the game, and the cron pushes the final score once it is in. Needs 'pwa' on too (the
+    // push arrives through its service worker).
+    // Off until the owner sets it up, in steps: no bell, a 503 from /api/push and no sends while the secrets VAPID_PUBLIC_KEY
+    // and VAPID_PRIVATE_KEY are unset (scripts/vapid-keys.mjs makes the pair); with them set a viewer can follow a game,
+    // and nothing is sent until WEB_PUSH_SEND is "1", the go-live switch (utils/webPush.ts pushSendingOn). VAPID_SUBJECT
+    // (a mailto: or https: contact for the push services) is optional. A follow is a KV key in ESPN_API_CACHE
+    // (push:watch:*), deleted once its push is accepted or its subscription is gone, and expiring two days after kickoff.
+    'web-push': 'preview',
     // Phone LCP step 1 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): the game page links one
     // stylesheet, public/assets/css/game-lean.css, in place of bootstrap.min, base, nav-header and dark-game. It holds
     // those four sheets' rules in the same order, less the rules no file the page renders can match
