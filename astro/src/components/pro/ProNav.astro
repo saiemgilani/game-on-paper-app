@@ -4,6 +4,7 @@
  * proAllows), so no link bounces them to /pricing; a signed-out viewer sees them all. */
 import { proAllows } from '../../utils/pro';
 import { isFeatureEnabled } from '../../utils/features';
+import { PLUS_HINT_CLEAR, plusGoldLogo } from '../../utils/plusLogo';
 
 interface Props {
     active?: 'players' | 'compare' | 'portal' | 'teams' | 'rosters' | 'positions' | 'market' | 'roles' | 'odds' | 'methodology'
@@ -27,6 +28,8 @@ const links: [string, string, Props['active']][] = ([
 // 'gop-plus' opens the shared sign-in pages while 'pro' may still be off: no row of links into a 404 then.
 // With 'gop-plus' off this is always true, as before.
 const showNav = isFeatureEnabled('pro', Astro.locals) || !isFeatureEnabled('gop-plus', Astro.locals);
+// 'plus-gold-logo': signing out drops the Plus hint, so the Header's shield turns blue again (utils/plusLogo.ts)
+const signOutClear = plusGoldLogo(Astro.locals) ? PLUS_HINT_CLEAR : undefined;
 ---
 {showNav && (
 <div class="container mb-3">
@@ -36,7 +39,7 @@ const showNav = isFeatureEnabled('pro', Astro.locals) || !isFeatureEnabled('gop-
         ))}
         {viewer
             ? (
-            <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2">
+            <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={signOutClear}>
                 <span class="text-muted text-small d-none d-md-inline">{viewer.email}</span>
                 <button class="btn btn-sm btn-outline-secondary" type="submit">Sign out</button>
             </form>
