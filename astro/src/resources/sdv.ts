@@ -1242,7 +1242,7 @@ const NFL_DRIVE_RANKED: readonly (readonly [string, boolean])[] = [
  * postseason too, team_summaries the regular season only (the board's note says so).
  */
 /** A board read's bound: a stalled Data API answer fails the read instead of holding the page. Every team board with a read
- *  of its own (routes/leaderboards.ts prepareTeamBoardRead) is bounded by it, so a stall is an empty, uncacheable board (#644).
+ *  of its own (routes/leaderboards.ts prepareTeamBoardRead) is bounded by it (fourth downs by its own CFB_FOURTH_DOWNS_TIMEOUT_MS), so a stall is an empty, uncacheable board (#644).
  *  It bounds the read itself: the ingest-stamp meta check before it (SDV_META_TIMEOUT_MS) adds up to 5 s, so ~20 s worst case. */
 export const TEAM_BOARD_TIMEOUT_MS = 10_000;
 async function retrieveNflDriveEfficiency(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
