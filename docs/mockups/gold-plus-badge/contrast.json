@@ -1,0 +1,101 @@
+[
+ {
+  "variant": "A pill",
+  "pair": "GP+ on gold fill (both modes)",
+  "fg": "#1b1b1b",
+  "bg": "#b3a369",
+  "ratio": "6.86",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "A pill",
+  "pair": "edge vs white page (light)",
+  "fg": "#7d6e31",
+  "bg": "#ffffff",
+  "ratio": "5.06",
+  "min": 3,
+  "pass": true
+ },
+ {
+  "variant": "A pill",
+  "pair": "gold fill vs dark page (dark)",
+  "fg": "#b3a369",
+  "bg": "#181a1b",
+  "ratio": "6.95",
+  "min": 3,
+  "pass": true
+ },
+ {
+  "variant": "B outline",
+  "pair": "GP+ and outline on white (light)",
+  "fg": "#7d6e31",
+  "bg": "#ffffff",
+  "ratio": "5.06",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "B outline",
+  "pair": "GP+ and outline on #f8f9fa (light, table stripe)",
+  "fg": "#7d6e31",
+  "bg": "#f8f9fa",
+  "ratio": "4.80",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "B outline",
+  "pair": "GP+ and outline on dark page (dark)",
+  "fg": "#b3a369",
+  "bg": "#181a1b",
+  "ratio": "6.95",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "C mark",
+  "pair": "GP in body text (light)",
+  "fg": "#212529",
+  "bg": "#ffffff",
+  "ratio": "15.43",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "C mark",
+  "pair": "GP in body text (dark)",
+  "fg": "#d1cdc7",
+  "bg": "#181a1b",
+  "ratio": "11.03",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "C mark",
+  "pair": "\"+\" on gold coin (both modes)",
+  "fg": "#1b1b1b",
+  "bg": "#b3a369",
+  "ratio": "6.86",
+  "min": 4.5,
+  "pass": true
+ },
+ {
+  "variant": "C mark",
+  "pair": "coin edge vs white page (light)",
+  "fg": "#7d6e31",
+  "bg": "#ffffff",
+  "ratio": "5.06",
+  "min": 3,
+  "pass": true
+ },
+ {
+  "variant": "C mark",
+  "pair": "coin vs dark page (dark)",
+  "fg": "#b3a369",
+  "bg": "#181a1b",
+  "ratio": "6.95",
+  "min": 3,
+  "pass": true
+ }
+]
