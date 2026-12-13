@@ -8,7 +8,7 @@ const on = isFeatureEnabled('pwa', Astro.locals);
 ---
 {on && (
   <p id="pwa-install" data-flag="pwa" hidden>
-    <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-pwa="prompt" hidden>Install Game on Paper as an app</button>
+    <button type="button" class="btn btn-link btn-sm p-0" data-pwa="prompt" hidden>Install Game on Paper as an app</button>
     <span data-pwa="ios" hidden>Install Game on Paper as an app: tap Share, then Add to Home Screen.</span>
   </p>
   <script is:inline>

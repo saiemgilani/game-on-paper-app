@@ -1030,6 +1030,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // public/offline.html for any other page when the network is gone. It never touches /account, /billing, /pro,
     // /plus, /admin or /api. Off: no header, the old manifest link and no Footer line, byte-for-byte
     // (test/pwa.render.test.ts). A browser that registered the worker keeps it after a demotion (harmless: network first).
+    // An admin session (the gop_admin cookie is Path=/) makes every render per viewer, so to see a final kept offline,
+    // sign out of /admin and use the preview link. Promoting or demoting it changes every page's head and Footer: after
+    // that deploy is out, run purge-game-cache with tags=league-flip, or cached pages keep the markup they were rendered with.
     'pwa': 'preview',
     // Phone LCP step 1 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): the game page links one
     // stylesheet, public/assets/css/game-lean.css, in place of bootstrap.min, base, nav-header and dark-game. It holds

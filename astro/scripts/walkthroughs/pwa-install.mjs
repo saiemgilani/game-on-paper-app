@@ -8,7 +8,8 @@ export default async (page, base) => {
   await page.goto(base + FINAL, { waitUntil: 'networkidle', timeout: 60_000 });
   const manifest = await page.locator('link[rel="manifest"]').getAttribute('href');
   if (manifest !== '/app.webmanifest') throw new Error(`manifest link is ${manifest}, want /app.webmanifest`);
-  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.evaluate(() => Promise.race([navigator.serviceWorker.ready,
+    new Promise((_, no) => setTimeout(() => no(new Error('service worker not active after 15 s')), 15_000))]));
   await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt')));
   const line = page.locator('#pwa-install');
   await line.waitFor({ state: 'visible', timeout: 10_000 });
@@ -16,9 +17,12 @@ export default async (page, base) => {
   await page.waitForTimeout(2000);
   // a reload under the active worker lets it see the final's X-GOP-Offline answer and keep it
   await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
+  // kept only when the server marked it a settled final (a held page, e.g. one whose excitement row is pending, is not)
+  const kept = await page.evaluate(async () => !!(await (await caches.open('gop-pages-v1')).match(location.href)));
   await page.context().setOffline(true);
   try {
     await page.goto(base + FINAL, { timeout: 30_000 });
+    if (kept && await page.getByText("You're offline").count()) throw new Error('a kept final showed the offline page');
     await page.waitForTimeout(2000);
     await page.goto(base + '/glossary', { timeout: 30_000 });
     await page.getByText("You're offline").waitFor({ state: 'visible', timeout: 10_000 });

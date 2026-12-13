@@ -36,12 +36,14 @@ self.addEventListener('install', (event) => {
         .then((c) => Promise.all(PRECACHE.map(async (u) => {
             const res = await fetch(u);
             if (!res.ok) throw new Error(`precache ${u}: HTTP ${res.status}`);
-            await c.put(u, new Response(await res.blob(), { status: 200, headers: res.headers }));
+            await c.put(u, new Response(await res.blob(), { status: 200, headers: { 'content-type': res.headers.get('content-type') ?? '' } }));
         })))
         .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
+    // navigation preload: a page's request leaves while the worker starts, not after
+    event.waitUntil(Promise.resolve(self.registration?.navigationPreload?.enable()).catch(() => undefined));
     event.waitUntil(caches.keys()
         .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gop-') && ![SHELL_CACHE, STATIC_CACHE, PAGE_CACHE].includes(k)).map((k) => caches.delete(k))))
         .then(() => self.clients.claim()));
@@ -74,7 +76,7 @@ function keepBehind(event, name, req, res, max) {
 async function page(req, event) {
     let res;
     try {
-        res = await fetch(req);
+        res = (await event.preloadResponse) ?? await fetch(req);
     } catch {
         const kept = await (await caches.open(PAGE_CACHE)).match(req, { ignoreVary: true });
         return kept ?? (await caches.match(OFFLINE_URL)) ?? Response.error();

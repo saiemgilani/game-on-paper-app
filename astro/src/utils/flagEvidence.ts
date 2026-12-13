@@ -609,7 +609,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ['static files: public/app.webmanifest, public/sw.js, public/offline.html',
             "the middleware's X-GOP-Offline header on a settled final (utils/pwa.ts)"],
         gates: ['owner-decision'], prs: [825],
-        todo: 'before promotion: install from Android Chrome and iOS Safari, then read a final game offline in each',
+        todo: 'before promotion: signed out of /admin (an admin render is never kept), install from Android Chrome and iOS Safari, '
+            + 'then read a final game offline in each; after the promoting deploy, purge-game-cache tags=league-flip',
     },
     'agent-demo': {
         leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],
