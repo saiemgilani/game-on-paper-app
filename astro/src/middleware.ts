@@ -301,7 +301,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
           context.locals.plusTeaser = true;
           plusTeaserNext = next;
         } else {
-          const to = teaserHome ? carryAdminParams(teaserHome, url.search) : '/pricing#plus';
+          // an admin's ?admin_view= / ?flags= ride along; anyone else's are dropped (they are inert for them anyway)
+          const to = teaserHome ? (context.locals.adminAuthed === true ? carryAdminParams(teaserHome, url.search) : teaserHome) : '/pricing#plus';
           const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface(to, url.pathname) } });
           // to the default view: its teaser remembers itself (withPlusTeaserNext), which would overwrite this anyway
           if (next && !teaserHome) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));

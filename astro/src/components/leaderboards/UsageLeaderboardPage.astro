@@ -2,7 +2,8 @@
 /**
  * USAGE-LB ('usage-leaderboard'): the season Usage board, a player category beside Passing, Rushing and Receiving. The
  * page reads its rows (routes/leaderboards.ts prepareUsageRead) and passes them; null is a failed read. Sorted by
- * `metric`, one of utils/usageBoard.ts USAGE_METRICS, which the column heads link to.
+ * `metric`, one of utils/usageBoard.ts USAGE_METRICS, which the column heads link to (plain text for a reader without Plus,
+ * who gets the default view only).
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import DarkModeLogos from "../DarkModeLogos.astro";
@@ -98,7 +99,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
                             <tr>
                                 <th class="text-right">Rk</th>
                                 <th class="text-left">Player</th>
-                                <th class={`text-center text-nowrap ${PHONE_ONLY}`}>{USAGE_METRICS[metric].title} <i class="bi bi-arrow-down"></i></th>
+                                <th class={`text-center text-nowrap ${PHONE_ONLY}`} aria-sort="descending">{USAGE_METRICS[metric].title} <i class="bi bi-arrow-down"></i></th>
                                 <th class="text-left">Team</th>
                                 <th class="text-center">Pos</th>
                                 <th class="text-center">Games</th>

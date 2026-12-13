@@ -1396,6 +1396,7 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
             const fan = await run(p, { preview: true, email: 'fan@example.com' });
             expect(fan.res.status, p).toBe(200);
             expect(fan.locals.plus, p).toMatchObject({ email: 'fan@example.com' });
+            expect(fan.locals.plusTeaser, p).toBeUndefined();
         }
         // the default view, by its explicit sort or one the board does not have (it renders the default sort): the teaser
         for (const p of [`${home}?sort=touch_share`, `${home}?sort=bogus`, `${home}/`]) {
@@ -1403,9 +1404,9 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
             expect(res.status, p).toBe(200);
             expect(locals.plusTeaser, p).toBe(true);
         }
-        // an admin's view and flag params ride along
-        const admin = await run('/year/2025/players/usage?sort=touches&flags=nfl:on', { preview: true });
-        expect(admin.res.headers.get('Location')).toBe(`${home}?flags=nfl%3Aon`);
+        // admin params ride along for a signed-in admin only; anyone else's are dropped
+        const anon = await run('/year/2025/players/usage?sort=touches&flags=nfl:on', { preview: true });
+        expect(anon.res.headers.get('Location')).toBe(home);
         // the other teased boards keep every season and sort
         const { locals } = await run('/year/2024/teams/drive-efficiency?sort=drives_per_game', { preview: true });
         expect(locals.plusTeaser).toBe(true);
