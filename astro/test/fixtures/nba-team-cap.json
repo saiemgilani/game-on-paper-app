@@ -1,0 +1,86 @@
+{
+  "as_of_date": "2026-12-13",
+  "season": 2027,
+  "seasons": [2027, 2028, 2029, 2030, 2031, 2032],
+  "cap_lines": { "salary_cap": 150000000, "minimum_team_salary": 135000000, "tax_level": 180000000, "first_apron": 190000000, "second_apron": 200000000 },
+  "cap_rules_verified": true,
+  "private": true,
+  "field_sources": {
+    "team_salary": "espn", "cap_lines": "cap_rules", "players.salary_by_season": "espn", "players.flags": "espn",
+    "players.trade_kicker": "espn", "players.trade_value": "espn", "players.bio": "espn", "depth": "espn", "picks": "curated"
+  },
+  "admin_only_fields": [],
+  "teams": [
+    {
+      "espn_team_id": 17, "abbr": "BKN", "name": "Brooklyn Nets", "color": "000000", "logo": "https://a.espncdn.com/i/teamlogos/nba/500/bkn.png",
+      "by_season": [
+        { "season": 2027, "under_contract": 8, "team_salary": 151000000, "cap_space": -1000000, "tax_space": 29000000, "first_apron_space": 39000000, "second_apron_space": 49000000, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": false, "status": "over_cap", "rostered": 9, "players_without_salary": 1 },
+        { "season": 2028, "under_contract": 7, "team_salary": 151000000, "cap_space": -1000000, "tax_space": 29000000, "first_apron_space": 39000000, "second_apron_space": 49000000, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": false, "status": "over_cap", "rostered": null, "players_without_salary": null },
+        { "season": 2029, "under_contract": 5, "team_salary": 124000000, "cap_space": 26000000, "tax_space": 56000000, "first_apron_space": 66000000, "second_apron_space": 76000000, "minimum_team_salary_gap": 11000000, "tax_payment_est": null, "is_repeater_est": false, "status": "under_minimum", "rostered": null, "players_without_salary": null },
+        { "season": 2030, "under_contract": 3, "team_salary": null, "cap_space": null, "tax_space": null, "first_apron_space": null, "second_apron_space": null, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": null, "status": null, "rostered": null, "players_without_salary": null },
+        { "season": 2031, "under_contract": 1, "team_salary": null, "cap_space": null, "tax_space": null, "first_apron_space": null, "second_apron_space": null, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": null, "status": null, "rostered": null, "players_without_salary": null },
+        { "season": 2032, "under_contract": 0, "team_salary": null, "cap_space": null, "tax_space": null, "first_apron_space": null, "second_apron_space": null, "minimum_team_salary_gap": null, "tax_payment_est": null, "is_repeater_est": null, "status": null, "rostered": null, "players_without_salary": null }
+      ],
+      "players": [
+        { "espn_athlete_id": 9000001, "name": "Player One", "position": "PG", "age": 28, "years_of_service": 7, "years_with_team": 3,
+          "salary_by_season": [ { "season": 2027, "amount": 40000000, "under_contract": true }, { "season": 2028, "amount": 42000000, "under_contract": true }, { "season": 2029, "amount": 44000000, "under_contract": true }, { "season": 2030, "amount": null, "under_contract": true }, { "season": 2031, "amount": null, "under_contract": false }, { "season": 2032, "amount": null, "under_contract": false } ],
+          "flags": { "trade_restricted": false, "poison_pill": false, "base_year_comp": false, "minimum_salary_exception": false, "no_contract_on_file": false },
+          "trade_kicker_pct": 15.0, "trade_kicker_value": 2000000, "outgoing_trade_value": 42000000, "incoming_trade_value": 40000000, "depth_position": "PG" },
+        { "espn_athlete_id": 9000002, "name": "Player Two", "position": "SG", "age": 25, "years_of_service": 4, "years_with_team": 2,
+          "salary_by_season": [ { "season": 2027, "amount": 30000000, "under_contract": true }, { "season": 2028, "amount": 30000000, "under_contract": true }, { "season": 2029, "amount": 30000000, "under_contract": true }, { "season": 2030, "amount": null, "under_contract": false }, { "season": 2031, "amount": null, "under_contract": false }, { "season": 2032, "amount": null, "under_contract": false } ],
+          "flags": { "trade_restricted": true, "poison_pill": false, "base_year_comp": false, "minimum_salary_exception": false, "no_contract_on_file": false },
+          "trade_kicker_pct": null, "trade_kicker_value": null, "outgoing_trade_value": 30000000, "incoming_trade_value": 30000000, "depth_position": "SG" },
+        { "espn_athlete_id": 9000003, "name": "Player Three", "position": "SF", "age": 31, "years_of_service": 10, "years_with_team": 6,
+          "salary_by_season": [ { "season": 2027, "amount": 35000000, "under_contract": true }, { "season": 2028, "amount": 35000000, "under_contract": true }, { "season": 2029, "amount": 35000000, "under_contract": true }, { "season": 2030, "amount": null, "under_contract": false }, { "season": 2031, "amount": null, "under_contract": false }, { "season": 2032, "amount": null, "under_contract": false } ],
+          "flags": { "trade_restricted": false, "poison_pill": false, "base_year_comp": null, "minimum_salary_exception": false, "no_contract_on_file": false },
+          "trade_kicker_pct": 5.0, "trade_kicker_value": null, "outgoing_trade_value": 35000000, "incoming_trade_value": 35000000, "depth_position": "SF" },
+        { "espn_athlete_id": 9000004, "name": "Player Four", "position": "PF", "age": 23, "years_of_service": 2, "years_with_team": 1,
+          "salary_by_season": [ { "season": 2027, "amount": 10000000, "under_contract": true }, { "season": 2028, "amount": 10000000, "under_contract": true }, { "season": 2029, "amount": 10000000, "under_contract": true }, { "season": 2030, "amount": 10000000, "under_contract": true }, { "season": 2031, "amount": null, "under_contract": false }, { "season": 2032, "amount": null, "under_contract": false } ],
+          "flags": { "trade_restricted": false, "poison_pill": true, "base_year_comp": true, "minimum_salary_exception": false, "no_contract_on_file": false },
+          "trade_kicker_pct": null, "trade_kicker_value": null, "outgoing_trade_value": 10000000, "incoming_trade_value": 20000000, "depth_position": "PF" },
+        { "espn_athlete_id": 9000005, "name": "Player Five", "position": "C", "age": 27, "years_of_service": 6, "years_with_team": 4,
+          "salary_by_season": [ { "season": 2027, "amount": 25000000, "under_contract": true }, { "season": 2028, "amount": 25000000, "under_contract": true }, { "season": 2029, "amount": null, "under_contract": false }, { "season": 2030, "amount": null, "under_contract": false }, { "season": 2031, "amount": null, "under_contract": false }, { "season": 2032, "amount": null, "under_contract": false } ],
+          "flags": { "trade_restricted": false, "poison_pill": false, "base_year_comp": false, "minimum_salary_exception": false, "no_contract_on_file": false },
+          "trade_kicker_pct": null, "trade_kicker_value": null, "outgoing_trade_value": 25000000, "incoming_trade_value": 25000000, "depth_position": "C" },
+        { "espn_athlete_id": 9000006, "name": "Player Six", "position": "PG", "age": 21, "years_of_service": 1, "years_with_team": 1,
+          "salary_by_season": [ { "season": 2027, "amount": 5000000, "under_contract": true }, { "season": 2028, "amount": 5000000, "under_contract": true }, { "season": 2029, "amount": 5000000, "under_contract": true }, { "season": 2030, "amount": 5000000, "under_contract": true }, { "season": 2031, "amount": 5000000, "under_contract": true }, { "season": 2032, "amount": null, "under_contract": false } ],
+          "flags": { "trade_restricted": false, "poison_pill": false, "base_year_comp": false, "minimum_salary_exception": false, "no_contract_on_file": false },
+          "trade_kicker_pct": null, "trade_kicker_value": null, "outgoing_trade_value": 5000000, "incoming_trade_value": 5000000, "depth_position": "PG" },
+        { "espn_athlete_id": 9000007, "name": "Player Seven", "position": "SF", "age": 33, "years_of_service": 12, "years_with_team": 1,
+          "salary_by_season": [ { "season": 2027, "amount": 2000000, "under_contract": true }, { "season": 2028, "amount": null, "under_contract": false }, { "season": 2029, "amount": null, "under_contract": false }, { "season": 2030, "amount": null, "under_contract": false }, { "season": 2031, "amount": null, "under_contract": false }, { "season": 2032, "amount": null, "under_contract": false } ],
+          "flags": { "trade_restricted": false, "poison_pill": false, "base_year_comp": false, "minimum_salary_exception": true, "no_contract_on_file": false },
+          "trade_kicker_pct": null, "trade_kicker_value": null, "outgoing_trade_value": 2000000, "incoming_trade_value": 2000000, "depth_position": "SF" },
+        { "espn_athlete_id": 9000008, "name": "Player Eight", "position": "C", "age": 24, "years_of_service": 3, "years_with_team": 2,
+          "salary_by_season": [ { "season": 2027, "amount": 4000000, "under_contract": true }, { "season": 2028, "amount": 4000000, "under_contract": true }, { "season": 2029, "amount": null, "under_contract": false }, { "season": 2030, "amount": null, "under_contract": false }, { "season": 2031, "amount": null, "under_contract": false }, { "season": 2032, "amount": null, "under_contract": false } ],
+          "flags": { "trade_restricted": false, "poison_pill": false, "base_year_comp": false, "minimum_salary_exception": false, "no_contract_on_file": false },
+          "trade_kicker_pct": null, "trade_kicker_value": null, "outgoing_trade_value": 4000000, "incoming_trade_value": 4000000, "depth_position": "C" },
+        { "espn_athlete_id": 9000009, "name": "Player Nine", "position": "G", "age": 22, "years_of_service": 0, "years_with_team": 0,
+          "salary_by_season": [ { "season": 2027, "amount": null, "under_contract": false }, { "season": 2028, "amount": null, "under_contract": false }, { "season": 2029, "amount": null, "under_contract": false }, { "season": 2030, "amount": null, "under_contract": false }, { "season": 2031, "amount": null, "under_contract": false }, { "season": 2032, "amount": null, "under_contract": false } ],
+          "flags": { "trade_restricted": null, "poison_pill": null, "base_year_comp": null, "minimum_salary_exception": null, "no_contract_on_file": true },
+          "trade_kicker_pct": null, "trade_kicker_value": null, "outgoing_trade_value": null, "incoming_trade_value": null, "depth_position": null }
+      ],
+      "picks": [
+        { "draft_year": 2028, "round": 1, "from": "BKN", "to": "SAS", "protection": "Top-4 protected", "swap_with": [], "reviewed": true },
+        { "draft_year": 2029, "round": 2, "from": "HOU", "to": "BKN", "protection": null, "swap_with": [], "reviewed": false },
+        { "draft_year": 2030, "round": 1, "from": "BKN", "to": "PHX", "protection": null, "swap_with": ["PHX"], "reviewed": true }
+      ]
+    },
+    {
+      "espn_team_id": 1, "abbr": "ATL", "name": "Atlanta Hawks", "color": "c8102e", "logo": "https://a.espncdn.com/i/teamlogos/nba/500/atl.png",
+      "by_season": [
+        { "season": 2027, "under_contract": 2, "team_salary": 210000000, "cap_space": -60000000, "tax_space": -30000000, "first_apron_space": -20000000, "second_apron_space": -10000000, "minimum_team_salary_gap": null, "tax_payment_est": 50000000, "is_repeater_est": true, "status": "over_second_apron", "rostered": 2, "players_without_salary": 0 }
+      ],
+      "players": [
+        { "espn_athlete_id": 9000101, "name": "Player Ten", "position": "SF", "age": 29, "years_of_service": 8, "years_with_team": 5,
+          "salary_by_season": [ { "season": 2027, "amount": 110000000, "under_contract": true } ],
+          "flags": { "trade_restricted": false, "poison_pill": false, "base_year_comp": false, "minimum_salary_exception": false, "no_contract_on_file": false },
+          "trade_kicker_pct": null, "trade_kicker_value": null, "outgoing_trade_value": 110000000, "incoming_trade_value": 110000000, "depth_position": "SF" },
+        { "espn_athlete_id": 9000102, "name": "Player Eleven", "position": "C", "age": 30, "years_of_service": 9, "years_with_team": 5,
+          "salary_by_season": [ { "season": 2027, "amount": 100000000, "under_contract": true } ],
+          "flags": { "trade_restricted": false, "poison_pill": false, "base_year_comp": false, "minimum_salary_exception": false, "no_contract_on_file": false },
+          "trade_kicker_pct": null, "trade_kicker_value": null, "outgoing_trade_value": 100000000, "incoming_trade_value": 100000000, "depth_position": "C" }
+      ],
+      "picks": []
+    }
+  ]
+}

@@ -209,6 +209,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // sdv-db's wnba.player_play_styles (2006 on) read by the page's stats.wnba.com id (its wnba_player_id). Plus like the rest
     // (BBALL_PLUS_FLAGS). Off: no read and the WNBA player page is today's, byte for byte.
     'wnba-play-styles': 'preview',
+    // A private-beta NBA team cap sheet (ACC-0375) at /nba/team/<id>/cap: salaries by season, cap lines, the totals band,
+    // the depth chart and the picks that moved, from the private gop_team_cap.json (sportsdataverse/nba-cap-data, release
+    // nba_cap_sheets) read server-side with NBA_CAP_DATA_TOKEN and kept 6 h in memory (resources/nbaCap.ts). Gated in
+    // middleware (utils/nbaCap.ts isNbaTeamCapPath): anyone without the flag gets the site's 404. A Plus reader (or an admin)
+    // gets the sheet, a preview viewer without Plus the Plus card; fields the file lists in admin_only_fields are removed
+    // server-side for everyone but an admin. Every render is no-store. Stays preview (owner D5).
+    'nba-team-cap-sheet': 'preview',
     // WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90%
     // interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the
     // Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads "Impact WAR". Off: no read and the player page is today's, byte for byte.

@@ -26,6 +26,7 @@ import { BBALL_ALL_TIME_FLAG, bballAllTimeLeague } from './utils/bballAllTime';
 import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
+import { isNbaTeamCapPath } from './utils/nbaCap';
 import { PAGE_CACHE_TAG } from './utils/pageCacheTag';
 import { markOfflineFinal } from './utils/pwa';
 
@@ -250,6 +251,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (isConferenceHubPath(effectivePath) && !isFeatureEnabled('cfb-conference-hub', context.locals)) {
     previewRewrite = '/404';
   }
+  // The NBA team cap sheet (/nba/team/<id>/cap, ACC-0375): same gate, inside the league's.
+  const capSheet = isNbaTeamCapPath(effectivePath);
+  if (capSheet && !isFeatureEnabled('nba-team-cap-sheet', context.locals)) {
+    previewRewrite = '/404';
+  }
   // Game on Paper Pro: /pro/** and /pricing are one more 'preview' namespace. Past
   // the flag, a /pro path other than login/auth/logout/methodology needs a live
   // entitlement: the signed gop_pro cookie names an address, KV says what it bought
@@ -322,6 +328,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // player page's Passing Direction panel (utils/plus.ts passDirectionLocked): a signed-in visitor's entitlement is read so
     // the sections render for Plus; anyone else gets the free page, never a redirect.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
+    context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
+  } else if (capSheet && previewRewrite !== '/404') {
+    // The cap sheet is Plus whether or not Plus has launched (owner D5): its route renders the sheet for Plus (or an
+    // admin) and the Plus card otherwise. Every render of it is no-store (routes/nba/teamCap.ts).
     context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
   }
   // The basketball market panels and the NFL props panel are Pro's (utils/features.ts BBALL_PRO_FLAGS, NFL_PRO_FLAGS):
