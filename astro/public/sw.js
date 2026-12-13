@@ -1,5 +1,5 @@
 // Game on Paper's service worker ('pwa', NM-0385). components/PwaInstall.astro registers it for a viewer the flag is on
-// for; nothing else does. Plain script, no build step: test/pwa.test.ts runs it against a fake worker scope.
+// for, and so does the game header's alert bell ('web-push', components/game/PushFollow.astro), which needs 'pwa' too. Plain script, no build step: test/pwa.test.ts runs it against a fake worker scope.
 //
 // Pages are network first, so a page is never served from here while the network answers: a live game is always
 // fetched. A copy is kept only of a page the server marked as a settled final (the X-GOP-Offline header,
@@ -137,3 +137,32 @@ async function refreshBehind(req, event) {
     if (kept) { event.waitUntil(fresh.catch(() => undefined)); return kept; }
     return fresh;
 }
+
+// 'web-push' (src/utils/webPush.ts): a final-score alert. The payload is { title, body, url, tag } from the cron; the tag
+// is the game's, so a repeat replaces the notification instead of adding one. Every push shows a notification (browsers
+// require it), and a payload that cannot be read still shows the site's name.
+const ICON = '/assets/img/web-app-manifest-192x192.png';
+
+self.addEventListener('push', (event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+    const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : undefined);
+    const options = { icon: ICON, body: text(data.body, 200), data: { url: text(data.url, 200) } };
+    const tag = text(data.tag, 64);
+    if (tag) options.tag = tag;
+    event.waitUntil(self.registration.showNotification(text(data.title, 120) || 'Game on Paper', options));
+});
+
+// A tap opens the game (only ever a page of this site) in a window already on it, else a new one.
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    let target = new URL('/', self.location.origin);
+    try {
+        const url = new URL(event.notification.data?.url || '/', self.location.origin);
+        if (url.origin === self.location.origin) target = url;
+    } catch { /* the home page */ }
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => {
+        const same = open.find((c) => c.url === target.href);
+        return same ? same.focus() : self.clients.openWindow(target.href);
+    }));
+});

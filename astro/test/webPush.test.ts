@@ -1,0 +1,277 @@
+/**
+ * 'web-push' (NM-0385 Phase 1): the payload encryption against RFC 8291's own example, the VAPID signature, the
+ * subscription checks, the alert text and the cron pass (utils/webPush.ts).
+ */
+import { describe, expect, test, vi } from 'vitest';
+import {
+    b64urlToBytes, bytesToB64url, encryptPayload, gameOutcome, importP256Private, parseKickoff, parseSubscription,
+    pushKeys, pushSendingOn, runPushAlerts, subscriptionId, vapidAuthorization, vapidSubject, watchKey, watchMeta, watchTtlS,
+    type PushKv, type PushStatusHeader,
+} from '../src/utils/webPush';
+
+// RFC 8291 Appendix A
+const RFC = {
+    plaintext: 'When I grow up, I want to be a watermelon',
+    asPrivate: 'yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw',
+    asPublic: 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8',
+    uaPrivate: 'q1dXpw3UpT5VOmu_cf_v6ih07Aems3njxI-JWgLcM94',
+    uaPublic: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+    salt: 'DGv6ra1nlYgDCS1FRnbzlw',
+    auth: 'BTBZMqHH6r4Tts7J_aSIgg',
+    body: 'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN',
+};
+
+describe('encryptPayload (RFC 8291)', () => {
+    test("reproduces the RFC's example message byte for byte", async () => {
+        const asPublic = b64urlToBytes(RFC.asPublic);
+        const privateKey = await importP256Private(b64urlToBytes(RFC.asPrivate), asPublic, 'ECDH');
+        const out = await encryptPayload(new TextEncoder().encode(RFC.plaintext), b64urlToBytes(RFC.uaPublic), b64urlToBytes(RFC.auth),
+            { salt: b64urlToBytes(RFC.salt), asKeys: { privateKey, publicKey: asPublic } });
+        expect(bytesToB64url(out)).toBe(RFC.body);
+    });
+
+    test('fresh keys and salt each time, and refuses an oversized payload', async () => {
+        const ua = b64urlToBytes(RFC.uaPublic), auth = b64urlToBytes(RFC.auth);
+        const a = await encryptPayload(new TextEncoder().encode('x'), ua, auth);
+        const b = await encryptPayload(new TextEncoder().encode('x'), ua, auth);
+        expect(bytesToB64url(a)).not.toBe(bytesToB64url(b));
+        expect(a.length).toBe(21 + 65 + 1 + 1 + 16);  // header, key, plaintext, delimiter, tag
+        await expect(encryptPayload(new Uint8Array(3001), ua, auth)).rejects.toThrow('too large');
+    });
+});
+
+async function newKeys() {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
+    const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+    const pub = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey) as ArrayBuffer);
+    return { pub: bytesToB64url(pub), priv: jwk.d!, verifyKey: pair.publicKey };
+}
+
+describe('VAPID (RFC 8292)', () => {
+    test('a 12-hour ES256 token for the endpoint origin, verifiable with the public key', async () => {
+        const k = await newKeys();
+        const keys = pushKeys(k.pub, k.priv)!;
+        const header = await vapidAuthorization('https://fcm.googleapis.com/fcm/send/abc', keys, 'https://gameonpaper.com', 1_000_000);
+        const m = header.match(/^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/)!;
+        expect(m[4]).toBe(k.pub);
+        expect(JSON.parse(new TextDecoder().decode(b64urlToBytes(m[1])))).toEqual({ typ: 'JWT', alg: 'ES256' });
+        expect(JSON.parse(new TextDecoder().decode(b64urlToBytes(m[2])))).toEqual({ aud: 'https://fcm.googleapis.com', exp: 1_000_000 + 43_200, sub: 'https://gameonpaper.com' });
+        const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k.verifyKey, b64urlToBytes(m[3]), new TextEncoder().encode(`${m[1]}.${m[2]}`));
+        expect(ok).toBe(true);
+    });
+
+    test('a missing or malformed key pair is off', async () => {
+        const k = await newKeys();
+        expect(pushKeys(k.pub, k.priv)).not.toBeNull();
+        expect(pushKeys(undefined, k.priv)).toBeNull();
+        expect(pushKeys(k.pub, '')).toBeNull();
+        expect(pushKeys(k.pub.slice(2), k.priv)).toBeNull();
+        expect(pushKeys(k.pub, `${k.priv}AA`)).toBeNull();
+        expect(pushKeys('not base64!', k.priv)).toBeNull();
+    });
+
+    test('sending needs both flags, the key pair and the go-live switch', async () => {
+        const k = await newKeys();
+        const env = { VAPID_PUBLIC_KEY: k.pub, VAPID_PRIVATE_KEY: k.priv, WEB_PUSH_SEND: '1' };
+        const flags = { 'web-push': 'preview', pwa: 'preview' };
+        expect(pushSendingOn(flags, env)).toBe(true);
+        expect(pushSendingOn(flags, { ...env, WEB_PUSH_SEND: undefined })).toBe(false);
+        expect(pushSendingOn(flags, { ...env, WEB_PUSH_SEND: 'true' })).toBe(false);
+        expect(pushSendingOn(flags, { ...env, VAPID_PRIVATE_KEY: undefined })).toBe(false);
+        expect(pushSendingOn({ ...flags, 'web-push': 'off' }, env)).toBe(false);
+        expect(pushSendingOn({ ...flags, pwa: 'off' }, env)).toBe(false);
+    });
+
+    test('the subject is a mailto or https contact, else the site', () => {
+        expect(vapidSubject('mailto:ops@example.com')).toBe('mailto:ops@example.com');
+        expect(vapidSubject('https://gameonpaper.com/contact')).toBe('https://gameonpaper.com/contact');
+        expect(vapidSubject(undefined)).toBe('https://gameonpaper.com');
+        expect(vapidSubject('ops@example.com')).toBe('https://gameonpaper.com');
+    });
+});
+
+const SUB = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc:def', keys: { p256dh: RFC.uaPublic, auth: RFC.auth } };
+
+describe('subscriptions', () => {
+    test('only https endpoints on the known push services, with keys of the right size', () => {
+        expect(parseSubscription(SUB)).toEqual({ endpoint: SUB.endpoint, p256dh: RFC.uaPublic, auth: RFC.auth });
+        for (const endpoint of ['https://updates.push.services.mozilla.com/wpush/v2/x', 'https://web.push.apple.com/QAbc',
+            'https://wns2-par02p.notify.windows.com/w/?token=x'])
+            expect(parseSubscription({ ...SUB, endpoint }), endpoint).not.toBeNull();
+        for (const endpoint of ['http://fcm.googleapis.com/x', 'https://evil.example/x', 'https://fcm.googleapis.com.evil.example/x',
+            'https://user:pw@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8443/x', 'https://169.254.169.254/x', `https://fcm.googleapis.com/${'a'.repeat(600)}`])
+            expect(parseSubscription({ ...SUB, endpoint }), endpoint).toBeNull();
+        expect(parseSubscription({ ...SUB, keys: { p256dh: RFC.uaPublic.slice(4), auth: RFC.auth } })).toBeNull();
+        expect(parseSubscription({ ...SUB, keys: { p256dh: RFC.uaPublic, auth: `${RFC.auth}AA` } })).toBeNull();
+        expect(parseSubscription({ endpoint: SUB.endpoint })).toBeNull();
+        expect(parseSubscription(null)).toBeNull();
+    });
+
+    test('a stable 32-hex id per endpoint, and a follow key per subscription and game', async () => {
+        const id = await subscriptionId(SUB.endpoint);
+        expect(id).toMatch(/^[0-9a-f]{32}$/);
+        expect(await subscriptionId(SUB.endpoint)).toBe(id);
+        expect(await subscriptionId(`${SUB.endpoint}x`)).not.toBe(id);
+        expect(watchKey(id, 'nfl', '401772900')).toBe(`push:watch:${id}:nfl:401772900`);
+    });
+
+    test('the metadata fits KV, and a follow lasts from a day to two weeks', () => {
+        const sub = parseSubscription(SUB)!;
+        expect(watchMeta(sub, 123)).toEqual({ e: sub.endpoint, p: sub.p256dh, a: sub.auth, k: 123 });
+        expect(watchMeta(sub, null)).toEqual({ e: sub.endpoint, p: sub.p256dh, a: sub.auth });
+        expect(watchMeta({ ...sub, endpoint: `${sub.endpoint}${'a'.repeat(800)}` }, null)).toBeNull();
+        const now = Date.UTC(2026, 11, 13);
+        expect(watchTtlS(null, now)).toBe(2 * 86400);
+        expect(watchTtlS(now + 3600_000, now)).toBe(2 * 86400 + 3600);
+        expect(watchTtlS(now - 5 * 86400_000, now)).toBe(2 * 86400);
+        expect(watchTtlS(now + 30 * 86400_000, now)).toBe(14 * 86400);
+        expect(parseKickoff(now + 1000, now)).toBe(now + 1000);
+        expect(parseKickoff('1', now)).toBeNull();
+        expect(parseKickoff(now + 400 * 86400_000, now)).toBeNull();
+    });
+});
+
+const header = (state: string, completed: boolean, home: string, away: string, name = 'STATUS_FINAL'): PushStatusHeader => ({
+    competitions: [{
+        status: { type: { state, completed, name } },
+        competitors: [
+            { homeAway: 'home', score: home, team: { shortDisplayName: 'Ohio State' } },
+            { homeAway: 'away', score: away, team: { shortDisplayName: 'Michigan' } },
+        ],
+    }],
+});
+
+describe('gameOutcome', () => {
+    test('a final names the winner first and links the league page', () => {
+        expect(gameOutcome(header('post', true, '31', '24'), 'cfb', '401752900')).toEqual({ kind: 'final', alert: {
+            title: 'Final: Ohio State 31, Michigan 24', body: 'Tap for the box score, win probability and every play.',
+            url: '/game/401752900', tag: 'final-cfb-401752900' } });
+        const nfl = gameOutcome(header('post', true, '17', '20'), 'nfl', '401772900');
+        expect(nfl).toMatchObject({ kind: 'final', alert: { title: 'Final: Michigan 20, Ohio State 17', url: '/nfl/game/401772900' } });
+        expect(gameOutcome(header('post', true, '20', '20'), 'nfl', '401772900')).toMatchObject({ alert: { title: 'Final: Michigan 20, Ohio State 20' } });
+    });
+
+    test('in play, scheduled, half-read or unreadable is pending; canceled is gone', () => {
+        expect(gameOutcome(header('in', false, '7', '3', 'STATUS_IN_PROGRESS'), 'cfb', '1')).toEqual({ kind: 'pending' });
+        expect(gameOutcome(header('pre', false, '0', '0', 'STATUS_SCHEDULED'), 'cfb', '1')).toEqual({ kind: 'pending' });
+        expect(gameOutcome(header('post', false, '0', '0', 'STATUS_POSTPONED'), 'cfb', '1')).toEqual({ kind: 'pending' });
+        expect(gameOutcome(header('post', true, '', '24'), 'cfb', '1')).toEqual({ kind: 'pending' });
+        expect(gameOutcome(null, 'cfb', '1')).toEqual({ kind: 'pending' });
+        expect(gameOutcome(header('post', false, '0', '0', 'STATUS_CANCELED'), 'cfb', '1')).toEqual({ kind: 'gone' });
+    });
+});
+
+// ---- the cron pass ----
+
+function fakeKv() {
+    const store = new Map<string, { value: string; metadata?: unknown }>();
+    const kv: PushKv & { store: typeof store } = {
+        store,
+        list: vi.fn(async ({ prefix, cursor }: { prefix: string; cursor?: string }) => {
+            const names = [...store.keys()].filter((k) => k.startsWith(prefix)).sort();
+            const start = cursor ? Number(cursor) : 0;
+            const keys = names.slice(start, start + 2).map((name) => ({ name, metadata: store.get(name)!.metadata }));
+            const next = start + 2;
+            return next < names.length ? { keys, list_complete: false, cursor: String(next) } : { keys, list_complete: true };
+        }),
+        get: vi.fn(async (key: string) => (store.has(key) ? JSON.parse(store.get(key)!.value) : null)),
+        put: vi.fn(async (key: string, value: string, opts?: { metadata?: unknown }) => { store.set(key, { value, metadata: opts?.metadata }); }),
+        delete: vi.fn(async (key: string) => { store.delete(key); }),
+    };
+    return kv;
+}
+
+const NOW = Date.UTC(2026, 11, 13, 20);
+
+async function follow(kv: ReturnType<typeof fakeKv>, endpoint: string, league: 'cfb' | 'nfl', game: string, kickoff?: number) {
+    const sub = parseSubscription({ ...SUB, endpoint })!;
+    const id = await subscriptionId(endpoint);
+    await kv.put(watchKey(id, league, game), '1', { metadata: watchMeta(sub, kickoff ?? null) });
+    return id;
+}
+
+async function run(kv: ReturnType<typeof fakeKv>, status: (l: string, g: string) => PushStatusHeader | null, post: (e: string) => number, extra = {}) {
+    const k = await newKeys();
+    const posts: { endpoint: string; init: RequestInit }[] = [];
+    const statusCalls: string[] = [];
+    const result = await runPushAlerts({
+        kv, keys: pushKeys(k.pub, k.priv)!, subject: 'https://gameonpaper.com', now: NOW,
+        status: async (l, g) => { statusCalls.push(`${l}:${g}`); return status(l, g); },
+        post: async (endpoint, init) => { posts.push({ endpoint, init }); return new Response(null, { status: post(endpoint) }); },
+        ...extra,
+    });
+    return { result, posts, statusCalls };
+}
+
+describe('runPushAlerts', () => {
+    test('a final is pushed to each follower once, encrypted and signed, and the follows go', async () => {
+        const kv = fakeKv();
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'cfb', '401752900', NOW - 3 * 3600_000);
+        await follow(kv, 'https://web.push.apple.com/b', 'cfb', '401752900', NOW - 3 * 3600_000);
+        const { result, posts } = await run(kv, () => header('post', true, '31', '24'), () => 201);
+        expect(result).toMatchObject({ follows: 2, games: 1, checked: 1, sent: 2, dropped: 0, failed: 0 });
+        expect(posts.map((p) => p.endpoint).sort()).toEqual(['https://fcm.googleapis.com/fcm/send/a', 'https://web.push.apple.com/b']);
+        const h = posts[0].init.headers as Record<string, string>;
+        expect(h).toMatchObject({ 'Content-Encoding': 'aes128gcm', TTL: '21600', Topic: 'cfbfinal401752900' });
+        expect(h.Authorization).toMatch(/^vapid t=.+, k=.+$/);
+        expect((posts[0].init.body as Uint8Array).length).toBeGreaterThan(86);
+        expect([...kv.store.keys()].filter((k) => k.startsWith('push:watch:'))).toEqual([]);
+        expect(JSON.parse(kv.store.get('push:done:cfb:401752900')!.value)).toHaveLength(2);
+        // a stale listing that still shows a sent follow: deleted, never pushed again
+        const id = await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'cfb', '401752900', NOW - 3 * 3600_000);
+        const again = await run(kv, () => header('post', true, '31', '24'), () => 201);
+        expect(again.posts).toEqual([]);
+        expect(kv.store.has(watchKey(id, 'cfb', '401752900'))).toBe(false);
+    });
+
+    test('a game still in play, or one ESPN did not answer for, keeps its follows and sends nothing', async () => {
+        const kv = fakeKv();
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', NOW - 3600_000);
+        for (const status of [() => header('in', false, '7', '3', 'STATUS_IN_PROGRESS'), () => null]) {
+            const { result, posts } = await run(kv, status, () => 201);
+            expect(posts).toEqual([]);
+            expect(result.sent).toBe(0);
+            expect([...kv.store.keys()]).toHaveLength(1);
+        }
+    });
+
+    test('a game more than 10 minutes from kickoff is not asked about', async () => {
+        const kv = fakeKv();
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772901', NOW + 3600_000);
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772902', NOW + 5 * 60_000);
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772903');
+        const { statusCalls } = await run(kv, () => null, () => 201);
+        expect(statusCalls.sort()).toEqual(['nfl:401772902', 'nfl:401772903']);
+    });
+
+    test('a gone subscription (410) loses all its follows; a refused one (403) loses that follow; a busy service keeps it', async () => {
+        const kv = fakeKv();
+        const gone = await follow(kv, 'https://fcm.googleapis.com/fcm/send/gone', 'cfb', '401752900', NOW - 3600_000);
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/gone', 'nfl', '401772900', NOW + 86400_000);
+        await follow(kv, 'https://web.push.apple.com/refused', 'cfb', '401752900', NOW - 3600_000);
+        const busy = await follow(kv, 'https://updates.push.services.mozilla.com/busy', 'cfb', '401752900', NOW - 3600_000);
+        const { result } = await run(kv, () => header('post', true, '31', '24'),
+            (e) => (e.endsWith('/gone') ? 410 : e.endsWith('/refused') ? 403 : 429));
+        expect(result).toMatchObject({ sent: 0, dropped: 3, failed: 1 });
+        expect([...kv.store.keys()].filter((k) => k.startsWith('push:watch:'))).toEqual([watchKey(busy, 'cfb', '401752900')]);
+        expect([...kv.store.keys()].some((k) => k.includes(gone))).toBe(false);
+    });
+
+    test('a canceled game drops its follows; malformed keys are cleared; the pass is bounded', async () => {
+        const kv = fakeKv();
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'cfb', '401752900', NOW - 3600_000);
+        await kv.put('push:watch:zz:cfb:1', '1', { metadata: { e: 'https://evil.example/' } });
+        const canceled = await run(kv, () => header('post', false, '0', '0', 'STATUS_CANCELED'), () => 201);
+        expect(canceled.result).toMatchObject({ sent: 0, dropped: 2 });
+        expect([...kv.store.keys()]).toEqual([]);
+
+        for (let i = 0; i < 5; i++) await follow(kv, `https://fcm.googleapis.com/fcm/send/${i}`, 'cfb', '401752900', NOW - 3600_000);
+        const bounded = await run(kv, () => header('post', true, '31', '24'), () => 201, { maxSends: 3 });
+        expect(bounded.result.sent).toBe(3);
+        expect([...kv.store.keys()].filter((k) => k.startsWith('push:watch:'))).toHaveLength(2);
+        // the fake lists two keys a page: five follows need three pages
+        for (let i = 0; i < 3; i++) await follow(kv, `https://fcm.googleapis.com/fcm/send/p${i}`, 'nfl', '401772900', NOW + 86400_000);
+        const pages = await run(kv, () => null, () => 201, { maxListPages: 1 });
+        expect(pages.result).toMatchObject({ truncated: true, follows: 2 });
+    });
+});

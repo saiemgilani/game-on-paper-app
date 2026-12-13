@@ -1,0 +1,66 @@
+/**
+ * 'web-push': public/sw.js's push and notificationclick handlers in a fake worker scope (test/pwa.test.ts runs the
+ * fetch handling the same way).
+ */
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { expect, test, vi } from 'vitest';
+
+const ORIGIN = 'https://gameonpaper.com';
+
+function worker(open: { url: string; focus: () => Promise<unknown> }[] = []) {
+    const handlers: Record<string, (e: any) => void> = {};
+    const shown: { title: string; options: any }[] = [];
+    const opened: string[] = [];
+    const self = {
+        location: { origin: ORIGIN },
+        addEventListener: (type: string, fn: (e: any) => void) => { handlers[type] = fn; },
+        registration: { showNotification: async (title: string, options: any) => { shown.push({ title, options }); } },
+        clients: {
+            claim: async () => undefined,
+            matchAll: vi.fn(async () => open),
+            openWindow: async (url: string) => { opened.push(url); },
+        },
+    };
+    vm.runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'),
+        { self, caches: {}, fetch: () => Promise.reject(new Error('no network')), URL, Response, Promise, Math, Error, setTimeout, console });
+    const dispatch = async (type: string, event: Record<string, unknown>) => {
+        const waits: Promise<unknown>[] = [];
+        handlers[type]({ ...event, waitUntil: (p: Promise<unknown>) => waits.push(p) });
+        await Promise.all(waits);
+    };
+    return { shown, opened, self, dispatch };
+}
+
+const payload = (data: unknown) => ({ data: { json: () => (typeof data === 'string' ? JSON.parse(data) : data) } });
+
+test('a push shows the final with the site icon, tagged by game', async () => {
+    const w = worker();
+    await w.dispatch('push', payload({ title: 'Final: Ohio State 31, Michigan 24', body: 'Tap for the box score.', url: '/game/401752900', tag: 'final-cfb-401752900' }));
+    expect(w.shown).toEqual([{ title: 'Final: Ohio State 31, Michigan 24', options: {
+        icon: '/assets/img/web-app-manifest-192x192.png', body: 'Tap for the box score.', data: { url: '/game/401752900' }, tag: 'final-cfb-401752900' } }]);
+});
+
+test('an empty or unreadable push still shows a notification, as browsers require', async () => {
+    const w = worker();
+    await w.dispatch('push', { data: null });
+    await w.dispatch('push', payload('{not json'));
+    await w.dispatch('push', payload({ title: 42, body: { x: 1 } }));
+    expect(w.shown.map((s) => s.title)).toEqual(['Game on Paper', 'Game on Paper', 'Game on Paper']);
+    expect(w.shown.every((s) => !('tag' in s.options) && s.options.body === undefined)).toBe(true);
+});
+
+test('a tap focuses a window already on the game, else opens it; never another site', async () => {
+    const focus = vi.fn(async () => undefined);
+    const close = vi.fn();
+    const w = worker([{ url: `${ORIGIN}/game/401752900`, focus }]);
+    await w.dispatch('notificationclick', { notification: { close, data: { url: '/game/401752900' } } });
+    expect(close).toHaveBeenCalled();
+    expect(focus).toHaveBeenCalled();
+    expect(w.opened).toEqual([]);
+
+    await w.dispatch('notificationclick', { notification: { close, data: { url: '/nfl/game/401772900' } } });
+    await w.dispatch('notificationclick', { notification: { close, data: { url: 'https://evil.example/phish' } } });
+    await w.dispatch('notificationclick', { notification: { close, data: {} } });
+    expect(w.opened).toEqual([`${ORIGIN}/nfl/game/401772900`, `${ORIGIN}/`, `${ORIGIN}/`]);
+});

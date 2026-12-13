@@ -1,0 +1,113 @@
+---
+// 'web-push' (NM-0385 Phase 1, utils/webPush.ts): a bell beside Share and Watch on a football game that has not
+// finished. Pressed, it asks for notifications, subscribes this browser and follows the game (/api/push); the cron then
+// pushes the final once. Rendered only with 'web-push' and 'pwa' on for the viewer and the VAPID public key set; off, not
+// a byte. The page is the same for every viewer: whether this browser follows the game lives in its own storage, and
+// the bell stays hidden where the browser has no push (iOS Safari outside an installed app) or notifications are blocked.
+import { getSecret } from 'astro:env/server';
+import { isFeatureEnabled } from '../../utils/features';
+import { isPushLeague, pushKeys } from '../../utils/webPush';
+import type { ESPNCompetition } from '../../resources/espn';
+
+interface Props {
+    game: ESPNCompetition
+    gameId: string | number | undefined
+}
+
+const { game, gameId } = Astro.props;
+const league = Astro.locals.league;
+const type = game.status?.type;
+const unfinished = type?.state === 'pre' || type?.state === 'in';
+const key = getSecret('VAPID_PUBLIC_KEY');
+const on = isFeatureEnabled('web-push', Astro.locals) && isFeatureEnabled('pwa', Astro.locals)
+    && pushKeys(key, getSecret('VAPID_PRIVATE_KEY')) !== null
+    && isPushLeague(league) && unfinished && /^\d{6,12}$/.test(String(gameId ?? ''));
+const kickoff = Date.parse(game.date);
+---
+{on && (
+    <button type="button" class="btn btn-sm btn-outline-secondary p-2 d-none" data-flag="web-push" data-push-follow
+        data-key={key} data-league={league} data-game={String(gameId)} data-kickoff={Number.isFinite(kickoff) ? String(kickoff) : undefined}
+        aria-pressed="false" title="Notify me when this game ends">
+        <i class="bi-bell" aria-hidden="true"></i><span class="visually-hidden" data-push-sr>Notify me when this game ends</span>
+    </button>
+)}
+{on && (
+    <script>
+        // one script for both copies of the bell (the desktop and phone headers)
+        const STORE = 'gop-push-follows';
+        const bells = [...document.querySelectorAll<HTMLButtonElement>('button[data-push-follow]')];
+        const first = bells[0];
+        const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+        if (first && supported && Notification.permission !== 'denied') {
+            const { key = '', league = '', game = '', kickoff } = first.dataset;
+            const id = `${league}:${game}`;
+            const read = (): string[] => {
+                try {
+                    const v = JSON.parse(localStorage.getItem(STORE) ?? '[]');
+                    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+                } catch { return []; }
+            };
+            const write = (list: string[]) => { try { localStorage.setItem(STORE, JSON.stringify(list.slice(-50))); } catch { /* storage off */ } };
+            const show = (following: boolean) => {
+                const text = following ? 'Alert on: tap to stop the alert for this game' : 'Notify me when this game ends';
+                for (const b of bells) {
+                    b.classList.remove('d-none');
+                    b.setAttribute('aria-pressed', String(following));
+                    b.title = text;
+                    b.querySelector('i')!.className = following ? 'bi-bell-fill' : 'bi-bell';
+                    const sr = b.querySelector('[data-push-sr]');
+                    if (sr) sr.textContent = text;
+                }
+            };
+            const bytes = (s: string) => {
+                const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+                return Uint8Array.from(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)), (c) => c.charCodeAt(0));
+            };
+            const sameKey = (a: ArrayBuffer | null | undefined, b: Uint8Array) =>
+                !!a && a.byteLength === b.length && new Uint8Array(a).every((x, i) => x === b[i]);
+            const post = (action: string, subscription: unknown) => fetch('/api/push', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+                body: JSON.stringify({ action, league, game, kickoff: kickoff ? Number(kickoff) : undefined, subscription }),
+            });
+            let busy = false;
+            const toggle = async () => {
+                if (busy) return;
+                busy = true;
+                bells.forEach((b) => { b.disabled = true; });
+                try {
+                    const following = read().includes(id);
+                    if (following) {
+                        const reg = await navigator.serviceWorker.getRegistration('/');
+                        const sub = await reg?.pushManager.getSubscription();
+                        if (sub && !(await post('unfollow', { endpoint: sub.endpoint })).ok) throw new Error('unfollow failed');
+                        write(read().filter((x) => x !== id));
+                        show(false);
+                        return;
+                    }
+                    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+                    if (permission !== 'granted') {
+                        if (permission === 'denied') bells.forEach((b) => b.classList.add('d-none'));
+                        return;
+                    }
+                    const reg = await navigator.serviceWorker.register('/sw.js');
+                    await navigator.serviceWorker.ready;
+                    const appKey = bytes(key);
+                    let sub = await reg.pushManager.getSubscription();
+                    // a subscription made under an older key pair cannot be pushed to: replace it
+                    if (sub && !sameKey(sub.options.applicationServerKey, appKey)) { await sub.unsubscribe(); sub = null; }
+                    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+                    if (!(await post('follow', sub.toJSON())).ok) throw new Error('follow failed');
+                    write([...read().filter((x) => x !== id), id]);
+                    show(true);
+                } catch (err) {
+                    console.warn('push alert', err);
+                } finally {
+                    busy = false;
+                    bells.forEach((b) => { b.disabled = false; });
+                }
+            };
+            for (const b of bells) b.addEventListener('click', toggle);
+            show(read().includes(id));
+        }
+    </script>
+)}
