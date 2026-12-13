@@ -167,7 +167,9 @@ export const picksNeedReview = (picks: readonly CapPick[] | undefined): boolean 
 
 /** How many rostered players the season's salary covers; null when the file does not say (future seasons). */
 export function salaryKnown(row: CapSeason | undefined): { known: number; rostered: number; lowerBound: boolean } | null {
-    if (row?.rostered == null || row.players_without_salary == null) return null;
-    const known = row.rostered - row.players_without_salary;
-    return { known, rostered: row.rostered, lowerBound: known < row.rostered };
+    const m = row?.rostered, missing = row?.players_without_salary;
+    // counts that do not add up say nothing, rather than hide the lower-bound label behind a wrong N of M
+    if (!Number.isInteger(m) || !Number.isInteger(missing) || m! <= 0 || missing! < 0 || missing! > m!) return null;
+    const known = m! - missing!;
+    return { known, rostered: m!, lowerBound: known < m! };
 }

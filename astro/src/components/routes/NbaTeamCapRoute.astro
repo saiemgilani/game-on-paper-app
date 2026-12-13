@@ -89,7 +89,7 @@ const showPicks = sheet?.team.picks !== undefined;
                                 <th class="text-left">Team salary</th><td></td><td></td>
                                 {/* "N under contract" may wrap, so it never widens a season column past its amounts */}
                                 {seasons.map((s) => {
-                                    const row = bySeason(s); const k = salaryKnown(row);
+                                    const row = bySeason(s); const k = row?.team_salary != null ? salaryKnown(row) : null;
                                     return <td class={`numeral text-center${row?.team_salary != null ? ' text-nowrap' : ''}`}>{teamSalaryLabel(row)}{k && <span class="d-block text-muted small text-wrap nba-cap-salary-known">Salary known for {k.known} of {k.rostered} players</span>}</td>;
                                 })}
                                 <td></td><td></td>

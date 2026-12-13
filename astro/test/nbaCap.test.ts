@@ -131,6 +131,7 @@ describe('the cells', () => {
         expect(salaryKnown(rows[0])).toEqual({ known: 8, rostered: 9, lowerBound: true });
         expect(salaryKnown(rows[1]), 'future seasons carry no roster count').toBeNull();
         expect(salaryKnown(sheetFor(file(), 1, 'ATL')!.team.by_season![0])).toEqual({ known: 2, rostered: 2, lowerBound: false });
+        for (const [r, m] of [[8, -1], [8, 9], [0, 0], [8.5, 1], [8, null]] as const) expect(salaryKnown({ ...rows[0], rostered: r, players_without_salary: m }), `${r}/${m}`).toBeNull();
     });
     test('badges, kicker, depth chart, pick note', () => {
         const players = sheetFor(file(), 17, 'BKN')!.team.players!;
@@ -168,6 +169,7 @@ describe('readCapFile: the private release asset', () => {
         expect(calls.map((c) => c.url)).toEqual([CAP_RELEASE_URL, ASSET_URL, STORAGE_URL]);
         expect(calls[0].headers.Authorization).toBe(`Bearer ${TOKEN}`);
         expect(calls[1].headers).toMatchObject({ Authorization: `Bearer ${TOKEN}`, Accept: 'application/octet-stream' });
+        expect(calls[0].redirect, 'the token-bearing release read follows no redirect').toBe('error');
         expect(calls[1].redirect).toBe('manual');
         expect(calls[2].headers.Authorization, 'the signed storage URL never sees the token').toBeUndefined();
         await readCapFile(1_000 + CAP_TTL_MS - 1);
@@ -194,6 +196,10 @@ describe('readCapFile: the private release asset', () => {
         github(file(), { releaseStatus: 503 });
         const stale = await readCapFile(1_000 + CAP_TTL_MS);
         expect(stale.ok && stale.file.as_of_date).toBe('2026-12-13');
+        const { fetchMock: idle } = github(file());
+        expect((await readCapFile(1_000 + CAP_TTL_MS + 59_999)).ok, 'the stale copy, no refetch inside the minute').toBe(true);
+        expect(idle).not.toHaveBeenCalled();
+        github(file(), { releaseStatus: 503 });
         expect(await readCapFile(1_000 + 24 * 60 * 60 * 1000), 'never older than a day').toEqual({ ok: false, reason: 'unavailable' });
     });
     test('an asset URL off api.github.com never gets the token; a body that is not a cap file is unavailable', async () => {
@@ -343,6 +349,11 @@ describe('the render', () => {
     test('a fully known payroll is not labeled a lower bound', async () => {
         const html = await render({ sheet: sheetFor(file(), 1, 'ATL') });
         expect(html).toContain('Salary known for 2 of 2 players');
+        expect(html).not.toContain('nba-cap-lower-bound');
+    });
+    test('with the payroll admin-only, no coverage line about a salary that is not shown', async () => {
+        const html = await render({ sheet: stripAdminOnly(sheetFor(file(), 17, 'BKN')!, ['team_salary']) });
+        expect(html).not.toContain('Salary known for');
         expect(html).not.toContain('nba-cap-lower-bound');
     });
     test('the teaser: the Plus card, no figures, no names', async () => {

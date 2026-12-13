@@ -23,7 +23,7 @@ const STALE_MS = 24 * 60 * 60 * 1000;
 export const resetCapMemo = (): void => { memo = null; failedAt = -Infinity; };
 
 const isCapFile = (v: any): v is CapFile => !!v && typeof v === 'object' && typeof v.as_of_date === 'string'
-    && Array.isArray(v.seasons) && Array.isArray(v.teams) && Array.isArray(v.admin_only_fields) && v.admin_only_fields.every((f: unknown) => typeof f === 'string');
+    && Array.isArray(v.seasons) && Array.isArray(v.teams) && v.teams.every((t: unknown) => !!t && typeof t === 'object') && Array.isArray(v.admin_only_fields) && v.admin_only_fields.every((f: unknown) => typeof f === 'string');
 
 /** The cap file, from memory while under 6 hours old, else from the release. A missing token or any failure is a reason, never a throw. */
 export async function readCapFile(now = Date.now()): Promise<CapRead> {
