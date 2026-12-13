@@ -632,8 +632,10 @@ export const NFL_DARK_PAIR_MIN_DELTA_E = 30;
 const NFL_DARK_L = 30;
 
 /**
- * pickGameColors for an NFL game under 'nfl-team-colors': the overrides above, and a theme whose pick is two dark
- * colours re-picked at NFL_DARK_PAIR_MIN_DELTA_E (so PHI at LV is kelly vs black, not midnight vs black).
+ * pickGameColors for an NFL game under 'nfl-team-colors': the overrides above, and a game whose colours are two darks
+ * re-picked at NFL_DARK_PAIR_MIN_DELTA_E in both themes (so PHI at LV is kelly vs black, not midnight vs black). Two
+ * darks are judged on the light theme's pick, which keeps the teams' own colours: the dark theme lifts every colour to
+ * read on its background, so its pick is never dark, though the lifted pair can sit as close.
  */
 export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], away: TeamColorSource | TeamColorSource[]): ThemedGameColors {
     const withOverride = (src: TeamColorSource | TeamColorSource[]): TeamColorSource[] => {
@@ -644,10 +646,8 @@ export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], awa
     };
     const h = withOverride(home), a = withOverride(away);
     const base = pickGameColors(h, a);
-    const dark = (p: GameColors) => hexToLab(p.home)[0] < NFL_DARK_L && hexToLab(p.away)[0] < NFL_DARK_L;
-    if (!dark(base.light) && !dark(base.dark)) return base;
-    const strict = pickGameColors(h, a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E);
-    return { light: dark(base.light) ? strict.light : base.light, dark: dark(base.dark) ? strict.dark : base.dark };
+    const darkPair = hexToLab(base.light.home)[0] < NFL_DARK_L && hexToLab(base.light.away)[0] < NFL_DARK_L;
+    return darkPair ? pickGameColors(h, a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E) : base;
 }
 
 /** '#rrggbb' or null. team_info carries the literal strings 'null' / '#null' for a missing colour. */

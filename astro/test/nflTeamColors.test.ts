@@ -1,5 +1,8 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { describe, expect, test } from 'vitest';
-import { pickGameColors, pickNflGameColors, NFL_TEAM_COLOR_OVERRIDES } from '../src/utils/misc';
+import { deltaE2000, pickGameColors, pickNflGameColors, NFL_TEAM_COLOR_OVERRIDES } from '../src/utils/misc';
 
 // 'nfl-team-colors' (ACC-2026-0378): ESPN's header colours for the four games in the report
 const T = {
@@ -9,6 +12,7 @@ const T = {
     IND: { id: '11', color: '003b75', alternateColor: 'ffffff' },
     LV: { id: '13', color: '000000', alternateColor: 'a5acaf' },
     DAL: { id: '6', color: '002a5c', alternateColor: 'b0b7bc' },
+    BAL: { id: '33', color: '29126f', alternateColor: '000000' },
 };
 
 describe('pickNflGameColors', () => {
@@ -25,6 +29,16 @@ describe('pickNflGameColors', () => {
     test('PHI at LV: two dark colours must sit 30 apart, so Philadelphia falls back to kelly', () => {
         expect(pickNflGameColors(T.LV, T.PHI).light).toEqual({ home: '#000000', away: '#4c9f38' });
     });
+    test('LV at PHI: kelly against black in light; Las Vegas is its silver in dark', () => {
+        const c = pickNflGameColors(T.PHI, T.LV);
+        expect(c.light).toEqual({ home: '#4c9f38', away: '#000000' });
+        expect(c.dark.away).toBe('#a5acaf');
+    });
+    test('a dark pair is re-picked in the dark theme too (its lifted colours sat ΔE 21 apart)', () => {
+        const before = pickGameColors(T.PHI, T.BAL).dark, after = pickNflGameColors(T.PHI, T.BAL).dark;
+        expect(deltaE2000(before.home, before.away)).toBeLessThan(30);
+        expect(deltaE2000(after.home, after.away)).toBeGreaterThanOrEqual(30);
+    });
     test('DAL at PHI: kelly against navy', () => {
         expect(pickNflGameColors(T.PHI, T.DAL).light).toEqual({ home: '#4c9f38', away: '#002a5c' });
     });
@@ -35,5 +49,41 @@ describe('pickNflGameColors', () => {
     test('a game with no override and no dark pair is exactly pickGameColors', () => {
         expect(pickNflGameColors(T.NYJ, T.IND)).toEqual(pickGameColors(T.NYJ, T.IND));
         expect(Object.keys(NFL_TEAM_COLOR_OVERRIDES).sort()).toEqual(['21', '7']);
+    });
+});
+
+// the call sites outside GamePage (gameColors.render.test.ts) read the league and the flag the same way
+describe('call sites', () => {
+    const spot = { x: 40, offense: 'home' as const, toGo: 60, redZone: false, downDistance: null };
+    const strip = async (league: 'nfl' | 'cfb', on: boolean) => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: Strip } = await import('../src/components/game/BallSpotStrip.astro');
+        const html = await container.renderToString(Strip, {
+            props: { spot, homeTeam: { ...T.PHI, abbreviation: 'PHI' }, awayTeam: { ...T.LV, abbreviation: 'LV' } },
+            locals: { league, flagOverrides: { 'nfl-team-colors': on } } as any,
+        });
+        return /--ez-home:(#[0-9a-f]{6})/.exec(html)![1];
+    };
+    test('the ball-spot strip: NFL with the flag on reads the NFL picks; off, or college, it does not', async () => {
+        expect(await strip('nfl', true)).toBe(pickNflGameColors(T.PHI, T.LV).light.home);
+        expect(await strip('nfl', false)).toBe(pickGameColors(T.PHI, T.LV).light.home);
+        expect(await strip('cfb', true)).toBe(pickGameColors(T.PHI, T.LV).light.home);
+        expect(pickNflGameColors(T.PHI, T.LV).light.home).not.toBe(pickGameColors(T.PHI, T.LV).light.home);
+    });
+    test('the matchup view: NFL with the flag on reads the NFL picks; college does not', async () => {
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const { default: View } = await import('../src/components/game/MatchupView.astro');
+        const home = { team_id: 21, color: '06424d', alt_color: '000000' }, away = { team_id: 13, color: '000000', alt_color: 'a5acaf' };
+        const radar = async (league: 'nfl' | 'cfb') => {
+            const html = await container.renderToString(View, {
+                props: { homeTeamSeason: { team: home, events: [] }, awayTeamSeason: { team: away, events: [] }, homeTeamSummary: null, awayTeamSummary: null, matchupHistory: [] } as any,
+                locals: { league, flagOverrides: { 'game-colours': true, 'nfl-team-colors': true } } as any,
+            });
+            const props = html.replace(/&quot;/g, '"').match(/MatchupRadarChart[^>]*/)![0];
+            return /"home":\[0,"(#[0-9a-f]{6})"\]/.exec(props)![1];
+        };
+        expect(await radar('nfl')).toBe(pickNflGameColors(home as any, away as any).light.home);
+        expect(await radar('cfb')).toBe(pickGameColors(home as any, away as any).light.home);
+        expect(pickNflGameColors(home as any, away as any).light.home).not.toBe(pickGameColors(home as any, away as any).light.home);
     });
 });

@@ -627,8 +627,8 @@ export const FLAGS: Record<string, FeatureState> = {
     'game-colours': 'on',
     // NFL game colours that read as the team (ACC-2026-0378): Denver's charts lead with its orange, Philadelphia's
     // second colour is kelly green instead of black, and two dark colours must sit further apart (ΔE2000 30, not 20),
-    // so a midnight-green-vs-navy or -black game separates. NFL game, pregame and matchup pages only
-    // (utils/misc.ts pickNflGameColors); CFB is unchanged. Off: today's pickGameColors.
+    // so a midnight-green-vs-navy or -black game separates. NFL game, pregame and matchup pages and the live
+    // ball-spot strip (utils/misc.ts pickNflGameColors); CFB is unchanged. Off: today's pickGameColors.
     'nfl-team-colors': 'preview',
     // The Five Factors panel on the season team page (/year/N/team/<id> and the
     // /nfl twin), under Profile. Only this path adds the factor columns to the
