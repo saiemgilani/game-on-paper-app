@@ -22,7 +22,7 @@ import { retrievePlayerImpact, type PlayerImpactRow } from '../../resources/play
 import { retrievePlayerOnOff } from '../../resources/playerOnOff';
 import { PLAYER_PLAY_STYLE_LEAGUES, retrievePlayerPlayStyle } from '../../resources/playStyles';
 import { hasMatchups, hasPlayTypes, retrievePlayerHustle, retrievePlayerMatchupRollup, retrievePlayerSynergy, retrievePlayerTopMatchups, type HustleRow, type MatchupRollupRow, type MatchupRow, type SynergyRow } from '../../resources/playerPlayTypes';
-import { hasCurrentImpact, retrieveCurrentImpact, type CurrentImpactRow } from '../../resources/currentImpact';
+import { currentImpactFlag, hasCurrentImpact, retrieveCurrentImpact, type CurrentImpactRow } from '../../resources/currentImpact';
 import { hasEpv, retrievePlayerEpv, retrievePlayerWar, type EpvPlayerSeasonRow, type PlayerWarRow } from '../../resources/playerWar';
 import { retrievePlayerShotQuality, type ShotQualityRow } from '../../resources/shotQuality';
 import { playerTables, retrievePlayerItg, type PlayerItg } from '../../resources/insideTheGame';
@@ -86,7 +86,7 @@ export interface BasketballPlayerParams {
     zones?: ShotZoneRow[] | null;
     /** BB-G51, with `zones`: his season FGM and FTM from player_season_stats, the split's free throws; null when there are none or a read failed */
     zonesFt?: SeasonFt | null;
-    /** BB-G56, only with 'bball-current-impact' on and an NBA season from 2006-07: his player_impact rows (the season
+    /** BB-G56, only with 'bball-current-impact' on and an NBA season from 2006-07 (the WNBA: 'wnba-current-impact', 2007 on): his player_impact rows (the season
      *  rating) and his latest current_impact row; each null when its read failed */
     currentImpact?: { seasonRows: PlayerImpactRow[] | null; current: CurrentImpactRow[] | null };
     /** BB-G14, only with 'bball-game-set' on: the `?games=` set his game-set line shows (no extra read) */
@@ -206,7 +206,7 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     // his season FTM is read with them
     const zonesP = isFeatureEnabled('bball-shot-profile', Astro.locals) ? readShotZones(league, season, personId, player.team_id) : undefined;
     // BB-G56: the season rating rides on BB-G6's player_impact read (shared when that flag is on too); current_impact is one row
-    const withCurrent = isFeatureEnabled('bball-current-impact', Astro.locals) && hasCurrentImpact(league, season);
+    const withCurrent = hasCurrentImpact(league, season) && isFeatureEnabled(currentImpactFlag(league), Astro.locals);
     // defensive (NM-0281): a BPM-only read skips college RAPM, so it is never the season rating; unreachable today, both flags are Plus-gated together
     const seasonImpactP = withCurrent ? (!impactBpmOnly && impactP) || readPlayerImpact(league, season, personId) : undefined;
     const currentP = withCurrent ? readDecorative('current impact', league, season, personId, retrieveCurrentImpact) : undefined;

@@ -238,6 +238,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption.
     // NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.
     'bball-current-impact': 'preview',
+    // The same Season impact / Current impact rows on the WNBA player page, and the WNBA Impact board's Season vs Current
+    // view (NM-0407): wnba.player_impact's reml_rapm trio (BB-D38, WNBA box prior) and wnba.current_impact (BB-D39 at SDs
+    // fit on WNBA seasons), 2007 on. Its own flag so the WNBA can stay in preview until its releases are loaded. Off: no
+    // read, the WNBA pages are today's, byte for byte. On promotion, purge /wnba/players/* and /wnba/leaderboards*: until then
+    // ?impact=current is cached as the Impact board. EARLY_POSS (utils/currentImpact.ts) is the NBA's cutoff, kept for the WNBA.
+    'wnba-current-impact': 'preview',
     // Team strength (BB-G24) inside the season block, so it needs 'bball-team-season' too: adjusted net rating, strength
     // of schedule, strength of victory and pace, each with its league rank (sdv-db's team_strength, BB-D19). Off: the
     // block is BB-G5's, byte for byte.
@@ -1131,7 +1137,7 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
  */
 export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
-    'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
+    'bball-impact', 'bball-current-impact', 'wnba-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
     'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
     'bball-shot-filters', 'bball-league-shots', 'bball-career', 'bball-bracketology-odds',
 ]);

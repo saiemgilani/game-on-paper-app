@@ -445,6 +445,21 @@ describe('Season vs Current impact (#463 Q18): two producer reads joined by play
             expect(x.off_poss).toBe(CI.seasonRows.find((s) => s.player_id === x.player_id)!.off_poss); // the season's sample, never current_impact's
         }
     });
+    test("the WNBA (NM-0407): 'wnba-current-impact' off, the Impact board and no current read; on, the view from the wnba reads", async () => {
+        serveCurrent();
+        const off = fakeAstro('wnba', '?season=2026&impact=current');
+        off.locals.flagOverrides = { ...off.locals.flagOverrides, 'wnba-current-impact': false };
+        expect((await prepareLeaderboards(off, 'wnba')).controls.impact).toBe('measures');
+        expect(sdv.from.mock.calls.filter(([, t]) => t === 'current_impact')).toEqual([]);
+        sdv.from.mockClear();
+        serveCurrent();
+        const { data, html } = await board('wnba', '?season=2026&impact=current');
+        expect(data.controls.impact).toBe('current');
+        // the option carries the flag the evidence check looks for
+        expect(html).toMatch(/<option value="[^"]*impact=current[^"]*" selected data-flag="wnba-current-impact">Season vs Current<\/option>/);
+        const calls = sdv.from.mock.calls.map(([src, table]) => `${src.schema}.${table}`);
+        expect(calls).toEqual(['wnba.player_impact', 'wnba.current_impact', 'wnba.current_impact']);
+    });
     test('no current rows for the season yet: no third read, the season rows alone', async () => {
         serveCurrent([], []);
         const r = await retrieveBoard('nba', 2027, 'impact', 'ratings', 5, 'current');
@@ -452,11 +467,36 @@ describe('Season vs Current impact (#463 Q18): two producer reads joined by play
         expect(r.asOf).toBeNull();
         expect(r.rows.every((x) => x.current_impact === undefined)).toBe(true);
     });
-    test('the control: NBA only, whitelisted; elsewhere the Impact board is unchanged', () => {
+    test('a failed current read: the season rows alone, every read with a timeout', async () => {
+        sdv.from.mockImplementation(async (_src: unknown, table: string) => {
+            if (table === 'player_impact') return CI.seasonRows;
+            throw new Error('current_impact 404');
+        });
+        const r = await retrieveBoard('wnba', 2026, 'impact', 'ratings', 5, 'current');
+        expect(r.rows).toHaveLength(CI.seasonRows.length);
+        expect(r.asOf).toBeNull();
+        expect(r.rows.every((x) => x.current_impact === undefined)).toBe(true);
+        expect(r.currentFailed).toBe(true);
+        expect(sdv.from.mock.calls.every((c) => c[5] === 8000)).toBe(true);
+        // the page says the view is unavailable and is not cached (the next request retries the read)
+        const { data, html, A } = await board('wnba', '?season=2026&impact=current');
+        expect(data.currentFailed).toBe(true);
+        expect(html).toContain('Current impact is her expected impact going forward, unavailable right now.');
+        expect(A.response.headers.get('Cache-Control')).toBe('no-store');
+    });
+    test('a found season with no current rows yet is cached and says not built yet', async () => {
+        serveCurrent([], []);
+        const r = await retrieveBoard('nba', 2027, 'impact', 'ratings', 5, 'current');
+        expect(r.currentFailed).toBeUndefined();
+    });
+    test("the control: the NBA, and the WNBA with 'wnba-current-impact' on (NM-0407), whitelisted; elsewhere the Impact board is unchanged", () => {
         expect(parseControls(new URLSearchParams('impact=current'), 'nba', () => true).impact).toBe('current');
         for (const lg of ['wnba', 'mbb', 'wbb'] as const) expect(parseControls(new URLSearchParams('impact=current'), lg, () => true).impact).toBe('measures');
+        expect(parseControls(new URLSearchParams('impact=current'), 'wnba', () => true, false, undefined, false, true).impact).toBe('current');
+        expect(parseControls(new URLSearchParams('impact=current'), 'wbb', () => true, false, undefined, false, true).impact).toBe('measures');
         expect(parseControls(new URLSearchParams('impact=<x>'), 'nba', () => true).impact).toBe('measures');
-        expect(boardSpec('impact', 'wnba', 'ratings', 'current').cols).toBe(boardSpec('impact', 'wnba', 'ratings').cols);
+        expect(boardSpec('impact', 'wbb', 'ratings', 'current').cols).toBe(boardSpec('impact', 'wbb', 'ratings').cols);
+        expect(boardSpec('impact', 'wnba', 'ratings', 'current').cols).toBe(boardSpec('impact', 'nba', 'ratings', 'current').cols);
         expect(boardSpec('impact', 'nba', 'ratings', 'current').cols.map((c) => c.key)).toEqual(['gp', 'off_poss', 'def_poss', 'season_o', 'season_d', 'season', 'current_o', 'current_d', 'current']);
     });
     test('the page: the Columns select, best Current impact first, the producer’s values, the as-of date in the caption', async () => {

@@ -1,7 +1,8 @@
 /**
- * The Data API read behind the player page's Season impact / Current impact rows (BB-G56, behind 'bball-current-impact'), NBA only:
- * the games schema's `current_impact` (BB-D39), one row per player per `as_of` date (opening night, then every 7 days),
- * keyed by the stats.nba.com person id. Current impact is his expected impact as of that date, from games before it; the
+ * The Data API read behind the player page's Season impact / Current impact rows (BB-G56, behind 'bball-current-impact';
+ * the WNBA's behind 'wnba-current-impact', NM-0407): the games schema's `current_impact` (BB-D39; the WNBA's at SDs fit
+ * on WNBA seasons), one row per player per `as_of` date (opening night, then every 7 days), keyed by the stats.nba.com /
+ * stats.wnba.com person id. Current impact is his expected impact as of that date, from games before it; the
  * page reads the season's latest `as_of` row. Season impact (BB-D38's `reml_rapm` trio) rides on the `player_impact` row
  * the Impact panel already reads (resources/playerImpact.ts). Every number is the producer's (rule B6).
  */
@@ -12,11 +13,14 @@ import type { BasketballLeague } from '../utils/league';
 
 /** The ratings move once a week: the season pages' window is plenty. */
 const TTL = 6 * 60 * 60;
-/** The first season BB-D38 / BB-D39 build (2006-07). */
+/** The first season BB-D38 / BB-D39 build: 2006-07 for the NBA, 2007 for the WNBA (both `season` 2007). */
 export const CURRENT_IMPACT_FIRST_SEASON = 2007;
 
-/** Whether the league and season have the two ratings at all: the NBA from 2006-07. Anything else spends no read. */
-export const hasCurrentImpact = (league: BasketballLeague, season: number) => league === 'nba' && season >= CURRENT_IMPACT_FIRST_SEASON;
+/** Whether the league and season have the two ratings at all: the NBA and the WNBA from 2007. Anything else spends no read. */
+export const hasCurrentImpact = (league: BasketballLeague, season: number) => (league === 'nba' || league === 'wnba') && season >= CURRENT_IMPACT_FIRST_SEASON;
+
+/** The flag that shows them: the WNBA has its own (NM-0407), so it can stay in preview while the NBA's moves on. */
+export const currentImpactFlag = (league: BasketballLeague) => (league === 'wnba' ? 'wnba-current-impact' : 'bball-current-impact');
 
 export interface CurrentImpactRow {
     player_id: number;

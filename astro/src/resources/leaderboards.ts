@@ -58,6 +58,8 @@ export interface BoardReads {
     names: Map<string, string>;
     /** Season vs Current: the current_impact rows' date; null when the season has none yet */
     asOf?: string | null;
+    /** Season vs Current: a current_impact read failed or timed out, so the season rows stand alone (not cached) */
+    currentFailed?: true;
 }
 
 const TEAM_TABLE: Record<TeamGroup, string> = { ratings: 'team_season_rates', factors: 'team_season_rates', strength: 'team_strength', flow: 'team_season_flow' };
@@ -83,15 +85,22 @@ const CURRENT_COL = /^(o_|d_)?current_impact(_rank|_pct)?$/;
 async function retrieveSeasonVsCurrent(league: BasketballLeague, s: string, q: Record<string, string>): Promise<BoardReads> {
     const games = BASKETBALL[league].gamesSource;
     const select = [...PRO_IMPACT_IDENTITY, 'gp', 'off_poss', 'def_poss', 'o_reml_rapm', 'd_reml_rapm', 'reml_rapm'].join(',');
+    // a failed or stalled current read leaves the season rows without current columns, not an unavailable board
+    let currentFailed = false;
+    const currentRows = <T>(cq: Record<string, string>) => retrieveRowsFrom<T>(games, 'current_impact', cq, TTL, true, NBA_READ_TIMEOUT_MS).catch((e): T[] => {
+        currentFailed = true;
+        console.error(`ERROR while reading ${league} current_impact for ${s}: ${e}`);
+        return [];
+    });
     const [rows, latest] = await Promise.all([
-        retrieveRowsFrom<BoardRow>(games, 'player_impact', { ...q, season_type: 'Regular Season', select }, TTL, true),
-        retrieveRowsFrom<{ as_of: string }>(games, 'current_impact', { season: s, select: 'as_of', order: '-as_of', limit: '1' }, TTL, true),
+        retrieveRowsFrom<BoardRow>(games, 'player_impact', { ...q, season_type: 'Regular Season', select }, TTL, true, NBA_READ_TIMEOUT_MS),
+        currentRows<{ as_of: string }>({ season: s, select: 'as_of', order: '-as_of', limit: '1' }),
     ]);
     const asOf = latest[0]?.as_of ?? null;
-    const current = asOf ? await retrieveRowsFrom<BoardRow>(games, 'current_impact', { season: s, as_of: asOf, order: '-off_poss', limit: String(BOARD_CAP) }, TTL, true) : [];
+    const current = asOf ? await currentRows<BoardRow>({ season: s, as_of: asOf, order: '-off_poss', limit: String(BOARD_CAP) }) : [];
     const byId = new Map(current.map((r) => [Number(r.player_id), r]));
     const joined = rows.map((r) => ({ ...r, ...Object.fromEntries(Object.entries(byId.get(Number(r.player_id)) ?? {}).filter(([k]) => CURRENT_COL.test(k))) }));
-    return { rows: joined, names: new Map(), asOf };
+    return { rows: joined, names: new Map(), asOf, ...(currentFailed ? { currentFailed: true as const } : {}) };
 }
 
 export async function retrieveBoard(league: BasketballLeague, season: number, board: Board, group: TeamGroup, unit: UnitSize, impact: ImpactView = 'measures', cap = BOARD_CAP): Promise<BoardReads> {
@@ -116,7 +125,8 @@ export async function retrieveBoard(league: BasketballLeague, season: number, bo
     const pro = PRO_LEAGUES.includes(league);
     if (board === 'impact') {
         const q = { season: s, off_poss__gte: String(IMPACT_FLOOR[league]), order: '-off_poss', limit: String(cap) };
-        if (impact === 'current' && impactViewsFor(league).includes('current')) return retrieveSeasonVsCurrent(league, s, q);
+        // parseControls already offered the view only where it shows (the WNBA's behind 'wnba-current-impact')
+        if (impact === 'current' && impactViewsFor(league, true).includes('current')) return retrieveSeasonVsCurrent(league, s, q);
         const rows = pro
             ? await retrieveRowsFrom<BoardRow>(BASKETBALL[league].gamesSource, 'player_impact', { ...q, season_type: 'Regular Season', select: selectFor(spec, PRO_IMPACT_IDENTITY, false) }, TTL, true)
             : await retrieveRows<BoardRow>(league, 'ncaa_rapm', { ...q, estimand: 'league', select: selectFor(spec, COLLEGE_IMPACT_IDENTITY, false) }, TTL, true);
