@@ -292,7 +292,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'wnba-play-styles': {
         leagues: ['wnba'], routes: ['/wnba/players/1629481?season=2025'],
         reads: games(['player_play_styles'], ['wnba']), requires: ['bball-play-styles'], selector: '#play-styles', prs: [0],
-        todo: 'the sdv-db WNBA play-styles backfill (2006-2026) must run before the route shows a chip',
+        todo: 'the sdv-db WNBA play-styles backfill (2006-2026) must run before the route shows a chip; on promotion, add wnba to '
+            + "the glossary's Play style entry (glossary-basketball.json: its leagues and its last sentence)",
     },
     'bball-poe': {
         leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, '/nba/game/401811022'], reads: stats(['shot_quality_game', 'shot_quality_season']), prs: [470], evidence: [596],

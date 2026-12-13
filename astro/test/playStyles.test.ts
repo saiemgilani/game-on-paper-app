@@ -142,6 +142,8 @@ describe('the chips', () => {
     });
     test("WNBA: one style chip per player-season, the producer's archetype, runner-up and margin, for all 29 rows", () => {
         expect(WNBA).toHaveLength(29);
+        // the page reads by the stats.wnba.com id: every fixture row has one (a null one would be a player with no chip)
+        expect(WNBA.every((r) => Number.isInteger(r.wnba_player_id))).toBe(true);
         for (const r of WNBA) {
             expect(r.archetype).not.toBe(r.second_archetype);
             expect(playerPlayStyles([r], true)).toEqual([{ side: 'style', archetype: r.archetype, second: r.second_archetype, margin: r.margin }]);
@@ -215,7 +217,7 @@ describe('the player page step', () => {
     });
     test("WNBA: with 'wnba-play-styles' off, no read and no key though 'bball-play-styles' is on", async () => {
         const a = fakeAstro(true, '/wnba/players', PID);
-        a.astro.locals.flagOverrides['wnba-play-styles'] = false;
+        expect(a.astro.locals.flagOverrides['wnba-play-styles']).toBe(false); // bballOnly forces it off
         const r = ok(await prepareBasketballPlayer(a.astro, 'wnba'));
         expect(styles.player).not.toHaveBeenCalled();
         expect('playStyles' in r).toBe(false);
@@ -223,7 +225,9 @@ describe('the player page step', () => {
     test("WNBA: with both flags on, the read keyed by the page's (stats.wnba.com) id, read as one Style chip", async () => {
         const [me] = WNBA;
         styles.player.mockResolvedValueOnce([me]);
-        const r = ok(await prepareBasketballPlayer(fakeAstro(true, '/wnba/players', PID).astro, 'wnba'));
+        const a = fakeAstro(true, '/wnba/players', PID);
+        a.astro.locals.flagOverrides['wnba-play-styles'] = true;
+        const r = ok(await prepareBasketballPlayer(a.astro, 'wnba'));
         expect(styles.player).toHaveBeenCalledWith('wnba', 2026, PID);
         expect(r.playStyles).toEqual([{ side: 'style', archetype: me.archetype, second: me.second_archetype, margin: me.margin }]);
     });
@@ -304,6 +308,12 @@ describe('the chips component', () => {
         const html = await render({ chips: playerPlayStyles([PS.mbbPlayers[0]], true) });
         const a = PS.mbbPlayers[0].archetype as string;
         expect(html).toContain(`Style: <span class="fw-bold">${a.charAt(0).toUpperCase()}${a.slice(1)}</span>`);
+        expect(html.match(/data-side=/g)).toHaveLength(1);
+    });
+    test("WNBA: one Style chip (Arike Ogunbowale's 2025 row)", async () => {
+        const me = WNBA.find((r) => r.wnba_player_id === 1629481)!;
+        const html = await render({ chips: playerPlayStyles([me], true) });
+        expect(html).toContain(`Style: <span class="fw-bold">${me.archetype.charAt(0).toUpperCase()}${me.archetype.slice(1)}</span>`);
         expect(html.match(/data-side=/g)).toHaveLength(1);
     });
     test('a failed read says so; no chip renders nothing', async () => {
