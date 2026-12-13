@@ -5,7 +5,7 @@ import type { SDVTeamSeasonInformation, SDVTeamSummary } from '../../resources/s
 import { retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory } from '../../resources/sdv';
 import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { CURRENT_YEAR, METRIC_YEAR } from '../../utils/constants';
-import { cleanLocation, isChampionshipEvent, pickGameColors } from '../../utils/misc';
+import { cleanLocation, isChampionshipEvent, pickGameColors, pickNflGameColors } from '../../utils/misc';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import LocalDate from '../LocalDate.svelte';
 import TeamCard from '../team/TeamCard.astro';
@@ -160,7 +160,7 @@ const headTitle = share?.title ?? title;
 const headDescription = share?.description ?? subtitle;
 const ogImage = share?.image ?? `https://s.espncdn.com/stitcher/sports/football/${espnPath}/events/${game.id}.png?templateId=espn.com.share.1`;
 // one colour decision for the game (a light and a dark pair): team_info first, ESPN's header where team_info has none
-const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? pickGameColors([homeTeamSeason?.team, homeTeam], [awayTeamSeason?.team, awayTeam]) : undefined;
+const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 'nfl' && isFeatureEnabled('nfl-team-colors', Astro.locals) ? pickNflGameColors : pickGameColors)([homeTeamSeason?.team, homeTeam], [awayTeamSeason?.team, awayTeam]) : undefined;
 
 ---
 

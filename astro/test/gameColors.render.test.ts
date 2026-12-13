@@ -5,7 +5,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { adjustTeamColorsForContrast, pickGameColors, rgbToHex } from '../src/utils/misc';
+import { adjustTeamColorsForContrast, pickGameColors, pickNflGameColors, rgbToHex } from '../src/utils/misc';
 
 // 'game-colours': the game page decides the team colours ONCE and every chart
 // paints that pair. Before it, the drive chart painted ESPN's raw colours while
@@ -121,4 +121,31 @@ describe('Deserved Win % bars switch pair with prefers-color-scheme', () => {
         expect(html).toContain(`background-color: ${rgbToHex(home)}`);
         expect(html).toContain(`background-color: ${rgbToHex(away)}`);
     });
+});
+
+// 'nfl-team-colors' (ACC-2026-0378): an NFL game page picks with pickNflGameColors; a CFB page, or the flag off, is unchanged.
+// The CFB fixture stands in for an NFL game: its home team is given Philadelphia's ESPN id and colours.
+describe('game page, nfl-team-colors', () => {
+    const phi = () => { const g = structuredClone(game); Object.assign(g.teamInfo.home, { id: '21', color: '06424d', alternateColor: '000000' }); return g; };
+    const renderAs = async (league: 'nfl' | 'cfb', on: boolean) => {
+        const { default: Page } = await import('../src/components/game/GamePage.astro');
+        const html = await container.renderToString(Page, {
+            props: { id: GAME_ID, game: phi(), league },
+            request: new Request(`https://gameonpaper.com/game/${GAME_ID}`),
+            locals: { league, flagOverrides: { 'game-colours': true, 'nfl-team-colors': on } } as any,
+        });
+        return islands(html, 'WinProbabilityChart')[0].colors;
+    };
+    test('on, an NFL page reads the NFL picks', async () => {
+        const g = phi();
+        const nfl = pickNflGameColors(g.teamInfo.home, g.teamInfo.away);
+        expect(nfl).not.toEqual(pickGameColors(g.teamInfo.home, g.teamInfo.away));
+        expect(await renderAs('nfl', true)).toEqual(nfl);
+    }, 60_000);
+    test('off, or on a CFB page, the picks are pickGameColors', async () => {
+        const g = phi();
+        const base = pickGameColors(g.teamInfo.home, g.teamInfo.away);
+        expect(await renderAs('nfl', false)).toEqual(base);
+        expect(await renderAs('cfb', true)).toEqual(base);
+    }, 60_000);
 });

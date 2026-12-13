@@ -471,6 +471,12 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_lines', 'rated_priors']), prs: [470],
         todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
     },
+    'nfl-team-colors': {
+        leagues: ['nfl'], routes: ['/nfl/game/401873112', '/nfl/game/401873114', '/nfl/game/401772906'], reads: [],
+        sources: ['the game\'s team colours: ESPN header and team_info, through utils/misc.ts pickNflGameColors'],
+        selector: null, prs: [841],
+        todo: 'no data-flag root: the colours ride every chart island, so read the flag-on shots against production\'s',
+    },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],

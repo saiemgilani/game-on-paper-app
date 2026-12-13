@@ -3,7 +3,7 @@ import NavScroller, { type ScrollerItem } from '../../components/NavScroller.ast
 import { olderCopyMaxAge, type ProcessedGame } from '../../resources/python';
 import { GAME_PAGE_MANIFEST, evaluateManifest, salvageGame } from '../../utils/manifest';
 import { gopStorage } from '../../utils/telemetry';
-import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, pickGameColors } from '../../utils/misc';
+import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, pickGameColors, pickNflGameColors } from '../../utils/misc';
 import { isFeatureEnabled } from '../../utils/features';
 import { METHOD_NOTES } from '../../utils/methodNotes';
 import Panel from '../../layouts/panel/GenericPanel.astro';
@@ -115,7 +115,8 @@ const gameStatus = game.header.competitions[0].status;
 // pair, and every chart paints the one for the theme in effect. Off, each chart
 // keeps its own legacy colours and the islands' props are exactly what they
 // were (no `colors` key at all).
-const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? pickGameColors(game.teamInfo.home, game.teamInfo.away) : undefined;
+// 'nfl-team-colors' (preview): the NFL picks of ACC-2026-0378 (Denver orange, Philadelphia kelly, two darks further apart)
+const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 'nfl' && isFeatureEnabled('nfl-team-colors', Astro.locals) ? pickNflGameColors : pickGameColors)(game.teamInfo.home, game.teamInfo.away) : undefined;
 const colorProps = gameColors ? { colors: gameColors } : {};
 
 // Title/description/JSON-LD say what the page is (final, week, "EPA per play",
