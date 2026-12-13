@@ -23,7 +23,7 @@
 // reading only seeded sources is graded, and one reading any other KV or R2 source leaves E2 not measured.
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { freemem, tmpdir } from 'node:os';
 import { delimiter, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -438,17 +438,29 @@ async function runBrowser() {
     const paths = [...new Set(routes.map((r) => r.split('#')[0]))];
     const measured = {};
     let chrome = null;
-    try {
-        if (!cli) throw new Error('lighthouse not installed');
+    const profile = join(tmp, 'profile');
+    // A fresh Chrome per path: Lighthouse's storage reset unregisters the page's service worker (the 'pwa' flag's
+    // /sw.js) before every run, and a long-lived Chrome keeps each unregistered worker's process, ~120 MB a run, until
+    // the runner runs out of memory ~430 runs in (every run of 2026-12-13 after #825). Closing Chrome ends them all.
+    const closeChrome = async () => {
+        if (chrome) await chrome.close().catch(() => {});
+        chrome = null;
+        rmSync(profile, { recursive: true, force: true });
+    };
+    const openChrome = async () => {
+        await closeChrome();
         // viewport null: Playwright must not emulate a size on the tabs Lighthouse opens. Port 0: Chrome picks a free
         // port and writes it to DevToolsActivePort in its profile.
-        const profile = join(tmp, 'profile');
         chrome = await chromium.launchPersistentContext(profile, { ...lo, viewport: null, args: [...(lo.args ?? []), '--remote-debugging-port=0'] });
         await chrome.addCookies([previewCookie(), ...bypassCookies(), ...sessionCookies()]);
         // the tabs Lighthouse opens keep the telemetry beacon in the page too (CLIENT_LOG_KEEPER): nothing graded reads it here
         await chrome.addInitScript(CLIENT_LOG_KEEPER);
         const port = Number(readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
         if (!port) throw new Error('Chrome reported no debugging port');
+        return port;
+    };
+    try {
+        if (!cli) throw new Error('lighthouse not installed');
         for (const [k, path] of paths.entries()) {
             if (Date.now() > DEADLINE) { measured[path] = { error: 'not measured: the run reached its deadline', runs: 0, outOfTime: true }; continue; }
             // Lighthouse sees a status, never a body: a 403 the page phase already read as the site's own is the page's
@@ -462,6 +474,7 @@ async function runBrowser() {
                 continue;
             }
             const site403 = routes.some((r) => r.split('#')[0] === path && Object.values(pages[r].preview).some((l) => l.status === 403 && !l.blocked));
+            const port = await openChrome();
             const runs = [];
             for (let i = 0; i < RUNS; i++) {
                 let run;
@@ -478,14 +491,15 @@ async function runBrowser() {
                 ? { cls: median(ok.map((r) => r.cls)), lcp: median(ok.map((r) => r.lcp)), runs: ok.length }
                 : runs.length && runs.every((r) => r.blocked) ? { blocked: true, runs: 0 }
                 : { error: runs.find((r) => !r.blocked)?.error ?? runs[0]?.error ?? 'no runs', runs: 0 };
-            say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''}`);
+            // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
+            say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''} · ${(freemem() / 2 ** 30).toFixed(1)} GiB free`);
         }
     } catch (e) {
         const error = `lighthouse phase stopped: ${String(e?.message ?? e).split('\n')[0]}`;
         say(error);
         for (const p of paths) measured[p] ??= { error, runs: 0 };
     } finally {
-        if (chrome) await chrome.close().catch(() => {});
+        await closeChrome();
         rmSync(tmp, { recursive: true, force: true });
     }
     // the page phase got through but a path's every Lighthouse run stayed challenged: the same fallback, one method per run
