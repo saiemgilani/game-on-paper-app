@@ -15,7 +15,7 @@ export type BballCoachLeague = 'nba' | 'wnba' | 'mbb' | 'wbb';
 
 const COLLEGE_COACH_LEAGUES: readonly BballCoachLeague[] = ['mbb', 'wbb'];
 
-/** The pros' flag or college's: each league's page and Header entry read the one flag. */
+/** The pros' flag or college's (the pages and the Header entries name it literally; this is the template's copy). */
 export function bballCoachFlag(league: BballCoachLeague): 'bball-coaches' | 'bball-college-coaches' {
     return COLLEGE_COACH_LEAGUES.includes(league) ? 'bball-college-coaches' : 'bball-coaches';
 }
@@ -29,9 +29,9 @@ export const BBALL_COACH_FIRST_SEASON: Record<BballCoachLeague, number> = { nba:
 /**
  * The coverage notice. A team-season whose coach of record no single placement fits is left out, not guessed (sdv-py
  * #1109): against Basketball-Reference for 2016-2026, 77% of NBA and 55% of WNBA regular-season games are credited
- * (sdv-db #196). College seasons leave out a team-season whose card record does not match the team's games: 47 of
- * 4,625 MBB and 47 of 4,595 WBB carded team-seasons, 2014-2026 (sdv-db #412 backfill, 2026-12-12). The share is the
- * producer's measurement, quoted, not computed here.
+ * (sdv-db #196). College seasons leave out a team-season whose card record falls short of the team's by more than a
+ * game and a loss (mostly a coach change mid-season): 47 of 4,625 MBB and 47 of 4,595 WBB carded team-seasons,
+ * 2014-2026 (sdv-db #412 backfill, 2026-12-12). The share is the producer's measurement, quoted, not computed here.
  */
 export const BBALL_COACH_UNCREDITED: Record<BballCoachLeague, string> = {
     nba: 'about 23%',
@@ -41,17 +41,19 @@ export const BBALL_COACH_UNCREDITED: Record<BballCoachLeague, string> = {
 };
 
 /** Who names the head coach and what a coach-season covers: the staff files per game for the pros, the NCAA card for college. */
-export function bballCoachSourcing(league: BballCoachLeague): { scope: string; source: string; college: boolean } {
+export function bballCoachSourcing(league: BballCoachLeague): { scope: string; source: string; college: boolean; empty: string } {
     return COLLEGE_COACH_LEAGUES.includes(league)
         ? {
             college: true,
             scope: "Every game, postseason included: stats.ncaa.org's roster page names one head coach a season, credited with all of its games.",
             source: 'the stats.ncaa.org roster pages',
+            empty: 'College seasons are added once the season ends, after the NCAA tournament.',
         }
         : {
             college: false,
             scope: "Regular season, each coach's own games: a coach who took over mid-season is credited only the games after taking over.",
             source: `the ${league === 'nba' ? 'NBA' : 'WNBA'} staff lists and ESPN's coaching records`,
+            empty: "It is published once the season's games have been processed.",
         };
 }
 
@@ -68,7 +70,7 @@ export const BBALL_COACH_BOARDS: Record<string, CoachBoard> = {
             col('off_rtg', 'ORtg', 'Offensive rating: points scored per 100 possessions', 'num1'),
             col('def_rtg', 'DRtg', 'Defensive rating: points allowed per 100 possessions; lower is better', 'num1', true),
             // fast is not better: ranked, never shaded
-            { ...col('pace', 'Pace', 'Possessions per 48 minutes (40 in the WNBA and college)', 'num1'), neutral: true },
+            { ...col('pace', 'Pace', 'Possessions per 48 minutes (40 in the WNBA)', 'num1'), neutral: true },
         ],
     },
     'four-factors': {

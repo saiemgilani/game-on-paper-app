@@ -203,9 +203,13 @@ describe("college (NM-0408, 'bball-college-coaches')", () => {
         const html = await render({ league: 'mbb', seasons: [2026, 2025], season: 2025, board: 'ratings', sort: 'net_rtg', rows: college.mbb.seasons });
         expect(html).toContain('2024-25 MBB Head Coaches: Ratings');
         expect(html).toContain('<option value="/mbb/coaches?season=2025" selected>2024-25</option>');
-        expect(html).toMatch(/id="coach-coverage"[^>]*>[^<]*a season that changed coach mid-way has no row, about 1% of MBB team-seasons\./);
+        expect(html).toMatch(/id="coach-coverage"[^>]*>[^<]*most seasons that changed coach mid-way have no row: about 1% of MBB team-seasons are left out\./);
+        expect(html).toContain('data-flag="bball-college-coaches"');
+        expect(html).toContain("Every game, postseason included");
+        expect(html).toContain('head coaches per the stats.ncaa.org roster pages');
+        expect(html).toContain('<abbr title="Possessions per 40 minutes">Pace</abbr>');
         const trs = html.slice(html.indexOf('<tbody')).split('<tr').slice(1);
-        // a college row is a whole season with one coach (a mid-season change has no row), so every row is ranked: no divider
+        // every 2024-25 row has at least half the most games (a mid-season change mostly has no row), so every row is ranked
         expect(trs).toHaveLength(362);
         expect(html).not.toContain('coach-partial-divider');
         expect(trs[0]).toContain('Jon Scheyer');
@@ -219,11 +223,22 @@ describe("college (NM-0408, 'bball-college-coaches')", () => {
         expect(w).toContain('Geno Auriemma');
         const c = await render({ league: 'mbb', seasons: [2026, 2025, 2014], season: null, board: 'ratings', sort: 'net_rtg', rows: college.mbb.careers });
         expect(c).toContain('MBB Head Coach Careers: Ratings');
-        expect(c).toContain('about 1% of MBB team-seasons, so careers count only the credited games');
+        expect(c).toContain('about 1% of MBB team-seasons are left out, so careers count only the credited games');
         const self = c.slice(c.indexOf('<tbody')).split('<tr').slice(1).find((tr) => tr.includes('Bill Self'))!;
         expect(self).toContain('Kansas');
         expect(self).toMatch(/2014–2026 \(\d+\)/);
         expect(c).not.toMatch(/<img[^>]*team-logo-/);
+    });
+    test('a team with no page that season keeps its logo and name, without an empty link; the live season says when it comes', async () => {
+        // 2024-25's rows under 2013-14: the programs that joined D-I since resolve to a team but have no 2014 page
+        const html = await render({ league: 'mbb', seasons: [2026, 2025, 2014], season: 2014, board: 'ratings', sort: 'net_rtg', rows: college.mbb.seasons });
+        const body = html.slice(html.indexOf('<tbody'));
+        const linked = (body.match(/<a href="\/mbb\/team\//g) ?? []).length;
+        expect(linked).toBeGreaterThan(0);
+        expect(linked).toBeLessThan((body.match(/team-logo-/g) ?? []).length);
+        expect(body).not.toMatch(/<a><img/);
+        const live = await render({ league: 'mbb', seasons: [2027, 2026, 2025], season: 2027, board: 'ratings', sort: 'net_rtg', rows: [] });
+        expect(live).toContain('No head coach data for the 2026-27 season yet. College seasons are added once the season ends, after the NCAA tournament.');
     });
     test("off: the college pages are the site 404 with no read and no Header entry; the pros' flag does not gate them", async () => {
         const off = { league: 'mbb', preview: true, flagOverrides: { 'bball-college-coaches': false } } as unknown as App.Locals;

@@ -69,7 +69,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                 <p class="m-0 text-muted text-small">Ranked among coaches with at least {cutoff}; the rest are listed below the divider without a rank. Ratings and the four factors come from the games with play-by-play.</p>
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {sourcing.source}. Click a column heading to sort by it.</p>
                 {sourcing.college ? (
-                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record matches the team's: a season that changed coach mid-way has no row, {BBALL_COACH_UNCREDITED[league]} of {shortName} team-seasons{careers ? ', so careers count only the credited games' : ''}.</p>
+                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record agrees with the team's, so most seasons that changed coach mid-way have no row: {BBALL_COACH_UNCREDITED[league]} of {shortName} team-seasons are left out{careers ? ', so careers count only the credited games' : ''}.</p>
                 ) : (
                     <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when his games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
                 )}
@@ -104,7 +104,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
         <div class="row mb-3">
             <div class="col-12">
                 {rows.length === 0 && (
-                    <p class="text-muted coach-empty">No head coach data {careers ? 'yet' : `for the ${label} season yet`}. It is published once the season's games have been processed.</p>
+                    <p class="text-muted coach-empty">No head coach data {careers ? 'yet' : `for the ${label} season yet`}. {sourcing.empty}</p>
                 )}
                 {rows.length > 0 && (
                 <div class="table-responsive">
@@ -125,7 +125,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                 <th class="text-center"><abbr title="Wins and losses in those games">W-L</abbr></th>
                                 {def.columns.map((c) => (
                                     <th class="text-center">
-                                        <a class="text-reset text-decoration-none" href={url({ sort: c.key })}><abbr title={c.hover}>{c.label}</abbr></a>
+                                        <a class="text-reset text-decoration-none" href={url({ sort: c.key })}><abbr title={sourcing.college && c.key === 'pace' ? 'Possessions per 40 minutes' : c.hover}>{c.label}</abbr></a>
                                         <i class={`bi bi-arrow-${arrow}`} hidden={c.key !== sortColumn.key}></i>
                                     </th>
                                 ))}
@@ -141,7 +141,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                 <Fragment>
                                     {i === qualified.length && (
                                         <tr class="table-secondary coach-partial-divider">
-                                            <td colspan={totalColumns} class="text-muted small">Under {cutoff}{careers ? '' : ' this season'} (interim or partial {careers ? 'careers' : 'seasons'}): shown, not ranked.</td>
+                                            <td colspan={totalColumns} class="text-muted small">Under {cutoff}{careers ? '' : ' this season'} ({careers ? (sourcing.college ? 'short careers' : 'interim or partial careers') : (sourcing.college ? 'short seasons' : 'interim or partial seasons')}): shown, not ranked.</td>
                                         </tr>
                                     )}
                                     <tr class={ranked ? undefined : 'coach-partial'}>

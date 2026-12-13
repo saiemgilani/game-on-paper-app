@@ -1,6 +1,6 @@
 // src/routes/basketball/coaches.ts
 /**
- * Page-side step of /<league>/coaches (BB-G9, behind utils/bballCoaches.ts bballCoachFlag inside the league's flag): the board, the
+ * Page-side step of /<league>/coaches (BB-G9, behind 'bball-coaches' or, for MBB/WBB, 'bball-college-coaches', inside the league's flag): the board, the
  * season (none = careers, as football's /coaches) and the sort from the query, then one Data API read. The template is
  * components/routes/BasketballCoachesRoute.astro.
  */
@@ -11,7 +11,7 @@ import { BBALL_COACH_FIRST_SEASON, bballCoachBoard, bballCoachSelect, bballCoach
 import { LEAGUES } from '../../utils/league';
 import { seasonCache, setCache, uncacheable } from './cache';
 
-/** The tables move once a night (the season-products timer): the season pages' window. */
+/** The pros' tables move once a night (the season-products timer), college's when a finished season is built: the season pages' window. */
 const TTL = 6 * 60 * 60;
 /**
  * Read caps per league, so a bad filter can't page silently: a pro season is at most ~40 coach rows and the pros' careers
