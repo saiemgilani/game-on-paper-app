@@ -246,7 +246,7 @@ const BBALL_WAR_PART = 'WAR and impact beyond BPM';
 const BBALL_WAR_FLAGS = ['bball-war', 'bball-war-boards', 'bball-career'];
 /** bballPlusParts with the card's WAR group as two items, each named only when its own flags are live (the changelog's list). */
 export function bballPlusItems(enabled: (flag: string) => boolean): string[] {
-    return bballPlusParts(enabled).flatMap((p) => (p !== BBALL_WAR_PART ? [p] : [
+    return bballPlusParts(enabled).flatMap((p) => (p !== BBALL_WAR_PART ? (BBALL_PLUS_PARTS[p].some(partLive(enabled)) ? [p] : []) : [
         ...(BBALL_WAR_FLAGS.some(partLive(enabled)) ? ['WAR'] : []),
         ...(BBALL_PLUS_PARTS[p].filter((f) => !BBALL_WAR_FLAGS.includes(f)).some(partLive(enabled)) ? ['impact beyond BPM'] : []),
     ]));

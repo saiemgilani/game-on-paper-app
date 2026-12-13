@@ -231,6 +231,12 @@ describe('the player page step', () => {
         expect(styles.player).toHaveBeenCalledWith('wnba', 2026, PID);
         expect(r.playStyles).toEqual([{ side: 'style', archetype: me.archetype, second: me.second_archetype, margin: me.margin }]);
     });
+    test("the changelog's Plus list names play types from 'wnba-play-styles' only with 'bball-play-styles' on", async () => {
+        const { bballPlusItems } = await import('../src/utils/plus');
+        const named = (on: string[]) => bballPlusItems((f) => on.includes(f)).includes('play types');
+        expect(named(['wnba', 'wnba-play-styles'])).toBe(false); // nothing renders: the chip needs both
+        expect(named(['wnba', 'bball-play-styles', 'wnba-play-styles'])).toBe(true);
+    });
     test("WNBA: 'wnba-play-styles' alone reads nothing ('bball-play-styles' off)", async () => {
         const a = fakeAstro(false, '/wnba/players', PID);
         a.astro.locals.flagOverrides['wnba-play-styles'] = true;
