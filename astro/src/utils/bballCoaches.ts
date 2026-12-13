@@ -1,30 +1,59 @@
 /**
- * Head-coach boards for the NBA and the WNBA (BB-G9, behind 'bball-coaches'): the football boards' layout
- * (utils/coaches.ts) on sdv-db's `coach_seasons` / `coach_careers` (sdv-db #196, sdv-py nba_coach_seasons #1109).
+ * Head-coach boards (BB-G9): the NBA and the WNBA behind 'bball-coaches', MBB and WBB behind 'bball-college-coaches'
+ * (NM-0408). The football boards' layout (utils/coaches.ts) on sdv-db's `coach_seasons` / `coach_careers` (sdv-db #196,
+ * sdv-py nba_coach_seasons #1109; college: mbb_coach_seasons / wbb_coach_seasons over the stats.ncaa.org coach cards).
  *
  * Every rate, rank and percentile is the producer's (rule B6): `<m>_rank` is 1 = best in the metric's own direction
  * (DRtg, TOV% and the defensive factors rank low-first), `<m>_pct` is 0-100 among the same cohort, and a row outside
  * the cohort (a coach-season under half the most games any team played; a career under one full season) has a null
- * rank. The page sorts and formats; it never ranks. The college tables wait on an NCAA coach release, so mbb/wbb have
- * no boards.
+ * rank. The page sorts and formats; it never ranks.
  */
 import type { CoachBoard, CoachBoardColumn, CoachRow } from './coaches';
 import { numericValue, sortCoachRows } from './coaches';
 
-export type BballCoachLeague = 'nba' | 'wnba';
+export type BballCoachLeague = 'nba' | 'wnba' | 'mbb' | 'wbb';
 
-/** The first season the coach tables hold, both leagues (measured on the Data API, 2026-11-05: 1997 has no rows). */
-export const BBALL_COACH_FIRST_SEASON = 1998;
+const COLLEGE_COACH_LEAGUES: readonly BballCoachLeague[] = ['mbb', 'wbb'];
+
+/** The pros' flag or college's: each league's page and Header entry read the one flag. */
+export function bballCoachFlag(league: BballCoachLeague): 'bball-coaches' | 'bball-college-coaches' {
+    return COLLEGE_COACH_LEAGUES.includes(league) ? 'bball-college-coaches' : 'bball-coaches';
+}
+
+/**
+ * The first season the coach tables hold: the pros' measured on the Data API (2026-11-05: 1997 has no rows); college's is
+ * the start of the 2014-2026 range sdv-py's coach cards were validated on, which the NM-0408 backfill wrote.
+ */
+export const BBALL_COACH_FIRST_SEASON: Record<BballCoachLeague, number> = { nba: 1998, wnba: 1998, mbb: 2014, wbb: 2014 };
 
 /**
  * The coverage notice. A team-season whose coach of record no single placement fits is left out, not guessed (sdv-py
  * #1109): against Basketball-Reference for 2016-2026, 77% of NBA and 55% of WNBA regular-season games are credited
- * (sdv-db #196). The share is the producer's measurement, quoted, not computed here.
+ * (sdv-db #196). College seasons leave out a team-season whose card record does not match the team's games: 47 of
+ * 4,625 MBB and 47 of 4,595 WBB carded team-seasons, 2014-2026 (sdv-db #412 backfill, 2026-12-12). The share is the
+ * producer's measurement, quoted, not computed here.
  */
 export const BBALL_COACH_UNCREDITED: Record<BballCoachLeague, string> = {
     nba: 'about 23%',
     wnba: 'about 45%',
+    mbb: 'about 1%',
+    wbb: 'about 1%',
 };
+
+/** Who names the head coach and what a coach-season covers: the staff files per game for the pros, the NCAA card for college. */
+export function bballCoachSourcing(league: BballCoachLeague): { scope: string; source: string; college: boolean } {
+    return COLLEGE_COACH_LEAGUES.includes(league)
+        ? {
+            college: true,
+            scope: "Every game, postseason included: stats.ncaa.org's roster page names one head coach a season, credited with all of its games.",
+            source: 'the stats.ncaa.org roster pages',
+        }
+        : {
+            college: false,
+            scope: "Regular season, each coach's own games: a coach who took over mid-season is credited only the games after taking over.",
+            source: `the ${league === 'nba' ? 'NBA' : 'WNBA'} staff lists and ESPN's coaching records`,
+        };
+}
 
 const col = (key: string, label: string, hover: string, format: CoachBoardColumn['format'], lowerIsBetter = false): CoachBoardColumn => ({ key, label, hover, format, lowerIsBetter });
 
@@ -39,7 +68,7 @@ export const BBALL_COACH_BOARDS: Record<string, CoachBoard> = {
             col('off_rtg', 'ORtg', 'Offensive rating: points scored per 100 possessions', 'num1'),
             col('def_rtg', 'DRtg', 'Defensive rating: points allowed per 100 possessions; lower is better', 'num1', true),
             // fast is not better: ranked, never shaded
-            { ...col('pace', 'Pace', 'Possessions per 48 minutes (40 in the WNBA)', 'num1'), neutral: true },
+            { ...col('pace', 'Pace', 'Possessions per 48 minutes (40 in the WNBA and college)', 'num1'), neutral: true },
         ],
     },
     'four-factors': {

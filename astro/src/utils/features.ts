@@ -835,9 +835,14 @@ export const FLAGS: Record<string, FeatureState> = {
     'bball-rank-neighbors': 'preview',
     // Head-coach boards (BB-G9): /nba/coaches and /wnba/coaches and their Header entry, inside each league's flag.
     // Football's coach boards on sdv-db's coach_seasons / coach_careers: Career or a season, Ratings or Four Factors,
-    // the producer's ranks and percentiles, with the partial-coverage notice. College waits on an NCAA coach release.
+    // the producer's ranks and percentiles, with the partial-coverage notice. College has its own flag, next.
     // Off: the pages are the site's 404 and the Header is today's.
     'bball-coaches': 'preview',
+    // The same boards for college (NM-0408): /mbb/coaches and /wbb/coaches and their Header entry, inside each league's
+    // flag, on sdv-db's mbb / wbb coach_seasons / coach_careers (the stats.ncaa.org coach cards, 2014 on). The card names
+    // one head coach per team-season, credited with every game of it, postseason included. Off: the pages are the site's
+    // 404 and the Header is today's.
+    'bball-college-coaches': 'preview',
     // League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small
     // multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one
     // conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams

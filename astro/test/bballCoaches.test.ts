@@ -19,6 +19,8 @@ import BasketballCoachesRoute from '../src/components/routes/BasketballCoachesRo
 import Header from '../src/components/Header.astro';
 import NotFound from '../src/pages/404.astro';
 import NbaCoachesPage from '../src/pages/nba/coaches.astro';
+import MbbCoachesPage from '../src/pages/mbb/coaches.astro';
+import WbbCoachesPage from '../src/pages/wbb/coaches.astro';
 import { prepareBasketballCoaches, type BasketballCoachesParams } from '../src/routes/basketball/coaches';
 import { SDVRequestError } from '../src/resources/sdv';
 import type { CoachRow } from '../src/utils/coaches';
@@ -27,6 +29,8 @@ import { FLAGS } from '../src/utils/features';
 
 type LeagueFixture = { season: number; seasons: CoachRow[]; careers: CoachRow[] };
 const fx: { nba: LeagueFixture; wnba: LeagueFixture } = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/bball-coaches-2025.json.gz', import.meta.url))).toString());
+// NM-0408: the college tables as served on 2026-12-12 (sdv-db #412): the whole 2024-25 season and the first 25 careers.
+const college: { mbb: LeagueFixture; wbb: LeagueFixture } = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/bball-college-coaches-2025.json.gz', import.meta.url))).toString());
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -79,7 +83,7 @@ describe('prepareBasketballCoaches', () => {
         expect(A.response.headers.get('Cache-Control')).toBeNull();
         const p = r as BasketballCoachesParams;
         expect(p.seasons[0]).toBeGreaterThanOrEqual(2027);
-        expect(p.seasons[p.seasons.length - 1]).toBe(BBALL_COACH_FIRST_SEASON);
+        expect(p.seasons[p.seasons.length - 1]).toBe(BBALL_COACH_FIRST_SEASON.nba);
     });
     test('a season: one season-filtered read of coach_seasons with a small limit; the board and sort from the query', async () => {
         rows.fn = () => fx.wnba.seasons;
@@ -168,5 +172,55 @@ describe("the 'bball-coaches' flag", () => {
         const r = await container.renderToResponse(NbaCoachesPage, { request: new Request('https://gameonpaper.com/nba/coaches?season=2025'), locals: { preview: true } as App.Locals });
         expect(r.status).toBe(200);
         expect(await r.text()).toContain('Joe Mazzulla');
+    });
+});
+
+describe("college (NM-0408, 'bball-college-coaches')", () => {
+    test("is preview, apart from the pros' flag", () => {
+        expect(FLAGS['bball-college-coaches']).toBe('preview');
+        expect(BBALL_COACH_FIRST_SEASON).toMatchObject({ mbb: 2014, wbb: 2014 });
+    });
+    test('every column the page selects is one the API served for the college tables', () => {
+        for (const lg of ['mbb', 'wbb'] as const) {
+            for (const k of bballCoachSelect(false).split(',')) expect(Object.keys(college[lg].seasons[0])).toContain(k);
+            for (const k of bballCoachSelect(true).split(',')) expect(Object.keys(college[lg].careers[0])).toContain(k);
+        }
+    });
+    test('the reads: careers with the college cap, a season with the college cap, seasons from 2014', async () => {
+        rows.fn = () => college.mbb.careers;
+        const r = (await prepareBasketballCoaches(astroFor('https://gameonpaper.com/mbb/coaches'), 'mbb')) as BasketballCoachesParams;
+        expect(rows.calls).toEqual([['mbb', 'coach_careers', { select: bballCoachSelect(true), limit: '2000' }]]);
+        expect(r.seasons[r.seasons.length - 1]).toBe(2014);
+        rows.calls = [];
+        rows.fn = () => college.wbb.seasons;
+        await prepareBasketballCoaches(astroFor('https://gameonpaper.com/wbb/coaches?season=2025'), 'wbb');
+        expect(rows.calls).toEqual([['wbb', 'coach_seasons', { season: '2025', select: bballCoachSelect(false), limit: '500' }]]);
+        rows.calls = [];
+        await prepareBasketballCoaches(astroFor('https://gameonpaper.com/mbb/coaches?season=2013'), 'mbb');
+        expect(rows.calls[0][1]).toBe('coach_careers'); // before the college tables start: the careers board
+    });
+    test("a whole D-I season: every row, the producer's rank 1 first, the college coverage notice", async () => {
+        const html = await render({ league: 'mbb', seasons: [2026, 2025], season: 2025, board: 'ratings', sort: 'net_rtg', rows: college.mbb.seasons });
+        expect(html).toMatch(/id="coach-coverage"[^>]*>[^<]*a season that changed coach mid-way has no row, about 1% of/);
+        const trs = html.slice(html.indexOf('<tbody')).split('<tr').slice(1);
+        // a college row is a whole season with one coach (a mid-season change has no row), so every row is ranked: no divider
+        expect(trs).toHaveLength(362);
+        expect(html).not.toContain('coach-partial-divider');
+        expect(trs[0]).toContain('Jon Scheyer');
+        expect(trs[0]).toMatch(/<td class="text-right">1<\/td>/);
+        expect(trs[0]).toContain('/mbb/team/150');
+        expect(html).toContain('<option value="/mbb/coaches">Career</option>');
+    });
+    test("off: the college pages are the site 404 with no read and no Header entry; the pros' flag does not gate them", async () => {
+        const off = { league: 'mbb', preview: true, flagOverrides: { 'bball-college-coaches': false } } as unknown as App.Locals;
+        const r = await container.renderToResponse(MbbCoachesPage, { request: new Request('https://gameonpaper.com/mbb/coaches'), locals: off });
+        expect(r.status).toBe(404);
+        expect(rows.calls).toHaveLength(0);
+        expect(await container.renderToString(Header, { locals: off })).not.toContain('/mbb/coaches');
+        rows.fn = () => college.wbb.seasons;
+        const on = { league: 'wbb', preview: true, flagOverrides: { 'bball-coaches': false } } as unknown as App.Locals;
+        const w = await container.renderToResponse(WbbCoachesPage, { request: new Request('https://gameonpaper.com/wbb/coaches?season=2025'), locals: on });
+        expect(w.status).toBe(200);
+        expect(await w.text()).toContain('Geno Auriemma');
     });
 });

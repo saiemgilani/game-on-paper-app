@@ -1,6 +1,6 @@
 ---
 // src/components/routes/BasketballCoachesRoute.astro
-// /<nba|wnba>/coaches (BB-G9, behind 'bball-coaches'): the football head-coach boards (components/leaderboards/
+// /<league>/coaches (BB-G9, behind 'bball-coaches'; MBB/WBB behind 'bball-college-coaches'): the football head-coach boards (components/leaderboards/
 // CoachLeaderboardPage + CoachLeaderboardTable) on sdv-db's coach_seasons / coach_careers. Same layout: a Season select
 // whose first option is Career, a board select, sortable column headings, the cohort ranked and the rest below a
 // divider. Every rank and percentile is the producer's; cells are shaded by its percentile on the green-purple ramp
@@ -10,7 +10,7 @@ import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astr
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BasketballCoachesParams } from '../../routes/basketball/coaches';
 import { formatCoachValue, formatSeasonSpan, numericValue, type CoachRow } from '../../utils/coaches';
-import { BBALL_COACH_BOARDS, BBALL_COACH_BOARD_SLUGS, BBALL_COACH_UNCREDITED, DEFAULT_BBALL_COACH_BOARD, bballCoachBoard, bballCoachSort, splitBballCoachRows } from '../../utils/bballCoaches';
+import { BBALL_COACH_BOARDS, BBALL_COACH_BOARD_SLUGS, BBALL_COACH_UNCREDITED, DEFAULT_BBALL_COACH_BOARD, bballCoachBoard, bballCoachFlag, bballCoachSort, bballCoachSourcing, splitBballCoachRows } from '../../utils/bballCoaches';
 import { formatRank, generateColorRampValue } from '../../utils/misc';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
@@ -25,6 +25,7 @@ const def = bballCoachBoard(board);
 const sortColumn = bballCoachSort(def, sort);
 const path = leaguePath(league, '/coaches');
 const label = season === null ? '' : seasonLabelFor(league, season);
+const sourcing = bballCoachSourcing(league);
 
 // every select keeps the other parameters; a default leaves its parameter out (the canonical URL)
 const params: Record<string, string> = { season: season === null ? '' : String(season), board, sort };
@@ -49,7 +50,7 @@ const shade = (row: CoachRow, key: string) => generateColorRampValue(numericValu
 const rank = (row: CoachRow) => { const r = numericValue(row, `${sortColumn.key}_rank`); return r === null ? '—' : formatRank(r); };
 const arrow = sortColumn.lowerIsBetter ? 'up' : 'down';
 const record = (row: CoachRow) => `${numericValue(row, 'wins') ?? '—'}-${numericValue(row, 'losses') ?? '—'}`;
-// stats.nba.com ids to the season's ESPN team (logo, team page), the module the other nba_stats pages use
+// the season's ESPN team (logo, team page) through the league's module: stats.nba.com ids for the pros, ESPN ids for college
 const teamOf = (row: CoachRow) => (season === null ? undefined : BASKETBALL[league].teams.inSeason(Number(row.team_id), season));
 const espnIds = careers ? [] : [...new Set(rows.map((r) => teamOf(r)?.espn_id).filter((id): id is number => !!id))];
 const teamsText = (row: CoachRow) => (typeof row.teams === 'string' ? row.teams : '');
@@ -59,14 +60,18 @@ const totalColumns = (careers ? 6 : 5) + def.columns.length;
 const cutoff = careers ? 'one full season of games' : "half the most games any team played";
 ---
 <GenericPage title={title} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} heading={heading} canonicalPath={url({})}>
-    <div class="container" data-flag="bball-coaches">
+    <div class="container" data-flag={bballCoachFlag(league) === 'bball-college-coaches' ? 'bball-college-coaches' : 'bball-coaches'}>
         <div class="row mb-3">
             <div class="col-lg-7 col-xs-12 mb-xs-3">
                 <h3>{heading}</h3>
-                <p class="m-0 mb-2 text-muted">Regular season, each coach's own games: a coach who took over mid-season is credited only the games after taking over.</p>
+                <p class="m-0 mb-2 text-muted">{sourcing.scope}</p>
                 <p class="m-0 text-muted text-small">Ranked among coaches with at least {cutoff}; the rest are listed below the divider without a rank. Ratings and the four factors come from the games with play-by-play.</p>
-                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per the {LEAGUES[league].name} staff lists and ESPN's coaching records. Click a column heading to sort by it.</p>
-                <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when his games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
+                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {sourcing.source}. Click a column heading to sort by it.</p>
+                {sourcing.college ? (
+                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record matches the team's: a season that changed coach mid-way has no row, {BBALL_COACH_UNCREDITED[league]} of {shortName} games{careers ? ', so careers count only the credited games' : ''}.</p>
+                ) : (
+                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when his games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
+                )}
             </div>
             <div class="ms-auto col-lg-5 col-xs-12">
                 <form class="mb-3 d-flex justify-content-xs-start justify-content-lg-end coach-board-form" id="coach-board-form">

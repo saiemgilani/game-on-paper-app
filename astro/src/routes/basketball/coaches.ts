@@ -1,6 +1,6 @@
 // src/routes/basketball/coaches.ts
 /**
- * Page-side step of /<nba|wnba>/coaches (BB-G9, behind 'bball-coaches' inside the league's flag): the board, the
+ * Page-side step of /<league>/coaches (BB-G9, behind utils/bballCoaches.ts bballCoachFlag inside the league's flag): the board, the
  * season (none = careers, as football's /coaches) and the sort from the query, then one Data API read. The template is
  * components/routes/BasketballCoachesRoute.astro.
  */
@@ -13,9 +13,12 @@ import { seasonCache, setCache, uncacheable } from './cache';
 
 /** The tables move once a night (the season-products timer): the season pages' window. */
 const TTL = 6 * 60 * 60;
-/** A season is at most ~40 coach rows; the careers table a few hundred. The cap keeps a bad filter from paging silently. */
-const SEASON_LIMIT = '100';
-const CAREERS_LIMIT = '1000';
+/**
+ * Read caps per league, so a bad filter can't page silently: a pro season is at most ~40 coach rows and the pros' careers
+ * a few hundred; a college season ~365 (D-I) and its careers ~800 since 2014 (780 MBB, 752 WBB on 2026-12-12).
+ */
+const SEASON_LIMIT: Record<BballCoachLeague, string> = { nba: '100', wnba: '100', mbb: '500', wbb: '500' };
+const CAREERS_LIMIT: Record<BballCoachLeague, string> = { nba: '1000', wnba: '1000', mbb: '2000', wbb: '2000' };
 
 export interface BasketballCoachesParams {
     league: BballCoachLeague;
@@ -33,7 +36,7 @@ export type BasketballCoachesPrep = { unavailable: true } | BasketballCoachesPar
 export async function prepareBasketballCoaches(Astro: AstroGlobal, league: BballCoachLeague): Promise<BasketballCoachesPrep> {
     Astro.locals.league = league;
     const sp = Astro.url.searchParams;
-    const seasons = LEAGUES[league].seasons.filter((s) => s >= BBALL_COACH_FIRST_SEASON).toSorted((a, b) => b - a);
+    const seasons = LEAGUES[league].seasons.filter((s) => s >= BBALL_COACH_FIRST_SEASON[league]).toSorted((a, b) => b - a);
     const asked = Number(sp.get('season'));
     const season = seasons.includes(asked) ? asked : null;
     const board = bballCoachBoard(sp.get('board'));
@@ -42,8 +45,8 @@ export async function prepareBasketballCoaches(Astro: AstroGlobal, league: Bball
     let rows: CoachRow[];
     try {
         rows = season === null
-            ? await retrieveRows<CoachRow>(league, 'coach_careers', { select, limit: CAREERS_LIMIT }, TTL, true)
-            : await retrieveRows<CoachRow>(league, 'coach_seasons', { season: String(season), select, limit: SEASON_LIMIT }, TTL, true);
+            ? await retrieveRows<CoachRow>(league, 'coach_careers', { select, limit: CAREERS_LIMIT[league] }, TTL, true)
+            : await retrieveRows<CoachRow>(league, 'coach_seasons', { season: String(season), select, limit: SEASON_LIMIT[league] }, TTL, true);
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} coach ${season ?? 'careers'} board: ${e}, ${e?.stack}`);
         uncacheable(Astro);
