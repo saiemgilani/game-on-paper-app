@@ -444,14 +444,16 @@ async function runBrowser() {
     // without the worker). One Chrome for every path lost the runner ~100 minutes in, on every run of 2026-12-13 after
     // #825. Closing Chrome ends them all.
     // Each launch gets its own profile folder, so one a late Chrome helper still holds is only left for the end.
+    // A close that fails falls back to the browser's; when that fails too the error stops the phase, so no Chrome is
+    // launched beside one that may still be running.
     const closeChrome = async () => {
-        if (chrome) await chrome.close().catch(() => {});
+        const c = chrome;
         chrome = null;
+        if (c) await c.close().catch((e) => { const b = c.browser(); if (!b) throw e; return b.close(); });
         if (profile) try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* tmp's removal retries it */ }
         profile = null;
     };
     const openChrome = async (k) => {
-        await closeChrome();
         profile = join(tmp, `profile-${k}`);
         // viewport null: Playwright must not emulate a size on the tabs Lighthouse opens. Port 0: Chrome picks a free
         // port and writes it to DevToolsActivePort in its profile.
@@ -481,11 +483,12 @@ async function runBrowser() {
                 continue;
             }
             const site403 = routes.some((r) => r.split('#')[0] === path && Object.values(pages[r].preview).some((l) => l.status === 403 && !l.blocked));
+            await closeChrome();
             let port;
-            // a launch that fails costs this path, never the paths after it
+            // a launch that fails costs this path, never the paths after it, and leaves it not measured, not failed
             try { port = await openChrome(k); } catch (e) {
                 await closeChrome();
-                measured[path] = { error: `not measured: Chrome did not start: ${String(e?.message ?? e).split('\n')[0]}`, runs: 0 };
+                measured[path] = { error: `not measured: Chrome did not start: ${String(e?.message ?? e).split('\n')[0]}`, runs: 0, unmeasured: true };
                 say(`lighthouse ${k + 1}/${paths.length} ${path}: ${measured[path].error}`);
                 continue;
             }
@@ -509,11 +512,11 @@ async function runBrowser() {
             say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''} · ${(freemem() / 2 ** 30).toFixed(1)} GiB free`);
         }
     } catch (e) {
-        const error = `lighthouse phase stopped: ${String(e?.message ?? e).split('\n')[0]}`;
+        const error = `not measured: the lighthouse phase stopped: ${String(e?.message ?? e).split('\n')[0]}`;
         say(error);
-        for (const p of paths) measured[p] ??= { error, runs: 0 };
+        for (const p of paths) measured[p] ??= { error, runs: 0, unmeasured: true };
     } finally {
-        await closeChrome();
+        await closeChrome().catch(() => {});
         try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* the runner's temp folder goes with the job */ }
     }
     // the page phase got through but a path's every Lighthouse run stayed challenged: the same fallback, one method per run
@@ -596,7 +599,8 @@ function e3(flag) {
         if (!lighthouseDone) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: 'not measured yet' };
         const v = vitals[r] ?? { error: 'not measured' };
         if (v.blocked) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: 'not measured: Cloudflare blocked every run' };
-        if (v.outOfTime || v.entitlement) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: v.error };
+        // the job's own trouble (its deadline, an entitlement it lacks, a Chrome that did not start), never the page's
+        if (v.outOfTime || v.entitlement || v.unmeasured) return { route: r, cls: null, lcp_ms: null, runs: 0, status: undefined, error: v.error };
         return { route: r, cls: v.cls ?? null, lcp_ms: v.lcp ?? null, runs: v.runs ?? 0, cls_observed: pages[r]?.preview?.mobile?.cls_observed ?? null,
             status: v.error ? 'fail' : gradeVitals(v.cls, v.lcp, { local: LOCAL }), ...(v.error ? { error: v.error } : {}) };
     });
