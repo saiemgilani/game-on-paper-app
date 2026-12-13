@@ -14,8 +14,8 @@ const NETS: TeamStrengthRow = {
     sos_n: 13, sov: -3.28, sov_rank: 27.0, sov_pct: null, sov_n: 3,
 };
 const GAME: BasketballCardBody = {
-    away: { id: '1', abbr: 'ATL', name: 'Atlanta', score: 95, winner: false, color: 'c8102e', alternateColor: null, logo: 'https://a.espncdn.com/i/teamlogos/nba/500/1.png' },
-    home: { id: '19', abbr: 'ORL', name: 'Orlando', score: 120, winner: true, color: '0077c0', alternateColor: null, logo: 'https://a.espncdn.com/i/teamlogos/nba/500/19.png' },
+    away: { id: '1', abbr: 'ATL', name: 'Atlanta', score: 95, winner: false, color: 'c8102e', alternateColor: null, logo: 'https://a.espncdn.com/i/teamlogos/nba/500/atl.png' },
+    home: { id: '19', abbr: 'ORL', name: 'Orlando', score: 120, winner: true, color: '0077c0', alternateColor: null, logo: 'https://a.espncdn.com/i/teamlogos/nba/500/orl.png' },
     detail: 'Final/OT', date: '2025-01-16T00:00Z', regulation: 4, plays: [[1, 0.5, 2880]], gei: 3.54,
 };
 const texts = (ops: GraphicOp[]) => ops.flatMap((o) => (o.op === 'text' ? [o.text] : []));
@@ -24,7 +24,7 @@ describe('the templates', () => {
     test("the shooting card is the page's line, formatted as the page prints it, on the link card's stamp and team", () => {
         const body = shootingCardBody(LINE, 'nba', 2027, { title: 'Luka Dončić', subtitle: 'LAL', teamId: 1610612747, tricode: 'LAL' });
         expect(body.stamp).toBe('NBA / 2026-27 regular season');
-        expect(body.team.logo).toBe('https://a.espncdn.com/i/teamlogos/nba/500/13.png');
+        expect(body.team.logo).toBe('https://a.espncdn.com/i/teamlogos/nba/500/lal.png');
         expect(body.tiles.map((t) => `${t.label} ${t.value}`)).toEqual(['FG 144/296', 'FG% 48.6%', 'eFG% 59.6%', '3P% 40.6%']);
     });
     test('a card draws its stamp, logo, title, subtitle, four tiles with their ranks, and the site, inside the canvas', () => {
@@ -32,7 +32,7 @@ describe('the templates', () => {
         expect(texts(ops)).toEqual(['NBA / 2026-27 regular season', 'Brooklyn Nets', 'BKN / 3-10', '-2.7', 'Adj. net rating', '#23',
             '113.3', 'Adj. offense', '#19', '116.1', 'Adj. defense', '#25', '-0.1', 'Strength of schedule', '#16',
             "Ratings per 100 possessions, adjusted for opponents; ranks are the producer's", 'gameonpaper.com']);
-        expect(ops.find((o) => o.op === 'logo')).toMatchObject({ src: 'https://a.espncdn.com/i/teamlogos/nba/500/17.png', abbr: 'BKN' });
+        expect(ops.find((o) => o.op === 'logo')).toMatchObject({ src: 'https://a.espncdn.com/i/teamlogos/nba/500/bkn.png', abbr: 'BKN' });
         for (const o of ops) {
             if (o.op === 'text') {
                 expect(o.x).toBeGreaterThan(0); expect(o.x).toBeLessThan(GRAPHIC_W);
@@ -75,11 +75,11 @@ describe('the templates', () => {
     });
     test("the site's own art is read from the page's host (it sends no CORS header); ESPN's stays absolute", () => {
         expect(sameSite('https://gameonpaper.com/assets/img/wnba/cle.png')).toBe('/assets/img/wnba/cle.png');
-        expect(sameSite('https://a.espncdn.com/i/teamlogos/nba/500/17.png')).toBe('https://a.espncdn.com/i/teamlogos/nba/500/17.png');
+        expect(sameSite('https://a.espncdn.com/i/teamlogos/nba/500/bkn.png')).toBe('https://a.espncdn.com/i/teamlogos/nba/500/bkn.png');
         expect(sameSite('https://gameonpaper.com.evil.test/x.png')).toBe('https://gameonpaper.com.evil.test/x.png');
         const body = { ...finalBody(GAME), home: { ...GAME.home, logo: 'https://gameonpaper.com/assets/img/wnba/cle.png' } };
         expect(graphicOps({ id: 'final', label: 'Final score', kind: 'final', body }, 'light').flatMap((o) => (o.op === 'logo' ? [o.src] : [])))
-            .toEqual(['https://a.espncdn.com/i/teamlogos/nba/500/1.png', '/assets/img/wnba/cle.png']);
+            .toEqual(['https://a.espncdn.com/i/teamlogos/nba/500/atl.png', '/assets/img/wnba/cle.png']);
     });
     test("the stamp says Final when ESPN's detail does not, and leaves out a date it cannot read", () => {
         expect(finalStamp('Final', '2025-01-16T00:00Z')).toBe('Final / Jan 15, 2025');

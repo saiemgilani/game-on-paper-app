@@ -39,7 +39,7 @@ const status = (espnStatus as ESPNStatus);
 const rank = comp.curatedRank?.current || 99;
 // A TBD placeholder competitor has no real team id; ESPN's default shield
 // stands in so the card never shows a broken image. teamLogoUrl is the id path
-// for every league except the WNBA, whose logos ESPN serves by abbreviation. ESPN's combiner resizes only its own files,
+// for the college leagues; the NFL's, NBA's and WNBA's current logos ESPN serves by abbreviation. ESPN's combiner resizes only its own files,
 // so a site-hosted logo (a defunct WNBA franchise's, root-relative) is used as it is. The logo is decorative (the
 // team's name sits beside it), so its alt is empty and a screen reader skips it.
 // ACC-2026-0153 ('image-fallback'): a placeholder gets the site's grey shield; the team-logo class stays (My Teams

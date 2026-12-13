@@ -239,7 +239,7 @@ describe('NFL season board', () => {
         expect(html).not.toContain('coach-partial-divider');
         // team links and logos carry the league
         expect(html).toContain('href="/nfl/year/2024/team/12"');
-        expect(html).toContain('teamlogos/nfl/500/12.png');
+        expect(html).toContain('teamlogos/nfl/500/kc.png');
         expect(html).not.toContain('teamlogos/ncaa/');
         expect(html).not.toMatch(/href="\/year\/2024\/team\//);
         // rank 1 is the coach who went for it most often; the row shows the coach and 1 decimal pct

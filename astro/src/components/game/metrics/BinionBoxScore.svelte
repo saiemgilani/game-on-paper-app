@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ProcessedBoxScore } from '../../../resources/python';
-import { espnLogoLeague, leagueFromLocation } from '../../../utils/league';
+import { teamLogoUrl, leagueFromLocation } from '../../../utils/league';
 import { leaguePath } from '../../../utils/league';
 import { binionBoxCells } from '../../../utils/binionBox';
 import type { SDVSeasonPercentile } from '../../../resources/sdv';
@@ -73,7 +73,7 @@ const percentileSeason = $derived(ladder.length == 0 ? season : ladder[0].season
                 {#each groups as value}
                 <th style="text-align: center;">
                     <a href={leaguePath(league, `/year/${season}/team/${value}`)}>
-                        <img class={`img-fluid team-logo-${value}`} width="35px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${value}.png`} alt={`ESPN team id ${value}`}/>
+                        <img class={`img-fluid team-logo-${value}`} width="35px" src={teamLogoUrl(league, value, false)} alt={`ESPN team id ${value}`}/>
                     </a>
                 </th>
                 {/each}

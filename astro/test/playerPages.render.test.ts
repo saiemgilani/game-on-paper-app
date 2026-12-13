@@ -623,7 +623,7 @@ describe('NFL player page', () => {
         expect(cells(rows[0])[1]).toContain('NYJ'); // sorted by plays, 114 > 27
         expect(cells(rows[1])[1]).toContain('LV');
         expect(cells(rows[rows.length - 1])[0]).toBe('Career');
-        expect(html).toContain('teamlogos/nfl/500/20.png');
+        expect(html).toContain('teamlogos/nfl/500/nyj.png');
         expect(html).not.toContain('teamlogos/ncaa/');
         expect(html).toContain('href="/nfl/year/2024/team/20"');
         expect(html).not.toMatch(/href="\/year\/2024\/team\//);

@@ -106,7 +106,7 @@ describe('prepareBasketballScatter, BB-G10', () => {
             for (const m of [...SCATTER_METRICS, ...IMPACT_METRICS]) expect(pointValue(p, m)).toBeNull();
         }
         const nets = r.points.find((p) => p.team_id === 1610612751)!;
-        expect(nets).toMatchObject({ name: 'Brooklyn Nets', team: 'BKN', nets: true, headshot: 'https://a.espncdn.com/i/teamlogos/nba/500/17.png' });
+        expect(nets).toMatchObject({ name: 'Brooklyn Nets', team: 'BKN', nets: true, headshot: 'https://a.espncdn.com/i/teamlogos/nba/500/bkn.png' });
         expect(r.points.filter((p) => p.nets)).toHaveLength(1);
         expect(describeScatter(r.points, 'adjOffRtg', 'adjDefRtg', null, 100, 'teams')).toMatch(/^30 teams, Adj\. def rating \(reversed\) against Adj\. off rating; medians /);
     });

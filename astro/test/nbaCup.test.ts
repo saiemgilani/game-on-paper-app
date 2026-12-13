@@ -189,7 +189,7 @@ describe('NbaCupRoute', () => {
         expect(html.match(/<table/g)).toHaveLength(2);
         expect([...html.matchAll(/gt_group_heading fw-bold">([^<]+)</g)].map((m) => m[1])).toEqual(['Group A', 'Group B', 'Group C', 'Group A', 'Group B', 'Group C']);
         // Detroit (stats 1610612765) is ESPN 8: its logo, its stats-id team page and its dark logo by abbreviation
-        expect(html).toContain('src="https://a.espncdn.com/i/teamlogos/nba/500/8.png"');
+        expect(html).toContain('src="https://a.espncdn.com/i/teamlogos/nba/500/det.png"');
         expect(html).toContain('href="/nba/team/1610612765"');
         expect(html).toContain('nba/500-dark/det.png');
         expect(html).not.toMatch(/nba\/500-dark\/\d+\.png/);

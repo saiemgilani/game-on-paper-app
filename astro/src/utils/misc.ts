@@ -1,6 +1,6 @@
 import type { ESPNCompetition, ESPNScheduleEvent, ESPNTeam, ESPNCompetitor, ESPNStatus } from "../resources/espn";
 import { MEME_LIST, SDV_BASE_METRIC_TITLES, FBS_CONFERENCES, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, TEAM_SEASON_PCTILES, NATIONAL_TRENDS_METRICS } from "./constants";
-import { espnLogoLeague, leaguePath, type League } from "./league";
+import { teamLogoUrl, leaguePath, type League } from "./league";
 import { GLOBAL_GROUP_LIST } from "../resources/schedule"
 import type { ResolvedMetric } from "../resources/metricRegistry";
 
@@ -1292,7 +1292,7 @@ export function produceTeamLogoLink(team?: { team_id: string | number, school: s
         return `<${headerType} class="d-inline"><a href="${leaguePath(league, "/teams")}"><img class="img-fluid" width="${imgSize}" src="/assets/img/favicon.svg" alt="unknown team"/></a> Unknown Team</${headerType}>`
     }
     const teamLink = leaguePath(league, (team.season) ? `/year/${team.season}/team/${team.team_id}` : `/team/${team.team_id}`)
-    return `<${headerType} class="d-inline"><a href="${teamLink}"><img class="img-fluid team-logo-${team.team_id}" width="${imgSize}" src="https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${team.team_id}.png" alt="ESPN team id ${team.team_id}"/></a>${showNickname ? (" " + cleanField(team, "school")) : ""}</${headerType}>`
+    return `<${headerType} class="d-inline"><a href="${teamLink}"><img class="img-fluid team-logo-${team.team_id}" width="${imgSize}" src="${teamLogoUrl(league, team.team_id, false)}" alt="ESPN team id ${team.team_id}"/></a>${showNickname ? (" " + cleanField(team, "school")) : ""}</${headerType}>`
 }
 
 export function capitalizeFirstLetter(val: string): string {

@@ -46,7 +46,7 @@ describe('NFL team leaderboard', () => {
         const html = await renderTeams('differential');
         expect(html).toContain('2025 NFL Team Rankings by Net EPA per Play');
         expect(html).toContain('href="/nfl/year/2025/team/14"'); // Rams, rank 1 in the fixture
-        expect(html).toContain('teamlogos/nfl/500/14.png');
+        expect(html).toContain('teamlogos/nfl/500/lar.png');
         expect(html).not.toContain('teamlogos/ncaa/');
         expect(html).not.toMatch(/href="\/year\/2025\/team\//);
         expect(html).not.toContain('FBS vs FBS');

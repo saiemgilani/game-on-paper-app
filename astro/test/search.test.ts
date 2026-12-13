@@ -112,7 +112,7 @@ describe('rankHits', () => {
             // an override with no dark twin is used in both modes, as DarkModeLogos does
             ['/assets/img/ennui-uga.png', '/assets/img/ennui-uga.png'],
             ['/assets/img/gt-old-gold.png', '/assets/img/gt-old-gold-dark.png'],
-            ['https://a.espncdn.com/i/teamlogos/nfl/500/12.png', 'https://a.espncdn.com/i/teamlogos/nfl/500-dark/kc.png'],
+            ['https://a.espncdn.com/i/teamlogos/nfl/500/kc.png', 'https://a.espncdn.com/i/teamlogos/nfl/500-dark/kc.png'],
         ]);
         const others = rankHits(ALAB, all).filter((h) => h.type !== 'team');
         expect(others.length).toBe(2);

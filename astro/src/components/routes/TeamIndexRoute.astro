@@ -2,7 +2,7 @@
 // Rendered per request (was prerendered): the index varies by league, and a
 // prerendered page cannot read Astro.locals.league. Cached for a day below.
 import GenericPage from "../../layouts/GenericPage.astro";
-import { LEAGUES, espnLogoLeague, leaguePath, type League } from '../../utils/league';
+import { LEAGUES, teamLogoUrl, leaguePath, type League } from '../../utils/league';
 import { cleanField } from "../../utils/misc";
 import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
 import DarkModeLogos from "../../components/DarkModeLogos.astro";
@@ -30,7 +30,7 @@ function generateTeamRow(team: any): string {
     }).join("")
     return `
     <tr>
-        <td class="text-left" colspan="1"><a href="${leaguePath(league, `/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20px" src="https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${team.team_id}.png" alt="ESPN team id ${team.team_id}"/><strong>${cleanField(team, "name")}</strong></a></td>
+        <td class="text-left" colspan="1"><a href="${leaguePath(league, `/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20px" src="${teamLogoUrl(league, team.team_id, false)}" alt="ESPN team id ${team.team_id}"/><strong>${cleanField(team, "name")}</strong></a></td>
         ${seasonCells}
     </tr>
     `
