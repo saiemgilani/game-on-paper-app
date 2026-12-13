@@ -193,6 +193,17 @@ describe('/account', () => {
         vi.restoreAllMocks();
     });
 
+    test("'plus-gold-logo': the plan sets or drops the Header's Plus hint; signing out always drops it", async () => {
+        const { PLUS_HINT_CLEAR, plusHintSync } = await import('../src/utils/plusLogo');
+        await kv.put('pro:ent:a@example.com', JSON.stringify({ tier: 'plus', expires: future(200) }));
+        await kv.put('pro:ent:b@example.com', JSON.stringify({ tier: 'plus', expires: future(-2) }));
+        const plus = await (await render('a@example.com')).text();
+        const lapsed = await (await render('b@example.com')).text();
+        expect(plus).toContain(`<script>${plusHintSync(true)}</script>`);
+        expect(lapsed).toContain(`<script>${plusHintSync(false)}</script>`);
+        for (const html of [plus, lapsed]) expect(html).toContain(`action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit="${PLUS_HINT_CLEAR}">`);
+    });
+
     test('a lapsed subscriber still gets the page, with no plan and the way back', async () => {
         await kv.put('pro:ent:b@example.com', JSON.stringify({ tier: 'plus', expires: future(-2) }));
         const html = await (await render('b@example.com')).text();

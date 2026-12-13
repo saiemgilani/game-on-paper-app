@@ -10,7 +10,7 @@ import { getSecret } from 'astro:env/server';
 import GenericPage from '../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../utils/features';
 import { activeStoredEntitlement, hasPlus, isProTier, PRO_ANALYST_PDFS_PER_MONTH, PRO_FILES_PER_DAY } from '../utils/pro';
-import { PLUS_HINT_CLEAR, plusGoldLogo, plusHintSync } from '../utils/plusLogo';
+import { PLUS_HINT_CLEAR, plusGoldServer, plusHintSync } from '../utils/plusLogo';
 import { entitlementParts } from '../utils/entitlements';
 import { proSessionEmail, readDownloadUsage } from '../resources/pro';
 import { PLUS_EXPORTS_PER_DAY, readExportUsage } from '../resources/plus';
@@ -25,7 +25,7 @@ if (!isFeatureEnabled('gop-plus', Astro.locals) && !isFeatureEnabled('pro', Astr
 const email = await proSessionEmail(Astro.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
 if (!email) return Astro.redirect('/pro/login', 302);
 Astro.response.headers.set('Cache-Control', 'no-store');
-const goldLogo = plusGoldLogo(Astro.locals);
+const goldLogo = plusGoldServer(Astro.locals);
 
 const raw = await (env as any).SESSION.get(`pro:ent:${email}`, 'json');
 const ent = activeStoredEntitlement(raw);
@@ -120,7 +120,7 @@ const METHODS: [string, string][] = [['email', 'Email link'], ['google', 'Google
     <div class="container mb-4" id="account">
         <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
             <h1 class="fs-3 mb-0">Your account</h1>
-            <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={goldLogo ? PLUS_HINT_CLEAR : undefined}>
+            <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={PLUS_HINT_CLEAR}>
                 <span class="text-muted text-small">{email}</span>
                 <button class="btn btn-sm btn-outline-secondary" type="submit">Sign out</button>
             </form>

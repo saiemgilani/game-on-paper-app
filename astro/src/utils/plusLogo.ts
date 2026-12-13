@@ -18,14 +18,22 @@ export const PLUS_LOGO_SRC = '/assets/img/favicon-plus.svg';
 
 type Locals = Parameters<typeof isFeatureEnabled>[1];
 
-/** The flag, with 'gop-plus' on for this request: without Plus itself a Plus viewer's page is everyone's, logo included. */
+/** The flag: the Header's swap script (the same bytes for every viewer). */
 export function plusGoldLogo(locals: Locals): boolean {
-    return isFeatureEnabled('plus-gold-logo', locals) && isFeatureEnabled('gop-plus', locals);
+    return isFeatureEnabled('plus-gold-logo', locals);
 }
 
-/** A render the middleware made for a viewer with Plus (a Plus row, or any Pro tier), never one it caches. */
-export function plusViewerRender(locals: App.Locals): boolean {
-    return hasPlus(locals.plus) || hasPlus(locals.pro);
+/** The server knows Plus here: the flag and 'gop-plus' on for the request (without Plus itself, nobody's page differs). */
+export function plusGoldServer(locals: Locals): boolean {
+    return plusGoldLogo(locals) && isFeatureEnabled('gop-plus', locals);
+}
+
+/**
+ * A render the middleware made for a viewer with Plus (a Plus row, or any Pro tier), never one it caches, with the
+ * server's half on: it draws the gold shield and keeps the hint.
+ */
+export function plusGoldViewer(locals: App.Locals): boolean {
+    return plusGoldServer(locals) && (hasPlus(locals.plus) || hasPlus(locals.pro));
 }
 
 /** Inline, after the logo <img> and its link text: the script's previous element sibling is the image it swaps. */
@@ -35,7 +43,10 @@ export const PLUS_LOGO_SWAP =
 /** This browser is signed into Plus (a render for a Plus viewer, /account with Plus). */
 export const PLUS_HINT_SET = `try{localStorage.setItem('${PLUS_HINT_KEY}','1')}catch(e){}`;
 
-/** This browser is not signed into Plus (a sign-out form's onsubmit, /account without Plus). */
+/**
+ * This browser is not signed into Plus (/account without Plus, and every sign-out form's onsubmit, whatever the flags:
+ * a signed-out browser keeps no hint, so a later flag change never shows it the gold shield).
+ */
 export const PLUS_HINT_CLEAR = `try{localStorage.removeItem('${PLUS_HINT_KEY}')}catch(e){}`;
 
 const BLUE_SRC = '/assets/img/favicon.svg';

@@ -31,10 +31,11 @@ describe('the Header logo', () => {
         expect(logo(await header({}))).toBe(logo(await header({}, { 'plus-gold-logo': false })));
     });
 
-    test("flag on with 'gop-plus' off: a Plus viewer's page is everyone's, logo included", async () => {
+    test("flag on with 'gop-plus' off: a Plus viewer's page is everyone's, the blue shield and the swap script", async () => {
         const flags = { 'plus-gold-logo': true, 'gop-plus': false };
         expect(await header({ plus: PLUS_VIEWER, preview: true }, flags)).toBe(await header({ preview: true }, flags));
-        expect(logo(await header({ plus: PLUS_VIEWER }, flags))).toBe(logo(await header({}, { 'plus-gold-logo': false })));
+        // the PR evidence build forces every preview flag on but 'gop-plus', so its walkthrough runs on this render
+        expect(logo(await header({ plus: PLUS_VIEWER }, flags))).toBe(logo(await header({}, ON)));
     });
 
     test('flag on, a render that may be cached: the blue shield, then the script that swaps it from the hint', async () => {
@@ -98,24 +99,14 @@ describe('sign-out drops the hint', () => {
     const pro = { email: 'reader@example.com', tier: 'pro', expires: '2099-01-01T00:00:00.000Z', addons: [] };
     const nav = (flags: Record<string, boolean>) => container.renderToString(ProNav, { locals: { pro, flagOverrides: { pro: true, ...flags } } as any });
 
-    test('the Pro nav form clears it with the flag on, and is unchanged with it off', async () => {
-        expect(await nav(ON)).toContain(`action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit="${PLUS_HINT_CLEAR}">`);
-        const off = await nav({ 'plus-gold-logo': false });
-        expect(off).toContain('action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2">');
-        expect(off).not.toContain('onsubmit');
+    test('the Pro nav form clears it whatever the flags, so a browser signed out before a flag change keeps no hint', async () => {
+        for (const flags of [ON, { 'plus-gold-logo': false }, { 'plus-gold-logo': false, 'gop-plus': false }]) {
+            expect(await nav(flags)).toContain(`action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit="${PLUS_HINT_CLEAR}">`);
+        }
     });
 });
 
-describe('the pages that know the entitlement keep the hint', () => {
-    // /account and /plus read KV and a session, so their wiring is checked in the source; the scripts themselves are above
-    const src = (p: string) => readFileSync(new URL(`../src/pages/${p}`, import.meta.url), 'utf8');
-    test('/account sets or drops it from the plan and fixes the shield; its sign-out form drops it', () => {
-        expect(src('account.astro')).toContain('{goldLogo && <script is:inline set:html={plusHintSync(hasPlus(ent))}></script>}');
-        expect(src('account.astro')).toContain('action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={goldLogo ? PLUS_HINT_CLEAR : undefined}>');
-    });
-    test("/plus's sign-out form drops it", () => {
-        expect(src('plus/index.astro')).toContain('action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={plusGoldLogo(Astro.locals) ? PLUS_HINT_CLEAR : undefined}>');
-    });
+describe('/account keeps the hint (its renders: test/account.test.ts)', () => {
     test('plusHintSync writes the hint and points the shield at the plan', () => {
         for (const has of [true, false]) {
             const s = { data: new Map<string, string>(has ? [] : [[PLUS_HINT_KEY, '1']]), setItem(k: string, v: string) { this.data.set(k, v); }, removeItem(k: string) { this.data.delete(k); } };

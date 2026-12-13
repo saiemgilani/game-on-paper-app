@@ -943,8 +943,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // browser signed into Plus. A render for a Plus viewer draws it outright; any other render, which may be cached for
     // everyone, draws the blue shield and a few bytes of inline script that swap in the gold one before the first paint
     // when the browser holds the Plus hint (localStorage gop:plus, kept current by Plus renders, /account and sign-out:
-    // utils/plusLogo.ts). A Pro tier counts (it includes Plus). Only with 'gop-plus' on for the request: without it a
-    // Plus viewer's page is everyone's. Off: the Header is byte for byte today's. Promoting it changes every page's Header: after that
+    // utils/plusLogo.ts). A Pro tier counts (it includes Plus). The server-drawn shield and the hint it keeps need 'gop-plus'
+    // on for the request too: without it every viewer gets the same page (the swap script). Off: the Header is byte for byte today's. Promoting it changes every page's Header: after that
     // deploy, purge with tags=league-flip, or cached pages keep the blue shield with no swap until they expire.
     'plus-gold-logo': 'preview',
     // The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each

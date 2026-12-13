@@ -658,7 +658,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // they show the blue shield and the swap script, which is what a reader without Plus gets
         leagues: ['site'], routes: ['/', CFB_FINAL], reads: [],
         sources: ['static: /assets/img/favicon-plus.svg', 'localStorage: gop:plus (the Plus hint, utils/plusLogo.ts)'],
-        requires: ['gop-plus'], gates: ['owner-decision'], prs: [844],
+        gates: ['owner-decision'], prs: [844],
         todo: 'before promotion: sign into Plus on a phone and a desktop browser, check the gold shield on a cached page and '
             + 'on /plus, then sign out and check it turns blue; after the promoting deploy, purge-game-cache tags=league-flip',
     },
