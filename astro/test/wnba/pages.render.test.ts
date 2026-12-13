@@ -10,6 +10,9 @@ vi.mock('../../src/resources/shotZones', async (orig) => ({ ...(await orig<typeo
 vi.mock('../../src/resources/shotQuality', () => ({ retrieveGameShotQuality: async () => [], retrieveTeamShotQuality: async () => [], retrievePlayerShotQuality: async () => [] }));
 // BB-G6's Impact panel reads the Data API with 'bball-impact' on (preview): never from a test
 vi.mock('../../src/resources/playerImpact', () => ({ retrievePlayerImpact: async () => [] }));
+// NM-0406's WNBA play-style chip reads the Data API with 'bball-play-styles' and 'wnba-play-styles' on (preview): never
+// from a test (no row: no chip)
+vi.mock('../../src/resources/playStyles', async (orig) => ({ ...(await orig<typeof import('../../src/resources/playStyles')>()), retrievePlayerPlayStyle: async () => [], retrieveTeamPlayStyle: async () => [] }));
 // BB-G7's On/Off section reads the Data API with 'bball-player-on-off' on (preview): never from a test
 vi.mock('../../src/resources/playerOnOff', () => ({ retrievePlayerOnOff: async () => ({ teams: [], pairs: [] }) }));
 // BB-G27's Value panel reads the Data API with 'bball-war' on (preview): never from a test
@@ -169,6 +172,7 @@ describe('the WNBA dashboard pages', () => {
         wnbaPage(html, '2003 regular season');
         expect(html).toContain('i/headshots/nophoto.png');
         expect(html).toContain('Among players with 41+ field-goal attempts');
+        expect(html).not.toContain('play-styles-unavailable'); // the mocked read: no row, no chip, no error line
         const note = noteFor(leagueShots2003().filter((s) => s.person_id === id));
         expect(note).toMatch(/^\d[\d,]* of [\d,]+ shots this season have no recorded location\.$/); // 2003 parks a fifth of all shots
         expect(html).toContain(note); // D29 on the player view, from her own season's shots

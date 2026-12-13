@@ -1189,7 +1189,8 @@ describe('the basketball depth layer (G-B, ACC-2026-0181)', () => {
         expect(isFeatureEnabled('bball-war', on({ 'gop-plus': false }))).toBe(true); // gop-plus off: today's page
         expect(isFeatureEnabled('bball-war', { ...on({ 'bball-war': false }), plus: { tier: 'plus' } })).toBe(false); // its own flag still rules
         expect(isFeatureEnabled('nba', on())).toBe(true); // the league and the free sections stay free
-        expect(BBALL_PLUS_FLAGS.size).toBe(22); // 'bball-bracketology-odds' (owner 2026-12-12, "Bracket free, odds Plus"); 'wnba-current-impact' (NM-0407)
+        expect(BBALL_PLUS_FLAGS.size).toBe(23); // 'bball-bracketology-odds' (owner 2026-12-12, "Bracket free, odds Plus"); 'wnba-current-impact' (NM-0407); 'wnba-play-styles' (NM-0406)
+        expect(BBALL_PLUS_FLAGS.has('wnba-play-styles'), 'the WNBA chip is Plus-gated like the NBA one').toBe(true);
         expect(BBALL_PLUS_FLAGS.has('game-finder'), 'the finder is a Plus page of its own, not a section').toBe(false);
         expect(BBALL_PLUS_FLAGS.has('wnba-current-impact')).toBe(true);
         expect(isFeatureEnabled('wnba-current-impact', on({ 'wnba-current-impact': true }))).toBe(false);

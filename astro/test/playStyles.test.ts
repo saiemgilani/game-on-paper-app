@@ -1,9 +1,9 @@
 // BB-G17: play-style archetype chips behind 'bball-play-styles'. The pure step (each chip is the producer's archetype,
 // runner-up and margin; a side the season predates is no chip; college takes its most-minutes team row), the reads (NBA
-// players and teams in nba_stats, college players in mbb / wbb, no WNBA read, no team read outside the NBA), the page-side
-// steps (the flag gates the read; a failed read keeps the page and is never cached), the chips and both pages: flag off is
-// byte for byte the NBA byte-identity captures. On sdv-db's committed producer output (fixtures/README.md:
-// play-styles.json.gz). Every read is mocked.
+// players and teams in nba_stats, college players in mbb / wbb, WNBA players in wnba by wnba_player_id, no team read
+// outside the NBA), the page-side steps (the flag gates the read, the WNBA's also 'wnba-play-styles'; a failed read keeps
+// the page and is never cached), the chips and both pages: flag off is byte for byte the NBA byte-identity captures. On
+// sdv-db's committed producer output (fixtures/README.md: play-styles.json.gz, wnba-play-styles.json). Every read is mocked.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -25,6 +25,8 @@ afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 type Row = Record<string, any>;
 const PS = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/play-styles.json.gz', import.meta.url))).toString()) as Record<'nbaPlayers' | 'nbaTeams' | 'mbbPlayers', Row[]>;
 const fx = (path: string) => JSON.parse(readFileSync(new URL(`./fixtures/${path}.json`, import.meta.url)).toString());
+/** sdv-db's wnba_player_play_styles_2025 fixture: sdv-py's wnba_play_styles(2025), ESPN teams 3, 5 and 6 */
+const WNBA = fx('wnba-play-styles') as Row[];
 
 const styles = vi.hoisted(() => ({ player: vi.fn(), team: vi.fn() }));
 vi.mock('../src/resources/playStyles', async (orig) => ({
@@ -69,6 +71,7 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
 import PlayStyleChips from '../src/components/nba/PlayStyleChips.astro';
 import { NBA_READ_TIMEOUT_MS } from '../src/resources/nbaGames';
 import { PLAYER_PLAY_STYLE_LEAGUES } from '../src/resources/playStyles';
+import { BASKETBALL } from '../src/basketball/config';
 import { prepareBasketballPlayer } from '../src/routes/basketball/player';
 import { prepareBasketballTeam } from '../src/routes/basketball/team';
 import { prepareNbaTeam } from '../src/routes/nba/team';
@@ -137,6 +140,15 @@ describe('the chips', () => {
     test('NBA teams: one defensive chip per team, for all 30', () => {
         for (const r of PS.nbaTeams) expect(teamPlayStyles([r])).toEqual([{ side: 'def', archetype: r.def_archetype, second: r.def_second_archetype, margin: r.def_margin }]);
     });
+    test("WNBA: one style chip per player-season, the producer's archetype, runner-up and margin, for all 29 rows", () => {
+        expect(WNBA).toHaveLength(29);
+        // the page reads by the stats.wnba.com id: every fixture row has one (a null one would be a player with no chip)
+        expect(WNBA.every((r) => Number.isInteger(r.wnba_player_id))).toBe(true);
+        for (const r of WNBA) {
+            expect(r.archetype).not.toBe(r.second_archetype);
+            expect(playerPlayStyles([r], true)).toEqual([{ side: 'style', archetype: r.archetype, second: r.second_archetype, margin: r.margin }]);
+        }
+    });
     test("college: one style chip from the team row with the most minutes", () => {
         for (const r of PS.mbbPlayers) expect(playerPlayStyles([r], true)).toEqual([{ side: 'style', archetype: r.archetype, second: r.second_archetype, margin: r.margin }]);
         const [a, b] = [...PS.mbbPlayers].sort((x, y) => x.min - y.min).slice(-2); // b has more minutes than a
@@ -163,14 +175,21 @@ describe('the reads', () => {
         expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('mbb'), 'player_play_styles', { season: '2026', player_id: '4706918', limit: '5', select: 'min,archetype,second_archetype,margin' }, 21600, true, NBA_READ_TIMEOUT_MS);
         await retrievePlayerPlayStyle('wbb', 2026, 1);
         expect(sdv.from.mock.lastCall![0].schema).toBe('wbb');
+        // the WNBA table's player_id is ESPN's: the page's stats.wnba.com id filters wnba_player_id
+        await retrievePlayerPlayStyle('wnba', 2025, 1629481);
+        expect(sdv.from).toHaveBeenLastCalledWith(BASKETBALL.wnba.gamesSource, 'player_play_styles', { season: '2025', wnba_player_id: '1629481', limit: '5', select: 'min,archetype,second_archetype,margin' }, 21600, true, NBA_READ_TIMEOUT_MS);
+        expect(BASKETBALL.wnba.gamesSource.schema).toBe('wnba'); // ESPN-keyed: not wnba_stats
         await retrieveTeamPlayStyle(2025, NETS);
         expect(sdv.from).toHaveBeenLastCalledWith(leagueSource('nba'), 'team_play_styles', { season: '2025', team_id: String(NETS), limit: '5', select: 'def_archetype,def_second_archetype,def_margin' }, 21600, true, NBA_READ_TIMEOUT_MS);
-        expect(PLAYER_PLAY_STYLE_LEAGUES).toEqual(['nba', 'mbb', 'wbb']);
+        expect(PLAYER_PLAY_STYLE_LEAGUES).toEqual(['nba', 'wnba', 'mbb', 'wbb']);
     });
 });
 
 describe('the player page step', () => {
-    test("the flag is 'preview'", () => { expect(FLAGS['bball-play-styles']).toBe('preview'); });
+    test("the flags are 'preview'", () => {
+        expect(FLAGS['bball-play-styles']).toBe('preview');
+        expect(FLAGS['wnba-play-styles']).toBe('preview');
+    });
     test('off: no read and no playStyles key', async () => {
         const r = ok(await prepareBasketballPlayer(fakeAstro(false, '/nba/players', PID).astro, 'nba'));
         expect(styles.player).not.toHaveBeenCalled();
@@ -196,8 +215,32 @@ describe('the player page step', () => {
         expect(styles.player).toHaveBeenCalledWith('mbb', 2026, PID);
         expect(r.playStyles).toEqual([{ side: 'style', archetype: me.archetype, second: me.second_archetype, margin: me.margin }]);
     });
-    test('WNBA: no table, so no read and no key, flag on', async () => {
-        const r = ok(await prepareBasketballPlayer(fakeAstro(true, '/wnba/players', PID).astro, 'wnba'));
+    test("WNBA: with 'wnba-play-styles' off, no read and no key though 'bball-play-styles' is on", async () => {
+        const a = fakeAstro(true, '/wnba/players', PID);
+        expect(a.astro.locals.flagOverrides['wnba-play-styles']).toBe(false); // bballOnly forces it off
+        const r = ok(await prepareBasketballPlayer(a.astro, 'wnba'));
+        expect(styles.player).not.toHaveBeenCalled();
+        expect('playStyles' in r).toBe(false);
+    });
+    test("WNBA: with both flags on, the read keyed by the page's (stats.wnba.com) id, read as one Style chip", async () => {
+        const [me] = WNBA;
+        styles.player.mockResolvedValueOnce([me]);
+        const a = fakeAstro(true, '/wnba/players', PID);
+        a.astro.locals.flagOverrides['wnba-play-styles'] = true;
+        const r = ok(await prepareBasketballPlayer(a.astro, 'wnba'));
+        expect(styles.player).toHaveBeenCalledWith('wnba', 2026, PID);
+        expect(r.playStyles).toEqual([{ side: 'style', archetype: me.archetype, second: me.second_archetype, margin: me.margin }]);
+    });
+    test("the changelog's Plus list names play types from 'wnba-play-styles' only with 'bball-play-styles' on", async () => {
+        const { bballPlusItems } = await import('../src/utils/plus');
+        const named = (on: string[]) => bballPlusItems((f) => on.includes(f)).includes('play types');
+        expect(named(['wnba', 'wnba-play-styles'])).toBe(false); // nothing renders: the chip needs both
+        expect(named(['wnba', 'bball-play-styles', 'wnba-play-styles'])).toBe(true);
+    });
+    test("WNBA: 'wnba-play-styles' alone reads nothing ('bball-play-styles' off)", async () => {
+        const a = fakeAstro(false, '/wnba/players', PID);
+        a.astro.locals.flagOverrides['wnba-play-styles'] = true;
+        const r = ok(await prepareBasketballPlayer(a.astro, 'wnba'));
         expect(styles.player).not.toHaveBeenCalled();
         expect('playStyles' in r).toBe(false);
     });
@@ -271,6 +314,12 @@ describe('the chips component', () => {
         const html = await render({ chips: playerPlayStyles([PS.mbbPlayers[0]], true) });
         const a = PS.mbbPlayers[0].archetype as string;
         expect(html).toContain(`Style: <span class="fw-bold">${a.charAt(0).toUpperCase()}${a.slice(1)}</span>`);
+        expect(html.match(/data-side=/g)).toHaveLength(1);
+    });
+    test("WNBA: one Style chip (Arike Ogunbowale's 2025 row)", async () => {
+        const me = WNBA.find((r) => r.wnba_player_id === 1629481)!;
+        const html = await render({ chips: playerPlayStyles([me], true) });
+        expect(html).toContain(`Style: <span class="fw-bold">${me.archetype.charAt(0).toUpperCase()}${me.archetype.slice(1)}</span>`);
         expect(html.match(/data-side=/g)).toHaveLength(1);
     });
     test('a failed read says so; no chip renders nothing', async () => {
