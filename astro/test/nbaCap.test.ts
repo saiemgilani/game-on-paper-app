@@ -17,7 +17,7 @@ import { CAP_RELEASE_URL, CAP_TTL_MS, readCapFile, resetCapMemo } from '../src/r
 import { CAP_UNAVAILABLE, CAP_UNCONFIGURED, evidenceFixtureOn, prepareNbaTeamCap } from '../src/routes/nba/teamCap';
 import {
     ADMIN_FIELD_PATHS, adminFieldPaths, depthChart, fmtMoney, isNbaTeamCapPath, overUnder, picksNeedReview, playerBadges, salaryCell,
-    salaryKnown, sheetFor, stripAdminOnly, teamSalaryLabel, tradeKicker, unknownAdminFields, type CapFile,
+    salaryKnown, sheetFor, STATUS_BADGE, stripAdminOnly, teamSalaryLabel, tradeKicker, unknownAdminFields, type CapFile,
 } from '../src/utils/nbaCap';
 import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
@@ -154,6 +154,17 @@ describe('the cells', () => {
         expect(picksNeedReview(undefined)).toBe(true);
         expect(picksNeedReview(sheetFor(file(), 17, 'BKN')!.team.picks)).toBe(true);
         expect(picksNeedReview(sheetFor(file(), 17, 'BKN')!.team.picks!.map((k) => ({ ...k, reviewed: true })))).toBe(false);
+    });
+    test('status chips use the house ramp, green to purple, never Bootstrap red, yellow or blue (owner, 12-13)', () => {
+        expect(STATUS_BADGE).toEqual({
+            under_cap: 'hulk-bg-green', under_minimum: 'bg-secondary', over_cap: 'hulk-bg-level-3', over_tax: 'hulk-bg-level-2',
+            over_first_apron: 'hulk-bg-level-1', over_second_apron: 'hulk-bg-purple',
+        });
+        const css = readFileSync(new URL('../public/assets/css/nav-header.css', import.meta.url), 'utf8')
+            + readFileSync(new URL('../public/assets/css/dark-game.css', import.meta.url), 'utf8');
+        for (const cls of Object.values(STATUS_BADGE).filter((c) => c.startsWith('hulk-'))) {
+            expect(css.match(new RegExp(`\\.${cls}\\b`, 'g'))?.length, `${cls}: a light and a dark rule`).toBeGreaterThanOrEqual(2);
+        }
     });
     test('a team is found by ESPN id, then abbreviation', () => {
         expect(sheetFor(file(), 1, 'XXX')!.team.abbr).toBe('ATL');

@@ -148,9 +148,14 @@ export const STATUS_LABEL: Record<CapStatus, string> = {
     over_first_apron: 'Over 1st apron', over_second_apron: 'Over 2nd apron',
 };
 /** Bootstrap's badge colors, room to most restricted. */
+/**
+ * The site's good-to-bad ramp, green to purple, never red (docs/design-conventions.md §3): room under the cap is the
+ * green end; each line crossed steps toward purple. Under the minimum is neither, so it stays neutral gray. The
+ * hulk-bg classes (nav-header.css, dark halves in dark-game.css) carry black text, AA on every step in both modes.
+ */
 export const STATUS_BADGE: Record<CapStatus, string> = {
-    under_cap: 'bg-success', under_minimum: 'bg-secondary', over_cap: 'bg-primary', over_tax: 'bg-warning text-dark',
-    over_first_apron: 'bg-danger', over_second_apron: 'bg-danger',
+    under_cap: 'hulk-bg-green', under_minimum: 'bg-secondary', over_cap: 'hulk-bg-level-3', over_tax: 'hulk-bg-level-2',
+    over_first_apron: 'hulk-bg-level-1', over_second_apron: 'hulk-bg-purple',
 };
 
 export type SalaryCell = { kind: 'amount'; amount: number } | { kind: 'under-contract' } | { kind: 'blank' };
