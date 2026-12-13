@@ -710,7 +710,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'],
         routes: ['/year/2025/players/passing', '/nfl/year/2025/players/rushing', '/nfl/year/2025/team/12', '/nfl/players/3139477'],
         reads: [], sources: ["each surface's own rows (no new read)"],
-        prs: [840],
+        prs: [842],
     },
     'static-wp-line': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
