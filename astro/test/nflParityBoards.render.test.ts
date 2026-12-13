@@ -21,12 +21,20 @@ const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/nfl-parity-boa
 const reads: URL[] = [];
 /** tables whose read answers a 503, as an outage does */
 const failing = new Set<string>();
+/** tables whose read never answers (#644): a bounded read times out, the way AbortSignal.timeout ends it; an unbounded one is
+ *  recorded and fails too, so the test can say which reads carried no bound rather than hang */
+const stalling = new Set<string>();
+const unbounded: string[] = [];
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
-    wrappedFetch: async (url: string) => {
+    wrappedFetch: async (url: string, init?: RequestInit) => {
         const u = new URL(String(url));
         reads.push(u);
         const table = u.pathname.split('/').pop();
+        if (table && stalling.has(table)) {
+            if (!init?.signal) unbounded.push(table);
+            throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+        }
         if (table && failing.has(table)) return new Response('{"detail":"down"}', { status: 503 });
         const select = u.searchParams.get('select') ?? '';
         const data = table === 'defense_vs_position' ? fx.dvp
@@ -45,7 +53,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-beforeEach(() => { reads.length = 0; failing.clear(); });
+beforeEach(() => { reads.length = 0; failing.clear(); stalling.clear(); unbounded.length = 0; });
 
 const ON = { 'nfl-defense-vs-position': true, 'nfl-deserved-wins': true, 'nfl-drive-efficiency': true, 'nfl-disagreed-results': true };
 
@@ -243,6 +251,25 @@ describe('NFL Drive Efficiency', () => {
         // no board read for a board the viewer cannot see, or one that reads like the free boards
         expect(await prepareTeamBoardRead(astro({}).a, 'nfl', 2025, 'drive-efficiency')).toBeUndefined();
         expect(await prepareTeamBoardRead(astro(ON).a, 'nfl', 2025, 'offensive')).toBeUndefined();
+    });
+
+    test('#644: every board read is bounded, and a stalled one is an empty board that is never cached (both leagues)', async () => {
+        const { prepareTeamBoardRead } = await import('../src/routes/leaderboards');
+        const astro = (flags: Record<string, boolean>) => ({ locals: { flagOverrides: flags }, cache: { set: () => {} }, response: { headers: new Headers() } } as any);
+        const CFB = { 'cfb-defense-vs-position': true, 'cfb-deserved-wins': true, 'cfb-drive-efficiency': true, 'cfb-fourth-downs': true };
+        for (const t of ['team_summaries', 'team_tendencies', 'defense_vs_position', 'ratings']) stalling.add(t);
+        const boards: [string, 'cfb' | 'nfl', string, Record<string, boolean>][] = [
+            ['nfl', 'nfl', 'drive-efficiency', ON], ['nfl', 'nfl', 'position-defense', ON], ['nfl', 'nfl', 'deserved-wins', ON],
+            ['cfb', 'cfb', 'drive-efficiency', CFB], ['cfb', 'cfb', 'position-defense', CFB], ['cfb', 'cfb', 'deserved-wins', CFB], ['cfb', 'cfb', 'fourth-downs', CFB],
+        ];
+        for (const [name, league, c, flags] of boards) {
+            const a = astro(flags);
+            const read = await prepareTeamBoardRead(a, league, 2025, c);
+            expect(read, `${name} ${c}`).toBeDefined();
+            expect(read!.rows ?? [], `${name} ${c}`).toEqual([]);
+            expect(a.response.headers.get('Cache-Control'), `${name} ${c}`).toBe('no-store');
+        }
+        expect(unbounded).toEqual([]);
     });
 
     test('ties share their average rank', async () => {
