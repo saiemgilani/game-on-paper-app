@@ -247,9 +247,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // fit on WNBA seasons), 2007 on. Off: no read, the WNBA pages are today's, byte for byte. On (owner 2026-12-13 ~06:05 ET,
     // NM-0434, "Promote now"; both releases loaded in sdv-db 05:30 ET): it renders wherever 'wnba' does (still 'preview', so
     // preview viewers until the WNBA goes public) and the leaderboard view needs 'bball-leaderboards-v2' too. A
-    // BBALL_PLUS_FLAGS member: Plus-only once 'gop-plus' launches. On promotion, purge /wnba/players/* and
-    // /wnba/leaderboards*: until then ?impact=current is cached as the Impact board. EARLY_POSS (utils/currentImpact.ts) is
-    // the NBA's cutoff, kept for the WNBA.
+    // BBALL_PLUS_FLAGS member: Plus-only once 'gop-plus' launches. Nothing public is cached for it while 'wnba' is
+    // 'preview' (preview renders are no-store, withPreviewCacheGuard; anonymous viewers get the 404), so the purge of
+    // /wnba/players/* and /wnba/leaderboards* (a cached ?impact=current is the Impact board) belongs to the 'wnba' flip.
+    // EARLY_POSS (utils/currentImpact.ts) is the NBA's cutoff, kept for the WNBA.
     'wnba-current-impact': 'on',
     // Team strength (BB-G24) inside the season block, so it needs 'bball-team-season' too: adjusted net rating, strength
     // of schedule, strength of victory and pace, each with its league rank (sdv-db's team_strength, BB-D19). Off: the
