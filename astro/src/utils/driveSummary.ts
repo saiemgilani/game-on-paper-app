@@ -11,6 +11,23 @@ export interface DriveSummary { teams?: Record<string, DriveTeam>; chart?: Drive
 
 export interface DriveSummaryLine { teamId: string; drives: string; td: string; fg: string; punt: string; turnovers: string; start: string }
 
+export type DriveEnd = 'td' | 'fg' | 'punt' | 'turnover';
+
+/**
+ * How a drive ended, from its chart `result`: ESPN's own free text, uppercased and passed through by the producer, so
+ * the codes vary by season (RUSHING TD / FG GOOD before about 2014, TD / FG since) and a return TD names the play that
+ * lost the ball (INT TD, FUMBLE RETURN TD, PUNT TD, BLOCKED PUNT TD). Word boundaries, so 2 POINT never reads as INT.
+ * Anything else (downs, missed FG, end of half, safety) is null, so it is not one of the table's columns.
+ */
+export function driveEnd(result: string | null | undefined): DriveEnd | null {
+    const r = String(result ?? '').trim().toUpperCase();
+    if (/\bPUNT\b/.test(r)) return 'punt';
+    if (/\b(INT|INTERCEPT\w*|FUMBLE)\b/.test(r)) return 'turnover';
+    if (/^(FG|MADE FG|FG GOOD|FIELD GOAL)$/.test(r)) return 'fg';
+    if (/^((RUSHING|PASSING) )?(TD|TOUCHDOWN)$/.test(r)) return 'td';
+    return null;
+}
+
 /** One line per team for the whole game, or null when the payload has no summary (an older copy): the table is then left out. */
 export function driveSummaryLines(summary: DriveSummary | null | undefined, teamIds: (string | number)[]): DriveSummaryLine[] | null {
     const teams = summary?.teams;
@@ -18,15 +35,13 @@ export function driveSummaryLines(summary: DriveSummary | null | undefined, team
     const chart = summary!.chart ?? [];
     return teamIds.map(String).map((id) => {
         const t = teams[id];
-        const ends = chart.filter((c) => String(c.team_id) === id).map((c) => String(c.result ?? '').toUpperCase());
+        const ends = chart.filter((c) => String(c.team_id) === id).map((c) => driveEnd(c.result));
         // drive results come from the chart, so a team the summary leaves out (or a payload with no chart) reads as dashes
-        const n = (...codes: string[]) => (t && chart.length ? String(ends.filter((x) => codes.includes(x)).length) : '—');
+        const n = (end: DriveEnd) => (t && chart.length ? String(ends.filter((x) => x === end).length) : '—');
         return {
             teamId: id,
             drives: typeof t?.total_drives === 'number' && Number.isFinite(t.total_drives) ? String(t.total_drives) : '—',
-            // the producer's codes (cfb_drive_summary.py): a pick-six or fumble-return TD is the offense's turnover,
-            // a punt returned for a TD still its punt
-            td: n('TD'), fg: n('FG', 'MADE FG'), punt: n('PUNT', 'PUNT RETURN TD'), turnovers: n('INT', 'FUMBLE', 'INT TD', 'FUMBLE TD'),
+            td: n('td'), fg: n('fg'), punt: n('punt'), turnovers: n('turnover'),
             start: t?.avg_start_text || '—',
         };
     });

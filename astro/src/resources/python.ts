@@ -1185,9 +1185,9 @@ export interface ProcessedGame {
     gei?: number
     /** when /process built the payload; absent until the processor sends it */
     updatedAt?: string
-    /** sportsdataverse-py's drive summary, whole game and per span (python/app.py); the Drive Summary table reads it */
+    /** sportsdataverse-py's drive summary for the whole game (python/app.py); the Drives panel's summary reads it. (The
+     * payload's per-span `driveSummarySpans` is no longer read.) */
     driveSummary?: DriveSummary | null
-    driveSummarySpans?: Record<string, DriveSummary> | null
     teamInfo: ProcessedGameTeamInfo
 }
 

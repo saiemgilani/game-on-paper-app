@@ -1,32 +1,43 @@
 ---
-// 'game-drive-summary' (G2): the Drives panel's condensed drive summary, one row per team for the whole game
-// (utils/driveSummary.ts). Server-rendered, no island. The logo cell is DriveRow's Offense cell, linking the team's
-// season page as Team Stats' tables do.
-import { espnLogoLeague, leaguePath } from '../../../utils/league';
+// 'game-drive-summary' (G2): the Drives panel's condensed drive summary, one row per team (utils/driveSummary.ts).
+// Server-rendered, no island. Laid out as the Scoring Plays panel's QuarterEpa table: logo and abbreviation, auto width.
+import type { ESPNTeam } from '../../../resources/espn';
 import type { DriveSummaryLine } from '../../../utils/driveSummary';
+import { cleanAbbreviation } from '../../../utils/misc';
+import { espnLogoLeague, leaguePath } from '../../../utils/league';
 
-interface Props { lines: DriveSummaryLine[]; season: number }
-const { lines, season } = Astro.props;
-const league = Astro.locals.league;
+interface Props {
+    /** driveSummaryLines, in `teams` order */
+    lines: DriveSummaryLine[];
+    /** away, then home */
+    teams: ESPNTeam[];
+    season: number;
+}
+const { lines, teams, season } = Astro.props;
 ---
-<div class="table-responsive" data-flag="game-drive-summary">
-    <table class="table table-sm table-responsive">
-        <caption class="text-muted text-small">Every drive of the game. TO = interceptions and fumbles lost; Avg start = average starting field position.</caption>
+<div class="table-responsive mb-2" data-flag="game-drive-summary">
+    <table class="table table-sm" style="width: auto;">
+        <caption class="text-muted text-small">How each team's drives ended; downs, missed field goals and the end of a half are not shown. TO = a drive ending in an interception or lost fumble. Avg start = average starting field position, overtime included.</caption>
         <thead>
             <tr>
-                <th class="box-heading" style="text-align: left;">Drive Summary</th>
-                <th style="text-align: center;">Drives</th>
-                <th style="text-align: center;" title="Touchdowns">TD</th>
-                <th style="text-align: center;" title="Field goals">FG</th>
-                <th style="text-align: center;">Punt</th>
-                <th style="text-align: center;" title="Interceptions and fumbles lost">TO</th>
-                <th style="text-align: center;" title="Average starting field position">Avg start</th>
+                <th class="box-heading">Drive Summary</th>
+                <th class="numeral" style="text-align: center;">Drives</th>
+                <th class="numeral" style="text-align: center;" title="Touchdown drives">TD</th>
+                <th class="numeral" style="text-align: center;" title="Field goal drives">FG</th>
+                <th class="numeral" style="text-align: center;">Punt</th>
+                <th class="numeral" style="text-align: center;" title="Drives ending in an interception or lost fumble">TO</th>
+                <th class="numeral" style="text-align: center;" title="Average starting field position">Avg start</th>
             </tr>
         </thead>
-        <tbody class="align-middle">
-            {lines.map((l) => (
+        <tbody>
+            {lines.map((l, i) => (
                 <tr>
-                    <td style="text-align: left;"><a href={leaguePath(league, `/year/${season}/team/${l.teamId}`)}><img class={`img-fluid team-logo-${l.teamId}`} width="35px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${l.teamId}.png`} alt={`ESPN team id ${l.teamId}`}/></a></td>
+                    <td style="text-align: left; white-space: nowrap;">
+                        <a href={leaguePath(Astro.locals.league, `/year/${season}/team/${l.teamId}`)}>
+                            <img class={`img-fluid team-logo-${l.teamId}`} width="22px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${l.teamId}.png`} alt={`ESPN team id ${l.teamId}`} />
+                        </a>
+                        <span class="ms-1">{cleanAbbreviation(teams[i])}</span>
+                    </td>
                     <td class="numeral" style="text-align: center;">{l.drives}</td>
                     <td class="numeral" style="text-align: center;">{l.td}</td>
                     <td class="numeral" style="text-align: center;">{l.fg}</td>

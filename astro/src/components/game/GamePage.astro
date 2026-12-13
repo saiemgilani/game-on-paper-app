@@ -565,7 +565,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <Panel id="drives" title="Drives" show={false}>
                         <div class="row" slot="panel-body">
-                            {driveLines && gameDrives.length > 0 && <DriveSummary lines={driveLines} season={game.season.year} />}
+                            {driveLines && gameDrives.length > 0 && <DriveSummary lines={driveLines} teams={[game.teamInfo.away, game.teamInfo.home]} season={game.season.year} />}
                             {
                                 (gameDrives.length == 0) && (<p class="text-center text-muted">{"No drives in this game"}</p>)
                             }

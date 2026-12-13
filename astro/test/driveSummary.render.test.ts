@@ -3,7 +3,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { loadGzJson } from './helpers/tables';
-import { driveSummaryLines } from '../src/utils/driveSummary';
+import { driveEnd, driveSummaryLines } from '../src/utils/driveSummary';
 
 // G2, 'game-drive-summary': the Drives panel's condensed Drive Summary from the /process payload's driveSummary, on
 // real offline payloads (fixtures/README.md): CMU (2117) at OKST (197) 2016 and CLE (5) at JAX (30) 2026. The expected
@@ -30,6 +30,18 @@ const game = (league: keyof typeof FIXTURES) => structuredClone(loadGzJson(FIXTU
 const ids = (g: any) => [g.teamInfo.away.id, g.teamInfo.home.id];
 const line = (g: any, teams = ids(g)) => driveSummaryLines(g.driveSummary, teams)!.map((l) => [l.teamId, l.drives, l.td, l.fg, l.punt, l.turnovers, l.start]);
 
+describe('driveEnd: ESPN\'s drive results, which vary by season', () => {
+    test.each([
+        ['TD', 'td'], ['RUSHING TD', 'td'], ['PASSING TD', 'td'], ['Touchdown', 'td'],
+        ['FG', 'fg'], ['MADE FG', 'fg'], ['FG GOOD', 'fg'],
+        ['PUNT', 'punt'], ['PUNT TD', 'punt'], ['PUNT RETURN TD', 'punt'], ['BLOCKED PUNT', 'punt'], ['BLOCKED PUNT TD', 'punt'],
+        ['INT', 'turnover'], ['INT TD', 'turnover'], ['INT RETURN TOUCH', 'turnover'], ['INTERCEPTED PASS', 'turnover'],
+        ['FUMBLE', 'turnover'], ['FUMBLE TD', 'turnover'], ['FUMBLE RETURN TD', 'turnover'],
+        ['DOWNS', null], ['MISSED FG', null], ['FG MISSED', null], ['END OF HALF', null], ['END OF HALF TD', null],
+        ['END OF GAME', null], ['SAFETY', null], ['2 POINT CONVERSION', null], ['', null], [null, null],
+    ] as [string | null, string | null][])('%s -> %s', (code, end) => expect(driveEnd(code)).toBe(end));
+});
+
 describe('driveSummaryLines on real payloads (away, home)', () => {
     test('college: the whole game, each side\'s drives add up', () => {
         // team, drives, TD, FG, punt, TO (interceptions + fumbles), average start
@@ -38,13 +50,13 @@ describe('driveSummaryLines on real payloads (away, home)', () => {
     test('NFL: a team with no turnovers', () => {
         expect(line(game('nfl'))).toEqual([['5', '9', '1', '1', '3', '2', 'OWN 33'], ['30', '9', '4', '2', '2', '0', 'OWN 32']]);
     });
-    test('return touchdowns count where the offense lost the ball: a pick-six is a turnover, a punt return TD a punt', () => {
+    test('return touchdowns count where the offense lost the ball', () => {
         const g = game('cfb');
         const away = String(ids(g)[0]);
         const mine = g.driveSummary.chart.filter((c: any) => String(c.team_id) === away);
         mine.find((c: any) => c.result === 'INT').result = 'INT TD';
-        mine.find((c: any) => c.result === 'PUNT').result = 'PUNT RETURN TD';
-        mine.find((c: any) => c.result === 'FG').result = 'MADE FG';
+        mine.find((c: any) => c.result === 'FUMBLE').result = 'FUMBLE RETURN TD';
+        mine.find((c: any) => c.result === 'PUNT').result = 'BLOCKED PUNT TD';
         expect(line(g)[0]).toEqual(['2117', '13', '4', '1', '6', '2', 'OWN 21']);
     });
     test('no summary, or none for these teams: no table, never invented numbers', () => {
@@ -87,12 +99,15 @@ describe('the game page renders it at the top of the Drives panel, not in Team S
             const html = await render(league, true);
             const at = html.indexOf('data-flag="game-drive-summary"');
             expect(at).toBeGreaterThan(html.indexOf('id="drives"'));
-            expect(at).toBeLessThan(html.indexOf('id="all-plays"'));
+            // above the drive list (its shading guide caption)
+            expect(at).toBeLessThan(html.indexOf('Drive shading guide', html.indexOf('id="drives"')));
             expect(html.indexOf('data-flag="game-drive-summary"', at + 1)).toBe(-1);
-            expect(html).toContain('<th class="box-heading" style="text-align: left;">Drive Summary</th>');
+            const flat = html.replace(/>\s+</g, '><');
+            const heads = [...flat.slice(at).matchAll(/<th class="numeral"[^>]*>([^<]+)<\/th>/g)].slice(0, 6).map((m) => m[1]);
+            expect(heads).toEqual(['Drives', 'TD', 'FG', 'Punt', 'TO', 'Avg start']);
             // the away row's cells in column order: drives, TD, FG, punt, TO, average start
             const cells = (v: string[]) => v.map((x, i) => `<td class="numeral" style="text-align: center;${i === 5 ? ' white-space: nowrap;' : ''}">${x}</td>`).join('');
-            expect(html.replace(/>\s+</g, '><')).toContain(league === 'cfb' ? cells(['13', '4', '1', '6', '2', 'OWN 21']) : cells(['9', '1', '1', '3', '2', 'OWN 33']));
+            expect(flat).toContain(league === 'cfb' ? cells(['13', '4', '1', '6', '2', 'OWN 21']) : cells(['9', '1', '1', '3', '2', 'OWN 33']));
             expect(html.slice(html.indexOf('id="team-stats"'), html.indexOf('id="drives"'))).not.toContain('game-drive-summary');
             expect(teamStatsIsland(html)).not.toContain('driveRows');
         });
@@ -108,13 +123,13 @@ describe('the game page renders it at the top of the Drives panel, not in Team S
         test(`[${league}] public (the flag is preview, owner 2026-12-13): an anonymous viewer gets no table`, async () => {
             const html = await render(league);
             expect(html).not.toContain('game-drive-summary');
-            expect(html).not.toContain('box-heading" style="text-align: left;">Drive Summary');
+            expect(html).not.toContain('box-heading">Drive Summary</th><th class="numeral');
         });
         test(`[${league}] off: no table, and the Team Stats island carries nothing new`, async () => {
             const html = await render(league, false);
             expect(html).not.toContain('game-drive-summary');
             // (the play rows' own "Drive Summary:" line predates this)
-            expect(html).not.toContain('box-heading" style="text-align: left;">Drive Summary');
+            expect(html).not.toContain('box-heading">Drive Summary</th><th class="numeral');
             expect(teamStatsIsland(html)).not.toContain('driveRows');
         });
     }

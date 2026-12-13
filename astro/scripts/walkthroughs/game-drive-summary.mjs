@@ -8,6 +8,8 @@ export default async (page, base) => {
   await page.locator('a[href="#drives"]').first().click();
   const table = page.locator('#drives [data-flag="game-drive-summary"] table');
   if ((await table.count()) !== 1) throw new Error(`expected one Drive Summary table in Drives, found ${await table.count()}`);
+  // a count passes on a collapsed panel too: wait for the click to open it
+  await table.waitFor({ state: 'visible', timeout: 10_000 });
   await table.scrollIntoViewIfNeeded();
   if ((await table.locator('tbody tr').count()) !== 2) throw new Error('expected one Drive Summary row per team');
   await page.waitForTimeout(2500);
