@@ -291,7 +291,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     // NM-0406: Arike Ogunbowale's 2025 row; the chips' root is BB-G17's (PlayStyleChips.astro), so the check finds it by id
     'wnba-play-styles': {
         leagues: ['wnba'], routes: ['/wnba/players/1629481?season=2025'],
-        reads: games(['player_play_styles'], ['wnba']), requires: ['bball-play-styles'], selector: '#play-styles', prs: [0],
+        reads: games(['player_play_styles'], ['wnba']), requires: ['bball-play-styles'], selector: '#play-styles', prs: [829],
         todo: 'the sdv-db WNBA play-styles backfill (2006-2026) must run before the route shows a chip; on promotion, add wnba to '
             + "the glossary's Play style entry (glossary-basketball.json: its leagues and its last sentence)",
     },
