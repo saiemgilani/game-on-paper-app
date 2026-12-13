@@ -165,7 +165,9 @@ describe('the cells', () => {
         for (const file of ['nav-header.css', 'dark-game.css']) {
             const css = readFileSync(new URL(`../public/assets/css/${file}`, import.meta.url), 'utf8');
             for (const cls of Object.values(STATUS_BADGE).filter((c) => c.startsWith('hulk-'))) {
-                const body = css.match(new RegExp(`\\.${cls}\\b[^{]*\\{([^}]*)\\}`))?.[1];
+                // the bare class as a whole selector (not .x:hover or .x .y), so a pseudo-class rule cannot stand in for it
+                const body = css.match(new RegExp(`\\.${cls}(?=\\s*[,{])[^{]*\\{([^}]*)\\}`))?.[1];
+                expect(body, `${file} ${cls}`).toMatch(/background:\s*#[0-9a-f]{6}/i);
                 expect(body, `${file} ${cls}`).toMatch(/color:\s*black/);
             }
         }
