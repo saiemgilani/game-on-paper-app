@@ -1,7 +1,7 @@
 // Open an Aces player's WNBA page (A'ja Wilson), follow "On this page" to the Impact table and hover its Season impact
 // and Current impact rows (NM-0407) for their definitions and priors; the caption carries Current impact's date. The page
-// and the rows are behind the 'wnba' and 'wnba-current-impact' preview flags: pass the preview cookie the walkthrough
-// runner supports (WALKTHROUGH_COOKIE), or run against a tree with the flags forced on.
+// is behind the 'wnba' preview flag ('wnba-current-impact' is 'on' since NM-0434, 2026-12-13): pass the preview cookie the
+// walkthrough runner supports (WALKTHROUGH_COOKIE), or run against a tree with 'wnba' forced on.
 const PATH = '/wnba/players/1628932?season=2026';
 
 export default async (page, base) => {
