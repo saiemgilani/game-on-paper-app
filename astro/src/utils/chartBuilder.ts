@@ -449,7 +449,8 @@ export function reconfigureChart(
 ): void {
     chart.data = config.data;
     chart.options = config.options;
-    // the builder always builds with a plugins array (Chart.js keeps that same array as config.plugins)
+    // the builder always builds with a plugins array (Chart.js keeps that same array as config.plugins). Chart.js tells a
+    // new plugin from an old one by id, so a replacement with a known id gets no install/start call: neither builder plugin uses them
     const live = chart.config.plugins!;
     live.splice(0, live.length, ...(config.plugins ?? []));
     chart.update();
