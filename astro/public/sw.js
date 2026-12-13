@@ -22,9 +22,10 @@ const PRECACHE = [OFFLINE_URL, '/assets/img/web-app-manifest-192x192.png'];
 // how many final game pages and static files are kept; the oldest go first
 const MAX_PAGES = 40;
 const MAX_STATIC = 300;
-// how long a page waits on a stalled network before its kept final is shown (only a page with a kept copy waits less
-// than the browser would: an uncached page can take 15-20 s to render, so a page with no copy never gives up early)
-const STALL_MS = 10_000;
+// how long a page with a kept final waits on a stalled network before the copy is shown. Above the 15-20 s an uncached
+// final takes to render (the edge misses after a purge, when its content may have changed), so a working network
+// always answers first; a page with no copy waits as long as the browser would.
+const STALL_MS = 30_000;
 
 // never read or kept: per-viewer pages, sign-in, billing, the admin tools and the APIs (also under /preview)
 const NEVER = /^\/(preview\/)?(account|billing|pro|plus|admin|api)(\/|$)/;
@@ -88,14 +89,16 @@ async function lookup(name, req, options) {
 }
 
 /**
- * What a page's answer means for its copy: a marked final is kept; any other HTML page answered 200 drops the copy,
- * since the server no longer calls it a settled final for this viewer. Called before the body is read (the clone).
+ * What a page's answer means for its copy, called before the body is read (the clone). A marked final is kept or
+ * replaced. A page that is gone (404, 410) drops it. Anything else leaves it: an unmarked answer is not a verdict on
+ * the copy (a final stays final, and a failed read can answer 200, the "Game Not Found" page).
  */
 function record(event, req, res) {
-    if (!res.ok) return;  // an error says nothing about the copy
-    if (res.headers.get(OFFLINE_HEADER) === 'final') { keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES); return; }
-    if (!(res.headers.get('content-type') ?? '').startsWith('text/html')) return;
-    event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.delete(req, { ignoreVary: true })).catch(() => undefined));
+    if (res.status === 404 || res.status === 410) {
+        event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.delete(req, { ignoreVary: true })).catch(() => undefined));
+        return;
+    }
+    if (res.ok && res.headers.get(OFFLINE_HEADER) === 'final') keepBehind(event, PAGE_CACHE, req, res.clone(), MAX_PAGES);
 }
 
 const stall = () => new Promise((resolve) => setTimeout(resolve, STALL_MS));

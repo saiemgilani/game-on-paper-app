@@ -192,18 +192,22 @@ describe('public/sw.js', () => {
         await w.get('/game/1', nav);
         w.net.mockImplementationOnce(async () => new Response('bad gateway', { status: 502 }));
         expect(await (await w.get('/game/1', nav))!.text()).toBe('final');
-        w.net.mockImplementationOnce(async () => new Response('gone', { status: 404 }));
-        expect((await w.get('/game/1', nav))!.status).toBe(404);
         w.net.mockImplementationOnce(async () => new Response('bad gateway', { status: 502 }));
         expect((await w.get('/game/2', nav))!.status).toBe(502);
+        w.net.mockImplementationOnce(async () => new Response('gone', { status: 404 }));
+        expect((await w.get('/game/1', nav))!.status).toBe(404);
     });
 
-    test('a page the server no longer marks drops its copy', async () => {
+    test('an unmarked 200 (a failed read can answer one) leaves the copy; a page that is gone drops it', async () => {
         const w = await worker();
         w.net.mockImplementationOnce(async () => finalPage('final'));
         await w.get('/game/1', nav);
-        w.net.mockImplementationOnce(async () => new Response('held', { headers: { 'content-type': 'text/html' } }));
-        expect(await (await w.get('/game/1', nav))!.text()).toBe('held');
+        w.net.mockImplementationOnce(async () => new Response('Game Not Found', { headers: { 'content-type': 'text/html' } }));
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('Game Not Found');
+        w.net.mockImplementationOnce(down);
+        expect(await (await w.get('/game/1', nav))!.text()).toBe('final');
+        w.net.mockImplementationOnce(async () => new Response('gone', { status: 404, headers: { 'content-type': 'text/html' } }));
+        await w.get('/game/1', nav);
         w.net.mockImplementationOnce(down);
         expect(await (await w.get('/game/1', nav))!.text()).toBe('offline page');
     });
@@ -236,23 +240,29 @@ describe('public/sw.js', () => {
         } finally { failing.open = false; }
     });
 
-    test('a stalled network shows the kept final after 10 s; a page with no copy keeps waiting', async () => {
+    test('a stalled network shows the kept final after 30 s, past an uncached render; a page with no copy keeps waiting', async () => {
         vi.useFakeTimers();
         try {
             const w = await worker();
-            w.net.mockImplementationOnce(async () => finalPage('final'));
+            w.net.mockImplementationOnce(async () => finalPage('final v1'));
             await w.get('/game/1', nav);
+            let late: (r: Response) => void = () => undefined;
+            w.net.mockImplementationOnce(() => new Promise<Response>((resolve) => { late = resolve; }));
             w.net.mockImplementation(() => new Promise<Response>(() => undefined));
             let kept: Response | undefined;
             w.respond('/game/1', nav)!.then((r) => { kept = r; });
             let none: Response | undefined;
             w.respond('/game/2', nav)!.then((r) => { none = r; });
-            await vi.advanceTimersByTimeAsync(9_000);
+            await vi.advanceTimersByTimeAsync(29_000);
             expect(kept).toBeUndefined();
             await vi.advanceTimersByTimeAsync(1_000);
-            expect(await kept!.text()).toBe('final');
+            expect(await kept!.text()).toBe('final v1');
             await vi.advanceTimersByTimeAsync(60_000);
             expect(none).toBeUndefined();
+            // the network's late answer still replaces the copy, for the next visit
+            late(finalPage('final v2'));
+            for (let i = 0; i < 20; i++) await vi.advanceTimersByTimeAsync(1);  // not settle(): the stalled /game/2 never ends
+            expect(await w.stores.get('gop-pages-v1')!.get(`${ORIGIN}/game/1`)!.clone().text()).toBe('final v2');
         } finally { vi.useRealTimers(); }
     });
 

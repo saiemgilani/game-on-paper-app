@@ -19,10 +19,15 @@ export default async (page, base) => {
   await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
   // kept only when the server marked it a settled final (a held page, e.g. one whose excitement row is pending, is not)
   const kept = await page.evaluate(async () => !!(await (await caches.open('gop-pages-v1')).match(location.href)));
+  const title = await page.title();
+  // a held page is a fair outcome on a build whose data reads differ; the log keeps it apart from an offline failure
+  console.log(kept ? `pwa-install: ${FINAL} kept for offline` : `pwa-install: ${FINAL} not marked a settled final on this build, so not kept`);
   await page.context().setOffline(true);
   try {
     await page.goto(base + FINAL, { timeout: 30_000 });
     if (kept && await page.getByText("You're offline").count()) throw new Error('a kept final showed the offline page');
+    if (kept && await page.title() !== title) throw new Error(`offline, ${FINAL} showed "${await page.title()}", not the kept "${title}"`);
+    if (!kept) await page.getByText("You're offline").waitFor({ state: 'visible', timeout: 10_000 });
     await page.waitForTimeout(2000);
     await page.goto(base + '/glossary', { timeout: 30_000 });
     await page.getByText("You're offline").waitFor({ state: 'visible', timeout: 10_000 });

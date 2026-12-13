@@ -15,12 +15,8 @@ const on = isFeatureEnabled('pwa', Astro.locals);
     (function () {
       if (!('serviceWorker' in navigator)) return;
       var row = document.getElementById('pwa-install');
-      // no worker, no offline finals: the line is never offered, and the console says why
-      var failed = false;
       var register = function () {
         navigator.serviceWorker.register('/sw.js').catch(function (err) {
-          failed = true;
-          if (row) row.hidden = true;
           console.warn('Game on Paper: the offline worker did not register', err);
         });
       };
@@ -30,13 +26,23 @@ const on = isFeatureEnabled('pwa', Astro.locals);
       if (installed) return;
       var btn = row.querySelector('[data-pwa="prompt"]');
       var ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      if (ios) { row.querySelector('[data-pwa="ios"]').hidden = false; row.hidden = failed; return; }
+      // offered only once the worker is active (ready never settles when it fails to register or install):
+      // no worker, no offline finals
+      var active = false;
       var deferred = null;
-      window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault();
-        deferred = e;
-        btn.hidden = false; row.hidden = failed;
-      });
+      var show = function () {
+        if (!active) return;
+        if (ios) { row.querySelector('[data-pwa="ios"]').hidden = false; row.hidden = false; }
+        else if (deferred) { btn.hidden = false; row.hidden = false; }
+      };
+      navigator.serviceWorker.ready.then(function () { active = true; show(); });
+      if (!ios) {
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          deferred = e;
+          show();
+        });
+      }
       btn.addEventListener('click', function () {
         if (!deferred) return;
         deferred.prompt();
