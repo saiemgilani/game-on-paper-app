@@ -705,10 +705,14 @@ describe('twin inventory: which sections each twin renders', () => {
                 expect(r.slice(1).every((c) => /\d/.test(c)), r[0]).toBe(true);
             }
             // and where both twins render it, the same fixture gives the same rows; the page's box also carries the
-            // 'non-garbage-stats' run rows (the flag is on), which this bare island is not handed (no runRows prop)
+            // 'non-garbage-stats' run row (the flag is on), which this bare island is not handed (no runRows prop)
+            // Power Success Rate was dropped (ACC-2026-0386): no league's page renders it
+            const anyPage = binionRows((await renderPage(league)).html) ?? [];
+            expect(anyPage.length, league).toBeGreaterThan(0);
+            expect(anyPage.map((r) => r[0]), league).not.toContain('Power Success Rate');
             if (league === 'cfb') {
                 const page = binionRows((await renderPage(league)).html)!;
-                const RUN_ROWS = ['Power Success Rate', 'Def Run Stop Rate'];
+                const RUN_ROWS = ['Def Run Stop Rate'];
                 expect(page.map((r) => r[0]).filter((l) => RUN_ROWS.includes(l))).toEqual(RUN_ROWS);
                 expect(v2).toEqual(page.filter((r) => !RUN_ROWS.includes(r[0])));
             }

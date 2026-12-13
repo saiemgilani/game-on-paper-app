@@ -59,15 +59,17 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('the Overall box', () => {
-    test('public (the flag is on): Power Success Rate under EPA/Rush and Def Run Stop Rate under the stuff rate', async () => {
+    test('public (the flag is on): Def Run Stop Rate under the stuff rate, and no Power Success Rate row (dropped 2026-12-13)', async () => {
         const html = await render(true);
         const head = parseTable(tableWithHeading(html, 'Overall')!).rowHtml[0];
         expect(head.indexOf('team-logo-2000')).toBeLessThan(head.indexOf('team-logo-2449')); // ACU, then NDSU
         const rows = overall(html);
         const at = (label: string) => rows.findIndex((r) => r.startsWith(`${label} |`));
-        expect(rows[at('Power Success Rate')]).toBe('Power Success Rate | — | 100%');
+        expect(at('Power Success Rate')).toBe(-1);
         expect(rows[at('Def Run Stop Rate')]).toBe('Def Run Stop Rate | 48% | 22%');
-        expect(at('Power Success Rate')).toBe(at('EPA/Rush') + 1);
+        // both neighbors must be present, or a missing row's -1 + 1 would pass as "first row"
+        for (const label of ['EPA/Rush', 'Yards/Dropback', 'Def Run Stuff Rate']) expect(at(label), label).toBeGreaterThanOrEqual(0);
+        expect(at('Yards/Dropback')).toBe(at('EPA/Rush') + 1);
         expect(at('Def Run Stop Rate')).toBe(at('Def Run Stuff Rate') + 1);
     });
 
