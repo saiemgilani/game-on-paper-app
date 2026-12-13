@@ -65,8 +65,9 @@ const SEEDS = Array.from({ length: 16 }, (_, i) => i + 1);
 const seedProb = (r: SeasonSimRow, s: number) => r[`seed_${s}_prob`] ?? 0;
 // tournament odds ('bball-bracketology-odds'): every team with a Sweet 16 chance that prints as at least 1%, by title chance
 // then each earlier round; none once the producer nulls them (the day after the First Four starts) or before sdv-db carried them
+// the third label is the phone header (below md), so the Title column fits a 375px screen
 const ROUNDS = [
-    ['reach_s16_prob', 'Sweet 16'], ['reach_e8_prob', 'Elite 8'], ['reach_f4_prob', 'Final Four'], ['reach_final_prob', 'Final'], ['champion_prob', 'Title'],
+    ['reach_s16_prob', 'Sweet 16', 'S16'], ['reach_e8_prob', 'Elite 8', 'E8'], ['reach_f4_prob', 'Final Four', 'F4'], ['reach_final_prob', 'Final', 'Final'], ['champion_prob', 'Title', 'Title'],
 ] as const;
 const tourney = isFeatureEnabled('bball-bracketology-odds', Astro.locals)
     ? sims.filter((r) => (r.reach_s16_prob ?? 0) >= 0.005)
@@ -202,7 +203,9 @@ const shownIds = view === 'bracket'
               <table class="table table-sm align-middle table-fix-first-col">
                 <caption class="visually-hidden">Chance to reach each round of the NCAA tournament, by title chance</caption>
                 <thead>
-                  <tr><th>Team</th><th class="text-center" title="Chance to make the field on Selection Sunday">Bid</th>{ROUNDS.map(([, l]) => (<th class="text-center">{l}</th>))}</tr>
+                  <tr><th>Team</th><th class="text-center" title="Chance to make the field on Selection Sunday">Bid</th>{ROUNDS.map(([, l, s]) => (s === l
+                    ? <th class="text-center">{l}</th>
+                    : <th class="text-center" aria-label={l} title={l}><span class="d-md-none" aria-hidden="true">{s}</span><span class="d-none d-md-inline" aria-hidden="true">{l}</span></th>))}</tr>
                 </thead>
                 <tbody>
                   {tourney.map((r) => (
