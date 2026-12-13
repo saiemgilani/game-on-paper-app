@@ -5,7 +5,10 @@
 // fetched. A copy is kept only of a page the server marked as a settled final (the X-GOP-Offline header,
 // src/utils/pwa.ts) and is read only when the network fails; any other page then gets /offline.html. Hashed static
 // files are kept for good (a change is a new name), images and fonts are served from the copy and refreshed behind it.
-// Signed-in and admin paths are never touched.
+// Only same-origin GETs are handled: every other request (a game page's JSON, the live polls) goes to the network as
+// if there were no worker, and the signed-in, billing, admin and API paths are never touched at all. A page is kept
+// only when the server says so, and it never says so for a per-viewer render (admin, Plus, Pro), so no copy here holds
+// anything personal. To retire the worker, ship a sw.js that unregisters itself: browsers re-check it at least daily.
 
 const VERSION = 'v1';
 // the offline page and its icon, never trimmed
@@ -63,7 +66,7 @@ async function page(req) {
         }
         return res;
     } catch {
-        const kept = await (await caches.open(PAGE_CACHE)).match(req);
+        const kept = await (await caches.open(PAGE_CACHE)).match(req, { ignoreVary: true });
         return kept ?? (await caches.match(OFFLINE_URL)) ?? Response.error();
     }
 }

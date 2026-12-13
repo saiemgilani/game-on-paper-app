@@ -1,0 +1,29 @@
+// 'pwa' (NM-0385): the app manifest, the service worker and the install line, then the offline behavior. A headless
+// browser never gets Chrome's install prompt, so the flow sends the page a beforeinstallprompt event (on an iOS user
+// agent the line shows the Add to Home Screen steps without one). Offline, a final game opened before is read from the
+// worker's copy and a page it never kept shows public/offline.html.
+const FINAL = '/game/401856682';
+
+export default async (page, base) => {
+  await page.goto(base + FINAL, { waitUntil: 'networkidle', timeout: 60_000 });
+  const manifest = await page.locator('link[rel="manifest"]').getAttribute('href');
+  if (manifest !== '/app.webmanifest') throw new Error(`manifest link is ${manifest}, want /app.webmanifest`);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt')));
+  const line = page.locator('#pwa-install');
+  await line.waitFor({ state: 'visible', timeout: 10_000 });
+  await line.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(2000);
+  // a reload under the active worker lets it see the final's X-GOP-Offline answer and keep it
+  await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
+  await page.context().setOffline(true);
+  try {
+    await page.goto(base + FINAL, { timeout: 30_000 });
+    await page.waitForTimeout(2000);
+    await page.goto(base + '/glossary', { timeout: 30_000 });
+    await page.getByText("You're offline").waitFor({ state: 'visible', timeout: 10_000 });
+    await page.waitForTimeout(2000);
+  } finally {
+    await page.context().setOffline(false);
+  }
+};

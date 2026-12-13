@@ -603,6 +603,14 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'about-page': {
         leagues: ['site'], routes: ['/about'], reads: [], sources: ["the page's own copy"], gates: ['owner-decision'], prs: [376],
     },
+    'pwa': {
+        // the install line is hidden until the browser offers an install (or on iOS), so its root is found, not seen
+        leagues: ['site'], routes: ['/', CFB_FINAL], reads: [],
+        sources: ['static files: public/app.webmanifest, public/sw.js, public/offline.html',
+            "the middleware's X-GOP-Offline header on a settled final (utils/pwa.ts)"],
+        gates: ['owner-decision'], prs: [825],
+        todo: 'before promotion: install from Android Chrome and iOS Safari, then read a final game offline in each',
+    },
     'agent-demo': {
         leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],
         sources: ['links into the free player and team pages; no read of its own'], prs: [469],

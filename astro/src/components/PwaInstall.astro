@@ -1,0 +1,40 @@
+---
+// 'pwa' (NM-0385): registers public/sw.js and offers the install, as a footer line (a new footer sentence is its own
+// <p>). The line stays hidden until there is something to offer: the browser's install prompt (Chrome, Edge, Android),
+// or on iOS, where there is no prompt, the Add to Home Screen steps. Never shown inside the installed app. Off: not a
+// byte (Footer.astro mounts it inline for that reason).
+import { isFeatureEnabled } from '../utils/features';
+const on = isFeatureEnabled('pwa', Astro.locals);
+---
+{on && (
+  <p id="pwa-install" data-flag="pwa" hidden>
+    <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-pwa="prompt" hidden>Install Game on Paper as an app</button>
+    <span data-pwa="ios" hidden>Install Game on Paper as an app: tap Share, then Add to Home Screen.</span>
+  </p>
+  <script is:inline>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+      var row = document.getElementById('pwa-install');
+      if (!row) return;
+      var installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      if (installed) return;
+      var btn = row.querySelector('[data-pwa="prompt"]');
+      var ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ios) { row.querySelector('[data-pwa="ios"]').hidden = false; row.hidden = false; return; }
+      var deferred = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferred = e;
+        btn.hidden = false; row.hidden = false;
+      });
+      btn.addEventListener('click', function () {
+        if (!deferred) return;
+        deferred.prompt();
+        deferred = null;
+        row.hidden = true;
+      });
+      window.addEventListener('appinstalled', function () { row.hidden = true; });
+    })();
+  </script>
+)}

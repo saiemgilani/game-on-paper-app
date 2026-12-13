@@ -27,6 +27,7 @@ import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
 import { PAGE_CACHE_TAG } from './utils/pageCacheTag';
+import { markOfflineFinal } from './utils/pwa';
 
 const GAME_ID_RE = /\/game\/(\d+)/;
 
@@ -428,7 +429,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       captureException(err); // Sentry (utils/sentry.ts); a no-op until SENTRY_DSN is set
       throw err;
     }
-    return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, plain))), plusTeaserNext, url);
+    return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, markOfflineFinal(context, plain)))), plusTeaserNext, url);
   }
 
   let response: Response;
@@ -455,7 +456,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     gopStorage.run(collector, () => featureEvent('Flag Preview Opened', viewer?.tier, url.pathname, context.request.headers));
   }
   emit(context, collector, url, response, response.status, t0, key);
-  return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, response))), plusTeaserNext, url);
+  return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, markOfflineFinal(context, response)))), plusTeaserNext, url);
 });
 
 /** A teaser render (middleware's Plus gate, 'plus-teasers') remembers its page like the redirect it replaces. */

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- 'pwa' (NM-0385): what public/sw.js shows for a page it has no copy of while the network is gone. Self-contained
+     (inline style, no stylesheet), because nothing else is sure to be in the worker's cache. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Offline | Game on Paper</title>
+<link rel="icon" type="image/png" href="/assets/img/web-app-manifest-192x192.png">
+<style>
+  body { margin: 0; font-size: .875rem; font-family: Chivo, system-ui, -apple-system, "Segoe UI", sans-serif; color: #212529; background: #fff; }
+  main { max-width: 32rem; margin: 0 auto; padding: 3rem 1rem; text-align: center; }
+  img { width: 72px; height: 72px; }
+  h1 { font-size: 1.5rem; margin: 1rem 0 .5rem; }
+  p { color: #6c757d; }
+  button { font: inherit; padding: .375rem .75rem; border: 1px solid #6c757d; border-radius: .375rem; background: transparent; color: inherit; cursor: pointer; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e8e6e3; background: #181a1b; }
+    p { color: #b2aba1; }
+    button { border-color: #736b5e; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <img src="/assets/img/web-app-manifest-192x192.png" alt="">
+  <h1>You're offline</h1>
+  <p>This page needs a connection. Finished games you opened before can still be read.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+</body>
+</html>

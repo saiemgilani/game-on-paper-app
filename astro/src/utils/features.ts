@@ -1022,12 +1022,14 @@ export const FLAGS: Record<string, FeatureState> = {
     // (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.
     'image-fallback': 'on',
     // NM-0385 phase 0: Game on Paper as an installable app. The head links public/app.webmanifest (standalone, theme
-    // color, shortcuts, a maskable icon) in place of site.webmanifest, and the Footer (components/PwaInstall.astro)
-    // registers public/sw.js and offers an install button (an Add to Home Screen hint on iOS Safari). The worker is
-    // network first for pages, so a live page is never served from it; it keeps a copy only of a settled final, which the
-    // game routes mark with X-GOP-Offline (utils/pwa.ts), plus the hashed static files, and shows public/offline.html
-    // for any other page when the network is gone. It never touches /account, /billing, /pro, /plus, /admin or /api.
-    // Off: no header, the old manifest link and no Footer row, byte-for-byte (test/pwa.render.test.ts).
+    // color, shortcuts, maskable icons) in place of site.webmanifest, and the Footer (components/PwaInstall.astro)
+    // registers public/sw.js and shows an install line when there is something to offer: the browser's install prompt,
+    // or the Add to Home Screen steps on iOS. The worker is network first for pages, so a live page is never served
+    // from it; it keeps a copy only of a page the middleware marks X-GOP-Offline (utils/pwa.ts: a settled final, its
+    // cache still a final's full year, never an admin, Plus or Pro render), plus the hashed static files, and shows
+    // public/offline.html for any other page when the network is gone. It never touches /account, /billing, /pro,
+    // /plus, /admin or /api. Off: no header, the old manifest link and no Footer line, byte-for-byte
+    // (test/pwa.render.test.ts). A browser that registered the worker keeps it after a demotion (harmless: network first).
     'pwa': 'preview',
     // Phone LCP step 1 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): the game page links one
     // stylesheet, public/assets/css/game-lean.css, in place of bootstrap.min, base, nav-header and dark-game. It holds

@@ -42,7 +42,6 @@ import { hasLine, type GameLine } from '../../utils/gameLines';
 import { built, retrieveWpLenses } from '../../resources/wpLenses';
 import type { WpLensRow } from '../../utils/wpLenses';
 import { seasonCache, setCache, uncacheable } from './cache';
-import { markOfflineFinal } from '../../utils/pwa';
 import { retrieveGameSituational } from '../../resources/situational';
 import { parseSituation, situationsFor, type GameSituationsTab } from '../../utils/situations';
 
@@ -416,8 +415,6 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
                     // panel's setCache keeps either (cache.ts: uncacheable sticks, the shortest hold wins, swr included).
                     if (ex === null) uncacheable(Astro);
                     else setCache(Astro, ex && !drawsGei(game.excitement) ? { ...finalCache(league), maxAge: 60 * 60 } : finalCache(league));
-                    // 'pwa': an ingested final that passed the sanity gate may be kept for offline reading
-                    markOfflineFinal(Astro);
                     // BB-G15: shot quality is built at the ingest tail, so only an ingested final reads it; flag off, no read
                     const poe = isFeatureEnabled('bball-poe', Astro.locals) ? { poe: await readGamePoe(id, game, league) } : {};
                     if (poe.poe === null) uncacheable(Astro); // decorative: a failed read keeps the page, never cached
