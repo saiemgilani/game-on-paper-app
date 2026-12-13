@@ -67,6 +67,8 @@ describe('the Overall box', () => {
         const at = (label: string) => rows.findIndex((r) => r.startsWith(`${label} |`));
         expect(at('Power Success Rate')).toBe(-1);
         expect(rows[at('Def Run Stop Rate')]).toBe('Def Run Stop Rate | 48% | 22%');
+        // both neighbors must be present, or a missing row's -1 + 1 would pass as "first row"
+        for (const label of ['EPA/Rush', 'Yards/Dropback', 'Def Run Stuff Rate']) expect(at(label), label).toBeGreaterThanOrEqual(0);
         expect(at('Yards/Dropback')).toBe(at('EPA/Rush') + 1);
         expect(at('Def Run Stop Rate')).toBe(at('Def Run Stuff Rate') + 1);
     });
