@@ -3,7 +3,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { loadGzJson } from './helpers/tables';
-import { driveEnd, driveSummaryLines } from '../src/utils/driveSummary';
+import { driveEnd, driveSummaryLines, scoringPlayEnd } from '../src/utils/driveSummary';
 
 // G2, 'game-drive-summary': the Drives panel's condensed Drive Summary from the /process payload's driveSummary, on
 // real offline payloads (fixtures/README.md): CMU (2117) at OKST (197) 2016 and CLE (5) at JAX (30) 2026. The expected
@@ -32,7 +32,8 @@ const line = (g: any, teams = ids(g)) => driveSummaryLines(g.driveSummary, teams
 
 describe('driveEnd: ESPN\'s drive results, which vary by season', () => {
     test.each([
-        ['TD', 'td'], ['RUSHING TD', 'td'], ['PASSING TD', 'td'], ['Touchdown', 'td'],
+        ['TD', 'td'], ['RUSHING TD', 'td'], ['PASSING TD', 'td'], ['Touchdown', 'td'], ['PASSING TD TD', 'td'], ['RUSHING TD TD', 'td'],
+        ['FUMBLE, SF', null], ['SF', null],
         ['FG', 'fg'], ['MADE FG', 'fg'], ['FG GOOD', 'fg'],
         ['PUNT', 'punt'], ['PUNT TD', 'punt'], ['PUNT RETURN TD', 'punt'], ['BLOCKED PUNT', 'punt'], ['BLOCKED PUNT TD', 'punt'],
         ['INT', 'turnover'], ['INT TD', 'turnover'], ['INT RETURN TOUCH', 'turnover'], ['INTERCEPTED PASS', 'turnover'],
@@ -40,6 +41,14 @@ describe('driveEnd: ESPN\'s drive results, which vary by season', () => {
         ['DOWNS', null], ['MISSED FG', null], ['FG MISSED', null], ['END OF HALF', null], ['END OF HALF TD', null],
         ['END OF GAME', null], ['SAFETY', null], ['2 POINT CONVERSION', null], ['', null], [null, null],
     ] as [string | null, string | null][])('%s -> %s', (code, end) => expect(driveEnd(code)).toBe(end));
+    // a score the clock coded, read from its finishing play (real plays from the sdv-py fixtures)
+    test.each([
+        ['Zabien Brown 99 Yd Interception Return (Max Gilbert Kick)', 'turnover'],
+        ['Blake Shapen run for 1 yd for a TD', 'td'],
+        ['Jake Moretti 42 Yd Field Goal', 'fg'],
+        ['E.James return 77 yards on a punt for a TOUCHDOWN', 'punt'],
+        ['Team Safety', null], ['Missed Field Goal return 100 yards for a TD', null], ['Blocked Field Goal returned for a TD', null], ['', null],
+    ] as [string, string | null][])('%s -> %s', (play, end) => expect(scoringPlayEnd(play)).toBe(end));
 });
 
 describe('driveSummaryLines on real payloads (away, home)', () => {
@@ -58,6 +67,18 @@ describe('driveSummaryLines on real payloads (away, home)', () => {
         mine.find((c: any) => c.result === 'FUMBLE').result = 'FUMBLE RETURN TD';
         mine.find((c: any) => c.result === 'PUNT').result = 'BLOCKED PUNT TD';
         expect(line(g)[0]).toEqual(['2117', '13', '4', '1', '6', '2', 'OWN 21']);
+    });
+    test('a score coded only by the clock counts from its finishing play, once', () => {
+        const g = game('cfb');
+        const away = String(ids(g)[0]);
+        // the away team's interception becomes an END OF HALF TD pick-six; its scores row names the play
+        const drive = g.driveSummary.chart.find((c: any) => String(c.team_id) === away && c.result === 'INT');
+        drive.result = 'END OF HALF TD';
+        g.driveSummary.scores.push({ team_id: away, period: drive.period, result: 'END OF HALF TD', finishing_play: 'Zabien Brown 99 Yd Interception Return' });
+        expect(line(g)[0]).toEqual(['2117', '13', '4', '1', '6', '2', 'OWN 21']);
+        // a scores row whose code already counted adds nothing
+        g.driveSummary.scores.push({ team_id: away, period: 1, result: 'TD', finishing_play: 'x 5 Yd pass from y' });
+        expect(line(g)[0][2]).toBe('4');
     });
     test('no summary, or none for these teams: no table, never invented numbers', () => {
         expect(driveSummaryLines(null, [1, 2])).toBeNull();
@@ -123,13 +144,13 @@ describe('the game page renders it at the top of the Drives panel, not in Team S
         test(`[${league}] public (the flag is preview, owner 2026-12-13): an anonymous viewer gets no table`, async () => {
             const html = await render(league);
             expect(html).not.toContain('game-drive-summary');
-            expect(html).not.toContain('box-heading">Drive Summary</th><th class="numeral');
+            expect(html).not.toMatch(/box-heading">\s*Drive Summary\s*<\/th>/);
         });
         test(`[${league}] off: no table, and the Team Stats island carries nothing new`, async () => {
             const html = await render(league, false);
             expect(html).not.toContain('game-drive-summary');
             // (the play rows' own "Drive Summary:" line predates this)
-            expect(html).not.toContain('box-heading">Drive Summary</th><th class="numeral');
+            expect(html).not.toMatch(/box-heading">\s*Drive Summary\s*<\/th>/);
             expect(teamStatsIsland(html)).not.toContain('driveRows');
         });
     }

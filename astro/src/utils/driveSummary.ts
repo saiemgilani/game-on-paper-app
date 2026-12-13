@@ -7,7 +7,8 @@
 
 interface DriveTeam { total_drives?: number; avg_start_text?: string | null }
 interface DriveChartRow { team_id: string | number; obtained?: string | null; result?: string | null }
-export interface DriveSummary { teams?: Record<string, DriveTeam>; chart?: DriveChartRow[] }
+interface DriveScore { team_id: string | number; result?: string | null; finishing_play?: string | null }
+export interface DriveSummary { teams?: Record<string, DriveTeam>; chart?: DriveChartRow[]; scores?: DriveScore[] }
 
 export interface DriveSummaryLine { teamId: string; drives: string; td: string; fg: string; punt: string; turnovers: string; start: string }
 
@@ -17,14 +18,31 @@ export type DriveEnd = 'td' | 'fg' | 'punt' | 'turnover';
  * How a drive ended, from its chart `result`: ESPN's own free text, uppercased and passed through by the producer, so
  * the codes vary by season (RUSHING TD / FG GOOD before about 2014, TD / FG since) and a return TD names the play that
  * lost the ball (INT TD, FUMBLE RETURN TD, PUNT TD, BLOCKED PUNT TD). Word boundaries, so 2 POINT never reads as INT.
- * Anything else (downs, missed FG, end of half, safety) is null, so it is not one of the table's columns.
+ * 2004's doubles it (PASSING TD TD). A safety (FUMBLE, SF) is none of the columns, nor are downs, a missed or blocked
+ * FG or the clock running out: null. A scoring drive the clock coded (END OF HALF TD) is read from its play instead.
  */
 export function driveEnd(result: string | null | undefined): DriveEnd | null {
     const r = String(result ?? '').trim().toUpperCase();
+    if (/\b(SF|SAFETY)\b/.test(r)) return null;
     if (/\bPUNT\b/.test(r)) return 'punt';
     if (/\b(INT|INTERCEPT\w*|FUMBLE)\b/.test(r)) return 'turnover';
     if (/^(FG|MADE FG|FG GOOD|FIELD GOAL)$/.test(r)) return 'fg';
-    if (/^((RUSHING|PASSING) )?(TD|TOUCHDOWN)$/.test(r)) return 'td';
+    if (/^((RUSHING|PASSING) )?(TD|TOUCHDOWN)( TD)?$/.test(r)) return 'td';
+    return null;
+}
+
+/**
+ * A scoring drive whose `result` says nothing of how it ended (END OF HALF, END OF GAME, END OF HALF TD, or empty):
+ * the payload's `scores` row carries its finishing play, which does. A pick-six or punt return is still the drive
+ * team's turnover or punt; a safety or a missed or blocked field goal returned for a score is none of the columns.
+ */
+export function scoringPlayEnd(play: string | null | undefined): DriveEnd | null {
+    const p = String(play ?? '');
+    if (/safety|(blocked|missed) (field goal|fg)|field goal (missed|no good|blocked)|return of (blocked|missed)/i.test(p)) return null;
+    if (/interception|fumble (return|recovery)/i.test(p)) return 'turnover';
+    if (/\bpunt\b/i.test(p)) return 'punt';
+    if (/field goal|\bFG\b/i.test(p)) return 'fg';
+    if (/\b(TD|touchdown)\b|\byd (run|pass)\b/i.test(p)) return 'td';
     return null;
 }
 
@@ -35,7 +53,11 @@ export function driveSummaryLines(summary: DriveSummary | null | undefined, team
     const chart = summary!.chart ?? [];
     return teamIds.map(String).map((id) => {
         const t = teams[id];
-        const ends = chart.filter((c) => String(c.team_id) === id).map((c) => driveEnd(c.result));
+        const ends = [
+            ...chart.filter((c) => String(c.team_id) === id).map((c) => driveEnd(c.result)),
+            // a score its result code missed (it reads null above, so it is counted once)
+            ...(summary!.scores ?? []).filter((s) => String(s.team_id) === id && driveEnd(s.result) === null).map((s) => scoringPlayEnd(s.finishing_play)),
+        ];
         // drive results come from the chart, so a team the summary leaves out (or a payload with no chart) reads as dashes
         const n = (end: DriveEnd) => (t && chart.length ? String(ends.filter((x) => x === end).length) : '—');
         return {
