@@ -127,6 +127,21 @@ export function isBasketballPath(path: string): boolean {
 }
 
 /**
+ * A football player page (/players/<id>, /nfl/players/<id>), where the Passing Direction panel ('player-pass-direction') is a
+ * Plus section (owner 2026-12-12 ~17:55 ET, "Plus with teaser"): once Plus launched, a reader without Plus gets the panel's
+ * header and the Plus card, a Plus reader the splits (passDirectionLocked). The middleware reads the entitlement here while
+ * the flag is live for the viewer; cacheKey.ts rendersForPlus keeps a Plus reader off the shared copy once the flag is 'on'.
+ */
+export function isFootballPlayerPath(path: string): boolean {
+    return /^(\/nfl)?\/players\/\d+\/?$/.test(path);
+}
+
+/** Whether the player page's Passing Direction panel shows this viewer its header and the Plus card instead of the splits. */
+export function passDirectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown } | undefined): boolean {
+    return isPlusLaunched(locals) && !locals?.plus;
+}
+
+/**
  * The basketball depth pages of their own (features.ts BBALL_PLUS_FLAGS): the league shot map, the WAR/VORP,
  * points-over-expected and lineup leaderboards, and the impact board beyond BPM (owner 2026-12-11, NM-0374: "BPM free,
  * rest Plus"): the NBA's Season vs Current view and the college impact board, which is RAPM alone. Live only with the

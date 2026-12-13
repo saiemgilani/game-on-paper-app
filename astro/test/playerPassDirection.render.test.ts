@@ -137,11 +137,11 @@ describe('the player page mounts it', () => {
         seasonRows: [], games: [], splits: [], espnGameIds: {}, leagueBreaks: {}, leagueCohort: NO_COHORT, splitBreaks: {},
         splitCohorts: {}, teamRows: [], neighborLists: [], passPlays, failed: { seasons: false, games: false, splits: false, neighbors: false },
     });
-    const page = async (passPlays: PassPlay[] | null) => {
+    const page = async (passPlays: PassPlay[] | null, locals: Record<string, unknown> = {}) => {
         const { default: Page } = await import('../src/components/player/PlayerPage.astro');
         return container.renderToString(Page, {
             props: { player: mccord.identity, season: 2026, sections: sections(passPlays) },
-            locals: { league: 'cfb' } as any, request: new Request('https://gameonpaper.com/players/4433971?season=2026'),
+            locals: { league: 'cfb', ...locals } as any, request: new Request('https://gameonpaper.com/players/4433971?season=2026'),
         });
     };
     test('with his attempts: the panel, after Situational Splits, under its flag root', async () => {
@@ -149,6 +149,32 @@ describe('the player page mounts it', () => {
         expect(html).toContain('data-flag="player-pass-direction"');
         expect(html.indexOf('id="player-splits-panel"')).toBeLessThan(html.indexOf('data-flag="player-pass-direction"'));
         expect(html).toContain('Passing Direction');
+    });
+    test('a Plus section once Plus launched (owner 2026-12-12): without Plus, the header and the Plus card, never a split', async () => {
+        const launched = { flagOverrides: { 'gop-plus': true } };
+        const free = await page(russell, launched);
+        expect(free).toContain('data-flag="player-pass-direction"');
+        expect(free).toContain('Passing Direction');
+        expect(free).toContain('id="plus-teaser"');
+        // the card sits in the panel: no page container, not the board teaser's flag root
+        expect(free).not.toContain('data-flag="plus-teasers"');
+        // the in-panel card has no page container of its own (PlusTeaser inPanel)
+        expect(free).not.toMatch(/<div class="container mb-4"[^>]*>\s*<div[^>]*id="plus-teaser"/);
+        expect(free).toMatch(/<div>\s*<div[^>]*id="plus-teaser"/);
+        expect(free).toContain('See his 2026 passing splits by depth and direction with Game on Paper Plus.');
+        // the sign-in link carries the return-to handoff (PlusTeaser sets gop_plus_next on click: the page is cached, so no response cookie)
+        expect(free).toMatch(/<a href="[^"]*\/pro\/login"[^>]*data-plus-return/);
+        expect(free).not.toContain('data-split=');
+        expect(free).not.toContain('Charted:');
+        expect(free).not.toContain('188/273');
+        const plus = await page(russell, { ...launched, plus: { email: 'fan@example.com', tier: 'plus' } });
+        expect(plus).toContain('data-split="all"');
+        expect(plus).toContain('188/273');
+        expect(plus).not.toContain('plus-teaser');
+        // before Plus launches ('gop-plus' in preview), every viewer with the flag gets the splits, as today
+        expect(await page(russell)).toContain('188/273');
+        // nothing charted: no panel and no card either
+        expect(await page(russell.map((p) => ({ ...p, pass_depth: null })), launched)).not.toContain('player-pass-direction');
     });
     test('no read, or nothing charted: no panel', async () => {
         expect(await page(null)).not.toContain('player-pass-direction');

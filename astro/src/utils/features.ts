@@ -542,7 +542,11 @@ export const FLAGS: Record<string, FeatureState> = {
     'nfl-pass-direction': 'preview',
     // S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro)
     // over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing
-    // row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's.
+    // row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's. A Plus
+    // section once 'gop-plus' is on (owner 2026-12-12 ~17:55 ET, "Plus with teaser"): a reader without Plus gets the panel's
+    // header and the Plus card (utils/plus.ts passDirectionLocked); the middleware reads the entitlement on player pages.
+    // Promoting this before 'gop-plus' (or with it): the player pages cached free carry the splits, so purge PAGE_CACHE_TAG
+    // once 'gop-plus' is on, as for the college team pages above.
     'player-pass-direction': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and

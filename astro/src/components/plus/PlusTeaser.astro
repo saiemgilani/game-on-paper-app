@@ -10,18 +10,31 @@ import { PLUS_GATED_CLASS } from "../../utils/seo";
 interface Props {
     /** what the rest is, in a few words: "the rest of the 2025 rankings" */
     rest: string
+    /** inside a panel on a free page (the player page's Passing Direction): no page container, and not the board teaser's flag root */
+    inPanel?: boolean
 }
-const { rest } = Astro.props;
+const { rest, inPanel = false } = Astro.props;
 // the path the visitor asked for: on /preview/<path> the render's own URL is the rewrite target
 const here = Astro.originPathname ?? Astro.url.pathname;
 ---
 <script>
     import { track } from "../../utils/track";
-    track('Paywall Seen');
+    // The page script is bundled into every page that imports this component (the player page does, rendering it for
+    // locked viewers only), so count a paywall only where one is on the page.
+    if (document.getElementById('plus-teaser')) {
+        track('Paywall Seen');
+        // In a panel on a cached free page the server cannot set the return cookie (a shared cache would hand it to
+        // everyone), so the sign-in link sets it on click: the same cookie and 30 minutes as utils/plus.ts PLUS_NEXT_COOKIE,
+        // and the server re-validates it (plusReturnPath) before any redirect.
+        document.querySelector('#plus-teaser a[data-plus-return]')?.addEventListener('click', () => {
+            const secure = location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = `gop_plus_next=${encodeURIComponent(location.pathname + location.search)}; Path=/; Max-Age=1800; SameSite=Lax${secure}`;
+        });
+    }
 </script>
-<div class="container mb-4" data-flag="plus-teasers">
+<div class={inPanel ? undefined : "container mb-4"} data-flag={inPanel ? undefined : 'plus-teasers'}>
     <div class={`${PLUS_GATED_CLASS} border rounded p-3`} id="plus-teaser">
         <p class="mb-2"><strong>See {rest} with Game on Paper Plus.</strong></p>
-        <p class="mb-0"><a class="btn btn-sm btn-outline-secondary me-2" href={keepPreviewSurface('/pricing#plus', here)}>See Plus plans</a><span class="text-small text-muted">Already subscribed? <a href={keepPreviewSurface('/pro/login', here)}>Sign in</a></span></p>
+        <p class="mb-0"><a class="btn btn-sm btn-outline-secondary me-2" href={keepPreviewSurface('/pricing#plus', here)}>See Plus plans</a><span class="text-small text-muted">Already subscribed? <a href={keepPreviewSurface('/pro/login', here)} data-plus-return={inPanel ? '' : undefined}>Sign in</a></span></p>
     </div>
 </div>

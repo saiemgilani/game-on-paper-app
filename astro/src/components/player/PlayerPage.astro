@@ -40,6 +40,8 @@ import PlayerGameLog from './PlayerGameLog.astro';
 import PlayerSplits from './PlayerSplits.astro';
 import NeighborRanks from '../leaderboards/NeighborRanks.astro';
 import PassDirectionTable from '../team/PassDirectionTable.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import { passDirectionLocked } from '../../utils/plus';
 import { passDirectionTable } from '../../utils/passDirection';
 import type { SDVPlayer } from '../../resources/sdv';
 import type { PlayerSections } from '../../routes/player';
@@ -287,10 +289,16 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
         </Panel>
 
         {/* 'player-pass-direction': the team page's Passing Direction table over his own attempts; read only with the flag
-            on (routes/player.ts), and no panel without a charted attempt */}
+            on (routes/player.ts), and no panel without a charted attempt. A Plus section once Plus launched: a reader without
+            Plus gets the panel's header and the Plus card, never a split (utils/plus.ts passDirectionLocked) */}
         {passPlays && passDirectionTable(passPlays).charted > 0 && (
             <div class="mb-md-3" data-flag="player-pass-direction">
-                <PassDirectionTable plays={{ passer: passPlays }} season={season} league={league} />
+                {passDirectionLocked(Astro.locals)
+                    ? <Panel id="pass-direction" title="Passing Direction" show={true}>
+                        <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} pass attempts by depth and direction.</p>
+                        <Fragment slot="panel-body"><PlusTeaser inPanel rest={`his ${season} passing splits by depth and direction`} /></Fragment>
+                    </Panel>
+                    : <PassDirectionTable plays={{ passer: passPlays }} season={season} league={league} />}
             </div>
         )}
 

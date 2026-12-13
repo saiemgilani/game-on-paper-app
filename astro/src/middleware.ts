@@ -11,7 +11,7 @@ import {
 } from './utils/preview';
 import { customerKey, hasProPanels, isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
+import { isBasketballPath, isFootballPlayerPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams } from './utils/adminView';
@@ -310,9 +310,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
         }
       }
     }
-  } else if (isPlusLaunched(context.locals) && isBasketballPath(effectivePath)) {
-    // The basketball depth layer is a section gate on free pages (utils/features.ts BBALL_PLUS_FLAGS): a signed-in
-    // visitor's entitlement is read so the sections render for Plus; anyone else gets the free page, never a redirect.
+  } else if (isPlusLaunched(context.locals) && (isBasketballPath(effectivePath)
+    || (isFootballPlayerPath(effectivePath) && isFlagLive('player-pass-direction', context.locals)))) {
+    // The basketball depth layer is a section gate on free pages (utils/features.ts BBALL_PLUS_FLAGS), and so is the football
+    // player page's Passing Direction panel (utils/plus.ts passDirectionLocked): a signed-in visitor's entitlement is read so
+    // the sections render for Plus; anyone else gets the free page, never a redirect.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
     context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
   }
