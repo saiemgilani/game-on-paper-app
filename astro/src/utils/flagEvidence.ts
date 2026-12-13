@@ -655,8 +655,8 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'plus-gold-logo': {
         // the gold shield shows only in a browser signed into Plus; the job's sampled pages are read without the hint, so
-        // they show the blue shield and the swap script, which is what a reader without Plus gets
-        leagues: ['site'], routes: ['/', CFB_FINAL], reads: [],
+        // they show the blue shield and the swap script, which is what a reader without Plus gets (a game page has its own header, GameHeader, with no site logo)
+        leagues: ['site'], routes: ['/', '/glossary'], reads: [],
         sources: ['static: /assets/img/favicon-plus.svg', 'localStorage: gop:plus (the Plus hint, utils/plusLogo.ts)'],
         gates: ['owner-decision'], prs: [844],
         todo: 'before promotion: sign into Plus on a phone and a desktop browser, check the gold shield on a cached page and '
