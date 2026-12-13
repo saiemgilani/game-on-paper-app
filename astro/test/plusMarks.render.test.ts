@@ -186,7 +186,7 @@ describe('the changelog notes what became Plus', () => {
     const ALL_PARTS = parts(PART_FLAGS);
     test('basketball, launched, every league and part live: the full note', async () => {
         expect(note(await bball({ flagOverrides: { 'gop-plus': true, ...LEAGUES_ON, ...ALL_PARTS } }))).toBe(
-            'In the NBA, the WNBA, men’s college basketball and women’s college basketball, <a href="/pricing#plus">GoP Plus</a> includes lineups, on/off, WAR, impact beyond BPM, play types and the shot finder.');
+            'In the NBA, the WNBA, men’s college basketball and women’s college basketball, <a href="/pricing#plus">GoP Plus</a> includes lineups, on/off, WAR, impact beyond BPM, play types, the shot finder and tournament odds.');
     });
     test('basketball, launched, one league and some parts live: only those', async () => {
         const on = { 'gop-plus': true, nba: true, wnba: false, mbb: false, wbb: false, ...parts(['bball-lineups', 'bball-war', 'bball-league-shots']) };
