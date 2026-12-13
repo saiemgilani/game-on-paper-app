@@ -13,7 +13,7 @@ interface Props {
     league?: League
     /** the SituationalSection span shown; "all" is the full game */
     span?: string
-    /** 'non-garbage-stats': add the Power Success Rate and Def Run Stop Rate rows */
+    /** 'non-garbage-stats': add the Def Run Stop Rate row (Power Success Rate was dropped 2026-12-13: almost always 0% or 100%) */
     runRows?: boolean
     /** 'game-phone-layout': the phone Team Stats tab this table belongs to; omitted, the markup is unchanged */
     phoneTab?: string
@@ -33,7 +33,6 @@ const slim_title_mapping: Record<string, string> = {
     "defensive.havoc_total" : "Havoc Rate",
     "rushing_stuff" : "Def Run Stuff Rate",
     "rushing_stopped" : "Def Run Stop Rate",
-    "rushing_power_success" : "Power Success Rate",
     "situational.EPA_success" : "Success Rate",
     "situational.EPA_success_rate_third" : "3rd Down Success Rate",
     "situational.EPA_success_rate_rz" : "Red Zone Success Rate",
@@ -48,7 +47,6 @@ const columns = $derived([
     "yards_per_play",
     "EPA_passing_per_play",
     "EPA_rushing_per_play",
-    ...(runRows ? ["rushing_power_success"] : []),
     "yards_per_pass",
     "EPA_explosive",
     "situational.EPA_success_rate_third",

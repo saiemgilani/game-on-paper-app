@@ -906,7 +906,8 @@ export const FLAGS: Record<string, FeatureState> = {
     'official-team-box': 'on',
     // G16: the game page's Team Stats panel gets an All / Non-garbage toggle beside "Show only" (full game, college games
     // with garbage time: the processor's advBoxScoreNonGarbage, sportsdataverse-py's flag_garbage_time margins), and its
-    // Overall box gets Power Success Rate and Def Run Stop Rate rows. Off: the island's props and the panel are today's.
+    // Overall box gets a Def Run Stop Rate row (its Power Success Rate row was dropped 2026-12-13, Jack: almost always 0%
+    // or 100%). Off: the island's props and the panel are today's.
     'non-garbage-stats': 'on',
     // G18: under the linescore in Scoring Plays, each team's EPA by quarter (components/game/metrics/QuarterEpa.astro,
     // utils/quarterEpa.ts), final games only, and only when the game's net EPA lands within two touchdowns of the final
@@ -939,6 +940,14 @@ export const FLAGS: Record<string, FeatureState> = {
     // back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in
     // preview closes to the public.
     'gop-plus': 'preview',
+    // The gold GP+ shield (Jack's pick, S3 of the gold-badge mockups, 2026-12-13) as the Header logo, on every page, for a
+    // browser signed into Plus. A render for a Plus viewer draws it outright; any other render, which may be cached for
+    // everyone, draws the blue shield and a few bytes of inline script that swap in the gold one before the first paint
+    // when the browser holds the Plus hint (localStorage gop:plus, kept current by Plus renders, /account and sign-out:
+    // utils/plusLogo.ts). A Pro tier counts (it includes Plus). The server-drawn shield and the hint it keeps need 'gop-plus'
+    // on for the request too: without it every viewer gets the same page (the swap script). Off: the Header is byte for byte today's. Promoting it changes every page's Header: after that
+    // deploy, purge with tags=league-flip, or cached pages keep the blue shield with no swap until they expire.
+    'plus-gold-logo': 'preview',
     // The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each
     // league's pregame projection as its pregame page shows it (football: Net Adj EPA/play margin and win probability,
     // GameEssentials; basketball: the pregame card's rated_priors numbers) for every scheduled game, recorded before kickoff
@@ -1120,6 +1129,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues.
     // Off: the panel as before, byte-for-byte.
     'decision-in-team-stats': 'preview',
+    // The football stat surfaces print whole counts grouped by thousands ("4,191", not "4191"): the season and all-time
+    // player boards, the player page's season table, Career row and summary, compare, the team page's passing, rushing
+    // and receiving tables and leader lines, the pregame Players to Watch card, Season Search and the player chart
+    // builder. Rates, percentages and decimals are unchanged. Both leagues. Off: every surface is byte-for-byte today's.
+    //
+    // ACC-2026-0382 (Jack's feedback, football half; the basketball boards group with fmtInt, #837). One rule:
+    // utils/misc.ts groupCount (toLocaleString('en-US')), reached through formatPlayerMetric's and formatPlayerAxis's
+    // `group`. The game page's box score and play-by-play are per-game lines and stay as they are.
+    'football-count-grouping': 'preview',
     // ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that
     // added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>,
     // utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name.

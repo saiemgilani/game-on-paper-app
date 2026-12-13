@@ -8,8 +8,9 @@ import {
     type SDVReceivingSummary,
     type SDVRushingSummary,
 } from '../../resources/sdv';
-import { cleanAbbreviation, formatStat, numberOrNull, statLine } from '../../utils/misc';
+import { cleanAbbreviation, formatStat, groupCount, numberOrNull, statLine } from '../../utils/misc';
 import { watchLeader } from '../../utils/players';
+import { isFeatureEnabled } from '../../utils/features';
 
 import { teamLogoUrl, leaguePath } from '../../utils/league';
 
@@ -33,7 +34,10 @@ interface WatchRow {
 // (watchLeader), each described in EPA/play. ESPN's summary.leaders block ranks by
 // raw yards, which is the one thing this site exists not to do. Rushers and
 // receivers are read in volume order so every qualifier is inside the window.
-const yds = (n: number) => `${n} yd${Math.abs(n) === 1 ? "" : "s"}`;
+// 'football-count-grouping' (ACC-2026-0382): the season counts grouped by thousands ("4,191 yds")
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
+function count<T>(v: T) { return groupCount(v, group); }
+const yds = (n: number) => `${count(n)} yd${Math.abs(n) === 1 ? "" : "s"}`;
 const named = (rows: SDVPlayerSummary[], key: string) =>
     rows.filter((r) => {
         const n = (r as any)[key];
@@ -54,17 +58,17 @@ async function watchRows(teamId: string | number): Promise<WatchRow[]> {
         p && {
             title: "Passing",
             name: p.passer_player_name,
-            subtitle: statLine(formatStat(p.EPAplay, 2, 2, 1, " EPA/play"), `${p.dropbacks} db`, yds(p.yards), `${p.passing_td} TD`),
+            subtitle: statLine(formatStat(p.EPAplay, 2, 2, 1, " EPA/play"), `${count(p.dropbacks)} db`, yds(p.yards), `${count(p.passing_td)} TD`),
         },
         r && {
             title: "Rushing",
             name: r.rusher_player_name,
-            subtitle: statLine(formatStat(r.EPAplay, 2, 2, 1, " EPA/play"), `${r.plays} car`, yds(r.yards), `${r.rushing_td} TD`),
+            subtitle: statLine(formatStat(r.EPAplay, 2, 2, 1, " EPA/play"), `${count(r.plays)} car`, yds(r.yards), `${count(r.rushing_td)} TD`),
         },
         c && {
             title: "Receiving",
             name: c.receiver_player_name,
-            subtitle: statLine(formatStat(c.EPAplay, 2, 2, 1, " EPA/play"), numberOrNull(c.comp) !== null ? `${c.comp} rec` : `${c.plays} tgt`, yds(c.yards)),
+            subtitle: statLine(formatStat(c.EPAplay, 2, 2, 1, " EPA/play"), numberOrNull(c.comp) !== null ? `${count(c.comp)} rec` : `${count(c.plays)} tgt`, yds(c.yards)),
         },
     ].filter((x): x is WatchRow => !!x);
 }
@@ -77,7 +81,7 @@ const [away, home] = await Promise.all([watchRows(awayTeam.id), watchRows(homeTe
 <div class="row mb-3">
     <div class="col-lg-2 d-none d-lg-block"></div>
     <div class="col-lg-8 col-md-12 margin-override">
-        <div class="card border rounded">
+        <div class="card border rounded" data-flag={group ? 'football-count-grouping' : undefined}>
             <div class="card-body py-3">
                 <h2 class="fs-5 mb-1">Players to Watch</h2>
                 <p class="small text-muted mb-3">The quarterback with the most dropbacks, and the qualified rusher (running back or quarterback) and receiver with the most total EPA, {metricYear}; before anyone qualifies, the most carries or targets.</p>

@@ -11,7 +11,7 @@ import GenericPage from "../../layouts/GenericPage.astro";
 import GenericPanel from "../../layouts/panel/GenericPanel.astro";
 import type { SDVPassingSummary, SDVReceivingSummary, SDVRushingSummary } from "../../resources/sdv";
 import type { SeasonTeamData } from "../../routes/seasonTeam";
-import { cleanLocation, formatStat, numberOrNull, statLine } from "../../utils/misc";
+import { cleanLocation, formatStat, groupCount, numberOrNull, statLine } from "../../utils/misc";
 import TeamCard from "../../components/team/TeamCard.astro";
 import FiveFactorsTable from "../../components/team/FiveFactorsTable.astro";
 import TeamSplitsTable from "../../components/team/TeamSplitsTable.astro";
@@ -59,25 +59,28 @@ const athleteId = (id: string | number | null | undefined) => leaderAthleteId(id
 
 // a leader line leaves out a rate the producer did not publish (some seasons' receiving rows carry no EPA/play)
 const epaPlay = (v: unknown) => formatStat(v, 2, 2, 1, " EPA/Play");
+// 'football-count-grouping' (ACC-2026-0382): the leader lines' counts grouped by thousands, as the tables below are
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
+function count<T>(v: T) { return groupCount(v, group); }
 // a receiver's "Cat" is his catches (comp); `plays` is his targets, so a row without comp says "Tgt"
 const leaders = [
     leadingPasser == null ? null : {
         playerId: athleteId(leadingPasser.player_id),
         name: leadingPasser.passer_player_name,
         title: "Passing",
-        subtitle: statLine(epaPlay(leadingPasser.EPAplay), formatStat(leadingPasser.comppct, 2, 1, 100, "% Comp"), `${leadingPasser.yards} yd${ (Math.abs(leadingPasser.yards) == 1) ? "" : "s"}`, `${leadingPasser.passing_td} TD`)
+        subtitle: statLine(epaPlay(leadingPasser.EPAplay), formatStat(leadingPasser.comppct, 2, 1, 100, "% Comp"), `${count(leadingPasser.yards)} yd${ (Math.abs(leadingPasser.yards) == 1) ? "" : "s"}`, `${count(leadingPasser.passing_td)} TD`)
     },
     leadingRusher == null ? null : {
         playerId: athleteId(leadingRusher.player_id),
         name: leadingRusher.rusher_player_name,
         title: "Rushing",
-        subtitle: statLine(epaPlay(leadingRusher.EPAplay), `${leadingRusher.plays} Car`, `${leadingRusher.yards} yd${ (Math.abs(leadingRusher.yards) == 1) ? "" : "s"}`, `${leadingRusher.rushing_td} TD`)
+        subtitle: statLine(epaPlay(leadingRusher.EPAplay), `${count(leadingRusher.plays)} Car`, `${count(leadingRusher.yards)} yd${ (Math.abs(leadingRusher.yards) == 1) ? "" : "s"}`, `${count(leadingRusher.rushing_td)} TD`)
     },
     leadingReceiver == null ? null : {
         playerId: athleteId(leadingReceiver.player_id),
         name: leadingReceiver.receiver_player_name,
         title: "Receiving",
-        subtitle: statLine(epaPlay(leadingReceiver.EPAplay), numberOrNull(leadingReceiver.comp) !== null ? `${leadingReceiver.comp} Cat` : `${leadingReceiver.plays} Tgt`, `${leadingReceiver.yards} yd${ (Math.abs(leadingReceiver.yards) == 1) ? "" : "s"}`, `${leadingReceiver.passing_td} TD`)
+        subtitle: statLine(epaPlay(leadingReceiver.EPAplay), numberOrNull(leadingReceiver.comp) !== null ? `${count(leadingReceiver.comp)} Cat` : `${count(leadingReceiver.plays)} Tgt`, `${count(leadingReceiver.yards)} yd${ (Math.abs(leadingReceiver.yards) == 1) ? "" : "s"}`, `${count(leadingReceiver.passing_td)} TD`)
     }
 ].filter(d => !!d);
 
@@ -116,7 +119,7 @@ const breadcrumbs: PageBreadcrumb[] = [
             <div class="col-lg-4 col-md-12 mb-md-3 mb-lg-0 margin-override">
                 <TeamCard team={team} season={year} teamSeason={teamSeason} summary={teamSummaries[0]} hideNavigation={true} />
             </div>
-            <div class="col-lg-8 col-md-12">
+            <div class="col-lg-8 col-md-12" data-flag={group ? 'football-count-grouping' : undefined}>
                 <TeamPlayerCard team={team} season={year} players={leaders} />
             </div>
         </div>

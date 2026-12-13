@@ -4,7 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { formatNumber, formatPercent, formatRank } from '../src/utils/misc';
+import { formatNumber, formatPercent, formatRank, groupCount } from '../src/utils/misc';
 import { teamSplitColumns, teamSplitRows } from '../src/utils/teamSplits';
 
 // The season team page's Situational Splits panel, rendered from the Data API's
@@ -112,7 +112,8 @@ describe.each([
             expect(ranks.epa_rank).not.toBeNull();
             expect(overall.attrs).toContain('data-split="overall"');
             expect(overall.cells.map((c) => c.text.replace(/\s+/g, ' '))).toEqual([
-                'Overall', formatNumber(row[`${p}plays`], 0), formatPercent(row[`${p}pass_rate`]),
+                // a preview render, so 'football-count-grouping' groups the season's plays
+                'Overall', groupCount(formatNumber(row[`${p}plays`], 0), true), formatPercent(row[`${p}pass_rate`]),
                 `${formatNumber(row[`${p}epa_per_play`], 2)} #${formatRank(ranks.epa_rank)}`,
                 `${formatPercent(row[`${p}success_rate`])} #${formatRank(ranks.success_rank)}`,
             ]);

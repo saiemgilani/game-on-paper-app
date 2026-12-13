@@ -205,6 +205,19 @@ export function formatStat(value: unknown, power10: number, fixed: number, multi
     return Number.isFinite(scaled * 10 ** power10) ? roundNumber(scaled, power10, fixed) + suffix : '';
 }
 
+/**
+ * A whole count (yards, plays, games) as the football stat surfaces print it: grouped by thousands with
+ * `toLocaleString('en-US')` ("4,191") when `group` is on ('football-count-grouping', read per request by the caller),
+ * else the value exactly as it came, so a render with the flag off is byte-for-byte today's. A rate or a decimal never
+ * goes through it. A value that is not a finite number (null, '', "NA") also comes back unchanged.
+ */
+export function groupCount<T>(value: T, group: boolean): T | string {
+    if (!group) return value;
+    const v = numberOrNull(value);
+    // a whole count only: a fractional value (never expected in a count) is left as it came rather than cut to 3 decimals
+    return v === null || !Number.isInteger(v) ? value : v.toLocaleString('en-US');
+}
+
 /** A leader line ("0.42 EPA/play, 70 rec, 819 yds"): its parts joined by ", ", a part that is '' (a rate the
  *  producer did not publish, from `formatStat`) left out rather than printed as 0.00 or NaN. */
 export function statLine(...parts: string[]): string {

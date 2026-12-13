@@ -653,6 +653,15 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
             + 'follows made from fabricated endpoints (Turnstile on a first follow, or a global cap); '
             + 'after the promoting deploy, purge-game-cache tags=league-flip',
     },
+    'plus-gold-logo': {
+        // the gold shield shows only in a browser signed into Plus; the job's sampled pages are read without the hint, so
+        // they show the blue shield and the swap script, which is what a reader without Plus gets (a game page has its own header, GameHeader, with no site logo)
+        leagues: ['site'], routes: ['/', '/glossary'], reads: [],
+        sources: ['static: /assets/img/favicon-plus.svg', 'localStorage: gop:plus (the Plus hint, utils/plusLogo.ts)'],
+        gates: ['owner-decision'], prs: [844],
+        todo: 'before promotion: sign into Plus on a phone and a desktop browser, check the gold shield on a cached page and '
+            + 'on /plus, then sign out and check it turns blue; after the promoting deploy, purge-game-cache tags=league-flip',
+    },
     'agent-demo': {
         leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],
         sources: ['links into the free player and team pages; no read of its own'], prs: [469],
@@ -710,6 +719,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
         prs: [GOP_INBOX_PR],
+    },
+    'football-count-grouping': {
+        // a player board (the all-time boards share its table), a team page's player tables, a career page's Career row
+        leagues: ['cfb', 'nfl'],
+        routes: ['/year/2025/players/passing', '/nfl/year/2025/players/rushing', '/nfl/year/2025/team/12', '/nfl/players/3139477'],
+        reads: [], sources: ["each surface's own rows (no new read)"],
+        prs: [842],
     },
     'static-wp-line': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],

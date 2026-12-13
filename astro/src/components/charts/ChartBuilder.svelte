@@ -13,7 +13,8 @@
     // `league` comes from the SSR page; the FBS group/conference filters and
     // copy only make sense for college football
     // `players` / `player` ('chart-builder-players', S4.2): the Teams / Players select, and player mode's data
-    const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null, plus = false } = $props();
+    // `group` ('football-count-grouping', ACC-2026-0382): player mode's counts (Pass Yds, Dropbacks, ...) grouped by thousands
+    const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null, plus = false, group = false } = $props();
     // player mode: every title, format and flip below reads the category's columns instead of the team ones
     const cat = player?.category;
     const teamTitle = (m: string) => metricTitle(m, registry);
@@ -22,7 +23,7 @@
     // and its short label in the metric menus, its axis label on the axes (each the full title where it has none)
     const menuTitle = (m: string) => metricTitle(m, registry, 'short');
     const axisTitle = (m: string) => cat ? playerMetricTitle(cat, m) : metricTitle(m, registry, 'axis');
-    const formatValue = (m: string, v: unknown) => cat ? formatPlayerAxis(cat, m, v) : formatNumberForMetric(m, v);
+    const formatValue = (m: string, v: unknown) => cat ? formatPlayerAxis(cat, m, v, group) : formatNumberForMetric(m, v);
     const isLowerBetter = (m: string) => cat ? !!PLAYER_AXES[cat][m]?.lower : lowerIsBetter(m, v2, registry);
     const hasBetterSide = (m: string) => cat ? !PLAYER_AXES[cat][m]?.counting : metricHasBetterSide(m);
     let selectedSeason = season;

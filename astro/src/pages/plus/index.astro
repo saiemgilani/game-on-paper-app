@@ -10,6 +10,7 @@ import { METRIC_YEAR } from '../../utils/constants';
 import { isFeatureEnabled } from '../../utils/features';
 import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, bballPlusParts, listPhrase, PLUS_EXPORT_LEAGUES, plusLeagues, SAVED_TEAM_LEAGUES, PLUS_NFL_TEAM_BOARDS, PLUS_NFL_TEAM_BOARD_NAMES, teamBoardLive } from '../../utils/plus';
 import { ngsLive } from '../../utils/ngs';
+import { PLUS_HINT_CLEAR } from '../../utils/plusLogo';
 
 export const prerender = false;
 
@@ -33,7 +34,7 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
     <div class="container mb-4" id="plus-home" data-plus-viewer="1">
         <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
             <h1 class="fs-3 mb-0">Game on Paper Plus</h1>
-            <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2">
+            <form method="post" action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={PLUS_HINT_CLEAR}>
                 <span class="text-muted text-small d-none d-md-inline">{viewer.email}</span>
                 <button class="btn btn-sm btn-outline-secondary" type="submit">Sign out</button>
             </form>
@@ -60,7 +61,8 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
         </ul>
     </div>
     <script>
-        // The scoreboard syncs "My teams" with /plus/api/teams only for a browser that has been here signed in,
+        // The scoreboard syncs "My teams" with /plus/api/teams only for a browser that has been here signed in (or, with
+        // 'plus-gold-logo', on any page rendered for a Plus or Pro viewer: utils/plusLogo.ts),
         // so an anonymous scoreboard view never calls the API.
         try { localStorage.setItem('gop:plus', '1'); } catch { /* storage off: the scoreboard keeps a local list */ }
     </script>

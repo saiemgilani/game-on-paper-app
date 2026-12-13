@@ -999,6 +999,8 @@ describe('pages', () => {
 
     test('the subscriber page names the plan and refuses to render without locals.plus', async () => {
         const html = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus: { email: 'fan@example.com', ...plusRow() } });
+        // signing out drops the Plus hint the Header's shield reads ('plus-gold-logo'), whatever the flags
+        expect(html).toContain(`action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit="try{localStorage.removeItem('gop:plus')}catch(e){}">`);
         expect(html).toContain('Your plan: Plus');
         expect(html).toContain('href="/plus/fourth-downs"');
         const pro = await render('../src/pages/plus/index.astro', '/plus', { preview: true, plus: { email: 'coach@example.edu', ...proRow() } });

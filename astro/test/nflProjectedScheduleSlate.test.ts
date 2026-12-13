@@ -139,7 +139,7 @@ describe('slate sorts: the NFL', () => {
     test('the NFL scoreboard sorted by margin: its own flag on the row, the under-4-games note, the Python order', async () => {
         const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
-        const locals = { league: 'nfl', flagOverrides: { 'nfl-slate-sorts': true, 'image-fallback': false, 'pwa': false } } as any;
+        const locals = { league: 'nfl', flagOverrides: { 'nfl-slate-sorts': true, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } } as any;
         const slate = await prepareSlate({ ...pageAstro('/nfl?sort=margin', {}), locals } as any, 'nfl', 2026, structuredClone(NFL_W13));
         const html = await container.renderToString(SchedulePage, {
             props: { season: 2026, week: 13, seasontype: 2, isScoreboard: true, games: structuredClone(NFL_W13), slate },

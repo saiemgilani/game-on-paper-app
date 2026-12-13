@@ -24,6 +24,7 @@ import { categoryColumns, formatPlayerMetric, percentileOf, playerPath, type Sea
 import { cardLines, cardSeason, compareCategories, compareHref, MAX_COMPARE, shortPosition } from '../../utils/compare';
 import { CURRENT_YEAR } from '../../utils/constants';
 import { teamAbbr } from '../../utils/teams';
+import { isFeatureEnabled } from '../../utils/features';
 
 interface Props {
     entries: CompareEntry[]
@@ -32,6 +33,8 @@ interface Props {
 }
 const { entries, season } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
+// 'football-count-grouping' (ACC-2026-0382): the count rows (Games, Yards, ...) grouped by thousands
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
 const cfg = LEAGUES[league];
 const ids = entries.map((e) => e.id);
 
@@ -141,7 +144,7 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
 
         {cards.length > 0 && (
         <div class="table-responsive mb-3" tabindex="0" role="region" aria-label="Player comparison table">
-            <table class="table table-sm mb-0 compare-table" id="player-compare-cards">
+            <table class="table table-sm mb-0 compare-table" id="player-compare-cards" data-flag={group ? 'football-count-grouping' : undefined}>
                 <thead>
                     <tr>
                         <th scope="col" class="compare-label"><span class="visually-hidden">Metric</span></th>
@@ -196,7 +199,7 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
                                 const isBest = best !== null && rank === best;
                                 return (
                                 <td class:list={["text-center", "text-nowrap", "numeral", row ? generateColorRampValue(percentileOf(row, k, true), 100) : null, isBest ? "fw-bold" : null]} data-compare-player={c.id} data-compare-best={isBest ? 'true' : undefined} title={row ? posPctTitle(row, k) : undefined}>
-                                    {formatPlayerMetric(cat, k, row?.[k])}
+                                    {formatPlayerMetric(cat, k, row?.[k], undefined, group)}
                                     {rank !== null && (
                                         <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(rank)}</span>
                                     )}

@@ -3,7 +3,8 @@
  * 'gop-plus': "My teams" on the CFB and NFL scoreboards, and with 'bball-my-teams' the basketball ones (ACC-2026-0360,
  * NbaScoreboardRoute). Star teams in a native <dialog>, then filter the cards and
  * the phone rows to their games. The list lives in localStorage (`gop:myteams:<league>`), so the page HTML is the same
- * for every viewer and stays cacheable. A browser that has opened /plus signed in (`gop:plus`) also syncs the list
+ * for every viewer and stays cacheable. A browser that has opened /plus signed in (`gop:plus`; with 'plus-gold-logo' also
+ * any page rendered for a Plus or Pro viewer, utils/plusLogo.ts) also syncs the list
  * with /plus/api/teams, so it follows the subscriber; a 401 there drops the hint and the local list carries on. No JS:
  * the bar stays hidden and the page is today's.
  *

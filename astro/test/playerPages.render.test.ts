@@ -233,9 +233,10 @@ describe('CFB player page', () => {
         expect(row[1]).toContain('Syracuse');
         // the rank rides IN the metric cell (team/TeamCard.astro's pattern), so
         // there is no second row and the columns stay one number wide
+        // (a preview render, so 'football-count-grouping' groups the counts: the format's `group`)
         columns.forEach(([k], i) => {
             const rank = fx[`${k}_rank`];
-            const want = formatPlayerMetric('passing', k, fx[k])
+            const want = formatPlayerMetric('passing', k, fx[k], undefined, true)
                 + (rank === null || rank === undefined ? '' : ` #${formatRank(rank)}`);
             expect(row[i + 2], k).toBe(want);
         });

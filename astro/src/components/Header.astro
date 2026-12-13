@@ -9,6 +9,7 @@ import { isCupWindow } from "../utils/nbaCup";
 import SiteSearch from "./search/SiteSearch.svelte";
 import { glossaryNavHref } from "../utils/glossaryNav";
 import { plusMark } from "../utils/plus";
+import { PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusGoldLogo, plusGoldViewer } from "../utils/plusLogo";
 
 const league: League = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
@@ -23,6 +24,10 @@ const others = (Object.keys(LEAGUES) as League[]).filter((lg) => lg !== league
 const lp = (p: string) => leaguePath(league, p);
 // ' (Plus)' after an entry whose page Plus gates once Plus has launched (utils/plus.ts plusMark): '' otherwise
 const pm = (p: string) => plusMark(lp(p), Astro.locals);
+// 'plus-gold-logo' (utils/plusLogo.ts): a Plus viewer's own render draws the gold shield and keeps the hint; any other,
+// possibly cached for everyone, draws the blue one and swaps it in the browser when the hint is there
+const goldLogo = plusGoldLogo(Astro.locals);
+const plusRender = plusGoldViewer(Astro.locals);
 // a switch link keeps an admin's ?admin_view= / ?flags= override, so a cookieless ?admin_view=preview lands on the league it offered
 const switchHref = (lg: League) => carryAdminParams(leaguePath(lg, "/"), Astro.url.search);
 // basketball's grouped menus (BASKETBALL_NAV): only the entries this viewer's flags, league and the Cup window allow, and a
@@ -41,7 +46,7 @@ const bball = football ? null : (() => {
 <header class="p-2 border-bottom">
     <nav class="navbar navbar-expand-sm bg-body-tertiary">
         <div class="container">
-            <a href={lp("/")} class="fs-4 blog-header-logo text-decoration-none text-reset me-2"><img src="/assets/img/favicon.svg" height="25px" class="align-self-center me-2"/>Game on Paper</a>
+            <a href={lp("/")} class="fs-4 blog-header-logo text-decoration-none text-reset me-2"><img src={plusRender ? PLUS_LOGO_SRC : "/assets/img/favicon.svg"} height="25px" class="align-self-center me-2" data-flag={goldLogo ? 'plus-gold-logo' : undefined}/>Game on Paper{goldLogo && <script is:inline set:html={plusRender ? PLUS_HINT_SET : PLUS_LOGO_SWAP}></script>}</a>
             <button class="btn btn-sm btn-outline-primary d-inline d-sm-none" type="button" data-bs-toggle="collapse" data-bs-target="#navOptions" aria-controls="navOptions" aria-expanded="false" aria-label="Toggle navigation">
                 <i class="bi bi-justify"></i>
             </button>
