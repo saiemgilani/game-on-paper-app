@@ -106,11 +106,12 @@ describe('CFB compare page', () => {
         expect(metricCells(page, '4433971', 'rushing').length).toBe(categoryColumns('rushing').length);
         expect(metricCells(page, '5000001', 'rushing').every(([, t]) => t === '—')).toBe(true);
         // each metric cell is the season table's: the leaderboard format, shaded by his position percentile
+        // (a preview render, so 'football-count-grouping' groups the counts: the format's `group`)
         const line = cfb.seasons.data.find((r: any) => r.season === 2024 && r.category === 'passing');
         const cells = metricCells(page, '4433971', 'passing');
         categoryColumns('passing').forEach(([k], i) => {
             const shade = generateColorRampValue(percentileOf(line, k, true), 100);
-            expect(cells[i][1].startsWith(formatPlayerMetric('passing', k, line[k])), k).toBe(true);
+            expect(cells[i][1].startsWith(formatPlayerMetric('passing', k, line[k], undefined, true)), k).toBe(true);
             if (shade) expect(cells[i][0], k).toContain(shade);
         });
         // a null percentile is an unshaded cell

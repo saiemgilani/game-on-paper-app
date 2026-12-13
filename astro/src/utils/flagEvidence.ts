@@ -711,6 +711,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
         prs: [GOP_INBOX_PR],
     },
+    'football-count-grouping': {
+        // a player board (the all-time boards share its table), a team page's player tables, a career page's Career row
+        leagues: ['cfb', 'nfl'],
+        routes: ['/year/2025/players/passing', '/nfl/year/2025/players/rushing', '/nfl/year/2025/team/12', '/nfl/players/3139477'],
+        reads: [], sources: ["each surface's own rows (no new read)"],
+        prs: [842],
+    },
     'static-wp-line': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],

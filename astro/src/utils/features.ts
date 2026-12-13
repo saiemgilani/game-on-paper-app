@@ -1120,6 +1120,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues.
     // Off: the panel as before, byte-for-byte.
     'decision-in-team-stats': 'preview',
+    // The football stat surfaces print whole counts grouped by thousands ("4,191", not "4191"): the season and all-time
+    // player boards, the player page's season table, Career row and summary, compare, the team page's passing, rushing
+    // and receiving tables and leader lines, the pregame Players to Watch card, Season Search and the player chart
+    // builder. Rates, percentages and decimals are unchanged. Both leagues. Off: every surface is byte-for-byte today's.
+    //
+    // ACC-2026-0382 (Jack's feedback, football half; the basketball boards group with fmtInt, #837). One rule:
+    // utils/misc.ts groupCount (toLocaleString('en-US')), reached through formatPlayerMetric's and formatPlayerAxis's
+    // `group`. The game page's box score and play-by-play are per-game lines and stay as they are.
+    'football-count-grouping': 'preview',
     // ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that
     // added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>,
     // utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name.

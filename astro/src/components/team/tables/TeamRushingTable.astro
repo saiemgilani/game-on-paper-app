@@ -1,6 +1,7 @@
 ---
 import type { SDVRushingSummary } from '../../../resources/sdv';
-import { formatStat } from '../../../utils/misc';
+import { formatStat, groupCount } from '../../../utils/misc';
+import { isFeatureEnabled } from '../../../utils/features';
 import TeamPlayerTable from './TeamPlayerTable.astro';
 
 interface Props {
@@ -8,9 +9,12 @@ interface Props {
 }
 
 const { players } = Astro.props;
+// 'football-count-grouping' (ACC-2026-0382): the count cells grouped by thousands
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
+function count<T>(v: T) { return groupCount(v, group); }
 ---
 
-<TeamPlayerTable id="rushing-players" title="Rushing" show={true}>
+<TeamPlayerTable id="rushing-players" title="Rushing" show={true} flag={group ? 'football-count-grouping' : undefined}>
     <Fragment slot="header">
         <th rowspan="1" colspan="1"></th>
         <th rowspan="1" colspan="1" class="box-heading" style="text-align: center;">Carries</th>
@@ -28,10 +32,10 @@ const { players } = Astro.props;
             players.map((p: any) => (
                 <tr>
                 <td style="text-align: left;">{ p.rusher_player_name }</td>
-                <td class="numeral" style="text-align: center;">{ p.plays }</td>
-                <td class="numeral" style="text-align: center;">{ p.yards }</td>
-                <td class="numeral" style="text-align: center;">{ p.rushing_td }</td>
-                <td class="numeral" style="text-align: center;">{ p.fumbles }</td>
+                <td class="numeral" style="text-align: center;">{ count(p.plays) }</td>
+                <td class="numeral" style="text-align: center;">{ count(p.yards) }</td>
+                <td class="numeral" style="text-align: center;">{ count(p.rushing_td) }</td>
+                <td class="numeral" style="text-align: center;">{ count(p.fumbles) }</td>
                 <td class="numeral" style="text-align: center;">{ formatStat(p.yardsplay, 2, 2) }</td>
                 <td class="numeral" style="text-align: center;">{ formatStat(p.EPAplay, 2, 2) }</td>
                 <td class="numeral" style="text-align: center;">{ formatStat(p.TEPA, 2, 2) }</td>

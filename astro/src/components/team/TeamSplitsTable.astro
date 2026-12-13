@@ -1,6 +1,7 @@
 ---
 import type { SDVTeamTendency } from '../../resources/sdv';
-import { formatNumber, formatPercent, formatRank, generateColorRampValue } from '../../utils/misc';
+import { formatNumber, formatPercent, formatRank, generateColorRampValue, groupCount } from '../../utils/misc';
+import { isFeatureEnabled } from '../../utils/features';
 import { TEAM_SPLIT_MIN_PLAYS, teamSplitRows } from '../../utils/teamSplits';
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
 
@@ -11,6 +12,8 @@ interface Props {
 }
 
 const { row, season } = Astro.props;
+// 'football-count-grouping' (preview): a season's plays grouped by thousands, as the player tables beside it
+const groupCounts = isFeatureEnabled('football-count-grouping', Astro.locals);
 const league = Astro.locals.league ?? 'cfb';
 // both sides render; the select shows one, and ?side=def opens on Defense
 const side = Astro.url.searchParams.get('side') === 'def' ? 'def' : 'off';
@@ -49,7 +52,7 @@ const caption = ranked
         {bySide.map(([s, rows]) => rows.map((r) => (
             <tr data-side={s} data-split={r.key} class:list={[s !== side && 'd-none']}>
                 <td class:list={["text-left", "text-nowrap", r.sub && "ps-4 text-muted text-small"]}>{r.title ? <abbr title={r.title}>{r.label}</abbr> : r.label}</td>
-                <td class="numeral text-center">{formatNumber(r.plays, 0)}</td>
+                <td class="numeral text-center">{groupCounts ? groupCount(formatNumber(r.plays, 0), true) : formatNumber(r.plays, 0)}</td>
                 <td class="numeral text-center">{formatPercent(r.pass_rate)}</td>
                 {([[formatNumber(r.epa_per_play, 2), r.epa_rank], [formatPercent(r.success_rate), r.success_rank]] as const).map(([text, rank]) => (
                     <td class:list={["numeral", "text-center", generateColorRampValue(rank, r.ranked, true)]}>
