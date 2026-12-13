@@ -2581,3 +2581,5 @@ tests set it on a copy.
 **Used by:** `test/nbaCap.test.ts` (the strip, the read, the route and the render) and the PR's screenshots.
 
 **To regenerate:** edit by hand, keeping it synthetic and the by-season totals equal to the players' amounts.
+It also ships in the Worker bundle: the PR-evidence preview renders it in place of the private file
+(`NBA_CAP_EVIDENCE_FIXTURE`, `routes/nba/teamCap.ts` `evidenceFixtureOn`). Keep it synthetic: never real names or amounts.
