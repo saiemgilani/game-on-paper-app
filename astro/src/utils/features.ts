@@ -758,13 +758,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // G2 (NM-0211): Team Stats gets a Drive Summary table under its "Show only" select, for the window it picks: how each
     // team took over and how its drives ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and
     // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
-    // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged.
-    'game-drive-summary': 'preview',
+    // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged. 'on' (owner 2026-12-12
+    // 17:45 ET): one game's own drives on that game's page, a per-game value, so free under the Plus rule (owner 2026-12-07).
+    'game-drive-summary': 'on',
     // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
     // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
     // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only
-    // with this on. Off, a final or pregame, or a payload without the time: nothing rendered.
-    'game-updated-stamp': 'preview',
+    // with this on. Off, a final or pregame, or a payload without the time: nothing rendered. 'on' (owner 2026-12-12 17:45 ET;
+    // checked live on Army-Navy 401862844 through the preview surface at 17:52 ET, before the flip): metadata, not a stat, so free.
+    'game-updated-stamp': 'on',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
