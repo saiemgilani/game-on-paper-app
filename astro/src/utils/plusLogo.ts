@@ -4,14 +4,14 @@
  *
  * A render made for a Plus viewer (`locals.plus`, or `locals.pro`: every Pro tier includes Plus; the middleware keeps both
  * out of Workers Caching) draws the gold
- * shield itself and leaves the Plus hint in this browser (myTeams.ts PLUS_HINT_KEY). Any other render can be a cached
+ * shield itself and leaves the Plus hint in this browser (plusHint.ts PLUS_HINT_KEY). Any other render can be a cached
  * copy served to everyone, so it draws the blue shield followed by a few bytes of inline script, run before the first
  * paint, that swap in the gold one when the browser holds the hint. The hint is left by /plus and every Plus render, set
  * or cleared by /account from the entitlement, and cleared by a sign-out form or a 401 from /plus/api/teams. No hint, no
  * script or no storage: the blue shield, as today.
  */
 import { isFeatureEnabled } from './features';
-import { PLUS_HINT_KEY } from './myTeams';
+import { PLUS_HINT_KEY } from './plusHint';
 import { hasPlus } from './pro';
 
 export const PLUS_LOGO_SRC = '/assets/img/favicon-plus.svg';
@@ -37,3 +37,14 @@ export const PLUS_HINT_SET = `try{localStorage.setItem('${PLUS_HINT_KEY}','1')}c
 
 /** This browser is not signed into Plus (a sign-out form's onsubmit, /account without Plus). */
 export const PLUS_HINT_CLEAR = `try{localStorage.removeItem('${PLUS_HINT_KEY}')}catch(e){}`;
+
+const BLUE_SRC = '/assets/img/favicon.svg';
+
+/**
+ * /account, at the end of the page: the entitlement it read sets or drops the hint, and corrects the Header's shield,
+ * which the swap drew from the old hint before this page knew better.
+ */
+export function plusHintSync(hasPlus: boolean): string {
+    return (hasPlus ? PLUS_HINT_SET : PLUS_HINT_CLEAR)
+        + `try{document.querySelector('img[data-flag="plus-gold-logo"]').src='${hasPlus ? PLUS_LOGO_SRC : BLUE_SRC}'}catch(e){}`;
+}

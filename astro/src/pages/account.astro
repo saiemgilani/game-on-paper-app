@@ -10,7 +10,7 @@ import { getSecret } from 'astro:env/server';
 import GenericPage from '../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../utils/features';
 import { activeStoredEntitlement, hasPlus, isProTier, PRO_ANALYST_PDFS_PER_MONTH, PRO_FILES_PER_DAY } from '../utils/pro';
-import { PLUS_HINT_CLEAR, PLUS_HINT_SET, plusGoldLogo } from '../utils/plusLogo';
+import { PLUS_HINT_CLEAR, plusGoldLogo, plusHintSync } from '../utils/plusLogo';
 import { entitlementParts } from '../utils/entitlements';
 import { proSessionEmail, readDownloadUsage } from '../resources/pro';
 import { PLUS_EXPORTS_PER_DAY, readExportUsage } from '../resources/plus';
@@ -221,6 +221,6 @@ const METHODS: [string, string][] = [['email', 'Email link'], ['google', 'Google
             </form>
         </section>
     </div>
-    {/* 'plus-gold-logo': this page knows the entitlement, so it sets or drops the hint the Header's shield reads */}
-    {goldLogo && <script is:inline set:html={hasPlus(ent) ? PLUS_HINT_SET : PLUS_HINT_CLEAR}></script>}
+    {/* 'plus-gold-logo': this page knows the entitlement, so it sets or drops the hint the Header's shield reads, and fixes the shield */}
+    {goldLogo && <script is:inline set:html={plusHintSync(hasPlus(ent))}></script>}
 </GenericPage>

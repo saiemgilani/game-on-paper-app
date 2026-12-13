@@ -61,7 +61,8 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
         </ul>
     </div>
     <script>
-        // The scoreboard syncs "My teams" with /plus/api/teams only for a browser that has been here signed in,
+        // The scoreboard syncs "My teams" with /plus/api/teams only for a browser that has been here signed in (or, with
+        // 'plus-gold-logo', on any page rendered for a Plus or Pro viewer: utils/plusLogo.ts),
         // so an anonymous scoreboard view never calls the API.
         try { localStorage.setItem('gop:plus', '1'); } catch { /* storage off: the scoreboard keeps a local list */ }
     </script>

@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import Header from '../src/components/Header.astro';
 import ProNav from '../src/components/pro/ProNav.astro';
 import { PLUS_HINT_KEY } from '../src/utils/myTeams';
-import { PLUS_HINT_CLEAR, PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP } from '../src/utils/plusLogo';
+import { PLUS_HINT_CLEAR, PLUS_HINT_SET, PLUS_LOGO_SRC, PLUS_LOGO_SWAP, plusHintSync } from '../src/utils/plusLogo';
 
 // 'plus-gold-logo' (utils/plusLogo.ts): the gold GP+ shield as the Header logo for a browser signed into Plus.
 let container: AstroContainer;
@@ -103,6 +103,27 @@ describe('sign-out drops the hint', () => {
         const off = await nav({ 'plus-gold-logo': false });
         expect(off).toContain('action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2">');
         expect(off).not.toContain('onsubmit');
+    });
+});
+
+describe('the pages that know the entitlement keep the hint', () => {
+    // /account and /plus read KV and a session, so their wiring is checked in the source; the scripts themselves are above
+    const src = (p: string) => readFileSync(new URL(`../src/pages/${p}`, import.meta.url), 'utf8');
+    test('/account sets or drops it from the plan and fixes the shield; its sign-out form drops it', () => {
+        expect(src('account.astro')).toContain('{goldLogo && <script is:inline set:html={plusHintSync(hasPlus(ent))}></script>}');
+        expect(src('account.astro')).toContain('action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={goldLogo ? PLUS_HINT_CLEAR : undefined}>');
+    });
+    test("/plus's sign-out form drops it", () => {
+        expect(src('plus/index.astro')).toContain('action="/pro/logout" class="ms-auto mb-0 d-flex align-items-center gap-2" onsubmit={plusGoldLogo(Astro.locals) ? PLUS_HINT_CLEAR : undefined}>');
+    });
+    test('plusHintSync writes the hint and points the shield at the plan', () => {
+        for (const has of [true, false]) {
+            const s = { data: new Map<string, string>(has ? [] : [[PLUS_HINT_KEY, '1']]), setItem(k: string, v: string) { this.data.set(k, v); }, removeItem(k: string) { this.data.delete(k); } };
+            const img = { src: has ? '/assets/img/favicon.svg' : PLUS_LOGO_SRC };
+            new Function('localStorage', 'document', plusHintSync(has))(s, { querySelector: (q: string) => (q === 'img[data-flag="plus-gold-logo"]' ? img : null) });
+            expect(s.data.get(PLUS_HINT_KEY) ?? null).toBe(has ? '1' : null);
+            expect(img.src).toBe(has ? PLUS_LOGO_SRC : '/assets/img/favicon.svg');
+        }
     });
 });
 
