@@ -15,7 +15,7 @@ import type { NbaGame } from '../resources/nbaGame';
 import type { StoredEntitlement } from './pro';
 import { cleanAbbreviation, formatDistance, formatYardline } from './misc';
 import { toCsv } from './csv';
-import { CFB_FLAGGED_TEAM_CATEGORIES, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
+import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, teamCategoryFirstSeason } from './constants';
 import { isPlusBuilderMetric } from './chartBuilder';
 import { BBALL_PLUS_FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
 import { isAllTimePath } from './players';
@@ -24,7 +24,7 @@ import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeason
 import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
-import { USAGE_FIRST_SEASON } from './usageBoard';
+import { USAGE_DEFAULT_SORT, USAGE_FIRST_SEASON, usageSort } from './usageBoard';
 
 /** What the middleware puts on `locals.plus` for a viewer with any live entitlement. */
 export interface PlusViewer extends StoredEntitlement { email: string }
@@ -85,6 +85,19 @@ export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagO
 export function isUsageBoardPage(path: string, enabled: (flag: string) => boolean): boolean {
     const m = /^(\/nfl)?\/year\/(\d{4})\/players\/usage\/?$/.exec(path);
     return !!m && (!m[1] || enabled('nfl')) && enabled('usage-leaderboard') && Number(m[2]) >= USAGE_FIRST_SEASON;
+}
+
+/**
+ * The Usage board's teaser is its default view only (owner 2026-12-12, "Default view only"): this season, the default sort.
+ * For a reader without Plus asking a Usage board for another season or sort, the default view's path (the middleware
+ * redirects there); null for the default view itself or any other page. A season past this one goes there too.
+ */
+export function usageTeaserDefault(path: string, query: URLSearchParams): string | null {
+    const m = /^(\/nfl)?\/year\/(\d{4})\/players\/usage\/?$/.exec(path);
+    if (!m) return null;
+    // an unknown ?sort= renders the default sort already (usageSort)
+    if (Number(m[2]) === METRIC_YEAR && usageSort(query.get('sort')) === USAGE_DEFAULT_SORT) return null;
+    return `${m[1] ?? ''}/year/${METRIC_YEAR}/players/usage`;
 }
 
 /**
@@ -209,12 +222,19 @@ export const BBALL_PLUS_PARTS: Record<string, string[]> = {
     'WAR and impact beyond BPM': ['bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe', 'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-career'],
     'play types': ['bball-play-types', 'bball-play-styles', 'bball-situational'],
     'the shot finder': ['bball-shot-filters', 'bball-league-shots'],
+    'tournament odds': ['bball-bracketology-odds'],
+};
+
+/** A part that renders only on one page: the tournament odds live on the college bracketology view, so the card names them
+ *  only with that page live. */
+const BBALL_PART_PAGE: Record<string, (enabled: (flag: string) => boolean) => boolean> = {
+    'tournament odds': (enabled) => enabled('bball-bracketology') && (enabled('mbb') || enabled('wbb')),
 };
 
 /** The basketball depth layer's parts (BBALL_PLUS_PARTS) live for the viewer; none without a basketball league live. */
 export function bballPlusParts(enabled: (flag: string) => boolean): string[] {
     if (!['nba', 'wnba', 'mbb', 'wbb'].some(enabled)) return [];
-    return Object.entries(BBALL_PLUS_PARTS).filter(([, flags]) => flags.some(enabled)).map(([name]) => name);
+    return Object.entries(BBALL_PLUS_PARTS).filter(([name, flags]) => flags.some(enabled) && (BBALL_PART_PAGE[name]?.(enabled) ?? true)).map(([name]) => name);
 }
 
 /** A part flag that renders only inside another: the WAR and Shot Making boards live in 'bball-leaderboards-v2' (config.ts).

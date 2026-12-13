@@ -30,8 +30,8 @@ declare namespace App {
         /** 'football-best-games' (ACC-2026-0363): this final's sdv-db game_excitement row, read by routes/game.ts before
          *  the cache policy; null = none (no row yet, or the read failed: the route shortens the page's hold) */
         gameExcitement?: import('./resources/bestGames').GameExcitementRow | null;
-        /** the Pro entitlement, resolved by the middleware on /pro paths, and on a basketball game page with a market panel
-         *  live only when it opens the odds board (features.ts BBALL_PRO_FLAGS); null = none or expired */
+        /** the Pro entitlement, resolved by the middleware on /pro paths, and on a basketball or NFL game page with a Pro
+         *  panel live (utils/pro.ts hasProPanels), only when it opens the odds board; null = none or expired */
         pro?: import('./utils/pro').ProViewer | null;
         /** 'gop-plus': the viewer's live entitlement of any tier (Pro includes Plus), resolved by the middleware on /plus paths; null = none */
         plus?: import('./utils/plus').PlusViewer | null;

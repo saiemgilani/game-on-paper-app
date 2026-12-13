@@ -449,6 +449,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_lines', 'rated_priors']), prs: [470],
         todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
     },
+    // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
+    'nfl-props': {
+        leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],
+        todo: 'sdv-db nfl.player_props is not loaded yet (the read 404s and the panel is dropped); and a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
+    },
     'bball-pbp-controls': {
         leagues: BB, routes: [NBA_FINAL, `${MBB_FINAL}?order=desc`], reads: [], sources: ['the page\'s own plays'], prs: [470],
     },
@@ -459,18 +464,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
 
     // ---- football and shared ----
     'usage-leaderboard': {
-        leagues: ['cfb', 'nfl'], routes: ['/year/2025/players/usage', '/nfl/year/2025/players/usage'],
+        // this season: a reader without Plus (the job's) is redirected from any other season to it (utils/plus.ts usageTeaserDefault)
+        leagues: ['cfb', 'nfl'], routes: ['/year/2026/players/usage', '/nfl/year/2026/players/usage'],
         // the college board also needs the season's FBS list (team_summaries): no list, no board
         reads: ['cfb/usage_players', 'cfb/team_summaries', 'nfl/usage_players'],
         gates: ['owner-decision'], prs: [813],
-    },
-    'game-drive-summary': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary, driveSummarySpans)'],
-        gates: ['owner-decision'], prs: [812],
-    },
-    'game-updated-stamp': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL], reads: [], sources: ['processor: GET /{league}/{id}/process (updatedAt)'],
-        gates: ['live-game-check'], prs: [808], todo: 'renders only on a live game: the sample page is a final, so P3 needs a live game id',
     },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],

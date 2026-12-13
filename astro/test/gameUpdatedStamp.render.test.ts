@@ -21,11 +21,12 @@ function payload(league: keyof typeof FIXTURES, live: boolean, updatedAt: string
     return game;
 }
 
-async function render(league: keyof typeof FIXTURES, game: any, on: boolean) {
+// on undefined: no override, so the flag's own state (a public viewer)
+async function render(league: keyof typeof FIXTURES, game: any, on?: boolean) {
     const { default: GameHeader } = await import('../src/components/game/GameHeader.astro');
     return container.renderToString(GameHeader, {
         props: { game },
-        locals: { league, flagOverrides: { 'game-updated-stamp': on } } as any,
+        locals: { league, flagOverrides: on === undefined ? {} : { 'game-updated-stamp': on } } as any,
     });
 }
 const LINE = /<p[^>]*data-flag="game-updated-stamp"[^>]*>Updated <time datetime="([^"]+)" data-freshness[^>]*>([^<]+)<\/time><\/p>/g;
@@ -42,7 +43,10 @@ describe('game-updated-stamp: the live header says when its data was built', () 
             }
             expect(html).toContain('LIVE - 5:00 - 2nd Quarter');
         });
-        test(`[${league}] off: the header the public gets today, script included`, async () => {
+        test(`[${league}] public (the flag is on, owner 2026-12-12): every viewer of a live game gets the line`, async () => {
+            expect([...(await render(league, payload(league, true))).matchAll(LINE)]).toHaveLength(2);
+        });
+        test(`[${league}] off: the header without the line, script included`, async () => {
             const html = await render(league, payload(league, true), false);
             expect(html).not.toContain('game-updated-stamp');
             expect(html).not.toContain('data-freshness');

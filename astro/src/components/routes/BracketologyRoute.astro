@@ -16,7 +16,9 @@ import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
-import { isFeatureEnabled } from '../../utils/features';
+import { isFeatureEnabled, isFlagLive } from '../../utils/features';
+import { PLUS_TEASER_ROWS, teaserCutsBoard } from '../../utils/plus';
+import PlusTeaser from '../plus/PlusTeaser.astro';
 
 interface Props { data: BracketologyParams }
 const { league, seasons, current, pick, data, view, conference } = Astro.props.data;
@@ -65,13 +67,18 @@ const SEEDS = Array.from({ length: 16 }, (_, i) => i + 1);
 const seedProb = (r: SeasonSimRow, s: number) => r[`seed_${s}_prob`] ?? 0;
 // tournament odds ('bball-bracketology-odds'): every team with a Sweet 16 chance that prints as at least 1%, by title chance
 // then each earlier round; none once the producer nulls them (the day after the First Four starts) or before sdv-db carried them
+// the third label is the phone header (below md), so the Title column fits a 375px screen
 const ROUNDS = [
-    ['reach_s16_prob', 'Sweet 16'], ['reach_e8_prob', 'Elite 8'], ['reach_f4_prob', 'Final Four'], ['reach_final_prob', 'Final'], ['champion_prob', 'Title'],
+    ['reach_s16_prob', 'Sweet 16', 'S16'], ['reach_e8_prob', 'Elite 8', 'E8'], ['reach_f4_prob', 'Final Four', 'F4'], ['reach_final_prob', 'Final', 'Final'], ['champion_prob', 'Title', 'Title'],
 ] as const;
-const tourney = isFeatureEnabled('bball-bracketology-odds', Astro.locals)
+const allOdds = isFlagLive('bball-bracketology-odds', Astro.locals)
     ? sims.filter((r) => (r.reach_s16_prob ?? 0) >= 0.005)
         .sort((a, b) => [...ROUNDS].reverse().reduce((d, [k]) => d || (b[k] ?? 0) - (a[k] ?? 0), 0))
     : [];
+// the odds are Plus (owner 2026-12-12, "Bracket free, odds Plus"; features.ts BBALL_PLUS_FLAGS): once 'gop-plus' is on, a
+// reader without Plus gets the first PLUS_TEASER_ROWS rows and the Plus card, and a list no longer than that is shown whole
+const oddsTeaser = !isFeatureEnabled('bball-bracketology-odds', Astro.locals) && teaserCutsBoard(allOdds.length);
+const tourney = oddsTeaser ? allOdds.slice(0, PLUS_TEASER_ROWS) : allOdds;
 
 // standings and team sheets: one conference or all
 const confs = [...new Map(sims.map((r) => [String(r.conference_id), r.conference ?? 'Other'])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
@@ -202,7 +209,9 @@ const shownIds = view === 'bracket'
               <table class="table table-sm align-middle table-fix-first-col">
                 <caption class="visually-hidden">Chance to reach each round of the NCAA tournament, by title chance</caption>
                 <thead>
-                  <tr><th>Team</th><th class="text-center" title="Chance to make the field on Selection Sunday">Bid</th>{ROUNDS.map(([, l]) => (<th class="text-center">{l}</th>))}</tr>
+                  <tr><th>Team</th><th class="text-center" title="Chance to make the field on Selection Sunday">Bid</th>{ROUNDS.map(([, l, s]) => (s === l
+                    ? <th class="text-center">{l}</th>
+                    : <th class="text-center"><span class="d-md-none" aria-hidden="true">{s}</span><span class="visually-hidden d-md-none">{l}</span><span class="d-none d-md-inline">{l}</span></th>))}</tr>
                 </thead>
                 <tbody>
                   {tourney.map((r) => (
@@ -215,6 +224,7 @@ const shownIds = view === 'bracket'
                 </tbody>
               </table>
             </div>
+            {oddsTeaser && <PlusTeaser rest="every team's tournament odds" />}
           </section>
         )}
       </Fragment>

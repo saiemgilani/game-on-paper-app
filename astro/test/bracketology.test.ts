@@ -12,7 +12,8 @@ import Header from '../src/components/Header.astro';
 import type { BracketologyParams } from '../src/routes/basketball/bracketology';
 import type { CollegeSnapshot } from '../src/resources/bracketology';
 import { bubbleGroups, collegeSeasonOf, pickSnapshot, projectedField, type Snapshot } from '../src/utils/bracketology';
-import { FLAGS } from '../src/utils/features';
+import { BBALL_PLUS_FLAGS, FLAGS } from '../src/utils/features';
+import { BBALL_PLUS_PARTS, bballPlusParts, PLUS_TEASER_ROWS } from '../src/utils/plus';
 import { withoutRoot } from './helpers/astroRoot';
 
 const fixture = (): CollegeSnapshot & { snapshot: Snapshot } =>
@@ -228,7 +229,16 @@ describe("the 'bball-bracketology-odds' flag", () => {
         const data = withOdds();
         const section = odds(await render(params({ data })));
         expect(section).toBeDefined();
-        expect([...section.matchAll(/<th[^>]*>([^<]+)<\/th>/g)].map((m) => m[1])).toEqual(['Team', 'Bid', 'Sweet 16', 'Elite 8', 'Final Four', 'Final', 'Title']);
+        const heads = [...section.matchAll(/<th(\s[^>]*)?>(.*?)<\/th>/g)];
+        const label = (cls: string) => heads.map(([, , h]) => h.match(new RegExp(`<span class="${cls}"[^>]*>([^<]+)</span>`))?.[1] ?? h);
+        // desktop keeps the full round names; phones (below md) get short ones, so the Title column fits 375px
+        expect(label('d-none d-md-inline')).toEqual(['Team', 'Bid', 'Sweet 16', 'Elite 8', 'Final Four', 'Final', 'Title']);
+        expect(label('d-md-none')).toEqual(['Team', 'Bid', 'S16', 'E8', 'F4', 'Final', 'Title']);
+        // screen readers hear the full name at every width
+        expect(heads.slice(2, 5).map(([, , h]) => h.match(/<span class="visually-hidden d-md-none">([^<]+)<\/span>/)?.[1])).toEqual(['Sweet 16', 'Elite 8', 'Final Four']);
+        expect(heads.slice(2, 5).every(([, , h]) => /<span class="d-md-none" aria-hidden="true">/.test(h))).toBe(true);
+        // and the desktop name stays in the accessibility tree (no aria-hidden on it)
+        expect(heads.slice(2, 5).map(([, , h]) => h.match(/<span class="d-none d-md-inline"([^>]*)>/)?.[1])).toEqual(['', '', '']);
         // only rows that print as at least 1% at the Sweet 16
         const shown = data.sims.filter((r) => r.reach_s16_prob >= 0.005).sort((a, b) => b.champion_prob - a.champion_prob);
         expect(shown.length).toBeLessThan(data.sims.filter((r) => r.reach_s16_prob > 0).length);
@@ -254,5 +264,59 @@ describe("the 'bball-bracketology-odds' flag", () => {
         });
         expect(odds(off)).toBeUndefined();
         expect(off).toContain('Seed distribution');
+    });
+    // Plus (owner 2026-12-12, "Bracket free, odds Plus"): the odds are a BBALL_PLUS_FLAGS section
+    describe('behind Plus', () => {
+        const as = (locals: Record<string, unknown>, data = withOdds()) => container.renderToString(BracketologyRoute, {
+            props: { data: params({ data }) }, locals: { league: 'mbb', preview: true, ...locals } as any,
+        });
+        const launched = { flagOverrides: { 'gop-plus': true } };
+        const rows = (html: string) => [...odds(html).split('<tbody>')[1].matchAll(/team-logo-(\d+)/g)].map((m) => Number(m[1]));
+        test('is a Plus flag, named on the Plus card', () => {
+            expect(BBALL_PLUS_FLAGS.has('bball-bracketology-odds')).toBe(true);
+            expect(BBALL_PLUS_PARTS['tournament odds']).toEqual(['bball-bracketology-odds']);
+            // named only with the college bracketology page live
+            const named = (on: string[]) => bballPlusParts((f) => on.includes(f)).includes('tournament odds');
+            expect(named(['mbb', 'bball-bracketology', 'bball-bracketology-odds'])).toBe(true);
+            expect(named(['wbb', 'bball-bracketology', 'bball-bracketology-odds'])).toBe(true);
+            expect(named(['nba', 'bball-bracketology', 'bball-bracketology-odds'])).toBe(false);
+            expect(named(['mbb', 'bball-bracketology-odds'])).toBe(false);
+        });
+        test('once Plus launched, a reader without Plus gets the first rows and the Plus card; the bracket and bids stay free', async () => {
+            const full = await as({});
+            const html = await as(launched);
+            const every = rows(full);
+            expect(every.length).toBeGreaterThan(PLUS_TEASER_ROWS);
+            expect(rows(html)).toEqual(every.slice(0, PLUS_TEASER_ROWS));
+            expect(odds(html)).toContain('id="plus-teaser"');
+            expect(odds(full)).not.toContain('id="plus-teaser"');
+            // the free page above the odds is unchanged: projected field, bid chances, seed distribution (the Header
+            // changes with the launch, so the comparison starts at the projected field)
+            const strip = (h: string) => h.split('id="bracketology-odds"')[0].split('Projected field')[1];
+            expect(strip(full)).toContain('Seed distribution');
+            expect(strip(html)).toBe(strip(full));
+            expect(html).toContain('Seed distribution');
+        });
+        test('a Plus reader gets every row once Plus launched', async () => {
+            const full = await as({});
+            const html = await as({ ...launched, plus: { email: 'reader@example.test', tier: 'plus' } });
+            expect(rows(html)).toEqual(rows(full));
+            expect(odds(html)).not.toContain('id="plus-teaser"');
+        });
+        test('a list no longer than the teaser is shown whole, with no card', async () => {
+            const data = withOdds();
+            const top = [...data.sims].sort((a, b) => b.champion_prob - a.champion_prob).slice(0, PLUS_TEASER_ROWS).map((r) => r.team_id);
+            const keep = new Set(top);
+            const sims = data.sims.map((r) => (keep.has(r.team_id) ? r : { ...r, reach_s16_prob: 0 }));
+            const html = await as(launched, { ...data, sims });
+            expect(rows(html)).toEqual(top);
+            expect(odds(html)).not.toContain('id="plus-teaser"');
+        });
+        test('the public never sees the odds before the launch: the flag stays at preview, and a reader without the preview cookie gets no section', async () => {
+            // never 'on' before Plus is: the gate is open until the launch
+            expect(FLAGS['bball-bracketology-odds'] !== 'on' || FLAGS['gop-plus'] === 'on').toBe(true);
+            expect(FLAGS['bball-bracketology-odds']).toBe('preview');
+            expect(odds(await as({ preview: false, flagOverrides: { 'bball-bracketology': true } }))).toBeUndefined();
+        });
     });
 });

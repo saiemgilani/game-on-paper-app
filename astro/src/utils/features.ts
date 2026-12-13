@@ -155,6 +155,10 @@ export const FLAGS: Record<string, FeatureState> = {
     'bball-bracketology': 'preview',
     // Tournament odds on /<mbb|wbb>/bracketology (ACC-2026-0171 B): each team's chance to reach the Sweet 16 ..
     // win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's.
+    // Plus (owner 2026-12-12, "Bracket free, odds Plus"; BBALL_PLUS_FLAGS): once 'gop-plus' is on, a reader without Plus gets
+    // the first PLUS_TEASER_ROWS rows and the Plus card. Keep it at 'preview' until 'gop-plus' is on: before the launch the gate
+    // is open (isPlusLaunched), so 'on' would show every reader the full odds; for the same reason, a 'gop-plus' rollback takes
+    // this flag back to 'preview' first (test/bracketology.test.ts fails CI on 'on' here with 'gop-plus' not 'on').
     'bball-bracketology-odds': 'preview',
     // Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each
     // league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official
@@ -553,6 +557,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // closest projected margin, closest win %, game quality) from the NFL pregame projection on this season's ratings.
     // Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's.
     'nfl-slate-sorts': 'preview',
+    // ACC-2026-0367: the NFL game page's player props panel, basketball's 'bball-props' for football: each player's closing
+    // line for passing yards and TDs, rushing yards, receptions and receiving yards with the no-vig over chance (sdv-db's
+    // nfl.player_props), beside the page's box score count. No panel when the game has no matched lines or the read fails
+    // (the table is not loaded yet). Off: no read and the game page is today's. A Pro panel (NFL_PRO_FLAGS): on, it still
+    // renders and reads only for a viewer whose entitlement opens /pro/odds, or a signed-in admin.
+    'nfl-props': 'preview',
     // The head-coach boards for both leagues: /year/N/coaches/*, /coaches/* and
     // their /nfl twins, the header's Head Coaches section and the sitemap's
     // coach URLs. Gated in middleware exactly like 'nfl' (utils/coaches.ts
@@ -762,13 +772,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // G2 (NM-0211): Team Stats gets a Drive Summary table under its "Show only" select, for the window it picks: how each
     // team took over and how its drives ended, three-and-outs forced, points off turnovers, first downs by type, largest lead and
     // time in the lead, and time of possession by the quarter a drive started, from the payload's driveSummary / driveSummarySpans (sportsdataverse-py's
-    // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged.
-    'game-drive-summary': 'preview',
+    // drive summary, already sent; utils/driveSummary.ts). Off: no island prop, Team Stats is unchanged. 'on' (owner 2026-12-12
+    // 17:45 ET): one game's own drives on that game's page, a per-game value, so free under the Plus rule (owner 2026-12-07).
+    'game-drive-summary': 'on',
     // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
     // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
     // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only
-    // with this on. Off, a final or pregame, or a payload without the time: nothing rendered.
-    'game-updated-stamp': 'preview',
+    // with this on. Off, a final or pregame, or a payload without the time: nothing rendered. 'on' (owner 2026-12-12 17:45 ET;
+    // checked live on Army-Navy 401862844 through the preview surface at 17:52 ET, before the flip): metadata, not a stat, so free.
+    'game-updated-stamp': 'on',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
     // advBoxScoreSpans (game/metrics/TeamPlayerStats.astro). Off: the section is unchanged.
@@ -1075,7 +1087,8 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
 
 /**
  * The basketball depth layer Plus sells (owner 2026-12-06, Option B; gap G-B on ACC-2026-0181): lineups and on/off, the
- * impact and WAR family, play types and styles, situational splits, shot filters, the league shot map and careers. The
+ * impact and WAR family, play types and styles, situational splits, shot filters, the league shot map, careers and the
+ * college bracketology's tournament odds (owner 2026-12-12: a reader without Plus gets the first rows and the Plus card). The
  * game finder, every league's, is a Plus page of its own ('game-finder', utils/plus.ts isGameFinderPage), not a section.
  * Free keeps scoreboards, game pages, traditional stats, standings, the basic boards and BPM, the one headline impact
  * number (owner 2026-12-07: the player page's and compare's Impact show BPM alone without Plus).
@@ -1092,7 +1105,7 @@ export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
     'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
     'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
-    'bball-shot-filters', 'bball-league-shots', 'bball-career',
+    'bball-shot-filters', 'bball-league-shots', 'bball-career', 'bball-bracketology-odds',
 ]);
 
 /**
@@ -1107,6 +1120,8 @@ export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
  * render is no-store and skips Workers Caching already.
  */
 export const BBALL_PRO_FLAGS: ReadonlySet<string> = new Set(['bball-lines', 'bball-props']);
+/** The NFL game page's Pro panel (ACC-2026-0367): gated exactly like BBALL_PRO_FLAGS, on an NFL game page. */
+export const NFL_PRO_FLAGS: ReadonlySet<string> = new Set(['nfl-props']);
 
 /** Whether a flag's own state (and an admin override) turns it on for this viewer, before any Plus gate. */
 export function isFlagLive(
@@ -1143,7 +1158,7 @@ export function isFeatureEnabled(
     if (!isFlagLive(name, locals)) return false;
     // A signed-in admin counts as Pro for these flags alone (owner 2026-12-11 23:05 ET), so the admin flag toggle shows them;
     // an admin's render is no-store and skips Workers Caching already (middleware.ts withPreviewCacheGuard, cacheKey.ts skipsCache).
-    if (BBALL_PRO_FLAGS.has(name)) return !!locals?.pro || locals?.adminAuthed === true;
+    if (BBALL_PRO_FLAGS.has(name) || NFL_PRO_FLAGS.has(name)) return !!locals?.pro || locals?.adminAuthed === true;
     return !BBALL_PLUS_FLAGS.has(name) || !isPlusLaunched(locals) || !!locals?.plus;
 }
 

@@ -3,15 +3,16 @@
 // BB-G44, behind 'bball-props': each player's closing line per stat with the books' no-vig over probability, beside
 // the box score's count. Final: O / U / P where it landed. Live: the count so far against the line, O once it is cleared.
 // A player who did not play keeps the row, greyed as the box score's DNP rows are, with no count (Nov 17 decisions, #456).
-// The view is utils/playerProps.ts's; null `view` is a failed read.
-import type { NbaGame } from '../../../resources/nbaGame';
-import { PROP_STATS, type PropPlayer, type PropsView, type PropResult } from '../../../utils/playerProps';
+// The view is utils/playerProps.ts's; null `view` is a failed read. The NFL game page renders it too ('nfl-props',
+// ACC-2026-0367) with its own columns (`stats`: NFL_PROP_STATS) and its header's teams.
+import { PROP_STATS, type PropPlayer, type PropsView, type PropResult, type PropStatDef } from '../../../utils/playerProps';
 import { fmtPct } from '../../../nba/format';
 import { cleanAbbreviation } from '../../../utils/misc';
 
-interface Props { game: NbaGame; view: PropsView | null }
-const { game, view } = Astro.props;
-const cols = view ? PROP_STATS.filter((d) => view.stats.includes(d.stat)) : [];
+/** `game`: each side's team (an NbaGame, or the football page's ESPN teams), for the table's abbreviation */
+interface Props { game: { home: { team: unknown }; away: { team: unknown } }; view: PropsView | null; stats?: readonly PropStatDef[] }
+const { game, view, stats = PROP_STATS } = Astro.props;
+const cols = view ? stats.filter((d) => view.stats.includes(d.stat)) : [];
 const sides = view ? (['away', 'home'] as const).map((s) => ({ s, abbr: cleanAbbreviation(game[s].team), players: view[s] as PropPlayer[] })).filter((x) => x.players.length) : [];
 const mark: Record<PropResult, { text: string; cls: string; title: string }> = {
     over: { text: 'O', cls: 'bg-success', title: 'Over' },

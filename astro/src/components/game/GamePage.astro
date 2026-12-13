@@ -7,6 +7,10 @@ import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, ded
 import { isFeatureEnabled } from '../../utils/features';
 import { METHOD_NOTES } from '../../utils/methodNotes';
 import Panel from '../../layouts/panel/GenericPanel.astro';
+import NbaPlayerProps from '../nba/game/NbaPlayerProps.astro';
+import { retrieveNflPlayerProps } from '../../resources/playerProps';
+import { SDVRequestError } from '../../resources/sdv';
+import { NFL_PROP_STATS, NFL_PROPS_OPTIONS, nflPropsBox, propsView } from '../../utils/playerProps';
 import Scripts from '../Scripts.astro';
 import PlaysTable from './plays/PlaysTable.astro';
 import PlayFocus from './plays/PlayFocus.astro';
@@ -199,6 +203,13 @@ const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSou
 const storyHeader = sides[0] && sides[1] ? { homeId: sides[1].team.id, awayId: sides[0].team.id, homeScore: sides[1].score, awayScore: sides[0].score } : null;
 const storyPanel = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyView(game.gameStory, true, storyHeader)) : null;
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
+// 'nfl-props' (ACC-2026-0367, a Pro panel: features.ts NFL_PRO_FLAGS): each player's closing prop line from sdv-db's
+// nfl.player_props beside this page's box score count. Any failed read (until the table is loaded the read is a 404)
+// drops the panel, as does a game with no matched line; nothing is read for CFB or without the flag and Pro. A Data API
+// failure is logged once, by requestSDV (resources/sdv.ts); anything else (the row cap) here
+const nflPropsOn = league === 'nfl' && game.season?.year != null && isFeatureEnabled('nfl-props', Astro.locals);
+const nflPropRows = nflPropsOn ? await retrieveNflPlayerProps(game.season.year, String(id)).catch((e) => { if (!(e instanceof SDVRequestError)) console.error(`ERROR while loading the nfl player props for ${id}: ${e}`); return null; }) : null;
+const nflProps = nflPropRows?.length ? propsView(nflPropRows, nflPropsBox(game, homeTeam.id, awayTeam.id, gameStatus.type.completed == true), NFL_PROPS_OPTIONS) : null;
 // 'decision-near-ties' (on): decisions within NEAR_TIE_WP_POINTS of WP are counted apart; a game of only those
 // still gets the panel, so none is hidden
 const nearTieWpPoints = isFeatureEnabled('decision-near-ties', Astro.locals) ? NEAR_TIE_WP_POINTS : undefined;
@@ -220,8 +231,9 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 // counts: a cookieless request is cache-keyed without it (utils/cacheKey.ts), so its render must not depend on it. Not on
 // a render from an older generation's copy either (a failed re-process, resources/python.ts): spans.json answers 409 there.
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
-// 'game-drive-summary' (preview, G2): Team Stats' Drive Summary under the "Show only" select, from the payload's
-// driveSummary / driveSummarySpans as display rows (a few KB of strings in the island's props). Off: no prop, unchanged.
+// 'game-drive-summary' (on, G2): Team Stats' Drive Summary under the "Show only" select, from the payload's
+// driveSummary / driveSummarySpans as display rows (about 19 KB of escaped strings in the island's props, 1 KB gzipped).
+// Off: no prop, unchanged.
 const driveRows = isFeatureEnabled('game-drive-summary', Astro.locals) ? driveSummaryTables(game, [game.teamInfo.away.id, game.teamInfo.home.id]) : {};
 // a payload without the summary (an older copy) gets no table and no note
 const driveProps = Object.keys(driveRows).length ? { driveRows } : {};
@@ -501,6 +513,13 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                 </div>
             </div>
             </GamePhoneLayout>
+            {nflProps && (
+                <div class="row mb-3">
+                    <div class="col-12 px-md-4">
+                        <Panel id="props" title="Player props" show={true}><div slot="panel-body" data-flag="nfl-props"><NbaPlayerProps game={{ home: { team: homeTeam }, away: { team: awayTeam } }} view={nflProps} stats={NFL_PROP_STATS} /></div></Panel>
+                    </div>
+                </div>
+            )}
             <div class="row mb-3">
                 <div class="col-lg-6 ms-sm-auto px-md-4">
                     <Panel id="big-plays" title="Big Plays" show={false}>
