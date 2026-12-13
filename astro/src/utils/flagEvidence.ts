@@ -199,7 +199,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     // NM-0408: 2024-25, a finished college season
     'bball-college-coaches': {
         leagues: COLLEGE, routes: ['/mbb/coaches', '/mbb/coaches?season=2025', '/wbb/coaches?season=2025&board=four-factors'],
-        reads: stats(['coach_careers', 'coach_seasons'], COLLEGE), prs: [],
+        reads: stats(['coach_careers', 'coach_seasons'], COLLEGE), prs: [826],
     },
     'bball-series': {
         leagues: BB, routes: ['/nba/series?season=2025', '/nba/series/2025-11-25', '/mbb/tournaments?season=2025'],
