@@ -1284,6 +1284,18 @@ is a bigint; the parquet carries it as text, and the page never reads it.
 
 **To regenerate:** once the backfill has run, capture the module's three reads live (season filter and limit as in
 `resources/playStyles.ts`, never unfiltered) in place of these rows, wrap them as above and gzip.
+## `wnba-play-styles.json`
+The WNBA's play-style rows behind the chip on `/wnba/players/[id]` (NM-0406, `'wnba-play-styles'`), before their Data API
+backfill: sdv-db's committed producer fixture `tests/fixtures/season_products/wnba_player_play_styles_2025.parquet`
+(branch `feat/wnba-play-styles`), which is sportsdataverse-py `wnba_play_styles(2025)` at 08785a9b (#1651) reading the
+published releases, kept to ESPN teams 3, 5 and 6: 29 rows, every column, sorted by `team_id` then `player_id`, as a JSON
+array of polars' `to_dicts()` (nothing synthetic or edited). `player_id` and `team_id` are ESPN's (text in the parquet; the
+database stores `team_id` as a bigint), `wnba_player_id` the stats.wnba.com person id the page reads by.
+
+**Used by:** `test/playStyles.test.ts`.
+
+**To regenerate:** once the backfill has run, capture `wnba/player_play_styles?season=2025` for those three teams
+live (season filter and limit, never unfiltered) in place of these rows.
 ## `player-war.json.gz`
 The rows behind the player page's Value panel (BB-G27, `resources/playerWar.ts`), as `{nba, wnba, mbbTeam, wbbTeam, nbaEpvSeason, epvProof}`
 (no edits). `player_war` (sdv-db #202) is not served yet (the Data API answers 404 until its backfill runs), so its rows are

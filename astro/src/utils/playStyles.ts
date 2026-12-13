@@ -5,7 +5,7 @@
 import type { PlayStyleRow } from '../resources/playStyles';
 import { numberOrNull } from './misc';
 
-/** off / def: an NBA player's or team's side; style: college's one box-based archetype. */
+/** off / def: an NBA player's or team's side; style: college's or the WNBA's one box-based archetype. */
 export type PlayStyleSide = 'off' | 'def' | 'style';
 
 export interface PlayStyleChip {
@@ -37,7 +37,10 @@ function chips(row: PlayStyleRow | undefined, sides: readonly PlayStyleSide[]): 
     });
 }
 
-/** NBA: offense then defense from the season's row. College: the archetype of the team row with the most minutes. */
+/**
+ * NBA: offense then defense from the season's row. College and the WNBA (`college` true: one box-based style): the
+ * archetype of the row with the most minutes, one per team in college and one per season in the WNBA.
+ */
 export function playerPlayStyles(rows: PlayStyleRow[], college: boolean): PlayStyleChip[] {
     if (!college) return chips(rows[0], ['off', 'def']);
     const row = [...rows].sort((a, b) => (numberOrNull(b.min) ?? 0) - (numberOrNull(a.min) ?? 0))[0];

@@ -202,9 +202,13 @@ export const FLAGS: Record<string, FeatureState> = {
     'bball-player-on-off': 'preview',
     // Play-style archetype chips (BB-G17) inside each league's flag, from sdv-db's player_play_styles / team_play_styles
     // (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its
-    // runner-up on /nba/team/[id]. No WNBA table and no team offense archetype. Off: no read and both pages are today's, byte
-    // for byte.
+    // runner-up on /nba/team/[id]. The WNBA's player chips need 'wnba-play-styles' too; no team offense archetype. Off: no
+    // read and both pages are today's, byte for byte.
     'bball-play-styles': 'preview',
+    // The WNBA's play-style chip (NM-0406) inside 'bball-play-styles': one box-based style on /wnba/players/[id], from
+    // sdv-db's wnba.player_play_styles (2006 on) read by the page's stats.wnba.com id (its wnba_player_id). Plus like the rest
+    // (BBALL_PLUS_FLAGS). Off: no read and the WNBA player page is today's, byte for byte.
+    'wnba-play-styles': 'preview',
     // WAR, VORP and EPV added (BB-G27) inside each league's flag: the player page's Value block, WAR always with its 90%
     // interval, from sdv-db's player_war (BB-D26) and, from 2021-22, epv_player_seasons (sdv-db #223); it closes the
     // Impact panel (a section of its own with 'bball-impact' off), whose own WAR then reads "Impact WAR". Off: no read and the player page is today's, byte for byte.
@@ -1123,8 +1127,8 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
 export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
     'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
-    'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
-    'bball-shot-filters', 'bball-league-shots', 'bball-career', 'bball-bracketology-odds',
+    'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'wnba-play-styles',
+    'bball-situational', 'bball-shot-filters', 'bball-league-shots', 'bball-career', 'bball-bracketology-odds',
 ]);
 
 /**

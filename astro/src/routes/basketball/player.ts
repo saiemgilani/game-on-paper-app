@@ -72,7 +72,7 @@ export interface BasketballPlayerParams {
     impactBpmOnly?: true;
     /** BB-G7, only with 'bball-player-on-off' on: his on/off rows and top partners; `teams` null when a read failed */
     onOff?: PlayerOnOff;
-    /** BB-G17, only with 'bball-play-styles' on, NBA and college: his play-style chips; null when the read failed */
+    /** BB-G17, only with 'bball-play-styles' on (the WNBA's also with 'wnba-play-styles'): the play-style chips; null when the read failed */
     playStyles?: PlayStyleChip[] | null;
     /** BB-G27, only with 'bball-war' on: his player_war rows; null when the read failed */
     war?: PlayerWarRow[] | null;
@@ -187,8 +187,10 @@ export async function prepareBasketballPlayer(Astro: AstroGlobal, league: Basket
     const impactP = isFlagLive('bball-impact', Astro.locals) && impactShown(isNcaaDashboards(league)) ? readPlayerImpact(league, season, personId, impactBpmOnly) : undefined;
     // BB-G7: the same rule, all four leagues; college maps its stats.ncaa.org ids through ncaa_player_crosswalk (BB-D37)
     const onOffP = isFeatureEnabled('bball-player-on-off', Astro.locals) ? readPlayerOnOff(league, season, personId, player.team_id, rows) : undefined;
-    // BB-G17: the same rule; the WNBA has no play-style table
-    const stylesP = isFeatureEnabled('bball-play-styles', Astro.locals) && PLAYER_PLAY_STYLE_LEAGUES.includes(league) ? readPlayerPlayStyles(league, season, personId) : undefined;
+    // BB-G17: the same rule; the WNBA's (NM-0406) also needs its own flag
+    const stylesOn = isFeatureEnabled('bball-play-styles', Astro.locals) && PLAYER_PLAY_STYLE_LEAGUES.includes(league)
+        && (league !== 'wnba' || isFeatureEnabled('wnba-play-styles', Astro.locals));
+    const stylesP = stylesOn ? readPlayerPlayStyles(league, season, personId) : undefined;
     // BB-G27: the same rule again, its reads started with BB-G6's
     const withWar = isFeatureEnabled('bball-war', Astro.locals);
     const warP = withWar ? readDecorative('WAR', league, season, personId, retrievePlayerWar) : undefined;
