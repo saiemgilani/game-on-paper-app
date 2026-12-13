@@ -135,7 +135,7 @@ beforeEach(async () => {
 // The gate's redirect contract is pinned with 'plus-teasers' off (a preview cookie would turn it on); the teaser has its
 // own tests below and in plusTeasers.render.test.ts
 beforeEach(() => { FLAGS['plus-teasers'] = 'off'; });
-afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; FLAGS['plus-teasers'] = 'preview'; });
+afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; FLAGS['plus-teasers'] = 'preview'; FLAGS['chart-builder-players'] = 'preview'; });
 
 async function run(path: string, opts: { preview?: boolean; email?: string; method?: string; admin?: boolean } = {}) {
     const cookies = [
@@ -583,6 +583,7 @@ describe('the public pages Plus gates', () => {
 
     test("promoted: a subscriber's render never enters Workers Caching (the guard, not the preview cookie)", async () => {
         FLAGS['gop-plus'] = 'on';
+        FLAGS['chart-builder-players'] = 'on'; // player charts are Plus-gated once the flag is on
         const promoted = async (p: string) => {
             const set = vi.fn();
             const ctx: any = {
