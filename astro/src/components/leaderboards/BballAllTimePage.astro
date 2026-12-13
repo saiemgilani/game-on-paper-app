@@ -14,6 +14,7 @@ import { BASKETBALL, seasonLabelFor } from "../../basketball/config";
 import { basketballAllTimeJsonLd } from "../../basketball/jsonLd";
 import { LEAGUES, teamLogoUrl, type BasketballLeague } from "../../utils/league";
 import { roundNumber } from "../../utils/misc";
+import { fmtInt } from "../../nba/format";
 import { SELECT_NAV } from "../../utils/adminView";
 import { PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { plusTeaserJsonLd } from "../../utils/seo";
@@ -54,8 +55,9 @@ const columns: [string, string][] = [["games", "G"], ["minutes", "Min"], ...BBAL
 const cell = (key: string, v: unknown) => {
     // a numeric column can arrive as a string: Number() it, as the ranks do
     if (v === null || v === undefined || !Number.isFinite(Number(v))) return "-";
-    const decimals = key === "games" || key === "minutes" || BBALL_ALL_TIME_COLUMNS.totals.some(([k]) => k === key) ? 0 : 1;
-    return roundNumber(Number(v), decimals, decimals);
+    // a count is grouped by thousands (44,031), as the season boards' fmtInt prints it (ACC-2026-0382); a rate has one decimal
+    const count = key === "games" || key === "minutes" || BBALL_ALL_TIME_COLUMNS.totals.some(([k]) => k === key);
+    return count ? fmtInt(Number(v)) : roundNumber(Number(v), 1, 1);
 };
 const span = (r: BballCareerRow) => r.first_season === null || r.last_season === null ? "-"
     : r.first_season === r.last_season ? seasonLabelFor(league, r.first_season)
