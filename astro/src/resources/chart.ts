@@ -101,3 +101,22 @@ export class GradientFillLineController extends LineController {
     }
 }
 
+/**
+ * Redraw a built Chart.js chart with a new config. Chart.js reads a chart's inline plugins from `chart.config.plugins`,
+ * which has a getter and no setter, so they are replaced in place: assigning `chart.plugins` did nothing, and the first
+ * render's plugins kept drawing. The chart builder's player-mode name labels close over the points they were built for, so a filtered
+ * chart kept naming the unfiltered players at its new marks (ACC-2026-0377: QBs named under "RB").
+ */
+export function reconfigureChart(
+    chart: { data: unknown; options: unknown; config: { plugins?: unknown[] }; update: (mode?: 'none') => void },
+    config: { data: unknown; options?: unknown; plugins?: unknown[] },
+    mode?: 'none', // 'none' redraws without animating, for a re-order that moves no value
+): void {
+    chart.data = config.data;
+    chart.options = config.options;
+    // every caller (ChartBuilder, TrendsChart) builds with a plugins array, which Chart.js keeps as config.plugins. Chart.js tells a
+    // new plugin from an old one by id, so a replacement with a known id gets no install/start call: no caller's plugin uses them
+    const live = chart.config.plugins!;
+    live.splice(0, live.length, ...(config.plugins ?? []));
+    chart.update(mode);
+}

@@ -2,7 +2,7 @@
     import Chart from 'chart.js/auto';
     import { espnLogoLeague, LEAGUES, leagueFromLocation, leaguePath, teamLogoUrl } from '../../utils/league';
     import { type ChartConfiguration, type ChartItem } from 'chart.js';
-    import { chartGridLines } from '../../resources/chart';
+    import { chartGridLines, reconfigureChart } from '../../resources/chart';
     import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS, SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../../utils/constants';
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
@@ -76,6 +76,8 @@
     }
 
     let selectedSort = $state("x");
+    // a table sort re-orders chartedPoints, which the chart's tooltips and the table's hover read by index: redraw with it
+    function sortBy(axis: "x" | "y") { selectedSort = axis; waitToGenerateChart('none'); }
     let selectedFBSClassFilter = $state("all");
     let selectedConferenceFilter = $state("all");
     // v2: one answer for "is a filter on", read by the chart title and the canvas's accessible name
@@ -143,7 +145,7 @@
     // v2: the canvas's medians and corner meanings as text, for screen readers
     let summary = $state('');
 
-    function generateChart(chartContext: HTMLElement | null, x: string, y: string) {
+    function generateChart(chartContext: HTMLElement | null, x: string, y: string, mode?: 'none') {
         // the grid rule all the site's Chart.js axes share, from the page's text colour
         // read the theme at draw time: isDarkMode was captured at load and goes stale after an OS theme change
         const ink = getComputedStyle(document.body).color;
@@ -502,18 +504,14 @@
                 config
             )
         } else {
-            console.log("reloading data with new config")
-            builderChart.data = config.data
-            builderChart.plugins = config.plugins
-            builderChart.options = config.options
-            builderChart.update()
+            reconfigureChart(builderChart, config, mode)
         }
     }
 
     /** An error whose message is the user-facing note, shown in place of "Unable to generate chart." */
     class ChartNoteError extends Error {}
 
-    async function waitToGenerateChart() {
+    async function waitToGenerateChart(mode?: 'none') {
         try {
             const context = await waitForElement(document, "metric_chart_canvas")
             // v2: a season with no values for the pair names what is missing in the error note
@@ -524,7 +522,7 @@
             if (chartedPoints.length == 0 && !cat) {
                 throw new Error("Unable to generate chart, no points available.")
             }
-            generateChart(context, selectedMetricX, selectedMetricY)
+            generateChart(context, selectedMetricX, selectedMetricY, mode)
         } catch (e) {
             console.error(e);
             const container = document.getElementById("chart_container");
@@ -768,11 +766,11 @@
                             <th class="text-center" colspan="1">Pos</th>
                             <th class="text-center" colspan="1">{playerMetricTitle(cat, volume.column)}</th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" class="text-reset" onclick={() => { selectedSort = "x" }}>{generateTeamMetricTitle(selectedMetricX)}</a>
+                                <a href="#points_table" class="text-reset" onclick={() => sortBy("x")}>{generateTeamMetricTitle(selectedMetricX)}</a>
                                 <i hidden={selectedSort != "x"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" class="text-reset" onclick={() => { selectedSort = "y" }}>{generateTeamMetricTitle(selectedMetricY)}</a>
+                                <a href="#points_table" class="text-reset" onclick={() => sortBy("y")}>{generateTeamMetricTitle(selectedMetricY)}</a>
                                 <i hidden={selectedSort != "y"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                         </tr>
@@ -809,11 +807,11 @@
                             <th class="text-right" colspan="1">Rk</th>
                             <th class="text-left" colspan="1">Team</th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => { selectedSort = "x" }}>{generateTeamMetricTitle(selectedMetricX)}</a>
+                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => sortBy("x")}>{generateTeamMetricTitle(selectedMetricX)}</a>
                                 <i hidden={selectedSort != "x"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => { selectedSort = "y" }}>{generateTeamMetricTitle(selectedMetricY)}</a>
+                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => sortBy("y")}>{generateTeamMetricTitle(selectedMetricY)}</a>
                                 <i hidden={selectedSort != "y"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                         </tr>

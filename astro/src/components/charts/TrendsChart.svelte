@@ -2,7 +2,7 @@
 import Chart from 'chart.js/auto';
 import { leagueFromLocation, teamLogoUrl } from '../../utils/league';
 import { SDV_TEAM_PERCENT_COLUMNS, SPECIAL_IMAGES, EVENT_KEY_TRENDS_METRIC_CHANGED, SPECIAL_IMAGES_DARK } from "../../utils/constants";
-import { chartGridColor, chartGridLines, type ValueDistribution, type ValuePercentile } from "../../resources/chart";
+import { chartGridColor, chartGridLines, reconfigureChart, type ValueDistribution, type ValuePercentile } from "../../resources/chart";
 import { retrieveValue, getCurrentViewport, roundNumber, waitForElement, STANDARD_THEME_HOVER_RGBA, STANDARD_THEME_BACKGROUND_RGBA, STANDARD_THEME_COLOR, getImageSizeForViewport, formatNumberForMetric, getAxisTitleSizeForViewport, getTitleSizeForViewport, generateTeamMetricTitle, shouldInvertSortForMetric, cleanField } from "../../utils/misc";
 import type { SDVTeamSummary } from "../../resources/sdv";
 import type { ChartConfiguration, ChartData, ChartDataset, ChartItem } from "chart.js";
@@ -361,11 +361,7 @@ function generateChart(chartContext: HTMLElement | null) {
             config
         )
     } else {
-        console.log("reloading data")
-        trendsChart.data = config.data
-        trendsChart.plugins = config.plugins
-        trendsChart.options = config.options
-        trendsChart.update()
+        reconfigureChart(trendsChart, config)
     }
 }
 
