@@ -474,7 +474,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'nfl-team-colors': {
         leagues: ['nfl'], routes: ['/nfl/game/401873112', '/nfl/game/401873114', '/nfl/game/401772906'], reads: [],
         sources: ['the game\'s team colours: ESPN header and team_info, through utils/misc.ts pickNflGameColors'],
-        selector: null, prs: [840],
+        selector: null, prs: [841],
         todo: 'no data-flag root: the colours ride every chart island, so read the flag-on shots against production\'s',
     },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
