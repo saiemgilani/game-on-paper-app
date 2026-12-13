@@ -74,6 +74,7 @@ describeBballNav('wnba', {
             '  # Coaches',
             '  Coaches /wnba/coaches',
         ],
+        'bball-college-coaches': [],
         'bball-playoff-picture': [
             '  Standings /wnba/standings',
         ],

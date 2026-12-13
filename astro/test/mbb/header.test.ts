@@ -23,6 +23,8 @@ describeBballNav('mbb', {
         '  Team Strength /mbb/leaderboards?board=teams&group=strength',
         '  Game Flow /mbb/leaderboards?board=teams&group=flow',
         '  Lineups /mbb/leaderboards?board=lineups',
+        '  # Coaches',
+        '  Coaches /mbb/coaches',
         'Season ▾',
         '  Tournaments /mbb/tournaments',
         '  Best Games /mbb/best-games',
@@ -69,6 +71,10 @@ describeBballNav('mbb', {
             '  Shot Making /mbb/leaderboards?board=poe',
         ],
         'bball-coaches': [],
+        'bball-college-coaches': [
+            '  # Coaches',
+            '  Coaches /mbb/coaches',
+        ],
         'bball-playoff-picture': [],
         'bball-series': [
             '  Tournaments /mbb/tournaments',

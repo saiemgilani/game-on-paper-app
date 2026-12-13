@@ -1,6 +1,6 @@
 ---
 // src/components/routes/BasketballCoachesRoute.astro
-// /<nba|wnba>/coaches (BB-G9, behind 'bball-coaches'): the football head-coach boards (components/leaderboards/
+// /<league>/coaches (BB-G9, behind 'bball-coaches'; MBB/WBB behind 'bball-college-coaches'): the football head-coach boards (components/leaderboards/
 // CoachLeaderboardPage + CoachLeaderboardTable) on sdv-db's coach_seasons / coach_careers. Same layout: a Season select
 // whose first option is Career, a board select, sortable column headings, the cohort ranked and the rest below a
 // divider. Every rank and percentile is the producer's; cells are shaded by its percentile on the green-purple ramp
@@ -10,7 +10,7 @@ import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astr
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BasketballCoachesParams } from '../../routes/basketball/coaches';
 import { formatCoachValue, formatSeasonSpan, numericValue, type CoachRow } from '../../utils/coaches';
-import { BBALL_COACH_BOARDS, BBALL_COACH_BOARD_SLUGS, BBALL_COACH_UNCREDITED, DEFAULT_BBALL_COACH_BOARD, bballCoachBoard, bballCoachSort, splitBballCoachRows } from '../../utils/bballCoaches';
+import { BBALL_COACH_BOARDS, BBALL_COACH_BOARD_SLUGS, BBALL_COACH_UNCREDITED, DEFAULT_BBALL_COACH_BOARD, bballCoachBoard, bballCoachFlag, bballCoachSort, bballCoachSourcing, splitBballCoachRows } from '../../utils/bballCoaches';
 import { formatRank, generateColorRampValue } from '../../utils/misc';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
@@ -25,6 +25,7 @@ const def = bballCoachBoard(board);
 const sortColumn = bballCoachSort(def, sort);
 const path = leaguePath(league, '/coaches');
 const label = season === null ? '' : seasonLabelFor(league, season);
+const sourcing = bballCoachSourcing(league);
 
 // every select keeps the other parameters; a default leaves its parameter out (the canonical URL)
 const params: Record<string, string> = { season: season === null ? '' : String(season), board, sort };
@@ -49,7 +50,7 @@ const shade = (row: CoachRow, key: string) => generateColorRampValue(numericValu
 const rank = (row: CoachRow) => { const r = numericValue(row, `${sortColumn.key}_rank`); return r === null ? '—' : formatRank(r); };
 const arrow = sortColumn.lowerIsBetter ? 'up' : 'down';
 const record = (row: CoachRow) => `${numericValue(row, 'wins') ?? '—'}-${numericValue(row, 'losses') ?? '—'}`;
-// stats.nba.com ids to the season's ESPN team (logo, team page), the module the other nba_stats pages use
+// the season's ESPN team (logo, team page) through the league's module: stats.nba.com ids for the pros, ESPN ids for college
 const teamOf = (row: CoachRow) => (season === null ? undefined : BASKETBALL[league].teams.inSeason(Number(row.team_id), season));
 const espnIds = careers ? [] : [...new Set(rows.map((r) => teamOf(r)?.espn_id).filter((id): id is number => !!id))];
 const teamsText = (row: CoachRow) => (typeof row.teams === 'string' ? row.teams : '');
@@ -59,14 +60,19 @@ const totalColumns = (careers ? 6 : 5) + def.columns.length;
 const cutoff = careers ? 'one full season of games' : "half the most games any team played";
 ---
 <GenericPage title={title} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} heading={heading} canonicalPath={url({})}>
-    <div class="container" data-flag="bball-coaches">
+    {/* both flag names spelled out: test/flagEvidence.test.ts finds a page's flag root by its literal name */}
+    <div class="container" data-flag={bballCoachFlag(league) === 'bball-college-coaches' ? 'bball-college-coaches' : 'bball-coaches'}>
         <div class="row mb-3">
             <div class="col-lg-7 col-xs-12 mb-xs-3">
                 <h3>{heading}</h3>
-                <p class="m-0 mb-2 text-muted">Regular season, each coach's own games: a coach who took over mid-season is credited only the games after taking over.</p>
+                <p class="m-0 mb-2 text-muted">{sourcing.scope}</p>
                 <p class="m-0 text-muted text-small">Ranked among coaches with at least {cutoff}; the rest are listed below the divider without a rank. Ratings and the four factors come from the games with play-by-play.</p>
-                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per the {LEAGUES[league].name} staff lists and ESPN's coaching records. Click a column heading to sort by it.</p>
-                <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when his games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
+                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {sourcing.source}. Click a column heading to sort by it.</p>
+                {sourcing.college ? (
+                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when the card's record agrees with the team's, so most seasons that changed coach mid-way have no row: {BBALL_COACH_UNCREDITED[league]} of {shortName} team-seasons are left out{careers ? ', so careers count only the credited games' : ''}.</p>
+                ) : (
+                    <p class="m-0 mb-2 text-muted text-small" id="coach-coverage">A season counts for a head coach only when his games can be placed one by one: {BBALL_COACH_UNCREDITED[league]} of {shortName} regular-season games have no coach credited{careers ? ', so careers count only the credited games' : ''}.</p>
+                )}
             </div>
             <div class="ms-auto col-lg-5 col-xs-12">
                 <form class="mb-3 d-flex justify-content-xs-start justify-content-lg-end coach-board-form" id="coach-board-form">
@@ -98,7 +104,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
         <div class="row mb-3">
             <div class="col-12">
                 {rows.length === 0 && (
-                    <p class="text-muted coach-empty">No head coach data {careers ? 'yet' : `for the ${label} season yet`}. It is published once the season's games have been processed.</p>
+                    <p class="text-muted coach-empty">No head coach data {careers ? 'yet' : `for the ${label} season yet`}. {sourcing.empty}</p>
                 )}
                 {rows.length > 0 && (
                 <div class="table-responsive">
@@ -119,7 +125,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                 <th class="text-center"><abbr title="Wins and losses in those games">W-L</abbr></th>
                                 {def.columns.map((c) => (
                                     <th class="text-center">
-                                        <a class="text-reset text-decoration-none" href={url({ sort: c.key })}><abbr title={c.hover}>{c.label}</abbr></a>
+                                        <a class="text-reset text-decoration-none" href={url({ sort: c.key })}><abbr title={sourcing.college && c.key === 'pace' ? 'Possessions per 40 minutes' : c.hover}>{c.label}</abbr></a>
                                         <i class={`bi bi-arrow-${arrow}`} hidden={c.key !== sortColumn.key}></i>
                                     </th>
                                 ))}
@@ -129,13 +135,15 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                             {[...qualified, ...partial].map((row, i) => {
                                 const ranked = i < qualified.length;
                                 const team = teamOf(row);
-                                const href = team ? teamHrefFromEspn({ id: team.espn_id }, league, season) : null;
+                                // a college season before its team pages (shotFirstSeason) has none: no link, not today's page
+                                const pageless = sourcing.college && season != null && season < (BASKETBALL[league as 'mbb' | 'wbb'].shotFirstSeason ?? 0);
+                                const href = team && !pageless ? teamHrefFromEspn({ id: team.espn_id }, league, season) : null;
                                 const name = team?.name ?? String(row.team ?? '—');
                                 return (
                                 <Fragment>
                                     {i === qualified.length && (
                                         <tr class="table-secondary coach-partial-divider">
-                                            <td colspan={totalColumns} class="text-muted small">Under {cutoff}{careers ? '' : ' this season'} (interim or partial {careers ? 'careers' : 'seasons'}): shown, not ranked.</td>
+                                            <td colspan={totalColumns} class="text-muted small">Under {cutoff}{careers ? '' : ' this season'} ({careers ? (sourcing.college ? 'short careers' : 'interim or partial careers') : (sourcing.college ? 'short seasons' : 'interim or partial seasons')}): shown, not ranked.</td>
                                         </tr>
                                     )}
                                     <tr class={ranked ? undefined : 'coach-partial'}>
@@ -148,8 +156,10 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                             </Fragment>
                                         ) : (
                                             <td class="text-left text-nowrap">
-                                                {team ? (
-                                                    <a href={href ?? undefined}><img class={`img-fluid team-logo-${team.espn_id} me-2`} width="20" height="20" src={teamLogoUrl(league, team.espn_id, false, season)} alt="" loading="lazy" />{name}</a>
+                                                {team && href ? (
+                                                    <a href={href}><img class={`img-fluid team-logo-${team.espn_id} me-2`} width="20" height="20" src={teamLogoUrl(league, team.espn_id, false, season)} alt="" loading="lazy" />{name}</a>
+                                                ) : team ? (
+                                                    <Fragment><img class={`img-fluid team-logo-${team.espn_id} me-2`} width="20" height="20" src={teamLogoUrl(league, team.espn_id, false, season)} alt="" loading="lazy" />{name}</Fragment>
                                                 ) : name}
                                             </td>
                                         )}

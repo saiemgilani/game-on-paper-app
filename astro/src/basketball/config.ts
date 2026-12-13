@@ -165,7 +165,10 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
                 teamBoard('Team Ratings', 'ratings'), teamBoard('Four Factors', 'factors'), teamBoard('Team Strength', 'strength'), teamBoard('Game Flow', 'flow'),
                 { label: 'Lineups', path: '/leaderboards?board=lineups', flags: [LB] },
             ] },
-            { heading: 'Coaches', items: [{ label: 'Coaches', path: '/coaches', leagues: PRO, flags: ['bball-coaches'] }] },
+            { heading: 'Coaches', items: [
+                { label: 'Coaches', path: '/coaches', leagues: PRO, flags: ['bball-coaches'] },
+                { label: 'Coaches', path: '/coaches', leagues: COLLEGE, flags: ['bball-college-coaches'] },
+            ] },
         ],
     },
     season: {

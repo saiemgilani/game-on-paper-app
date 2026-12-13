@@ -1536,6 +1536,15 @@ team-seasons left uncredited; WNBA: 9 of 13 teams); `careers` is `/v1/<lg>_stats
 **Used by:** `test/bballCoaches.test.ts`.
 
 **To regenerate:** re-fetch the four URLs with that `select` (Bearer `SDV_DATA_READ_KEY`), wrap as above and gzip.
+## `bball-college-coaches-2025.json.gz`
+College head-coach rows as the Data API served them on 2026-12-12, after the sdv-db #412 backfill (NM-0408), with the same
+`select`: `{mbb, wbb}`, each `{season: 2025, seasons, careers}`. `seasons` is `/v1/<mbb|wbb>/coach_seasons?season=2025&limit=500`,
+the whole 2024-25 D-I season (MBB 362 rows, WBB 359; every row ranked, since a college row is a whole season under one
+coach); `careers` is `/v1/<mbb|wbb>/coach_careers?limit=25`, the first rows the table returns. No edits.
+
+**Used by:** `test/bballCoaches.test.ts` (the college block).
+
+**To regenerate:** re-fetch the four URLs with that `select` (Bearer `SDV_DATA_READ_KEY`), wrap as above and gzip.
 ## `impact-box-{nba-2027,wnba-2026,mbb-2026,wbb-2026,wbb-2026-nond1}.json.gz`, `impact-box-mbb-2026-xwalk.json.gz`
 The Data API reads behind the game page's Impact box (BB-G1, `resources/impactBox.ts`), captured live on 2026-11-05 with
 exactly that module's queries, as `{league, season, espnGameId, schedule, crosswalk | box, names?, players, home, away}`

@@ -75,6 +75,7 @@ describeBballNav('nba', {
             '  # Coaches',
             '  Coaches /nba/coaches',
         ],
+        'bball-college-coaches': [],
         'bball-playoff-picture': [
             '  Standings /nba/standings',
         ],
