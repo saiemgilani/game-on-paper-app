@@ -77,7 +77,7 @@
 
     let selectedSort = $state("x");
     // a table sort re-orders chartedPoints, which the chart's tooltips and the table's hover read by index: redraw with it
-    function sortBy(axis: "x" | "y") { selectedSort = axis; waitToGenerateChart(); }
+    function sortBy(axis: "x" | "y") { selectedSort = axis; waitToGenerateChart('none'); }
     let selectedFBSClassFilter = $state("all");
     let selectedConferenceFilter = $state("all");
     // v2: one answer for "is a filter on", read by the chart title and the canvas's accessible name
@@ -145,7 +145,7 @@
     // v2: the canvas's medians and corner meanings as text, for screen readers
     let summary = $state('');
 
-    function generateChart(chartContext: HTMLElement | null, x: string, y: string) {
+    function generateChart(chartContext: HTMLElement | null, x: string, y: string, mode?: 'none') {
         // the grid rule all the site's Chart.js axes share, from the page's text colour
         // read the theme at draw time: isDarkMode was captured at load and goes stale after an OS theme change
         const ink = getComputedStyle(document.body).color;
@@ -504,14 +504,14 @@
                 config
             )
         } else {
-            reconfigureChart(builderChart, config)
+            reconfigureChart(builderChart, config, mode)
         }
     }
 
     /** An error whose message is the user-facing note, shown in place of "Unable to generate chart." */
     class ChartNoteError extends Error {}
 
-    async function waitToGenerateChart() {
+    async function waitToGenerateChart(mode?: 'none') {
         try {
             const context = await waitForElement(document, "metric_chart_canvas")
             // v2: a season with no values for the pair names what is missing in the error note
@@ -522,7 +522,7 @@
             if (chartedPoints.length == 0 && !cat) {
                 throw new Error("Unable to generate chart, no points available.")
             }
-            generateChart(context, selectedMetricX, selectedMetricY)
+            generateChart(context, selectedMetricX, selectedMetricY, mode)
         } catch (e) {
             console.error(e);
             const container = document.getElementById("chart_container");

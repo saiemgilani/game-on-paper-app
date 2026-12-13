@@ -108,8 +108,9 @@ export class GradientFillLineController extends LineController {
  * chart kept naming the unfiltered players at its new marks (ACC-2026-0377: QBs named under "RB").
  */
 export function reconfigureChart(
-    chart: { data: unknown; options: unknown; config: { plugins?: unknown[] }; update: () => void },
+    chart: { data: unknown; options: unknown; config: { plugins?: unknown[] }; update: (mode?: 'none') => void },
     config: { data: unknown; options?: unknown; plugins?: unknown[] },
+    mode?: 'none', // 'none' redraws without animating, for a re-order that moves no value
 ): void {
     chart.data = config.data;
     chart.options = config.options;
@@ -117,5 +118,5 @@ export function reconfigureChart(
     // new plugin from an old one by id, so a replacement with a known id gets no install/start call: no caller's plugin uses them
     const live = chart.config.plugins!;
     live.splice(0, live.length, ...(config.plugins ?? []));
-    chart.update();
+    chart.update(mode);
 }
