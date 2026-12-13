@@ -14,6 +14,12 @@ export default async (page, base) => {
   await page.waitForTimeout(1000);
   await link.click();
   const table = page.locator('#impact-table');
+  if ((await table.count()) === 0) {
+    // no impact rows yet (#impact-empty): show the section and stop
+    await page.locator('#impact').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    return;
+  }
   await table.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1500);
   for (const row of ['#impact-reml_rapm abbr', '#impact-current_impact abbr']) {
