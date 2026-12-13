@@ -305,10 +305,11 @@ describe("the 'bball-bracketology-odds' flag", () => {
         });
         test('a list no longer than the teaser is shown whole, with no card', async () => {
             const data = withOdds();
-            const keep = new Set([...data.sims].sort((a, b) => b.champion_prob - a.champion_prob).slice(0, PLUS_TEASER_ROWS).map((r) => r.team_id));
+            const top = [...data.sims].sort((a, b) => b.champion_prob - a.champion_prob).slice(0, PLUS_TEASER_ROWS).map((r) => r.team_id);
+            const keep = new Set(top);
             const sims = data.sims.map((r) => (keep.has(r.team_id) ? r : { ...r, reach_s16_prob: 0 }));
             const html = await as(launched, { ...data, sims });
-            expect(rows(html)).toHaveLength(PLUS_TEASER_ROWS);
+            expect(rows(html)).toEqual(top);
             expect(odds(html)).not.toContain('id="plus-teaser"');
         });
         test('the public never sees the odds before the launch: the flag stays at preview, and a reader without the preview cookie gets no section', async () => {
