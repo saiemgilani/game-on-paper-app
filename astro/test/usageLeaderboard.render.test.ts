@@ -260,7 +260,10 @@ describe('the Usage board page', () => {
         // the teaser is the default view only (owner 2026-12-12): no sort link, and the Season and Metric selects are off;
         // a Plus viewer keeps every view
         expect(teaser).not.toMatch(/href="[^"]*\?sort=/);
-        expect(teaser.match(/<select[^>]*aria-label="(Season|Metric)"[^>]*>/g)!.every((t) => /\sdisabled\b/.test(t))).toBe(true);
+        const locked = teaser.match(/<select[^>]*aria-label="(Season|Metric)"[^>]*>/g)!;
+        expect(locked).toHaveLength(2);
+        expect(locked.every((t) => /\sdisabled\b/.test(t))).toBe(true);
+        expect(teaser).toMatch(/<th[^>]*aria-sort="descending"[^>]*>Touch Share/);
         expect(teaser).not.toMatch(/<select[^>]*aria-label="Category"[^>]*\sdisabled/);
         expect(full).toMatch(/href="[^"]*\?sort=target_share"/);
         expect(full).not.toMatch(/<select[^>]*\sdisabled/);

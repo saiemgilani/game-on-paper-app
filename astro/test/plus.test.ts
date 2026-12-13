@@ -1382,7 +1382,7 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
 
     test('a Usage board teases its default view only: another season or sort redirects there; Plus keeps every view', async () => {
         const home = `/year/${METRIC_YEAR}/players/usage`;
-        for (const [p, to] of [['/year/2025/players/usage', home], [`${home}?sort=target_share`, home], [`/year/2019/players/usage/?sort=rz_touches`, home],
+        for (const [p, to] of [['/year/2025/players/usage', home], [`${home}?sort=target_share`, home], [`/year/2019/players/usage/?sort=rz_touches`, home], [`/year/${METRIC_YEAR + 4}/players/usage`, home],
             ['/nfl/year/2025/players/usage?sort=touches', `/nfl${home}`], ['/preview/year/2024/players/usage', `/preview${home}`]]) {
             for (const email of [undefined, 'lapsed@example.com']) {
                 const { res, locals } = await run(p, { preview: true, email });

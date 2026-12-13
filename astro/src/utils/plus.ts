@@ -90,11 +90,11 @@ export function isUsageBoardPage(path: string, enabled: (flag: string) => boolea
 /**
  * The Usage board's teaser is its default view only (owner 2026-12-12, "Default view only"): this season, the default sort.
  * For a reader without Plus asking a Usage board for another season or sort, the default view's path (the middleware
- * redirects there); null for the default view itself, any other page, or a season past this one (its route's own 404).
+ * redirects there); null for the default view itself or any other page. A season past this one goes there too.
  */
 export function usageTeaserDefault(path: string, query: URLSearchParams): string | null {
     const m = /^(\/nfl)?\/year\/(\d{4})\/players\/usage\/?$/.exec(path);
-    if (!m || Number(m[2]) > METRIC_YEAR) return null;
+    if (!m) return null;
     // an unknown ?sort= renders the default sort already (usageSort)
     if (Number(m[2]) === METRIC_YEAR && usageSort(query.get('sort')) === USAGE_DEFAULT_SORT) return null;
     return `${m[1] ?? ''}/year/${METRIC_YEAR}/players/usage`;
