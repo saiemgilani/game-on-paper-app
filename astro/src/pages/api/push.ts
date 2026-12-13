@@ -47,15 +47,17 @@ export const POST: APIRoute = async (context) => {
     if (!sub || !(await uaKeyUsable(sub.p256dh))) return json({ error: 'bad subscription' }, 400);
     const id = await subscriptionId(sub.endpoint);
     const key = watchKey(id, body.league, body.game);
-    // KV can answer a page short of the limit with more to come: count across pages (three at most)
-    let count = 0, holds = false;
-    for (let cursor: string | undefined, i = 0; i < 3; i++) {
-        const page = await kv.list({ prefix: `${WATCH_PREFIX}${id}:`, limit: MAX_FOLLOWS + 1, cursor });
+    // KV can answer a page short of the limit with more to come (expired keys in the range): read to the end, 40 pages
+    // at most; a list still not complete then counts as full
+    let count = 0, holds = false, complete = false;
+    for (let cursor: string | undefined, i = 0; i < 40 && !complete; i++) {
+        const page = await kv.list({ prefix: `${WATCH_PREFIX}${id}:`, limit: 1000, cursor });
         count += page.keys.length;
         holds ||= page.keys.some((k) => k.name === key);
-        if (page.list_complete || count > MAX_FOLLOWS) break;
-        cursor = page.cursor;
+        complete = page.list_complete;
+        cursor = page.list_complete ? undefined : page.cursor;
     }
+    if (!complete) count = Math.max(count, MAX_FOLLOWS);
     if (count >= MAX_FOLLOWS && !holds) return json({ error: 'too many games' }, 429);
     const game = await followableCached(body.league, body.game);
     if (!game) return json({ error: 'no game to follow' }, 404);

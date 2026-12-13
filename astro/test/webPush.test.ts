@@ -305,13 +305,21 @@ describe('runPushAlerts', () => {
         expect(statusCalls).toEqual(['nfl:401772903']);
     });
 
-    test('a final found 9 hours or more after kickoff is old news: its follows go unsent', async () => {
+    test('a final found 6 hours or more after kickoff, with no play times, is old news: its follows go unsent', async () => {
         const kv = fakeKv();
         await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', NOW - 10 * 3600_000);
         const { result, posts } = await run(kv, () => header('post', true, '20', '17'), () => 201);
         expect(posts).toEqual([]);
         expect(result).toMatchObject({ sent: 0, stale: 1 });
         expect(kv.store.size).toBe(0);
+        // the boundary: 5.9 hours after kickoff is still news, 6.1 hours is not
+        for (const [hours, sent] of [[5.9, 1], [6.1, 0]] as const) {
+            const kv2 = fakeKv();
+            const at = NOW - hours * 3600_000;
+            await follow(kv2, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', at);
+            const r = await run(kv2, () => header('post', true, '20', '17', 'STATUS_FINAL', at), () => 201);
+            expect(r.result.sent).toBe(sent);
+        }
     });
 
     test('a gone subscription (410) loses all its follows; a refused one (403) loses that follow; a busy service keeps it', async () => {
@@ -463,6 +471,16 @@ describe('kickoffs that move, and old news', () => {
             posts.forEach((p) => tried.add(p.endpoint));
         }
         expect(tried.size).toBe(3);
+    });
+
+    test('the look ahead keeps slots when due games would fill the pass', async () => {
+        const kv = fakeKv();
+        for (let i = 0; i < 3; i++) await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', `40177290${i}`, KICKED + i * 60_000);
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772909', NOW + 24 * 3600_000);
+        const { statusCalls } = await run(kv, () => header('in', false, '7', '3', 'STATUS_IN_PROGRESS', KICKED), () => 201,
+            { maxGames: 3, refreshAhead: true });
+        expect(statusCalls).toHaveLength(3);
+        expect(statusCalls).toContain('nfl:401772909');
     });
 
     test('a failed list ends the pass with what it read, counted, not thrown', async () => {

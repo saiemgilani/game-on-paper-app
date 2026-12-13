@@ -595,7 +595,7 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
     16 bytes of the endpoint's SHA-256. The key's metadata holds the subscription and the kickoff, so the cron reads
     every follow with list calls alone.
   - It expires two days after kickoff (one day at least, two weeks at most).
-  - Limits: 25 follows per subscription, and 10 calls per address a minute through the `PUSH_FOLLOW_RATE` binding
+  - Limits: 25 follows per subscription (counted across every list page; two follows at once can pass it by one or two), and 10 calls per address a minute through the `PUSH_FOLLOW_RATE` binding
     (an IPv6 address by its /64). A limiter error refuses the call.
   - The endpoint is a capability URL. Nothing logs it, and the Sentry scrubber strips its path (`utils/sentryScrub.ts`).
 - **The cron** (odd minutes, `worker.ts` → `resources/webPush.ts`):
@@ -605,7 +605,8 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
     (the new kickoff in its metadata), which later passes read; the follows are never rewritten, so a pass can't undo
     an unfollow. A follow keeps its own expiry, so a game moved more than about two days later loses it. A game still
     not final 10 hours after kickoff is given up. The first pass each hour (minute 1) also asks about games kicking
-    off in the next 72 hours, so a game moved earlier is caught before its old kickoff.
+    off in the next 72 hours, so a game moved earlier is caught before its old kickoff; it keeps 5 of the pass's 40
+    slots even when more games are due.
   - On a final it sends each follower one payload (each pass starting further along a game's followers, so ones a
     push service keeps refusing can't hold every send), encrypted to its subscription (RFC 8291, aes128gcm) and signed with
     the VAPID key (RFC 8292). A pass makes at most 100 sends and starts nothing new after 60 s.

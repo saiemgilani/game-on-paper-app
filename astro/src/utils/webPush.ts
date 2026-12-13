@@ -353,6 +353,8 @@ export const STALE_AFTER_LAST_PLAY_MS = 90 * 60_000;
 export const STALE_AFTER_KICKOFF_MS = 6 * 3600_000;
 /** A game still not final this long after kickoff (postponed or stuck, with no new date) is given up on. */
 export const GIVE_UP_AFTER_KICKOFF_MS = 10 * 3600_000;
+/** Slots a pass keeps for the look ahead when due games would fill it. */
+const AHEAD_SLOTS = 5;
 /** How far ahead the hourly refresh looks for kickoffs ESPN may have moved earlier. */
 export const REFRESH_AHEAD_MS = 72 * 3600_000;
 /** A last play earlier than this after kickoff is not the end of a game (a wall clock ESPN filled for early plays only). */
@@ -453,7 +455,12 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
 
     // ESPN first, a few at a time, inside the budget
     const games = new Map<Watch[], PushGame>();
-    const queue = [...due, ...ahead].slice(0, maxGames);
+    // the look ahead keeps a few slots even on a day with more due games than a pass reads, each hourly pass taking the
+    // next few when more kick off within the window
+    const aheadRoom = Math.min(ahead.length, Math.max(maxGames - due.length, Math.min(AHEAD_SLOTS, maxGames)));
+    const aheadStart = ahead.length > aheadRoom ? (Math.floor(now / 3600_000) * aheadRoom) % ahead.length : 0;
+    const aheadPick = [...ahead.slice(aheadStart), ...ahead.slice(0, aheadStart)].slice(0, aheadRoom);
+    const queue = [...due.slice(0, maxGames - aheadRoom), ...aheadPick];
     await Promise.all(Array.from({ length: STATUS_CONCURRENCY }, async () => {
         for (let ws = queue.shift(); ws; ws = queue.shift()) {
             if (overBudget()) { result.truncated = true; return; }

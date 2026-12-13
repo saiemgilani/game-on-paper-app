@@ -134,12 +134,11 @@ describe('/api/push', () => {
         expect((await call(follow('401799999'), ON, 'https://gameonpaper.com', '198.51.100.200')).status).toBe(429);
         expect((await call(follow('401700000'), ON, 'https://gameonpaper.com', '198.51.100.201')).status).toBe(200);
         expect(watches()).toHaveLength(MAX_FOLLOWS);
-        // a list that answers short pages still counts them all (three pages of 1 here: 3 of the 25 seen, so this one
-        // passes; the count is never fooled into seeing none)
+        // a list that answers one key a page still counts all 25, and still finds a held follow on its last page
         shortPages = true;
-        store.clear();
-        for (let i = 0; i < 3; i++) await call(follow(String(401700000 + i)), ON, 'https://gameonpaper.com', `198.51.100.${210 + i}`);
-        expect(watches()).toHaveLength(3);
+        expect((await call(follow('401799999'), ON, 'https://gameonpaper.com', '198.51.100.210')).status).toBe(429);
+        expect((await call(follow(String(401700000 + MAX_FOLLOWS - 1)), ON, 'https://gameonpaper.com', '198.51.100.211')).status).toBe(200);
+        expect(watches()).toHaveLength(MAX_FOLLOWS);
     }, 30_000);
 
     test('10 calls per address a minute through the rate-limit binding, which fails closed', async () => {

@@ -61,6 +61,8 @@ const on = keys !== null && await keysMatchCached(keys);
                 .then(async (r) => { current = await r.pushManager.getSubscription().catch(() => null); reg = r; return r; });
             // the bell shows once the worker is ready, so a tap never waits on it before subscribe()
             ready.catch((err) => console.warn('push alert: service worker', err));
+            // a worker that never activates leaves `ready` unsettled: say why there is no bell
+            setTimeout(() => { if (!reg) console.warn('push alert: service worker not ready after 15 s, so no bell'); }, 15_000);
             const id = `${league}:${game}`;
             // the follows this page confirmed, kept in memory too: storage that refuses a write still leaves the bell right
             let memory: string[] | null = null;
