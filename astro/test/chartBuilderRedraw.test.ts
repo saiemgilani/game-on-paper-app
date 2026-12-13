@@ -3,7 +3,7 @@
 // assigned `chart.plugins`, which Chart.js never reads, so the first render's labels (every player) kept drawing.
 import { describe, expect, it } from 'vitest';
 import Chart from 'chart.js/auto';
-import { reconfigureChart } from '../src/utils/chartBuilder';
+import { reconfigureChart } from '../src/resources/chart';
 
 function fakeCanvas() {
     const canvas: any = { width: 400, height: 300, style: {} };

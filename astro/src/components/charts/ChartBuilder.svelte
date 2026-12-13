@@ -2,11 +2,11 @@
     import Chart from 'chart.js/auto';
     import { espnLogoLeague, LEAGUES, leagueFromLocation, leaguePath, teamLogoUrl } from '../../utils/league';
     import { type ChartConfiguration, type ChartItem } from 'chart.js';
-    import { chartGridLines } from '../../resources/chart';
+    import { chartGridLines, reconfigureChart } from '../../resources/chart';
     import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS, SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../../utils/constants';
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
-    import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, reconfigureChart, isPlusBuilderMetric } from '../../utils/chartBuilder';
+    import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
 
@@ -76,6 +76,8 @@
     }
 
     let selectedSort = $state("x");
+    // a table sort re-orders chartedPoints, which the chart's tooltips and the table's hover read by index: redraw with it
+    function sortBy(axis: "x" | "y") { selectedSort = axis; waitToGenerateChart(); }
     let selectedFBSClassFilter = $state("all");
     let selectedConferenceFilter = $state("all");
     // v2: one answer for "is a filter on", read by the chart title and the canvas's accessible name
@@ -764,11 +766,11 @@
                             <th class="text-center" colspan="1">Pos</th>
                             <th class="text-center" colspan="1">{playerMetricTitle(cat, volume.column)}</th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" class="text-reset" onclick={() => { selectedSort = "x" }}>{generateTeamMetricTitle(selectedMetricX)}</a>
+                                <a href="#points_table" class="text-reset" onclick={() => sortBy("x")}>{generateTeamMetricTitle(selectedMetricX)}</a>
                                 <i hidden={selectedSort != "x"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" class="text-reset" onclick={() => { selectedSort = "y" }}>{generateTeamMetricTitle(selectedMetricY)}</a>
+                                <a href="#points_table" class="text-reset" onclick={() => sortBy("y")}>{generateTeamMetricTitle(selectedMetricY)}</a>
                                 <i hidden={selectedSort != "y"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                         </tr>
@@ -805,11 +807,11 @@
                             <th class="text-right" colspan="1">Rk</th>
                             <th class="text-left" colspan="1">Team</th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => { selectedSort = "x" }}>{generateTeamMetricTitle(selectedMetricX)}</a>
+                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => sortBy("x")}>{generateTeamMetricTitle(selectedMetricX)}</a>
                                 <i hidden={selectedSort != "x"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                             <th class="text-center" colspan="1">
-                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => { selectedSort = "y" }}>{generateTeamMetricTitle(selectedMetricY)}</a>
+                                <a href="#points_table" style={isDarkMode ? "color: #e8e6e3" : "color: #212529"} onclick={() => sortBy("y")}>{generateTeamMetricTitle(selectedMetricY)}</a>
                                 <i hidden={selectedSort != "y"} class={`bi-arrow-${flipArrow ? "up" : "down"}`}></i>
                             </th>
                         </tr>
