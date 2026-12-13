@@ -90,6 +90,14 @@ describe('admin_only_fields (one mapping, ADMIN_FIELD_PATHS)', () => {
         expect(adminFieldPaths('players.age')).toEqual(['team.players.age']);
         expect(adminFieldPaths('as_of_date')).toEqual(['as_of_date']);
     });
+    test('a name the mapping lacks still lands on the sheet: team fields under team, a teams. prefix dropped', () => {
+        expect(adminFieldPaths('players')).toEqual(['team.players']);
+        expect(adminFieldPaths('depth_position')).toEqual(['team.depth_position']);
+        expect(adminFieldPaths('teams.players.age')).toEqual(['team.players.age']);
+        for (const name of ['players.age', 'teams.players.age', 'players.position', 'by_season.status', 'picks.protection', 'as_of_date', 'logo']) {
+            expect(JSON.stringify(stripAdminOnly(nets(), [name])), name).not.toBe(JSON.stringify(nets()));
+        }
+    });
     test('an empty list strips nothing', () => {
         expect(stripAdminOnly(nets(), [])).toEqual(nets());
     });
@@ -157,14 +165,25 @@ describe('readCapFile: the private release asset', () => {
         await readCapFile(1_000 + CAP_TTL_MS);
         expect(fetchMock).toHaveBeenCalledTimes(6);
     });
-    test('a failed read is unavailable, logs no token, and is not kept', async () => {
+    test('a failed read is unavailable, logs no token, waits a minute, then retries', async () => {
         const err = vi.spyOn(console, 'error').mockImplementation(() => {});
         github(file(), { releaseStatus: 404 });
-        expect(await readCapFile()).toEqual({ ok: false, reason: 'unavailable' });
+        expect(await readCapFile(1_000)).toEqual({ ok: false, reason: 'unavailable' });
         expect(JSON.stringify(err.mock.calls)).not.toContain(TOKEN);
         const { fetchMock } = github(file());
-        expect((await readCapFile()).ok).toBe(true);
+        expect(await readCapFile(1_000 + 59_999)).toEqual({ ok: false, reason: 'unavailable' });
+        expect(fetchMock, 'no GitHub round trip per view during an outage').not.toHaveBeenCalled();
+        expect((await readCapFile(1_000 + 60_000)).ok).toBe(true);
         expect(fetchMock).toHaveBeenCalled();
+    });
+    test('every request carries a timeout; a stale copy is served while GitHub is down', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { fetchMock } = github(file());
+        await readCapFile(1_000);
+        for (const [, init] of fetchMock.mock.calls) expect((init as RequestInit).signal).toBeInstanceOf(AbortSignal);
+        github(file(), { releaseStatus: 503 });
+        const stale = await readCapFile(1_000 + CAP_TTL_MS);
+        expect(stale.ok && stale.file.as_of_date).toBe('2026-12-13');
     });
     test('an asset URL off api.github.com never gets the token; a body that is not a cap file is unavailable', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -174,6 +193,10 @@ describe('readCapFile: the private release asset', () => {
         resetCapMemo();
         github({ hello: 'world' });
         expect(await readCapFile()).toEqual({ ok: false, reason: 'unavailable' });
+        resetCapMemo();
+        const { admin_only_fields: _, ...noList } = file();
+        github(noList);
+        expect(await readCapFile(), 'no admin_only_fields list: fail closed, never show everything').toEqual({ ok: false, reason: 'unavailable' });
     });
 });
 
@@ -277,6 +300,13 @@ describe('the render', () => {
         const html = await render({ sheet: s });
         expect(html).not.toContain('Pick ledger not yet reviewed');
         expect(html).not.toContain('15%');
+    });
+    test('a card whose field is admin-only is gone, not shown as missing', async () => {
+        const html = await render({ sheet: stripAdminOnly(sheetFor(file(), 17, 'BKN')!, ['picks', 'depth']) });
+        expect(html).not.toContain('id="nba-cap-picks"');
+        expect(html).not.toContain('Pick ledger not yet reviewed');
+        expect(html).not.toContain('id="nba-cap-depth"');
+        expect(html).not.toContain('No depth chart on file');
     });
     test('the teaser: the Plus card, no figures, no names', async () => {
         const html = await render({ teaser: true });

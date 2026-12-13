@@ -51,8 +51,13 @@ export const ADMIN_FIELD_PATHS: Record<string, string[]> = {
 };
 
 /** The CapSheet paths one admin_only_fields name removes. */
+const SHEET_KEYS = new Set(['as_of_date', 'season', 'seasons', 'cap_lines', 'cap_rules_verified', 'team']);
+
 export function adminFieldPaths(name: string): string[] {
-    return ADMIN_FIELD_PATHS[name] ?? [name.startsWith('players.') || name.startsWith('by_season.') || name.startsWith('picks.') ? `team.${name}` : name];
+    if (ADMIN_FIELD_PATHS[name]) return ADMIN_FIELD_PATHS[name];
+    // The file nests team fields under teams[]; the sheet holds one team, so anything not top-level lives under `team`.
+    const path = name.replace(/^teams\./, '');
+    return [SHEET_KEYS.has(path.split('.')[0]) ? path : `team.${path}`];
 }
 
 function drop(node: unknown, parts: string[]): void {

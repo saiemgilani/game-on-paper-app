@@ -29,5 +29,5 @@ export async function prepareNbaTeamCap(Astro: Pick<AstroGlobal, 'params' | 'loc
     if (!sheet) return admin ? { team, notice: `gop_team_cap.json has no sheet for ${team.tricode} (ESPN id ${team.espn_id}).` } : { notFound: true };
     if (!hasPlusView(Astro.locals)) return { team, teaser: true };
     // an admin outside ?admin_view=live (middleware sets adminPlus): live renders what everyone else gets
-    return { team, sheet: Astro.locals.adminPlus === true ? sheet : stripAdminOnly(sheet, read.file.admin_only_fields ?? []) };
+    return { team, sheet: Astro.locals.adminPlus === true ? sheet : stripAdminOnly(sheet, read.file.admin_only_fields) };
 }

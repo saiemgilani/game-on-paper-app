@@ -32,6 +32,9 @@ const money = (v: number | null | undefined) => (v === null || v === undefined ?
 const tone = (v: number | null | undefined) => (v !== null && v !== undefined && v < 0 ? 'numeral text-center text-danger' : 'numeral text-center');
 const depth = depthChart(players);
 const picks = sheet?.team.picks ?? [];
+// A field in admin_only_fields is gone from the sheet, so its card goes too rather than claiming the data is missing.
+const showDepth = players.length === 0 || players.some((p) => 'depth_position' in p);
+const showPicks = sheet?.team.picks !== undefined;
 ---
 <GenericPage title={title} subtitle={subtitle} slug={`/nba/team/${team.team_id}/cap`} breadcrumbs={breadcrumbs}>
     <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
@@ -107,7 +110,7 @@ const picks = sheet?.team.picks ?? [];
                     </table>
                 </div>
                 <div class="row g-3 mb-3">
-                    <div class="col-12 col-md-6">
+                    {showDepth && <div class="col-12 col-md-6">
                         <div class="card border rounded h-100" id="nba-cap-depth">
                             <div class="card-body">
                                 <h2 class="h6">Depth chart</h2>
@@ -120,8 +123,8 @@ const picks = sheet?.team.picks ?? [];
                                 )}
                             </div>
                         </div>
-                    </div>
-                    <div class="col-12 col-md-6">
+                    </div>}
+                    {showPicks && <div class="col-12 col-md-6">
                         <div class="card border rounded h-100" id="nba-cap-picks">
                             <div class="card-body">
                                 <h2 class="h6">Draft picks that moved</h2>
@@ -143,7 +146,7 @@ const picks = sheet?.team.picks ?? [];
                                 {picksNeedReview(sheet.team.picks) && <p class="text-muted small mb-0" id="nba-cap-picks-unreviewed">Pick ledger not yet reviewed</p>}
                             </div>
                         </div>
-                    </div>
+                    </div>}
                 </div>
                 <p class="text-muted small mb-0">Private beta. Sources: ESPN, NBA cap rules, curated pick ledger.</p>
             </Fragment>
