@@ -14,9 +14,11 @@ interface Props {
     note?: string
     /** visible definitions under the table, so they do not live only in hover titles */
     caption?: string
+    /** the preview flag the table's rows render under, as its data-flag root; omitted, the table carries none */
+    flag?: string
 }
 
-const { id, title, show, population = true, note, caption } = Astro.props;
+const { id, title, show, population = true, note, caption, flag } = Astro.props;
 const poolSentence = (isFeatureEnabled('method-notes', Astro.locals) && seasonNote(Astro.locals.league))
     || ((Astro.locals.league ?? 'cfb') === 'cfb' ? `Data shown is from ${LEAGUES.cfb.pool} vs ${LEAGUES.cfb.pool} games only.` : 'Data shown is from regular season games only.');
 ---
@@ -26,7 +28,7 @@ const poolSentence = (isFeatureEnabled('method-notes', Astro.locals) && seasonNo
     <div slot="panel-body">
         <slot name="controls" />
         <div class="table-responsive">
-            <table class="table table-sm table-responsive">
+            <table class="table table-sm table-responsive" data-flag={flag}>
                 {caption && <caption class="text-small text-muted">{caption}</caption>}
                 <thead>
                     <tr>

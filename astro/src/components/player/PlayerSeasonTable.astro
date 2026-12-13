@@ -31,6 +31,7 @@ import { cleanTextForTeam, formatRank, generateColorRampValue, joinWithAnd, numb
 import { espnLogoLeague, leaguePath } from '../../utils/league';
 import { categoryColumns, formatPlayerMetric, percentileOf, playerPath, PLAYER_CATEGORIES, PLAYER_STAT_MINIMUMS, rollUpSeasons, unrankedSeasons, type SeasonRow } from '../../utils/players';
 import { teamAbbr } from '../../utils/teams';
+import { isFeatureEnabled } from '../../utils/features';
 import DarkModeLogos from '../DarkModeLogos.astro';
 
 interface Props {
@@ -43,6 +44,8 @@ interface Props {
 }
 const { rows, season, espnId } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
+// 'football-count-grouping' (ACC-2026-0382): the count columns, the Career row's included, grouped by thousands
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
 
 /** The shading's meaning in words, when it is the position percentile (colour alone carries nothing). */
 const posPctTitle = (row: SeasonRow, k: string): string | undefined => {
@@ -91,7 +94,7 @@ const careerValue = (b: Block, key: string): unknown => (b.career ? b.career[key
 {blocks.map((b) => (
 <div class="table-responsive mb-3" id={`player-season-${b.category}`}>
     <h3 class="h5">{TITLES[b.category]}</h3>
-    <table class="table table-sm">
+    <table class="table table-sm" data-flag={group ? 'football-count-grouping' : undefined}>
         {b.caption && <caption class="text-small">{b.caption}</caption>}
         <thead>
             <tr>
@@ -116,7 +119,7 @@ const careerValue = (b: Block, key: string): unknown => (b.career ? b.career[key
                         </td>
                         {b.columns.map(([k]) => (
                             <td class:list={["text-center", "numeral", generateColorRampValue(percentileOf(row, k, true), 100)]} colspan="1" title={posPctTitle(row, k)}>
-                                {formatPlayerMetric(b.category, k, row[k])}
+                                {formatPlayerMetric(b.category, k, row[k], undefined, group)}
                                 {rankOf(row, k) !== null && (
                                     <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(rankOf(row, k))}</span>
                                 )}
@@ -130,7 +133,7 @@ const careerValue = (b: Block, key: string): unknown => (b.career ? b.career[key
                     <td class="text-left" colspan="1"><strong>Career</strong></td>
                     <td colspan="1"></td>
                     {b.columns.map(([k]) => (
-                        <td class="text-center numeral" colspan="1">{formatPlayerMetric(b.category, k, careerValue(b, k))}</td>
+                        <td class="text-center numeral" colspan="1">{formatPlayerMetric(b.category, k, careerValue(b, k), undefined, group)}</td>
                     ))}
                 </tr>
             )}

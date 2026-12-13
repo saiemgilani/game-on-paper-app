@@ -1,0 +1,98 @@
+/**
+ * 'football-count-grouping' (ACC-2026-0382): with the flag on, the football stat surfaces print whole counts grouped by
+ * thousands ("4,193"); rates, percentages and decimals read as before. With it off, a surface is byte-for-byte today's,
+ * which the byte-identity captures (test/__consistency_byte_identity__, __class_filter_byte_identity__,
+ * __nfl_player_boards_byte_identity__) hold for the boards; the off cases below pin the same for the team table.
+ */
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { groupCount } from '../src/utils/misc';
+import { formatPlayerMetric } from '../src/utils/players';
+import { formatPlayerAxis } from '../src/utils/chartBuilder';
+import { loadJson } from './helpers/tables';
+
+const nfl = loadJson('nfl-summaries-2025.json');
+
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePercentiles: async () => [],
+    retrieveTeamSummaries: async () => nfl.team_summaries,
+    retrievePlayerSummaries: async () => nfl.passing,
+}));
+
+const ON = { 'football-count-grouping': true };
+const on = (league: string) => ({ league, flagOverrides: ON }) as App.Locals;
+const off = (league: string) => ({ league }) as App.Locals;
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+
+describe('groupCount', () => {
+    test('groups a whole count by thousands when on', () => {
+        expect(groupCount(4191, true)).toBe('4,191');
+        expect(groupCount('4191', true)).toBe('4,191');
+        expect(groupCount(-1234, true)).toBe('-1,234');
+        expect(groupCount(999, true)).toBe('999');
+    });
+    test('off, or not a number: the value exactly as it came', () => {
+        expect(groupCount(4191, false)).toBe(4191);
+        expect(groupCount('4191', false)).toBe('4191');
+        for (const v of [null, undefined, '', 'NA']) expect(groupCount(v, true)).toBe(v);
+    });
+});
+
+describe('formatPlayerMetric and formatPlayerAxis group counts only', () => {
+    test('a count column is grouped; a rate, a percentage and a decimal are not', () => {
+        expect(formatPlayerMetric('passing', 'sack_adj_yards', 4191, '—', true)).toBe('4,191');
+        expect(formatPlayerMetric('passing', 'sack_adj_yards', 4191)).toBe('4191');
+        for (const [k, v] of [['EPAplay', 0.2777], ['success', 0.4567], ['TEPA', 1234.567], ['yardsdropback', 7.41]] as const) {
+            expect(formatPlayerMetric('passing', k, v, '—', true), k).toBe(formatPlayerMetric('passing', k, v));
+        }
+        expect(formatPlayerMetric('passing', 'TEPA', 1234.567, '—', true)).toBe('1234.57');
+        expect(formatPlayerMetric('passing', 'sack_adj_yards', null, '—', true)).toBe('—');
+    });
+    test('the player chart builder reads the same way', () => {
+        expect(formatPlayerAxis('passing', 'dropbacks', 1301, true)).toBe('1,301');
+        expect(formatPlayerAxis('passing', 'dropbacks', 1301)).toBe('1301');
+        expect(formatPlayerAxis('passing', 'success', 0.4567, true)).toBe('45.7%');
+        expect(formatPlayerAxis('passing', 'EPAplay', 0.2777, true)).toBe(formatPlayerAxis('passing', 'EPAplay', 0.2777));
+    });
+});
+
+describe('the surfaces', () => {
+    test('the player board: counts grouped under the flag, today\'s cells without it', async () => {
+        const { default: Table } = await import('../src/components/leaderboards/PlayerLeaderboardTable.astro');
+        const render = (locals: App.Locals) => container.renderToString(Table, {
+            props: { season: 2025, category: 'passing', metric: 'EPAplay' },
+            request: new Request('https://gameonpaper.com/nfl/year/2025/players/passing'),
+            locals,
+        });
+        const grouped = await render(on('nfl'));
+        // D.Maye: 4,193 sack-adjusted yards; his EPA/dropback stays a decimal
+        expect(grouped).toContain('colspan="1">4,193</td>');
+        expect(grouped).not.toContain('colspan="1">4193</td>');
+        expect(grouped).toContain('data-flag="football-count-grouping"');
+        const today = await render(off('nfl'));
+        expect(today).toContain('colspan="1">4193</td>');
+        expect(today).not.toContain('4,193');
+        expect(today).not.toContain('football-count-grouping');
+    }, 60_000);
+
+    test('the team page passing table: yards grouped under the flag, today\'s cells without it', async () => {
+        const { default: Table } = await import('../src/components/team/tables/TeamPassingTable.astro');
+        const players = [{ ...nfl.passing[0], passer_player_name: 'D.Maye', comp: 1500, att: 2100, yards: 4191, passing_td: 31, pass_int: 8, sacked: 47 }];
+        const render = (locals: App.Locals) => container.renderToString(Table, { props: { players }, locals });
+        const grouped = await render(on('nfl'));
+        expect(grouped).toContain('>4,191</td>');
+        expect(grouped).toContain('>1,500/2,100 (71% Comp)</td>');
+        expect(grouped).toContain('data-flag="football-count-grouping"');
+        const today = await render(off('nfl'));
+        expect(today).toContain('>4191</td>');
+        expect(today).toContain('>1500/2100 (71% Comp)</td>');
+        expect(today).not.toContain('football-count-grouping');
+    }, 60_000);
+});

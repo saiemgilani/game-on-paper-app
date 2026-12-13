@@ -149,7 +149,8 @@ describe('all-time cells and ranks', () => {
         const allTime = danielsCells(await table(true, 'EPAplay'));
         const season = danielsCells(await table(false, 'EPAplay'));
         // all-time: Season, Games, Carries, Yards, EPA, Yards/Rush, EPA/Rush, Rush SR%; the season board has no Season column
-        expect(allTime).toEqual(['2023', '11', '108', '1174', '87.21', '10.87', '0.81', '71.3%']);
+        // (a preview render: 'football-count-grouping' groups the yards on both boards, and the Season stays a year)
+        expect(allTime).toEqual(['2023', '11', '108', '1,174', '87.21', '10.87', '0.81', '71.3%']);
         expect(allTime.slice(1)).toEqual(season);
     }, 60_000);
 

@@ -4,7 +4,7 @@
  */
 import { ALL_TIME_MIN_SAMPLE, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from './constants';
 import { leaguePath, type League } from './league';
-import { contrastRatio, GAME_COLOR_MIN_CONTRAST, generateCategoryForMetric, generateSubCategoryForMetric, generateTeamMetricTitle, metricHasBetterSide, roundNumber, shouldInvertSortForMetric } from './misc';
+import { contrastRatio, GAME_COLOR_MIN_CONTRAST, generateCategoryForMetric, generateSubCategoryForMetric, generateTeamMetricTitle, groupCount, metricHasBetterSide, roundNumber, shouldInvertSortForMetric } from './misc';
 import { isEspnAthleteId, isGsisId, PLAYER_CATEGORIES, playerPath, type PlayerCategory } from './players';
 import { PREVIEW_PATH_PREFIX } from './preview';
 import { METRICS, resolveMetric } from '../resources/metricRegistry';
@@ -297,13 +297,18 @@ export function playerMetricTitle(category: PlayerCategory, metric: string): str
     return PLAYER_AXES[category][metric]?.title ?? metric;
 }
 
-/** A player value as the season boards write it (roundNumber with the column's format; `%` on a rate). */
-export function formatPlayerAxis(category: PlayerCategory, metric: string, value: unknown): string {
+/**
+ * A player value as the season boards write it (roundNumber with the column's format; `%` on a rate). `group`
+ * ('football-count-grouping', a prop the page reads per request): a whole count (no decimals, no %) grouped by
+ * thousands, as `formatPlayerMetric` groups the boards' counts.
+ */
+export function formatPlayerAxis(category: PlayerCategory, metric: string, value: unknown, group = false): string {
     const v = typeof value === 'number' ? value : value === null || value === undefined || value === '' ? NaN : Number(value);
     if (!Number.isFinite(v)) return '—';
     const a = PLAYER_AXES[category][metric];
     const [m, p, f] = a?.fmt ?? NUM;
-    return `${roundNumber(v * m, p, f)}${a?.pct ? '%' : ''}`;
+    const text = roundNumber(v * m, p, f);
+    return a?.pct ? `${text}%` : `${f === 0 ? groupCount(text, group) : text}`;
 }
 
 /** The player menus: one family, the category's columns in board order. */

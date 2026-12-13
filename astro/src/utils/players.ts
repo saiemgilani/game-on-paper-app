@@ -20,7 +20,7 @@
 import { SDV_PLAYER_METRIC_CATEGORIES, SDV_PLAYER_METRIC_FORMATTING_VALUES, SDV_PLAYER_PERCENT_COLUMNS, playerMetricsFor } from './constants';
 import { isFeatureEnabled } from './features';
 import { leaguePath, type League } from './league';
-import { formatStat, numberOrNull } from './misc';
+import { formatStat, groupCount, numberOrNull } from './misc';
 import { madeOf, num, pct } from './usage';
 import type { SDVPlayerSplit } from '../resources/sdv';
 
@@ -373,10 +373,16 @@ export function percentileOf(row: Record<string, unknown>, metric: string, withi
  * (`SDV_PLAYER_METRIC_FORMATTING_VALUES`: multiplier, power10, fixed) so the
  * same number reads identically on both surfaces. A value the producer did not
  * publish is `blank`: "—" on the player page, an empty cell on the boards.
+ *
+ * `group` ('football-count-grouping', the caller's per-request read): a whole count (a column formatted with no
+ * decimals and no %: games, dropbacks, carries, catches, targets, yards) prints grouped by thousands, "4,191". Rates,
+ * percentages and decimals are never grouped, and with `group` off the text is today's.
  */
-export function formatPlayerMetric(category: string, key: string, value: unknown, blank = '—'): string {
+export function formatPlayerMetric(category: string, key: string, value: unknown, blank = '—', group = false): string {
     const [multiplier, power10, fixed] = SDV_PLAYER_METRIC_FORMATTING_VALUES[category]?.[key] ?? [1, 2, 2];
-    return formatStat(value, power10, fixed, multiplier, SDV_PLAYER_PERCENT_COLUMNS.includes(key) ? '%' : '') || blank;
+    const percent = SDV_PLAYER_PERCENT_COLUMNS.includes(key);
+    const text = formatStat(value, power10, fixed, multiplier, percent ? '%' : '');
+    return (fixed === 0 && !percent ? groupCount(text, group) : text) || blank;
 }
 
 /**
