@@ -108,7 +108,7 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         expect(feed.calls).toEqual([REQUEST[league]]);
     });
 
-    test.each(['cfb', 'nfl'] as const)('%s: one control bar above the chart: Teams / Players, Season, X, Y (grouped), Random, Plot', async (league) => {
+    test.each(['cfb', 'nfl'] as const)('%s: one control bar above the chart: Season, X, Y (grouped), Random, Plot (player mode is preview)', async (league) => {
         const html = await islandMarkup(league, `${QUERY[league]}&hl=SEC&mode=dots`);
         const [, x, y] = QUERY[league].match(/x=(\w+)&y=(\w+)/)!;
         const bar = html.slice(html.indexOf('<form class="row" id="builder-controls"'), html.indexOf('id="chart_container"'));
@@ -116,7 +116,7 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         // the header's Season/X/Y selects and Generate, and part 1's rail, are gone
         expect(html).not.toContain('Generate');
         expect(html).not.toContain('metric-rail');
-        expect([...bar.matchAll(/<select id="(builder-\w+)"/g)].map((m) => m[1])).toEqual(['builder-entity', 'builder-season', 'builder-x', 'builder-y']);
+        expect([...bar.matchAll(/<select id="(builder-\w+)"/g)].map((m) => m[1])).toEqual(['builder-season', 'builder-x', 'builder-y']);
         for (const id of ['builder-x', 'builder-y']) {
             const select = bar.slice(bar.indexOf(`<select id="${id}"`), bar.indexOf('</select>', bar.indexOf(`<select id="${id}"`)));
             expect([...select.matchAll(/<optgroup label="([^"]+)"/g)].map((m) => m[1])).toEqual(metricRail().map((f) => f.family));
@@ -181,8 +181,8 @@ describe("'metric-registry' (F13): the island gets it only when the flag admits 
     test('flag off (override): the island props are exactly what main passes (no registry key)', async () => {
         const props = island(await render('cfb', Q, OFF));
         expect(props).not.toHaveProperty('registry');
-        // 'chart-builder-players' is public, so the island also gets its Teams / Players switch (players)
-        expect(Object.keys(props).sort()).toEqual(['league', 'players', 'points', 'season', 'v2', 'highlight', 'mode', 'x', 'y'].sort());
+        // 'chart-builder-players' is preview (owner 2026-12-13), so the public island gets no Teams / Players switch
+        expect(Object.keys(props).sort()).toEqual(['league', 'points', 'season', 'v2', 'highlight', 'mode', 'x', 'y'].sort());
     });
 
     test('flag on (public viewer): registry reaches the island, and the island renders the registry titles', async () => {
