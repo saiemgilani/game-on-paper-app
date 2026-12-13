@@ -109,6 +109,13 @@
 			"name": "PLUS_EXPORT_RATE",
 			"namespace_id": "6122",
 			"simple": { "limit": 3, "period": 10 }
+		},
+		// Final-score alerts ('web-push', pages/api/push.ts), per IP: each follow reads ESPN (cached a minute per game).
+		// A person follows a handful of games; 10 a minute leaves room for a shared office IP.
+		{
+			"name": "PUSH_FOLLOW_RATE",
+			"namespace_id": "6123",
+			"simple": { "limit": 10, "period": 60 }
 		}
 	],
 	"r2_buckets": [

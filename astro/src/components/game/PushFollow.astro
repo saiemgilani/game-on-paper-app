@@ -6,7 +6,7 @@
 // the bell stays hidden where the browser has no push (iOS Safari outside an installed app) or notifications are blocked.
 import { getSecret } from 'astro:env/server';
 import { isFeatureEnabled } from '../../utils/features';
-import { isPushLeague, pushKeys } from '../../utils/webPush';
+import { isPushLeague, keysMatchCached, pushKeys } from '../../utils/webPush';
 import type { ESPNCompetition } from '../../resources/espn';
 
 interface Props {
@@ -19,9 +19,11 @@ const league = Astro.locals.league;
 const type = game.status?.type;
 const unfinished = type?.state === 'pre' || type?.state === 'in';
 const key = getSecret('VAPID_PUBLIC_KEY');
-const on = isFeatureEnabled('web-push', Astro.locals) && isFeatureEnabled('pwa', Astro.locals)
-    && pushKeys(key, getSecret('VAPID_PRIVATE_KEY')) !== null
-    && isPushLeague(league) && unfinished && /^\d{6,12}$/.test(String(gameId ?? ''));
+const keys = isFeatureEnabled('web-push', Astro.locals) && isFeatureEnabled('pwa', Astro.locals)
+    && isPushLeague(league) && unfinished && /^\d{6,12}$/.test(String(gameId ?? ''))
+    ? pushKeys(key, getSecret('VAPID_PRIVATE_KEY')) : null;
+// a pair that is not one pair (a rotation half done) shows no bell: its follows would only be refused
+const on = keys !== null && await keysMatchCached(keys);
 ---
 {on && (
     <button type="button" class="btn btn-sm btn-outline-secondary p-2 d-none" data-flag="web-push" data-push-follow
@@ -39,9 +41,13 @@ const on = isFeatureEnabled('web-push', Astro.locals) && isFeatureEnabled('pwa',
         const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
         if (first && supported && Notification.permission !== 'denied') {
             const { key = '', league = '', game = '' } = first.dataset;
-            // the worker is ready before the press, so subscribing follows the tap with no wait in between (Safari asks for
-            // the permission prompt and the subscription to come from a user gesture)
-            const ready = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready);
+            // The worker and the current subscription are read before the press, so a first tap calls subscribe() with no
+            // await before it: Safari takes the permission prompt and the subscription only from a user gesture, and
+            // subscribe() asks for the permission itself.
+            let reg: ServiceWorkerRegistration | null = null;
+            let current: PushSubscription | null = null;
+            const ready = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)
+                .then(async (r) => { reg = r; current = await r.pushManager.getSubscription().catch(() => null); return r; });
             ready.catch((err) => console.warn('push alert: service worker', err));
             const id = `${league}:${game}`;
             const read = (): string[] => {
@@ -80,24 +86,30 @@ const on = isFeatureEnabled('web-push', Astro.locals) && isFeatureEnabled('pwa',
                 try {
                     const following = Notification.permission === 'granted' && read().includes(id);
                     if (following) {
-                        const sub = await (await ready).pushManager.getSubscription();
-                        if (sub && !(await post('unfollow', { endpoint: sub.endpoint })).ok) throw new Error('unfollow failed');
+                        await ready;
+                        if (current && !(await post('unfollow', { endpoint: current.endpoint })).ok) throw new Error('unfollow failed');
                         write(read().filter((x) => x !== id));
                         show(false);
                         return;
                     }
-                    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-                    if (permission !== 'granted') {
-                        if (permission === 'denied') bells.forEach((b) => b.classList.add('d-none'));
-                        return;
-                    }
-                    const reg = await ready;
                     const appKey = bytes(key);
-                    let sub = await reg.pushManager.getSubscription();
-                    // a subscription made under an older key pair cannot be pushed to: replace it, and forget the follows
-                    // made with it (the cron drops them when their push is refused)
-                    if (sub && !sameKey(sub.options.applicationServerKey, appKey)) { await sub.unsubscribe(); sub = null; write([]); }
-                    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+                    let sub: PushSubscription | null = current;
+                    if (sub && !sameKey(sub.options.applicationServerKey, appKey)) {
+                        // made under an older key pair, so it cannot be pushed to: replace it, and forget the follows made
+                        // with it (the cron drops them when their push is refused)
+                        await sub.unsubscribe().catch(() => false);
+                        sub = null;
+                        write([]);
+                    }
+                    if (!sub || Notification.permission !== 'granted') {
+                        const r = reg ?? await ready;
+                        try { sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey }); }
+                        catch (err) {
+                            if (Notification.permission === 'denied') { bells.forEach((b) => b.classList.add('d-none')); return; }
+                            throw err;
+                        }
+                        current = sub;
+                    }
                     if (!(await post('follow', sub.toJSON())).ok) throw new Error('follow failed');
                     write([...read().filter((x) => x !== id), id]);
                     show(true);

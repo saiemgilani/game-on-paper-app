@@ -11,12 +11,27 @@ import { bytesToB64url, MAX_FOLLOWS, subscriptionId } from '../src/utils/webPush
 const secrets: Record<string, string | undefined> = {};
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 const store = new Map<string, { value: string; metadata?: unknown; ttl?: number }>();
+// the PUSH_FOLLOW_RATE binding: 10 a key; `rateDown` makes it throw
+const rateCounts = new Map<string, number>();
+let rateDown = false;
+let putDown = false;
 vi.mock('cloudflare:workers', () => ({
-    env: { ESPN_API_CACHE: {
+    env: {
+    PUSH_FOLLOW_RATE: {
+        limit: async ({ key }: { key: string }) => {
+            if (rateDown) throw new Error('limiter unavailable');
+            rateCounts.set(key, (rateCounts.get(key) ?? 0) + 1);
+            return { success: rateCounts.get(key)! <= 10 };
+        },
+    },
+    ESPN_API_CACHE: {
         get: async (k: string) => store.get(k)?.value ?? null,
         list: async ({ prefix, limit }: { prefix: string; limit?: number }) => ({
             keys: [...store.keys()].filter((k) => k.startsWith(prefix)).slice(0, limit ?? 1000).map((name) => ({ name })), list_complete: true }),
-        put: async (k: string, value: string, o?: { metadata?: unknown; expirationTtl?: number }) => { store.set(k, { value, metadata: o?.metadata, ttl: o?.expirationTtl }); },
+        put: async (k: string, value: string, o?: { metadata?: unknown; expirationTtl?: number }) => {
+            if (putDown) throw new Error('429 Too Many Requests');
+            store.set(k, { value, metadata: o?.metadata, ttl: o?.expirationTtl });
+        },
         delete: async (k: string) => { store.delete(k); },
     } },
 }));
@@ -42,8 +57,8 @@ beforeAll(async () => {
     secrets.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey('jwk', pair.privateKey)).d;
 });
 const KICKOFF = '2026-12-13T18:00Z';
-const espnGame = (state: string) => ({ header: { competitions: [{ date: KICKOFF, status: { type: { state } } }] } });
-beforeEach(() => { store.clear(); summaries.length = 0; espn = espnGame('pre'); });
+const espnGame = (state: string, date = KICKOFF) => ({ header: { competitions: [{ date, status: { type: { state } } }] } });
+beforeEach(() => { store.clear(); rateCounts.clear(); rateDown = false; putDown = false; summaries.length = 0; espn = espnGame('pre'); });
 const watches = () => [...store.keys()].filter((k) => k.startsWith('push:watch:'));
 
 async function call(body: unknown, locals: Record<string, unknown> = ON, origin: string | null = 'https://gameonpaper.com', ip = '203.0.113.1') {
@@ -116,12 +131,42 @@ describe('/api/push', () => {
         expect(watches()).toHaveLength(MAX_FOLLOWS);
     }, 30_000);
 
-    test('30 calls per address per 10 minutes, counted in KV', async () => {
-        for (let i = 0; i < 30; i++) expect((await call(follow(), ON, 'https://gameonpaper.com', '192.0.2.9')).status).toBe(200);
+    test('10 calls per address a minute through the rate-limit binding, which fails closed', async () => {
+        for (let i = 0; i < 10; i++) expect((await call(follow(), ON, 'https://gameonpaper.com', '192.0.2.9')).status).toBe(200);
         expect((await call(follow(), ON, 'https://gameonpaper.com', '192.0.2.9')).status).toBe(429);
         expect((await call(follow(), ON, 'https://gameonpaper.com', '192.0.2.10')).status).toBe(200);
-        expect([...store.keys()].some((k) => k.includes('192.0.2'))).toBe(false);  // the address is hashed
+        // one IPv6 subscriber holds a /64: its addresses share a count
+        for (let i = 0; i < 10; i++) await call(follow(), ON, 'https://gameonpaper.com', `2001:db8::${i + 1}`);
+        expect((await call(follow(), ON, 'https://gameonpaper.com', '2001:db8::ff')).status).toBe(429);
+        rateDown = true;
+        const before = summaries.length;
+        expect((await call(follow(), ON, 'https://gameonpaper.com', '192.0.2.11')).status).toBe(429);
+        expect(summaries.length).toBe(before);  // refused before ESPN is read
     }, 30_000);
+
+    test('the ESPN check is cached a minute per game; a failed read is not', async () => {
+        const cached = new Map<string, Response>();
+        const fake = { match: async (r: Request) => cached.get(r.url)?.clone(), put: async (r: Request, res: Response) => { cached.set(r.url, res); } };
+        (globalThis as any).caches = { default: fake };
+        try {
+            espn = null;
+            expect((await call(follow())).status).toBe(404);
+            espn = espnGame('pre');
+            expect((await call(follow())).status).toBe(200);
+            expect((await call(follow('401772900', { subscription: { ...SUB, endpoint: 'https://fcm.googleapis.com/fcm/send/other' } }))).status).toBe(200);
+            expect(summaries).toEqual(['nfl:401772900', 'nfl:401772900']);
+            expect(cached.get('https://push-check.gameonpaper.com/nfl/401772900')!.headers.get('cache-control')).toBe('max-age=60');
+        } finally { delete (globalThis as any).caches; }
+    });
+
+    test('a game more than 12 days away is too early to follow; a KV write refused is a 503 to try again', async () => {
+        espn = espnGame('pre', new Date(Date.now() + 20 * 86400_000).toISOString());
+        expect((await call(follow())).status).toBe(409);
+        espn = espnGame('pre', new Date(Date.now() + 86400_000).toISOString());
+        putDown = true;
+        expect((await call(follow())).status).toBe(503);
+        expect(watches()).toEqual([]);
+    });
 });
 
 // ---- the bell on the game header ----
@@ -157,13 +202,18 @@ async function header(game: any, locals: Record<string, unknown>) {
 const BELL = /<button type="button" class="btn btn-sm btn-outline-secondary p-2 d-none" data-flag="web-push"[^>]*>[\s\S]*?<\/button>/g;
 
 describe('the bell', () => {
-    test('off, keyless or on a final: the header is byte-for-byte the one without the flag', async () => {
+    test('off, keyless, mismatched or on a final: the header is byte-for-byte the one without the flag', async () => {
         const off = await header(scheduled('pre'), {});
         expect(off).not.toContain('web-push');
         const saved = secrets.VAPID_PUBLIC_KEY;
         secrets.VAPID_PUBLIC_KEY = undefined;
         try { expect(await header(scheduled('pre'), ON)).toBe(off); } finally { secrets.VAPID_PUBLIC_KEY = saved; }
         expect(await header(scheduled('pre'), { flagOverrides: { 'web-push': true, pwa: false } })).toBe(off);
+        // a pair that is not one pair: no bell either
+        const savedPriv = secrets.VAPID_PRIVATE_KEY;
+        const other = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
+        secrets.VAPID_PRIVATE_KEY = (await crypto.subtle.exportKey('jwk', other.privateKey)).d;
+        try { expect(await header(scheduled('pre'), ON)).toBe(off); } finally { secrets.VAPID_PRIVATE_KEY = savedPriv; }
         expect(await header(scheduled('post', true), ON)).toBe(await header(scheduled('post', true), {}));
     });
 

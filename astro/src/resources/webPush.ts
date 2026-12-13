@@ -1,5 +1,8 @@
 import { retrieveGameSummary } from './espn';
-import { keysMatch, pushKeys, runPushAlerts, vapidSubject, type PushKv, type PushRunResult, type PushStatusHeader } from '../utils/webPush';
+import {
+    EMPTY_PUSH_RUN, keysMatchCached, lastPlayAt, pushKeys, runPushAlerts, vapidSubject, type PushKv, type PushRunResult,
+    type PushStatusHeader,
+} from '../utils/webPush';
 
 /**
  * The cron's final-score pass ('web-push', utils/webPush.ts runPushAlerts) on the Worker's own bindings. worker.ts calls
@@ -8,13 +11,19 @@ import { keysMatch, pushKeys, runPushAlerts, vapidSubject, type PushKv, type Pus
 export async function runPushCron(env: Env, now: number): Promise<PushRunResult> {
     const e = env as unknown as { ESPN_API_CACHE: PushKv; VAPID_PUBLIC_KEY?: string; VAPID_PRIVATE_KEY?: string; VAPID_SUBJECT?: string };
     const keys = pushKeys(e.VAPID_PUBLIC_KEY, e.VAPID_PRIVATE_KEY);
-    // a pair that does not match would get every push refused (403), and a refused follow is deleted: send nothing, and
-    // say so in the cron's failure row (the daily digest lists it)
-    if (!keys || !(await keysMatch(keys))) throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not one key pair');
+    // A pair that does not match would get every push refused (403), and a refused follow is deleted: send nothing. The
+    // failure row (the daily digest lists it) is written in the first pass of each hour only, not every two minutes.
+    if (!keys || !(await keysMatchCached(keys))) {
+        if (new Date(now).getUTCMinutes() < 2) throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not one key pair');
+        return { ...EMPTY_PUSH_RUN };
+    }
     return runPushAlerts({
         kv: e.ESPN_API_CACHE, keys, subject: vapidSubject(e.VAPID_SUBJECT), now,
-        // the summary's header carries the status and the score; the cdn payload is not needed for that
-        status: async (league, game) => ((await retrieveGameSummary(game, league)) as { header?: PushStatusHeader } | null)?.header ?? null,
+        // the summary's header carries the status, the score and the current kickoff; its drives, the last play's time
+        status: async (league, game) => {
+            const summary = await retrieveGameSummary(game, league) as { header?: PushStatusHeader } | null;
+            return summary?.header ? { header: summary.header, lastPlayAt: lastPlayAt(summary) } : null;
+        },
         post: (endpoint, init) => fetch(endpoint, { ...init, signal: AbortSignal.timeout(10_000) }),
     });
 }

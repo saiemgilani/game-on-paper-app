@@ -3,16 +3,16 @@ import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
 import { retrieveGameSummary } from '../../resources/espn';
 import { isFeatureEnabled } from '../../utils/features';
-import { capRequest } from '../../utils/feedback';
+import { capRequest, ipRateKey } from '../../utils/feedback';
 import {
-    followable, isGameId, isPushLeague, keysMatch, MAX_FOLLOWS, parseSubscription, pushEndpointAllowed, pushKeys,
-    subscriptionId, uaKeyUsable, WATCH_PREFIX, watchKey, watchMeta, watchTtlS, type PushStatusHeader,
+    followable, isGameId, isPushLeague, keysMatchCached, MAX_FOLLOWS, parseSubscription, pushEndpointAllowed, pushKeys,
+    subscriptionId, uaKeyUsable, WATCH_PREFIX, watchKey, watchMeta, watchTtlS, type PushLeague, type PushStatusHeader,
 } from '../../utils/webPush';
 
 export const prerender = false;
 
-/** follows and unfollows per address per 10 minutes, counted in KV */
-const PUSH_RATE = { windowS: 600, max: 30 };
+/** a follow is refused this far before kickoff: its key would expire (two weeks at most) before the game ends */
+const MAX_LEAD_MS = 12 * 86400_000;
 
 /**
  * 'web-push' (utils/webPush.ts): follow or unfollow one football game's final for this browser's push subscription.
@@ -25,12 +25,12 @@ export const POST: APIRoute = async (context) => {
     const { request, locals } = context;
     if (!isFeatureEnabled('web-push', locals) || !isFeatureEnabled('pwa', locals)) return json({ error: 'not found' }, 404);
     const keys = pushKeys(getSecret('VAPID_PUBLIC_KEY'), getSecret('VAPID_PRIVATE_KEY'));
-    if (!keys || !(await keysMatch(keys))) return json({ error: 'alerts are off' }, 503);
+    if (!keys || !(await keysMatchCached(keys))) return json({ error: 'alerts are off' }, 503);
     // the bell's own page only: a follow is never made from another site
     if (request.headers.get('origin') !== new URL(request.url).origin) return json({ error: 'forbidden' }, 403);
     const kv = env.ESPN_API_CACHE;
     const now = Date.now();
-    if (!(await withinRate(kv, request.headers.get('cf-connecting-ip') ?? 'unknown', now))) return json({ error: 'too many requests' }, 429);
+    if (!(await withinRate(request.headers.get('cf-connecting-ip') ?? 'unknown'))) return json({ error: 'too many requests' }, 429);
 
     const capped = await capRequest(request, 4 * 1024).catch(() => undefined);
     if (capped === null) return json({ error: 'too large' }, 413);
@@ -51,25 +51,41 @@ export const POST: APIRoute = async (context) => {
     const key = watchKey(id, body.league, body.game);
     const held = await kv.list({ prefix: `${WATCH_PREFIX}${id}:`, limit: MAX_FOLLOWS + 1 });
     if (held.keys.length >= MAX_FOLLOWS && !held.keys.some((k) => k.name === key)) return json({ error: 'too many games' }, 429);
-    const summary = await retrieveGameSummary(body.game, body.league) as { header?: PushStatusHeader } | null;
-    const game = followable(summary?.header);
+    const game = await followableCached(body.league, body.game);
     if (!game) return json({ error: 'no game to follow' }, 404);
+    if (game.kickoff - now > MAX_LEAD_MS) return json({ error: 'too early: follow within 12 days of kickoff' }, 409);
     const meta = watchMeta(sub, game.kickoff);
     if (!meta) return json({ error: 'too large' }, 413);
-    await kv.put(key, '1', { metadata: meta, expirationTtl: watchTtlS(game.kickoff, now) });
+    // KV takes one write a second to a key: a second tab's follow in the same second is told to try again
+    try { await kv.put(key, '1', { metadata: meta, expirationTtl: watchTtlS(game.kickoff, now) }); }
+    catch { return json({ error: 'try again' }, 503); }
     return json({ ok: true }, 200);
 };
 
-/** A per-address counter in KV (the address hashed); a counter KV cannot read or write lets the request through. */
-async function withinRate(kv: typeof env.ESPN_API_CACHE, ip: string, now: number): Promise<boolean> {
-    const window = Math.floor(now / 1000 / PUSH_RATE.windowS);
-    const key = `push:rate:${(await subscriptionId(`rate:${ip}`)).slice(0, 16)}:${window}`;
+/**
+ * The PUSH_FOLLOW_RATE binding, per address (an IPv6 one by its /64): counted per Cloudflare location with no
+ * read-then-write race. It fails closed: a limiter error refuses the call, since each one can read ESPN.
+ */
+async function withinRate(ip: string): Promise<boolean> {
+    const rate = (env as unknown as { PUSH_FOLLOW_RATE?: RateLimit }).PUSH_FOLLOW_RATE;
+    if (!rate) return true;  // a build without the binding (tests)
+    try { return (await rate.limit({ key: `push:${ipRateKey(ip)}` })).success; }
+    catch (e) { console.warn(`push follow limiter failed closed: ${e}`); return false; }
+}
+
+/** The ESPN check, cached a minute per game in this location, so ESPN's load follows games, not requests. */
+async function followableCached(league: PushLeague, game: string): Promise<{ kickoff: number } | null> {
+    const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+    const key = new Request(`https://push-check.gameonpaper.com/${league}/${game}`);
     try {
-        const used = Number(await kv.get(key)) || 0;
-        if (used >= PUSH_RATE.max) return false;
-        await kv.put(key, String(used + 1), { expirationTtl: PUSH_RATE.windowS * 2 });
-    } catch { /* fail open: the per-subscription cap still bounds what one browser holds */ }
-    return true;
+        const hit = await cache?.match(key);
+        if (hit) return await hit.json() as { kickoff: number } | null;
+    } catch { /* a cache miss */ }
+    const summary = await retrieveGameSummary(game, league) as { header?: PushStatusHeader } | null;
+    const result = followable(summary?.header);
+    // a failed read (no summary) is not cached: the next tap asks again
+    if (summary) await cache?.put(key, new Response(JSON.stringify(result), { headers: { 'Cache-Control': 'max-age=60' } })).catch(() => undefined);
+    return result;
 }
 
 function json(obj: unknown, status: number) {

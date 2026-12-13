@@ -148,15 +148,40 @@ export function watchTtlS(kickoff: number | null, now: number): number {
     return Math.round(Math.min(14 * 86400, Math.max(86400, untilKickoff + 2 * 86400)));
 }
 
+/** A TBD kickoff (ESPN's `timeValid: false`) has a placeholder time, midnight Eastern: it counts as noon Eastern that day. */
+const TBD_OFFSET_MS = 12 * 3600_000;
+
+/** The kickoff ESPN has now, in epoch milliseconds (a TBD one as noon Eastern of its day), or null without a date. */
+export function kickoffOf(header: PushStatusHeader | null | undefined): number | null {
+    const comp = header?.competitions?.[0];
+    const t = Date.parse(comp?.date ?? '');
+    if (!Number.isFinite(t)) return null;
+    return comp?.timeValid === false ? t + TBD_OFFSET_MS : t;
+}
+
 /**
  * Whether ESPN's header shows a game worth following (scheduled or in play), and its kickoff in epoch milliseconds.
  * The kickoff comes from ESPN, never the page, so the cron's schedule cannot be steered by a follow.
  */
 export function followable(header: PushStatusHeader | null | undefined): { kickoff: number } | null {
-    const comp = header?.competitions?.[0];
-    const state = comp?.status?.type?.state;
-    const kickoff = Date.parse(comp?.date ?? '');
-    return (state === 'pre' || state === 'in') && Number.isFinite(kickoff) ? { kickoff } : null;
+    const state = header?.competitions?.[0]?.status?.type?.state;
+    const kickoff = kickoffOf(header);
+    return (state === 'pre' || state === 'in') && kickoff !== null ? { kickoff } : null;
+}
+
+/** The newest play's wall-clock time in ESPN's football summary (`drives`), or null where ESPN has none (most college games). */
+export function lastPlayAt(summary: unknown): number | null {
+    const drives = (summary as { drives?: { previous?: unknown[]; current?: unknown } } | null)?.drives;
+    const list = [...(Array.isArray(drives?.previous) ? drives.previous : []), ...(drives?.current ? [drives.current] : [])];
+    let last: number | null = null;
+    for (const d of list) {
+        const plays = (d as { plays?: unknown[] } | null)?.plays;
+        for (const p of Array.isArray(plays) ? plays : []) {
+            const t = Date.parse((p as { wallclock?: unknown } | null)?.wallclock as string ?? '');
+            if (Number.isFinite(t) && (last === null || t > last)) last = t;
+        }
+    }
+    return last;
 }
 
 // ---- RFC 8291: the payload, encrypted to one subscription ----
@@ -214,6 +239,8 @@ export async function vapidAuthorization(endpoint: string, keys: PushKeys, subje
 export interface PushStatusHeader {
     competitions?: {
         date?: string;
+        /** false while ESPN has the day but not the time (a TBD kickoff): `date` is then a placeholder */
+        timeValid?: boolean;
         status?: { type?: { state?: string; completed?: boolean; name?: string } };
         competitors?: { homeAway?: string; score?: string; team?: { shortDisplayName?: string; displayName?: string; location?: string } }[];
     }[];
@@ -260,18 +287,23 @@ export interface PushKv {
     delete(key: string): Promise<void>;
 }
 
+/** What the cron reads about one game: ESPN's summary header, and when its last play was (null where ESPN has no wall clock). */
+export interface PushGame { header: PushStatusHeader; lastPlayAt: number | null }
+
 export interface PushRunDeps {
     kv: PushKv;
     keys: PushKeys;
     subject: string;
     now: number;
-    /** ESPN's summary header for a game, or null when it could not be read */
-    status: (league: PushLeague, game: string) => Promise<PushStatusHeader | null>;
+    /** ESPN's summary for a game, or null when it could not be read */
+    status: (league: PushLeague, game: string) => Promise<PushGame | null>;
     /** the POST to a push service */
     post: (endpoint: string, init: RequestInit) => Promise<Response>;
     maxGames?: number;
     maxSends?: number;
     maxListPages?: number;
+    /** KV operations in one pass, at most: the cron minute's tasks share the invocation's 1,000 */
+    maxKvOps?: number;
     /** nothing new (an ESPN read, a send) is started past this long into the pass, so one pass never runs into the next */
     budgetMs?: number;
     clock?: () => number;
@@ -279,8 +311,12 @@ export interface PushRunDeps {
 
 export interface PushRunResult {
     follows: number; games: number; checked: number; sent: number; dropped: number; failed: number; stale: number;
-    kvErrors: number; truncated: boolean;
+    moved: number; kvErrors: number; truncated: boolean;
 }
+
+export const EMPTY_PUSH_RUN: PushRunResult = {
+    follows: 0, games: 0, checked: 0, sent: 0, dropped: 0, failed: 0, stale: 0, moved: 0, kvErrors: 0, truncated: false,
+};
 
 interface Watch { key: string; sub: string; league: PushLeague; game: string; meta: WatchMeta }
 
@@ -294,39 +330,60 @@ export function parseWatch(name: string, metadata: unknown): Watch | null {
 
 /** No football game ends sooner than this after kickoff: ESPN is not asked about a game before then. */
 export const FIRST_CHECK_AFTER_KICKOFF_MS = 150 * 60_000;
-/** A final found this long after kickoff is old news (a cron outage, or follows made before go-live): dropped unsent. */
-export const STALE_AFTER_KICKOFF_MS = 9 * 3600_000;
-/** malformed follows deleted in one pass, at most (each is a KV operation of the cron minute's budget) */
+/** A final whose last play is this old is old news (a cron outage, or follows made before go-live): dropped unsent. */
+export const STALE_AFTER_LAST_PLAY_MS = 90 * 60_000;
+/** Without a last-play time, a final found this long after kickoff is old news. */
+export const STALE_AFTER_KICKOFF_MS = 6 * 3600_000;
+/** A game still not final this long after kickoff (postponed or stuck, with no new date) is given up on. */
+export const GIVE_UP_AFTER_KICKOFF_MS = 10 * 3600_000;
+/** A kickoff ESPN moved by more than this (a flex, a TBD set) is written back to the game's follows. */
+const KICKOFF_MOVED_MS = 5 * 60_000;
+/** malformed follows deleted in one pass, at most */
 const MAX_CLEANUP = 50;
 const STATUS_CONCURRENCY = 5;
 
 /**
  * One pass: read every follow, ask ESPN about each game far enough past kickoff to be over, and push the final to its
  * followers.
+ * - The kickoff is ESPN's current one, read each pass: a game flexed or given its time since the follow is judged by
+ *   the new one, and its follows are rewritten with it.
  * - A follow is deleted once its push is accepted, or when its subscription is gone (404/410), refused (400/403/413)
  *   or unusable (its keys do not encrypt); a busy or failing push service keeps it for the next pass.
  * - Each game's sent subscriptions are recorded once per pass in `push:done:<league>:<game>` (two days), so a follow a
  *   stale KV list still shows is not pushed twice. Passes are two minutes apart, so the record's one write a pass stays
  *   under KV's one write a second to a key. A pass cut short between a send and that write can repeat the push on the
- *   next pass; the notification's tag (the game) makes the repeat replace the first, silently.
- * - A KV call that fails is counted and skipped; only the list failing ends the pass.
+ *   next pass; the notification's tag (the game) makes the repeat replace the first.
+ * - A failed KV read or write is counted and skipped; a failed list ends the pass. KV operations are capped per pass
+ *   (`maxKvOps`); a follow left undeleted expires on its own two days after kickoff.
  */
 export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
     const { kv, now } = deps;
     const maxGames = deps.maxGames ?? 40, maxSends = deps.maxSends ?? 100, maxPages = deps.maxListPages ?? 5;
+    const maxOps = deps.maxKvOps ?? 300;
     const clock = deps.clock ?? Date.now, started = clock(), budgetMs = deps.budgetMs ?? 60_000;
     const overBudget = () => clock() - started > budgetMs;
-    const result: PushRunResult = { follows: 0, games: 0, checked: 0, sent: 0, dropped: 0, failed: 0, stale: 0, kvErrors: 0, truncated: false };
-    const quietly = async (op: Promise<unknown>) => { try { await op; return true; } catch { result.kvErrors++; return false; } };
+    const result: PushRunResult = { ...EMPTY_PUSH_RUN };
+    let ops = 0;
+    const spend = () => {
+        if (ops >= maxOps) { result.truncated = true; return false; }
+        ops++;
+        return true;
+    };
+    /** one counted KV write or delete; false when the budget is spent or KV failed */
+    const quietly = async (op: () => Promise<unknown>) => {
+        if (!spend()) return false;
+        try { await op(); return true; } catch { result.kvErrors++; return false; }
+    };
 
     const watches: Watch[] = [];
     let cursor: string | undefined, pages = 0, cleaned = 0;
     do {
+        if (!spend()) break;
         const page = await kv.list({ prefix: WATCH_PREFIX, cursor });
         for (const k of page.keys) {
             const w = parseWatch(k.name, k.metadata);
             if (w) watches.push(w);
-            else if (cleaned < MAX_CLEANUP) { cleaned++; if (await quietly(kv.delete(k.name))) result.dropped++; }
+            else if (cleaned < MAX_CLEANUP) { cleaned++; if (await quietly(() => kv.delete(k.name))) result.dropped++; }
         }
         cursor = page.list_complete ? undefined : page.cursor;
         if (cursor && ++pages >= maxPages) result.truncated = true;
@@ -339,28 +396,29 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
         byGame.set(id, [...(byGame.get(id) ?? []), w]);
     }
     result.games = byGame.size;
-    const kickoff = (ws: Watch[]) => Math.min(...ws.map((w) => w.meta.k ?? 0));
-    const due = [...byGame.values()].filter((ws) => kickoff(ws) + FIRST_CHECK_AFTER_KICKOFF_MS <= now)
-        .sort((a, b) => kickoff(a) - kickoff(b));
+    const stored = (ws: Watch[]) => Math.min(...ws.map((w) => w.meta.k ?? 0));
+    const due = [...byGame.values()].filter((ws) => stored(ws) + FIRST_CHECK_AFTER_KICKOFF_MS <= now)
+        .sort((a, b) => stored(a) - stored(b));
     if (due.length > maxGames) result.truncated = true;
 
     // ESPN first, a few at a time, inside the budget
-    const outcomes = new Map<Watch[], GameOutcome>();
+    const games = new Map<Watch[], PushGame>();
     const queue = due.slice(0, maxGames);
     await Promise.all(Array.from({ length: STATUS_CONCURRENCY }, async () => {
         for (let ws = queue.shift(); ws; ws = queue.shift()) {
             if (overBudget()) { result.truncated = true; return; }
-            const header = await deps.status(ws[0].league, ws[0].game).catch(() => null);
-            if (!header) continue;
+            const game = await deps.status(ws[0].league, ws[0].game).catch(() => null);
+            if (!game?.header) continue;
             result.checked++;
-            outcomes.set(ws, gameOutcome(header, ws[0].league, ws[0].game));
+            games.set(ws, game);
         }
     }));
 
     const goneSubs = new Set<string>();
     const deleted = new Set<string>();
     const remove = async (w: Watch, counted: boolean) => {
-        if (await quietly(kv.delete(w.key))) { deleted.add(w.key); if (counted) result.dropped++; }
+        if (await quietly(() => kv.delete(w.key))) { deleted.add(w.key); if (counted) result.dropped++; return true; }
+        return false;
     };
     const vapid = new Map<string, Promise<string>>();
     const authFor = (endpoint: string) => {
@@ -370,15 +428,27 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
     };
     let attempts = 0;
 
-    games: for (const [ws, outcome] of outcomes) {
-        if (outcome.kind === 'pending') continue;
+    games: for (const [ws, game] of games) {
+        const { league, game: id } = ws[0];
+        const outcome = gameOutcome(game.header, league, id);
+        const kickoff = kickoffOf(game.header) ?? stored(ws);
         if (outcome.kind === 'gone') { for (const w of ws) await remove(w, true); continue; }
-        if (kickoff(ws) && now - kickoff(ws) > STALE_AFTER_KICKOFF_MS) {
-            for (const w of ws) { await remove(w, false); result.stale++; }
+        if (outcome.kind === 'pending') {
+            if (now - kickoff > GIVE_UP_AFTER_KICKOFF_MS) { for (const w of ws) if (await remove(w, false)) result.stale++; continue; }
+            // flexed, postponed to a new date, or a TBD given its time: the follows carry the new kickoff from now on
+            if (Math.abs(kickoff - stored(ws)) > KICKOFF_MOVED_MS) {
+                for (const w of ws) {
+                    const meta = { ...w.meta, k: kickoff };
+                    if (await quietly(() => kv.put(w.key, '1', { metadata: meta, expirationTtl: watchTtlS(kickoff, now) }))) result.moved++;
+                }
+            }
             continue;
         }
-        const { league, game } = ws[0];
-        const doneKey = `${DONE_PREFIX}${league}:${game}`;
+        const old = game.lastPlayAt !== null ? now - game.lastPlayAt > STALE_AFTER_LAST_PLAY_MS : now - kickoff > STALE_AFTER_KICKOFF_MS;
+        if (old) { for (const w of ws) if (await remove(w, false)) result.stale++; continue; }
+
+        const doneKey = `${DONE_PREFIX}${league}:${id}`;
+        if (!spend()) break;
         let done: Set<string>;
         try { done = new Set(((await kv.get(doneKey, 'json')) as string[] | null) ?? []); } catch { result.kvErrors++; continue; }
         const before = done.size;
@@ -387,7 +457,8 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
             for (const w of ws) {
                 if (done.has(w.sub)) { await remove(w, false); continue; }  // pushed on an earlier pass: a stale listing
                 if (goneSubs.has(w.sub)) { await remove(w, true); continue; }
-                if (attempts >= maxSends || overBudget()) { result.truncated = true; break games; }
+                // a send costs one KV operation after it (the delete), and the done record one at the end
+                if (attempts >= maxSends || overBudget() || ops + 2 > maxOps) { result.truncated = true; break games; }
                 attempts++;
                 let payload: Bytes;
                 try { payload = await encryptPayload(body, b64urlToBytes(w.meta.p), b64urlToBytes(w.meta.a)); } catch { await remove(w, true); continue; }
@@ -402,7 +473,7 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
                             TTL: String(PUSH_TTL_S),
                             Urgency: 'normal',
                             // a push service keeps one undelivered message per topic: a repeat replaces, never adds
-                            Topic: `${league}final${game}`,
+                            Topic: `${league}final${id}`,
                         },
                         body: payload,
                     });
@@ -421,11 +492,16 @@ export async function runPushAlerts(deps: PushRunDeps): Promise<PushRunResult> {
                 }
             }
         } finally {
-            if (done.size > before) await quietly(kv.put(doneKey, JSON.stringify([...done]), { expirationTtl: 2 * 86400 }));
+            if (done.size > before) {
+                // the record is written even past the budget (the send loop kept room for it): without it a stale listing
+                // could push these again
+                ops++;
+                try { await kv.put(doneKey, JSON.stringify([...done]), { expirationTtl: 2 * 86400 }); } catch { result.kvErrors++; }
+            }
         }
     }
-    // a subscription the push service said is gone: its other follows too
-    for (const w of watches) if (goneSubs.has(w.sub) && !deleted.has(w.key)) await remove(w, true);
+    // a subscription the push service said is gone: its other follows this pass read too
+    for (const w of watches) if (goneSubs.has(w.sub) && !deleted.has(w.key)) { if (!(await remove(w, true)) && ops >= maxOps) break; }
     return result;
 }
 
@@ -440,6 +516,17 @@ export async function keysMatch(keys: PushKeys): Promise<boolean> {
     } catch { return false; }
 }
 
+const matched = new Map<string, Promise<boolean>>();
+/** keysMatch, once per isolate for a given pair (the game header asks on every render of an unfinished game) */
+export function keysMatchCached(keys: PushKeys): Promise<boolean> {
+    const id = `${keys.publicKey}:${bytesToB64url(keys.privateKey)}`;
+    if (!matched.has(id)) {
+        if (matched.size > 4) matched.clear();
+        matched.set(id, keysMatch(keys));
+    }
+    return matched.get(id)!;
+}
+
 /** A browser key WebCrypto accepts as a P-256 point (the size check alone passes a point off the curve). */
 export async function uaKeyUsable(p256dh: string): Promise<boolean> {
     try {
@@ -451,5 +538,5 @@ export async function uaKeyUsable(p256dh: string): Promise<boolean> {
 export function pushRunLog(r: PushRunResult): string | null {
     if (!r.follows && !r.dropped && !r.kvErrors) return null;
     return `push alerts: ${r.follows} follows on ${r.games} games, ${r.checked} checked, ${r.sent} sent, ${r.dropped} dropped, `
-        + `${r.stale} stale, ${r.failed} failed${r.kvErrors ? `, ${r.kvErrors} KV errors` : ''}${r.truncated ? ' (cut short)' : ''}`;
+        + `${r.stale} stale, ${r.moved} moved, ${r.failed} failed${r.kvErrors ? `, ${r.kvErrors} KV errors` : ''}${r.truncated ? ' (cut short)' : ''}`;
 }

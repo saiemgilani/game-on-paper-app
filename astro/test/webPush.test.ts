@@ -6,7 +6,7 @@ import { describe, expect, test, vi } from 'vitest';
 import {
     b64urlToBytes, bytesToB64url, encryptPayload, followable, gameOutcome, importP256Private, keysMatch, parseSubscription,
     pushKeys, pushRunLog, pushSendingOn, runPushAlerts, subscriptionId, uaKeyUsable, vapidAuthorization, vapidSubject, watchKey,
-    watchMeta, watchTtlS, type PushKv, type PushStatusHeader,
+    watchMeta, watchTtlS, kickoffOf, lastPlayAt, type PushGame, type PushKv, type PushStatusHeader,
 } from '../src/utils/webPush';
 
 // RFC 8291 Appendix A
@@ -148,8 +148,9 @@ describe('subscriptions', () => {
     });
 });
 
-const header = (state: string, completed: boolean, home: string, away: string, name = 'STATUS_FINAL'): PushStatusHeader => ({
+const header = (state: string, completed: boolean, home: string, away: string, name = 'STATUS_FINAL', date?: number): PushStatusHeader => ({
     competitions: [{
+        ...(date === undefined ? {} : { date: new Date(date).toISOString() }),
         status: { type: { state, completed, name } },
         competitors: [
             { homeAway: 'home', score: home, team: { shortDisplayName: 'Ohio State' } },
@@ -207,13 +208,17 @@ async function follow(kv: ReturnType<typeof fakeKv>, endpoint: string, league: '
     return id;
 }
 
-async function run(kv: ReturnType<typeof fakeKv>, status: (l: string, g: string) => PushStatusHeader | null, post: (e: string) => number, extra = {}) {
+async function run(kv: ReturnType<typeof fakeKv>, status: (l: string, g: string) => PushStatusHeader | PushGame | null, post: (e: string) => number, extra = {}) {
     const k = await newKeys();
     const posts: { endpoint: string; init: RequestInit }[] = [];
     const statusCalls: string[] = [];
     const result = await runPushAlerts({
         kv, keys: pushKeys(k.pub, k.priv)!, subject: 'https://gameonpaper.com', now: NOW,
-        status: async (l, g) => { statusCalls.push(`${l}:${g}`); return status(l, g); },
+        status: async (l, g) => {
+            statusCalls.push(`${l}:${g}`);
+            const v = status(l, g);
+            return v && 'header' in v ? v : v ? { header: v, lastPlayAt: null } : null;
+        },
         post: async (endpoint, init) => { posts.push({ endpoint, init }); return new Response(null, { status: post(endpoint) }); },
         ...extra,
     });
@@ -238,7 +243,7 @@ describe('runPushAlerts', () => {
         expect(JSON.parse(kv.store.get('push:done:cfb:401752900')!.value)).toHaveLength(2);
         // the record is written once for the game, not once a send (KV takes one write a second to a key)
         expect((kv.put as any).mock.calls.filter(([k]: [string]) => k === 'push:done:cfb:401752900')).toHaveLength(1);
-        expect(pushRunLog(result)).toBe('push alerts: 2 follows on 1 games, 1 checked, 2 sent, 0 dropped, 0 stale, 0 failed');
+        expect(pushRunLog(result)).toBe('push alerts: 2 follows on 1 games, 1 checked, 2 sent, 0 dropped, 0 stale, 0 moved, 0 failed');
         // a stale listing that still shows a sent follow: deleted, never pushed again
         const id = await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'cfb', '401752900', KICKED);
         const again = await run(kv, () => header('post', true, '31', '24'), () => 201);
@@ -325,5 +330,78 @@ describe('runPushAlerts', () => {
         const late = await run(kv, () => header('post', true, '31', '24'), () => 201, { clock: () => (t += 70_000) });
         expect(late.statusCalls).toEqual([]);
         expect(late.result).toMatchObject({ sent: 0, truncated: true });
+    });
+});
+
+describe('kickoffs that move, and old news', () => {
+    const KICKED = NOW - 3 * 3600_000;
+    const metaK = (kv: ReturnType<typeof fakeKv>) => [...kv.store.entries()].filter(([k]) => k.startsWith('push:watch:')).map(([, v]) => (v.metadata as { k?: number }).k);
+
+    test('a TBD kickoff counts as noon Eastern of its day; the last play is the newest wall clock in the drives', () => {
+        const day = Date.UTC(2026, 11, 13, 5);  // ESPN's placeholder: midnight Eastern
+        expect(kickoffOf({ competitions: [{ date: new Date(day).toISOString(), timeValid: false }] })).toBe(day + 12 * 3600_000);
+        expect(kickoffOf({ competitions: [{ date: new Date(day).toISOString(), timeValid: true }] })).toBe(day);
+        expect(kickoffOf({ competitions: [{}] })).toBeNull();
+        expect(lastPlayAt({ drives: { previous: [{ plays: [{ wallclock: '2026-12-13T21:00:00Z' }, { wallclock: '2026-12-13T21:40:00Z' }] }],
+            current: { plays: [{ wallclock: '2026-12-13T21:20:00Z' }, { wallclock: 'n/a' }] } } })).toBe(Date.parse('2026-12-13T21:40:00Z'));
+        expect(lastPlayAt({})).toBeNull();
+        expect(lastPlayAt(null)).toBeNull();
+    });
+
+    test("a game ESPN moved is judged by its new kickoff, and its follows are rewritten with it", async () => {
+        const kv = fakeKv();
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', KICKED);
+        // flexed to tonight: still scheduled, the follow now carries the new kickoff (and is not asked about until then)
+        const flexed = NOW + 4 * 3600_000;
+        const first = await run(kv, () => header('pre', false, '0', '0', 'STATUS_SCHEDULED', flexed), () => 201);
+        expect(first.result).toMatchObject({ moved: 1, sent: 0 });
+        expect(metaK(kv)).toEqual([flexed]);
+        expect((await run(kv, () => null, () => 201)).statusCalls).toEqual([]);
+
+        // a follow made before a flex, read once the late game is over: its stored kickoff is 10 hours old, ESPN's is 3
+        const late = fakeKv();
+        await follow(late, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', NOW - 10 * 3600_000);
+        const { result } = await run(late, () => header('post', true, '20', '17', 'STATUS_FINAL', KICKED), () => 201);
+        expect(result).toMatchObject({ sent: 1, stale: 0 });
+    });
+
+    test('a final is old news 90 minutes after its last play, or 6 hours after kickoff without one', async () => {
+        for (const [game, expected] of [
+            [{ header: header('post', true, '20', '17', 'STATUS_FINAL', KICKED), lastPlayAt: NOW - 2 * 3600_000 }, { sent: 0, stale: 1 }],
+            [{ header: header('post', true, '20', '17', 'STATUS_FINAL', KICKED), lastPlayAt: NOW - 10 * 60_000 }, { sent: 1, stale: 0 }],
+            [{ header: header('post', true, '20', '17', 'STATUS_FINAL', NOW - 7 * 3600_000), lastPlayAt: null }, { sent: 0, stale: 1 }],
+        ] as const) {
+            const kv = fakeKv();
+            await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', KICKED);
+            expect((await run(kv, () => game, () => 201)).result).toMatchObject(expected);
+        }
+    });
+
+    test('a game still not final 10 hours after kickoff (postponed with no new date) is given up', async () => {
+        const kv = fakeKv();
+        await follow(kv, 'https://fcm.googleapis.com/fcm/send/a', 'nfl', '401772900', NOW - 11 * 3600_000);
+        const { result, posts } = await run(kv, () => header('post', false, '0', '0', 'STATUS_POSTPONED', NOW - 11 * 3600_000), () => 201);
+        expect(posts).toEqual([]);
+        expect(result).toMatchObject({ stale: 1 });
+        expect(kv.store.size).toBe(0);
+    });
+
+    test('a pass spends at most maxKvOps KV operations, deletes included', async () => {
+        const kv = fakeKv();
+        for (let i = 0; i < 8; i++) await follow(kv, `https://fcm.googleapis.com/fcm/send/${i}`, 'cfb', '401752900', KICKED);
+        const ops = () => ['list', 'get', 'put', 'delete'].reduce((n, m) => n + (kv as any)[m].mock.calls.length, 0);
+        const before = ops();
+        const { result } = await run(kv, () => header('post', false, '0', '0', 'STATUS_CANCELED'), () => 201, { maxKvOps: 6 });
+        expect(ops() - before).toBe(6);
+        expect(result.truncated).toBe(true);
+        // and a send keeps room for its delete and the game's done record
+        const sends = fakeKv();
+        for (let i = 0; i < 4; i++) await follow(sends, `https://fcm.googleapis.com/fcm/send/${i}`, 'cfb', '401752900', KICKED);
+        const b2 = ['list', 'get', 'put', 'delete'].reduce((n, m) => n + (sends as any)[m].mock.calls.length, 0);
+        const r2 = await run(sends, () => header('post', true, '31', '24'), () => 201, { maxKvOps: 8 });
+        const used = ['list', 'get', 'put', 'delete'].reduce((n, m) => n + (sends as any)[m].mock.calls.length, 0) - b2;
+        expect(used).toBeLessThanOrEqual(8);
+        expect(r2.result.sent).toBeGreaterThan(0);
+        expect(JSON.parse(sends.store.get('push:done:cfb:401752900')!.value)).toHaveLength(r2.result.sent);
     });
 });

@@ -625,7 +625,9 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
             'secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; WEB_PUSH_SEND (go-live switch)'],
         requires: ['pwa'], gates: ['owner-decision'], prs: [827],
         todo: 'before promotion: set the VAPID pair, follow a game from an installed app on Android Chrome and iOS (16.4+), '
-            + 'set WEB_PUSH_SEND=1 and see the final arrive; after the promoting deploy, purge-game-cache tags=league-flip',
+            + 'set WEB_PUSH_SEND=1 and see the final arrive; for scale, key follows by kickoff (the list reads 5,000 at most, '
+            + 'sorted by subscription) and read finals from the scoreboard (one call a league, not a summary a game); '
+            + 'after the promoting deploy, purge-game-cache tags=league-flip',
     },
     'agent-demo': {
         leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],
