@@ -163,6 +163,8 @@ jobs:
           # Ubuntu 24.04 runners block the unprivileged user namespaces Chrome's sandbox needs
           LIGHTHOUSE_NO_SANDBOX: '1'
           VISUAL_CHECK_NO_SANDBOX: '1'
+          # the NBA cap sheet renders its synthetic fixture in the local preview (routes/nba/teamCap.ts); evidence only
+          NBA_CAP_EVIDENCE_FIXTURE: '1'
         run: |
           export NODE_PATH="$(npm root -g)"
           set +e

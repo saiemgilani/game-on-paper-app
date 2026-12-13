@@ -264,6 +264,8 @@ function prepareTree(name) {
       // this flag makes workerd refuse fetches to private addresses
       cfg.compatibility_flags = (cfg.compatibility_flags ?? []).filter((f) => f !== 'global_fetch_strictly_public');
     }
+    // the NBA cap sheet has no private data here: render its synthetic fixture (routes/nba/teamCap.ts evidenceFixtureOn)
+    if (process.env.NBA_CAP_EVIDENCE_FIXTURE === '1') cfg.vars.NBA_CAP_EVIDENCE_FIXTURE = '1';
     writeFileSync(wrangler, JSON.stringify(cfg, null, 2));
   }
   return { name, sha: sha[name], dir, astro, log, flagsOn };

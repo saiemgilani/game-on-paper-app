@@ -14,7 +14,7 @@ const plusViewer = vi.hoisted(() => vi.fn());
 vi.mock('../src/resources/pro', async (orig) => ({ ...(await orig<object>()), plusViewer }));
 
 import { CAP_RELEASE_URL, CAP_TTL_MS, readCapFile, resetCapMemo } from '../src/resources/nbaCap';
-import { CAP_UNAVAILABLE, CAP_UNCONFIGURED, prepareNbaTeamCap } from '../src/routes/nba/teamCap';
+import { CAP_UNAVAILABLE, CAP_UNCONFIGURED, evidenceFixtureOn, prepareNbaTeamCap } from '../src/routes/nba/teamCap';
 import {
     ADMIN_FIELD_PATHS, adminFieldPaths, depthChart, fmtMoney, isNbaTeamCapPath, overUnder, picksNeedReview, playerBadges, salaryCell,
     salaryKnown, sheetFor, stripAdminOnly, teamSalaryLabel, tradeKicker, unknownAdminFields, type CapFile,
@@ -47,7 +47,7 @@ function github(body: unknown, opts: { releaseStatus?: number; assetUrl?: string
     return { calls, fetchMock };
 }
 
-beforeEach(() => { resetCapMemo(); secrets.NBA_CAP_DATA_TOKEN = TOKEN; plusViewer.mockReset().mockResolvedValue(PLUS_VIEWER); });
+beforeEach(() => { resetCapMemo(); secrets.NBA_CAP_DATA_TOKEN = TOKEN; secrets.NBA_CAP_EVIDENCE_FIXTURE = undefined; secrets.PYTHON_HTTP_URL = undefined; plusViewer.mockReset().mockResolvedValue(PLUS_VIEWER); });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('the path the flag gates', () => {
@@ -284,7 +284,44 @@ describe('the middleware gate', () => {
 });
 
 describe('the route: who sees what (owner D5)', () => {
-    const astro = (locals: Record<string, unknown>, id = NETS) => ({ params: { id }, locals, response: { headers: new Headers() } } as any);
+    const astro = (locals: Record<string, unknown>, id = NETS, host = 'gameonpaper.com') =>
+        ({ params: { id }, locals, response: { headers: new Headers() }, url: new URL(`https://${host}/nba/team/${id}/cap`) } as any);
+    describe('the PR-evidence fixture switch', () => {
+        const ROOT = new URL('../../', import.meta.url);
+        const prodApi = /"PYTHON_HTTP_URL":\s*"([^"]+)"/.exec(readFileSync(new URL('astro/wrangler.jsonc', ROOT), 'utf8'))![1];
+        const local = new URL('https://127.0.0.1:4321/');
+        const evidenceEnv = () => { secrets.NBA_CAP_DATA_TOKEN = undefined; secrets.NBA_CAP_EVIDENCE_FIXTURE = '1'; secrets.PYTHON_HTTP_URL = 'http://127.0.0.1:5177'; };
+        test('off by default: no switch, the page stays fail-closed', async () => {
+            secrets.NBA_CAP_DATA_TOKEN = undefined; secrets.PYTHON_HTTP_URL = 'http://127.0.0.1:5177';
+            expect(evidenceFixtureOn(local)).toBe(false);
+            expect(await prepareNbaTeamCap(astro({ plus: { tier: 'plus' } }, NETS, '127.0.0.1:4321'))).toEqual({ notFound: true });
+        });
+        test('on in the local evidence preview: the fixture, as a Plus viewer sees it', async () => {
+            evidenceEnv();
+            const { fetchMock } = github(file());
+            expect(evidenceFixtureOn(local)).toBe(true);
+            const r = await prepareNbaTeamCap(astro({}, NETS, '127.0.0.1:4321'));
+            expect('sheet' in r && r.sheet.team.players![0].name).toBe('Player One');
+            expect(fetchMock, 'no GitHub read').not.toHaveBeenCalled();
+        });
+        test('production ignores it: its host, its backend, or a token each turn it off', async () => {
+            evidenceEnv();
+            expect(prodApi).toBe('https://api.gameonpaper.com');
+            expect(evidenceFixtureOn(new URL('https://gameonpaper.com/nba/team/1/cap')), 'production host').toBe(false);
+            secrets.PYTHON_HTTP_URL = prodApi;
+            expect(evidenceFixtureOn(local), "production's PYTHON_HTTP_URL").toBe(false);
+            evidenceEnv(); secrets.NBA_CAP_DATA_TOKEN = TOKEN;
+            expect(evidenceFixtureOn(local), 'a token is set').toBe(false);
+            evidenceEnv();
+            expect(await prepareNbaTeamCap(astro({}, NETS, 'gameonpaper.com'))).toEqual({ notFound: true });
+        });
+        test('set only by the evidence workflow: never in wrangler config, CI tests or the deploy', () => {
+            for (const f of ['astro/wrangler.jsonc', '.github/workflows/deploy.yml', '.github/workflows/test.yml']) {
+                expect(readFileSync(new URL(f, ROOT), 'utf8'), f).not.toContain('NBA_CAP_EVIDENCE_FIXTURE');
+            }
+            expect(readFileSync(new URL('.github/workflows/pr-evidence.yml', ROOT), 'utf8')).toContain("NBA_CAP_EVIDENCE_FIXTURE: '1'");
+        });
+    });
     test('every render is no-store; an unknown team is the 404', async () => {
         const a = astro({ plus: { tier: 'plus' } }, '123');
         expect(await prepareNbaTeamCap(a)).toEqual({ notFound: true });
