@@ -23,7 +23,7 @@ import { SESSION } from './helpers/memKV';
 import { onRequest } from '../src/middleware';
 import { rendersForPro, skipsCache } from '../src/utils/cacheKey';
 import { FLAGS, isFeatureEnabled } from '../src/utils/features';
-import { isBasketballGamePath, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
+import { hasProPanels, isBasketballGamePath, isNflGamePath, mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { clearPlusViewerMemo, proOddsViewer } from '../src/resources/pro';
 import { ADMIN_COOKIE, mintAdminCookie } from '../src/utils/adminSession';
 import { PLUS_VIEWER, PRO_VIEWER } from './helpers/viewers';
@@ -36,7 +36,7 @@ const sessionGets: string[] = [];
 const get = SESSION.get.bind(SESSION);
 SESSION.get = (async (k: string, ...rest: any[]) => { sessionGets.push(k); return (get as any)(k, ...rest); }) as any;
 const cookie = async (email: string) => `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}`;
-const saved = { 'bball-lines': FLAGS['bball-lines'], 'bball-props': FLAGS['bball-props'], nba: FLAGS['nba'], 'gop-plus': FLAGS['gop-plus'], pro: FLAGS['pro'], 'pro-odds': FLAGS['pro-odds'] };
+const saved = { 'nfl-props': FLAGS['nfl-props'], 'bball-lines': FLAGS['bball-lines'], 'bball-props': FLAGS['bball-props'], nba: FLAGS['nba'], 'gop-plus': FLAGS['gop-plus'], pro: FLAGS['pro'], 'pro-odds': FLAGS['pro-odds'] };
 const adminCookie = async () => `${ADMIN_COOKIE}=${await mintAdminCookie('test-secret')}`;
 
 beforeEach(async () => {
@@ -261,5 +261,43 @@ describe('which game-page requests skip Workers Caching (worker.ts)', () => {
             try { expect(await go('scout@example.edu'), 'KV down: the free page').toBe('site'); } finally { SESSION.get = kvGet; }
             expect(handle).toHaveBeenCalledTimes(2);
         } finally { F['bball-lines'] = was; }
+    });
+});
+
+// ACC-2026-0367: the NFL game page's props panel ('nfl-props', NFL_PRO_FLAGS) is gated and cached like the basketball panels
+describe("the NFL game page's Pro panel", () => {
+    const NFL = '/nfl/game/401873094';
+    test('an NFL game path, and only its own flags count there', () => {
+        for (const p of [NFL, '/nfl/game/1/']) expect(isNflGamePath(p), p).toBe(true);
+        for (const p of ['/nfl/game/1/card.png', '/nfl/team/2', '/game/401628374', GAME]) expect(isNflGamePath(p), p).toBe(false);
+        expect(hasProPanels(NFL, (f) => f === 'nfl-props')).toBe(true);
+        expect(hasProPanels(NFL, (f) => f === 'bball-props')).toBe(false);
+        expect(hasProPanels(GAME, (f) => f === 'nfl-props')).toBe(false);
+        expect(hasProPanels('/game/401628374', () => true), 'a CFB game page').toBe(false);
+    });
+    test('flag on: Pro gets locals.pro and a no-store render; free does not, and preview without the cookie asks nothing', async () => {
+        FLAGS['nfl-props'] = 'on';
+        const pro = await run(NFL, 'coach@example.edu');
+        expect(pro.locals.pro).toMatchObject({ email: 'coach@example.edu' });
+        expect(isFeatureEnabled('nfl-props', pro.locals)).toBe(true);
+        expect(pro.res.headers.get('Cache-Control')).toBe('no-store');
+        const free = await run(NFL, 'fan@example.com');
+        expect(isFeatureEnabled('nfl-props', free.locals)).toBe(false);
+        expect(free.res.headers.get('Cache-Control')).toBeNull();
+        FLAGS['nfl-props'] = 'preview';
+        sessionGets.length = 0;
+        const notLive = await run(NFL, 'coach@example.edu');
+        expect(notLive.locals.pro ?? null).toBeNull();
+        expect(sessionGets, 'not live for this viewer: no entitlement read').toEqual([]);
+    });
+    test('Workers Caching: a Pro viewer on an NFL game page skips it only while the flag is on', async () => {
+        const req = async (path: string, email?: string) => new Request(`https://gameonpaper.com${path}`, { headers: email ? { cookie: await cookie(email) } : {} });
+        const isPro = async (h: string) => !!(await proOddsViewer(h, 'pro-secret'));
+        FLAGS['nfl-props'] = 'preview';
+        expect(await rendersForPro(await req(NFL, 'coach@example.edu'), isPro)).toBe(false);
+        FLAGS['nfl-props'] = 'on';
+        expect(await rendersForPro(await req(NFL, 'coach@example.edu'), isPro)).toBe(true);
+        expect(await rendersForPro(await req(NFL, 'fan@example.com'), isPro), 'Plus alone').toBe(false);
+        expect(await rendersForPro(await req('/game/401628374', 'coach@example.edu'), isPro), 'CFB').toBe(false);
     });
 });

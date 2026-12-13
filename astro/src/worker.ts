@@ -63,7 +63,7 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         // ...and so does a Plus viewer's basketball page, whose render carries the depth sections (utils/cacheKey.ts rendersForPlus)
         // a failed entitlement read is reported and reads as no Plus: the cached free page, as the middleware would render
         const isPlus = (cookie: string) => plusViewer(cookie, env.PRO_COOKIE_SECRET).then((v) => !!v, (err) => { captureException(err); return false; });
-        // ...and a Pro viewer's basketball game page, whose render carries the market panels (utils/cacheKey.ts rendersForPro)
+        // ...and a Pro viewer's basketball or NFL game page, whose render carries the Pro panels (utils/cacheKey.ts rendersForPro)
         const isPro = (cookie: string) => proOddsViewer(cookie, env.PRO_COOKIE_SECRET).then((v) => !!v, (err) => { captureException(err); return false; });
         if (skipsCache(request) || await rendersForPlus(request, isPlus) || await rendersForPro(request, isPro)) return withSecurityHeaders(await handle(keyedRequest(request), env, ctx));
         return withSecurityHeaders(await ctx.exports.Site.fetch(keyedRequest(request)));

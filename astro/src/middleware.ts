@@ -9,14 +9,14 @@ import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, sessionCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
-import { customerKey, isBasketballGamePath, isOpenProPath, isProPath, proAllows } from './utils/pro';
+import { customerKey, hasProPanels, isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
 import { isBasketballPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
-import { BBALL_PRO_FLAGS, FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
+import { FLAGS, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
 import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
@@ -316,12 +316,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
     context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));
   }
-  // The basketball market panels are Pro's (utils/features.ts BBALL_PRO_FLAGS): on a basketball game page where either
-  // flag is live for this viewer, the odds board's entitlement is read onto locals.pro, so the panels and their reads run
-  // for Pro (and a signed-in admin, features.ts isFeatureEnabled) only; anyone else gets the page without them, never a
-  // redirect. No cookie, no KV read. A KV failure reads as no entitlement: the page without the panels. A Pro or admin
-  // render is never cached (withPreviewCacheGuard; an admin's request skips Workers Caching too, cacheKey.ts skipsCache).
-  const proPanels = previewRewrite !== '/404' && isBasketballGamePath(effectivePath) && [...BBALL_PRO_FLAGS].some((f) => isFlagLive(f, context.locals));
+  // The basketball market panels and the NFL props panel are Pro's (utils/features.ts BBALL_PRO_FLAGS, NFL_PRO_FLAGS):
+  // on a game page where one of its league's flags is live for this viewer (utils/pro.ts hasProPanels), the odds board's
+  // entitlement is read onto locals.pro, so the panels and their reads run for Pro (and a signed-in admin, features.ts
+  // isFeatureEnabled) only; anyone else gets the page without them, never a redirect. No cookie, no KV read. A KV failure
+  // reads as no entitlement: the page without the panels. A Pro or admin render is never cached (withPreviewCacheGuard;
+  // an admin's request skips Workers Caching too, cacheKey.ts skipsCache).
+  const proPanels = previewRewrite !== '/404' && hasProPanels(effectivePath, (f) => isFlagLive(f, context.locals));
   if (proPanels) {
     context.locals.pro = await proOddsViewer(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET')).catch((err) => { captureException(err); return null; });
   }
@@ -581,7 +582,7 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
       || isAdmin || carriesPreviewKey || isPreviewPath || isProPath(url.pathname) || isPlusPath(url.pathname)
       || (isPlusGatedPage(url.pathname, context.locals, url.searchParams) && isFeatureEnabled('gop-plus', context.locals))
       // a page rendered for a Plus viewer may carry the basketball depth sections (BBALL_PLUS_FLAGS), and one rendered for
-      // a Pro viewer the basketball market panels (BBALL_PRO_FLAGS): never shared
+      // a Pro viewer the Pro game-page panels (BBALL_PRO_FLAGS, NFL_PRO_FLAGS): never shared
       || !!context.locals?.plus || !!context.locals?.pro
       || /^\/(account(\/|$)|billing\/)/.test(url.pathname)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }

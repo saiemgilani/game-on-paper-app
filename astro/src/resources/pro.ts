@@ -163,7 +163,7 @@ export async function plusViewer(cookieHeader: string | null, secret: string | u
     return ent && hasPlus(ent) ? { ...ent, email } : null;
 }
 
-/** The page whose entitlement the basketball market panels share (features.ts BBALL_PRO_FLAGS): the Pro odds board. */
+/** The page whose entitlement the game pages' Pro panels share (features.ts BBALL_PRO_FLAGS, NFL_PRO_FLAGS): the Pro odds board. */
 export const PRO_ODDS_PATH = '/pro/odds';
 
 /**
