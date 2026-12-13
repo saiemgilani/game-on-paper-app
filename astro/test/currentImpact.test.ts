@@ -63,13 +63,16 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
 import PlayerImpact from '../src/components/nba/PlayerImpact.astro';
 import { BASKETBALL } from '../src/basketball/config';
 import { NBA_READ_TIMEOUT_MS } from '../src/resources/nbaGames';
-import { CURRENT_IMPACT_FIRST_SEASON, hasCurrentImpact } from '../src/resources/currentImpact';
+import { CURRENT_IMPACT_FIRST_SEASON, currentImpactFlag, hasCurrentImpact } from '../src/resources/currentImpact';
+import { prepareBasketballPlayer } from '../src/routes/basketball/player';
+import { impactViewsFor, parseControls } from '../src/utils/leaderboards';
 import { prepareNbaPlayer } from '../src/routes/nba/player';
 import { FLAGS } from '../src/utils/features';
 import { currentImpactMeasures, currentImpactPanel, EARLY_POSS } from '../src/utils/currentImpact';
 import { signed1 } from '../src/utils/shotQuality';
 import { fmtDate } from '../src/nba/format';
 import { withoutRoot } from './helpers/astroRoot';
+import { metricHelp } from '../src/utils/metricHelp';
 
 const esc = (t: string) => t.replace(/[+.]/g, (c) => `\\${c}`);
 
@@ -150,13 +153,54 @@ describe('currentImpactPanel', () => {
 });
 
 describe('the read', () => {
-    test("current_impact in the NBA games schema by person id, the season's latest as_of; the NBA from 2006-07 only", async () => {
+    test("current_impact in the NBA games schema by person id, the season's latest as_of; the NBA and the WNBA from 2007", async () => {
         const actual = await vi.importActual<typeof import('../src/resources/currentImpact')>('../src/resources/currentImpact');
         sdv.from.mockResolvedValue(CI.latest);
         expect(await actual.retrieveCurrentImpact('nba', 2026, PID)).toEqual(CI.latest);
         expect(sdv.from).toHaveBeenLastCalledWith(BASKETBALL.nba.gamesSource, 'current_impact', { season: '2026', player_id: String(PID), order: '-as_of', limit: '1' }, 21600, true, NBA_READ_TIMEOUT_MS);
         expect(BASKETBALL.nba.gamesSource.schema).toBe('nba');
-        expect([hasCurrentImpact('nba', CURRENT_IMPACT_FIRST_SEASON), hasCurrentImpact('nba', CURRENT_IMPACT_FIRST_SEASON - 1), hasCurrentImpact('wnba', 2026), hasCurrentImpact('mbb', 2026)]).toEqual([true, false, false, false]);
+        expect([hasCurrentImpact('nba', CURRENT_IMPACT_FIRST_SEASON), hasCurrentImpact('nba', CURRENT_IMPACT_FIRST_SEASON - 1), hasCurrentImpact('wnba', 2026), hasCurrentImpact('wnba', CURRENT_IMPACT_FIRST_SEASON - 1), hasCurrentImpact('mbb', 2026)]).toEqual([true, false, true, false, false]);
+        sdv.from.mockResolvedValue(CI.latest);
+        await actual.retrieveCurrentImpact('wnba', 2026, PID);
+        expect(sdv.from.mock.lastCall?.[0]).toBe(BASKETBALL.wnba.gamesSource);
+        expect(BASKETBALL.wnba.gamesSource.schema).toBe('wnba');
+    });
+});
+
+describe('the WNBA (NM-0407)', () => {
+    const wnba = (flags: Record<string, boolean>) => {
+        const a = fakeAstro(false);
+        a.astro.locals = { preview: true, flagOverrides: { ...OFF, ...flags } };
+        a.astro.url = new URL(`https://gameonpaper.com/wnba/players/${PID}?season=2026`);
+        return a.astro;
+    };
+    test("its own flag, 'preview'; the NBA's flag alone does not show it", async () => {
+        expect(FLAGS['wnba-current-impact']).toBe('preview');
+        expect([currentImpactFlag('wnba'), currentImpactFlag('nba')]).toEqual(['wnba-current-impact', 'bball-current-impact']);
+        const r = ok(await prepareBasketballPlayer(wnba({ 'bball-current-impact': true }), 'wnba'));
+        expect(reads.current).not.toHaveBeenCalled();
+        expect('currentImpact' in r).toBe(false);
+    });
+    test('on: both reads for the WNBA, keyed by his person id', async () => {
+        const r = ok(await prepareBasketballPlayer(wnba({ 'wnba-current-impact': true }), 'wnba'));
+        expect(reads.current).toHaveBeenCalledWith('wnba', 2026, PID);
+        expect(reads.impact).toHaveBeenCalledWith('wnba', 2026, PID, false);
+        expect(r.currentImpact).toEqual({ seasonRows: CI.season, current: CI.latest });
+    });
+    test("the NBA's page ignores the WNBA flag", async () => {
+        const a = fakeAstro(false);
+        a.astro.locals = { preview: true, flagOverrides: { ...OFF, 'wnba-current-impact': true } };
+        expect('currentImpact' in ok(await prepareNbaPlayer(a.astro))).toBe(false);
+        expect(reads.current).not.toHaveBeenCalled();
+    });
+    test("the Impact board's Season vs Current view: the WNBA's only with its flag", () => {
+        expect(impactViewsFor('wnba')).toEqual(['measures']);
+        expect(impactViewsFor('wnba', true)).toEqual(['measures', 'current']);
+        expect(impactViewsFor('nba')).toEqual(['measures', 'current']);
+        expect(impactViewsFor('wbb', true)).toEqual(['measures']);
+        const sp = new URLSearchParams('board=impact&impact=current');
+        expect(parseControls(sp, 'wnba', () => true).impact).toBe('measures');
+        expect(parseControls(sp, 'wnba', () => true, false, undefined, false, true).impact).toBe('current');
     });
 });
 
@@ -215,6 +259,21 @@ describe('the Impact table', () => {
         expect(ids.slice(-3)).toEqual(['reml_rapm', 'current_impact', 'war']);
         const strip = (h: string) => h.replace(/<tr id="impact-(reml_rapm|current_impact)"[\s\S]*?<\/tr>\s*/g, '').replace(note, '');
         expect(strip(folded)).toBe(plain);
+    });
+    test("the WNBA page (NM-0407): the two rows carry 'wnba-current-impact' and say her", async () => {
+        const wnba = await container.renderToString(PlayerImpact, { props: { current: both, season: 2026, name: 'Her', wnba: true }, locals: { league: 'wnba' } as any });
+        expect(wnba.match(/<tr id="impact-[a-z_]+" data-flag="wnba-current-impact"/g)).toHaveLength(2);
+        expect(wnba).toContain('toward her box-score prior');
+        expect(wnba).toContain('Her expected impact going forward');
+        expect(wnba).not.toMatch(/\bhis\b|\bhe has\b|bball-current-impact/);
+        const nba = await render(both);
+        expect(nba.match(/<tr id="impact-[a-z_]+" data-flag="bball-current-impact"/g)).toHaveLength(2);
+        expect(nba).toContain('toward his box-score prior');
+    });
+    test("the column help is the league's entry: the WNBA board's names the WNBA, the NBA's the NBA", () => {
+        expect(metricHelp('current', 'basketball', 'wnba')?.definition).toContain('WNBA player page');
+        expect(metricHelp('current', 'basketball', 'nba')?.definition).toContain('NBA player page');
+        expect(metricHelp('current', 'basketball', 'nba')?.definition).not.toContain('WNBA');
     });
     test('opening night: the caption says mostly prior', async () => {
         expect(await render({ seasonRows: CI.season, current: CI.opening })).toContain(' Early in the season the current rating is mostly its prior: few of this season’s possessions are in it yet.</caption>');

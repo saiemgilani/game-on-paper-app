@@ -87,6 +87,7 @@ const WNBA_TEAM = '/wnba/team/1611661328?season=2026';
 const WBB_TEAM = '/wbb/team/2579?season=2027';
 const NBA_PLAYER = '/nba/players/1629029?season=2027';
 const NBA_PLAYER_2026 = '/nba/players/1629008?season=2026';
+const WNBA_PLAYER = '/wnba/players/1628932?season=2026';
 const NBA_FINAL = '/nba/game/401909088';
 const NBA_FINAL_2 = '/nba/game/401909834';
 const MBB_FINAL = '/mbb/game/401920536';
@@ -313,6 +314,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-current-impact': {
         leagues: ['nba'], routes: [NBA_PLAYER], reads: games(['current_impact', 'player_impact'], ['nba']), prs: [470], todo: 'nba current_impact had no 2026-27 rows at the 12-02 evidence run',
+    },
+    'wnba-current-impact': {
+        leagues: ['wnba'], routes: [WNBA_PLAYER, '/wnba/leaderboards?season=2026&impact=current'], reads: games(['current_impact', 'player_impact'], ['wnba']),
+        requires: ['bball-leaderboards-v2'], prs: [828], todo: 'wnba current_impact and player_impact reml_rapm are not loaded in sdv-db yet (releases wnba_current_impact and wnba_player_impact with BB-D38, sdv-db #413, NM-0407)',
     },
     'bball-war': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['player_war', 'epv_player_seasons']), prs: [470], evidence: [596],
@@ -623,6 +628,19 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         gates: ['owner-decision'], prs: [825],
         todo: 'before promotion: signed out of /admin (an admin render is never kept), install from Android Chrome and iOS Safari, '
             + 'then read a final game offline in each; after the promoting deploy, purge-game-cache tags=league-flip',
+    },
+    'web-push': {
+        // the bell renders only with the VAPID public key set and on a game that has not finished, and stays hidden until
+        // the browser shows it has push, so no sample page can show it: the final is measured to show the page unchanged
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL], reads: [], selector: null,
+        sources: ["ESPN's game summary (the cron's final check)", 'KV: ESPN_API_CACHE push:watch:* follows',
+            'secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; WEB_PUSH_SEND (go-live switch)'],
+        requires: ['pwa'], gates: ['owner-decision'], prs: [827],
+        todo: 'before promotion: set the VAPID pair, follow a game from an installed app on Android Chrome and iOS (16.4+), '
+            + 'set WEB_PUSH_SEND=1 and see the final arrive; for scale, key follows by kickoff (the list reads 5,000 at most, '
+            + 'sorted by subscription) and read finals from the scoreboard (one call a league, not a summary a game), and bound '
+            + 'follows made from fabricated endpoints (Turnstile on a first follow, or a global cap); '
+            + 'after the promoting deploy, purge-game-cache tags=league-flip',
     },
     'agent-demo': {
         leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],

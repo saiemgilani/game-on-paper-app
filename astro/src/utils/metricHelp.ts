@@ -56,19 +56,20 @@ const TERMS = [...generateGlossaryItems().values()].flat();
 const SLUGS = termSlugs(TERMS);
 // one entry, by name and sport: the same name can be in both sports
 const same = (a: GlossaryEntry, b: GlossaryEntry) => a.term === b.term && (a.sports ?? []).join() === (b.sports ?? []).join();
-const inSport = (t: GlossaryEntry, sport: GlossarySport) => (t.sports ?? ['football']).includes(sport);
+const inSport = (t: GlossaryEntry, sport: GlossarySport, league?: string) =>
+    (t.sports ?? ['football']).includes(sport) && (!league || !t.leagues || (t.leagues as string[]).includes(league));
 // the entries a preview flag (or leagues still in preview) keep off that page: their help still shows, since a flagged
 // column (and so its help) renders only where its flag is on, but with no link until the page carries the entry
 const FLAGGED = [...generateGlossaryItems(true).values()].flat().filter((t) => !TERMS.some((p) => same(p, t)));
 const FLAGGED_SLUGS = termSlugs([...TERMS, ...FLAGGED]);
 
-export function metricHelp(key: string, sport: GlossarySport = 'football'): MetricHelp | null {
+export function metricHelp(key: string, sport: GlossarySport = 'football', league?: string): MetricHelp | null {
     const name = PATTERNS[sport].find(([re]) => re.test(key))?.[1];
     if (!name) return null;
-    const entry = TERMS.find((t) => t.term === name && inSport(t, sport));
+    const entry = TERMS.find((t) => t.term === name && inSport(t, sport, league));
     const slug = entry && SLUGS.get(entry);
     if (entry && slug) return { slug, term: entry.term, definition: entry.definition, href: `/glossary/#${slug}` };
-    const held = FLAGGED.find((t) => t.term === name && inSport(t, sport));
+    const held = FLAGGED.find((t) => t.term === name && inSport(t, sport, league));
     const heldSlug = held && FLAGGED_SLUGS.get(held);
     return held && heldSlug ? { slug: heldSlug, term: held.term, definition: held.definition, href: null } : null;
 }
@@ -79,8 +80,8 @@ const attr = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
  * The " ?" (leading space included) beside a column title; '' when the metric has no glossary entry.
  * `above` (flag 'metric-help-above'): no leading space, for the second child of a HELP_ABOVE wrapper.
  */
-export function metricHelpButton(key: string, above = false, sport: GlossarySport = 'football'): string {
-    const h = metricHelp(key, sport);
+export function metricHelpButton(key: string, above = false, sport: GlossarySport = 'football', league?: string): string {
+    const h = metricHelp(key, sport, league);
     if (!h) return '';
     return `${above ? '' : ' '}<button type="button" class="btn btn-link p-0${above ? '' : ' align-baseline'} metric-help-btn" popovertarget="help-${h.slug}" aria-label="${attr(`What is ${h.term}?`)}"><i class="bi bi-question-circle" aria-hidden="true"></i></button>`;
 }
@@ -98,10 +99,10 @@ const offPage = (html: string) => html.replace(/href=(['"])#/g, 'href=$1/glossar
 const unlinked = (html: string) => html.replace(/<a\b[^>]*>(.*?)<\/a>/gs, '$1');
 
 /** One popover per distinct glossary term among `keys` (three SR% columns share one). */
-export function metricHelpPopovers(keys: string[], sport: GlossarySport = 'football'): string {
+export function metricHelpPopovers(keys: string[], sport: GlossarySport = 'football', league?: string): string {
     const seen = new Map<string, MetricHelp>();
     for (const k of keys) {
-        const h = metricHelp(k, sport);
+        const h = metricHelp(k, sport, league);
         if (h && !seen.has(h.slug)) seen.set(h.slug, h);
     }
     return [...seen.values()].map((h) =>

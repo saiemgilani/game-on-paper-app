@@ -1,0 +1,172 @@
+---
+// 'web-push' (NM-0385 Phase 1, utils/webPush.ts): a bell beside Share and Watch on a football game that has not
+// finished. Pressed, it asks for notifications, subscribes this browser and follows the game (/api/push); the cron then
+// pushes the final once. Rendered only with 'web-push' and 'pwa' on for the viewer and the VAPID public key set; off, not
+// a byte. The page is the same for every viewer: whether this browser follows the game lives in its own storage, and
+// the bell stays hidden where the browser has no push (iOS Safari outside an installed app) or notifications are blocked.
+import { getSecret } from 'astro:env/server';
+import { isFeatureEnabled } from '../../utils/features';
+import { FOLLOW_LEAD_MS, isPushLeague, keysMatchCached, pushKeys } from '../../utils/webPush';
+import type { ESPNCompetition } from '../../resources/espn';
+
+interface Props {
+    game: ESPNCompetition
+    gameId: string | number | undefined
+}
+
+const { game, gameId } = Astro.props;
+const league = Astro.locals.league;
+const type = game.status?.type;
+const unfinished = type?.state === 'pre' || type?.state === 'in';
+// a game more than 12 days out can't be followed yet (its follow would expire before the final): no bell until then
+const kickoff = Date.parse(game.date ?? '');
+const soon = !(kickoff - Date.now() > FOLLOW_LEAD_MS);
+const key = getSecret('VAPID_PUBLIC_KEY');
+const keys = isFeatureEnabled('web-push', Astro.locals) && isFeatureEnabled('pwa', Astro.locals)
+    && isPushLeague(league) && unfinished && soon && /^\d{6,12}$/.test(String(gameId ?? ''))
+    ? pushKeys(key, getSecret('VAPID_PRIVATE_KEY')) : null;
+// a pair that is not one pair (a rotation half done) shows no bell: its follows would only be refused
+const on = keys !== null && await keysMatchCached(keys);
+---
+{on && (
+    <button type="button" class="btn btn-sm btn-outline-primary align-middle text-nowrap p-2 d-none" data-flag="web-push" data-push-follow
+        data-key={key} data-league={league} data-game={String(gameId)}
+        aria-pressed="false" title="Notify me when this game ends">
+        {/* Bootstrap Icons' bell.svg and bell-fill.svg inline, as ShareButton does: the site's icon font is a subset
+            without them, and an inline icon can't be hidden by a blocker's class rule */}
+        <svg data-push-icon="off" width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="vertical-align: -.125em"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6"/></svg>
+        <svg data-push-icon="on" class="d-none" width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="vertical-align: -.125em"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901"/></svg>
+        <span class="visually-hidden" data-push-sr>Notify me when this game ends</span>
+    </button>
+    <span class="visually-hidden" role="status" data-push-status></span>
+)}
+{on && (
+    <script>
+        // one script for both copies of the bell (the desktop and phone headers)
+        const STORE = 'gop-push-follows';
+        const bells = [...document.querySelectorAll<HTMLButtonElement>('button[data-push-follow]')];
+        const first = bells[0];
+        // iOS has push only in a Home Screen app, so a Safari tab gets no bell even where it exposes the APIs
+        const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
+        const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && (!ios || standalone);
+        if (first && supported && Notification.permission !== 'denied') {
+            const { key = '', league = '', game = '' } = first.dataset;
+            // The worker and the current subscription are read before the press, so a first tap calls subscribe() with no
+            // await before it: Safari takes the permission prompt and the subscription only from a user gesture, and
+            // subscribe() asks for the permission itself.
+            let reg: ServiceWorkerRegistration | null = null;
+            let current: PushSubscription | null = null;
+            const ready = navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)
+                .then(async (r) => { current = await r.pushManager.getSubscription().catch(() => null); reg = r; return r; });
+            // the bell shows once the worker is ready, so a tap never waits on it before subscribe()
+            ready.catch((err) => console.warn('push alert: service worker', err));
+            // a worker that never activates leaves `ready` unsettled: say why there is no bell
+            setTimeout(() => { if (!reg) console.warn('push alert: service worker not ready after 15 s, so no bell'); }, 15_000);
+            const id = `${league}:${game}`;
+            // the follows this page confirmed, kept in memory too: storage that refuses a write still leaves the bell right
+            let memory: string[] | null = null;
+            const read = (): string[] => {
+                if (memory) return memory;
+                try {
+                    const v = JSON.parse(localStorage.getItem(STORE) ?? '[]');
+                    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+                } catch { return []; }
+            };
+            const write = (list: string[]) => {
+                memory = list.slice(-50);
+                try { localStorage.setItem(STORE, JSON.stringify(memory)); } catch { /* storage off: the page keeps it */ }
+            };
+            const status = (text: string) => document.querySelectorAll('[data-push-status]').forEach((el) => { el.textContent = text; });
+            const show = (following: boolean) => {
+                const text = following ? 'Alert on: tap to stop the alert for this game' : 'Notify me when this game ends';
+                for (const b of bells) {
+                    b.classList.remove('d-none');
+                    b.setAttribute('aria-pressed', String(following));
+                    b.title = text;
+                    b.querySelector('[data-push-icon="off"]')?.classList.toggle('d-none', following);
+                    b.querySelector('[data-push-icon="on"]')?.classList.toggle('d-none', !following);
+                    const sr = b.querySelector('[data-push-sr]');
+                    if (sr) sr.textContent = text;
+                }
+            };
+            // an admin's per-request flags (?flags=, ?admin_view=) reach the API too; the server reads them only for an admin
+            const api = new URL('/api/push', location.origin);
+            for (const p of ['admin_view', 'flags']) {
+                const v = new URL(location.href).searchParams.get(p);
+                if (v) api.searchParams.set(p, v);
+            }
+            const bytes = (s: string) => {
+                const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+                return Uint8Array.from(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)), (c) => c.charCodeAt(0));
+            };
+            const sameKey = (a: ArrayBuffer | null | undefined, b: Uint8Array) =>
+                !!a && a.byteLength === b.length && new Uint8Array(a).every((x, i) => x === b[i]);
+            const post = async (action: string, subscription: unknown) => {
+                const res = await fetch(api, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+                    body: JSON.stringify({ action, league, game, subscription }),
+                });
+                if (!res.ok) {
+                    const why = await res.json().then((j: unknown) => {
+                        const e = (j as { error?: unknown } | null)?.error;
+                        return typeof e === 'string' ? e : '';
+                    }, () => '');
+                    throw new Error(why || `the alert could not be ${action === 'follow' ? 'set' : 'stopped'} (${res.status})`);
+                }
+            };
+            let busy = false;
+            const toggle = async () => {
+                if (busy) return;
+                busy = true;
+                bells.forEach((b) => { b.disabled = true; });
+                try {
+                    const following = Notification.permission === 'granted' && read().includes(id);
+                    if (following) {
+                        // read again if the lookup at load found nothing; a lookup that fails keeps the follow on (the
+                        // server would still push). No subscription at all: nothing can be pushed, so the follow is gone.
+                        const sub = current ?? await (reg ?? await ready).pushManager.getSubscription();
+                        if (sub) await post('unfollow', { endpoint: sub.endpoint });
+                        write(read().filter((x) => x !== id));
+                        show(false);
+                        return;
+                    }
+                    const appKey = bytes(key);
+                    let sub: PushSubscription | null = current;
+                    if (sub && !sameKey(sub.options.applicationServerKey, appKey)) {
+                        // made under an older key pair, so it cannot be pushed to: replace it, and forget the follows made
+                        // with it (the cron drops them when their push is refused)
+                        await sub.unsubscribe().catch(() => false);
+                        sub = null;
+                        write([]);
+                    }
+                    if (!sub || Notification.permission !== 'granted') {
+                        const r = reg ?? await ready;
+                        try { sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey }); }
+                        catch (err) {
+                            if (Notification.permission === 'denied') { bells.forEach((b) => b.classList.add('d-none')); return; }
+                            throw err;
+                        }
+                        current = sub;
+                    }
+                    await post('follow', sub.toJSON());
+                    write([...read().filter((x) => x !== id), id]);
+                    show(true);
+                    status('');
+                } catch (err) {
+                    // the bell keeps its state; the reason is told to a screen reader and in the bell's tooltip
+                    const text = `Alert not changed: ${err instanceof Error ? err.message : 'try again'}`;
+                    status(text);
+                    bells.forEach((b) => { b.title = text; });
+                    console.warn('push alert', err);
+                } finally {
+                    busy = false;
+                    bells.forEach((b) => { b.disabled = false; });
+                }
+            };
+            for (const b of bells) b.addEventListener('click', toggle);
+            // notifications turned off since (or a follow made in another profile): the bell reads off
+            ready.then(() => show(Notification.permission === 'granted' && read().includes(id)), () => undefined);
+        }
+    </script>
+)}

@@ -17,6 +17,8 @@ import { sentryOptions } from './utils/sentry';
 import { runUptimeProbe } from './resources/uptime';
 import { recordCronFailure, runDailyDigest, runStripeCheck } from './resources/dailyDigest';
 import { runForgets } from './resources/signinLog';
+import { runPushCron } from './resources/webPush';
+import { pushRunLog, pushSendingOn } from './utils/webPush';
 
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
 async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
@@ -98,6 +100,13 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
             ctx.waitUntil(runStripeCheck(env, controller.scheduledTime)
                 .then((c) => console.info(`Stripe check: ${c.error ?? `${c.paying} paying, ${c.paidNoAccess.length} paid without access, ${c.accessNoPayment.length} access without payment, ${c.outOfStep?.length ?? 0} out of step`}`))
                 .catch(failed('the Stripe check')));
+        }
+        // Final-score alerts ('web-push', utils/webPush.ts): on odd minutes, only with the flags not off, the VAPID pair
+        // set and WEB_PUSH_SEND "1" (the owner's go-live switch). Registered before the scoreboard await, like the purge.
+        if (scheduledMinute % 2 == 1 && pushSendingOn(FLAGS, env as any)) {
+            ctx.waitUntil(runPushCron(env, controller.scheduledTime)
+                .then((r) => { const line = pushRunLog(r); if (line) console.info(line); })
+                .catch(failed('push alerts')));
         }
         if (at.getUTCHours() === 13 && at.getUTCMinutes() === 0) {
             ctx.waitUntil(runDailyDigest(env, controller.scheduledTime)

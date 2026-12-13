@@ -242,6 +242,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption.
     // NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.
     'bball-current-impact': 'preview',
+    // The same Season impact / Current impact rows on the WNBA player page, and the WNBA Impact board's Season vs Current
+    // view (NM-0407): wnba.player_impact's reml_rapm trio (BB-D38, WNBA box prior) and wnba.current_impact (BB-D39 at SDs
+    // fit on WNBA seasons), 2007 on. Its own flag so the WNBA can stay in preview until its releases are loaded. Off: no
+    // read, the WNBA pages are today's, byte for byte. On promotion, purge /wnba/players/* and /wnba/leaderboards*: until then
+    // ?impact=current is cached as the Impact board. EARLY_POSS (utils/currentImpact.ts) is the NBA's cutoff, kept for the WNBA.
+    'wnba-current-impact': 'preview',
     // Team strength (BB-G24) inside the season block, so it needs 'bball-team-season' too: adjusted net rating, strength
     // of schedule, strength of victory and pace, each with its league rank (sdv-db's team_strength, BB-D19). Off: the
     // block is BB-G5's, byte for byte.
@@ -1043,6 +1049,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // sign out of /admin and use the preview link. Promoting or demoting it changes every page's head and Footer: after
     // that deploy is out, run purge-game-cache with tags=league-flip, or cached pages keep the markup they were rendered with.
     'pwa': 'preview',
+    // Final-score alerts (NM-0385 Phase 1): a bell beside Share and Watch on a football game that has not finished asks
+    // for notifications and follows the game, and the cron pushes the final score once it is in. Needs 'pwa' on too (the
+    // push arrives through its service worker).
+    // Off until the owner sets it up, in steps: no bell, a 503 from /api/push and no sends while the secrets VAPID_PUBLIC_KEY
+    // and VAPID_PRIVATE_KEY are unset (scripts/vapid-keys.mjs makes the pair); with them set a viewer can follow a game,
+    // and nothing is sent until WEB_PUSH_SEND is "1", the go-live switch (utils/webPush.ts pushSendingOn). VAPID_SUBJECT
+    // (a mailto: or https: contact for the push services) is optional. A follow is a KV key in ESPN_API_CACHE
+    // (push:watch:*), deleted once its push is accepted or its subscription is gone, and expiring two days after kickoff.
+    'web-push': 'preview',
     // Phone LCP step 1 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): the game page links one
     // stylesheet, public/assets/css/game-lean.css, in place of bootstrap.min, base, nav-header and dark-game. It holds
     // those four sheets' rules in the same order, less the rules no file the page renders can match
@@ -1126,9 +1141,9 @@ export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter((n) => FLAGS[n] === 
  */
 export const BBALL_PLUS_FLAGS: ReadonlySet<string> = new Set([
     'bball-lineups', 'bball-on-off', 'bball-player-on-off', 'bball-ingame-lineups', 'bball-lineup-shotchart',
-    'bball-impact', 'bball-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
-    'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'wnba-play-styles',
-    'bball-situational', 'bball-shot-filters', 'bball-league-shots', 'bball-career', 'bball-bracketology-odds',
+    'bball-impact', 'bball-current-impact', 'wnba-current-impact', 'bball-war', 'bball-war-boards', 'bball-epv', 'bball-poe',
+    'bball-impact-scatter', 'bball-college-impact-scatter', 'bball-impact-box', 'bball-play-types', 'bball-play-styles', 'bball-situational',
+    'wnba-play-styles', 'bball-shot-filters', 'bball-league-shots', 'bball-career', 'bball-bracketology-odds',
 ]);
 
 /**

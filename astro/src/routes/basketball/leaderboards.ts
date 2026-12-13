@@ -37,6 +37,8 @@ export interface LeaderboardsParams {
     bpmOnly?: true;
     /** Season vs Current: the current_impact rows' date (null: none this season); undefined on the other views */
     asOf?: string | null;
+    /** Season vs Current: the current read failed; the page says so and is not cached */
+    currentFailed?: true;
     /** ACC-2026-0118 ('leaderboard-class-filter', college player boards): the class select is offered; absent when off */
     classOffered?: true;
     /** the class the board is filtered to */
@@ -59,7 +61,8 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     // owner 2026-12-11 (NM-0374): "BPM free, rest Plus". Without Plus once 'gop-plus' launched, impact is BPM alone; the
     // Season vs Current view and the college board (RAPM alone) are Plus pages the middleware sends to the Plus card
     const bpmOnly = isPlusLaunched(Astro.locals) && !hasPlusView(Astro.locals);
-    const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly);
+    const wnbaCurrent = isFeatureEnabled('wnba-current-impact', Astro.locals);
+    const asked = parseControls(sp, league, () => true, war, undefined, bpmOnly, wnbaCurrent);
     // ACC-2026-0118: college only; the Impact board is keyed by stats.ncaa.org ids, the WAR and POE boards by ESPN's
     const classOffered = (league === 'mbb' || league === 'wbb') && CLASS_ID_COL[asked.board] !== undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);
     const playerClass = classOffered ? parseClass(sp) : undefined;
@@ -67,6 +70,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     let rows: BoardRow[] | null = null;
     let names = new Map<string, string>();
     let asOf: string | null | undefined;
+    let currentFailed: true | undefined;
     // the rows the board read, before a class filter: its "no rows yet" line, the cap, and which bases and views have
     // percentiles (a class with no rows does not make the producer's percentiles disappear)
     let pool: BoardRow[] | null = null;
@@ -77,7 +81,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
             retrieveBoard(league, season, asked.board, asked.group, asked.unit, asked.impact, cap),
             playerClass ? retrieveClassIds(league, season, playerClass, asked.board === 'impact') : undefined,
         ]);
-        ({ rows, names, asOf } = read);
+        ({ rows, names, asOf, currentFailed } = read);
         pool = rows;
         if (ids) {
             classMissing = ids.size === 0;
@@ -89,11 +93,11 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     const all = rows ?? [];
     // a failed read keeps every basis: the page says the board is unavailable, not that a basis is
     const read = pool ?? [];
-    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly);
+    const controls = parseControls(sp, league, (spec, basis) => hasPercentiles(read, spec, basis), war, pool ?? undefined, bpmOnly, wnbaCurrent);
     const spec = boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly);
     const sortCol = spec.cols.find((c) => c.key === controls.sort)!;
     const kept = controls.qualified ? all.filter((r) => isQualified(r, spec, league)) : all;
-    if (rows && rows.length > 0) setCache(Astro, seasonCache(league));
+    if (rows && rows.length > 0 && !currentFailed) setCache(Astro, seasonCache(league));
     else uncacheable(Astro);
     return {
         league, season, seasons, current, controls, spec,
@@ -105,6 +109,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
         boards: boardsFor(isFlagLive('bball-war-boards', Astro.locals)),
         ...(bpmOnly ? { bpmOnly: true as const } : {}),
         ...(asOf !== undefined ? { asOf } : {}),
+        ...(currentFailed ? { currentFailed } : {}),
         ...(classOffered ? { classOffered: true as const } : {}),
         ...(playerClass ? { playerClass, cap } : {}),
         ...(classMissing ? { classMissing: true as const } : {}),

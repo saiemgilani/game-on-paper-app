@@ -570,6 +570,75 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
 - **Roll back:** the same line back to `'off'` and deploy. The copies left under `processed/live/` are never read
   again, and the lifecycle rule clears them.
 
+## Final-score alerts (`'web-push'`)
+NM-0385 Phase 1, behind `'web-push'` (preview) and `'pwa'` (the push arrives through `public/sw.js`). On a football game
+that has not finished, a bell beside Share and Watch (`components/game/PushFollow.astro`, mounted in `GameHeader.astro`)
+asks for notifications, subscribes the browser and follows the game through `POST /api/push`. Once the game is final,
+the cron pushes the score to each follower once. Logic and tests: `utils/webPush.ts`, `test/webPush*.test.ts`.
+- **Off until the owner acts, in three steps.**
+  - With the secrets `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` unset, malformed or not one key pair, there is no
+    bell, `/api/push` answers 503 and the cron sends nothing. A mismatched pair also fails the cron task once an
+    hour (the pass at minute 1), which the daily digest lists.
+  - Local `wrangler dev`/`astro preview` loads only the secrets in `secrets.required` from `.dev.vars`, so to see the
+    bell locally add the two names there in the built `dist/server/wrangler.json`, never in `wrangler.jsonc`.
+  - With the pair set, a viewer the flags are on for can follow a game, and still nothing is sent.
+  - Sending starts only when `WEB_PUSH_SEND` is `"1"`, the go-live switch (`pushSendingOn`).
+  - `VAPID_SUBJECT` (a `mailto:` or `https:` contact for the push services) is optional; it defaults to the site's URL.
+  - `cd astro && node scripts/vapid-keys.mjs --put` makes the pair and sets both secrets.
+  - None of these is in `wrangler.jsonc` `secrets.required`: a deploy never waits on them.
+- **Following** (`/api/push`):
+  - Each follow is checked with ESPN's summary (cached a minute per game): the game must exist in that league, not
+    have finished and kick off within 12 days (the bell isn't shown earlier), and the kickoff stored is ESPN's, never
+    the page's. A TBD kickoff (`timeValid: false`, on ESPN's game header) counts as noon Eastern of its day. An admin's
+    `?flags=` / `?admin_view=` ride along to `/api/push`, so a bell an admin sees through them works.
+  - A follow is one KV key in `ESPN_API_CACHE`, `push:watch:<subscription id>:<league>:<game id>`. The id is the first
+    16 bytes of the endpoint's SHA-256. The key's metadata holds the subscription and the kickoff, so the cron reads
+    every follow with list calls alone.
+  - It expires two days after kickoff (one day at least, two weeks at most).
+  - Limits: 25 follows per subscription (counted across every list page; two follows at once can pass it by one or two), and 10 calls per address a minute through the `PUSH_FOLLOW_RATE` binding
+    (an IPv6 address by its /64). A limiter error refuses the call.
+  - The endpoint is a capability URL. Nothing logs it, and the Sentry scrubber strips its path (`utils/sentryScrub.ts`).
+- **The cron** (odd minutes, `worker.ts` → `resources/webPush.ts`):
+  - It lists the follows (5 pages at most) and asks ESPN about each game from 2.5 hours after kickoff on: 40 games a
+    pass, 5 at a time, each pass starting further along when more are due. The kickoff is ESPN's current one each
+    pass: a game flexed, postponed to a new date or given its TBD time gets a record, `push:kick:<league>:<game id>`
+    (the new kickoff in its metadata), which later passes read; the follows are never rewritten, so a pass can't undo
+    an unfollow. A follow keeps its own expiry, so a game moved more than about two days later loses it. A game still
+    not final 10 hours after kickoff is given up. The first pass each hour (minute 1) also asks about games kicking
+    off in the next 72 hours, so a game moved earlier is caught before its old kickoff; it keeps 5 of the pass's 40
+    slots even when more games are due.
+  - On a final it sends each follower one payload (each pass starting further along a game's followers, so ones a
+    push service keeps refusing can't hold every send), encrypted to its subscription (RFC 8291, aes128gcm) and signed with
+    the VAPID key (RFC 8292). A pass makes at most 100 sends and starts nothing new after 60 s.
+  - Staleness is judged by the run's own clock, so a late start never sends past the cutoff. A final is old news,
+    dropped unsent, 90 minutes after its last play (the summary's newest play `wallclock`, trusted
+    only from 2 hours after kickoff), or 6 hours after kickoff where ESPN has none (most college games). That covers an outage and follows made
+    before go-live.
+  - What happens to a follow after a send:
+
+    | answer | follow |
+    |---|---|
+    | 2xx | deleted |
+    | 404/410 (the subscription is gone) | every follow of that subscription the pass read deleted |
+    | 400/403/413, or keys that do not encrypt | that follow deleted |
+    | anything else | kept for the next pass |
+
+  - A game's sent subscriptions are written once a pass to `push:done:<league>:<game id>` (two days), so a follow that
+    KV's list still shows is not pushed twice.
+  - A pass cut short between a send and that write can repeat a push. The notification's tag is the game, so the
+    repeat replaces the first (silently while it is still showing; a dismissed one alerts again).
+  - A canceled game's follows are deleted unsent.
+  - A pass spends about 300 KV operations at most (a game's done record may go one past; the cron minute's tasks
+    share 1,000); a follow left undeleted expires two days after kickoff. A failed KV read, write or list is counted
+    (`kvErrors`); a failed list ends the pass with what it read.
+- **Before promotion** (the flag's `flagEvidence.ts` todo):
+  - Set the pair and follow a game from an installed app on Android Chrome and on iOS 16.4+. iOS Safari has push only
+    in a Home Screen app, so the bell stays hidden in the browser.
+  - Set `WEB_PUSH_SEND=1` and see the final arrive.
+  - Promoting changes the game header: after that deploy, run `purge-game-cache` with `tags=league-flip`. Do the same
+    after replacing the key pair: a cached page carries the public key.
+  - A final caches for a year but never carries the bell.
+
 ## Guardrails
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main` and smokes itself (above); check the run's

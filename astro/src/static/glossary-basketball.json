@@ -226,6 +226,16 @@
             ]
         },
         {
+            "term": "Season impact and current impact",
+            "slug": "season-impact-and-current-impact-wnba",
+            "definition": "Two rows of the WNBA player page's Impact table, per 100 possessions. Season impact is the regular season's plus-minus impact shrunk toward her box-score prior: credit for what happened this season. Current impact is her expected impact going forward as of the latest weekly date: the same prior, updated by how she has played against it with older games counting less, from games before that date only, so early in a season it is mostly the prior. From 2007.",
+            "source": "",
+            "flag": "wnba-current-impact",
+            "leagues": [
+                "wnba"
+            ]
+        },
+        {
             "term": "Shot zones (shot profile)",
             "definition": "The Shot profile's four zones: rim, the restricted area within 4 ft of the hoop; mid-range, every other two, the paint outside the restricted area included; corner 3, a three from the baseline band below the break; above-the-break 3, every other three. Each zone shows attempts, share of located attempts, FG% (shaded by league percentile) and Assisted, the share of its makes that were assisted. The shot charts draw the paint as a zone of its own, so their zone numbers differ.",
             "source": "",
