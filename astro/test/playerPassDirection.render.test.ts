@@ -158,6 +158,9 @@ describe('the player page mounts it', () => {
         expect(free).toContain('id="plus-teaser"');
         // the card sits in the panel: no page container, not the board teaser's flag root
         expect(free).not.toContain('data-flag="plus-teasers"');
+        // the in-panel card has no page container of its own (PlusTeaser inPanel)
+        expect(free).not.toMatch(/<div class="container mb-4"[^>]*>\s*<div[^>]*id="plus-teaser"/);
+        expect(free).toMatch(/<div>\s*<div[^>]*id="plus-teaser"/);
         expect(free).toContain('See his 2026 passing splits by depth and direction with Game on Paper Plus.');
         expect(free).not.toContain('data-split=');
         expect(free).not.toContain('Charted:');
