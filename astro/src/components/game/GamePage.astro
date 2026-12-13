@@ -221,7 +221,8 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 // a render from an older generation's copy either (a failed re-process, resources/python.ts): spans.json answers 409 there.
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
 // 'game-drive-summary' (on, G2): Team Stats' Drive Summary under the "Show only" select, from the payload's
-// driveSummary / driveSummarySpans as display rows (a few KB of strings in the island's props). Off: no prop, unchanged.
+// driveSummary / driveSummarySpans as display rows (about 19 KB of escaped strings in the island's props, 1 KB gzipped).
+// Off: no prop, unchanged.
 const driveRows = isFeatureEnabled('game-drive-summary', Astro.locals) ? driveSummaryTables(game, [game.teamInfo.away.id, game.teamInfo.home.id]) : {};
 // a payload without the summary (an older copy) gets no table and no note
 const driveProps = Object.keys(driveRows).length ? { driveRows } : {};

@@ -764,8 +764,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
     // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
     // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only
-    // with this on. Off, a final or pregame, or a payload without the time: nothing rendered. 'on' (owner 2026-12-12 17:45 ET,
-    // after a live check on Army-Navy 401862844 through the preview surface): metadata, not a stat, so free.
+    // with this on. Off, a final or pregame, or a payload without the time: nothing rendered. 'on' (owner 2026-12-12 17:45 ET;
+    // checked live on Army-Navy 401862844 through the preview surface at 17:52 ET, before the flip): metadata, not a stat, so free.
     'game-updated-stamp': 'on',
     // G9: each team's player section on the v2 game page gets the Team Stats "Show only"
     // select (Game, quarters, halves, OT when played), each window pre-rendered from
