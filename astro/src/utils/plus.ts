@@ -239,7 +239,7 @@ export function bballPlusParts(enabled: (flag: string) => boolean): string[] {
 
 /** A part flag that renders only inside another: the WAR and Shot Making boards live in 'bball-leaderboards-v2' (config.ts).
  *  The changelog's list (bballPlusItems) honors it; the Plus card names a part from any one of its flags (plusCard.test). */
-const BBALL_PART_REQUIRES: Record<string, string> = { 'bball-war-boards': 'bball-leaderboards-v2' };
+const BBALL_PART_REQUIRES: Record<string, string> = { 'bball-war-boards': 'bball-leaderboards-v2', 'wnba-play-styles': 'bball-play-styles' };
 const partLive = (enabled: (flag: string) => boolean) => (f: string) => enabled(f) && (!BBALL_PART_REQUIRES[f] || enabled(BBALL_PART_REQUIRES[f]));
 
 const BBALL_WAR_PART = 'WAR and impact beyond BPM';
