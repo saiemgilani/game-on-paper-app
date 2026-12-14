@@ -1,0 +1,247 @@
+{
+ "flag": "chart-builder-players",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/charts/builder?entity=player&category=passing&season=2026",
+   "/nfl/charts/builder?entity=player&category=passing"
+  ],
+  "reads": [
+   "cfb/passing",
+   "cfb/rushing",
+   "cfb/receiving",
+   "nfl/passing",
+   "nfl/rushing",
+   "nfl/receiving"
+  ],
+  "selector": "#builder-entity",
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   567,
+   836
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:32:04.133418+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/rushing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:04:08.563584+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/receiving",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:04:03.956815+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:10:29.304435+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/rushing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:10:40.250597+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/receiving",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:10:38.983943+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "reason": "4 of 4 loads not measured: /charts/builder?entity=player&category=passing&season=2026 @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /charts/builder?entity=player&category=passing&season=2026 @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/charts/builder?entity=player&category=passing @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/charts/builder?entity=player&category=passing @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "loads": [
+    {
+     "route": "/charts/builder?entity=player&category=passing&season=2026",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/charts/builder?entity=player&category=passing&season=2026",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/charts/builder?entity=player&category=passing",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/charts/builder?entity=player&category=passing",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/charts/builder?entity=player&category=passing&season=2026: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/charts/builder?entity=player&category=passing: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/charts/builder?entity=player&category=passing&season=2026",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/nfl/charts/builder?entity=player&category=passing",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/chartBuilder.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/chartBuilder.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    552,
+    567,
+    721,
+    836
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/charts/builder?entity=player&category=passing&season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/charts/builder?entity=player&category=passing&season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/charts/builder?entity=player&category=passing&season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/charts-builder_entity_player_category_passing_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/charts/builder?entity=player&category=passing&season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/charts-builder_entity_player_category_passing_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/builder?entity=player&category=passing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nfl/charts/builder?entity=player&category=passing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/nfl/charts/builder?entity=player&category=passing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-charts-builder_entity_player_category_passing/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/builder?entity=player&category=passing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-charts-builder_entity_player_category_passing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "bad58abbca11708c124296d1dc0944b9fdfd4f92bacfdf0cd4a0473a9dddf358"
+}

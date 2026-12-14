@@ -1,0 +1,226 @@
+{
+ "flag": "bball-coaches",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "Head-coach boards (BB-G9): /nba/coaches and /wnba/coaches and their Header entry, inside each league's flag. Football's coach boards on sdv-db's coach_seasons / coach_careers: Career or a season, Ratings or Four Factors, the producer's ranks and percentiles, with the partial-coverage notice. College has its own flag, next. Off: the pages are the site's 404 and the Header is today's.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba"
+  ],
+  "routes": [
+   "/nba/coaches",
+   "/wnba/coaches?season=2025"
+  ],
+  "reads": [
+   "nba_stats/coach_careers",
+   "nba_stats/coach_seasons",
+   "wnba_stats/coach_careers",
+   "wnba_stats/coach_seasons"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/coach_careers",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-13T16:00:45.134894+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "nba_stats/coach_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:00:44.296545+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/coach_careers",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-13T16:02:38.181162+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "wnba_stats/coach_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T16:02:37.598418+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/coaches",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/coaches",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/coaches?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/coaches?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/wnba/coaches?season=2025: CLS 0.000, LCP 3335 ms",
+   "routes": [
+    {
+     "route": "/nba/coaches",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2413.5700000000006,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/coaches?season=2025",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3335.4657616149298,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613,
+    785,
+    826
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/coaches",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-coaches/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/coaches",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-coaches/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/coaches",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-coaches/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/coaches",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-coaches/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/coaches?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-coaches_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/coaches?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-coaches_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/coaches?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-coaches_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/coaches?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-coaches_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "bf21c328162019d35c192fb09dd6aaf3cf9f032ff2ece3c9acd8fbcbfb12a1f2"
+}

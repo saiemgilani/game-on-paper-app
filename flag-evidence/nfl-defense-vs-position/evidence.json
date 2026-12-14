@@ -1,0 +1,187 @@
+{
+ "flag": "nfl-defense-vs-position",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "The college Plus boards' NFL twins (owner 2026-12-10, parity Q2 \"All three + Drive Efficiency\"), Plus pages while 'gop-plus' is on like the two above (utils/plus.ts PLUS_NFL_TEAM_BOARDS); off, the route 404s and the menu does not offer it. 'nfl-defense-vs-position': /nfl/year/<y>/teams/position-defense from nfl.defense_vs_position (every team, postseason included). 'nfl-deserved-wins': /nfl/year/<y>/teams/deserved-wins from nfl.team_summaries' Paper Index columns, 2008 on (wins are deserved_wins + luck_wins; resources/sdv.ts retrieveDeservedWins). 'nfl-drive-efficiency': /nfl/year/<y>/teams/drive-efficiency, points per drive (nfl.team_tendencies) and drives and strength faced (nfl.team_summaries), without the opponent-adjusted drive rating the NFL does not publish yet. 'nfl-disagreed-results': the NFL week page's \"Where the numbers disagreed\" (components/schedule/DisagreedResults.astro) from nfl.paper_index_games, 2008 on; free on the week page as the college section is.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/teams/position-defense",
+   "/nfl/year/2012/teams/position-defense"
+  ],
+  "reads": [
+   "nfl/defense_vs_position"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   759
+  ],
+  "todo": "a Plus board: while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "1 reads current",
+   "reads": [
+    {
+     "read": "nfl/defense_vs_position",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:09:17.223146+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/teams/position-defense",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/position-defense",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2012/teams/position-defense",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2012/teams/position-defense",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/year/2025/teams/position-defense: CLS 0.000, LCP 3051 ms; /nfl/year/2012/teams/position-defense: CLS 0.000, LCP 3180 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/teams/position-defense",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3051.1999999999994,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2012/teams/position-defense",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3180.4212,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/nflParityBoards.render.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflParityBoards.render.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    759
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/teams/position-defense",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-position-defense/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/position-defense",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-position-defense/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/position-defense",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-position-defense/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/position-defense",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-position-defense/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2012/teams/position-defense",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2012-teams-position-defense/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2012/teams/position-defense",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2012-teams-position-defense/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2012/teams/position-defense",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2012-teams-position-defense/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2012/teams/position-defense",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2012-teams-position-defense/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "43f4b5ade09121a566f6f204f77951cde41c64c56883b2ce4c36f990f6d52334"
+}

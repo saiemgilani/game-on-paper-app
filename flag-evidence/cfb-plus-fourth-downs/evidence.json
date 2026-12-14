@@ -1,0 +1,151 @@
+{
+ "flag": "cfb-plus-fourth-downs",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/plus/fourth-downs?season=2025"
+  ],
+  "reads": [
+   "cfb/team_tendencies",
+   "cfb/team_summaries"
+  ],
+  "requires": [
+   "gop-plus",
+   "cfb-fourth-downs"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   758
+  ],
+  "todo": "a /plus page: not measured until the JOURNEY_KEY secret gives the evidence job the test customer's Plus session; promoting it opens nothing until 'gop-plus' is on"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_tendencies",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:04:18.280396+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:04:13.058906+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean",
+   "loads": [
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2321.688,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "naming": [
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    758
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/plus-fourth-downs_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/plus-fourth-downs_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/plus-fourth-downs_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/plus/fourth-downs?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/plus-fourth-downs_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "8efa989dfc801fcea40717dc1ba2b747cc8d02b706efe09c87d769fe8df96fce"
+}

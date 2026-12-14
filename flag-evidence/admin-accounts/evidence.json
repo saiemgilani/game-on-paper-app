@@ -1,0 +1,138 @@
+{
+ "flag": "admin-accounts",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>, utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name. Not 'off': those reviewers can sign in (sign-in can't wait on a preview cookie), a new one must choose a password first (/admin/password), and the owner gets the Accounts tab (with the preview cookie while 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/admin/login"
+  ],
+  "reads": [],
+  "sources": [
+   "KV: GOP_ADMIN admin:account:<user> and admin:sessver:<user>",
+   "the ADMIN_ACCOUNTS secret"
+  ],
+  "selector": null,
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   767
+  ],
+  "todo": "before promotion: the owner adds a reviewer, signs in as them through the first-sign-in password change, resets and removes them, and checks each step in the Audit tab; then the README calls admin-accounts.ps1 break-glass only"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (KV: GOP_ADMIN admin:account:<user> and admin:sessver:<user>; the ADMIN_ACCOUNTS secret)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/admin/login @ mobile: left the preview surface for /admin/login; /admin/login @ desktop: left the preview surface for /admin/login",
+   "loads": [
+    {
+     "route": "/admin/login",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "left the preview surface for /admin/login"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/admin/login",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "left the preview surface for /admin/login"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/admin/login: left the preview surface for /admin/login",
+   "routes": [
+    {
+     "route": "/admin/login",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "fail",
+     "error": "left the preview surface for /admin/login"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/adminAccountsTab.render.test.ts",
+    "astro/test/adminAccountsUi.test.ts"
+   ],
+   "naming": [
+    "astro/test/adminAccountsTab.render.test.ts",
+    "astro/test/adminAccountsUi.test.ts",
+    "astro/test/flagReadyNotify.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    767
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/admin/login",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/admin-login/preview-mobile.jpg"
+    },
+    {
+     "route": "/admin/login",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/admin-login/preview-desktop.jpg"
+    },
+    {
+     "route": "/admin/login",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/admin-login/public-mobile.jpg"
+    },
+    {
+     "route": "/admin/login",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/admin-login/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "998fca98a8bb4a4ed786e0f3a9494d390ff9fd932dcd2bbd5b2ced805dc24e4a"
+}

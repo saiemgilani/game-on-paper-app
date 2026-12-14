@@ -1,0 +1,581 @@
+{
+ "flag": "bball-game-logs",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "BB-G50: advanced game logs. /<league>/players/[id]: each game's box with TS%, usage, on-court possessions, +/- and ratings, points over expected and EPV added (game_player_rates, shot_quality_game, game_player_impact, epv_player_games; college reaches the last two through ncaa_player_crosswalk). /<league>/team/[id], inside 'bball-team-season': each game's four factors and ratings plus game_flow. Cells shaded against the season, a consistency line, and under 'bball-game-set' the chosen set's games. Off: no read and both pages unchanged.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/team/1610612751?season=2027",
+   "/nba/players/1642962?season=2026",
+   "/mbb/team/150?season=2027"
+  ],
+  "reads": [
+   "nba_stats/shot_quality_game",
+   "nba_stats/game_player_impact",
+   "nba_stats/epv_player_games",
+   "nba_stats/game_flow",
+   "wnba_stats/shot_quality_game",
+   "wnba_stats/game_player_impact",
+   "wnba_stats/epv_player_games",
+   "wnba_stats/game_flow",
+   "mbb/shot_quality_game",
+   "mbb/game_player_impact",
+   "mbb/epv_player_games",
+   "mbb/game_flow",
+   "wbb/shot_quality_game",
+   "wbb/game_player_impact",
+   "wbb/epv_player_games",
+   "wbb/game_flow",
+   "nba_stats/player_box",
+   "wnba_stats/player_box",
+   "mbb/ncaa_player_crosswalk",
+   "mbb/ncaa_player_box",
+   "wbb/ncaa_player_crosswalk",
+   "wbb/ncaa_player_box",
+   "nba/player_box",
+   "nba/game_player_rates",
+   "wnba/player_box",
+   "wnba/game_player_rates",
+   "mbb/player_box",
+   "mbb/game_player_rates",
+   "wbb/player_box",
+   "wbb/game_player_rates",
+   "nba/schedule_crosswalk",
+   "nba/player_crosswalk",
+   "wnba/schedule_crosswalk",
+   "wnba/player_crosswalk"
+  ],
+  "requires": [
+   "bball-team-season"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ],
+  "todo": "bball-team-season is needed on the team pages only; the player page shows it alone"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "34 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/shot_quality_game",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:10:34.469266+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/game_player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:00:37.035512+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/epv_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:01:28.605702+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/game_flow",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:00:46.824437+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/shot_quality_game",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T16:10:54.884042+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/game_player_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T16:02:32.858015+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/epv_player_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T16:03:08.988595+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/game_flow",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T16:02:39.344358+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/shot_quality_game",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:12:24.803713+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/game_player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:04:55.360684+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/epv_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T17:01:49.642274+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/game_flow",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:05:42.947554+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/shot_quality_game",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:13:47.657102+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:09:31.939337+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/epv_player_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T17:03:36.498667+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_flow",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:10:08.969419+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T04:13:23.365107+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/player_box",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-31T15:16:46.372327+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:02:47.030313+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/ncaa_player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T15:05:19.016276+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:21:34.780532+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T15:25:45.808535+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T15:07:51.548919+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/game_player_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T15:41:00.899462+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_box",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-12T15:14:35.276511+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/game_player_rates",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T04:55:37.002560+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T15:06:40.683105+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/game_player_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T15:52:11.025620+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T15:27:28.513044+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_player_rates",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:02:03.436355+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T04:12:27.149794+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T04:12:14.869313+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-07T15:19:40.022158+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/player_crosswalk",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-06T15:16:02.610314+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x9, not counted)",
+   "loads": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1642962?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1642962?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2726 ms; /nba/players/1642962?season=2026: CLS 0.000, LCP 3706 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2623 ms",
+   "routes": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2726.0950999999995,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/players/1642962?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3705.8418000000006,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2623.4615999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/bballGameLogs.test.ts",
+    "astro/test/bballScheduleContext.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballGameLogs.test.ts",
+    "astro/test/bballScheduleContext.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1642962?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1642962_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1642962?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1642962_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1642962?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1642962_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1642962?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1642962_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2027/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "ebdf5bec79050b83e75012be6db53e764208bc2a9b64343390b482c5715124f4"
+}

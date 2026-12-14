@@ -1,0 +1,374 @@
+{
+ "flag": "gop-plus",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374), and the changelog gains the basketball Plus note (ContentPage.astro plusBasketball; also purge after a basketball league or part flag changes). Rolling back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in preview closes to the public.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/pricing",
+   "/year/2025/teams/deserved-wins",
+   "/search/seasons",
+   "/all-time/players/passing"
+  ],
+  "reads": [],
+  "sources": [
+   "KV: saved teams",
+   "the game page's payload (CSV export)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   541,
+   720,
+   721
+  ],
+  "todo": "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first (the nightly journey's test customer has one)"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (KV: saved teams; the game page's payload (CSV export))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN; /year/2025/teams/deserved-wins @ mobile: no [data-flag=\"gop-plus\"]; /year/2025/teams/deserved-wins @ desktop: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ mobile: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ desktop: no [data-flag=\"gop-plus\"]",
+   "loads": [
+    {
+     "route": "/pricing",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"gop-plus\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"gop-plus\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/search/seasons",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/search/seasons",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/all-time/players/passing",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"gop-plus\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/all-time/players/passing",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"gop-plus\"]"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/pricing: CLS 0.058, LCP 2497 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing); /all-time/players/passing: CLS 0.000, LCP 2882 ms",
+   "routes": [
+    {
+     "route": "/pricing",
+     "cls": 0.05806605835970177,
+     "lcp_ms": 2497.4392000000007,
+     "runs": 3,
+     "cls_observed": 0.056516890041518865,
+     "status": "warn"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "cls": 0.0000209847684552259,
+     "lcp_ms": 2255.8340000000007,
+     "runs": 3,
+     "cls_observed": 0.00001457825434151213,
+     "status": "pass"
+    },
+    {
+     "route": "/search/seasons",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "cls": 0.00001181109918518179,
+     "lcp_ms": 2882.0109999999995,
+     "runs": 3,
+     "cls_observed": 0.00000842299139731812,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/bracketology.test.ts",
+    "astro/test/cfbParityBoards.render.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/fiveFactors.render.test.ts",
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/impactPlus.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerPassDirection.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusBasketball.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/plusTeasers.render.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/scoreboardFullNames.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/sitemapBballAllTime.test.ts",
+    "astro/test/sitemapTeamBoards.test.ts",
+    "astro/test/usageLeaderboard.render.test.ts",
+    "astro/test/mbb/collegeImpactScatter.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/basketballCompare.test.ts",
+    "astro/test/bracketology.test.ts",
+    "astro/test/cfbParityBoards.render.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/fiveFactors.render.test.ts",
+    "astro/test/fiveFactors.test.ts",
+    "astro/test/impactPlus.test.ts",
+    "astro/test/localStoreFixtures.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/myTeams.test.ts",
+    "astro/test/playerImpact.test.ts",
+    "astro/test/playerPassDirection.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusBasketball.test.ts",
+    "astro/test/plusCacheRules.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/plusTeasers.render.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/scoreboardFullNames.render.test.ts",
+    "astro/test/sitemapAllTimeOn.test.ts",
+    "astro/test/sitemapBballAllTime.test.ts",
+    "astro/test/sitemapTeamBoards.test.ts",
+    "astro/test/usageLeaderboard.render.test.ts",
+    "astro/test/mbb/collegeImpactScatter.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    541,
+    548,
+    613,
+    692,
+    695,
+    706,
+    711,
+    713,
+    720,
+    721,
+    738,
+    799,
+    844
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pricing/preview-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pricing/preview-desktop.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pricing/public-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pricing/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-deserved-wins/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-deserved-wins/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-deserved-wins/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/deserved-wins",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-deserved-wins/public-desktop.jpg"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/search-seasons/public-mobile.jpg"
+    },
+    {
+     "route": "/search/seasons",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/search-seasons/public-desktop.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/all-time-players-passing/preview-mobile.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/all-time-players-passing/preview-desktop.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/all-time-players-passing/public-mobile.jpg"
+    },
+    {
+     "route": "/all-time/players/passing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/all-time-players-passing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "fdfec87a20cfaa0ab1b283f1c1518f796ad9f306af21b29a75db5e8a0fcfdf7e"
+}

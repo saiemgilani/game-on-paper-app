@@ -1,0 +1,355 @@
+{
+ "flag": "bball-series",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "BB-G59: /<league>/series (a season's playoff series by round) and /<league>/series/<id> (one series: the game strip with the series score after each game, both teams' totals, each player's per-game line and his shift from the regular season), NBA and WNBA, read from sdv-db's playoff_series_games / _teams / _players (sdv-py BB-D43). Off: both routes are the site's 404. MBB / WBB: /<league>/tournaments (a season's tournaments, each with its teams' runs) and /<league>/tournaments/<run_id> (one team's run in the NCAA tournament, a conference tournament, the NIT ...), from tournament_run_games / _teams / _players.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/series?season=2025",
+   "/nba/series/2025-11-25",
+   "/mbb/tournaments?season=2025"
+  ],
+  "reads": [
+   "nba/playoff_series_games",
+   "nba/playoff_series_teams",
+   "nba/playoff_series_players",
+   "wnba/playoff_series_games",
+   "wnba/playoff_series_teams",
+   "wnba/playoff_series_players",
+   "mbb/tournament_run_games",
+   "mbb/tournament_run_teams",
+   "mbb/tournament_run_players",
+   "wbb/tournament_run_games",
+   "wbb/tournament_run_teams",
+   "wbb/tournament_run_players"
+  ],
+  "prs": [
+   506
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "nba/playoff_series_games: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); nba/playoff_series_teams: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); nba/playoff_series_players: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); mbb/tournament_run_teams: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); mbb/tournament_run_players: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/tournament_run_teams: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/tournament_run_players: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "nba/playoff_series_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-26T13:48:33.656548+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "nba/playoff_series_teams",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-26T13:48:33.533632+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "nba/playoff_series_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-26T13:48:33.610949+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "wnba/playoff_series_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T16:03:54.684940+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/playoff_series_teams",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T16:03:53.272282+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/playoff_series_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T16:03:53.379002+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/tournament_run_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:08:40.448965+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/tournament_run_teams",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-26T21:25:35.305194+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "mbb/tournament_run_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-26T21:25:35.713651+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "wbb/tournament_run_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:12:14.571507+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/tournament_run_teams",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-26T21:26:10.685220+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "wbb/tournament_run_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-11-26T21:26:11.506029+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nba/series?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/series?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/series/2025-11-25",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/series/2025-11-25",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/tournaments?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/tournaments?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/nba/series?season=2025",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2093.2880000000005,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/series/2025-11-25",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2321.4726,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/tournaments?season=2025",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2317.6295999999993,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/playoffSeries.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/seriesCard.test.ts",
+    "astro/test/tournamentRuns.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/playoffSeries.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/seriesCard.test.ts",
+    "astro/test/tournamentRuns.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    506,
+    508,
+    596,
+    613,
+    785
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/series?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-series_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/series?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-series_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/series?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-series_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/series?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-series_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/series/2025-11-25",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-series-2025-11-25/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/series/2025-11-25",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-series-2025-11-25/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/series/2025-11-25",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-series-2025-11-25/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/series/2025-11-25",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-series-2025-11-25/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/tournaments?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-tournaments_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/tournaments?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-tournaments_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/tournaments?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-tournaments_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/tournaments?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-tournaments_season_2025/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "4c07a9bd5fa33d5bb37f6966c4d4c2c932896bf2ad26eaffbd60ef6b101f084d"
+}

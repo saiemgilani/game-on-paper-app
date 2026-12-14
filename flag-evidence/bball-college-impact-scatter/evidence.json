@@ -1,0 +1,312 @@
+{
+ "flag": "bball-college-impact-scatter",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "BB-G10's views on /mbb/scatter and /wbb/scatter (ACC-2026-0366), inside each league's flag: the player view adds ncaa_rapm's league-wide O-, D- and net RAPM (joined to the page's ESPN ids through ncaa_player_crosswalk, season by season) to the shooting axes and opens on O-RAPM against D-RAPM; `?view=teams` plots team_strength's ratings and four factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three; a season with none yet opens on the shooting axes with a note, as the pros' do. Off: no read and the scatter page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/scatter?season=2026",
+   "/mbb/scatter?season=2026&view=teams",
+   "/wbb/scatter?season=2026"
+  ],
+  "reads": [
+   "mbb/ncaa_player_crosswalk",
+   "mbb/ncaa_rapm",
+   "mbb/team_strength",
+   "wbb/ncaa_player_crosswalk",
+   "wbb/ncaa_rapm",
+   "wbb/team_strength"
+  ],
+  "prs": [
+   809
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "mbb/ncaa_rapm: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/ncaa_rapm: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "mbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:02:47.030313+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/ncaa_rapm",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-12T03:54:04.292816+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "mbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T22:30:14.158091+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:21:34.780532+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_rapm",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-10-12T03:54:43.996102+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "wbb/team_strength",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T22:30:55.077833+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "loads": [
+    {
+     "route": "/mbb/scatter?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/scatter?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/scatter?season=2026",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/scatter?season=2026",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/mbb/scatter?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2341.4688,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2340.6444,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/scatter?season=2026",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2322.9153999999994,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/mbb/collegeImpactScatter.test.ts"
+   ],
+   "naming": [
+    "astro/test/mbb/collegeImpactScatter.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    809
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/scatter?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026_view_teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026_view_teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026_view_teams/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026_view_teams/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-scatter_season_2026/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-scatter_season_2026/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-scatter_season_2026/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-scatter_season_2026/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "2f35b07c09d93d5b56847c0a669fbe902a991c8ebd5b16df063fbb5e47044865"
+}

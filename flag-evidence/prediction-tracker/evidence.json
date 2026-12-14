@@ -1,0 +1,345 @@
+{
+ "flag": "prediction-tracker",
+ "generated_at": "2026-12-13T23:33:12.354Z",
+ "base": "https://gameonpaper.com",
+ "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "method": "production-preview",
+ "summary": "The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each league's pregame projection as its pregame page shows it (football: Net Adj EPA/play margin and win probability, GameEssentials; basketball: the pregame card's rated_priors numbers) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week (basketball: month). A league whose pregame number is behind a flag that is off ('nfl-pregame-projection', 'bball-pregame-projection') records nothing. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/predictions",
+   "/nfl/predictions",
+   "/nba/predictions",
+   "/mbb/predictions"
+  ],
+  "reads": [
+   "cfb/team_summaries",
+   "nfl/team_summaries",
+   "nba/rated_priors",
+   "wnba/rated_priors",
+   "mbb/rated_priors",
+   "wbb/rated_priors"
+  ],
+  "sources": [
+   "KV: pred:v1: (the 30-minute pregame snapshot)"
+  ],
+  "gates": [
+   "enough-settled-games"
+  ],
+  "prs": [
+   542
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:04:13.058906+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T15:10:43.414525+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:02:13.722675+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/rated_priors",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T16:03:50.824094+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:08:15.220268+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/rated_priors",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-13T16:12:02.907452+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/mbb/predictions @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/108942.png",
+   "loads": [
+    {
+     "route": "/predictions",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/predictions",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/predictions",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/predictions",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/predictions",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/predictions",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/predictions",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/predictions",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/108942.png"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/108942.png"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "routes": [
+    {
+     "route": "/predictions",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2427.1881999999996,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/predictions",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2265.3120000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nba/predictions",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2324.677600000001,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/predictions",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2402.7126749999998,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "fail",
+   "reason": "main's latest test run: failure",
+   "covering": [
+    "astro/test/predictionTrackerNav.render.test.ts",
+    "astro/test/predictions.test.ts"
+   ],
+   "naming": [
+    "astro/test/localStoreFixtures.test.ts",
+    "astro/test/predictionTrackerNav.render.test.ts",
+    "astro/test/predictions.test.ts"
+   ],
+   "main": {
+    "conclusion": "failure",
+    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    542,
+    545,
+    613,
+    782
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-13T23:33:12.354Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/predictions/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-predictions/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-predictions/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-predictions/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-predictions/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-predictions/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/predictions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-predictions/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "009577681fe650ee1e6aea6a5aa907b5466af0f4cecbc5aa6b4a2884b156ecbb"
+}
