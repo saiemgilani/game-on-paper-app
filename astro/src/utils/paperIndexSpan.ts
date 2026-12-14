@@ -5,7 +5,8 @@
  * numbers disagreed", so the two never word it differently. The span is never inferred from the season here.
  *
  * `out_of_span` is a season neither fit nor held out for testing. It is not unmeasured: the M-LUCK review measured
- * 2004-2015, and six of those seasons score above the 0.09 Brier bar the fit was held to (REGISTRY "paper_index"), so
+ * 2004-2015, and six of those seasons score above the 0.09 Brier bar the fit was held to (REGISTRY "paper_index"; still
+ * six at the 2026-12-14 refit on the rev 23 pbp: 2005-2007, 2009, 2011 and 2013, 0.096-0.100), so
  * its note says to read such a season with caution rather than claiming nothing is known. A season without a span says
  * so instead of printing nothing.
  *

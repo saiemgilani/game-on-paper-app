@@ -21,15 +21,15 @@ uv run python tools/fit_paper_index.py --league nfl --pbp-dir /path/to/espn_nfl/
 
 The trainer writes a fixture only when every gate passes (`GATES[<league>]`
 plus the paired EPA-only rule `mean_delta + 2 * se <= 0`). Then paste the
-printed `WEIGHTS[<league>]` and `LEAGUE_PTS_PER_OPP[<league>]` into
-`paper_index.py`. `tools/paper_index_curve_sensitivity.py` produces the
+printed `WEIGHTS[<league>]`, `LEAGUE_PTS_PER_OPP[<league>]` and `IMPORTANCE[<league>]`
+into `paper_index.py` (`test_importance_is_the_fits` holds `IMPORTANCE` to the oracle). `tools/paper_index_curve_sensitivity.py` produces the
 `holdout_contamination.curve_sensitivity` numbers.
 
 ## Sources
 
 | league | source | identity (in `provenance.seasons[<season>].input`) |
 |---|---|---|
-| cfb | `sportsdataverse-data` release tag `espn_cfb_pbp`, `play_by_play_<season>.parquet` | asset `bytes` + `updated_at` from the GitHub release API; all ten seasons' assets were updated 2026-09-07 (09:36–23:08 UTC) |
+| cfb | `sportsdataverse-data` release tag `espn_cfb_pbp`, `play_by_play_<season>.parquet` | asset `bytes` + `updated_at` from the GitHub release API; all ten seasons' assets were updated 2026-12-14 (10:44–15:39 UTC), the rev 23 republish |
 | nfl | `nfl-data` `out/espn_nfl/pbp/play_by_play_<season>.parquet`, the local build that is published as `espn_nfl_pbp` (rebuilt 2026-09-15 with sportsdataverse-py #495: `scoring_opp` keyed to `start.yardsToEndzone`, nflverse closing lines) | local file `bytes` + `sha256` |
 
 `provenance.sportsdataverse` records the installed package version and git sha
@@ -54,7 +54,7 @@ ext-feature joins; the fitted rows), and for the NFL `non_franchise_dropped`.
 
 | league | split | train games | holdout games | fixture games |
 |---|---|---|---|---|
-| cfb | train 2016-2023, holdout 2024-2025 | 6,637 | 1,894 | 12 (2024-2025) |
+| cfb | train 2016-2023, holdout 2024-2025 | 6,657 | 1,902 | 12 (2024-2025) |
 | nfl | train 2016-2021, holdout 2022-2025 | 1,615 | 1,137 | 12 (2022-2025) |
 
 The NFL holdout was widened for power after the 2024-2025 holdout (n=570) failed
@@ -70,17 +70,19 @@ no-opportunity fill is the shipped constant, not the rows' train average; the
 provenance records that average beside it. The run also does the train/serve parity
 check and picks 12 games the way the fitter does.
 
-Why it exists: `espn_cfb_pbp` was rebuilt (assets updated 2026-12-03) after the
-2026-09-07 fit, and the refit on the rebuilt rows was declined because it gained
-nothing measurable (ClaudeCowork `notes/2026-12-02-m-luck-review.md`). The oracle
-stays the fit's record on the old rows. This fixture lets sportsdataverse-py's
-end-to-end test (released pbp -> inputs -> share) run on today's rows.
+Why it exists: the release is republished in place, so the oracle records the rows its
+fit read, while this fixture records the shipped weights on the rows the release serves
+now. It lets sportsdataverse-py's end-to-end test (released pbp -> inputs -> share) run
+on today's rows. It was first written when `espn_cfb_pbp` was rebuilt (assets updated
+2026-12-03) after the 2026-09-07 fit and the refit on those rows was declined (no
+measurable gain; ClaudeCowork `notes/2026-12-02-m-luck-review.md`). After the rev 23
+republish (assets updated 2026-12-14) the cfb weights were refit on those rows and
+shipped, and this fixture was re-scored with them.
 
-On the rebuilt holdout (1,901 games) the shipped weights score Brier 0.0671, and the run
-re-checks every gate the fit had (league gates and the paired EPA-only rule: mean
--0.0243, se 0.0041; the gap is wider than the fit's -0.0147 mostly because the EPA-only
-baseline refit on the rebuilt train rows is worse, Brier 0.0915 against 0.0805 at fit);
-it writes nothing when one fails. The provenance records the gates,
+On the rev 23 holdout (1,902 games) the shipped weights score Brier 0.0668, the fit's
+own number at the 4-decimal weights, and the run re-checks every gate the fit had
+(league gates and the paired EPA-only rule: mean -0.0263, se 0.0042, against an
+EPA-only baseline at Brier 0.0930); it writes nothing when one fails. The provenance records the gates,
 the EPA-only baseline, and how many holdout team-games took the neutral fill (17).
 `test_parity_fixture_*` pins the fixture, and sportsdataverse-py pins the same
 sha256 for its copy.
@@ -97,7 +99,7 @@ sha256 for its copy.
 - The NFL 2005 season parquet is an 18-game stub and is outside both splits.
 - Holdout contamination: the bundled NFL field-position curve (2016-2025
   drives) and the NFL EP model (1999-2025), and the college EP model
-  (2004-2025 per its card), all span the holdouts; see
+  (2004-2026 per its card), all span the holdouts; see
   `provenance.holdout_contamination` and the curve sensitivity run
   (NFL: train-only curve gives holdout Brier 0.1177 vs 0.1174).
 

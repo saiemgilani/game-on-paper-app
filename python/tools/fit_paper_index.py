@@ -24,7 +24,8 @@ margin (best Brier 0.0606 but four factors flip negative -- the kitchen
 sink explains scoreboards by unexplaining its own factors). Adding the
 advanced-box forms -- explosiveness as EPA per successful play and scoring
 opportunities as points per opportunity, alongside the rate forms -- is the
-shipped spec: Brier 0.0657, 91.1% winner agreement, every weight positive.
+shipped spec: Brier 0.0657, 91.1% winner agreement, every weight positive
+(the 2026-09-07 fit; the 2026-12-14 refit on the rev 23 pbp: Brier 0.0668).
 The fit is non-negative: a margin whose weight turns negative under
 collinearity is pinned to zero and ships as 0.0, never with a sign that
 contradicts its name (KKT re-entry lets a pinned margin back in when the
@@ -84,7 +85,7 @@ Holdout contamination, recorded in provenance["holdout_contamination"]: the
 inputs are not fully out-of-sample. The bundled NFL field-position curve is
 fitted on 2016-2025 drives and the NFL EP model on 1999-2025, both spanning
 the holdout; college's curve is 2018-2021 (clean) but its EP model card
-lists training seasons 2004-2025. tools/paper_index_curve_sensitivity.py
+lists training seasons 2004-2026. tools/paper_index_curve_sensitivity.py
 refits the curve on the train seasons only and re-runs this fit; its
 result is pasted into CURVE_SENSITIVITY below (NFL, 2026-09-15: a curve
 fitted on 2016-2021 drives differs by at most 0.28 EP and gives holdout
@@ -138,7 +139,9 @@ _FIXTURE_NAME = {"cfb": "paper_index_oracle.json", "nfl": "paper_index_oracle_nf
 # EPA-only rule (PAIRED_RULE) applies to every league on top of these.
 GATES = {
     # cfb, fit 2026-09-07: Brier 0.0657, resolution 0.1660, holdout n=1894,
-    # beats EPA-only 0.0805
+    # beats EPA-only 0.0805. Refit 2026-12-14 on the rev 23 pbp: Brier 0.0668,
+    # resolution 0.1651, reliability 0.0008, holdout n=1902, beats EPA-only
+    # 0.0930 (paired mean -0.0263, se 0.0042)
     "cfb": {"min_holdout": 1200, "brier": 0.09, "resolution": 0.10, "reliability": 0.01},
     # nfl, fit 2026-09-15 on the 2016-21 / 2022-25 split: Brier 0.1174,
     # resolution 0.1316, reliability 0.0026, holdout n=1137, beats EPA-only
@@ -160,7 +163,7 @@ HOLDOUT_CONTAMINATION = {
             "cfb_field_position_ep.parquet: isotonic fit on 2018-2021 drives (predates the holdout)"
         ),
         "ep_model": (
-            "cfb ep_model.ubj: training_seasons 2004-2025 per its model card, holdout "
+            "cfb ep_model.ubj: training_seasons 2004-2026 per its model card, holdout "
             "seasons included; the EPA, success and explosiveness inputs carry it"
         ),
     },
