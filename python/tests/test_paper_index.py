@@ -259,7 +259,7 @@ def test_shipped_weights_match_fixture(league):
 #: not a lock: editing only this pin silences it (sdv-py's WEIGHTS-vs-fixture test then catches a
 #: half-done port). Any fit run trips it, even one with unchanged weights, since provenance.fitted_at moves.
 ORACLE_SHA256 = {
-    "cfb": "f43e18a4af93c40aa28987a55411cedaa19bdc7f80aca626e202d38567108f5e",
+    "cfb": "fe402b6cbf480945200c3e5bb7f7ac9821a0e5be28e07df091ded590659f03ad",
     "nfl": "a13bb9528754d8dac7e8a6698571a8d761fce1548c842c3e899fb93006035c57",
 }
 
@@ -396,14 +396,13 @@ def test_oracle_spans_the_range(league):
     assert min(shares) < 0.15 and max(shares) > 0.85
 
 
-# The cfb pbp was rebuilt (2026-12-03, and again at rev 23 on 2026-12-14) after the 2026-09-07 fit,
-# and the refit on it was declined (no measurable gain; ClaudeCowork notes/2026-12-02-m-luck-review.md),
-# so the oracle above is the fit's record on the old rows. The parity fixture is the trainer's scoring of TODAY's rows with the
-# SHIPPED constants (fit_paper_index.py --score-shipped): 12 holdout games' inputs and shares, which
+# The release is republished in place, so the oracle above is the record of the rows its fit read
+# (cfb: the 2026-12-14 refit on the rev 23 espn_cfb_pbp). The parity fixture is the trainer's scoring
+# of TODAY's rows with the SHIPPED constants (fit_paper_index.py --score-shipped): 12 holdout games' inputs and shares, which
 # sportsdataverse-py's end-to-end test (released pbp -> inputs -> share) replays.
 PARITY = json.loads((_FIX_DIR / "paper_index_parity_cfb.json").read_text())
 #: canonical-JSON sha256 (as ORACLE_SHA256); sportsdataverse-py pins the same value for its copy
-PARITY_SHA256 = "2fe46bc03426378de481c9024ab52642c964e0278f072e4db4e1bfc119c204a2"
+PARITY_SHA256 = "c147bcbef41c1555b1b9a7c018196fc66b81cbdc814e374b27ae8641d3a6150c"
 
 
 def test_parity_fixture_scores_with_the_shipped_constants():
