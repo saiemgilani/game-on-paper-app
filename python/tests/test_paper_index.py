@@ -396,14 +396,14 @@ def test_oracle_spans_the_range(league):
     assert min(shares) < 0.15 and max(shares) > 0.85
 
 
-# The cfb pbp was rebuilt (2026-12-03) after the 2026-09-07 fit, and the refit on it was declined
-# (no measurable gain; ClaudeCowork notes/2026-12-02-m-luck-review.md), so the oracle above is the
-# fit's record on the old rows. The parity fixture is the trainer's scoring of TODAY's rows with the
+# The cfb pbp was rebuilt (2026-12-03, and again at rev 23 on 2026-12-14) after the 2026-09-07 fit,
+# and the refit on it was declined (no measurable gain; ClaudeCowork notes/2026-12-02-m-luck-review.md),
+# so the oracle above is the fit's record on the old rows. The parity fixture is the trainer's scoring of TODAY's rows with the
 # SHIPPED constants (fit_paper_index.py --score-shipped): 12 holdout games' inputs and shares, which
 # sportsdataverse-py's end-to-end test (released pbp -> inputs -> share) replays.
 PARITY = json.loads((_FIX_DIR / "paper_index_parity_cfb.json").read_text())
 #: canonical-JSON sha256 (as ORACLE_SHA256); sportsdataverse-py pins the same value for its copy
-PARITY_SHA256 = "921be0852aed0765d79a9d14de322cfa8425db36d6b8c599d5582c8687e7d6ee"
+PARITY_SHA256 = "2fe46bc03426378de481c9024ab52642c964e0278f072e4db4e1bfc119c204a2"
 
 
 def test_parity_fixture_scores_with_the_shipped_constants():

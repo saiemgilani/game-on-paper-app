@@ -73,13 +73,16 @@ check and picks 12 games the way the fitter does.
 Why it exists: `espn_cfb_pbp` was rebuilt (assets updated 2026-12-03) after the
 2026-09-07 fit, and the refit on the rebuilt rows was declined because it gained
 nothing measurable (ClaudeCowork `notes/2026-12-02-m-luck-review.md`). The oracle
-stays the fit's record on the old rows. This fixture lets sportsdataverse-py's
+stays the fit's record on the old rows. The fixture was re-scored on 2026-12-14, after
+the rev 23 republish of every season (assets 2016-2025 updated 2026-12-14), with the
+weights unchanged. This fixture lets sportsdataverse-py's
 end-to-end test (released pbp -> inputs -> share) run on today's rows.
 
-On the rebuilt holdout (1,901 games) the shipped weights score Brier 0.0671, and the run
-re-checks every gate the fit had (league gates and the paired EPA-only rule: mean
--0.0243, se 0.0041; the gap is wider than the fit's -0.0147 mostly because the EPA-only
-baseline refit on the rebuilt train rows is worse, Brier 0.0915 against 0.0805 at fit);
+On the rev 23 holdout (1,902 games) the shipped weights score Brier 0.0669 (0.0671 on
+the 2026-12-03 rows' 1,901), and the run re-checks every gate the fit had (league gates
+and the paired EPA-only rule: mean -0.0262, se 0.0040; the gap is wider than the fit's
+-0.0147 mostly because the EPA-only baseline refit on the rebuilt train rows is worse,
+Brier 0.0930 against 0.0805 at fit);
 it writes nothing when one fails. The provenance records the gates,
 the EPA-only baseline, and how many holdout team-games took the neutral fill (17).
 `test_parity_fixture_*` pins the fixture, and sportsdataverse-py pins the same
