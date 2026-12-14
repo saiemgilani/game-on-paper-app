@@ -1983,7 +1983,9 @@ export async function retrieveTeamSeasonUsage(season: number, teamId: string | n
  * (descending), players past the board's opportunity floor only. The college board is FBS players: the table carries
  * every ESPN team, so the read takes a deeper page and keeps the teams `team_summaries` lists for the season (FBS only):
  * 4x is deep enough, as 579 to 592 of the top 600 were FBS players' on every sort of the 2025 board (2026-12-12).
- * Null on any failure, so the page shows no rows and is not cached.
+ * That same read names each college row's team by its school alone (`team_summaries.pos_team`, ESPN's `location`:
+ * "Georgia Tech", where `usage_players` says "Georgia Tech Yellow Jackets"), as every other college board does
+ * (ACC-2026-0381). Null on any failure, so the page shows no rows and is not cached.
  */
 export async function retrieveUsageLeaders(season: number, sort: string, league: League = 'cfb', limit = 150, pin?: SdvPin): Promise<UsageRow[] | null> {
     if (!LEAGUES[league].sdvEnabled) return null;
@@ -1993,13 +1995,14 @@ export async function retrieveUsageLeaders(season: number, sort: string, league:
     try {
         const [content, fbs] = await Promise.all([
             requestSDV('usage_players', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, undefined, pin),
-            college ? requestSDV('team_summaries', new URLSearchParams({ season: String(season), select: 'team_id', limit: '400' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true) : null,
+            college ? requestSDV('team_summaries', new URLSearchParams({ season: String(season), select: 'team_id,pos_team', limit: '400' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true) : null,
         ]);
         if (!Array.isArray(content?.data)) throw new Error('no data array');
         if (!fbs) return content.data.slice(0, limit);
         if (!Array.isArray(fbs.data) || fbs.data.length === 0) throw new Error('no FBS team list');
-        const ids = new Set(fbs.data.map((t: any) => String(t.team_id)));
-        return content.data.filter((r: UsageRow) => ids.has(String(r.pos_team_id))).slice(0, limit);
+        const schools = new Map<string, string | null>(fbs.data.map((t: any) => [String(t.team_id), t.pos_team ?? null]));
+        return content.data.filter((r: UsageRow) => schools.has(String(r.pos_team_id))).slice(0, limit)
+            .map((r: UsageRow) => ({ ...r, pos_team: schools.get(String(r.pos_team_id)) || r.pos_team }));
     } catch (e) {
         console.error(`ERROR while loading usage_players (${league} ${season} ${sort}): ${e}`);
         return null;

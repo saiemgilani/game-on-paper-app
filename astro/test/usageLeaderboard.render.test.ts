@@ -52,6 +52,19 @@ describe('retrieveUsageLeaders', () => {
         expect(rows[0].player_name).toBe('Emmett Johnson');
         expect(rows.map((r) => r.touch_share)).toEqual(rows.map((r) => r.touch_share).toSorted((a, b) => b - a));
     });
+    test('college: every row named by its school alone, from the FBS read (ACC-2026-0381)', async () => {
+        const { retrieveUsageLeaders } = await import('../src/resources/sdv');
+        const rows = (await retrieveUsageLeaders(2025, 'touch_share', 'cfb'))!;
+        expect(seen.find((x) => x.pathname.endsWith('/cfb/team_summaries'))!.searchParams.get('select')).toBe('team_id,pos_team');
+        // the capture says "Nebraska Cornhuskers"; the board says "Nebraska"
+        expect(CFB.usage_players.find((r) => r.player_name === 'Emmett Johnson').pos_team).toBe('Nebraska Cornhuskers');
+        expect(rows[0].pos_team).toBe('Nebraska');
+        const school = new Map(CFB.team_summaries.map((t) => [String(t.team_id), t.pos_team]));
+        expect(rows.every((r) => r.pos_team === school.get(String(r.pos_team_id)))).toBe(true);
+        // a team_summaries row without a name keeps the read's own
+        respond = (u) => (u.pathname.endsWith('team_summaries') ? json(CFB.team_summaries.map((t) => (t.team_id === 158 ? { team_id: 158 } : t))) : capture(u));
+        expect((await retrieveUsageLeaders(2021, 'touch_share', 'cfb'))![0].pos_team).toBe('Nebraska Cornhuskers');
+    });
     test('college, another sort: the read orders by it', async () => {
         const { retrieveUsageLeaders } = await import('../src/resources/sdv');
         expect(await retrieveUsageLeaders(2025, 'epa_per_opportunity', 'cfb')).toHaveLength(150);
@@ -186,7 +199,7 @@ describe('the Usage board page', () => {
         const first = body.slice(body.indexOf('Emmett Johnson'), body.indexOf('</tr>', body.indexOf('Emmett Johnson')));
         expect(first).toMatch(/<\/a><\/td>\s*<td class="text-center fw-bold d-md-none">48\.4%<\/td>/);
         expect(first).toContain('<td class="text-center fw-bold d-none d-md-table-cell">48.4%</td>');
-        expect(first).toContain('<span class="d-none d-md-inline">Nebraska Cornhuskers</span>');
+        expect(first).toContain('<span class="d-none d-md-inline">Nebraska</span>');
         expect(html).not.toContain('<option value="/year/2004/players/usage');
         // the selects: Usage chosen, the season keeps the sort, the metric select's choice is the sort
         expect(html).toContain('<option value="/year/2025/players/usage" selected>Usage</option>');
