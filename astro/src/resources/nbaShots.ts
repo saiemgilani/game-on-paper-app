@@ -177,6 +177,31 @@ export async function retrievePlayerSeasons(personId: number, league: Basketball
     return [...new Set(rows.map((r) => Number(r.season)))].sort((a, b) => a - b);
 }
 
+/**
+ * His listed position that season, for the player compare's `TEAM · POS` line (ACC-2026-0380); null when no source lists one.
+ * The pros: every `rosters` row of his (stats.nba.com / stats.wnba.com team rosters, a row per team-season, `G`, `F-C`),
+ * the season's row else his nearest season's, since the table can trail a mid-season move (Jaden Ivey has 2023-2025
+ * rows and no 2026 one, checked 2026-12-14). College: one of that season's ESPN `player_box` rows (`G`, `F`, `C`),
+ * since the ESPN `rosters` table starts in 2025 and the shot data in 2019.
+ */
+export async function retrievePlayerPosition(season: number, personId: number, league: BasketballLeague): Promise<string | null> {
+    if (BASKETBALL[league].statsLeagueId !== null) {
+        const rows = await read<{ season: number; position: string | null }>(league, 'rosters', { player_id: String(personId), select: 'season,position', limit: '200' }, SEASON_TTL, true);
+        return nearestPosition(rows.map((r) => ({ season: Number(r.season), position: r.position })), season);
+    }
+    const rows = await read<{ athlete_position_abbreviation: string | null }>(league, 'player_box', {
+        season: String(season), athlete_id: String(personId), select: 'athlete_position_abbreviation', limit: '50',
+    }, SEASON_TTL, true);
+    return nearestPosition(rows.map((r) => ({ season, position: r.athlete_position_abbreviation })), season);
+}
+
+/** The listed position of the season nearest `season` (the season itself first, then the earlier of two as near); blanks skipped. */
+export function nearestPosition(rows: { season: number; position: string | null | undefined }[], season: number): string | null {
+    const listed = rows.map((r) => ({ season: r.season, position: (r.position ?? '').trim() })).filter((r) => r.position !== '');
+    listed.sort((a, b) => Math.abs(a.season - season) - Math.abs(b.season - season) || a.season - b.season);
+    return listed[0]?.position ?? null;
+}
+
 /** One row per season of a college league's coverage table (plan #7's shot_coverage): the numbers of the D24/D29 note. */
 export interface CoverageRow {
     season: number;

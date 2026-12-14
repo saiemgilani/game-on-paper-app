@@ -2,7 +2,7 @@
 /**
  * Basketball player compare (BB-G13, behind 'bball-compare'): football's compare page (#359, player/PlayerCompare.astro)
  * for the NBA, WNBA, MBB and WBB. The same layout: up to four cards side by side (col-6 col-lg-3), the controls row above
- * them, each card a centred headshot, his name to his player page, his teams and season and a Remove link, then one
+ * them, each card a centred headshot, his name to his player page, his teams and position (`TEAM · POS`), his season and a Remove link, then one
  * table per section with a metric's cell shaded by its producer percentile and its producer rank faded beside it.
  *
  * Football's add box searches /api/search, which serves no basketball league; here it is two selects of URLs (the
@@ -41,7 +41,8 @@ const cards = entries.map((e) => {
         id: e.id, remove,
         name: e.player.player_name,
         headshot: e.headshot,
-        teams: e.teams.join(', ') || e.player.team_tricode,
+        // ACC-2026-0380: `TEAM · POS`, the team alone when no source lists his position
+        teams: [e.teams.join(', ') || e.player.team_tricode, e.position].filter(Boolean).join(' · '),
         season: seasonLabelFor(league, e.season),
         href: playerHref(e.player.person_id, seasonQuery(e.season, current), league),
         sections: [

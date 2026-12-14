@@ -33,14 +33,24 @@ const HARDEN = 201935; // two NBA teams in 2025-26 (nbaMultiTeam)
 const HEIDE = 5105855; // Texas: 3P% ranked, FG% and FT% under the attempt minimums
 
 const byId = (rows: any[], id: number) => rows.filter((r) => Number(r.player_id) === id);
-const reads = vi.hoisted(() => ({ season: vi.fn(), impact: vi.fn(), war: vi.fn(), seasons: vi.fn() }));
+const reads = vi.hoisted(() => ({ season: vi.fn(), impact: vi.fn(), war: vi.fn(), seasons: vi.fn(), position: vi.fn() }));
 const feed = { seasonRows: (league: string) => (league === 'mbb' ? PC.mbbSeasonPlayers : PC.nbaSeasonPlayers) };
+// ACC-2026-0380's position reads, captured from the Data API 2026-12-14: each pro's nba_stats.rosters rows (season,
+// position), and each college player's 2025-26 mbb.player_box position (every one of his 36 rows lists the same)
+const ROSTERS: Record<number, { season: number; position: string }[]> = {
+    [MPJ]: [2019, 2021, 2022, 2024, 2025, 2026, 2027].map((season) => ({ season, position: 'F' })),
+    [CLOWNEY]: [{ season: 2024, position: 'F' }, ...[2025, 2026, 2027].map((season) => ({ season, position: 'F-C' }))],
+    [HARDEN]: Array.from({ length: 18 }, (_, i) => ({ season: 2010 + i, position: 'G' })),
+};
+const COLLEGE_POSITIONS: Record<number, string> = { [SWAIN]: 'G', [MARK]: 'G', [HEIDE]: 'F' };
 beforeEach(() => {
     for (const m of Object.values(reads)) m.mockReset();
     reads.season.mockImplementation(async (_s: number, league: string) => feed.seasonRows(league));
     reads.impact.mockImplementation(async (league: string, _s: number, id: number) => byId(league === 'mbb' ? PI.mbbTeam : PC.nbaImpact, id));
     reads.war.mockImplementation(async (league: string, _s: number, id: number) => byId(league === 'mbb' ? PW.mbbTeam : PC.nbaWar, id));
     reads.seasons.mockResolvedValue([2025, 2026]);
+    reads.position.mockImplementation(async (season: number, id: number, league: string) =>
+        (league === 'mbb' ? COLLEGE_POSITIONS[id] ?? null : nearestPosition(ROSTERS[id] ?? [], season)));
 });
 
 // the player page's own reads, for the Compare button tests (playerWar.test.ts's mocks)
@@ -57,6 +67,7 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
     retrievePlayerShots: async (_s: number, id: number) => shots.filter((s) => s.person_id === id).map(lite),
     retrievePlayerGameRows: async () => [],
     retrievePlayerSeasons: (...a: unknown[]) => reads.seasons(...a),
+    retrievePlayerPosition: (...a: unknown[]) => reads.position(...a),
     retrieveCoverageRows: async () => [],
 }));
 vi.mock('../src/resources/playerImpact', () => ({ retrievePlayerImpact: (...a: unknown[]) => reads.impact(...a) }));
@@ -68,6 +79,7 @@ vi.mock('../src/resources/playerWar', async (orig) => ({
 vi.mock('../src/resources/shotQuality', () => ({ retrieveGameShotQuality: async () => [], retrieveTeamShotQuality: async () => [], retrievePlayerShotQuality: async () => [] }));
 
 import { prepareBasketballCompare } from '../src/routes/basketball/compare';
+import { nearestPosition } from '../src/resources/nbaShots';
 import { impactRows, shootingRows, valueRows } from '../src/utils/basketballCompare';
 import { FLAGS } from '../src/utils/features';
 import { generateColorRampValue } from '../src/utils/misc';
@@ -199,7 +211,7 @@ describe('the page-side step', () => {
         const { r } = await prep('nba', `?ids=${MPJ}&season=2026`, on({ 'bball-impact': false, 'bball-war': false }));
         expect(reads.impact).not.toHaveBeenCalled();
         expect(reads.war).not.toHaveBeenCalled();
-        expect('entries' in r && Object.keys(r.entries[0]).sort()).toEqual(['headshot', 'id', 'player', 'row', 'season', 'teams']);
+        expect('entries' in r && Object.keys(r.entries[0]).sort()).toEqual(['headshot', 'id', 'player', 'position', 'row', 'season', 'teams']);
     });
     test("no ?season=: each card is that player's latest listed season (as football's), read by that season", async () => {
         const latest: Record<number, number[]> = { [MPJ]: [2019, 2025, 2026], [CLOWNEY]: [2025], 999: [] };
@@ -308,6 +320,39 @@ describe('the page', () => {
         expect(cells(swain, 'value')[0][2]).toBe(`${byId(PW.mbbTeam, SWAIN)[0].war.toFixed(1)} #48`);
         expect(cells(swain, 'impact').map((c) => c[0])).toEqual(['BPM', 'BPM off', 'BPM def']);
         expect(cells(card(page, MARK), 'value')[0][2]).toContain(`#${byId(PW.mbbTeam, MARK)[0].war_rank}`);
+    });
+    test('ACC-2026-0380: each card says `TEAM · POS`; no listed position, or a failed read, is the team alone (and an uncached page)', async () => {
+        const team = (page: string, id: number) => card(page, id).match(/<p class="mb-0 text-muted">([^<]*)<\/p>/)?.[1];
+        const tricode = (id: number) => PC.nbaSeasonPlayers.find((r) => r.person_id === id && r.is_primary)?.team_tricode
+            ?? PC.nbaSeasonPlayers.find((r) => r.person_id === id).team_tricode;
+        const page = await render('nba', `?ids=${MPJ},${CLOWNEY}&season=2026`);
+        expect(reads.position.mock.calls.map((c) => c.slice(0, 3)).sort()).toEqual([[2026, MPJ, 'nba'], [2026, CLOWNEY, 'nba']]);
+        expect(team(page, MPJ)).toBe(`${tricode(MPJ)} · F`);
+        expect(team(page, CLOWNEY)).toBe(`${tricode(CLOWNEY)} · F-C`);
+        // college: the season's ESPN position, per league
+        const mbb = await render('mbb', `?ids=${SWAIN},${HEIDE}`);
+        expect(team(mbb, SWAIN)).toMatch(/^\S.* · G$/);
+        expect(team(mbb, HEIDE)).toMatch(/^\S.* · F$/);
+        // none listed: the team alone, still cacheable
+        reads.position.mockResolvedValue(null);
+        const { r: unlisted, set } = await prep('nba', `?ids=${MPJ}&season=2026`);
+        expect('entries' in unlisted && unlisted.entries[0]).toMatchObject({ position: null });
+        expect(set).toHaveBeenLastCalledWith(expect.objectContaining({ maxAge: 3600 }));
+        expect(team(await render('nba', `?ids=${MPJ}&season=2026`), MPJ)).toBe(tricode(MPJ));
+        // a failed read: the team alone and never cached
+        reads.position.mockImplementation(async () => { throw new Error('Data API 502'); });
+        const { r: failed, set: failedSet } = await prep('nba', `?ids=${MPJ}&season=2026`);
+        expect('entries' in failed && failed.entries[0]).toMatchObject({ position: null });
+        expect(failedSet).toHaveBeenLastCalledWith(false);
+    });
+    test('nearestPosition: the season itself, else the nearest (the earlier of two as near); blanks skipped', () => {
+        // Jaden Ivey: 2023-2025 rows, none for 2025-26 (captured 2026-12-14), so his 2026 card is his 2025 position
+        expect(nearestPosition([2023, 2024, 2025].map((season) => ({ season, position: 'G' })), 2026)).toBe('G');
+        expect(nearestPosition(ROSTERS[CLOWNEY], 2024)).toBe('F');
+        expect(nearestPosition(ROSTERS[CLOWNEY], 2026)).toBe('F-C');
+        expect(nearestPosition([{ season: 2024, position: 'F' }, { season: 2026, position: 'C' }], 2025)).toBe('F');
+        expect(nearestPosition([{ season: 2026, position: ' ' }, { season: 2026, position: null }, { season: 2023, position: 'G' }], 2026)).toBe('G');
+        expect(nearestPosition([], 2026)).toBeNull();
     });
     test('a two-team player: his season percentages and ranks (the same on each team row), his makes over both teams', async () => {
         feed.seasonRows = () => PC.nbaMultiTeam;
