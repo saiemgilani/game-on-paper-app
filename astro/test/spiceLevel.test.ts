@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { calculateSpiceLevel, SPICE_LABEL, SpiceLevel } from '../src/utils/misc';
+import { calculateSpiceLevel, SPICE_LABEL, SPICE_WHEN, SpiceLevel } from '../src/utils/misc';
 
 // G12, Akshay's sign-off note: "add tests that the border logic works as the
 // scoreboard states it". The scoreboard's legend (SchedulePage.astro) says:
 //   Gray - normal | Green - close game late | Yellow - upset watch |
 //   Orange - ranked opponents + close game late | Red - FCS upset
+// (Green's and Orange's margins and clocks are SPICE_WHEN's words, pinned at the end.)
 // Each block below pins one of those claims to calculateSpiceLevel, plus the
 // order the checks run in when a game qualifies for more than one colour.
 
@@ -212,5 +213,39 @@ describe('SPICE_LABEL: the words for each colour', () => {
             'ranked-close-late': 'Ranked, close late',
             'fcs-upset': 'FCS upset',
         });
+    });
+
+    // SPICE_WHEN's Green and Orange rows, second by second: the last 8:00 of the 4th quarter (and its 0:00, not late)
+    // and a 10:00 (NFL) overtime, every margin up to garbage time; a college overtime has no clock (0:00, or a 15:00
+    // that clock % 900 reads the same)
+    const lateWindow = function* () {
+        for (const [period, last] of [[4, 8 * MIN], [5, 10 * MIN]]) {
+            for (let clock = 0; clock <= last; clock++) for (let margin = 0; margin <= 22; margin++) yield { period, clock, margin };
+        }
+        for (const period of [5, 6, 7]) for (const clock of [0, 15 * MIN]) for (let margin = 0; margin <= 22; margin++) yield { period, clock, margin };
+    };
+    // the Green row: "the last 8:00 of the 4th quarter or overtime, within 16 points (two scores); inside the last 2:00,
+    // within 8 (one score); inside the last 1:00, or in a college overtime, within 7"
+    const twoMinuteRule = (clock: number, margin: number) => clock % (15 * MIN) >= 2 * MIN && margin <= 16 || clock % (15 * MIN) >= MIN && margin <= 8;
+    const closeLate = (period: number, clock: number, margin: number) =>
+        (period > 4 || clock > 0) && (twoMinuteRule(clock, margin) || margin <= 7);
+
+    test("the Green row's margins and clocks are calculateSpiceLevel's (two unranked FBS teams)", () => {
+        for (const words of ['last 8:00 of the 4th quarter or overtime', 'within 16 points', 'last 2:00, within 8', 'last 1:00, or in a college overtime, within 7']) {
+            expect(SPICE_WHEN[SpiceLevel.SERRANO]).toContain(words);
+        }
+        for (const { period, clock, margin } of lateWindow()) {
+            expect(calculateSpiceLevel(game({ period, clock, home: { score: 20 + margin }, away: { score: 20 } })), `Q${period} ${clock}s, +${margin}`)
+                .toBe(closeLate(period, clock, margin) ? SpiceLevel.SERRANO : SpiceLevel.BELL);
+        }
+    });
+
+    test("the Orange row's: Green's rule in the 4th quarter until the final minute; after that, and in overtime, Green", () => {
+        expect(SPICE_WHEN[SpiceLevel.GHOST]).toBe(': the same, in the 4th quarter until the final minute; after that, and in overtime, the Green rule applies');
+        for (const { period, clock, margin } of lateWindow()) {
+            const orange = period === 4 && clock > 0 && twoMinuteRule(clock, margin);
+            expect(calculateSpiceLevel(game({ period, clock, home: { score: 20 + margin, rank: 5 }, away: { score: 20, rank: 12 } })), `Q${period} ${clock}s, +${margin}`)
+                .toBe(orange ? SpiceLevel.GHOST : closeLate(period, clock, margin) ? SpiceLevel.SERRANO : SpiceLevel.BELL);
+        }
     });
 });

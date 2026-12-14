@@ -6,7 +6,7 @@ import SiteIcons from "../SiteIcons.astro";
 import GameCompactRow from "./GameCompactRow.astro";
 import GameThumb from "./GameThumb.astro";
 import { isFeatureEnabled } from "../../utils/features";
-import { nflPlayoffBorder, SPICE_LABEL, SpiceLevel } from "../../utils/misc";
+import { nflPlayoffBorder, SPICE_LABEL, SPICE_WHEN, SpiceLevel } from "../../utils/misc";
 import ScheduleDropdown from "./ScheduleDropdown.svelte";
 import MyTeamsFilter from "./MyTeamsFilter.astro";
 import TopPerformances from "./TopPerformances.astro";
@@ -130,10 +130,6 @@ const collegeBorders = league !== 'nfl';
 const SPICE_LEGEND = ([
     ['Green', SpiceLevel.SERRANO], ['Yellow', SpiceLevel.CAYENNE], ['Orange', SpiceLevel.GHOST], ['Red', SpiceLevel.REAPER],
 ] as [string, SpiceLevel][]).filter(([, level]) => collegeBorders || level === SpiceLevel.SERRANO);
-// What "late" means in the Green and Orange rows: calculateSpiceLevel's isLateInGame. An overtime is Green, ranked or
-// not (calculateSpiceLevel gives Orange in the 4th quarter only), so the Orange row names the 4th quarter only.
-const LATE = ' (last 8:00 of the 4th quarter, or overtime)';
-const LATE_RANKED = ' (last 8:00 of the 4th quarter)';
 // N7 ('nfl-playoff-borders'): a row for each postseason outline the page's games carry (GameThumb, GameCompactRow).
 // With the flag off the guide names no gold (2021-on title games are gold then too, but were never in the guide).
 const playoffKinds = new Set(league === 'nfl' && isFeatureEnabled('nfl-playoff-borders', Astro.locals)
@@ -340,15 +336,15 @@ if (compactRows && slateSort !== 'live') {
                         {spiceCues ? (
                             <ul>
                                 <li><strong>Gray</strong> - normal</li>
-                                {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}{level === SpiceLevel.SERRANO ? LATE : level === SpiceLevel.GHOST ? LATE_RANKED : ''}</li>)}
+                                {SPICE_LEGEND.map(([colour, level]) => <li><strong>{colour}</strong> - {SPICE_LABEL[level]}{SPICE_WHEN[level] ?? ''}</li>)}
                             </ul>
                         ) : (
                         <ul>
                             <li><strong>Gray</strong> - normal</li>
-                            <li><strong>Green</strong> - Close game late{LATE}</li>
+                            <li><strong>Green</strong> - Close game late{SPICE_WHEN[SpiceLevel.SERRANO]}</li>
                             {collegeBorders && <>
                             <li><strong>Yellow</strong> - Upset watch</li>
-                            <li><strong>Orange</strong> - Ranked Opponents + close game late{LATE_RANKED}</li>
+                            <li><strong>Orange</strong> - Ranked Opponents + close game late{SPICE_WHEN[SpiceLevel.GHOST]}</li>
                             <li><strong>Red</strong> - FCS Upset</li>
                             </>}
                         </ul>
