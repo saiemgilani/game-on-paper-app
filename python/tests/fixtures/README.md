@@ -21,8 +21,8 @@ uv run python tools/fit_paper_index.py --league nfl --pbp-dir /path/to/espn_nfl/
 
 The trainer writes a fixture only when every gate passes (`GATES[<league>]`
 plus the paired EPA-only rule `mean_delta + 2 * se <= 0`). Then paste the
-printed `WEIGHTS[<league>]` and `LEAGUE_PTS_PER_OPP[<league>]` into
-`paper_index.py`. `tools/paper_index_curve_sensitivity.py` produces the
+printed `WEIGHTS[<league>]`, `LEAGUE_PTS_PER_OPP[<league>]` and `IMPORTANCE[<league>]`
+into `paper_index.py` (`test_importance_is_the_fits` holds `IMPORTANCE` to the oracle). `tools/paper_index_curve_sensitivity.py` produces the
 `holdout_contamination.curve_sensitivity` numbers.
 
 ## Sources
