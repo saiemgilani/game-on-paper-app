@@ -204,6 +204,16 @@ def test_importance_covers_every_weight_and_ships_with_the_index():
         }
 
 
+def test_importance_is_the_fits():
+    """Where the oracle records the fit's importance (cfb since the 2026-12-14 refit), the shipped
+    IMPORTANCE is that printout, pasted with the weights; a stale or mistyped paste fails here."""
+    recorded = {lg: FIXTURES[lg]["provenance"].get("importance") for lg in LEAGUES}
+    assert recorded["cfb"] is not None
+    for league, importance in recorded.items():
+        if importance is not None:
+            assert paper_index.IMPORTANCE[league] == importance, league
+
+
 def test_impact_of_an_even_game_is_zero():
     for league in LEAGUES:
         ti = paper_index.team_inputs(_frame(), 10, league)

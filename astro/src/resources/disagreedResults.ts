@@ -26,7 +26,8 @@ const TTL = 60 * 60 * 6;
  * predicted in 0.4-0.5 (0.45 -> 0.52, n=63) and less in 0.5-0.6 (0.55 -> 0.52, n=46), each within about 1.2 standard
  * errors. So a loser at 0.50-0.59 is often no disagreement at all; with bins this small, the site lists none rather
  * than a one-sided rule. From the 0.6-0.7 bin on, home teams win at least as often as predicted (0.65 -> 0.69, 0.75 ->
- * 0.83, 0.85 -> 0.89), so a 60% loser is a real disagreement. Must stay at or above 0.505, or a printed loser could round to 50-50 (a test pins this).
+ * 0.83, 0.85 -> 0.89), so a 60% loser is a real disagreement. Must stay at or above 0.505, or a printed loser could
+ * round to 50-50 (a test pins this).
  *
  * The NFL fit's holdout (sdv-py tests/fixtures/paper_index/paper_index_oracle_nfl.json, 2022-2025) misses most in its
  * 0.5-0.6 bin too, the other way (0.56 -> 0.49, n=72); from 0.6 on its teams win at least as often as predicted (0.65 ->
