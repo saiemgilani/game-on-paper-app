@@ -85,7 +85,7 @@ Holdout contamination, recorded in provenance["holdout_contamination"]: the
 inputs are not fully out-of-sample. The bundled NFL field-position curve is
 fitted on 2016-2025 drives and the NFL EP model on 1999-2025, both spanning
 the holdout; college's curve is 2018-2021 (clean) but its EP model card
-lists training seasons 2004-2025. tools/paper_index_curve_sensitivity.py
+lists training seasons 2004-2026. tools/paper_index_curve_sensitivity.py
 refits the curve on the train seasons only and re-runs this fit; its
 result is pasted into CURVE_SENSITIVITY below (NFL, 2026-09-15: a curve
 fitted on 2016-2021 drives differs by at most 0.28 EP and gives holdout
@@ -163,7 +163,7 @@ HOLDOUT_CONTAMINATION = {
             "cfb_field_position_ep.parquet: isotonic fit on 2018-2021 drives (predates the holdout)"
         ),
         "ep_model": (
-            "cfb ep_model.ubj: training_seasons 2004-2025 per its model card, holdout "
+            "cfb ep_model.ubj: training_seasons 2004-2026 per its model card, holdout "
             "seasons included; the EPA, success and explosiveness inputs carry it"
         ),
     },

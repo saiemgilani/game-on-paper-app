@@ -660,8 +660,8 @@ sportsdataverse version + git sha, calibration and holdout contamination.
 
 Retrain runbook: after each season's final pbp republish, from `python/`:
 `uv run python tools/fit_paper_index.py --league <lg>` (NFL: add `--pbp-dir`),
-then paste the printed `WEIGHTS[<lg>]` / `LEAGUE_PTS_PER_OPP[<lg>]` into
-`paper_index.py` and commit the regenerated oracle fixture. The trainer refuses
+then paste the printed `WEIGHTS[<lg>]` / `LEAGUE_PTS_PER_OPP[<lg>]` / `IMPORTANCE[<lg>]`
+into `paper_index.py` (a test holds `IMPORTANCE` to the oracle's printout) and commit the regenerated oracle fixture. The trainer refuses
 to write a fixture that fails a gate; never lower a gate to make one pass. Both
 oracle tests re-assert the gates and the field-position curve fingerprint
 against the installed sportsdataverse, so a silent upstream curve refit fails

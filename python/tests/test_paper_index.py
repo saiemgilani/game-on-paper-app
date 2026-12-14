@@ -269,7 +269,7 @@ def test_shipped_weights_match_fixture(league):
 #: not a lock: editing only this pin silences it (sdv-py's WEIGHTS-vs-fixture test then catches a
 #: half-done port). Any fit run trips it, even one with unchanged weights, since provenance.fitted_at moves.
 ORACLE_SHA256 = {
-    "cfb": "fe402b6cbf480945200c3e5bb7f7ac9821a0e5be28e07df091ded590659f03ad",
+    "cfb": "eebc9fc29b3f5312f3c1cce43131b3d27583818e206a328d6b5f6ba6217a94a7",
     "nfl": "a13bb9528754d8dac7e8a6698571a8d761fce1548c842c3e899fb93006035c57",
 }
 
