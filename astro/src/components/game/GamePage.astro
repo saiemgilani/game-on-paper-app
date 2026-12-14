@@ -39,6 +39,7 @@ import { gameDescription, gameTitle, jsonLdScript, sportsEventJsonLd } from '../
 import { cardState, shareTags } from '../../utils/shareTags';
 import { latestDriveSubtitle } from '../../utils/latestDrive';
 import GameHeader from './GameHeader.astro';
+import GameUpdatedStamp from './GameUpdatedStamp.astro';
 import { LEAGUES, leaguePath, leagueSource, type League } from '../../utils/league';
 import SituationalSection from './metrics/SituationalSection.svelte';
 import DecisionSummary from './metrics/DecisionSummary.astro';
@@ -129,7 +130,7 @@ const wpExport: WpExportMeta = {
     title: wpExportTitle(awayComp, homeComp, gameStatus.type.detail ?? statusDescription),
     url: canonicalUrl,
     completed: gameStatus.type.completed == true,
-    // the processor now sends the time; the image shows it only where the header's 'game-updated-stamp' line does
+    // the processor now sends the time; the image shows it only while the 'game-updated-stamp' line can (GameUpdatedStamp.astro)
     updatedAt: isFeatureEnabled('game-updated-stamp', Astro.locals) && gameStatus.type.state === 'in' ? game.updatedAt ?? null : null,
 };
 const gameSpec = {
@@ -412,6 +413,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                 <div class="row mb-2">
                     <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                         <Panel id="latest" title="Latest" show={true}>
+                            <GameUpdatedStamp slot="panel-subtitle" status={gameStatus} updatedAt={game.updatedAt} />
                             <p class="text-small" slot="panel-subtitle">{latestSubtitle}</p>
                             <div class="row" slot="panel-body">
                                 <PlaysTable plays={latestPlays} prefix="latest" expandable={false} />
