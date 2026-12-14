@@ -2,7 +2,7 @@
 import { DateTime } from 'luxon';
 import { EMPTY_ESPN_COMPETITION, type ESPNPlayByPlayResponse } from '../../resources/espn';
 import type { ProcessedGame } from '../../resources/python';
-import { isChampionshipEvent } from '../../utils/misc';
+import { footballStatusDetail, isChampionshipEvent } from '../../utils/misc';
 import { leaguePath } from '../../utils/league';
 import LocalDate from '../LocalDate.svelte';
 import WatchButton from './WatchButton.astro';
@@ -32,7 +32,8 @@ const awayTeam = awayComp.team;
 const gameNote = espnHeader?.gameNote ?? "";
 const isChampEvent = isChampionshipEvent(gameNote);
 const gameStatus = espnComp.status;
-const statusDetail = gameStatus.type.detail;
+// between periods, the last play's quarter when ESPN's detail already names the next period (ACC-2026-0385)
+const statusDetail = footballStatusDetail(gameStatus, game?.plays?.at(-1)?.period);
 const statusDescription = gameStatus.type.description ?? "Scheduled";
 const isGameInactive = (gameStatus.type.completed == true || statusDescription.includes("Cancel") || statusDescription.includes("Postpone") || statusDescription.includes("Delay") || statusDescription.includes("Schedule"))
 

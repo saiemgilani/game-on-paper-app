@@ -2583,3 +2583,18 @@ tests set it on a copy.
 **To regenerate:** edit by hand, keeping it synthetic and the by-season totals equal to the players' amounts.
 It also ships in the Worker bundle: the PR-evidence preview renders it in place of the private file
 (`NBA_CAP_EVIDENCE_FIXTURE`, `routes/nba/teamCap.ts` `evidenceFixtureOn`). Keep it synthetic: never real names or amounts.
+
+## `scoreboard-nfl-401873113-end-of-regulation.json`
+One NFL scoreboard event at the end of regulation of a tied game: Houston at Washington, 2026 REG week 15
+(ESPN 401873113, 19-19), in the state a reader reported on `/nfl` (ACC-2026-0385): ESPN's status said
+`STATUS_END_PERIOD`, period 5, "End of OT", while its last play was "END QUARTER 4".
+
+**Provenance (2026-12-14):** built, not captured live (the game was final by then, and a final event carries no
+`situation`). The event is ESPN's own scoreboard entry for the game
+(`site.api.espn.com/.../football/nfl/scoreboard?dates=20261213`), with `headlines`, `leaders`, `odds`, `tickets`,
+`links`, `weather` and the competitors' `leaders`/`linescores`/`statistics` dropped. Its status is set to the reported
+end-of-period one, both scores to 19 (the score at the END QUARTER 4 play), and `situation.lastPlay` is that play from
+the game's ESPN summary (id, `type` "End of Regulation", text), with Houston in possession and the 50% ESPN WP the
+report showed.
+
+**Used by:** `test/endOfPeriodStatus.render.test.ts`, which renders the NFL scoreboard with it.

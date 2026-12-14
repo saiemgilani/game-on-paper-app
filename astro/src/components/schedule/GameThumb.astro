@@ -1,7 +1,7 @@
 ---
 import type { ESPNScheduleEvent } from "../../resources/espn";
 import { DEFAULT_LEAGUE, leaguePath } from "../../utils/league";
-import { isChampionshipEvent, isEventFavorite, cleanScore, cx, calculateSpiceLevel, nflPlayoffBorder, SPICE_LABEL } from "../../utils/misc";
+import { isChampionshipEvent, isEventFavorite, cleanScore, cx, calculateSpiceLevel, nflPlayoffBorder, SPICE_LABEL, endedQuarter, footballStatusDetail } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
 import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
 import LocalDate from "../LocalDate.svelte";
@@ -30,6 +30,8 @@ const awayComp = espnGameComp.competitors[1];
 const homeScore = cleanScore(homeComp.score);
 const awayScore = cleanScore(awayComp.score);
 const gameStatus = espnGameComp.status;
+// between periods, the quarter the last play ended rather than ESPN's detail, which can name the next one (ACC-2026-0385)
+const liveDetail = footballStatusDetail(gameStatus, endedQuarter(espnGameComp.situation?.lastPlay?.text));
 
 const spiceLevel = calculateSpiceLevel(espnGame, Astro.locals.league);
 // G12 ('spice-cues'): the border colour gets a text cue and the card a name,
@@ -124,7 +126,7 @@ const equalHeight = fullNames;
                             : <LocalDate client:idle divClass={"m-0"} date={espnGame.date} format={DateTime.DATETIME_SHORT} />)
                     }
                     {
-                        (gameStatus.type.completed != true) && (!gameStatus.type.name.includes("STATUS_SCHEDULED")) && <Fragment>{gameStatus.type.detail}</Fragment>
+                        (gameStatus.type.completed != true) && (!gameStatus.type.name.includes("STATUS_SCHEDULED")) && <Fragment>{liveDetail}</Fragment>
                     }
                 </strong>
                 {spiceLabel && <span class={`badge rounded-pill spice-cue spice-level-${spiceLevel} align-self-start ms-auto`}>{spiceLabel}</span>}
