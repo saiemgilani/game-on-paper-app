@@ -1,6 +1,6 @@
 ---
 import type { ESPNTeam } from '../../resources/espn';
-import { espnLogoLeague } from '../../utils/league';
+import { teamLogoUrl } from '../../utils/league';
 import { cleanLocation } from '../../utils/misc';
 import { LEAGUES } from '../../utils/league';
 import { LEADER_HEADSHOT_FIRST_SEASON } from '../../utils/players';
@@ -41,7 +41,7 @@ const HEADSHOT_H = 109;
         <div class="card-title mb-0">
             <div class="d-flex align-items-center justify-content-between">
                 <h2>{season} {cleanLocation(team)} Leaders</h2>
-                <img class={`h2 img img-fluid me-1 team-logo-${team.id}`} alt="" width="50" height="50" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${team.id}.png`} /> 
+                <img class={`h2 img img-fluid me-1 team-logo-${team.id}`} alt="" width="50" height="50" src={teamLogoUrl(Astro.locals.league, team.id, false)} /> 
             </div>
         </div>
         <div class="d-flex justify-content-evenly">

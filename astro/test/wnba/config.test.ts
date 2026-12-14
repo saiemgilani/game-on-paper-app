@@ -116,7 +116,7 @@ describe('the wnba league entry', () => {
             expect(bytes.length).toBeLessThan(20_000);
         }
         // a season never moves another league's logo
-        expect(teamLogoUrl('nba', 12, false, 2002)).toBe('https://a.espncdn.com/i/teamlogos/nba/500/12.png');
+        expect(teamLogoUrl('nba', 12, false, 2002)).toBe('https://a.espncdn.com/i/teamlogos/nba/500/lac.png');
         expect(teamLogoUrl('cfb', 2, true, 2002)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500-dark/2.png');
         expect(teamLogoUrl('nba', 17, true)).toBe('https://a.espncdn.com/i/teamlogos/nba/500-dark/bkn.png'); // the NBA unchanged
         expect(darkLogoCss([{ id: '129689', abbreviation: 'GS' }, { id: '1', abbreviation: 'CHA' }], BASKETBALL.wnba.darkLogo))

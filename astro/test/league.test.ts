@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { LEAGUES, NFL_LOGO_ABBR, headshotSrc, leagueFromLocation, leaguePath, meetingLabel, nflPostseasonWeeks, nflRegularSeasonWeeks, splitLeague, teamLogoSrc, teamLogoUrl, weekLabel } from '../src/utils/league';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LEAGUES, NBA_LOGO_ABBR, NFL_LOGO_ABBR, headshotSrc, leagueFromLocation, leaguePath, meetingLabel, nflPostseasonWeeks, nflRegularSeasonWeeks, splitLeague, teamLogoSrc, teamLogoUrl, weekLabel } from '../src/utils/league';
 
 describe('splitLeague', () => {
     test('strips the nfl prefix and keeps everything else', () => {
@@ -47,19 +49,59 @@ describe('teamLogoUrl', () => {
     expect(teamLogoUrl('nfl', 8, true)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500-dark/det.png');
     expect(teamLogoUrl('nfl', '18', true)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500-dark/no.png');
   });
-  test('NFL light logos keep the numeric path', () => {
-    expect(teamLogoUrl('nfl', 8, false)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/8.png');
+  // ESPN stopped refreshing the numeric-id files (`nfl/500/10.png` is the Titans' pre-2026 logo, stamped 2018); the
+  // abbreviation files carry the current marks (`nfl/500/ten.png`, 2026), so light logos use the abbreviation too.
+  test('NFL light logos use the abbreviation path (the numeric files are stale)', () => {
+    expect(teamLogoUrl('nfl', '10', false)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/ten.png');
+    expect(teamLogoUrl('nfl', 8, false)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/det.png');
+    expect(teamLogoUrl('nfl', '10', true)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500-dark/ten.png');
   });
-  test('an NFL id outside the map falls back to the light logo, never a dead dark URL', () => {
+  test('an NFL id outside the map falls back to the numeric light logo, never a dead dark URL', () => {
     expect(teamLogoUrl('nfl', 999, true)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/999.png');
+    expect(teamLogoUrl('nfl', 999, false)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/999.png');
   });
   test('CFB keeps numeric ids in both modes', () => {
     expect(teamLogoUrl('cfb', 251, true)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500-dark/251.png');
     expect(teamLogoUrl(undefined, 251, false)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/251.png');
   });
-  test('the map covers all 32 NFL teams with distinct abbreviations', () => {
-    expect(Object.keys(NFL_LOGO_ABBR)).toHaveLength(32);
+  // ESPN's team ids: the NFL's are 1-30, 33 and 34 (31 and 32 were never used); the NBA's are 1-30
+  const ids = (n: number, ...extra: number[]) => [...Array.from({ length: n }, (_, i) => i + 1), ...extra].map(String).sort();
+  test('the map covers exactly the 32 NFL ESPN ids with distinct abbreviations', () => {
+    expect(Object.keys(NFL_LOGO_ABBR).sort()).toEqual(ids(30, 33, 34));
     expect(new Set(Object.values(NFL_LOGO_ABBR)).size).toBe(32);
+    // the ids whose abbreviation a reader can't guess from the city (relocations and the Titans' rebrand)
+    expect(NFL_LOGO_ABBR).toMatchObject({ '10': 'ten', '13': 'lv', '14': 'lar', '24': 'lac', '28': 'wsh', '30': 'jax', '33': 'bal', '34': 'hou' });
+  });
+  test('the NBA map covers exactly the 30 NBA ESPN ids with distinct abbreviations', () => {
+    expect(Object.keys(NBA_LOGO_ABBR).sort()).toEqual(ids(30));
+    expect(new Set(Object.values(NBA_LOGO_ABBR)).size).toBe(30);
+    expect(NBA_LOGO_ABBR).toMatchObject({ '3': 'no', '12': 'lac', '17': 'bkn', '25': 'okc', '26': 'utah', '29': 'mem', '30': 'cha' });
+  });
+});
+
+// A component that builds `teamlogos/<league>/500/<id>.png` itself skips teamLogoUrl's abbreviation path, so an NFL or NBA
+// page draws the stale numeric file (the Titans' pre-2026 logo on /nfl/team/10). Every light logo goes through teamLogoUrl.
+describe('no component builds an ESPN team-logo URL from a league variable', () => {
+  const SRC = fileURLToPath(new URL('../src/', import.meta.url));
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+  const files = walk(SRC).filter((p) => /\.(astro|svelte|ts|js)$/.test(p) && relative(SRC, p).replace(/\\/g, '/') !== 'utils/league.ts');
+  test('there are files to check', () => expect(files.length).toBeGreaterThan(200));
+  const hitsOf = (re: RegExp, allow: string[] = []) => files
+    .filter((p) => !allow.includes(relative(SRC, p).replace(/\\/g, '/')))
+    .flatMap((p) => readFileSync(p, 'utf8').split(/\r?\n/)
+      .flatMap((line, i) => (re.test(line) ? [`${relative(SRC, p)}:${i + 1}`] : [])));
+  test('no teamlogos/<nfl|nba|wnba|${...}>/500/<id> outside teamLogoUrl', () => {
+    // a light (500) file named by an interpolated or concatenated id, under a pro league or a league picked at runtime
+    // (espnLogoLeague(...), cfg.logoLeague, ...); a hard-coded college path (ncaa/500/${id}) is current and allowed
+    expect(hitsOf(/teamlogos\/(?:nfl|nba|wnba|\$\{[^}]*\})\/500\/(?:\$\{|['"]\s*\+)/)).toEqual([]);
+  });
+  test('only teamLogoUrl turns a league into a logo path', () => {
+    // catches the paths a URL pattern can't see (concatenation, a path built in its own variable). nba/scoreboard.ts is
+    // the one exception: its dark-logo CSS is keyed by abbreviation already, and its espnLogoLeague call is a college test
+    expect(hitsOf(/\bespnLogoLeague\(|\.logoLeague\b/, ['nba/scoreboard.ts'])).toEqual([]);
   });
 });
 
@@ -202,9 +244,14 @@ describe('the nba league', () => {
         expect(leaguePath('nba', '/players/1')).toBe('/nba/players/1');
         expect(leaguePath('nba', '/nba/players/1')).toBe('/nba/players/1');
     });
-    test('nba logos: the numeric id in light mode, the abbreviation in dark (nba/500-dark/<id>.png is a 404)', () => {
-        expect(teamLogoUrl('nba', 17, false)).toBe('https://a.espncdn.com/i/teamlogos/nba/500/17.png');
+    // nba/500-dark/<id>.png is a 404, and the numeric light files are stale (all stamped 2018: the Clippers' 2024 and the
+    // Jazz's 2025 marks are only under the abbreviation), so both modes use the abbreviation
+    test('nba logos: the abbreviation in both modes, the numeric id only for an unmapped id', () => {
+        expect(teamLogoUrl('nba', 17, false)).toBe('https://a.espncdn.com/i/teamlogos/nba/500/bkn.png');
+        expect(teamLogoUrl('nba', 12, false)).toBe('https://a.espncdn.com/i/teamlogos/nba/500/lac.png');
         expect(teamLogoUrl('nba', 17, true)).toBe('https://a.espncdn.com/i/teamlogos/nba/500-dark/bkn.png');
+        expect(teamLogoUrl('nba', 999, false)).toBe('https://a.espncdn.com/i/teamlogos/nba/500/999.png');
+        expect(teamLogoUrl('nba', 999, true)).toBe('https://a.espncdn.com/i/teamlogos/nba/500/999.png');
     });
 });
 
@@ -222,6 +269,7 @@ describe('teamLogoSrc', () => {
     expect(teamLogoSrc('cfb', '333', false, 64)).toBe('https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/333.png&w=64&h=64');
     expect(teamLogoSrc('cfb', 251, true)).toBe(teamLogoUrl('cfb', 251, true));
     expect(teamLogoSrc('nfl', 999, true, 64)).toBe('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/999.png&w=64&h=64');
+    expect(teamLogoSrc('nfl', '10', false, 64)).toBe('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/ten.png&w=64&h=64');
   });
   test('a site-hosted WNBA logo is returned as-is, never through the combiner', () => {
     for (const id of ['2', '7', '12']) expect(teamLogoSrc('wnba', id, false, 64)).toBe(teamLogoUrl('wnba', id, false));

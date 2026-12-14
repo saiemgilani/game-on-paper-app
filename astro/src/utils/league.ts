@@ -52,7 +52,7 @@ export interface LeagueConfig {
     seasons: number[];
     regularSeasonWeeks: number;
     postseasonWeeks: number;
-    /** a.espncdn.com/i/teamlogos/<logoLeague>/500/<team id>.png */
+    /** a.espncdn.com/i/teamlogos/<logoLeague>/500/<team id or abbreviation>.png (teamLogoUrl picks which) */
     logoLeague: 'ncaa' | 'nfl' | 'nba' | 'wnba';
     /** teams ranked in a season table, when the season's own count (`teamCountOf`) is unknown */
     teamCount: number;
@@ -175,7 +175,8 @@ export function espnLogoLeague(league: League | undefined): LeagueConfig['logoLe
 // ESPN serves NFL dark-mode logos only under the team ABBREVIATION: `nfl/500-dark/8.png`
 // is a 404 while `nfl/500-dark/det.png` exists (CFB's `ncaa/500-dark/<id>.png` works).
 // Charts that built the dark URL from the numeric id drew no logo for any NFL team in
-// dark mode. ESPN team id -> logo abbreviation, all 32 verified against 500-dark on 2026-09-14.
+// dark mode. ESPN team id -> logo abbreviation, all 32 verified against 500-dark on 2026-09-14, and against 500 (light)
+// on 2026-12-13, when the numeric light files turned out stale (teamLogoUrl).
 export const NFL_LOGO_ABBR: Record<string, string> = {
     '1': 'atl', '2': 'buf', '3': 'chi', '4': 'cin', '5': 'cle', '6': 'dal', '7': 'den', '8': 'det',
     '9': 'gb', '10': 'ten', '11': 'ind', '12': 'kc', '13': 'lv', '14': 'lar', '15': 'mia', '16': 'min',
@@ -186,6 +187,7 @@ export const NFL_LOGO_ABBR: Record<string, string> = {
 // The NBA's dark logos are the NFL's case: `nba/500-dark/<id>.png` is a 404 for every team, so DarkModeLogos drew a broken
 // image in dark mode (the pregame watch card, BB-G23's standings). ESPN team id -> abbreviation, all 30 verified against
 // 500-dark on 2026-11-04 (site.api.espn.com .../basketball/nba/teams). The scoreboard's allowlist (NBA_DARK_LOGO_ABBRS) is its values.
+// The numeric light files are stale too (all stamped 2018 on 2026-12-13), so light logos use the abbreviation as well (all 30 verified).
 export const NBA_LOGO_ABBR: Record<string, string> = {
     '1': 'atl', '2': 'bos', '17': 'bkn', '30': 'cha', '4': 'chi', '5': 'cle', '6': 'dal', '7': 'den', '8': 'det', '9': 'gs',
     '10': 'hou', '11': 'ind', '12': 'lac', '13': 'lal', '29': 'mem', '14': 'mia', '15': 'mil', '16': 'min', '3': 'no', '18': 'ny',
@@ -215,8 +217,11 @@ export const WNBA_HOSTED_LOGOS: Record<string, string> = {
 };
 
 /**
- * ESPN logo URL for a team, light or dark. Dark NFL logos go through the abbreviation
- * path; an NFL id missing from the map falls back to the light logo rather than a 404.
+ * ESPN logo URL for a team, light or dark. NFL and NBA logos go through the abbreviation path in both modes: ESPN has
+ * no numeric dark files for either league, and its numeric light files stopped being refreshed (on 2026-12-13 mostly
+ * stamped 2018, none carrying a 2026 mark: `nfl/500/10.png` is the Titans' pre-2026 logo while `nfl/500/ten.png` is
+ * current, and the NBA's numeric files predate the Clippers' 2024 and the Jazz's 2025 marks). An id missing from the map falls back to the
+ * numeric light logo rather than a 404.
  * A WNBA team's logo is keyed by wnbaLogoId(id, season), which picks a relocated franchise's era logo: a site-hosted file
  * ESPN has none for (a root-relative path), else ESPN's by abbreviation (WNBA_LOGO_ABBR), else ESPN's default shield.
  * `season` only matters there.
@@ -224,19 +229,18 @@ export const WNBA_HOSTED_LOGOS: Record<string, string> = {
 export function teamLogoUrl(league: League | undefined, teamId: string | number, dark: boolean, season?: number | null): string {
     const logoLeague = espnLogoLeague(league);
     const id = String(teamId);
-    const light = `https://a.espncdn.com/i/teamlogos/${logoLeague}/500/${id}.png`;
+    const numericLight = `https://a.espncdn.com/i/teamlogos/${logoLeague}/500/${id}.png`;
     if (logoLeague === 'wnba') {
         const key = wnbaLogoId(id, season);
         return WNBA_HOSTED_LOGOS[key] ?? (WNBA_LOGO_ABBR[key]
             ? `https://a.espncdn.com/i/teamlogos/wnba/${dark ? '500-dark' : '500'}/${WNBA_LOGO_ABBR[key]}.png`
             : 'https://a.espncdn.com/i/teamlogos/default-team-logo-500.png'); // ESPN serves no WNBA logo by id
     }
-    if (!dark) return light;
     if (logoLeague === 'nfl' || logoLeague === 'nba') {
         const abbr = (logoLeague === 'nfl' ? NFL_LOGO_ABBR : NBA_LOGO_ABBR)[id];
-        return abbr ? `https://a.espncdn.com/i/teamlogos/${logoLeague}/500-dark/${abbr}.png` : light;
+        return abbr ? `https://a.espncdn.com/i/teamlogos/${logoLeague}/${dark ? '500-dark' : '500'}/${abbr}.png` : numericLight;
     }
-    return `https://a.espncdn.com/i/teamlogos/${logoLeague}/500-dark/${id}.png`;
+    return dark ? `https://a.espncdn.com/i/teamlogos/${logoLeague}/500-dark/${id}.png` : numericLight;
 }
 
 // ESPN's resizer (CORS-open, like the logos): a 64 px logo is ~2.6 KB against ~32 KB for the 500 px original.

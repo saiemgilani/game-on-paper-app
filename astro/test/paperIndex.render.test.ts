@@ -5,9 +5,10 @@
  * (`compute` -> `importance`).
  *
  * The fixture is the real `/cfb/400869270/process` body, which predates
- * `impact`. IMPACT below is what `share_from_inputs` returns for this
- * fixture's own `paperIndex.teams` inputs (home 197, away 2117), so the
- * payload is the one today's producer would serve for the game.
+ * `impact`. IMPACT below is what `share_from_inputs` returned for this
+ * fixture's own `paperIndex.teams` inputs (home 197, away 2117) at the
+ * 2026-09-07 cfb weights. It and IMPORTANCE are a frozen payload: the tests
+ * pin how the table sorts what the producer sends, so a refit does not change them.
  */
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -23,8 +24,8 @@ const IMPACT: Record<string, number> = {
     havoc: -0.052904,
     turnovers: 0.6005,
 };
-// python/paper_index.py IMPORTANCE["cfb"]: success, field position, explosiveness,
-// opportunity conversion, turnovers, points per opportunity, havoc, explosive rate
+// python/paper_index.py IMPORTANCE["cfb"] at the 2026-09-07 weights (frozen, as IMPACT): success, field
+// position, explosiveness, opportunity conversion, turnovers, points per opportunity, havoc, explosive rate
 const IMPORTANCE: Record<string, number> = {
     success: 2.8484,
     explosive: 0.1217,

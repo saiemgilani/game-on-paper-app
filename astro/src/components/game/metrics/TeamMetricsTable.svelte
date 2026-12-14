@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ProcessedBoxScore, ProcessedTeamMetricBoxScore } from '../../../resources/python';
-import { espnLogoLeague, type League } from '../../../utils/league';
+import { teamLogoUrl, type League } from '../../../utils/league';
 import { leaguePath } from '../../../utils/league';
 import { METRIC_KEY_TITLE_MAPPING, BOX_SCORE_NON_RATE_PERCENT_COLUMNS, BOX_SCORE_NON_RATE_DECIMAL_COLUMNS, BOX_SCORE_NON_RATE_COLUMNS } from '../../../utils/constants';
 import { formatNumber, metricDecimalPoints, offenseYardsPerPlay, roundNumber } from '../../../utils/misc';
@@ -243,7 +243,7 @@ function getMetricTitle(rowKey: string): string {
             <tr>
                 <th class="box-heading">{title}</th>
                 {#each groups as value}
-                    <th style="text-align: center;"><a href={leaguePath(league, `/year/${season}/team/${value}`)}><img class={`img-fluid team-logo-${value}`} width="35px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${value}.png`} alt={`ESPN team id ${value}`}/></a></th>
+                    <th style="text-align: center;"><a href={leaguePath(league, `/year/${season}/team/${value}`)}><img class={`img-fluid team-logo-${value}`} width="35px" src={teamLogoUrl(league, value, false)} alt={`ESPN team id ${value}`}/></a></th>
                 {/each}
             </tr>
         </thead>

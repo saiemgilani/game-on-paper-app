@@ -22,11 +22,12 @@ const TTL = 60 * 60 * 6;
 /**
  * The smallest losing share listed (M-LUCK review B2): a deliberately conservative, symmetric cut. The fit's holdout
  * calibration (python/tests/fixtures/paper_index_oracle.json, provenance.calibration: P(home won) binned by the home
- * share, 1,894 games) misses most in its near-even bins, and one-sidedly: home teams win more than predicted (0.45 ->
- * 0.60, n=40; 0.54 -> 0.64, n=45; about 1.5-1.9 standard errors each). So an away loser at 0.50-0.59 is often no
- * disagreement at all, while a home loser there is a bigger surprise than the model says; with bins this small, the
- * site lists neither rather than a one-sided rule. From the 0.6-0.7 bin on, the misses are smaller (within about 3-6
- * points). Must stay at or above 0.505, or a printed loser could round to 50-50 (a test pins this).
+ * share, 1,902 games, refit 2026-12-14) misses in its near-even bins in both directions: home teams win more than
+ * predicted in 0.4-0.5 (0.45 -> 0.52, n=63) and less in 0.5-0.6 (0.55 -> 0.52, n=46), each within about 1.2 standard
+ * errors. So a loser at 0.50-0.59 is often no disagreement at all; with bins this small, the site lists none rather
+ * than a one-sided rule. From the 0.6-0.7 bin on, home teams win at least as often as predicted (0.65 -> 0.69, 0.75 ->
+ * 0.83, 0.85 -> 0.89), so a 60% loser is a real disagreement. Must stay at or above 0.505, or a printed loser could
+ * round to 50-50 (a test pins this).
  *
  * The NFL fit's holdout (sdv-py tests/fixtures/paper_index/paper_index_oracle_nfl.json, 2022-2025) misses most in its
  * 0.5-0.6 bin too, the other way (0.56 -> 0.49, n=72); from 0.6 on its teams win at least as often as predicted (0.65 ->

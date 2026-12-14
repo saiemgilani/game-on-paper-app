@@ -17,7 +17,7 @@
 // game note renders as a spanning second line, gold for championships.
 // Preview-flagged ('scoreboard-compact'); the card grid stays >=768px.
 import type { ESPNScheduleEvent } from "../../resources/espn";
-import { espnLogoLeague } from '../../utils/league';
+import { teamLogoUrl } from '../../utils/league';
 import { DEFAULT_LEAGUE, leaguePath } from "../../utils/league";
 import { calculateSpiceLevel, cleanAbbreviation, cleanScore, isChampionshipEvent, nflPlayoffBorder, SPICE_LABEL } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
@@ -71,9 +71,11 @@ const playoffRoot = !!conferenceOutline || (isChamp && !noteChamp);
 // the team-logo class stays (My Teams finds a game by it, utils/myTeams.ts), and id 0 gets no dark-logo CSS (SchedulePage).
 const fallbackArt = isFeatureEnabled('image-fallback', Astro.locals);
 const isTeam = (c: any) => c.id && String(c.id) !== "0" && c.team?.abbreviation !== "TBD";
+// TeamRow's rule: ESPN's combiner resizes only its own files, so a site-hosted logo (root-relative) is used as it is
+const combinerLogo = (logo: string) => logo.startsWith('/') ? logo : `https://a.espncdn.com/combiner/i?img=${logo.replace('https://a.espncdn.com', '')}&h=80&w=80`;
 const logoOf = (c: any) =>
   isTeam(c)
-    ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${c.id}.png&h=80&w=80`
+    ? combinerLogo(teamLogoUrl(Astro.locals.league, c.id, false, game.season?.year))
     : fallbackArt ? FALLBACK_SRC.team : "https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&h=80&w=80";
 const side = (c: any, score: number, other: number) => ({
   rank: rankOf(c),

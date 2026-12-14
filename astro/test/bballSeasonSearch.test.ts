@@ -185,7 +185,7 @@ describe('the page', () => {
         expect(rows).toHaveLength(4);
         expect(rows[0]).toContain('James Harden');
         expect(rows[0]).toContain('2018-19');
-        expect(rows[0]).toContain('https://a.espncdn.com/i/teamlogos/nba/500/10.png');
+        expect(rows[0]).toContain('https://a.espncdn.com/i/teamlogos/nba/500/hou.png');
         expect(html).toContain('4 player-seasons, sorted by Pts.');
         expect(html).toMatch(/name="pts"[^>]*value="2400"/);
         expect(html).toMatch(/name="ast"[^>]*value="500"/);

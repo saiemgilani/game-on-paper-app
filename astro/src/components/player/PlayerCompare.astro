@@ -18,7 +18,7 @@ import { SELECT_NAV } from '../../utils/adminView';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { CompareEntry } from '../../routes/compare';
-import { LEAGUES, espnLogoLeague, leaguePath } from '../../utils/league';
+import { LEAGUES, teamLogoUrl, leaguePath } from '../../utils/league';
 import { cleanTextForTeam, formatRank, generateColorRampValue, numberOrNull, ordinal } from '../../utils/misc';
 import { categoryColumns, formatPlayerMetric, percentileOf, playerPath, type SeasonRow } from '../../utils/players';
 import { cardLines, cardSeason, compareCategories, compareHref, MAX_COMPARE, shortPosition } from '../../utils/compare';
@@ -161,7 +161,7 @@ const addTemplate = compareHref(league, [...ids, '__ID__'], season);
                                 <h2 class="h6 mb-1"><a href={c.href}>{c.name}</a></h2>
                                 <p class="mb-0 text-muted text-small d-flex align-items-center justify-content-center flex-wrap gap-1">
                                     {c.teamId && <img class={`img-fluid team-logo-${c.teamId}`} width="20px"
-                                        src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${c.teamId}.png`}
+                                        src={teamLogoUrl(league, c.teamId, false)}
                                         alt={`${c.realTeam} logo`} />}
                                     <span class="d-md-none">{c.lineSm}</span>
                                     <span class="d-none d-md-inline">{c.line}</span>

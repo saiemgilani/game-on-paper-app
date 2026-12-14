@@ -4,7 +4,7 @@
 import type { ESPNTeam } from '../../../resources/espn';
 import type { DriveSummaryLine } from '../../../utils/driveSummary';
 import { cleanAbbreviation } from '../../../utils/misc';
-import { espnLogoLeague, leaguePath } from '../../../utils/league';
+import { teamLogoUrl, leaguePath } from '../../../utils/league';
 
 interface Props {
     /** driveSummaryLines; each names its team by id */
@@ -34,7 +34,7 @@ const { lines, teams, season } = Astro.props;
                 <tr>
                     <td style="text-align: left; white-space: nowrap;">
                         <a href={leaguePath(Astro.locals.league, `/year/${season}/team/${l.teamId}`)}>
-                            <img class={`img-fluid team-logo-${l.teamId}`} width="22px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${l.teamId}.png`} alt={`ESPN team id ${l.teamId}`} />
+                            <img class={`img-fluid team-logo-${l.teamId}`} width="22px" src={teamLogoUrl(Astro.locals.league, l.teamId, false)} alt={`ESPN team id ${l.teamId}`} />
                         </a>
                         <span class="ms-1">{cleanAbbreviation(teams.find((t) => String(t.id) === l.teamId))}</span>
                     </td>

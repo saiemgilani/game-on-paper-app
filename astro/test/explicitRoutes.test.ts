@@ -148,7 +148,7 @@ describe('nfl page file renders the shared component as NFL', () => {
         });
         expect(html).toContain('2025 NFL Team Rankings by Net EPA per Play');
         expect(html).toContain('href="/nfl/year/2025/team/14"');
-        expect(html).toContain('teamlogos/nfl/500/14.png');
+        expect(html).toContain('teamlogos/nfl/500/lar.png');
         expect(html).not.toMatch(/href="\/year\/2025\/team\//);
     }, 60_000);
 

@@ -28,7 +28,7 @@ describe('the card bodies: producer columns, formatted only', () => {
         expect(body.title).toBe('Luka Dončić');
         expect(body.stamp).toBe('NBA / 2026-27 regular season');
         expect(body.subtitle).toBe('LAL / 12 GP / 35.9 MIN');
-        expect(body.team.logo).toBe('https://a.espncdn.com/i/teamlogos/nba/500/13.png');
+        expect(body.team.logo).toBe('https://a.espncdn.com/i/teamlogos/nba/500/lal.png');
         expect(body.tiles).toEqual([
             { value: '39.0', label: 'Points per game', rank: null },
             { value: '66.0%', label: 'TS%', rank: null },
