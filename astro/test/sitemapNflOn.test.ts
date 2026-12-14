@@ -18,6 +18,10 @@ const xml: string = await ((GET as any)({} as any) as Response).text();
 describe('sitemap.xml with the nfl flag on', () => {
   test('the NFL mirrors the season, leaderboard and team blocks under /nfl', () => {
     expect(xml).toContain('<loc>https://gameonpaper.com/nfl</loc>');
+    // its own Data & Sources (ACC-2026-0390), server-rendered: no trailing slash; the changelog copies are not listed
+    // (their canonical is the site's changelog)
+    expect(xml).toContain('<loc>https://gameonpaper.com/nfl/data-sources</loc>');
+    expect(xml).not.toContain('/nfl/changelog');
     for (const c of ['differential', 'offensive', 'defensive', 'tendencies', 'fourth-downs', 'luck']) {
       expect(xml).toContain(`<loc>https://gameonpaper.com/nfl/year/2025/teams/${c}</loc>`);
     }

@@ -58,6 +58,14 @@ describe('game-updated-stamp: a live game says when its data was built', () => {
             expect(html).not.toContain('data-freshness');
             expect(html).toContain('LIVE - 5:00 - 2nd Quarter');
         });
+        test(`[${league}] between periods, ESPN ahead of the plays (ACC-2026-0385): the header names the quarter the last play ended`, async () => {
+            const g = payload(league, true);
+            expect(g.plays.at(-1).period).toBe(4); // the fixture's last play is in the 4th
+            g.header.competitions[0].status = { clock: 0, period: 5, type: { id: '22', name: 'STATUS_END_PERIOD', state: 'in', completed: false, description: 'End of Period', detail: 'End of OT', shortDetail: 'End of OT' } };
+            const html = await header(league, g);
+            expect(html).toContain('LIVE - End of 4th Quarter');
+            expect(html).not.toContain('End of OT');
+        });
         test(`[${league}] off: the header without the line, script included`, async () => {
             const html = await render(league, payload(league, true), false);
             expect(html).not.toContain('game-updated-stamp');

@@ -3,7 +3,7 @@ import NavScroller, { type ScrollerItem } from '../../components/NavScroller.ast
 import { olderCopyMaxAge, type ProcessedGame } from '../../resources/python';
 import { GAME_PAGE_MANIFEST, evaluateManifest, salvageGame } from '../../utils/manifest';
 import { gopStorage } from '../../utils/telemetry';
-import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, pickGameColors, pickNflGameColors } from '../../utils/misc';
+import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, pickGameColors, pickNflGameColors, footballStatusDetail } from '../../utils/misc';
 import { isFeatureEnabled } from '../../utils/features';
 import { METHOD_NOTES } from '../../utils/methodNotes';
 import Panel from '../../layouts/panel/GenericPanel.astro';
@@ -127,7 +127,7 @@ const hasScore = gameStatus.type.completed == true || gameStatus.type.name.inclu
 const statusDescription = gameStatus.type.description ?? "Scheduled";
 // what the downloaded WP image says about itself: the header line, the page URL and, while live, when the data was built
 const wpExport: WpExportMeta = {
-    title: wpExportTitle(awayComp, homeComp, gameStatus.type.detail ?? statusDescription),
+    title: wpExportTitle(awayComp, homeComp, footballStatusDetail(gameStatus, game.plays?.at(-1)?.period) ?? statusDescription), // the header's status line (ACC-2026-0385)
     url: canonicalUrl,
     completed: gameStatus.type.completed == true,
     // the processor now sends the time; the image shows it only while the 'game-updated-stamp' line can (GameUpdatedStamp.astro)

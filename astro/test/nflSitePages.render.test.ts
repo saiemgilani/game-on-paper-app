@@ -63,6 +63,14 @@ describe('/nfl/changelog', () => {
         expect(html.match(/<h1 class="mb-0">/g)).toHaveLength(1);
     }, 60_000);
 
+    // no entry for the date (or not a date): the site's 404, never a 500 from a missing module. The container has no
+    // /404 page, so the rewrite throws naming the route (as agentDemo.render.test.ts reads it).
+    test.each([['2099-01-01'], ['latest'], ['..%2Fx']])('/nfl/changelog/%s is the 404', async (date) => {
+        const { default: Page } = await import('../src/pages/nfl/changelog/[date].astro');
+        await expect(container.renderToString(Page, { request: new Request(`https://gameonpaper.com/nfl/changelog/${date}`), params: { date }, locals: {} as any }))
+            .rejects.toThrow(/route \/404/);
+    });
+
     test('the site\'s entry is unchanged: breadcrumb to /changelog, its own URL canonical', async () => {
         const date = ENTRIES.at(-1)!;
         const { default: Page } = await import(`../src/pages/changelog/${date}.md`);
