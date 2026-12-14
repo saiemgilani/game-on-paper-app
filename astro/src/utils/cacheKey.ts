@@ -38,6 +38,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'vs',
     // the college player boards' class filter (utils/classFilter.ts)
     'class',
+    // the college team scatter's conference or D-I medians (routes/basketball/scatter.ts, ACC-2026-0374)
+    'medians',
     // the CFB player boards' week mode (TFD-1, resources/weeklyLeaders.ts)
     'week',
     // the coach Situations board's opt-out of its early-season fallback to the last season (routes/leaderboards.ts)
