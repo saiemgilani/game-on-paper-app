@@ -4,7 +4,7 @@
  * summary and the shareable axes. The wording is football's (utils/chartBuilder.ts quadrantLabels / chartSummary),
  * restated here because that module pulls the metric registry into a client island.
  */
-import { fmtMetric, scatterLayout, type Quadrants } from './charts/scatterChart';
+import { fmtMetric, scatterLayout, type Medians, type Quadrants } from './charts/scatterChart';
 import { AXIS_METRICS, SCATTER_INFO, type AxisMetric, type ScatterPoint } from './scatterMetrics';
 
 /** Axes with no better side (volume and context): their corners read High / Low, the rest Better / Worse. */
@@ -26,8 +26,8 @@ export function scatterQuadrants(x: AxisMetric, y: AxisMetric): Quadrants {
 }
 
 /** The title, the corner labels and the summary line for the plotted axes. */
-export function scatterExtras(points: ScatterPoint[], x: AxisMetric, y: AxisMetric, subject: string, noun: string) {
-    const { visible, medianX, medianY } = scatterLayout(points, x, y);
+export function scatterExtras(points: ScatterPoint[], x: AxisMetric, y: AxisMetric, subject: string, noun: string, medians?: Medians) {
+    const { visible, medianX, medianY } = scatterLayout(points, x, y, medians);
     const quadrants = scatterQuadrants(x, y);
     const n = visible.length;
     return {

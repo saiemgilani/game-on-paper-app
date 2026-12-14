@@ -10,7 +10,8 @@ import { defaultScatterConference, filterByConference, isNcaaDashboards, scatter
 import { headshotsFromRows, playerSeasonsFromRows } from '../../nba/adapters';
 import type { RankMins } from '../../nba/data/ranks';
 import { scatterPoints, teamPoints, withImpact } from '../../nba/data/scatter';
-import { IMPACT_METRICS, pointValue, type ScatterPoint } from '../../nba/scatterMetrics';
+import { IMPACT_METRICS, metricMedians, pointValue, TEAM_METRICS, type ScatterPoint } from '../../nba/scatterMetrics';
+import type { Medians } from '../../nba/charts/scatterChart';
 import { retrieveConferenceRows } from '../../resources/nbaShots';
 import { retrieveCollegeSeasonImpact, retrieveSeasonImpact, retrieveSeasonTeamStrength } from '../../resources/scatterViews';
 import { isFeatureEnabled } from '../../utils/features';
@@ -37,8 +38,16 @@ export interface BasketballScatterParams {
      * axes' possessions bar. `unrated` (players, read): no point has an impact value, so the page keeps the shooting axes
      * and says why (ImpactUnrated).
      */
-    view?: { kind: ScatterView; failed: boolean; minOffPoss?: number; unrated?: ImpactUnrated };
+    view?: { kind: ScatterView; failed: boolean; minOffPoss?: number; unrated?: ImpactUnrated; medians?: ScatterMedians };
 }
+
+/**
+ * ACC-2026-0374 ('bball-scatter-conference-medians'): a college team view of one conference offers its crosshair at the
+ * conference's own medians (the default, `national` false) or at every D-I team's (`?medians=di`, `values` set).
+ */
+export interface ScatterMedians { national: boolean; values?: Medians }
+/** The URL value of the D-I medians. */
+export const NATIONAL_MEDIANS = 'di';
 
 export type ScatterView = 'players' | 'teams';
 /**
@@ -108,10 +117,15 @@ export async function prepareBasketballScatter(Astro: AstroGlobal, league: Baske
                     : points.some((p) => matched.has(p.person_id)) ? 'early' : 'unmatched';
                 view = unrated ? { kind, failed: false, minOffPoss, unrated } : { kind, failed: false, minOffPoss };
             } else {
-                points = teamPoints(viewRows, (id) => cfg.teams.inSeason(id, resolved.season), ft?.statsTeamId ?? null, (t) => teamLogoUrl(league, t.espn_id, false, resolved.season));
+                const all = teamPoints(viewRows, (id) => cfg.teams.inSeason(id, resolved.season), ft?.statsTeamId ?? null, (t) => teamLogoUrl(league, t.espn_id, false, resolved.season));
                 // college: the conference picked above (a failed conference read leaves All D-I)
-                if (conference && confTeams) points = filterByConference(points, confTeams, conference.selected);
+                points = conference && confTeams ? filterByConference(all, confTeams, conference.selected) : all;
                 view = { kind, failed: false };
+                // ACC-2026-0374: one conference's plot can keep every D-I team's medians (each metric over the teams that have it)
+                if (conference && confTeams && conference.selected !== 'all' && isFeatureEnabled('bball-scatter-conference-medians', Astro.locals)) {
+                    const national = Astro.url.searchParams.get('medians') === NATIONAL_MEDIANS;
+                    view.medians = national ? { national, values: metricMedians(all, TEAM_METRICS) } : { national };
+                }
             }
         } catch (e: any) {
             console.error(`ERROR while loading the ${league} ${resolved.season} scatter's ${kind} view: ${e}, ${e?.stack}`);

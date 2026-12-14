@@ -97,6 +97,9 @@ const CFB_FINAL = '/game/401856682';
 
 const BASKETBALL_SIGNOFF = 'design-owner-signoff';
 
+/** ACC-2026-0374, 0383 and 0389: the college scatter's medians and logos, and the leaderboards' conference select */
+const CBB_INBOX_PR = 849;
+
 /** the batch of #gop-inbox asks (G22-G26) */
 const GOP_INBOX_PR = 769;
 
@@ -172,6 +175,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: ['/nba/leaderboards?season=2027&board=value', '/mbb/leaderboards?season=2027&board=poe'],
         reads: stats(['player_war', 'shot_quality_season', 'shot_season_players']), requires: ['bball-leaderboards-v2'], prs: [470],
     },
+    // ACC-2026-0389: the Teams board is free; the Impact board (Plus once 'gop-plus' launches) adds the crosswalk read
+    'bball-leaderboards-conference': {
+        leagues: COLLEGE, routes: ['/mbb/leaderboards?season=2026&board=teams&conference=sec', '/wbb/leaderboards?season=2026&board=teams&conference=sec', '/mbb/leaderboards?season=2026&conference=sec'],
+        reads: stats(['team_group_seasons', 'group_seasons', 'ncaa_player_crosswalk'], COLLEGE), requires: ['bball-leaderboards-v2'], prs: [CBB_INBOX_PR],
+    },
     'bball-metric-help': {
         leagues: BB, // qualified=all: early in a season no NBA player has the 2,000 offensive possessions the default board asks for
         // (1,616 at most on 2026-12-05), and a board with no rows shows no help buttons
@@ -186,6 +194,17 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'bball-college-impact-scatter': {
         leagues: COLLEGE, routes: ['/mbb/scatter?season=2026', '/mbb/scatter?season=2026&view=teams', '/wbb/scatter?season=2026'],
         reads: stats(['ncaa_player_crosswalk', 'ncaa_rapm', 'team_strength'], COLLEGE), prs: [809],
+    },
+    // ACC-2026-0374 / 0383: the college team view of one conference (2025-26: team_strength's latest full college season)
+    'bball-scatter-conference-medians': {
+        leagues: COLLEGE, routes: ['/mbb/scatter?season=2026&view=teams&conference=sec&medians=di', '/wbb/scatter?season=2026&view=teams&conference=sec'],
+        reads: [], sources: ['the scatter team view\'s own reads (team_strength, team_group_seasons, group_seasons)'],
+        requires: ['bball-college-impact-scatter'], prs: [CBB_INBOX_PR],
+    },
+    'bball-scatter-full-logos': {
+        leagues: COLLEGE, routes: ['/mbb/scatter?season=2026&view=teams&conference=sec', '/wbb/scatter?season=2026&view=teams&conference=sec'],
+        reads: [], sources: ['the scatter team view\'s own reads', 'ESPN team logos (a.espncdn.com combiner)'],
+        requires: ['bball-college-impact-scatter'], prs: [CBB_INBOX_PR],
     },
     'bball-league-shots': {
         leagues: BB, routes: ['/nba/shots', '/mbb/shots'], reads: stats(['shot_league_context', 'shot_team_context']), prs: [470], evidence: [596],

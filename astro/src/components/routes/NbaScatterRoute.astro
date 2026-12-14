@@ -8,6 +8,7 @@ import ScatterExplorer from '../nba/ScatterExplorer.svelte';
 import ScatterBuilder from '../nba/ScatterBuilder.svelte';
 import { isFeatureEnabled } from '../../utils/features';
 import type { NbaScatterParams } from '../../routes/nba/scatter';
+import { NATIONAL_MEDIANS } from '../../routes/basketball/scatter';
 import { basketball, islandLeagueProps, seasonLabelFor } from '../../basketball/config';
 import { dashboardScope, isNcaaDashboards, NCAA_USAGE_NOTE } from '../../basketball/dashboards';
 import { LEAGUES, leaguePath, PRO_LEAGUES } from '../../utils/league';
@@ -35,8 +36,13 @@ const keepConference = conference && Astro.url.searchParams.get('conference') ==
 // a form submit sends only its fields: an admin's ?admin_view= / ?flags= ride along as hidden ones (utils/adminView.ts)
 const adminKeep = adminParams(Astro.url.search);
 const teamView = view?.kind === 'teams';
-const keepParams = keepConference || teamView ? { ...keepConference, ...(teamView ? { view: 'teams' } : {}) } : undefined;
+// ACC-2026-0374 ('bball-scatter-conference-medians'): one conference's team view, crosshair at its own medians or D-I's;
+// the D-I choice rides a season or conference change too
+const medians = view?.medians;
+const keepParams = keepConference || teamView ? { ...keepConference, ...(teamView ? { view: 'teams' } : {}), ...(medians?.national ? { medians: NATIONAL_MEDIANS } : {}) } : undefined;
 const pro = PRO_LEAGUES.includes(league);
+// ACC-2026-0383 ('bball-scatter-full-logos'): college team logos draw whole while the plot is not crowded (scatterChart.ts logosUncrowded)
+const fullLogos = !pro && teamView && isFeatureEnabled('bball-scatter-full-logos', Astro.locals);
 // college: the impact axes are ncaa_rapm's three (no SPM), and the team view plots the chosen conference's teams
 const impactMetrics = pro ? IMPACT_METRICS : IMPACT_METRICS.filter((m) => !m.endsWith('spm'));
 const impactNames = pro ? 'RAPM and SPM' : 'RAPM';
@@ -47,6 +53,8 @@ const poss = (view?.minOffPoss ?? 0).toLocaleString('en-US');
 const viewProps = !view ? {}
   : view.kind === 'teams'
     ? { metrics: TEAM_METRICS, initial: TEAM_DEFAULT, noun: 'team', population: 'teams', logos: true, lead: teamLead,
+        ...(medians ? { mediansLabel: medians.national ? 'D-I' : (confLabel ?? 'conference'), ...(medians.values ? { medians: medians.values } : {}) } : {}),
+        ...(fullLogos ? { fullLogos: true } : {}),
         tail: 'Ratings are points per 100 possessions; the adjusted ratings and strength of schedule account for the opponents. A reversed axis puts the better defense up or to the right.' }
     : view.failed || view.unrated ? {}
     // college: the impact values ride on the FGA-bar points (withImpact), so the impact population has both bars
@@ -87,7 +95,7 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
         <h1 class="h3">League scatter, {label}</h1>
         <NbaSeasonSelect seasons={seasons} season={season} current={current} basePath={lp('/scatter')} {...(keepParams ? { params: keepParams } : {})} />{conference && (
           <form method="get" action={lp('/scatter')} class="mt-2">
-            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}{teamView && (<input type="hidden" name="view" value="teams" />)}{adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}{teamView && (<input type="hidden" name="view" value="teams" />)}{medians?.national && (<input type="hidden" name="medians" value={NATIONAL_MEDIANS} />)}{adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
             <label class="visually-hidden" for="nba-conference">Conference</label>
             <select id="nba-conference" name="conference" class="form-select form-select-sm w-auto d-inline-block" onchange="this.form.submit()">
               <option value="all" selected={conference.selected === 'all'}>All D-I</option>
@@ -101,6 +109,15 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
             <select id="nba-scatter-view" name="view" class="form-select form-select-sm w-auto d-inline-block" onchange="this.form.submit()">
               <option value="players" selected={view.kind === 'players'}>Players: impact and shooting</option>
               <option value="teams" selected={view.kind === 'teams'}>Teams: ratings and four factors</option>
+            </select>
+            <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
+          </form>)}{medians && conference && (
+          <form method="get" action={lp('/scatter')} class="mt-2" data-flag="bball-scatter-conference-medians">
+            {season !== current && (<input type="hidden" name="season" value={String(season)} />)}<input type="hidden" name="view" value="teams" /><input type="hidden" name="conference" value={conference.selected} />{adminKeep.map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+            <label class="visually-hidden" for="nba-medians">Medians</label>
+            <select id="nba-medians" name="medians" class="form-select form-select-sm w-auto d-inline-block" onchange="this.form.submit()">
+              <option value="" selected={!medians.national}>{confLabel ?? 'Conference'} medians</option>
+              <option value={NATIONAL_MEDIANS} selected={medians.national}>D-I medians</option>
             </select>
             <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
           </form>)}{view?.failed && view.kind === 'players' && (<p class="small text-muted mt-2" id="nba-impact-unavailable">The impact numbers are temporarily unavailable; the shooting axes are shown.</p>)}{view?.unrated && (<p class="small text-muted mt-2" id="nba-impact-unrated">{unratedNote}</p>)}

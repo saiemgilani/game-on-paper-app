@@ -4,13 +4,15 @@
     // filter and a zoom reset around the league scatter.
     import { IMPACT_METRICS, randomPair, SCATTER_DEFAULT, SCATTER_INFO, SCATTER_METRICS, type AxisMetric, type ScatterPoint } from '../../nba/scatterMetrics';
     import ScatterChart from './charts/ScatterChart.svelte';
-    import type { Quadrants } from '../../nba/charts/scatterChart';
+    import type { Medians, Quadrants } from '../../nba/charts/scatterChart';
     // BB-G10 ('bball-impact-scatter') passes the axes, their defaults, the noun and the footnote's two sentences; left out, they are the shooting view's
-    let { points, subject, highlight = 'Nets', minFga = 100, metrics = SCATTER_METRICS, initial = SCATTER_DEFAULT, noun = 'player', population, impactPopulation, lead, tail, logos = false, x = $bindable(initial.x), y = $bindable(initial.y), quadrants }: {
+    let { points, subject, highlight = 'Nets', minFga = 100, metrics = SCATTER_METRICS, initial = SCATTER_DEFAULT, noun = 'player', population, impactPopulation, lead, tail, logos = false, x = $bindable(initial.x), y = $bindable(initial.y), quadrants, medians, mediansLabel = 'league', fullLogos }: {
         points: ScatterPoint[]; subject: string; highlight?: string | null; minFga?: number;
         metrics?: readonly AxisMetric[]; initial?: { x: AxisMetric; y: AxisMetric }; noun?: string; population?: string; impactPopulation?: string; lead?: string; tail?: string; logos?: boolean;
         // 'bball-scatter-extras' (ScatterBuilder.svelte): the axes bound from outside, and the corner labels
         x?: AxisMetric; y?: AxisMetric; quadrants?: Quadrants;
+        // ACC-2026-0374 ('bball-scatter-conference-medians'): fixed medians and whose they are ('D-I'); ACC-2026-0383 ('bball-scatter-full-logos'): whole logos when uncrowded
+        medians?: Medians; mediansLabel?: string; fullLogos?: boolean;
     } = $props();
     // svelte-ignore state_referenced_locally -- the team view opens on logos (its points' `headshot`)
     let faces = $state(logos);
@@ -48,5 +50,5 @@
         {#each points as p (p.person_id)}<option value={p.name}></option>{/each}
     </datalist>
 </label>
-<ScatterChart {points} {x} {y} {faces} {filter} {resetKey} {title} {highlight} {minFga} population={plotted} {quadrants} />
-<p class="small text-muted mt-2">{lead ?? `Players with ${minFga}+ FGA.`} <span class="fw-bold">{highlight ?? ''}</span>{highlight ? ' with names, others' : 'Each'} in their team colours; dashed lines are the league medians. Scroll the wheel or pinch to zoom; drag (two fingers on a touch screen) to pan. {tail ?? 'Season stats where the release has them, shots otherwise.'}</p>
+<ScatterChart {points} {x} {y} {faces} {filter} {resetKey} {title} {highlight} {minFga} population={plotted} {quadrants} {medians} {fullLogos} />
+<p class="small text-muted mt-2">{lead ?? `Players with ${minFga}+ FGA.`} <span class="fw-bold">{highlight ?? ''}</span>{highlight ? ' with names, others' : 'Each'} in their team colours; dashed lines are the {mediansLabel} medians. Scroll the wheel or pinch to zoom; drag (two fingers on a touch screen) to pan. {tail ?? 'Season stats where the release has them, shots otherwise.'}</p>

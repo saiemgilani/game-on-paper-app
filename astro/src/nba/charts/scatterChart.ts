@@ -24,7 +24,20 @@ export interface ScatterOptions {
   canvas: HTMLCanvasElement | null;
   /** 'bball-scatter-extras': what each corner of the median crosshair means, drawn in the plot's corners. */
   quadrants?: Quadrants;
+  /**
+   * ACC-2026-0374 ('bball-scatter-conference-medians'): the crosshair at these medians, per metric, instead of the plotted
+   * points' own (a college conference's teams against every D-I team's). A metric left out, or null, keeps the points' median.
+   */
+  medians?: Medians;
+  /**
+   * ACC-2026-0383 ('bball-scatter-full-logos'): faces that are team logos draw whole and unclipped, as football's scatters
+   * do, while the plot is not crowded (logosUncrowded); crowded, they keep the circle crop.
+   */
+  fullLogos?: boolean;
 }
+
+/** Fixed medians per metric (ScatterOptions.medians). */
+export type Medians = Partial<Record<AxisMetric, number | null>>;
 
 export interface Quadrants { topRight: string; topLeft: string; bottomRight: string; bottomLeft: string }
 
@@ -49,18 +62,33 @@ export function quadrantMarks(q: Quadrants, width: number): QuadrantMark[] {
 const H = 460;
 const M = { top: 16, right: 16, bottom: 46, left: 54 };
 const FACE_R = 13;
+/** A whole logo's side, and the highlighted team's (ScatterOptions.fullLogos). */
+const LOGO_PX = 30;
+const LOGO_HI_PX = 38;
+
+/**
+ * ACC-2026-0383's crowding rule: whole logos only while their squares would cover at most a fifth of the plot area at this
+ * width. On a 390 px phone that is 28 logos, at 1280 px 107: every college conference (18 at most) draws whole logos,
+ * All D-I (360+) keeps the circle crop at any width. Zoom does not change it.
+ */
+export function logosUncrowded(n: number, width: number): boolean {
+  return n * LOGO_PX ** 2 <= 0.2 * (width - M.left - M.right) * (H - M.top - M.bottom);
+}
+
+/** A college logo's dark-mode file, the rule teamLogoUrl uses (`/ncaa/500/<id>.png` -> `/ncaa/500-dark/<id>.png`). */
+export const darkLogo = (url: string) => url.replace("/teamlogos/ncaa/500/", "/teamlogos/ncaa/500-dark/");
 
 export const SCATTER_VIEWBOX = { width: DEFAULT_WIDTH, height: H };
 
 export const fmtMetric = (m: AxisMetric, v: number | null) => (SCATTER_INFO[m].pct ? fmtPct(v) : fmtDec(v));
 
-/** Points with both values, and each axis's median over them. */
-export function scatterLayout(points: ScatterPoint[], x: AxisMetric, y: AxisMetric) {
+/** Points with both values, and each axis's median over them (or the fixed one in `medians`, where it has the metric). */
+export function scatterLayout(points: ScatterPoint[], x: AxisMetric, y: AxisMetric, medians?: Medians) {
   const visible = points
     .map((p) => ({ p, x: pointValue(p, x), y: pointValue(p, y) }))
     .filter((d): d is { p: ScatterPoint; x: number; y: number } => d.x !== null && d.y !== null)
     .sort((a, b) => Number(a.p.nets) - Number(b.p.nets)); // the highlighted team draws last, on top
-  return { visible, medianX: median(visible.map((d) => d.x)), medianY: median(visible.map((d) => d.y)) };
+  return { visible, medianX: medians?.[x] ?? median(visible.map((d) => d.x)), medianY: medians?.[y] ?? median(visible.map((d) => d.y)) };
 }
 
 /** A padded, rounded domain so no point sits on the frame. */
@@ -87,8 +115,8 @@ function face(url: string): HTMLImageElement {
 }
 
 /** `population` names what is plotted (BB-G10's team view: "teams"); the default is the shooting view's players at the FGA bar. */
-export function describeScatter(points: ScatterPoint[], x: AxisMetric, y: AxisMetric, highlight: string | null = "Nets", minFga = 100, population = `players with ${minFga}+ FGA`): string {
-  const { visible, medianX, medianY } = scatterLayout(points, x, y);
+export function describeScatter(points: ScatterPoint[], x: AxisMetric, y: AxisMetric, highlight: string | null = "Nets", minFga = 100, population = `players with ${minFga}+ FGA`, medians?: Medians): string {
+  const { visible, medianX, medianY } = scatterLayout(points, x, y, medians);
   const named = visible.filter((d) => d.p.nets).map((d) => `${d.p.name} ${fmtMetric(x, d.x)}, ${fmtMetric(y, d.y)}`);
   return `${visible.length} ${population}, ${SCATTER_INFO[y].label} against ${SCATTER_INFO[x].label}; medians ${fmtMetric(x, medianX)} and ${fmtMetric(y, medianY)}.${highlight ? ` ${highlight}: ${named.join("; ")}.` : ""}`;
 }
@@ -110,12 +138,15 @@ export function renderScatter(svg: SVGSVGElement, points: ScatterPoint[], opts: 
   const match = (p: ScatterPoint) => !q || foldText(p.name).includes(q);
   const root = select(svg).append("g");
   setViewBox(svg, W, H);
-  const { visible, medianX, medianY } = scatterLayout(points, xm, ym);
+  const { visible, medianX, medianY } = scatterLayout(points, xm, ym, opts.medians);
+  const fullLogos = faces && !!opts.fullLogos && logosUncrowded(visible.length, W);
   // an inverted metric (lower is better: a defensive rating) runs the other way, so better stays up and to the right
   const xr: [number, number] = SCATTER_INFO[xm].invert ? [W - M.right, M.left] : [M.left, W - M.right];
   const yr: [number, number] = SCATTER_INFO[ym].invert ? [M.top, H - M.bottom] : [H - M.bottom, M.top];
-  const x0 = scaleLinear().domain(paddedDomain(visible.map((d) => d.x))).range(xr);
-  const y0 = scaleLinear().domain(paddedDomain(visible.map((d) => d.y))).range(yr);
+  // the domain takes in the medians too: fixed ones (opts.medians) can lie outside the points; the points' own never do
+  const withMedian = (vs: number[], m: number | null) => (m === null || !vs.length ? vs : [...vs, m]);
+  const x0 = scaleLinear().domain(paddedDomain(withMedian(visible.map((d) => d.x), medianX))).range(xr);
+  const y0 = scaleLinear().domain(paddedDomain(withMedian(visible.map((d) => d.y), medianY))).range(yr);
   const clip = uniqueId("bn-scatter-clip");
   root.append("defs").append("clipPath").attr("id", clip).append("rect").attr("x", M.left).attr("y", M.top).attr("width", W - M.left - M.right).attr("height", H - M.top - M.bottom);
 
@@ -195,10 +226,28 @@ export function renderScatter(svg: SVGSVGElement, points: ScatterPoint[], opts: 
     ctx.rect(M.left, M.top, W - M.left - M.right, H - M.top - M.bottom);
     ctx.clip();
     const accent = getComputedStyle(svg).getPropertyValue("--accent").trim() || "#ff6a13";
+    const dark = fullLogos && typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
     for (const d of visible) {
       const cx = x(d.x);
       const cy = y(d.y);
       const alpha = match(d.p) ? 1 : 0.12;
+      if (fullLogos) {
+        // the whole logo, no circle: a faint dot holds its place until (or unless) it loads
+        const side = d.p.nets ? LOGO_HI_PX : LOGO_PX;
+        const img = d.p.headshot ? face(smallHeadshot(dark ? darkLogo(d.p.headshot) : d.p.headshot, 96, 96)) : null;
+        ctx.globalAlpha = alpha;
+        if (img?.complete && img.naturalWidth) {
+          const k = side / Math.max(img.naturalWidth, img.naturalHeight);
+          ctx.drawImage(img, cx - (img.naturalWidth * k) / 2, cy - (img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
+        } else {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, 2 * Math.PI);
+          ctx.globalAlpha = alpha * 0.45;
+          ctx.fillStyle = d.p.color;
+          ctx.fill();
+        }
+        continue;
+      }
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, FACE_R, 0, 2 * Math.PI);
@@ -255,7 +304,7 @@ export function renderScatter(svg: SVGSVGElement, points: ScatterPoint[], opts: 
       medians.append("text").attr("x", W - M.right - 4).attr("y", t.k === 1 ? Math.min(Math.max(y(medianY) - 4, cornerTop), cornerBottom) : y(medianY) - 4).attr("text-anchor", "end").style("font-size", `${FONT_PX}px`).style("fill", TOKENS.muted).text(`median ${fmtMetric(ym, medianY)}`);
     }
     dots.attr("cx", (d) => x(d.x)).attr("cy", (d) => y(d.y));
-    labels.attr("x", (d) => x(d.x) + (faces ? FACE_R + 3 : 8)).attr("y", (d) => y(d.y) + 4);
+    labels.attr("x", (d) => x(d.x) + (fullLogos ? (d.p.nets ? LOGO_HI_PX : LOGO_PX) / 2 + 3 : faces ? FACE_R + 3 : 8)).attr("y", (d) => y(d.y) + 4);
     px = visible.map((d) => x(d.x));
     py = visible.map((d) => y(d.y));
     delaunay = Delaunay.from(visible, (_, i) => px[i], (_, i) => py[i]);

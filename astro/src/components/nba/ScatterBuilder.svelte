@@ -23,12 +23,15 @@
     // view drops any it lacks); the players/teams form does not: the two views have different axes
     const carryAxes = (ax: AxisMetric, ay: AxisMetric) => {
         for (const o of document.querySelectorAll<HTMLOptionElement>('#nba-season option')) o.value = withAxes(o.value, ax, ay);
-        const form = document.querySelector<HTMLSelectElement>('#nba-conference')?.form;
-        if (!form) return;
-        for (const [k, v] of [['x', ax], ['y', ay]] as const) {
-            let input = form.querySelector<HTMLInputElement>(`input[type="hidden"][name="${k}"]`);
-            if (!input) { input = document.createElement('input'); input.type = 'hidden'; input.name = k; form.append(input); }
-            input.value = v;
+        // the medians form (ACC-2026-0374) keeps the axes too: switching medians is the same plot
+        for (const id of ['#nba-conference', '#nba-medians']) {
+            const form = document.querySelector<HTMLSelectElement>(id)?.form;
+            if (!form) continue;
+            for (const [k, v] of [['x', ax], ['y', ay]] as const) {
+                let input = form.querySelector<HTMLInputElement>(`input[type="hidden"][name="${k}"]`);
+                if (!input) { input = document.createElement('input'); input.type = 'hidden'; input.name = k; form.append(input); }
+                input.value = v;
+            }
         }
     };
 
@@ -48,7 +51,7 @@
         history.replaceState(history.state, '', withAxes(window.location.pathname + window.location.search + window.location.hash, ax, ay));
         carryAxes(ax, ay);
     });
-    const extras = $derived(scatterExtras(props.points, x, y, props.subject, props.noun ?? 'player'));
+    const extras = $derived(scatterExtras(props.points, x, y, props.subject, props.noun ?? 'player', props.medians));
     async function copy() {
         try { await navigator.clipboard.writeText(window.location.href); copyState = 'copied'; } catch { copyState = 'failed'; }
         clearTimeout(timer);

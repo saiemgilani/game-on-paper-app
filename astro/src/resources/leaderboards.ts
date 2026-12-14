@@ -103,6 +103,22 @@ async function retrieveSeasonVsCurrent(league: BasketballLeague, s: string, q: R
     return { rows: joined, names: new Map(), asOf, ...(currentFailed ? { currentFailed: true as const } : {}) };
 }
 
+/**
+ * ACC-2026-0389 ('bball-leaderboards-conference'): the college Impact board's rows carry a stats.ncaa.org player id and a
+ * team name, no ESPN team id, so a conference filter maps each player to his ESPN team through the season's
+ * ncaa_player_crosswalk (BB-D37). Strict: a failed read is the board's "unavailable" line. A player with two pairs (a
+ * mid-season transfer) keeps the last one read.
+ */
+export async function retrieveNcaaPlayerTeams(league: BasketballLeague, season: number): Promise<Map<string, number>> {
+    const pairs = await retrieveRowsFrom<{ ncaa_player_id: unknown; espn_team_id: unknown }>(leagueSource(league), 'ncaa_player_crosswalk',
+        { season: String(season), select: 'ncaa_player_id,espn_team_id', limit: String(CLASS_CAP) }, TTL, true, NBA_READ_TIMEOUT_MS);
+    // 2019-2026 peaks at 5,791 pairs a league-season: a full page may have dropped some
+    if (pairs.length >= CLASS_CAP) throw new Error(`${league} ${season} ncaa_player_crosswalk filled its ${CLASS_CAP}-row limit`);
+    const teamOf = new Map<string, number>();
+    for (const p of pairs) if (p.ncaa_player_id != null && p.espn_team_id != null && Number.isSafeInteger(Number(p.espn_team_id))) teamOf.set(String(p.ncaa_player_id), Number(p.espn_team_id));
+    return teamOf;
+}
+
 export async function retrieveBoard(league: BasketballLeague, season: number, board: Board, group: TeamGroup, unit: UnitSize, impact: ImpactView = 'measures', cap = BOARD_CAP): Promise<BoardReads> {
     const s = String(season);
     const spec = boardSpec(board, league, group, impact);
@@ -139,7 +155,7 @@ export async function retrieveBoard(league: BasketballLeague, season: number, bo
     }
     const floor = String(LINEUP_FLOOR[league]);
     const [rows, names] = await Promise.all([
-        retrieveRows<BoardRow>(league, 'lineup_seasons', { season: s, n_players: String(unit), poss__gte: floor, order: '-poss', select: selectFor(spec, LINEUP_IDENTITY, true), limit: String(BOARD_CAP) }, TTL, true),
+        retrieveRows<BoardRow>(league, 'lineup_seasons', { season: s, n_players: String(unit), poss__gte: floor, order: '-poss', select: selectFor(spec, LINEUP_IDENTITY, true), limit: String(cap) }, TTL, true),
         pro
             ? retrieveSeasonPlayerRows(season, league).then((ps) => ps.map((p) => [String(p.person_id), p.player_name] as const))
             // a player in a listed unit has at least the floor's possessions himself
