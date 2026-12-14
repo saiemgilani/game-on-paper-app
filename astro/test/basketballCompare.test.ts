@@ -363,6 +363,8 @@ describe('the page', () => {
             const shooting = cells(card(page, HARDEN), 'shooting');
             expect(shooting.find(([label]) => label === 'FG')![2]).toBe(`${a.makes + b.makes}/${(a.attempts + b.attempts).toLocaleString('en-US')}`);
             expect(shooting.find(([label]) => label === 'FG%')![2]).toBe(`${(a.fg_pct * 100).toFixed(1)}% #${a.fg_pct_rank}`);
+            // both teams, then his one position (ACC-2026-0380)
+            expect(card(page, HARDEN)).toMatch(new RegExp(`<p class="mb-0 text-muted">[A-Z]{3}, [A-Z]{3} · G</p>`));
         } finally {
             feed.seasonRows = (league: string) => (league === 'mbb' ? PC.mbbSeasonPlayers : PC.nbaSeasonPlayers);
         }
