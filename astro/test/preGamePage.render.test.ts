@@ -122,8 +122,8 @@ describe('PreGamePage renders a scheduled NFL game as an NFL page', () => {
     });
 
     test('every team logo is an NFL logo', () => {
-        expect(html).toContain('teamlogos/nfl/500/1.png');
-        expect(html).toContain('teamlogos/nfl/500/29.png');
+        expect(html).toContain('teamlogos/nfl/500/atl.png');
+        expect(html).toContain('teamlogos/nfl/500/car.png');
         expect(html).not.toContain('teamlogos/ncaa/');
     });
 

@@ -7,7 +7,7 @@ import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astr
 import DarkModeLogos from "../DarkModeLogos.astro";
 import PlayerLink from "../player/PlayerLink.astro";
 import type { SDVPlayerSeasonWide } from "../../resources/sdv";
-import { espnLogoLeague, leaguePath } from "../../utils/league";
+import { teamLogoUrl, leaguePath } from "../../utils/league";
 import { groupCount, roundNumber } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
 import { STAT_FILTERS, STAT_SEARCH_LIMIT } from "../../utils/statSearch";
@@ -90,7 +90,7 @@ const cell = (v: unknown) => (v === null || v === undefined ? "-" : groupCount(r
                                                 <td class="text-left text-nowrap" colspan="1"><PlayerLink id={r.espn_id ?? r.player_id} season={r.season}><strong>{r.player_name}</strong></PlayerLink></td>
                                                 <td class="text-center numeral" colspan="1">{r.season}</td>
                                                 <td class="text-left text-nowrap" colspan="1">{r.team_id === null ? r.team_abbr : (
-                                                    <a href={leaguePath(league, `/year/${r.season}/team/${r.team_id}`)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${r.team_id}.png`} alt={`ESPN team id ${r.team_id} ${r.team_abbr ?? ""}`} title={r.team_abbr ?? undefined} /><span>{r.team_abbr}</span></a>
+                                                    <a href={leaguePath(league, `/year/${r.season}/team/${r.team_id}`)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20px" src={teamLogoUrl(league, r.team_id, false)} alt={`ESPN team id ${r.team_id} ${r.team_abbr ?? ""}`} title={r.team_abbr ?? undefined} /><span>{r.team_abbr}</span></a>
                                                 )}</td>
                                                 <td class="text-center numeral" colspan="1">{cell(r.games)}</td>
                                                 {Object.keys(STAT_FILTERS).map((k) => (

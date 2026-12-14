@@ -142,7 +142,7 @@ describe('shareTags', () => {
         expect(cardLogoUrl('cfb', 61)).toBe('https://gameonpaper.com/assets/img/ennui-uga.png');
         expect(cardLogoUrl('cfb', '59')).toBe('https://gameonpaper.com/assets/img/gt-old-gold.png');
         expect(cardLogoUrl('cfb', 197)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/197.png');
-        expect(cardLogoUrl('nfl', 30)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/30.png');
+        expect(cardLogoUrl('nfl', 30)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/jax.png');
     });
 
     test('the state follows ESPN', () => {

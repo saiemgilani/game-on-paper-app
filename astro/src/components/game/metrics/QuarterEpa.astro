@@ -6,7 +6,7 @@
 import type { ESPNTeam } from '../../../resources/espn';
 import type { QuarterEpaRow } from '../../../utils/quarterEpa';
 import { cleanAbbreviation, roundNumber } from '../../../utils/misc';
-import { espnLogoLeague, leaguePath } from '../../../utils/league';
+import { teamLogoUrl, leaguePath } from '../../../utils/league';
 
 interface Props {
     /** quarterEpa rows, in `teams` order */
@@ -38,7 +38,7 @@ const label = (i: number) => (i < 4 ? String(i + 1) : i === 4 ? "OT" : `${i - 3}
                 <tr>
                     <td style="text-align: left;">
                         <a href={leaguePath(Astro.locals.league, `/year/${season}/team/${teams[i].id}`)}>
-                            <img class={`img-fluid team-logo-${teams[i].id}`} width="22px" src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(Astro.locals.league)}/500/${teams[i].id}.png`} alt={`ESPN team id ${teams[i].id}`} />
+                            <img class={`img-fluid team-logo-${teams[i].id}`} width="22px" src={teamLogoUrl(Astro.locals.league, teams[i].id, false)} alt={`ESPN team id ${teams[i].id}`} />
                         </a>
                         <span class="ms-1">{cleanAbbreviation(teams[i])}</span>
                     </td>

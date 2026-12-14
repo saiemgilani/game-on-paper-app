@@ -13,7 +13,7 @@ import ProNav from '../../../components/pro/ProNav.astro';
 import BandBar from '../../../components/pro/BandBar.astro';
 import { cleanTextForTeam, ordinal, roundNumber } from '../../../utils/misc';
 import { formatHeight, playerPath } from '../../../utils/players';
-import { espnLogoLeague } from '../../../utils/league';
+import { teamLogoUrl } from '../../../utils/league';
 import { PFF_REPORT_TIERS, formatOdds, formatProDelta, formatProMetric, formatUsd } from '../../../utils/pro';
 import { PRO_SEASON, proObject } from '../../../resources/pro';
 
@@ -93,7 +93,7 @@ const breadcrumbs = [
                             <div class="d-flex align-items-center gap-2">
                                 {p.team_id && (
                                     <img class={`img img-fluid team-logo-${p.team_id}`} width="50px"
-                                        src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague('cfb')}/500/${p.team_id}.png`} alt={`${p.team ?? ''} logo`} />
+                                        src={teamLogoUrl('cfb', p.team_id, false)} alt={`${p.team ?? ''} logo`} />
                                 )}
                                 <div>
                                     <h2 class="mb-0">{name}</h2>

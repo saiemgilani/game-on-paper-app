@@ -45,7 +45,7 @@ import { passDirectionLocked } from '../../utils/plus';
 import { passDirectionTable } from '../../utils/passDirection';
 import type { SDVPlayer } from '../../resources/sdv';
 import type { PlayerSections } from '../../routes/player';
-import { LEAGUES, espnLogoLeague, leaguePath, teamCountOf } from '../../utils/league';
+import { LEAGUES, teamLogoUrl, leaguePath, teamCountOf } from '../../utils/league';
 import { cleanTextForTeam, formatRank, formatNumber, formatPercent, generateColorRampValue, groupCount, numberOrNull, cleanField } from '../../utils/misc';
 import { datasetJsonLd, playerDescription, playerTitle, PLAYER_PAGE_VARIABLES } from '../../utils/seo';
 import { formatHeight, playerPath, splitPercentileCaption, totalGameLog } from '../../utils/players';
@@ -209,7 +209,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                             {headerTeamId && (
                                 <a href={leaguePath(league, `/year/${crumbSeason}/team/${headerTeamId}`)}>
                                     <img class={`h2 img img-fluid team-logo-${headerTeamId}`} width="50px"
-                                        src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${headerTeamId}.png`}
+                                        src={teamLogoUrl(league, headerTeamId, false)}
                                         alt={`${realTeamName} logo`} />
                                 </a>
                             )}
@@ -325,7 +325,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                                     <td class="text-left text-nowrap" colspan="1">
                                         <a class="d-flex align-items-center gap-1" href={leaguePath(league, `/year/${season}/team/${t.team_id}`)}>
                                             <img class={`img-fluid team-logo-${t.team_id}`} width="20px"
-                                                src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${t.team_id}.png`}
+                                                src={teamLogoUrl(league, t.team_id, false)}
                                                 alt={`${t.pos_team} logo`} />
                                             <span class="d-none d-md-inline">{cleanField(t, "pos_team")}</span>
                                         </a>

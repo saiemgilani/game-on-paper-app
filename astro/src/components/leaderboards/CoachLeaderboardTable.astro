@@ -1,7 +1,7 @@
 ---
 import { COACH_BOARDS, COACH_MIN_PLAYS, coachBoardColumns, coachGamesFloor, formatCoachCell, formatSeasonSpan, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow } from '../../utils/coaches';
 import { MEME_STRING_LIST } from '../../utils/constants';
-import { espnLogoLeague, leaguePath } from '../../utils/league';
+import { teamLogoUrl, leaguePath } from '../../utils/league';
 import { cleanField, countRegexMatches, generateColorRampValue } from '../../utils/misc';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import "../../styles/bootstrap-icons-subset.css";
@@ -49,7 +49,7 @@ const shade = (row: CoachRow, key: string) => {
 const hrefFor = (key: string) => (seasonView ? `?sort=${key}&season_view=${seasonView}` : `?sort=${key}`);
 const arrow = sortColumn.lowerIsBetter ? 'up' : 'down';
 const teamHref = (row: CoachRow) => leaguePath(league, `/year/${row.season}/team/${row.pos_team_id}`);
-const logoSrc = (row: CoachRow) => `https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${row.pos_team_id}.png`;
+const logoSrc = (row: CoachRow) => teamLogoUrl(league, String(row.pos_team_id), false);
 const teamIds = careers ? [] : [...new Set(qualified.concat(partial).map((r) => String(r.pos_team_id)))];
 // Rk, Coach, Team|Teams, G|Seasons, Plays (unless the board drops it), then the board's metrics
 const showPlays = !def.hidePlays;

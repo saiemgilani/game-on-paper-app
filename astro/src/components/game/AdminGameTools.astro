@@ -21,7 +21,7 @@ import { ALIGNMENT_LABEL, compareSources, type SourceComparison } from '../../ut
 import { retrieveGameSources, retrieveProcessedGame, type ProcessedGame } from '../../resources/python';
 import { getGameCacheConfig } from '../../utils/config';
 import { cleanAbbreviation, generateMarginalString, roundNumber } from '../../utils/misc';
-import { espnLogoLeague, type League } from '../../utils/league';
+import { teamLogoUrl, type League } from '../../utils/league';
 import { readSourceOverride } from '../../utils/sourceOverride';
 
 interface Props {
@@ -194,7 +194,7 @@ const cell = (value: number | null, fixed: number, percent?: boolean) =>
                                 <td class="box-heading" colspan="4" style="text-align: left;">
                                     <span class="d-flex align-items-center">
                                         <img class={`img-fluid team-logo-${team.id} me-2`} width="20px"
-                                             src={`https://a.espncdn.com/i/teamlogos/${espnLogoLeague(league)}/500/${team.id}.png`}
+                                             src={teamLogoUrl(league, team.id, false)}
                                              alt={`ESPN team id ${team.id}`} />
                                         {teamName(team.id)}
                                     </span>
