@@ -4,10 +4,11 @@
  * college leagues the coverage and conference reference rows. Every read goes through `requestSDV` (KV-cached,
  * stamp-keyed) with `strict`, so a route can tell an outage (503) from an empty table (404).
  */
-import { retrieveRows } from './sdv';
+import { retrieveRows, retrieveRowsFrom } from './sdv';
+import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import { shotsTable } from '../basketball/dashboards';
-import type { BasketballLeague } from '../utils/league';
+import { leagueSource, type BasketballLeague } from '../utils/league';
 
 /** League-wide rows are good for the ingest cadence; a subject's rows follow the football player page. */
 export const SEASON_TTL = 6 * 60 * 60;
@@ -184,16 +185,20 @@ export async function retrievePlayerSeasons(personId: number, league: Basketball
  * rows and no 2026 one, checked 2026-12-14). College: that season's ESPN `player_box` rows (`G`, `F`, `C`; every game of
  * his, so a blank row cannot hide the rest), since the ESPN `rosters` table starts in 2025 and the shot data in 2019.
  * A player with no row reads 200 and none, never a 404 (checked 2026-12-14).
+ * Bounded by the game page's read timeout, as the Value reads are (playerWar.ts): a stalled read is a failed one, never a
+ * compare page that waits on it.
  * ponytail: no bound on how far the pros' nearest season may be; positions rarely move, add one if a stale label shows.
  */
 export async function retrievePlayerPosition(season: number, personId: number, league: BasketballLeague): Promise<string | null> {
+    const get = <T>(table: string, query: Record<string, string>) =>
+        retrieveRowsFrom<T>(leagueSource(league), table, query, SEASON_TTL, true, NBA_READ_TIMEOUT_MS);
     if (BASKETBALL[league].statsLeagueId !== null) {
-        const rows = await read<{ season: number; position: string | null }>(league, 'rosters', { player_id: String(personId), select: 'season,position', limit: '200' }, SEASON_TTL, true);
+        const rows = await get<{ season: number; position: string | null }>('rosters', { player_id: String(personId), select: 'season,position', limit: '200' });
         return nearestPosition(rows.map((r) => ({ season: Number(r.season), position: r.position })), season);
     }
-    const rows = await read<{ athlete_position_abbreviation: string | null }>(league, 'player_box', {
+    const rows = await get<{ athlete_position_abbreviation: string | null }>('player_box', {
         season: String(season), athlete_id: String(personId), select: 'athlete_position_abbreviation', limit: '100',
-    }, SEASON_TTL, true);
+    });
     return nearestPosition(rows.map((r) => ({ season, position: r.athlete_position_abbreviation })), season);
 }
 

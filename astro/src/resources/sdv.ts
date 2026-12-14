@@ -1995,7 +1995,8 @@ export async function retrieveUsageLeaders(season: number, sort: string, league:
     try {
         const [content, fbs] = await Promise.all([
             requestSDV('usage_players', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, undefined, pin),
-            college ? requestSDV('team_summaries', new URLSearchParams({ season: String(season), select: 'team_id,pos_team', limit: '400' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true) : null,
+            // under the rows' pin, so a new usage_players ingest re-reads the school map with it
+            college ? requestSDV('team_summaries', new URLSearchParams({ season: String(season), select: 'team_id,pos_team', limit: '400' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, undefined, pin) : null,
         ]);
         if (!Array.isArray(content?.data)) throw new Error('no data array');
         if (!fbs) return content.data.slice(0, limit);
