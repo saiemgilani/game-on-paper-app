@@ -1,0 +1,15 @@
+---
+// One changelog entry under the NFL header (ACC-2026-0390): the site's markdown entry (pages/changelog/<date>.md), whose
+// own page is canonical. Any other path is the site's 404.
+import ChangelogEntry, { type ChangelogFrontmatter } from '../../../components/ChangelogEntry.astro';
+
+Astro.locals.league = 'nfl';
+const entries = import.meta.glob<{ frontmatter: ChangelogFrontmatter; Content: any }>('../../changelog/*.md', { eager: true });
+const date = Astro.params.date ?? '';
+const entry = /^\d{4}-\d{2}-\d{2}$/.test(date) ? entries[`../../changelog/${date}.md`] : undefined;
+if (!entry) {
+    return Astro.rewrite('/404');
+}
+const { Content } = entry;
+---
+<ChangelogEntry frontmatter={entry.frontmatter} url={`/nfl/changelog/${date}`} base="/nfl/changelog" canonicalPath={`/changelog/${date}`}><Content /></ChangelogEntry>

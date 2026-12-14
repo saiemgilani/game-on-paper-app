@@ -44,7 +44,7 @@ describe('explicit /nfl pages', () => {
         // (sitemap, sitemap-index, sitemap-players-[key]) cover both leagues from the root.
         // Game on Paper Plus (plus/**) is leagueless too: its export takes the league as a parameter.
         // assets/** answers requests for old content-hashed stylesheets and scripts (utils/assetUrl.ts).
-        const leagueless = /^(about|account|admin|api|assets|billing|changelog|data-sources|glossary|health|methodology|plus|pricing|404|sitemap(-[^/.]+)?|nfl|nba|wnba|mbb|wbb)(\/|\.)/;
+        const leagueless = /^(about|account|admin|api|assets|billing|changelog|glossary|health|methodology|plus|pricing|404|sitemap(-[^/.]+)?|nfl|nba|wnba|mbb|wbb)(\/|\.)/;
         // CFB-only, and not the same thing as leagueless: this page IS league
         // -specific, it just has no NFL counterpart -- the AP and Coaches polls
         // have no professional equivalent, and the CFP projection has no NFL
@@ -58,7 +58,9 @@ describe('explicit /nfl pages', () => {
         // NFL-only: the Next Gen Stats boards ('nfl-ngs'); NGS is the NFL's own player tracking, with no college version.
         // And the playoff picture ('nfl-playoff-picture'): seeds and odds for a seeded bracket. College's playoff.astro
         // is the CFP projection, a different page.
-        const nflOnly = /^(year\/\[year\]\/ngs\/|playoff-picture\.)/;
+        // And the changelog under the NFL header (ACC-2026-0390): the site has one changelog (leagueless above), which
+        // nfl/changelog/** renders from its markdown so an NFL reader keeps the NFL header. Data & Sources is a real twin.
+        const nflOnly = /^(year\/\[year\]\/ngs\/|playoff-picture\.|changelog\/)/;
         const nfl = walk(join(PAGES, 'nfl')).filter((p) => !nflOnly.test(p)).sort();
         expect(nfl).toEqual(cfb);
     });

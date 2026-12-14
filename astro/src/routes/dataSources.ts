@@ -1,0 +1,35 @@
+/**
+ * The Data & Sources page's read and its cache policy, done in the page's frontmatter (a streamed render builds the
+ * headers once that settles; routes/standings.ts says why). /data-sources is college football's, /nfl/data-sources the
+ * NFL's (ACC-2026-0390: the Tools link used to send an NFL reader to the college page and header).
+ */
+import type { AstroGlobal } from 'astro';
+import { sdvIngestStamp } from '../resources/sdv';
+import { isFeatureEnabled } from '../utils/features';
+import { freshnessStamp, STATUS_SURFACES, type FreshnessStamp } from '../utils/freshness';
+import { LEAGUES } from '../utils/league';
+
+export type DataSourcesLeague = 'cfb' | 'nfl';
+export interface DataStatusRow { label: string; live: boolean; stamp: FreshnessStamp | null }
+
+/** The 'data-status' rows: each surface's table in the league's schema (the schedule is the league's own table). */
+export async function prepareDataSources(Astro: AstroGlobal, league: DataSourcesLeague): Promise<{ showStatus: boolean; status: DataStatusRow[] }> {
+    // Off, the page reads nothing and its HTML is what the prerendered page served.
+    const showStatus = isFeatureEnabled('data-status', Astro.locals);
+    // sdvIngestStamp never rejects and shares one /v1/meta read per isolate; a missing key stays "Unknown"
+    const status = showStatus
+        ? await Promise.all(STATUS_SURFACES.map(async ({ label, table }) => ({
+            label,
+            live: table === null,
+            stamp: table ? freshnessStamp(await sdvIngestStamp(league, table === 'schedule' ? LEAGUES[league].scheduleTable : table)) : null,
+        })))
+        : [];
+    // A meta outage (no stamp at all) must not hold an all-"Unknown" table in the edge cache.
+    if (showStatus && status.every((s) => s.live || !s.stamp)) {
+        Astro.cache?.set(false);
+        Astro.response.headers.set('Cache-Control', 'no-store');
+    } else {
+        Astro.cache?.set({ maxAge: 60 * 5, tags: ['data-sources'] });
+    }
+    return { showStatus, status };
+}

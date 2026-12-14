@@ -79,3 +79,30 @@ describe('flag off (override)', () => {
         expect(cacheControl).not.toBe('no-store');
     }, 60_000);
 });
+
+// ACC-2026-0390: the NFL's copy (/nfl/data-sources) under the NFL header: the NFL's ESPN feeds, its own tables.
+describe('/nfl/data-sources', () => {
+    test('the NFL feeds, no college community data, and every row read from the nfl schema (its schedule is espn_schedule)', async () => {
+        h.datasets = { 'nfl.team_summaries': '2026-12-14T09:00:00Z' };
+        const { default: Page } = await import('../src/pages/nfl/data-sources.astro');
+        const res = await container.renderToResponse(Page, { request: new Request('https://gameonpaper.com/nfl/data-sources'), locals: {} as App.Locals });
+        const html = await res.text();
+        expect(html).toContain('<a href="https://espn.com/nfl">ESPN</a>');
+        expect(html).toContain('public NFL feeds');
+        expect(html).not.toContain('college football feeds');
+        expect(html).not.toContain('<strong>Community data</strong>');
+        expect(h.asked).toEqual(STATUS_SURFACES.filter((s) => s.table).map((s) => `nfl.${s.table === 'schedule' ? 'espn_schedule' : s.table}`));
+        expect(Object.fromEntries(rows(html))['Team leaderboards']).toBe('<time datetime="2026-12-14T09:00:00Z" data-freshness>Dec 14, 2026, 9:00 AM UTC</time>');
+        expect(h2s(html)).toEqual(H2);
+        // the NFL header: its scoreboard link and the canonical are the NFL's
+        expect(html).toContain('<link rel="canonical" href="https://gameonpaper.com/nfl/data-sources"');
+        expect(html).toMatch(/<a href="\/nfl" class="nav-link px-2 link-secondary">Scoreboard<\/a>/);
+        expect(res.headers.get('Cache-Control')).not.toBe('no-store');
+    }, 60_000);
+
+    test('the college page keeps its own feeds and community line', async () => {
+        const { html } = await render({});
+        expect(html).toContain('<a href="https://espn.com/college-football">ESPN</a>');
+        expect(html).toContain('<strong>Community data</strong>: <a href="https://collegefootballdata.com">');
+    }, 60_000);
+});

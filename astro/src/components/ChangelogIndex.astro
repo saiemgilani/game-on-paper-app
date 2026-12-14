@@ -1,0 +1,78 @@
+---
+// The changelog's index: the site's (pages/changelog/index.astro) and the NFL's (pages/nfl/changelog/index.astro,
+// ACC-2026-0390), whose entries link the NFL's copies and which names the site's index as canonical.
+import GenericPage from '../layouts/GenericPage.astro'
+
+interface Props {
+  /** where the entries live: '/changelog', or the NFL's '/nfl/changelog' */
+  base?: string
+  /** the site home the intro links */
+  home?: string
+  canonicalPath?: string
+}
+const { base = '/changelog', home = '/', canonicalPath } = Astro.props;
+const allLogs = Object.values(import.meta.glob('../pages/changelog/*.md', { eager: true }));
+
+function extractLogDate(url: URL | string): string {
+  return String(url).replace("/changelog/", "")
+}
+
+let yearLogs: Record<string, unknown[]> = {};
+for (const log of allLogs) {
+  const url = String((log as any).url)
+  if (url.includes("latest")) {
+    continue;
+  }
+  
+  const date: string = extractLogDate(url)
+  const year = date.slice(0, 4)
+  if (!Object.keys(yearLogs).includes(year)) {
+    yearLogs[year] = [];
+  }
+  yearLogs[year].push(log)
+}
+
+for (let [year, logs] of Object.entries(yearLogs)) {
+  logs.sort((a: any, b: any) => {
+      return extractLogDate(b.url).localeCompare(extractLogDate(a.url))
+  })
+}
+
+function generateLogHtml(log: any): string {
+  return `
+  <dl class="row">
+  <dt class="col-sm-3"><a href=${base}/${extractLogDate(log.url)}>${log.frontmatter.title}</a></dt>
+  <dd class="col-sm-9"><p>${log.frontmatter.subtitle}</p></dd>
+  </dl>
+  `
+}
+
+function generateLogSectionHtml(year: string, logs: any): string {
+  const logList = logs.map(generateLogHtml).join("\n")
+  return `
+  <h2 id="changelog-year-${year}">${year.toLocaleUpperCase()}</h2>
+  ${logList}
+  `
+}
+
+const yearKeysOrdered = Object.keys(yearLogs).sort((a, b) => Number(b) - Number(a))
+---
+<GenericPage title="Changelog | Game on Paper" subtitle='All updates to gameonpaper.com' slug='/changelog' breadcrumbs={[]} canonicalPath={canonicalPath}>
+      <div class="container mt-3">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h2>Changelog</h2>
+                <p class="m-0 mb-2 text-muted text-small">Learn more about recent changes to <a href={home}>gameonpaper.com</a>!</p>
+            </div>
+        </div>
+    </div>
+  <div class="container">
+    <div class="row mb-3">
+      <div class="col-12">
+      {
+        yearKeysOrdered.map((yr) => (<Fragment set:html={generateLogSectionHtml(yr, yearLogs[yr])} />)) 
+      }
+      </div>
+    </div>
+  </div>
+</GenericPage>

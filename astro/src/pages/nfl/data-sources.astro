@@ -1,0 +1,9 @@
+---
+// The NFL's Data & Sources (ACC-2026-0390): the NFL's feeds and tables, under the NFL header.
+import DataSourcesRoute from '../../components/routes/DataSourcesRoute.astro';
+import { prepareDataSources } from '../../routes/dataSources';
+
+Astro.locals.league = 'nfl';
+const { showStatus, status } = await prepareDataSources(Astro, 'nfl');
+---
+<DataSourcesRoute league="nfl" showStatus={showStatus} status={status} />

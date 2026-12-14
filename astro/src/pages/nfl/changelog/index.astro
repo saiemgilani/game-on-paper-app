@@ -1,0 +1,7 @@
+---
+// The changelog under the NFL header (ACC-2026-0390): one changelog for the site, so the site's index is canonical.
+import ChangelogIndex from '../../../components/ChangelogIndex.astro';
+
+Astro.locals.league = 'nfl';
+---
+<ChangelogIndex base="/nfl/changelog" home="/nfl" canonicalPath="/changelog" />

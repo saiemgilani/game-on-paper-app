@@ -1,0 +1,56 @@
+---
+// One changelog entry's page: the markdown pages' layout (layouts/ContentPage.astro) and the NFL's copy of each entry
+// (pages/nfl/changelog/[date].astro, ACC-2026-0390), which links its own index and names the site's page as canonical.
+import GenericPage, { type PageBreadcrumb } from '../layouts/GenericPage.astro';
+import { isFlagLive, isPlusLaunched } from '../utils/features';
+import { bballPlusItems, listPhrase } from '../utils/plus';
+
+export interface ChangelogFrontmatter {
+  title: string;
+  subtitle: string;
+  /** what on the page is now Plus (a changelog entry written before it was), shown once 'gop-plus' is on: "The all-time boards ..." */
+  plus?: string;
+  /** the basketball depth layer's note (owner 2026-12-11: drafted now, shown once 'gop-plus' launches): its parts and leagues are
+   *  the live ones (utils/plus.ts bballPlusItems, as the pricing card names them), so it never names a league or part that is off.
+   *  "Live" is isFlagLive, so a preview viewer also sees preview leagues named; that render is never cached (middleware.ts). */
+  plusBasketball?: boolean;
+}
+
+interface Props {
+  frontmatter: ChangelogFrontmatter;
+  url?: string;
+  /** the changelog index the breadcrumb links: '/changelog', or the NFL's '/nfl/changelog' */
+  base?: string;
+  /** the site's own copy of this entry, when this render is the NFL's */
+  canonicalPath?: string;
+}
+
+const { frontmatter, url, base = '/changelog', canonicalPath } = Astro.props;
+// a sentence naming the features below that Plus now gates, once Plus has launched (not for a preview cookie, as the
+// Header's Plus marks); before that the page is as it was
+const plusNote = frontmatter.plus && isPlusLaunched(Astro.locals) ? frontmatter.plus : null;
+const BBALL_LEAGUE_NAMES = { nba: 'the NBA', wnba: 'the WNBA', mbb: 'men’s college basketball', wbb: 'women’s college basketball' } as const;
+const live = (flag: string) => isFlagLive(flag, Astro.locals);
+const bballParts = frontmatter.plusBasketball && isPlusLaunched(Astro.locals) ? bballPlusItems(live) : [];
+const bballLeagues = (Object.keys(BBALL_LEAGUE_NAMES) as (keyof typeof BBALL_LEAGUE_NAMES)[]).filter(live).map((l) => BBALL_LEAGUE_NAMES[l]);
+
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: "Changelog", url: base, active: false },
+    { title: frontmatter.title, url, active: true },
+];
+
+---
+<GenericPage title={`${frontmatter.title} | Changelog | Game on Paper`} subtitle={frontmatter.subtitle} slug={frontmatter.title} breadcrumbs={breadcrumbs} canonicalPath={canonicalPath}>
+  <div class="container mb-3">
+    <h1 class="mb-0">{frontmatter.subtitle}</h1>
+    {plusNote && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus>{plusNote} They come with <a href="/pricing#plus">GoP Plus</a>.</p>}
+    {bballParts.length > 0 && bballLeagues.length > 0 && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus-basketball>In {listPhrase(bballLeagues)}, <a href="/pricing#plus">GoP Plus</a> includes {listPhrase(bballParts)}.</p>}
+  </div>
+  <div class="container">
+  <div class="row mb-3">
+    <div class="col-12">
+        <slot />
+    </div>
+  </div>
+  </div>
+</GenericPage>
