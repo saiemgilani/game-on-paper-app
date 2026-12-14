@@ -61,7 +61,7 @@ describe('the border colour guide lists only the colours the league can draw', (
     // with 1:00+ left, under 8 at any clock), not only the clock half
     const GREEN = ': the last 8:00 of the 4th quarter or overtime, within 16 points (two scores);'
         + ' inside the last 2:00, within 8 (one score); inside the last 1:00, or in a college overtime, within 7';
-    const ORANGE = ': the same, in the 4th quarter until the final minute; after that, and in overtime, the Green rule applies';
+    const ORANGE = ': the same, in the 4th quarter with 1:00 or more left; inside the last 1:00, and in overtime, the Green rule applies';
     test.each(Object.entries(flags))("NFL and CFB, 'spice-cues' %s: Green and Orange state the two-score margin", async (name, locals) => {
         const [green, orange] = name === 'on' ? ['Close late', 'Ranked, close late'] : ['Close game late', 'Ranked Opponents + close game late'];
         for (const [path, league] of [[NFL, 'nfl'], [CFB, 'cfb']]) {

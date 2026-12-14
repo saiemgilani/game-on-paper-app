@@ -360,8 +360,8 @@ describe('spice cues', () => {
                 'Green - Close game late: the last 8:00 of the 4th quarter or overtime, within 16 points (two scores);'
                     + ' inside the last 2:00, within 8 (one score); inside the last 1:00, or in a college overtime, within 7',
                 'Yellow - Upset watch',
-                'Orange - Ranked Opponents + close game late: the same, in the 4th quarter until the final minute;'
-                    + ' after that, and in overtime, the Green rule applies',
+                'Orange - Ranked Opponents + close game late: the same, in the 4th quarter with 1:00 or more left;'
+                    + ' inside the last 1:00, and in overtime, the Green rule applies',
                 'Red - FCS Upset',
             ]);
         }

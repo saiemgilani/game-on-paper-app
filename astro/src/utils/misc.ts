@@ -46,7 +46,7 @@ export const SPICE_LABEL: Record<SpiceLevel, string | null> = {
 export const SPICE_WHEN: Partial<Record<SpiceLevel, string>> = {
     [SpiceLevel.SERRANO]: ': the last 8:00 of the 4th quarter or overtime, within 16 points (two scores);'
         + ' inside the last 2:00, within 8 (one score); inside the last 1:00, or in a college overtime, within 7',
-    [SpiceLevel.GHOST]: ': the same, in the 4th quarter until the final minute; after that, and in overtime, the Green rule applies',
+    [SpiceLevel.GHOST]: ': the same, in the 4th quarter with 1:00 or more left; inside the last 1:00, and in overtime, the Green rule applies',
 };
 
 // The scoreboard card's border level (moved verbatim from GameThumb.astro so

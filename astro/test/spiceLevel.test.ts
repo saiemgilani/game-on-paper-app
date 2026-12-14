@@ -240,8 +240,8 @@ describe('SPICE_LABEL: the words for each colour', () => {
         }
     });
 
-    test("the Orange row's: Green's rule in the 4th quarter until the final minute; after that, and in overtime, Green", () => {
-        expect(SPICE_WHEN[SpiceLevel.GHOST]).toBe(': the same, in the 4th quarter until the final minute; after that, and in overtime, the Green rule applies');
+    test("the Orange row's: Green's rule in the 4th quarter with 1:00 or more left; inside the last 1:00, and in overtime, Green", () => {
+        expect(SPICE_WHEN[SpiceLevel.GHOST]).toBe(': the same, in the 4th quarter with 1:00 or more left; inside the last 1:00, and in overtime, the Green rule applies');
         for (const { period, clock, margin } of lateWindow()) {
             const orange = period === 4 && clock > 0 && twoMinuteRule(clock, margin);
             expect(calculateSpiceLevel(game({ period, clock, home: { score: 20 + margin, rank: 5 }, away: { score: 20, rank: 12 } })), `Q${period} ${clock}s, +${margin}`)
