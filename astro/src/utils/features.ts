@@ -889,8 +889,8 @@ export const FLAGS: Record<string, FeatureState> = {
     // ACC-2026-0389, inside 'bball-leaderboards-v2': a conference select on the college boards (/mbb/leaderboards and
     // /wbb/leaderboards, every board), the scatter's conference list (basketball/dashboards.ts). `?conference=<slug>` keeps
     // that conference's teams' rows: the ESPN team id the Teams, WAR, Shot Making and Lineups rows carry, and for the Impact
-    // board each player's team from the season's ncaa_player_crosswalk. A chosen conference reads the whole board (no
-    // 500-row cap); ranks, percentiles and shading stay the producer's among every D-I row, and the page says so.
+    // board each player's team from the season's ncaa_player_crosswalk. A chosen conference reads up to 10,000 rows
+    // (CLASS_CAP) instead of the 500 most used, and the caption names the cap; ranks, percentiles and shading stay the producer's among every D-I row, and the page says so.
     // Off: no read and the boards are today's, byte for byte.
     'bball-leaderboards-conference': 'preview',
     // The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player
@@ -913,7 +913,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'bball-scatter-conference-medians': 'preview',
     // ACC-2026-0383, inside 'bball-college-impact-scatter': the college team view's Faces mode draws each team's whole logo,
     // unclipped, as football's scatters do, while the logos would cover at most a fifth of the plot (nba/charts/scatterChart.ts
-    // logosUncrowded: every conference; never All D-I), the dark-mode file in dark mode; crowded, the circle crop stays.
+    // logosUncrowded: every conference; All D-I keeps the crop while more than ~107 teams are rated), the dark-mode file in dark mode; crowded, the circle crop stays.
     // Off: the circle crop everywhere and the page is today's, byte for byte.
     'bball-scatter-full-logos': 'preview',
     // The football game page's Team Stats panel gets a traditional "Box Score" table (first downs,

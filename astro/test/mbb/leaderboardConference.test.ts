@@ -140,6 +140,10 @@ describe('the filter', () => {
         const { data } = await board('?season=2026&board=teams&conference=nope');
         expect(data.conference!.selected).toBe('all');
         expect(data.rows!.length).toBe(FX.mbbRates.length);
+        // an unknown slug filters nothing, so it keeps the usual 500-row read
+        const impact = await board('?season=2026&conference=nope');
+        expect(read('ncaa_rapm').at(-1)!.q.limit).toBe(String(BOARD_CAP));
+        expect(impact.data.cap).toBeUndefined();
     });
 
     test('a failed conference read: no select, every row, and the page is not cached', async () => {
@@ -151,8 +155,13 @@ describe('the filter', () => {
         expect(html).not.toContain('id="lb-conference"');
         expect(html).toContain('The conference list is temporarily unavailable, so every conference is shown.');
         expect(A.response.headers.get('Cache-Control')).toBe('no-store');
-        // with no conference asked, a failed read just drops the select, unannounced
-        expect((await board('?season=2026&board=teams')).html).not.toContain('lb-conference-unavailable');
+        // with no conference asked, a failed read just drops the select, unannounced, and is still not cached
+        const plain = await board('?season=2026&board=teams');
+        expect(plain.html).not.toContain('lb-conference-unavailable');
+        expect(plain.A.response.headers.get('Cache-Control')).toBe('no-store');
+        // nothing is filtered, so the read keeps the usual cap
+        await board('?season=2026&conference=sec');
+        expect(read('ncaa_rapm').at(-1)!.q.limit).toBe(String(BOARD_CAP));
     });
 
     test('a crosswalk that fills its limit fails the board rather than dropping players', async () => {

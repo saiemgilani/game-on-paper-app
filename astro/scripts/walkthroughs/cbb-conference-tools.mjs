@@ -25,7 +25,8 @@ export default async (page, base) => {
   await page.waitForTimeout(1000);
   const group = page.locator('#lb-group');
   const next = await group.locator('option:not(:checked)').first().getAttribute('value');
-  await Promise.all([page.waitForURL((u) => u.href !== page.url(), { timeout: 60_000 }), group.selectOption(next)]);
+  const before = page.url();
+  await Promise.all([page.waitForURL((u) => u.href !== before, { timeout: 60_000 }), group.selectOption(next)]);
   await page.waitForLoadState('networkidle');
   if (!/conference=sec/.test(page.url())) throw new Error(`the column group dropped the conference: ${page.url()}`);
   await page.mouse.wheel(0, 600);

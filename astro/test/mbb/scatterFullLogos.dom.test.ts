@@ -56,6 +56,14 @@ test('a conference (16 logos) at phone width: whole logos, 30 px on their long s
     expect(String((images[0][1] as LoadedImage).src)).toMatch(/combiner\/i\?img=%2Fi%2Fteamlogos%2Fncaa%2F500%2Fa0\.png&w=96&h=96$/);
 });
 
+test('the highlighted team\'s logo is drawn larger (38 px on its long side)', () => {
+    const points = teams(8, 'h');
+    points[3] = { ...points[3], nets: true };
+    const sizes = draw(points, 390, true).filter((c) => c[0] === 'drawImage').map(([, , , , w, h]) => [w, h]);
+    expect(sizes.filter(([w]) => w === 38)).toEqual([[38, 19]]);
+    expect(sizes.filter(([w]) => w === 30).length).toBe(7);
+});
+
 test('dark mode draws the 500-dark file', () => {
     window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as any;
     const images = draw(teams(4, 'd'), 1280, true).filter((c) => c[0] === 'drawImage');

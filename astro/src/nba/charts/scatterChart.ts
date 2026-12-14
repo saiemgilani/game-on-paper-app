@@ -68,8 +68,8 @@ const LOGO_HI_PX = 38;
 
 /**
  * ACC-2026-0383's crowding rule: whole logos only while their squares would cover at most a fifth of the plot area at this
- * width. On a 390 px phone that is 28 logos, at 1280 px 107: every college conference (18 at most) draws whole logos,
- * All D-I (360+) keeps the circle crop at any width. Zoom does not change it.
+ * width. The chart on a 390 px phone is about 366 px wide, which allows 26 logos; at 1280 px, 107. Every college conference
+ * (18 at most) draws whole logos; All D-I (360+ rated teams) keeps the circle crop at any width. Zoom does not change it.
  */
 export function logosUncrowded(n: number, width: number): boolean {
   return n * LOGO_PX ** 2 <= 0.2 * (width - M.left - M.right) * (H - M.top - M.bottom);

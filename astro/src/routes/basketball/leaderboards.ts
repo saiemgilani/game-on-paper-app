@@ -82,8 +82,6 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     const confFiltered = confAsked !== '' && confAsked !== 'all';
     const confP = confOffered ? retrieveConferenceRows(season, league) : undefined;
     confP?.catch(() => {});
-    // a class or a conference reads the whole board: BOARD_CAP's most-used rows would leave out their low-usage players
-    const cap = playerClass || confFiltered ? CLASS_CAP : BOARD_CAP;
     let rows: BoardRow[] | null = null;
     let names = new Map<string, string>();
     let asOf: string | null | undefined;
@@ -109,6 +107,9 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
             confFailed = true;
         }
     }
+    // a class or a known conference reads up to CLASS_CAP rows, not BOARD_CAP's most-used 500, which would leave out
+    // their low-usage players (an unknown slug or a failed conference read filters nothing, so it keeps BOARD_CAP)
+    const cap = playerClass || confTeams ? CLASS_CAP : BOARD_CAP;
     try {
         const [read, ids, playerTeams] = await Promise.all([
             retrieveBoard(league, season, asked.board, asked.group, asked.unit, asked.impact, cap),
@@ -150,7 +151,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
         ...(currentFailed ? { currentFailed } : {}),
         ...(classOffered ? { classOffered: true as const } : {}),
         ...(playerClass ? { playerClass } : {}),
-        // the read's cap whenever it is not BOARD_CAP (a class or a conference read the whole board), for the caption
+        // the read's cap whenever it is not BOARD_CAP (a class or a conference read up to CLASS_CAP rows), for the caption
         ...(cap !== BOARD_CAP ? { cap } : {}),
         ...(classMissing ? { classMissing: true as const } : {}),
         ...(conference ? { conference } : {}),

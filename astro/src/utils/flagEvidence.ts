@@ -98,7 +98,7 @@ const CFB_FINAL = '/game/401856682';
 const BASKETBALL_SIGNOFF = 'design-owner-signoff';
 
 /** ACC-2026-0374, 0383 and 0389: the college scatter's medians and logos, and the leaderboards' conference select */
-const CBB_INBOX_PR = 849;
+const CBB_INBOX_PR = 850;
 
 /** the batch of #gop-inbox asks (G22-G26) */
 const GOP_INBOX_PR = 769;
