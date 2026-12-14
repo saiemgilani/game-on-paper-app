@@ -338,12 +338,12 @@ describe('spice cues', () => {
     });
 
     test('flag on: the legend reads SPICE_LABEL, in border order', async () => {
-        const { SPICE_LABEL } = await import('../src/utils/misc');
+        const { SPICE_LABEL, SPICE_WHEN } = await import('../src/utils/misc');
         expect(legend(await page({}) /* the public viewer */)).toEqual([
             'Gray - normal',
-            `Green - ${SPICE_LABEL['close-late']} (last 8:00 of the 4th quarter, or overtime)`,
+            `Green - ${SPICE_LABEL['close-late']}${SPICE_WHEN['close-late']}`,
             `Yellow - ${SPICE_LABEL['ranked-upset']}`,
-            `Orange - ${SPICE_LABEL['ranked-close-late']} (last 8:00 of the 4th quarter)`,
+            `Orange - ${SPICE_LABEL['ranked-close-late']}${SPICE_WHEN['ranked-close-late']}`,
             `Red - ${SPICE_LABEL['fcs-upset']}`,
         ]);
     });
@@ -357,9 +357,11 @@ describe('spice cues', () => {
             expect(html).not.toContain('spice-cue');
             expect(legend(html)).toEqual([
                 'Gray - normal',
-                'Green - Close game late (last 8:00 of the 4th quarter, or overtime)',
+                'Green - Close game late: the last 8:00 of the 4th quarter or overtime, within 16 points (two scores);'
+                    + ' inside the last 2:00, within 8 (one score); inside the last 1:00, or in a college overtime, within 7',
                 'Yellow - Upset watch',
-                'Orange - Ranked Opponents + close game late (last 8:00 of the 4th quarter)',
+                'Orange - Ranked Opponents + close game late: the same, in the 4th quarter with 1:00 or more left;'
+                    + ' inside the last 1:00, and in overtime, the Green rule applies',
                 'Red - FCS Upset',
             ]);
         }

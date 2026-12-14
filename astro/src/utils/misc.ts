@@ -37,6 +37,18 @@ export const SPICE_LABEL: Record<SpiceLevel, string | null> = {
     [SpiceLevel.REAPER]: 'FCS upset',
 };
 
+// What "close late" means, for the legend's Green and Orange rows (after the label): calculateSpiceLevel's isLateInGame
+// and its margins, kept beside it so the rule and its description change together. Inside the late window, two scores
+// (9-16) need 2:00 left in the period (clock % 900), one score (8 or fewer) 1:00, and under 8 counts at any clock; Q4
+// 0:00 is not late. A college overtime has no clock (ESPN sends 0:00), so it is the under-8 rule. Orange is the
+// 2:00/1:00 branch in the 4th quarter only: the final minute and overtime fall through to Green's under-8 rule.
+// (Yellow and Red are checked first and have their own rows.) No apostrophes: the legend tests read the raw HTML.
+export const SPICE_WHEN: Partial<Record<SpiceLevel, string>> = {
+    [SpiceLevel.SERRANO]: ': the last 8:00 of the 4th quarter or overtime, within 16 points (two scores);'
+        + ' inside the last 2:00, within 8 (one score); inside the last 1:00, or in a college overtime, within 7',
+    [SpiceLevel.GHOST]: ': the same, in the 4th quarter with 1:00 or more left; inside the last 1:00, and in overtime, the Green rule applies',
+};
+
 // The scoreboard card's border level (moved verbatim from GameThumb.astro so
 // the legend's claims can be tested; test/spiceLevel.test.ts). Changes since: "FCS leading" is strict, so a tied
 // FBS-FCS game is not an FCS upset; and since 2026-12-04 "late" is the last 8:00 of the 4th quarter or any overtime

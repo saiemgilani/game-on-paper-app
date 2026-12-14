@@ -22,15 +22,27 @@ beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
 
-async function legend(path: string, locals: Record<string, unknown>) {
+async function guide(path: string, locals: Record<string, unknown>) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
     const html = await container.renderToString(SchedulePage, {
         props: { season: 2026, week: 13, isScoreboard: true, games: events(path) },
         request: new Request('https://gameonpaper.com/'),
         locals: locals as any,
     });
-    const guide = html.slice(html.indexOf('Game border color guide'), html.indexOf('</caption>'));
-    return [...guide.matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]);
+    return html.slice(html.indexOf('Game border color guide'), html.indexOf('</caption>'));
+}
+
+async function legend(path: string, locals: Record<string, unknown>) {
+    return [...(await guide(path, locals)).matchAll(/<strong>([^<]+)<\/strong>/g)].map((m) => m[1]);
+}
+
+// each color's row text after "<strong>Colour</strong> - ", tags and the HTML-escaped characters undone
+async function legendRows(path: string, locals: Record<string, unknown>) {
+    const rows: Record<string, string> = {};
+    for (const m of (await guide(path, locals)).matchAll(/<li><strong>([^<]+)<\/strong> - ([\s\S]*?)<\/li>/g)) {
+        rows[m[1]] = m[2].replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    }
+    return rows;
 }
 
 describe('the border colour guide lists only the colours the league can draw', () => {
@@ -43,6 +55,20 @@ describe('the border colour guide lists only the colours the league can draw', (
 
     test.each(Object.entries(flags))("CFB, 'spice-cues' %s: all five colours", async (_, locals) => {
         expect(await legend(CFB, { ...locals, league: 'cfb' })).toEqual(['Gray', 'Green', 'Yellow', 'Orange', 'Red']);
+    });
+
+    // Green and Orange state the margin half of "close late" (calculateSpiceLevel: two scores with 2:00+ left, one score
+    // with 1:00+ left, under 8 at any clock), not only the clock half
+    const GREEN = ': the last 8:00 of the 4th quarter or overtime, within 16 points (two scores);'
+        + ' inside the last 2:00, within 8 (one score); inside the last 1:00, or in a college overtime, within 7';
+    const ORANGE = ': the same, in the 4th quarter with 1:00 or more left; inside the last 1:00, and in overtime, the Green rule applies';
+    test.each(Object.entries(flags))("NFL and CFB, 'spice-cues' %s: Green and Orange state the two-score margin", async (name, locals) => {
+        const [green, orange] = name === 'on' ? ['Close late', 'Ranked, close late'] : ['Close game late', 'Ranked Opponents + close game late'];
+        for (const [path, league] of [[NFL, 'nfl'], [CFB, 'cfb']]) {
+            const rows = await legendRows(path, { ...locals, league });
+            expect(rows.Green).toBe(green + GREEN);
+            expect(rows.Orange).toBe(league === 'cfb' ? orange + ORANGE : undefined);
+        }
     });
 
     // every real NFL game replayed live at any period, clock and margin; `tagged` also gives the teams the AFC/NFC group
