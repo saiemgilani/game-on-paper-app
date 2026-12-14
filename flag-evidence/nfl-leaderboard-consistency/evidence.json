@@ -1,6 +1,6 @@
 {
  "flag": "nfl-leaderboard-consistency",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -115,12 +115,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 2524 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 2894 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3116 ms",
+   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 2729 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3100 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3063 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2523.8103,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2728.96315,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -128,7 +128,7 @@
     {
      "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
      "cls": 0,
-     "lcp_ms": 2893.8602500000006,
+     "lcp_ms": 3099.502,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -136,7 +136,7 @@
     {
      "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3115.7613,
+     "lcp_ms": 3063.2440000000006,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -168,7 +168,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",

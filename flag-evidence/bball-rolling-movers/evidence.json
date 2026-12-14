@@ -1,6 +1,6 @@
 {
  "flag": "bball-rolling-movers",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -96,23 +96,23 @@
     {
      "route": "/nba/leaders",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2344.1834999999996,
+     "lcp_ms": 2490.1345000000006,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wnba/leaders",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2419.8739999999993,
+     "lcp_ms": 2352.4489,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/leaders",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2322.5369999999994,
+     "cls": 0,
+     "lcp_ms": 2376.33,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -146,7 +146,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,6 +1,6 @@
 {
  "flag": "usage-leaderboard",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -98,22 +98,22 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2026/players/usage: CLS 0.000, LCP 3039 ms",
+   "reason": "/year/2026/players/usage: CLS 0.000, LCP 3326 ms; /nfl/year/2026/players/usage: CLS 0.000, LCP 2744 ms",
    "routes": [
     {
      "route": "/year/2026/players/usage",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2239.896,
+     "lcp_ms": 3326.1973000000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2026/players/usage",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3039.1559499999994,
+     "lcp_ms": 2744.489,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.002519408515946667,
      "status": "warn"
     }
    ]
@@ -154,7 +154,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",

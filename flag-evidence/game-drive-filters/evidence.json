@@ -1,6 +1,6 @@
 {
  "flag": "game-drive-filters",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -69,12 +69,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401869533: CLS 0.000, LCP 2846 ms; /nfl/game/401873108: CLS 0.000, LCP 2713 ms",
+   "reason": "/game/401869533: CLS 0.000, LCP 2749 ms; /nfl/game/401873108: CLS 0.000, LCP 2785 ms",
    "routes": [
     {
      "route": "/game/401869533",
      "cls": 0,
-     "lcp_ms": 2845.954274999999,
+     "lcp_ms": 2748.7767,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -82,7 +82,7 @@
     {
      "route": "/nfl/game/401873108",
      "cls": 0,
-     "lcp_ms": 2712.8990000000003,
+     "lcp_ms": 2784.57,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",

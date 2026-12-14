@@ -1,6 +1,6 @@
 {
  "flag": "bball-metric-help",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -79,17 +79,17 @@
     {
      "route": "/mbb/leaderboards?season=2026",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2345.3682,
+     "lcp_ms": 2306.72955,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00000421149569865906,
      "status": "pass"
     },
     {
      "route": "/nba/leaderboards?season=2027&qualified=all",
-     "cls": 0.000008198966910101925,
-     "lcp_ms": 2334.9278000000004,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2305.7616,
      "runs": 3,
-     "cls_observed": 0.00035827477374549265,
+     "cls_observed": 0.000005852899150444129,
      "status": "pass"
     }
    ]
@@ -121,7 +121,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",

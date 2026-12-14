@@ -1,6 +1,6 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -210,13 +210,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/teams: CLS 0.000, LCP 2501 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2426.5285,
+     "lcp_ms": 2476.3308000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -224,10 +224,10 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2501.2278999999994,
+     "lcp_ms": 2309.895099999999,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "warn"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     }
    ]
   },
@@ -462,7 +462,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",
@@ -520,5 +520,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "c3c1709f7da6ce51a59850216070f9f3c936eb9e29ade585bdff6292bfb91bb7"
+ "verdict_digest": "46fc7f699a4a6bcaa99d5dfc0a965217299fccc436a5c7c845936d3008fedf47"
 }

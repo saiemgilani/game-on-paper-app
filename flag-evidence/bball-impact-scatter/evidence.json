@@ -1,6 +1,6 @@
 {
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -165,25 +165,25 @@
     {
      "route": "/nba/scatter?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2243.3954999999996,
+     "lcp_ms": 2349.916,
      "runs": 3,
-     "cls_observed": 0.004385230020016484,
+     "cls_observed": 0.004387800112263357,
      "status": "pass"
     },
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2340.7485499999993,
+     "lcp_ms": 2316.9980000000005,
      "runs": 3,
      "cls_observed": 0.0022763930655887543,
      "status": "pass"
     },
     {
      "route": "/wnba/scatter",
-     "cls": 0.006737525470728563,
-     "lcp_ms": 2413.5539999999996,
+     "cls": 0.006733913338453483,
+     "lcp_ms": 2317.6238,
      "runs": 3,
-     "cls_observed": 0.014292601546720391,
+     "cls_observed": 0.014295171638967265,
      "status": "pass"
     }
    ]
@@ -224,7 +224,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",

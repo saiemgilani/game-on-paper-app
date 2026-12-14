@@ -1,6 +1,6 @@
 {
  "flag": "wnba-play-styles",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -75,16 +75,16 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wnba/players/1629481?season=2025: CLS 0.000, LCP 2622 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/wnba/players/1629481?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2621.7939999999994,
+     "lcp_ms": 2474.7524000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -115,7 +115,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",
@@ -149,5 +149,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "a15ba38760a22d0f0f87ea8b642b3ff2358cdeaa19cc0219cffbd4f9d0afd647"
+ "verdict_digest": "492385578d978305d6ef54ffe6913dc025c240f579eda59170693ad371b9c65f"
 }

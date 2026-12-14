@@ -1,6 +1,6 @@
 {
  "flag": "gop-plus",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -40,7 +40,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN; /year/2025/teams/deserved-wins @ mobile: no [data-flag=\"gop-plus\"]; /year/2025/teams/deserved-wins @ desktop: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ mobile: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ desktop: no [data-flag=\"gop-plus\"]",
+   "reason": "/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN; /year/2025/teams/deserved-wins @ mobile: no [data-flag=\"gop-plus\"]; /year/2025/teams/deserved-wins @ desktop: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ mobile: no [data-flag=\"gop-plus\"]; /all-time/players/passing @ desktop: no [data-flag=\"gop-plus\"]",
    "loads": [
     {
      "route": "/pricing",
@@ -65,20 +65,9 @@
      "route": "/pricing",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/year/2025/teams/deserved-wins",
@@ -143,23 +132,23 @@
    ]
   },
   "E3": {
-   "reason": "/pricing: CLS 0.058, LCP 2497 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing); /all-time/players/passing: CLS 0.000, LCP 2882 ms",
+   "reason": "/pricing: CLS 0.000, LCP 2650 ms; /year/2025/teams/deserved-wins: CLS 0.000, LCP 3330 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing); /all-time/players/passing: CLS 0.000, LCP 2875 ms",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0.05806605835970177,
-     "lcp_ms": 2497.4392000000007,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2649.9315,
      "runs": 3,
-     "cls_observed": 0.056516890041518865,
+     "cls_observed": 0.05651431994927199,
      "status": "warn"
     },
     {
      "route": "/year/2025/teams/deserved-wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 2255.8340000000007,
+     "lcp_ms": 3330.38472396844,
      "runs": 3,
      "cls_observed": 0.00001457825434151213,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/search/seasons",
@@ -171,7 +160,7 @@
     {
      "route": "/all-time/players/passing",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 2882.0109999999995,
+     "lcp_ms": 2874.82215,
      "runs": 3,
      "cls_observed": 0.00000842299139731812,
      "status": "warn"
@@ -262,7 +251,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",

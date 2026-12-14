@@ -1,6 +1,6 @@
 {
  "flag": "nfl-drive-efficiency",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -89,20 +89,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 2728 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 2728 ms",
+   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 2723 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 2731 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/drive-efficiency",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2728.1021999999994,
+     "lcp_ms": 2723.062099999999,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.00032527966221212806,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2015/teams/drive-efficiency",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2728.1515999999997,
+     "lcp_ms": 2730.9177499999996,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -134,7 +134,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",

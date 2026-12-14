@@ -1,6 +1,6 @@
 {
  "flag": "bball-coaches",
- "generated_at": "2026-12-13T23:33:12.354Z",
+ "generated_at": "2026-12-14T11:16:13.885Z",
  "base": "https://gameonpaper.com",
  "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
  "method": "production-preview",
@@ -106,13 +106,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wnba/coaches?season=2025: CLS 0.000, LCP 3335 ms",
+   "status": "fail",
+   "reason": "/wnba/coaches?season=2025: CLS 0.000, LCP 4536 ms",
    "routes": [
     {
      "route": "/nba/coaches",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2413.5700000000006,
+     "lcp_ms": 2479.3694,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,10 +120,10 @@
     {
      "route": "/wnba/coaches?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3335.4657616149298,
+     "lcp_ms": 4535.87205,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     }
    ]
   },
@@ -164,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-13T23:33:12.354Z"
+   "generated_at": "2026-12-14T11:16:13.885Z"
   },
   "E5": {
    "status": "n/a",
@@ -222,5 +222,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "bf21c328162019d35c192fb09dd6aaf3cf9f032ff2ece3c9acd8fbcbfb12a1f2"
+ "verdict_digest": "a87cf33793c6c3e2ba86d20b0e8cf9f09491a66367f082f51cd7519732ea5b22"
 }
