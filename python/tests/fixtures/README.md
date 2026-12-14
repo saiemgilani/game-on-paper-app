@@ -99,7 +99,7 @@ sha256 for its copy.
 - The NFL 2005 season parquet is an 18-game stub and is outside both splits.
 - Holdout contamination: the bundled NFL field-position curve (2016-2025
   drives) and the NFL EP model (1999-2025), and the college EP model
-  (2004-2025 per its card), all span the holdouts; see
+  (2004-2026 per its card), all span the holdouts; see
   `provenance.holdout_contamination` and the curve sensitivity run
   (NFL: train-only curve gives holdout Brier 0.1177 vs 0.1174).
 
