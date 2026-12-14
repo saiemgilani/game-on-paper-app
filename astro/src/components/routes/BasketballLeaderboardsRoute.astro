@@ -25,7 +25,7 @@ import { basketballHelpKey, metricHelpButton, metricHelpPopovers } from '../../u
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: LeaderboardsParams }
-const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, conference, bpmOnly = false } = Astro.props.data;
+const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, conference, conferenceFailed, bpmOnly = false } = Astro.props.data;
 const { board, group, unit, impact, bases, basis, view, qualified, sort, basisFallback, viewFallback } = controls;
 const vsCurrent = board === 'impact' && impact === 'current';
 // 'bball-metric-help': a "?" beside each column with a glossary entry, its definition in a popover on tap (the column
@@ -226,6 +226,9 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
     )}
     {playerClass && (
       <p class="small text-muted" id="lb-class-note">{classNote(playerClass)}</p>
+    )}
+    {conferenceFailed && (
+      <p class="small text-muted" id="lb-conference-unavailable">The conference list is temporarily unavailable, so every conference is shown.</p>
     )}
     {confLabel && (
       <p class="small text-muted" id="lb-conference-note">{board === 'teams' ? `${confLabel} teams` : board === 'lineups' ? `${confLabel} teams' units` : `Players on ${confLabel} teams`} only; ranks, percentiles and shading are still among every D-I {board === 'teams' ? 'team' : board === 'lineups' ? 'unit' : 'player'}.</p>

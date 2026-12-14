@@ -54,6 +54,8 @@ export interface LeaderboardsParams {
      * every row, the default). Absent with the flag off, or when the season's conference read failed (the page is then not cached).
      */
     conference?: { options: ConferenceOption[]; selected: string };
+    /** a conference was asked for but the season's conference read failed: every conference is shown, and the page says so */
+    conferenceFailed?: true;
 }
 
 /** The college player boards a class filter applies to, and the column holding the id its roster read returns. */
@@ -147,8 +149,11 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
         ...(asOf !== undefined ? { asOf } : {}),
         ...(currentFailed ? { currentFailed } : {}),
         ...(classOffered ? { classOffered: true as const } : {}),
-        ...(playerClass ? { playerClass, cap } : {}),
+        ...(playerClass ? { playerClass } : {}),
+        // the read's cap whenever it is not BOARD_CAP (a class or a conference read the whole board), for the caption
+        ...(cap !== BOARD_CAP ? { cap } : {}),
         ...(classMissing ? { classMissing: true as const } : {}),
         ...(conference ? { conference } : {}),
+        ...(confFailed && confFiltered ? { conferenceFailed: true as const } : {}),
     };
 }

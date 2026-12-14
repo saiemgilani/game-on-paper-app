@@ -15,13 +15,16 @@ type Row = Record<string, any>;
 const FX = JSON.parse(gunzipSync(readFileSync(new URL('../fixtures/leaderboards-v2-2026.json.gz', import.meta.url))).toString()) as Record<string, Row[]>;
 const SECFIX = readFix<{ sec_espn_team_ids: number[]; crosswalk: { ncaa_player_id: string; espn_team_id: number }[] }>('college_impact_2026_sec.json.gz');
 const SEC = new Set(SECFIX.sec_espn_team_ids);
+// BB-G27's two boards: the 2025-26 MBB WAR board (player_war) and the 2026-27 Shot Making rows (shot_quality_season)
+const WB = JSON.parse(gunzipSync(readFileSync(new URL('../fixtures/war-boards-2026.json.gz', import.meta.url))).toString()) as Record<string, Row[]>;
+const CF = JSON.parse(gunzipSync(readFileSync(new URL('../fixtures/class-filter-boards.json.gz', import.meta.url))).toString()) as Record<string, Row[]>;
 
 const sdv = vi.hoisted(() => ({ calls: [] as { table: string; q: Record<string, string> }[], crosswalk: null as Row[] | null }));
 function serve(table: string, q: Record<string, string>): Row[] {
     sdv.calls.push({ table, q });
     const t: Record<string, Row[]> = {
         ncaa_rapm: q.select === 'player_id,player' ? FX.mbbNames : FX.mbbImpact, team_season_rates: FX.mbbRates, lineup_seasons: FX.mbbLineups,
-        ncaa_player_crosswalk: sdv.crosswalk ?? SECFIX.crosswalk,
+        ncaa_player_crosswalk: sdv.crosswalk ?? SECFIX.crosswalk, player_war: WB.mbbWar, shot_quality_season: CF.mbbPoe2027,
     };
     if (!t[table]) throw new Error(`no capture for ${table}`);
     return t[table].filter((r) => !q.poss__gte || r.poss >= Number(q.poss__gte)).slice(0, Number(q.limit ?? 1000));
@@ -34,11 +37,12 @@ vi.mock('../../src/resources/sdv', async (orig) => ({
 const conf = vi.hoisted(() => ({ down: false, reads: 0 }));
 vi.mock('../../src/resources/nbaShots', async (orig) => ({
     ...(await orig<typeof import('../../src/resources/nbaShots')>()),
-    retrieveConferenceRows: async () => {
+    retrieveConferenceRows: async (season: 2026 | 2027) => {
         conf.reads++;
         if (conf.down) throw new Error('down');
-        return { teams: conferences(2026), groups: conferenceNames(2026) };
+        return { teams: conferences(season), groups: conferenceNames(season) };
     },
+    retrieveSeasonPlayerRows: async () => [],
 }));
 
 import { BOARD_CAP, CLASS_CAP, retrieveNcaaPlayerTeams } from '../../src/resources/leaderboards';
@@ -48,7 +52,7 @@ import { FLAGS } from '../../src/utils/features';
 
 const fakeAstro = (query: string, on = true) => ({
     params: {}, url: new URL(`https://gameonpaper.com/mbb/leaderboards${query}`),
-    locals: { preview: true, flagOverrides: { 'bball-leaderboards-v2': true, 'bball-war-boards': false, 'bball-leaderboards-conference': on } },
+    locals: { preview: true, flagOverrides: { 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'bball-leaderboards-conference': on } },
     cache: { set: vi.fn() }, response: { headers: new Headers() },
 }) as any;
 let container: AstroContainer;
@@ -117,6 +121,21 @@ describe('the filter', () => {
         expect(data.rows!.every((r) => SEC.has(Number(r.team_id)))).toBe(true);
     });
 
+    test('WAR and Shot Making: their rows\' own ESPN team ids (every captured row resolves to a conference)', async () => {
+        const confOf = (season: 2026 | 2027) => new Map(conferences(season).map((r) => [Number(r.team_id), r.conference_id]));
+        expect(WB.mbbWar.every((r) => confOf(2026).has(Number(r.team_id)))).toBe(true);
+        const war = await board('?season=2026&board=value&conference=sec');
+        expect(read('player_war')[0].q.limit).toBe(String(CLASS_CAP));
+        const want = WB.mbbWar.filter((r) => confOf(2026).get(Number(r.team_id)) === 'mbb:sec').map((r) => r.player_name).sort();
+        expect(want.length).toBe(34);
+        expect(war.data.rows!.map((r) => r.player_name).sort()).toEqual(want);
+        expect(war.data.cap).toBe(CLASS_CAP);
+        const poe = await board('?season=2027&board=poe&qualified=all&conference=sec');
+        expect(poe.data.rows!.length).toBe(CF.mbbPoe2027.filter((r) => confOf(2027).get(Number(r.team_id)) === 'mbb:sec').length);
+        expect(poe.data.rows!.length).toBeGreaterThan(0);
+        expect(poe.data.rows!.every((r) => r.team_tricode === 'MIZ')).toBe(true);
+    });
+
     test('an unknown conference is every row', async () => {
         const { data } = await board('?season=2026&board=teams&conference=nope');
         expect(data.conference!.selected).toBe('all');
@@ -129,8 +148,11 @@ describe('the filter', () => {
         const { data, html, A } = await board('?season=2026&board=teams&conference=sec');
         expect(data.conference).toBeUndefined();
         expect(data.rows!.length).toBe(FX.mbbRates.length);
-        expect(html).not.toContain('lb-conference');
+        expect(html).not.toContain('id="lb-conference"');
+        expect(html).toContain('The conference list is temporarily unavailable, so every conference is shown.');
         expect(A.response.headers.get('Cache-Control')).toBe('no-store');
+        // with no conference asked, a failed read just drops the select, unannounced
+        expect((await board('?season=2026&board=teams')).html).not.toContain('lb-conference-unavailable');
     });
 
     test('a crosswalk that fills its limit fails the board rather than dropping players', async () => {
