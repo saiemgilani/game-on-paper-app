@@ -57,6 +57,18 @@ describe('/nfl/changelog', () => {
         expect(html).toContain(`<link rel="canonical" href="https://gameonpaper.com/changelog/${date}"`);
         expect(html).toContain('<a href="/nfl/changelog">Changelog</a>');
         expect(html).toMatch(/<a href="\/nfl" class="nav-link px-2 link-secondary">Scoreboard<\/a>/);
-        expect(html).toContain('<h1 class="mb-0">');
+        // one document: the markdown's own layout, not wrapped in a second page
+        expect(html.match(/<html/g)).toHaveLength(1);
+        expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+        expect(html.match(/<h1 class="mb-0">/g)).toHaveLength(1);
+    }, 60_000);
+
+    test('the site\'s entry is unchanged: breadcrumb to /changelog, its own URL canonical', async () => {
+        const date = ENTRIES.at(-1)!;
+        const { default: Page } = await import(`../src/pages/changelog/${date}.md`);
+        const html = await container.renderToString(Page, { request: new Request(`https://gameonpaper.com/changelog/${date}`), locals: {} as any });
+        expect(html.match(/<html/g)).toHaveLength(1);
+        expect(html).toContain(`<link rel="canonical" href="https://gameonpaper.com/changelog/${date}"`);
+        expect(html).toContain('<a href="/changelog">Changelog</a>');
     }, 60_000);
 });
