@@ -13,7 +13,7 @@ import { leaguePath, type League } from '../utils/league';
 import { GAME_PERCENTILE_MIN_PLAYS, NO_COHORT, seasonGamePercentileGroup, isEspnAthleteId, isGsisId, PLAYER_NAME_FIELD, type GameLadderCohort, type PlayerCategory, type PlayerGameRow, type SeasonRow } from '../utils/players';
 import {
     resolveEspnAthleteId, retrievePlayer, retrievePlayerSeasons, retrievePlayerGames, retrievePlayerSplits,
-    retrieveNflEspnGameIds, retrievePlayerGamePercentiles, retrievePlayerSplitPercentiles, retrieveTeamSummaries, retrieveRankedRows, retrievePlayerPassPlays,
+    retrieveNflEspnGameIds, retrievePlayerGamePercentiles, retrievePlayerSplitPercentiles, retrieveTeamSummaries, retrieveRankedRows, retrievePlayerPassPlays, retrievePlayerUsage,
     PLAYER_READ_TIMEOUT_MS, type SDVPlayer, type SDVPlayerSplit, type SDVTeamSummary,
 } from '../resources/sdv';
 
@@ -34,6 +34,7 @@ import { isFeatureEnabled } from '../utils/features';
 import { neighborSelfRow, PLAYER_NEIGHBOR_METRICS, playerKey, playerNeighborLists, type NeighborList } from '../utils/neighbors';
 import { passDirectionFirstSeason, type PassPlay } from '../utils/passDirection';
 import { retrieveNflPlayerWar, type NflPlayerWarRow } from '../resources/playerWar';
+import { USAGE_FIRST_SEASON, type UsageRow } from '../utils/usageBoard';
 
 /** Every section's data, each the empty shape when its read failed. */
 export interface PlayerSections {
@@ -61,8 +62,11 @@ export interface PlayerSections {
     /** his nflWAR row(s) this season ('nfl-player-war'): undefined = no read (flag off, not the NFL, the career view) and
      *  no block; null = a failed read; [] = no row */
     war?: NflPlayerWarRow[] | null;
+    /** his usage_players rows this season, one per team ('player-profile-tiles'); [] with the flag off, before
+     *  USAGE_FIRST_SEASON, in the career view, or on a failed read (`failed.usage`) */
+    usage: UsageRow[];
     /** which panels have to say "unavailable" instead of "nothing to show" */
-    failed: { seasons: boolean; games: boolean; splits: boolean; neighbors: boolean };
+    failed: { seasons: boolean; games: boolean; splits: boolean; neighbors: boolean; usage: boolean };
 }
 
 export interface PlayerParams {
@@ -291,6 +295,9 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
         // 'nfl-player-war': his season row by his gsis id; a failed read rejects, so the page is degraded (not cached)
         season === null || league !== 'nfl' || !isFeatureEnabled('nfl-player-war', locals) ? Promise.resolve(undefined)
             : retrieveNflPlayerWar(season, player.gsis_id),
+        // 'player-profile-tiles': his usage_players rows (target and share-of-team), from the table's first sound season
+        season === null || !isFeatureEnabled('player-profile-tiles', locals) || season < USAGE_FIRST_SEASON ? Promise.resolve([])
+            : retrievePlayerUsage(player.espn_id, season, league),
     ] as Promise<unknown>[]).map((read) => withDeadline(read)));
     const value = (i: number, empty: any): any => {
         const r = reads[i];
@@ -324,12 +331,13 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             espnGameIds: value(3, {}), leagueBreaks: ladder?.breaks ?? {},
             leagueCohort: ladder?.cohort ?? NO_COHORT, teamRows: value(5, []),
             splitBreaks: splitLadder?.breaks ?? {}, splitCohorts: splitLadder?.cohorts ?? {},
-            neighborLists, passPlays: value(7, null),
+            neighborLists, passPlays: value(7, null), usage: value(9, []),
             // spread only when read, so the flag-off sections are the same object as before
             ...(reads[8].status === 'fulfilled' && reads[8].value === undefined ? {} : { war: value(8, null) }),
             failed: {
                 seasons: reads[0].status === 'rejected', games: reads[1].status === 'rejected',
                 splits: reads[2].status === 'rejected', neighbors: neighborsFailed,
+                usage: reads[9].status === 'rejected',
             },
         },
         degraded: reads.some((r) => r.status === 'rejected') || neighborsFailed,

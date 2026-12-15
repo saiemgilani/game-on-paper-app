@@ -38,6 +38,8 @@ import DarkModeLogos from '../DarkModeLogos.astro';
 import PlayerSeasonTable from './PlayerSeasonTable.astro';
 import PlayerGameLog from './PlayerGameLog.astro';
 import PlayerSplits from './PlayerSplits.astro';
+import PlayerProfile from './PlayerProfile.astro';
+import { rushingProfile, usageProfile } from '../../utils/playerProfile';
 import NeighborRanks from '../leaderboards/NeighborRanks.astro';
 import PassDirectionTable from '../team/PassDirectionTable.astro';
 import PlayerValue from './PlayerValue.astro';
@@ -69,6 +71,11 @@ const cfg = LEAGUES[league];
 
 const { seasonRows, games, splits, espnGameIds, leagueBreaks, leagueCohort, splitBreaks, splitCohorts, teamRows, neighborLists, passPlays, war, failed } = sections;
 // what the Situational Splits percentiles rank against, as the panel's subtitle (Akshay on #326)
+// 'player-profile-tiles' (TFD-13): the rushing half reads the season rows above, the usage half its own read (routes/player.ts)
+const profileOn = season !== null && isFeatureEnabled('player-profile-tiles', Astro.locals);
+const profileRushing = profileOn ? rushingProfile(seasonRows, season as number) : null;
+const profileUsage = profileOn ? usageProfile(sections.usage ?? []) : null;
+const profileUsageFailed = profileOn && sections.failed.usage === true;
 const splitCaption = season === null ? null : splitPercentileCaption(splits, splitBreaks, splitCohorts, league, season, SPLIT_PERCENTILE_MIN_PLAYS);
 
 // the summary tiles count what was PLAYED, so they sum the API's rows and
@@ -293,6 +300,9 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
 
         {/* 'nfl-player-war': read only with the flag on, an NFL season (routes/player.ts); off, no war key and no block */}
         {war !== undefined && season !== null && <PlayerValue rows={war} season={season} name={name} />}
+        {(profileRushing || profileUsage || profileUsageFailed) && (
+            <PlayerProfile season={season} league={league} rushing={profileRushing} usage={profileUsage} usageFailed={profileUsageFailed} />
+        )}
 
         {/* 'player-pass-direction': the team page's Passing Direction table over his own attempts; read only with the flag
             on (routes/player.ts), and no panel without a charted attempt. A Plus section once Plus launched: a reader without

@@ -2609,3 +2609,11 @@ returned them on 2026-12-15, keyed by season; no hand edits. For these team-seas
 **Used by:** `test/matchupProjection.golden.test.ts`, the golden projected score ('cfb-matchup-builder-v2') on five
 real 2025 games (Texas at Ohio State, Ohio State at Michigan, Notre Dame at Miami, Alabama at Georgia, and the
 neutral-site SEC Championship), and the flag-on Matchup Builder render.
+
+## `player-profile-2025.json`
+The player page's Player Profile panel ('player-profile-tiles', TFD-13): three players' 2025 rows, each the `data` of
+`/v1/<league>/players/<espn id>/seasons?season=2025` (the season leaderboard rows, carrying the rushing profile columns)
+and `/v1/<league>/usage_players?season=2025&player_id=<espn id>` (the target and share-of-team row), read 2026-12-15.
+Ahmad Hardy (Missouri RB, ESPN 5197065) and Danny Scudero (San Jose State WR, ESPN 5152815, no rushing row) for the
+college page, Christian McCaffrey (ESPN 3117251) for the NFL. The expected cells in `test/playerProfile.render.test.ts`
+were read off these files by hand, apart from the code.

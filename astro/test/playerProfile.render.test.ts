@@ -1,0 +1,166 @@
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { FLAGS } from '../src/utils/features';
+import { NO_COHORT } from '../src/utils/players';
+
+// TFD-13, 'player-profile-tiles': the player page's Player Profile panel on real 2025 Data API rows
+// (fixtures/README.md, player-profile-2025.json). The expected cells were read off the fixture by hand.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+const fx = JSON.parse(readFileSync(new URL('./fixtures/player-profile-2025.json', import.meta.url)).toString());
+const hardy = fx.cfb['5197065'];
+const scudero = fx.cfb['5152815'];
+const cmc = fx.nfl['3117251'];
+const mccord = JSON.parse(readFileSync(new URL('./fixtures/player-cfb-4433971-2024.json', import.meta.url)).toString());
+
+const feed: { seasons: any[], usage: any[] | Error, usageCalls: unknown[][] } = { seasons: [], usage: [], usageCalls: [] };
+vi.mock('../src/resources/sdv', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePlayerSeasons: async () => feed.seasons,
+    retrievePlayerGames: async () => [],
+    retrievePlayerSplits: async () => [],
+    retrievePlayerGamePercentiles: async () => ({}),
+    retrievePlayerSplitPercentiles: async () => ({}),
+    retrieveTeamSummaries: async () => [],
+    retrieveNflEspnGameIds: async () => ({}),
+    retrieveRankedRows: async () => [],
+    retrievePlayerPassPlays: async () => null,
+    retrievePlayerUsage: async (...args: unknown[]) => {
+        feed.usageCalls.push(args);
+        if (feed.usage instanceof Error) throw feed.usage;
+        return feed.usage;
+    },
+}));
+vi.mock('../src/utils/liveQa', async (orig) => ({
+    ...(await orig<typeof import('../src/utils/liveQa')>()),
+    livePlayerGames: async (games: unknown[]) => ({ live: {}, games }),
+}));
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+beforeEach(() => { feed.seasons = []; feed.usage = []; feed.usageCalls = []; });
+
+const ON = { 'player-profile-tiles': true };
+const OFF = { 'player-profile-tiles': false };
+
+async function page(league: 'cfb' | 'nfl', espnId: string, seasonRows: any[], usage: any[], flags: Record<string, boolean>, usageFailed = false) {
+    const { default: Page } = await import('../src/components/player/PlayerPage.astro');
+    const sections = {
+        seasonRows, games: [], splits: [], espnGameIds: {}, leagueBreaks: {}, leagueCohort: NO_COHORT, splitBreaks: {},
+        splitCohorts: {}, teamRows: [], neighborLists: [], passPlays: null, usage,
+        failed: { seasons: false, games: false, splits: false, neighbors: false, usage: usageFailed },
+    };
+    const player = { ...mccord.identity, espn_id: espnId, seasons: [2025] };
+    const path = league === 'nfl' ? `/nfl/players/${espnId}` : `/players/${espnId}`;
+    return container.renderToString(Page, {
+        props: { player, season: 2025, sections },
+        locals: { league, flagOverrides: flags } as any, request: new Request(`https://gameonpaper.com${path}?season=2025`),
+    });
+}
+/** a profile row's cells, the metric label first, tags stripped */
+const row = (html: string, key: string) => {
+    const tr = html.match(new RegExp(`<tr[^>]*data-profile-row="${key}"[^>]*>([\\s\\S]*?)</tr>`))![1];
+    return [...tr.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+};
+
+describe("'player-profile-tiles'", () => {
+    test('is a preview flag', () => { expect(FLAGS['player-profile-tiles']).toBe('preview'); });
+
+    test('college RB (Ahmad Hardy, Missouri 2025): the rushing profile and the share-of-team rows', async () => {
+        const html = await page('cfb', '5197065', hardy.seasons, hardy.usage, ON);
+        expect(html).toContain('data-flag="player-profile-tiles"');
+        expect(html.indexOf('id="player-splits-panel"')).toBeLessThan(html.indexOf('data-flag="player-profile-tiles"'));
+        expect(html).toContain('id="player-profile-rushing"');
+        expect(row(html, 'carries')).toEqual(['Carries', '243']);
+        expect(row(html, 'line')).toEqual(['Line yards (0-4)', '58.8%']);
+        expect(row(html, 'second')).toEqual(['Second level (5-10)', '25.9%']);
+        expect(row(html, 'open')).toEqual(['Open field (11+)', '15.2%']);
+        expect(row(html, 'stuff')).toEqual(['Stuff rate', '15.2% #127']);
+        expect(row(html, 'one-score')).toEqual(['EPA/carry, one score', '0.19 173 car.']);
+        expect(row(html, 'not-one-score')).toEqual(['EPA/carry, otherwise', '0.15 70 car.']);
+        expect(row(html, 'targets')).toEqual(['Targets', '8']);
+        expect(row(html, 'target-share')).toEqual(['Target share', '2.2%']);
+        expect(row(html, 'epa-target')).toEqual(['EPA/target', '-0.31']);
+        expect(row(html, 'touch-share')).toEqual(['Touch share', '34.9%']);
+        expect(row(html, 'first-down-share')).toEqual(['1st down share', '26.9%']);
+        expect(row(html, 'rz-touches')).toEqual(['Red-zone touches', '37 10 TD']);
+        // the team column links his team-season
+        expect(html).toContain('href="/year/2025/team/142"');
+        expect(html).not.toContain('player-profile-unavailable');
+    });
+
+    test('college WR with no rushing row (Danny Scudero, San Jose State 2025): the target rows alone', async () => {
+        const html = await page('cfb', '5152815', scudero.seasons, scudero.usage, ON);
+        expect(html).not.toContain('id="player-profile-rushing"');
+        expect(row(html, 'targets')).toEqual(['Targets', '160']);
+        expect(row(html, 'target-share')).toEqual(['Target share', '32.6%']);
+        expect(row(html, 'epa-target')).toEqual(['EPA/target', '0.26']);
+        expect(row(html, 'rz-touches')).toEqual(['Red-zone touches', '10 4 TD']);
+    });
+
+    test('NFL twin (Christian McCaffrey 2025): same panel, same columns', async () => {
+        const html = await page('nfl', '3117251', cmc.seasons, cmc.usage, ON);
+        expect(row(html, 'carries')).toEqual(['Carries', '311']);
+        expect(row(html, 'line')).toEqual(['Line yards (0-4)', '66.9%']);
+        expect(row(html, 'open')).toEqual(['Open field (11+)', '7.1%']);
+        expect(row(html, 'stuff')).toEqual(['Stuff rate', '18.6% #31']);
+        expect(row(html, 'not-one-score')).toEqual(['EPA/carry, otherwise', '-0.10 89 car.']);
+        expect(row(html, 'touch-share')).toEqual(['Touch share', '47.6%']);
+        expect(row(html, 'rz-touches')).toEqual(['Red-zone touches', '102 18 TD']);
+        expect(html).toContain('href="/nfl/year/2025/team/25"');
+    });
+
+    test('a season without the profile columns (2024) and no usage row: no panel', async () => {
+        const html = await page('cfb', '4433971', mccord.seasons.data.map((r: any) => ({ ...r, season: 2025 })), [], ON);
+        expect(html).not.toContain('player-profile');
+    });
+
+    test('a failed usage read says so; the rushing rows still render', async () => {
+        const html = await page('cfb', '5197065', hardy.seasons, [], ON, true);
+        expect(html).toContain('id="player-profile-unavailable"');
+        expect(html).toContain('id="player-profile-rushing"');
+        expect(html).not.toContain('id="player-profile-usage"');
+    });
+
+    test('off: the page is the same whatever the profile data, with no panel', async () => {
+        const off = await page('cfb', '5197065', hardy.seasons, hardy.usage, OFF);
+        expect(off).not.toContain('player-profile');
+        expect(await page('cfb', '5197065', hardy.seasons, [], OFF)).toBe(off);
+    });
+});
+
+describe('loadPlayerSections: the usage read is gated', () => {
+    const load = async (season: number, flags: Record<string, boolean>, league: 'cfb' | 'nfl' = 'cfb') => {
+        const { loadPlayerSections } = await import('../src/routes/player');
+        return loadPlayerSections({ ...mccord.identity, espn_id: '5197065' }, season, league, { flagOverrides: flags });
+    };
+    test('on: his rows, read by his ESPN id, season and league', async () => {
+        feed.seasons = hardy.seasons; feed.usage = hardy.usage;
+        const r = await load(2025, ON);
+        expect(r.sections.usage).toBe(hardy.usage);
+        expect(feed.usageCalls).toEqual([['5197065', 2025, 'cfb']]);
+        expect(r.degraded).toBe(false);
+    });
+    test('off, or before the usage table is sound (2005): no read', async () => {
+        feed.usage = hardy.usage;
+        expect((await load(2025, OFF)).sections.usage).toEqual([]);
+        expect((await load(2004, ON)).sections.usage).toEqual([]);
+        expect(feed.usageCalls).toEqual([]);
+    });
+    test('the career view: no read', async () => {
+        const { loadPlayerSections } = await import('../src/routes/player');
+        await loadPlayerSections(mccord.identity, null, 'cfb', { flagOverrides: ON });
+        expect(feed.usageCalls).toEqual([]);
+    });
+    test('a failed read: empty rows, marked failed, the page degraded (not cached)', async () => {
+        feed.usage = new Error('upstream down');
+        const r = await load(2025, ON, 'nfl');
+        expect(r.sections.usage).toEqual([]);
+        expect(r.sections.failed.usage).toBe(true);
+        expect(r.degraded).toBe(true);
+    });
+});

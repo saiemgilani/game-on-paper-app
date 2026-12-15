@@ -2503,6 +2503,16 @@ export async function retrievePlayerSplits(espnId: string, season: number, leagu
 }
 
 /**
+ * TFD-13 ('player-profile-tiles'): his season rows of sdv-py's `usage_players` (one per team he played for), the
+ * target and share-of-team half of the player page's profile. Both leagues key the table on the ESPN athlete id.
+ * Throws on a failed read, so the page is degraded and not cached; none is `[]`.
+ */
+export async function retrievePlayerUsage(espnId: string, season: number, league: League = 'cfb'): Promise<UsageRow[]> {
+    const content = await requestPlayer(league, 'usage_players', { season: String(season), player_id: String(espnId) }, 60 * 60 * 6);
+    return content?.data ?? [];
+}
+
+/**
  * gsis id -> ESPN athlete id, through the already-ingested nflverse crosswalk.
  * The NFL season leaderboard tables key on gsis, so their rows can only link to
  * a player page by way of this: `/nfl/players/00-0031381` resolves once and

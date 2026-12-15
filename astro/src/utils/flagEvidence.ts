@@ -614,6 +614,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'sdv-db catalogs and loads nfl.player_war (#415) but does not serve it yet (CATALOG_WITHOUT_SERVED_TABLE): the '
             + 'schema-snapshot PR that adds it to the generated routes must land and deploy; until then the read 404s and the block says no WAR',
     },
+    'player-profile-tiles': {
+        // the rushing half reads the season rushing row the page already loads (players/<id>/seasons); this adds usage_players
+        leagues: ['cfb', 'nfl'], routes: ['/players/5197065?season=2025', '/nfl/players/3117251?season=2025'],
+        reads: ['cfb/usage_players', 'nfl/usage_players'], gates: ['owner-decision'], prs: [854],
+    },
     'nfl-projected-schedule': {
         // the remaining games render only while the season is on; a past season shows its finals
         leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2026/team/26', '/nfl/year/2025/team/12'], reads: ['nfl/team_summaries'],

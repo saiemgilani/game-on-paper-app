@@ -574,6 +574,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no
     // sections.war key, and the page is today's.
     'nfl-player-war': 'preview',
+    // TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro):
+    // his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and
+    // otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one
+    // usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Off: no read, and the page is today's.
+    'player-profile-tiles': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
     // expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no
