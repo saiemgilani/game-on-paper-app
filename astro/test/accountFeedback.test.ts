@@ -55,6 +55,14 @@ describe('who may post', () => {
         expect(res.headers.get('cache-control')).toBe('no-store');
     });
 
+    test("a subscriber's page goes without its query string (a /pro/auth?t= link is a live token)", async () => {
+        const { res } = await post({}, form({ page: 'https://gameonpaper.com/pro/auth?t=abc123#top' }));
+        expect(res.status).toBe(200);
+        const content = sentPayload(fetchMock).content as string;
+        expect(content).toContain('Page: <https://gameonpaper.com/pro/auth>');
+        expect(content).not.toContain('abc123');
+    });
+
     test('signed out or lapsed: 401, nothing sent', async () => {
         viewer = null;
         const { res } = await post();

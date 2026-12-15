@@ -21,7 +21,9 @@ import { FEEDBACK_LIMITS, FEEDBACK_SENDERS, FEEDBACK_TAGS, webhookUrl } from '..
 
 const admin = Astro.locals.adminAuthed === true;
 // a subscriber: the address their live entitlement was read for; it never reaches the page (the route reads the cookie)
-const customer = !admin && !!(Astro.locals.plus?.email || Astro.locals.pro?.email);
+// the same flags POST /account/feedback checks: a Plus viewer the middleware reads off-flag (the NBA cap sheet) gets no button
+const customer = !admin && !!(Astro.locals.plus?.email || Astro.locals.pro?.email)
+    && (isFeatureEnabled('gop-plus', Astro.locals) || isFeatureEnabled('pro', Astro.locals));
 const flagOn = (admin || customer) && isFeatureEnabled('feedback-inbox', Astro.locals);
 // only the yes/no reaches the page, never the secret
 const configured = flagOn && webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL')) !== null;

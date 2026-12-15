@@ -53,6 +53,9 @@ export async function postFeedback(
     if (typeof fields === 'string') return bad(fields, 'invalid fields');
     // only a page on this site goes into the post: a forged report can't plant another site's link as its context
     if (pageRoute(fields.page)?.href.startsWith(origin + '/') !== true) fields.page = '';
+    // a subscriber's page goes without its query and fragment: a fresh /pro/auth?t= sign-in link is a live token, and
+    // nothing in a subscriber's URL beyond the path is needed to find the page
+    else if (who.sender !== undefined) { const u = new URL(fields.page); fields.page = u.origin + u.pathname; }
     const detail = `${fields.sender} ${fields.type}: ${fields.title.slice(0, 80)}`;
 
     let image: { type: string; buf: ArrayBuffer } | null = null;
