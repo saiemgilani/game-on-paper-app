@@ -11,6 +11,8 @@ export default defineConfig({
     output: 'server',
     adapter: cloudflare(),
     integrations: [svelte(), versionedAssets()],
+    // The build's date, for the football season the site opens on (utils/constants.ts CURRENT_YEAR, ACC-2026-0243)
+    vite: { define: { __GOP_BUILD_TIME__: JSON.stringify(new Date().toISOString()) } },
     // Legacy /cfb/* URLs are resolved in middleware (utils/legacyCfb.ts), not
     // here. This map pointed "/cfb" and "/cfb/game" at "/index", which is not a
     // route, so the site's most-shared URL answered 404; the dynamic entries

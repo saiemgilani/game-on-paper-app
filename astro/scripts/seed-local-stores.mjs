@@ -12,11 +12,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { localStoreFixtures } from './lib/local-store-fixtures.mjs';
+import { footballSeason } from '../src/utils/season.ts';
 
 const CONFIG = 'dist/server/wrangler.json';
 const PERSIST = '.wrangler/state';
-const season = Number(readFileSync('src/utils/constants.ts', 'utf8').match(/export const CURRENT_YEAR = (\d{4})/)?.[1]);
-if (!season) throw new Error('CURRENT_YEAR not found in src/utils/constants.ts');
+// CURRENT_YEAR's rule (utils/constants.ts): this runs right after the build, so today is the build's date
+const season = footballSeason(new Date());
 const bucket = JSON.parse(readFileSync(CONFIG, 'utf8')).r2_buckets?.find((b) => b.binding === 'PRO_BUCKET')?.bucket_name;
 if (!bucket) throw new Error(`no PRO_BUCKET in ${CONFIG}`);
 

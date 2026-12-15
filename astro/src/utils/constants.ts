@@ -1,17 +1,30 @@
 import { range } from "./misc";
 import { METHOD_NOTES } from "./methodNotes";
+import { footballSeason, METRIC_SEASON_RELEASE } from "./season";
 
-export const CURRENT_YEAR = 2026;
-export const LAST_YEAR = 2025;
+/**
+ * The football season the site opens on, from the build's date (utils/season.ts footballSeason: the season flips on
+ * August 20). The build's date, not the request's: a Worker's module scope has no wall clock, and these constants
+ * are read at module scope. The first deploy on or after the flip moves every page to the new season.
+ */
+declare const __GOP_BUILD_TIME__: string | undefined;
+// astro.config.mjs defines it for the build and vitest.config.ts pins it; only a dev server falls back to the clock
+if (typeof __GOP_BUILD_TIME__ !== 'string' && import.meta.env.PROD) throw new Error('__GOP_BUILD_TIME__ is not defined: see astro.config.mjs');
+const BUILD_DATE = new Date(typeof __GOP_BUILD_TIME__ === 'string' ? __GOP_BUILD_TIME__ : Date.now());
+export const CURRENT_YEAR = footballSeason(BUILD_DATE);
+export const LAST_YEAR = CURRENT_YEAR - 1;
 
-export const METRIC_YEAR = 2026;
+/** The season the metrics pages open on: the last full season until the new one's release (utils/season.ts
+ * METRIC_SEASON_RELEASE), then the new one. */
+export const METRIC_YEAR = footballSeason(BUILD_DATE, METRIC_SEASON_RELEASE);
 /** A season still being played is ranked against its own percentile ladder from this regular-season week on (`percentileSeason`). */
 export const MIN_PERCENTILE_WEEK = 4;
 
 export const AVAILABLE_SEASONS = range(2004, CURRENT_YEAR);
 export const ALPHABET = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
 export const MEME_LIST = [61];
-export const MEME_STRING_LIST = ["Georgia Bulldogs"];
+// a coach career names a college team by its school alone (ACC-2026-0381), an older row by its display name
+export const MEME_STRING_LIST = ["Georgia Bulldogs", "Georgia"];
 export const FBS_CONFERENCES = ['1','4','5','8','9','12','15','17','37','151','80', '18'];
 export const NETWORK_MAPPINGS: Record<string, string> = {
     "FOX" : 'https://www.foxsports.com/live',

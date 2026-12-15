@@ -21,12 +21,13 @@ import os
 import re
 import sys
 import time
+from datetime import datetime, timezone
 
 import requests
 
 API = "https://data.sportsdataverse.org/v1/cfb"
 OUT = "./astro/src/static/teams.json"
-CONSTANTS = "./astro/src/utils/constants.ts"
+SEASON_RULE = "./astro/src/utils/season.ts"
 FIRST_SEASON = 2004  # AVAILABLE_SEASONS in astro/src/utils/constants.ts
 
 session = requests.Session()
@@ -50,8 +51,11 @@ def get(table: str, **params) -> list[dict]:
 
 
 def metric_year() -> int:
-    with open(CONSTANTS, encoding="utf-8") as f:
-        return int(re.search(r"export const METRIC_YEAR = (\d{4});", f.read())[1])
+    """METRIC_YEAR as the site computes it (astro/src/utils/season.ts): this year once its metrics release date has passed."""
+    with open(SEASON_RULE, encoding="utf-8") as f:
+        m = re.search(r"METRIC_SEASON_RELEASE = \{ month: (\d+), day: (\d+) \}", f.read())
+    now = datetime.now(timezone.utc)
+    return now.year if (now.month, now.day) >= (int(m[1]), int(m[2])) else now.year - 1
 
 
 def source_seasons() -> dict[int, list[int]]:
