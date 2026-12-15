@@ -5,13 +5,14 @@ import { isFeatureEnabled } from "../utils/features"
 import FeedbackButton from "./FeedbackButton.astro"
 import PwaInstall from "./PwaInstall.astro"
 import { glossaryNavHref } from "../utils/glossaryNav"
+import { sitePagePath } from "../utils/sitePages"
 import { imageFallbackScript } from "../utils/imageFallback"
 import IMAGE_FALLBACK from "../utils/imageFallback.inline.js?raw"
 
 const APP_VERSION = getSecret("APP_VERSION");
 const preview = Astro.locals.preview === true;
 // the league's sport, once the glossary holds two (utils/glossaryNav.ts glossaryNavHref)
-const glossaryHref = glossaryNavHref(Astro.locals.league ?? 'cfb');
+const glossaryHref = sitePagePath(Astro.locals.league, glossaryNavHref(Astro.locals.league ?? 'cfb'), Astro.locals);
 ---
 {/* 'image-fallback' (ACC-2026-0153): the grey art for a team logo or headshot that fails to load (on); off, not a byte */}
 {isFeatureEnabled('image-fallback', Astro.locals) && <script is:inline data-flag="image-fallback" set:html={imageFallbackScript(IMAGE_FALLBACK)}></script>}
@@ -40,7 +41,7 @@ const glossaryHref = glossaryNavHref(Astro.locals.league ?? 'cfb');
       <p>Built by <a href="https://github.com/akeaswaran/">Akshay Easwaran</a>, <a href="https://github.com/saiemgilani">Saiem Gilani</a>, and others. Data from <a href={`https://espn.com/${LEAGUES[Astro.locals.league ?? 'cfb'].espnPath}`}>ESPN.com</a>, <a href="https://www.sportsdataverse.org">Sportsdataverse.org</a>, and <a href="https://collegefootballdata.com">collegefootballdata.com</a>.</p>
 
       <p>Please note: some box score values may be estimated due to data availability. Learn more about the stats used in our <a href={glossaryHref}>Glossary</a>.</p>
-      {isFeatureEnabled('about-page', Astro.locals) && <p>Meet the team on our <a href="/about">About</a> page.</p>}
+      {isFeatureEnabled('about-page', Astro.locals) && <p>Meet the team on our <a href={sitePagePath(Astro.locals.league, "/about", Astro.locals)}>About</a> page.</p>}
       {(Astro.locals.league ?? 'cfb') === 'cfb'
         ? (<p>See the current <a href="/rankings">Top 25 rankings</a> and <a href="/standings">conference standings</a>.</p>)
         : (<p>See the current <a href="/nfl/standings">division standings</a>.</p>)}

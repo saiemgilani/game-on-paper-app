@@ -1042,6 +1042,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The page prerenders, so it follows the flag's
     // build-time state. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
     'glossary-filter': 'on',
+    // The basketball leagues' copies of the pages the site shares (/nba/glossary, /wnba/about, /mbb/pricing,
+    // /wbb/data-sources, /nba/changelog; utils/sitePages.ts, pages/[league]/): the Header, Footer and Plus links keep a
+    // basketball reader under their league's header, as the NFL's copies do. Off: the copies are the site's 404 and the
+    // links go to the college pages, as before (ACC-2026-0390).
+    'bball-site-pages': 'preview',
     // The basketball leaderboards' metric help: a "?" beside each column the glossary defines, opening the entry in a
     // popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS,
     // components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.

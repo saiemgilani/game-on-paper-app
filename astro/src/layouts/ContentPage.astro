@@ -3,6 +3,8 @@ import type { MarkdownLayoutProps } from 'astro';
 import GenericPage, { type PageBreadcrumb } from './GenericPage.astro';
 import { isFlagLive, isPlusLaunched } from '../utils/features';
 import { bballPlusItems, listPhrase } from '../utils/plus';
+import { leaguePath } from '../utils/league';
+import { sitePagePath } from '../utils/sitePages';
 
 type Props = MarkdownLayoutProps<{
   title: string;
@@ -18,10 +20,13 @@ type Props = MarkdownLayoutProps<{
 // Now, `frontmatter`, `url`, and other Markdown layout properties
 // are accessible with type safety
 const { frontmatter, url } = Astro.props;
-// the NFL's copy of the entry (pages/nfl/changelog/[date].astro renders this markdown under the NFL header, ACC-2026-0390):
-// its breadcrumb goes to the NFL's index and the site's own entry page is canonical
-const nfl = Astro.locals.league === 'nfl';
-const base = nfl ? '/nfl/changelog' : '/changelog';
+// a league's copy of the entry (pages/nfl/changelog/[date].astro, pages/[league]/changelog/[date].astro render this
+// markdown under the league's header, ACC-2026-0390): its breadcrumb goes to the league's index and the site's own entry
+// page is canonical
+const league = Astro.locals.league;
+const copy = !!league && league !== 'cfb';
+const base = copy ? leaguePath(league, '/changelog') : '/changelog';
+const pricingPlus = sitePagePath(league, '/pricing#plus', Astro.locals);
 // a sentence naming the features below that Plus now gates, once Plus has launched (not for a preview cookie, as the
 // Header's Plus marks); before that the page is as it was
 const plusNote = frontmatter.plus && isPlusLaunched(Astro.locals) ? frontmatter.plus : null;
@@ -36,11 +41,11 @@ const breadcrumbs: PageBreadcrumb[] = [
 ];
 
 ---
-<GenericPage title={`${frontmatter.title} | Changelog | Game on Paper`} subtitle={frontmatter.subtitle} slug={frontmatter.title} breadcrumbs={breadcrumbs} canonicalPath={nfl ? url : undefined}>
+<GenericPage title={`${frontmatter.title} | Changelog | Game on Paper`} subtitle={frontmatter.subtitle} slug={frontmatter.title} breadcrumbs={breadcrumbs} canonicalPath={copy ? url : undefined}>
   <div class="container mb-3">
     <h1 class="mb-0">{frontmatter.subtitle}</h1>
-    {plusNote && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus>{plusNote} They come with <a href="/pricing#plus">GoP Plus</a>.</p>}
-    {bballParts.length > 0 && bballLeagues.length > 0 && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus-basketball>In {listPhrase(bballLeagues)}, <a href="/pricing#plus">GoP Plus</a> includes {listPhrase(bballParts)}.</p>}
+    {plusNote && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus>{plusNote} They come with <a href={pricingPlus}>GoP Plus</a>.</p>}
+    {bballParts.length > 0 && bballLeagues.length > 0 && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus-basketball>In {listPhrase(bballLeagues)}, <a href={pricingPlus}>GoP Plus</a> includes {listPhrase(bballParts)}.</p>}
   </div>
   <div class="container">
   <div class="row mb-3">

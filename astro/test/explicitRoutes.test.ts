@@ -44,7 +44,7 @@ describe('explicit /nfl pages', () => {
         // (sitemap, sitemap-index, sitemap-players-[key]) cover both leagues from the root.
         // Game on Paper Plus (plus/**) is leagueless too: its export takes the league as a parameter.
         // assets/** answers requests for old content-hashed stylesheets and scripts (utils/assetUrl.ts).
-        const leagueless = /^(about|account|admin|api|assets|billing|changelog|glossary|health|methodology|plus|pricing|404|sitemap(-[^/.]+)?|nfl|nba|wnba|mbb|wbb)(\/|\.)/;
+        const leagueless = /^(about|account|admin|api|assets|billing|changelog|glossary|health|methodology|plus|pricing|404|sitemap(-[^/.]+)?|nfl|nba|wnba|mbb|wbb|\[league\])(\/|\.)/;
         // CFB-only, and not the same thing as leagueless: this page IS league
         // -specific, it just has no NFL counterpart -- the AP and Coaches polls
         // have no professional equivalent, and the CFP projection has no NFL
@@ -60,7 +60,9 @@ describe('explicit /nfl pages', () => {
         // is the CFP projection, a different page.
         // And the changelog under the NFL header (ACC-2026-0390): the site has one changelog (leagueless above), which
         // nfl/changelog/** renders from its markdown so an NFL reader keeps the NFL header. Data & Sources is a real twin.
-        const nflOnly = /^(year\/\[year\]\/ngs\/|playoff-picture\.|changelog\/)/;
+        // Glossary, About and Pricing are the site's pages too, copied under the NFL header (utils/sitePages.ts); the
+        // basketball leagues' copies are pages/[league]/ (leagueless above: the root walk is college football's).
+        const nflOnly = /^(year\/\[year\]\/ngs\/|playoff-picture\.|changelog\/|glossary\.|about\.|pricing\.)/;
         const nfl = walk(join(PAGES, 'nfl')).filter((p) => !nflOnly.test(p)).sort();
         expect(nfl).toEqual(cfb);
     });

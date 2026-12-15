@@ -1,11 +1,11 @@
 ---
-// The Data & Sources page, for college football (/data-sources) and the NFL (/nfl/data-sources): its sources name the
-// league's ESPN feeds, and its data-status rows read the league's tables (routes/dataSources.ts). The NFL reader keeps
-// the NFL header (ACC-2026-0390).
+// The Data & Sources page, for college football (/data-sources), the NFL (/nfl/data-sources) and each basketball league
+// (/nba/data-sources, behind 'bball-site-pages'): its sources name the league's ESPN feeds, and a football league's
+// data-status rows read its tables (routes/dataSources.ts). The reader keeps their league's header (ACC-2026-0390).
 import GenericPage from '../../layouts/GenericPage.astro';
 import DataStatusTable from '../DataStatusTable.astro';
 import { CURRENT_YEAR } from '../../utils/constants';
-import { leaguePath } from '../../utils/league';
+import { LEAGUES, leaguePath } from '../../utils/league';
 import type { DataSourcesLeague, DataStatusRow } from '../../routes/dataSources';
 
 interface Props {
@@ -16,7 +16,9 @@ interface Props {
 }
 
 const { league, showStatus, status } = Astro.props;
-const nfl = league === 'nfl';
+// each league's ESPN feeds; the college names read in lower case ("college football", "men's college basketball")
+const { name, espnPath, sport } = LEAGUES[league];
+const feedName = name.includes('College') ? name.toLowerCase() : name;
 ---
 <GenericPage
     title="Data & Sources"
@@ -37,12 +39,12 @@ const nfl = league === 'nfl';
                 <h2 class="fs-4 mt-4">Sources</h2>
                 <ul>
                     <li>
-                        <strong>Play-by-play, box scores, schedules, game context</strong>: <a href={nfl ? "https://espn.com/nfl" : "https://espn.com/college-football"}>ESPN</a>'s public {nfl ? "NFL" : "college football"} feeds (plays, drives, linescores, venue, broadcasts, betting lines).
+                        <strong>Play-by-play, box scores, schedules, game context</strong>: <a href={`https://espn.com/${espnPath}`}>ESPN</a>'s public {feedName} feeds (plays, drives, linescores, venue, broadcasts, betting lines).
                     </li>
                     <li>
                         <strong>Season-level team metrics and history</strong>: <a href="https://www.sportsdataverse.org">SportsDataverse</a> open data, which also powers season-level percentiles and team/player leaderboards.
                     </li>
-                    {!nfl && (<li>
+                    {league === 'cfb' && (<li>
                         <strong>Community data</strong>: <a href="https://collegefootballdata.com">collegefootballdata.com</a> completes some of our historic datasets.
                     </li>)}
                 </ul>
@@ -59,7 +61,7 @@ const nfl = league === 'nfl';
                 <ul>
                     <li>Upstream play feeds occasionally drop, mislabel, or retroactively correct plays. Pages pick up corrections on their next refresh.</li>
                     <li>Some box score values are estimated from play text when the feed doesn't carry them directly.</li>
-                    <li>Other than Adjusted EPA/Play, metrics are not adjusted for opponent quality or garbage time.</li>
+                    {sport === 'football' && <li>Other than Adjusted EPA/Play, metrics are not adjusted for opponent quality or garbage time.</li>}
                     <li>Early-season sample sizes are small and so metrics at those stages are not quite reliable as performance evaluation tools. As more games are played, these metrics will stabilize.</li>
                 </ul>
             </div>

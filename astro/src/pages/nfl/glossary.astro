@@ -1,0 +1,8 @@
+---
+// The glossary under the NFL header (ACC-2026-0390): the site's one glossary, so /glossary/ stays canonical.
+import GlossaryRoute from '../../components/routes/GlossaryRoute.astro';
+
+Astro.locals.league = 'nfl';
+Astro.cache?.set({ maxAge: 86400, swr: 86400, tags: ['glossary'] });
+---
+<GlossaryRoute />

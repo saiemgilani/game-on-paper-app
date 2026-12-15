@@ -37,9 +37,9 @@ describeBballNav('wnba', {
         '  Compare Teams /wnba/teams/compare',
         '  Shot Charts /wnba/shots',
         '  Scatter Plot /wnba/scatter',
-        '  Glossary /glossary',
-        '  Data & Sources /data-sources',
-        '  Changelog /changelog',
+        '  Glossary /wnba/glossary',
+        '  Data & Sources /wnba/data-sources',
+        '  Changelog /wnba/changelog',
     ],
     allOff: [
         'Scoreboard /wnba/scoreboard',
@@ -50,9 +50,9 @@ describeBballNav('wnba', {
         'Players /wnba/players',
         'Tools ▾',
         '  Scatter Plot /wnba/scatter',
-        '  Glossary /glossary',
-        '  Data & Sources /data-sources',
-        '  Changelog /changelog',
+        '  Glossary /wnba/glossary',
+        '  Data & Sources /wnba/data-sources',
+        '  Changelog /wnba/changelog',
     ],
     gone: {
         'bball-leaderboards-v2': [
