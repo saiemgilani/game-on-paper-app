@@ -130,7 +130,9 @@ describe('game-updated-stamp on the live game page', () => {
         expect(latest).toBeGreaterThan(-1);
         expect(at).toBeGreaterThan(latest);
         expect(at).toBeLessThan(html.indexOf('class="panel-body"', latest)); // the heading, not the plays
-        expect(at).toBeGreaterThan(html.indexOf('game-nav-sticky')); // below the tabs, not in the header
+        const tabs = html.indexOf('game-nav-sticky');
+        expect(tabs).toBeGreaterThan(-1); // the page tabs render, so the next line compares against them
+        expect(at).toBeGreaterThan(tabs); // below the tabs, not in the header
         expect(html).toContain('LIVE - 5:00 - 4th Quarter');
     }, 60_000);
 });
