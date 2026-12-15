@@ -74,17 +74,20 @@ const sample = v2 && ['offensive', 'defensive'].includes(category) && Object.has
     && !metric.startsWith('adj_') ? `${metric}_n` : undefined;
 const extra = sample ? { extraColumns: [sample] } : {};
 // a failed board read renders the board empty; the page has already marked itself uncacheable
-const rows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined, league)
+const firstRows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined, league)
     : driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined, league)
     : luckBoard ? await retrieveDeservedWins(season, pin ?? undefined, league)
     : fourthBoard ? await retrieveCfbFourthDowns(season, pin ?? undefined)
     : pin || filterOn || v2 ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}), ...extra }) : undefined;
+// v2: a `<metric>_n` the producer no longer publishes fails the whole read; the board reads again without it, and has no Plays column
+const sampleLost = sample !== undefined && firstRows?.length === 0;
+const rows = sampleLost ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : firstRows;
 // a failed read is no averages: the board renders without its average row or muting
 const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league), leaderboardLevel(league)) : undefined;
 const chartAxes = v2 ? boardChartAxes(category, metric, league) : null;
 const chartPath = chartAxes ? builderUrl(league, { season, x: chartAxes[0], y: chartAxes[1] }) : null;
 // flag off: no prop, so the table's markup is today's
-const tableV2 = averages ? { v2: { averages, ...(sample ? { sample } : {}) } } : {};
+const tableV2 = averages ? { v2: { averages, ...(sample && !sampleLost ? { sample } : {}) } } : {};
 // the season's fit span as the producer labels it (utils/paperIndexSpan.ts, shared with the week pages' TFD-7 section)
 // no rows read is no label: a failed read says nothing about the season
 const spanNote = luckBoard && rows?.length ? paperIndexSpanNote(rows.find((r) => r.paper_index_span)?.paper_index_span, season, league) : undefined;

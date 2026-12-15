@@ -2,7 +2,7 @@
 import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank, numberOrNull } from '../../utils/misc';
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
-import { formatPlayerMetric, playerBoardSort, PLAYER_STAT_MINIMUMS } from '../../utils/players';
+import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
 import { isBelowAverage, leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
 import { allTimeMetrics, playerMetricsFor, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
@@ -23,7 +23,7 @@ type Props = { category: string; metric: string } & (
         consistency?: boolean
         /** 'leaderboards-v2' (set by the page): the league's averages for the average row and the muting, and the
          *  non-qualifiers All Players lists under the divider (empty for Qualified) */
-        v2?: { averages: LeagueAverageIndex; partial: SDVPlayerSummary[] } }
+        v2?: { averages: LeagueAverageIndex; partial: SDVPlayerSummary[]; partialNote: string } }
     /** the all-time board (S17): always passes its rows, which span seasons, so Rk is the position,
      *  a Season column joins, and links open each row's own season */
     | { allTime: true; season?: undefined; rows: SDVPlayerSummary[];
@@ -152,7 +152,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
 
 ---
 <DarkModeLogos teamIds={allTeamIds} />
-<div class="container">
+<div class="container" data-flag={v2 ? "leaderboards-v2" : undefined}>
     <div class="row mb-3">
         <div class="col-12">
             <div class="table-responsive">
@@ -191,7 +191,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                             ))
                         }
                         {averageRow && (
-                            <tr class="table-secondary leaderboard-average" data-flag="leaderboards-v2">
+                            <tr class="table-secondary leaderboard-average">
                                 <td class="text-right" colspan="1"></td>
                                 <td class="text-left text-nowrap" colspan="1"><abbr title={averageTitle}>{pool} Avg</abbr></td>
                                 {phoneSorted && <Fragment set:html={averageCell(metric, PHONE_ONLY)} />}
@@ -216,7 +216,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                         {/* v2 All Players: the non-qualifiers, unranked and unshaded, under the coach boards' divider */}
                         {partial.length > 0 && (
                             <tr class="table-secondary leaderboard-partial-divider">
-                                <td colspan={4 + (phoneSorted ? 1 : 0) + Object.keys(columns).length} class="text-muted small">Not qualified ({PLAYER_STAT_MINIMUMS[category]}): shown, not ranked.</td>
+                                <td colspan={4 + (phoneSorted ? 1 : 0) + Object.keys(columns).length} class="text-muted small">{v2?.partialNote}</td>
                             </tr>
                         )}
                         {partial.map((p) => (

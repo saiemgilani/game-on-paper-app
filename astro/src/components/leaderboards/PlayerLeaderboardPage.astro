@@ -74,7 +74,8 @@ const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, 
 // the NFL select's links: this board (its week too) under another filter; `&conference=` is kept across the metric
 // dropdown's changes through its classSearch, which appends it as it does a class
 const nflSearch = nflFilterOn ? filterSearch(filter.conference?.slug) : "";
-const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(slug)}${week !== undefined ? `&week=${week}` : ""}`);
+// (called by the template, after showAll below: an All Players board stays All Players under another filter)
+const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(slug)}${week !== undefined ? `&week=${week}` : ""}${showAll ? "&qualified=all" : ""}`);
 // ACC-2026-0118 ('leaderboard-class-filter'): ?class=fr|so|jr|sr, college season boards only. A class board reads the
 // whole qualified pool (CLASS_READ) of the filter's reads and keeps that class's ESPN athlete ids, so its top 150 is the
 // class's, not the national top 150 cut down.
@@ -115,16 +116,22 @@ const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && week === undefin
 // a ranked metric of the board's own (an unknown ?sort= has no rank column to ask about)
 const qualifiedSelect = v2 && ranked && !playerClass && Object.hasOwn(playerMetricsFor(category, consistency), metric);
 const showAll = qualifiedSelect && Astro.url.searchParams.get('qualified') === 'all';
+const PARTIAL_READ = 100;
 let partial: SDVPlayerSummary[] = [];
+// the read came back full: there may be more non-qualifiers than it holds, and the divider says which ones these are
+let partialCapped = false;
 if (showAll) {
     const volume = ALL_TIME_MIN_SAMPLE[category].column;
     const unranked = { [`${sortBy}__isnull`]: 'true' };
-    const reads = await Promise.all((isFiltered(filter) ? filterQueries(filter, season) : [{}]).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, volume, false, 100, season, league, pin, { ...q, ...unranked })));
-    partial = unqualifiedRows(mergeBoard(reads, keepRow(filter, season), volume, false, 100, (p) => `${p.player_id}-${p.team_id}`) as unknown as Record<string, unknown>[], metric) as unknown as SDVPlayerSummary[];
+    const reads = await Promise.all((isFiltered(filter) ? filterQueries(filter, season) : [{}]).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, volume, false, PARTIAL_READ, season, league, pin, { ...q, ...unranked })));
+    const merged = mergeBoard(reads, keepRow(filter, season), volume, false, PARTIAL_READ, (p) => `${p.player_id}-${p.team_id}`);
+    partialCapped = merged.length >= PARTIAL_READ;
+    partial = unqualifiedRows(merged as unknown as Record<string, unknown>[], metric) as unknown as SDVPlayerSummary[];
 }
 // a failed read is no averages: the board renders without its average row or muting
 const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'player', category }, league), leaderboardLevel(league)) : undefined;
-const tableV2 = averages ? { v2: { averages, partial } } : {};
+const partialNote = `Not qualified (${PLAYER_STAT_MINIMUMS[category]}): shown, not ranked.${partialCapped ? ` The ${PARTIAL_READ} with the most ${ALL_TIME_MIN_SAMPLE[category].label}.` : ""}`;
+const tableV2 = averages ? { v2: { averages, partial, partialNote } } : {};
 const qualifiedUrl = (all: boolean) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(filter.conference?.slug, filter.tier)}${all ? "&qualified=all" : ""}`);
 // Players mode of the builder ('chart-builder-players'), a Plus chart once Plus launches (utils/plus.ts isPlusBuilderChart)
 const chartAxes = v2 && isFeatureEnabled('chart-builder-v2', Astro.locals) && isFeatureEnabled('chart-builder-players', Astro.locals) ? playerBoardChartAxes(category, metric) : null;

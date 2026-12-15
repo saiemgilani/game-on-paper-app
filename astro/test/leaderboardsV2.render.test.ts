@@ -16,6 +16,8 @@ import { unqualifiedRows } from '../src/utils/players';
 const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-v2-2025.json.gz', import.meta.url))).toString());
 
 const teamReads: any[] = [];
+// a read that asks for a `<metric>_n` the producer does not publish: the Data API answers 400, which the read returns as []
+let sampleMissing = false;
 const playerReads: any[] = [];
 const averageReads: any[] = [];
 vi.mock('../src/utils/telemetry', async (orig) => ({
@@ -26,7 +28,7 @@ vi.mock('../src/resources/sdv', async (orig) => {
     const { conferenceOptions } = await import('../src/utils/conferenceFilter');
     return {
         ...(await orig<typeof import('../src/resources/sdv')>()),
-        retrieveTeamSummaries: async (req: any) => { teamReads.push(req); return fx[req.league ?? 'cfb'].team_summaries; },
+        retrieveTeamSummaries: async (req: any) => { teamReads.push(req); return sampleMissing && req.extraColumns ? [] : fx[req.league ?? 'cfb'].team_summaries; },
         retrieveLeagueAverages: async (season: number, filters: any, league: string) => {
             averageReads.push({ season, ...filters, league });
             return filters.entity === 'team' ? fx[league].league_averages_team : fx[league].league_averages_passing ?? [];
@@ -52,7 +54,7 @@ let container: AstroContainer;
 beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
-beforeEach(() => { teamReads.length = 0; playerReads.length = 0; averageReads.length = 0; });
+beforeEach(() => { teamReads.length = 0; playerReads.length = 0; averageReads.length = 0; sampleMissing = false; });
 
 const ON = { 'leaderboards-v2': true };
 async function teams(league: 'cfb' | 'nfl', category: string, metric: string, query = '', flags: Record<string, boolean> = ON) {
@@ -77,6 +79,21 @@ async function passing(query = '', flags: Record<string, boolean> = ON) {
 const teamAvg = (league: 'cfb' | 'nfl') => indexLeagueAverages(fx[league].league_averages_team, leaderboardLevel(league));
 const muted = (html: string) => (html.match(/class="text-center text-muted/g) ?? []).length;
 const shadedAndMuted = /class="[^"]*text-muted[^"]*hulk-bg|class="[^"]*hulk-bg[^"]*text-muted/;
+// a team's row, and the phone copy of the sorted column in it (the first cell that carries d-md-none)
+const rowOf = (html: string, id: number) => html.split('<tr').find((r) => r.includes(`/year/2025/team/${id}"`))!;
+const phoneCell = (row: string) => /<td class="([^"]*) d-md-none"/.exec(row)![1];
+// every body row has as many cells as the head; a one-cell row (the divider) spans them all
+function expectAligned(html: string) {
+    const table = html.slice(html.indexOf('<thead>'), html.indexOf('</tbody>'));
+    const heads = (table.split('</thead>')[0].match(/<th /g) ?? []).length;
+    const rows = table.split('<tbody')[1].split('<tr').slice(1);
+    expect(rows.length).toBeGreaterThan(5);
+    for (const r of rows) {
+        const cells = r.match(/<td /g) ?? [];
+        if (cells.length === 1) expect(r).toContain(`colspan="${heads}"`);
+        else expect(cells.length).toBe(heads);
+    }
+}
 const teamIds = (html: string) => [...html.matchAll(/href="\/nfl\/year\/2025\/team\/(\d+)"/g)].map((m) => Number(m[1]));
 
 describe('the real rows behind v2', () => {
@@ -131,15 +148,29 @@ describe('team boards, flag on', () => {
         expect(expected).toBeGreaterThan(100);
         expect(muted(html)).toBe(expected);
         expect(html).not.toMatch(shadedAndMuted);
+        expectAligned(html);
     }, 60_000);
 
-    test('a defense mutes the values ABOVE the mean (lower is better)', async () => {
-        const html = await teams('nfl', 'defensive', 'EPAplay_def');
-        const avg = leagueAverageFor(teamAvg('nfl'), 'team_summaries', 'EPAplay_def')!;
-        const worst = fx.nfl.team_summaries.toSorted((a: any, b: any) => b.EPAplay_def - a.EPAplay_def)[0];
-        expect(worst.EPAplay_def).toBeGreaterThan(avg.mean!);
-        expect(isBelowAverage(worst.EPAplay_def, avg, true)).toBe(true);
-        expect(html).toContain('Chart This');
+    test('a defense mutes the values ABOVE the mean (lower is better); the net board the ones below', async () => {
+        for (const [category, metric, worstFirst] of [['defensive', 'EPAplay_def', true], ['differential', 'EPAplay_margin', false]] as const) {
+            const html = await teams('nfl', category, metric);
+            const mean = leagueAverageFor(teamAvg('nfl'), 'team_summaries', metric)!.mean!;
+            const sorted = fx.nfl.team_summaries.toSorted((a: any, b: any) => (worstFirst ? b[metric] - a[metric] : a[metric] - b[metric]));
+            const [worst, best] = [sorted[0], sorted[sorted.length - 1]];
+            expect(worstFirst ? worst[metric] > mean : worst[metric] < mean).toBe(true);
+            expect(phoneCell(rowOf(html, worst.team_id))).toBe('text-center text-muted');
+            expect(phoneCell(rowOf(html, best.team_id))).toMatch(/^text-center hulk-bg-level-\d+$/);
+            expectAligned(html);
+        }
+    }, 60_000);
+
+    test('a sample the read cannot get: the board reads again without it and shows no Plays column', async () => {
+        sampleMissing = true;
+        const html = await teams('nfl', 'offensive', 'EPAplay_off');
+        expect(teamReads.map((r) => r.extraColumns)).toEqual([['EPAplay_off_n'], undefined]);
+        expect(html).not.toContain('>Plays</abbr>');
+        expect(teamIds(html)).toHaveLength(32);
+        expect(html).toContain('NFL Avg');
     }, 60_000);
 
     test('the adjusted rating has no published sample: no Plays column and no `_n` asked for', async () => {
@@ -227,6 +258,10 @@ describe('player boards', () => {
         }
         // the qualifiers above it keep their ranks and shading
         expect(html.split('leaderboard-partial-divider')[0]).toContain('hulk-bg');
+        expectAligned(html);
+        // the NFL division select keeps All Players
+        const filtered = await passing('?sort=EPAplay&qualified=all', { ...ON, 'nfl-leaderboard-division-filter': true });
+        expect(filtered).toContain('value="/nfl/year/2025/players/passing?sort=EPAplay&amp;conference=afc-east&amp;qualified=all"');
     }, 60_000);
 
     test('a volume sort has no qualifier split: no select, ?qualified=all ignored', async () => {

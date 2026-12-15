@@ -150,7 +150,7 @@ function generateAverageRow(): string {
     const n = average(metric)?.n ?? Object.keys(columns).map((m) => average(m)?.n).find((x) => x != null);
     const title = n != null ? `The mean of the ${n} ${pool} teams` : `The mean of the ${pool} teams`;
     return `
-    <tr class="table-secondary leaderboard-average" data-flag="leaderboards-v2">
+    <tr class="table-secondary leaderboard-average">
         <td class="text-right" colspan="1"></td>
         <td class="text-left text-nowrap" colspan="1"><abbr title="${title}">${pool} Avg</abbr></td>
         ${phoneSorted ? cell(metric, PHONE_ONLY) : ''}
@@ -190,7 +190,7 @@ const allTeamIds = content.map((c) => c.team_id);
 
 ---
 <DarkModeLogos teamIds={allTeamIds} />
-<div class="container" data-flag={siteRanked ? 'deserved-wins-sort' : undefined}>
+<div class="container" data-flag={siteRanked ? 'deserved-wins-sort' : v2 ? 'leaderboards-v2' : undefined}>
     <div class="row mb-3">
         <div class="col-12">
             <div class="table-responsive">
