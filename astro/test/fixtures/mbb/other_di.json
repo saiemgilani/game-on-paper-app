@@ -3,7 +3,7 @@
   "id": 2113,
   "ab": "CENT",
   "name": "Centenary Louisiana Gentlemen",
-  "first": 2008,
+  "first": 2003,
   "last": 2011,
   "color": "#A20B36"
  },
@@ -11,7 +11,7 @@
   "id": 2542,
   "ab": "SAV",
   "name": "Savannah State Tigers",
-  "first": 2012,
+  "first": 2003,
   "last": 2019,
   "color": "#280298"
  },
@@ -22,5 +22,21 @@
   "first": 2003,
   "last": 2023,
   "color": "#113682"
+ },
+ {
+  "id": 2697,
+  "ab": "UWF",
+  "name": "West Florida Argonauts",
+  "first": 2027,
+  "last": 2027,
+  "color": "#087DC2"
+ },
+ {
+  "id": 2736,
+  "ab": "WSSU",
+  "name": "Winston Salem Rams",
+  "first": 2007,
+  "last": 2010,
+  "color": "#BB0100"
  }
 ]

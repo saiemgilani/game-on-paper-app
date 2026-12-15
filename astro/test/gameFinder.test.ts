@@ -36,7 +36,7 @@ vi.mock('../src/resources/sdv', () => ({
     retrieveRowsFrom: async () => { throw new Error('unexpected read'); },
 }));
 
-import { prepareGameFinder } from '../src/routes/gameFinder';
+import { finderTeams, prepareGameFinder } from '../src/routes/gameFinder';
 import { keyedRequest } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
 import { finderHref, finderQuery, finderStats, finderUnits, parseFinder } from '../src/utils/gameFinder';
@@ -68,7 +68,7 @@ const headers = (html: string) => [...section(html, 'game-finder-games').matchAl
 describe('the URL', () => {
     test('thresholds are whole numbers on the unit, seasons are listed ones, a reversed range is put in order', () => {
         const f = parseFinder(new URLSearchParams('pts=30&reb=x&ast=1.5&min=40&fg3m=05&from=2026&to=2023&type=3&ha=away&res=W&bogus=1'), SEASONS, 2026, 'wnba');
-        expect(f).toEqual({ unit: 'player', stats: { pts: 30, fg3m: 5, min: 40 }, from: 2023, to: 2026, type: 3, homeAway: 'away', result: 'W' });
+        expect(f).toEqual({ unit: 'player', stats: { pts: 30, fg3m: 5, min: 40 }, from: 2023, to: 2026, type: 3, homeAway: 'away', result: 'W', team: null, opp: null });
         // minutes are not on the team box, and an unknown season is the current one
         expect(parseFinder(new URLSearchParams('unit=team&min=40&pts=100&from=1990'), SEASONS, 2026, 'wnba')).toMatchObject({ unit: 'team', stats: { pts: 100 }, from: 2026, to: 2026 });
     });
@@ -108,6 +108,34 @@ describe('the URL', () => {
         // a coach's games are team games: the team keys
         expect(parseFinder(new URLSearchParams('unit=coach&pts=90&min=30'), SEASONS, 2026, 'wnba')).toMatchObject({ unit: 'coach', stats: { pts: 90 } });
     });
+    test("team and opponent (BB-G63): ids on the league's team list round-trip as team / opp and reach the route as team_id / opponent_team_id", () => {
+        const ids = finderTeams('nba').map((t) => t.id);
+        // ESPN's Lakers (13) and Celtics (2): the NBA list is ESPN-keyed, as the route's team_id is
+        expect(finderTeams('nba').filter((t) => t.id === 13 || t.id === 2).map((t) => t.name)).toEqual(['Boston Celtics', 'Los Angeles Lakers']);
+        const f = parseFinder(new URLSearchParams('pts=40&team=13&opp=2'), SEASONS, 2026, 'nba', ids);
+        expect([f.team, f.opp]).toEqual([13, 2]);
+        expect(finderHref('/nba/games/find', f, 2026)).toBe('/nba/games/find?pts=40&team=13&opp=2');
+        expect(parseFinder(new URL(`https://x${finderHref('/nba/games/find', f, 2026)}`).searchParams, SEASONS, 2026, 'nba', ids)).toEqual(f);
+        expect(finderQuery(f)).toMatchObject({ team_id: '13', opponent_team_id: '2' });
+        // an id off the list, a non-number or no list at all is any team: nothing reaches the route
+        for (const q of ['team=99999&opp=x', 'team=-13&opp=2.0', 'team=13 &opp=']) {
+            const g = parseFinder(new URLSearchParams(`pts=40&${q}`), SEASONS, 2026, 'nba', ids);
+            expect([g.team, g.opp], q).toEqual([null, null]);
+            expect(Object.keys(finderQuery(g)), q).not.toContain('team_id');
+            expect(Object.keys(finderQuery(g)), q).not.toContain('opponent_team_id');
+        }
+        expect(parseFinder(new URLSearchParams('pts=40&team=13'), SEASONS, 2026, 'nba').team).toBeNull();
+        // every league has a list, football's from the team index (Kansas City 12, Buffalo 2; Alabama 333)
+        for (const l of ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const) expect(finderTeams(l).length, l).toBeGreaterThan(10);
+        expect(finderTeams('nfl').find((t) => t.id === 12)?.name).toBe('Kansas City Chiefs');
+        expect(finderTeams('cfb').some((t) => t.id === 333)).toBe(true);
+        // college basketball offers the programs that left D-I (Savannah State), and no team twice
+        expect(finderTeams('mbb').filter((t) => t.id === 2542).length).toBe(1);
+        expect(parseFinder(new URLSearchParams('pts=40&team=2542'), SEASONS, 2026, 'mbb', finderTeams('mbb').map((t) => t.id)).team).toBe(2542);
+        for (const l of ['mbb', 'wbb'] as const) expect(new Set(finderTeams(l).map((t) => t.id)).size, l).toBe(finderTeams(l).length);
+        // the opponent key is kept in the cache key (the team key already was)
+        expect(new URL(keyedRequest(new Request('https://gameonpaper.com/nba/games/find?pts=40&team=13&opp=2&utm_source=x')).url).search).toBe('?opp=2&pts=40&team=13');
+    });
 });
 
 describe("'game-finder'", () => {
@@ -132,6 +160,16 @@ describe("'game-finder'", () => {
         await prep('?rush_yds=150&from=2024&to=2024', on(), 'cfb');
         expect(calls.map(([base, endpoint]) => `${base} ${endpoint}`)).toEqual([
             'https://data.sportsdataverse.org/v1/wnba game_finder', 'https://data.sportsdataverse.org/v1/nfl game_finder', 'https://data.sportsdataverse.org/v1/cfb game_finder']);
+    });
+    test('a team and an opponent reach the read as team_id / opponent_team_id in every league; an unknown id never does', async () => {
+        const asked = async (league: League, query: string) => { calls.length = 0; await prep(query, on(), league); return calls[0][2]; };
+        expect(await asked('nba', '?pts=40&team=13&opp=2')).toMatchObject({ team_id: '13', opponent_team_id: '2', pts__gte: '40' });
+        expect(await asked('nfl', '?pass_yds=300&team=12&opp=2')).toMatchObject({ team_id: '12', opponent_team_id: '2' });
+        expect(await asked('cfb', '?rush_yds=150&team=333')).toMatchObject({ team_id: '333' });
+        expect(await asked('wnba', '?pts=30&opp=20')).toMatchObject({ opponent_team_id: '20' });
+        for (const l of ['mbb', 'wbb'] as const) expect(await asked(l, `?pts=30&team=${finderTeams(l)[0].id}`), l).toHaveProperty('team_id', String(finderTeams(l)[0].id));
+        const q = await asked('nba', '?pts=40&team=99999&opp=abc');
+        expect('team_id' in q || 'opponent_team_id' in q).toBe(false);
     });
     test('the bare finder is indexed; every filtered search is noindex', async () => {
         const at = async (query: string) => {
@@ -205,6 +243,32 @@ describe('the page', () => {
         const start = await render('');
         expect(start).toContain('id="game-finder-start"');
         expect(start).not.toContain('id="game-finder-games"');
+    });
+    test("the Team and Opponent selects: the league's whole team list, the URL's picks selected, every league", async () => {
+        const select = (html: string, id: string) => html.split(`id="${id}"`)[1]?.split('</select>')[0] ?? '';
+        const picked = (html: string, id: string) => [...select(html, id).matchAll(/<option value="(\d*)" selected/g)].map((m) => m[1]);
+        const nba = await render('?team=13&opp=2', on(), 'nba');
+        expect(select(nba, 'game-finder-team')).toContain('name="team"');
+        expect(select(nba, 'game-finder-opp')).toContain('name="opp"');
+        expect([picked(nba, 'game-finder-team'), picked(nba, 'game-finder-opp')]).toEqual([['13'], ['2']]);
+        expect([...select(nba, 'game-finder-team').matchAll(/<option value="\d+"/g)].length).toBe(finderTeams('nba').length);
+        const nfl = await render('?team=12&opp=99999', on(), 'nfl');
+        expect([picked(nfl, 'game-finder-team'), picked(nfl, 'game-finder-opp')]).toEqual([['12'], ['']]);
+        expect(select(nfl, 'game-finder-team')).toContain('>Kansas City Chiefs</option>');
+        for (const l of ['cfb', 'wnba', 'mbb', 'wbb'] as const) {
+            const html = await render('', on(), l);
+            expect(picked(html, 'game-finder-team'), l).toEqual(['']);
+            expect([...select(html, 'game-finder-opp').matchAll(/<option value="\d+"/g)].length, l).toBe(finderTeams(l).length);
+        }
+    });
+    test('a search with a team and an opponent says so', async () => {
+        const { body, query } = FIX.team_pts100_home_w;
+        // the fixture's own answer relabelled as asked with Atlanta (20) against Chicago (19), and put back: the mock matches the query
+        Object.assign(query, { team_id: '20', opponent_team_id: '19' });
+        try {
+            const html = await render('?unit=team&pts=100&from=2025&to=2025&ha=home&res=W&team=20&opp=19');
+            expect(html).toContain(`<span class="fw-bold numeral">${body.count}</span> team games with 100+ PTS, 2025 (Atlanta Dream, vs Chicago Sky, home, wins)`);
+        } finally { delete query.team_id; delete query.opponent_team_id; }
     });
 });
 

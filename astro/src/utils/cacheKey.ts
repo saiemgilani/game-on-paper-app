@@ -69,8 +69,9 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     ...Object.keys(STAT_FILTERS),
     // basketball's (utils/bballSeasonSearch.ts)
     ...Object.keys(BBALL_STAT_FILTERS),
-    // the game finder (utils/gameFinder.ts): every sport's thresholds, read in a loop the scan cannot see, and site / result
-    ...Object.keys(FINDER_STATS), ...Object.keys(FOOTBALL_PLAYER_STATS), ...Object.keys(FOOTBALL_TEAM_STATS), 'ha', 'res',
+    // the game finder (utils/gameFinder.ts): every sport's thresholds, read in a loop the scan cannot see, and site / result, and the
+    // opponent (its team is `team`, above)
+    ...Object.keys(FINDER_STATS), ...Object.keys(FOOTBALL_PLAYER_STATS), ...Object.keys(FOOTBALL_TEAM_STATS), 'ha', 'res', 'opp',
 ]);
 
 /** Read only for an authenticated admin (middleware.ts applyAdminView, routes/game.ts and routes/basketball/game.ts

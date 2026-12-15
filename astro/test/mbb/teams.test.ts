@@ -34,10 +34,15 @@ describe("the MBB team module is ESPN's core D-I list for 2026 with ESPN's names
 
 describe('D-I membership by season (plan #6 TeamModule members)', () => {
     test('the departed D-I programs are the fixture, each a team only inside its D-I seasons', () => {
-        // the departed fixture plus West Florida, D-I from 2027 (a 2027 conference row and 2026-27 games, checked 2026-11-03)
+        // the departed programs plus West Florida, D-I from 2027 (a 2027 conference row and 2026-27 games, checked 2026-11-03)
         expect(MBB_OTHER_DI.map((o) => [o.team.team_id, o.team.tricode, o.team.name, o.team.color, o.first, o.last]))
-            .toEqual([...OTHER.map((r) => [r.id, r.ab, r.name, r.color, r.first, r.last]), [2697, 'UWF', 'West Florida Argonauts', '#087DC2', 2027, 2027]]);
-        expect(OTHER.map((r) => r.id)).toEqual([2113, 2542, 2597]);
+            .toEqual(OTHER.map((r) => [r.id, r.ab, r.name, r.color, r.first, r.last]));
+        expect(OTHER.map((r) => r.id)).toEqual([2113, 2542, 2597, 2697, 2736]);
+        expect(MBB_OTHER_DI.find((o) => o.team.team_id === 2697)).toMatchObject({ team: { tricode: 'UWF', color: '#087DC2' }, first: 2027, last: 2027 });
+        // the D-I Independents (ESPN group 43) count: Savannah State 2003-11 before the MEAC, Winston-Salem State 2007-10
+        expect(mbbTeamInSeason(2542, 2003)?.tricode).toBe('SAV');
+        expect(mbbSeasonsOf(2736)).toEqual([2007, 2008, 2009, 2010]);
+        expect(mbbTeamInSeason(2736, 2011)).toBeUndefined();
         expect(mbbTeamInSeason(2697, 2027)?.tricode).toBe('UWF');
         expect(mbbTeamInSeason(2697, 2026)).toBeUndefined();
         expect(mbbSeasonsOf(2697)).toEqual([2027]); // clamped to MBB_LAST_KNOWN_SEASON, 2027 since BB-D29 rolled the dashboards to 2026-27
@@ -58,7 +63,7 @@ describe('D-I membership by season (plan #6 TeamModule members)', () => {
         expect(mbbSeasonsOf(150)).toEqual(span(2003, 2027));
         expect(mbbSeasonsOf(42)).toEqual(span(2003, 2027));
         for (const r of OTHER) expect(mbbSeasonsOf(r.id), String(r.id)).toEqual(span(r.first, r.last));
-        expect(mbbSeasonsOf(2113)).toEqual([2008, 2009, 2010, 2011]); // Centenary
+        expect(mbbSeasonsOf(2113)).toEqual(span(2003, 2011)); // Centenary: 2003-07 carry no conference id, then the Summit
         expect(mbbSeasonsOf(2476)).toBeUndefined();
     });
 });

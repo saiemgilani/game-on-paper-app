@@ -33,6 +33,7 @@ export function withDeadline<T>(read: Promise<T>, ms = PLAYER_READ_TIMEOUT_MS): 
 import { isFeatureEnabled } from '../utils/features';
 import { neighborSelfRow, PLAYER_NEIGHBOR_METRICS, playerKey, playerNeighborLists, type NeighborList } from '../utils/neighbors';
 import { passDirectionFirstSeason, type PassPlay } from '../utils/passDirection';
+import { retrieveNflPlayerWar, type NflPlayerWarRow } from '../resources/playerWar';
 
 /** Every section's data, each the empty shape when its read failed. */
 export interface PlayerSections {
@@ -57,6 +58,9 @@ export interface PlayerSections {
     /** his pass attempts this season ('player-pass-direction'); null = no read (flag off, no passing row, an early
      *  season) or a failed one, and either way no panel */
     passPlays: PassPlay[] | null;
+    /** his nflWAR row(s) this season ('nfl-player-war'): undefined = no read (flag off, not the NFL, the career view) and
+     *  no block; null = a failed read; [] = no row */
+    war?: NflPlayerWarRow[] | null;
     /** which panels have to say "unavailable" instead of "nothing to show" */
     failed: { seasons: boolean; games: boolean; splits: boolean; neighbors: boolean };
 }
@@ -284,6 +288,9 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
                     if (plays === null) throw new Error('the pass-plays read failed');
                     return plays;
                 }),
+        // 'nfl-player-war': his season row by his gsis id; a failed read rejects, so the page is degraded (not cached)
+        season === null || league !== 'nfl' || !isFeatureEnabled('nfl-player-war', locals) ? Promise.resolve(undefined)
+            : retrieveNflPlayerWar(season, player.gsis_id),
     ] as Promise<unknown>[]).map((read) => withDeadline(read)));
     const value = (i: number, empty: any): any => {
         const r = reads[i];
@@ -318,6 +325,8 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             leagueCohort: ladder?.cohort ?? NO_COHORT, teamRows: value(5, []),
             splitBreaks: splitLadder?.breaks ?? {}, splitCohorts: splitLadder?.cohorts ?? {},
             neighborLists, passPlays: value(7, null),
+            // spread only when read, so the flag-off sections are the same object as before
+            ...(reads[8].status === 'fulfilled' && reads[8].value === undefined ? {} : { war: value(8, null) }),
             failed: {
                 seasons: reads[0].status === 'rejected', games: reads[1].status === 'rejected',
                 splits: reads[2].status === 'rejected', neighbors: neighborsFailed,

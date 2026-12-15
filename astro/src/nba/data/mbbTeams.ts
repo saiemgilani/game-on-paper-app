@@ -378,15 +378,17 @@ export const MBB_TEAMS: readonly Team[] = [
     { team_id: 112358, tricode: 'LIU', name: 'Long Island University Sharks', color: '#50C9F7', espn_id: 112358 },
 ];
 
-// D-I programs outside the 366, with their D-I seasons (10+ games carrying a D-I conference id in that season's hoopR-mbb-data
-// schedule; every season first..last is one): Centenary, Savannah State, St. Francis Brooklyn, and West Florida from 2027
+// D-I programs outside the 366, with their D-I seasons (10+ games carrying a D-I conference id, the D-I Independents' 43
+// included, in that season's hoopR-mbb-data schedule; every season first..last is one, or one with no conference id recorded
+// at all: Centenary 2003-07): Centenary, Savannah State, St. Francis Brooklyn, Winston-Salem State, and West Florida from 2027
 // (a 2027 mbb.team_group_seasons row and 2026-27 games, checked 2026-11-03; the women's list carries it the same way). Colours from
 // ESPN's team endpoint.
 export const MBB_OTHER_DI: readonly { team: Team; first: number; last: number }[] = [
-    { team: { team_id: 2113, tricode: 'CENT', name: 'Centenary Louisiana Gentlemen', color: '#A20B36', espn_id: 2113 }, first: 2008, last: 2011 },
-    { team: { team_id: 2542, tricode: 'SAV', name: 'Savannah State Tigers', color: '#280298', espn_id: 2542 }, first: 2012, last: 2019 },
+    { team: { team_id: 2113, tricode: 'CENT', name: 'Centenary Louisiana Gentlemen', color: '#A20B36', espn_id: 2113 }, first: 2003, last: 2011 },
+    { team: { team_id: 2542, tricode: 'SAV', name: 'Savannah State Tigers', color: '#280298', espn_id: 2542 }, first: 2003, last: 2019 },
     { team: { team_id: 2597, tricode: 'SFBK', name: 'St. Francis Brooklyn Terriers', color: '#113682', espn_id: 2597 }, first: 2003, last: 2023 },
     { team: { team_id: 2697, tricode: 'UWF', name: 'West Florida Argonauts', color: '#087DC2', espn_id: 2697 }, first: 2027, last: 2027 },
+    { team: { team_id: 2736, tricode: 'WSSU', name: 'Winston Salem Rams', color: '#BB0100', espn_id: 2736 }, first: 2007, last: 2010 },
 ];
 
 // ESPN's scoreboard conference groups in ESPN's dropdown order (cdn content.altSbDropdown.options, without 50 = Division I,
@@ -431,7 +433,7 @@ const BY_TRICODE = new Map([...MBB_TEAMS, ...MBB_OTHER_DI.map((o) => o.team)].ma
 const span = (first: number, last: number) => Array.from({ length: last - first + 1 }, (_, i) => first + i);
 const ALL_SEASONS = span(MBB_FIRST_SEASON, MBB_LAST_KNOWN_SEASON);
 
-/** One of ESPN's 366 core D-I teams of 2026 (D34); the three departed programs are mbbTeamInSeason's. */
+/** One of ESPN's 366 core D-I teams of 2026 (D34); MBB_OTHER_DI's programs are mbbTeamInSeason's. */
 export function mbbTeamByEspnId(espnId: number): Team | undefined {
     return BY_ESPN_ID.get(espnId);
 }

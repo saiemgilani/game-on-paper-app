@@ -607,6 +607,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: ['/players/5141629?season=2026', '/nfl/players/3139477?season=2025'],
         reads: ['cfb/pbp?season={season}', 'nfl/espn_pbp?season={season}'], gates: ['owner-decision'], prs: [811],
     },
+    'nfl-player-war': {
+        // Patrick Mahomes (QB) and Davante Adams (WR) season views
+        leagues: ['nfl'], routes: ['/nfl/players/3139477?season=2025', '/nfl/players/16800?season=2024'],
+        reads: ['nfl/player_war'], gates: ['owner-decision'], prs: [854],
+        todo: 'sdv-db catalogs and loads nfl.player_war (#415) but does not serve it yet (CATALOG_WITHOUT_SERVED_TABLE): the '
+            + 'schema-snapshot PR that adds it to the generated routes must land and deploy; until then the read 404s and the block says no WAR',
+    },
     'nfl-projected-schedule': {
         // the remaining games render only while the season is on; a past season shows its finals
         leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2026/team/26', '/nfl/year/2025/team/12'], reads: ['nfl/team_summaries'],
@@ -759,6 +766,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         routes: ['/year/2025/players/passing', '/nfl/year/2025/players/rushing', '/nfl/year/2025/team/12', '/nfl/players/3139477'],
         reads: [], sources: ["each surface's own rows (no new read)"],
         prs: [842],
+    },
+    'print-export': {
+        // a board (tables only: Print), a team page and its NFL twin (radar PNGs), the Matchup Builder (radar PNGs)
+        leagues: ['cfb', 'nfl'],
+        routes: ['/year/2025/teams', '/year/2025/team/333', '/game/matchup', '/nfl/year/2025/team/12'],
+        reads: [], sources: ["each surface's own rendered tables and charts (no new read)"],
+        prs: [854],
     },
     'static-wp-line': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],

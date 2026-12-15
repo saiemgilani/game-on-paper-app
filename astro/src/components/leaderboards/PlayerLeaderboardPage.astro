@@ -1,4 +1,5 @@
 ---
+import PrintExport from "../PrintExport.astro";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
@@ -147,6 +148,7 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
 ---
 
 <GenericPage title={pageTitle} subtitle={week !== undefined ? `${categoryTitle} in week ${week} of the ${season} season` : `${categoryTitle} during the ${season} season`} description={copy.description(season, league)} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]}>
+    <PrintExport />
     <div class="container">
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">

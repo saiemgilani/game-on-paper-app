@@ -1,0 +1,71 @@
+---
+// Rendered only by PrintExport.astro, with 'print-export' on. The stylesheet is is:inline so it rides with this
+// markup: a bundled <style> would land in the page CSS with the flag off too.
+---
+<div class="container print-export-control text-end mt-2" data-flag="print-export">
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-print-page>Print</button>
+</div>
+<style is:inline>
+@media print {
+    header, nav[aria-label="breadcrumb"], body > .container-fluid.border-top,
+    button, select, input, .btn, .dropdown, .toggle-link, .print-export-control { display: none !important; }
+    .table-responsive, .overflow-auto { overflow: visible !important; }
+    table { width: 100% !important; font-size: 9pt; }
+    th, td { position: static !important; }
+    thead { display: table-header-group; }
+    tr, canvas, img { break-inside: avoid; }
+    .panel-group { break-inside: avoid-page; }
+    canvas { max-width: 100% !important; height: auto !important; }
+}
+@media print and (prefers-color-scheme: dark) {
+    html, body { background: white !important; }
+    body * { color: black !important; background-color: transparent !important; }
+    /* the charts drew their dark palette into pixels; invert to light, hue-rotate to keep team colors near their hue */
+    canvas { filter: invert(1) hue-rotate(180deg); }
+}
+</style>
+<script>
+    import { chartExportTitle, composeChartPng, exportStyleOf, pngFileName } from '../utils/chartExport';
+
+    document.querySelector('[data-print-page]')?.addEventListener('click', () => window.print());
+
+    // One link per chart panel: the island that holds the canvases (a radar has two), placed after it so Svelte's
+    // own DOM is never touched. Most charts are client:only, so their canvases arrive after this runs.
+    const done = new WeakSet<Element>();
+    // the team page's two charts sit in slots, not headed panels: name them, and number any title still repeated
+    const SLOT_TITLES: [string, string][] = [['team-trends-slot', 'Trends'], ['team-radar-slot', 'Radar']];
+    const used = new Map<string, number>();
+    function addLinks() {
+        for (const canvas of document.querySelectorAll('canvas')) {
+            const panel = canvas.closest('astro-island') ?? canvas.parentElement;
+            if (!panel || done.has(panel)) continue;
+            done.add(panel);
+            const slot = panel.closest('.team-chart-slot');
+            const heading = panel.closest('.panel')?.querySelector('h2')?.textContent
+                ?? SLOT_TITLES.find(([c]) => slot?.classList.contains(c))?.[1];
+            let title = chartExportTitle(document.title, heading);
+            const n = (used.get(title) ?? 0) + 1;
+            used.set(title, n);
+            if (n > 1) title += ` (${n})`;
+            // a chart that stamps its canvas when it draws (stampExportStyle) exports in those colors; any other keeps
+            // the page colors from when its link was added, close to its draw
+            const { backgroundColor, color, fontFamily } = getComputedStyle(document.body);
+            const a = document.createElement('a');
+            a.href = '#';
+            a.download = pngFileName(title);
+            a.textContent = 'Download PNG';
+            a.setAttribute('aria-label', `Download PNG: ${title}`);
+            a.addEventListener('click', (e) => {
+                const srcs = [...panel.querySelectorAll('canvas')].filter((c) => c.width > 0 && c.height > 0);
+                if (srcs.length === 0) { e.preventDefault(); return; }
+                a.href = composeChartPng(srcs, title, location.href, exportStyleOf(srcs[0], { backgroundColor, color, fontFamily }));
+            });
+            const p = document.createElement('p');
+            p.className = 'print-export-control text-small text-end mb-2';
+            p.append(a);
+            panel.after(p);
+        }
+    }
+    addLinks();
+    new MutationObserver(addLinks).observe(document.body, { childList: true, subtree: true });
+</script>

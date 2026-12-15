@@ -14,7 +14,7 @@ import { cleanTextForTeam, roundNumber } from '../utils/misc';
 import { assetUrl } from '../utils/assetUrl';
 
 interface Props { data: GameFinderParams }
-const { league, seasons, current, filter, body } = Astro.props.data;
+const { league, seasons, current, teams, filter, body } = Astro.props.data;
 const bb = isBasketball(league);
 const path = leaguePath(league, '/games/find');
 const name = LEAGUES[league].name;
@@ -33,7 +33,8 @@ const asked = thresholdLabel(league, filter);
 const seasonLabel = (s: number) => (bb ? seasonLabelFor(league as BasketballLeague, s) : String(s));
 const span = filter.from === filter.to ? seasonLabel(filter.from) : `${seasonLabel(filter.from)} to ${seasonLabel(filter.to)}`;
 const post = bb ? 'Playoffs' : 'Postseason';
-const scope = [filter.type === 2 ? 'regular season' : filter.type === 3 ? post.toLowerCase() : null, filter.homeAway, filter.result === 'W' ? 'wins' : filter.result === 'L' ? 'losses' : filter.result === 'T' ? 'ties' : null].filter(Boolean).join(', ');
+const teamName = (id: number | null) => teams.find((t) => t.id === id)?.name;
+const scope = [filter.type === 2 ? 'regular season' : filter.type === 3 ? post.toLowerCase() : null, teamName(filter.team) ?? null, filter.opp ? `vs ${teamName(filter.opp)}` : null, filter.homeAway, filter.result === 'W' ? 'wins' : filter.result === 'L' ? 'losses' : filter.result === 'T' ? 'ties' : null].filter(Boolean).join(', ');
 const title = `${name} Game Finder`;
 const description = `Find every ${name} ${unit} game that matches a stat line, and who has the most of them.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: leaguePath(league, '/'), active: false }, { title: 'Game Finder', active: true }];
@@ -105,6 +106,20 @@ const countLink = (c: { id: number | string; stats_player_id?: string | null }) 
           <option value="" selected={filter.type === null}>All games</option>
           <option value="2" selected={filter.type === 2}>Regular season</option>
           <option value="3" selected={filter.type === 3}>{post}</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="game-finder-team">Team</label>
+        <select id="game-finder-team" name="team" class="form-select form-select-sm" style="max-width: 14rem">
+          <option value="" selected={filter.team === null}>Any team</option>
+          {teams.map((t) => (<option value={String(t.id)} selected={t.id === filter.team}>{t.name}</option>))}
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-0" for="game-finder-opp">Opponent</label>
+        <select id="game-finder-opp" name="opp" class="form-select form-select-sm" style="max-width: 14rem">
+          <option value="" selected={filter.opp === null}>Any opponent</option>
+          {teams.map((t) => (<option value={String(t.id)} selected={t.id === filter.opp}>{t.name}</option>))}
         </select>
       </div>
       <div class="col-auto">
