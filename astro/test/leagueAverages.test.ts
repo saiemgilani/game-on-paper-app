@@ -44,3 +44,25 @@ describe('leagueAverageFor', () => {
         expect(leagueAverageFor(fbs, 'passing', 'nope')).toBeUndefined();
     });
 });
+
+describe('leaderboards-v2 helpers', () => {
+    test('leaderboardLevel: FBS for college, the league for the NFL', async () => {
+        const { leaderboardLevel } = await import('../src/utils/leagueAverages');
+        expect(leaderboardLevel('cfb')).toBe('fbs');
+        expect(leaderboardLevel('nfl')).toBe('nfl');
+    });
+
+    test('isBelowAverage follows polarity and never mutes a missing value or a missing mean', async () => {
+        const { isBelowAverage } = await import('../src/utils/leagueAverages');
+        const avg = ROWS[0] as any; // mean 0.15
+        expect(isBelowAverage(0.14, avg, false)).toBe(true);
+        expect(isBelowAverage(0.16, avg, false)).toBe(false);
+        expect(isBelowAverage(0.15, avg, false)).toBe(false);
+        expect(isBelowAverage(0.16, avg, true)).toBe(true);
+        expect(isBelowAverage('0.14', avg, false)).toBe(true);
+        expect(isBelowAverage(null, avg, false)).toBe(false);
+        expect(isBelowAverage('NA', avg, false)).toBe(false);
+        expect(isBelowAverage(0.1, undefined, false)).toBe(false);
+        expect(isBelowAverage(0.1, { ...avg, mean: null }, false)).toBe(false);
+    });
+});

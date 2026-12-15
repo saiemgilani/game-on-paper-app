@@ -563,6 +563,14 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: ['nfl/team_summaries', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
         gates: ['owner-decision'], prs: [760],
     },
+    'leaderboards-v2': {
+        leagues: ['cfb', 'nfl'],
+        routes: ['/year/2025/teams/offensive', '/nfl/year/2025/teams/offensive?conference=afc', '/nfl/year/2025/players/passing?sort=EPAplay&qualified=all', '/year/2025/players/receiving?sort=EPAplay'],
+        // the averages, the Plays column's `<metric>_n` and the All Players read of the unranked rows
+        reads: ['cfb/league_averages', 'nfl/league_averages', 'cfb/team_summaries', 'nfl/team_summaries', 'cfb/passing', 'cfb/rushing', 'cfb/receiving', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
+        gates: ['owner-decision'], prs: [859],
+        todo: 'sdv-db publishes no `<metric>_n` for the opponent-adjusted ratings or the margins, so the Plays column shows only on the other offensive and defensive sorts',
+    },
     'nfl-ngs': {
         // the season board is free; a week's board is a Plus page while 'gop-plus' is on
         leagues: ['nfl'], routes: ['/nfl/year/2025/ngs/passing', '/nfl/year/2025/ngs/receiving', '/nfl/year/2019/ngs/rushing'],

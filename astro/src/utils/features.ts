@@ -751,6 +751,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // filters the rows' `division` column), each row's conference and division in that season. Off: the parameter is not
     // read on the NFL and the boards and their reads are today's.
     'nfl-leaderboard-division-filter': 'preview',
+    // Leaderboards v2 (roadmap S5 + S5.7, owner 2026-12-15) on the football season boards, both leagues. The team boards
+    // read from team_summaries open with an "FBS Avg" / "NFL Avg" row (the producer's league_averages mean); on the
+    // offensive, defensive and net boards a value on the worse side of it is muted and left unshaded; a Plays column
+    // carries the producer's sample behind the sorted column where it publishes one (`<metric>_n`). The player season
+    // boards get the average row, muted rate cells and a Qualified / All Players select (?qualified=all lists the
+    // non-qualifiers by volume under a divider, unranked). "Chart This" opens the chart builder on the sorted metric
+    // (offense vs defense from a team board; Players mode from a player board, with 'chart-builder-players'), and the NFL
+    // team boards get the All NFL / AFC / NFC / division select. Off: none of it is read or rendered.
+    'leaderboards-v2': 'preview',
     // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
     // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a

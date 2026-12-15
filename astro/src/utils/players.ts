@@ -619,3 +619,13 @@ export function gameStatLine(row: Record<string, unknown> | undefined, league: L
     if ((q('targets') ?? 0) > 0) parts.push(receivingStatLine({ receptions: box.receptions, targets: box.targets, yards: box.receiving_yards, tds: box.receiving_tds }));
     return parts.join('; ');
 }
+
+/**
+ * 'leaderboards-v2' All Players: the rows listed under the qualifier divider. The read asks for rows with no rank on the
+ * sorted metric (the producer ranks only qualifiers); this keeps those with a value, best first, and never invents a rank.
+ */
+export function unqualifiedRows<T extends Record<string, unknown>>(rows: readonly T[], metric: string): T[] {
+    return rows
+        .filter((r) => numberOrNull(r[`${metric}_rank`]) === null && numberOrNull(r[metric]) !== null)
+        .toSorted((a, b) => (numberOrNull(b[metric]) as number) - (numberOrNull(a[metric]) as number));
+}
