@@ -10,8 +10,23 @@ import { retrieveGameFinder, type FinderBody } from '../resources/gameFinder';
 import { isFeatureEnabled } from '../utils/features';
 import { finderHref, finderQuery, parseFinder, type FinderFilter } from '../utils/gameFinder';
 import { setNoindex } from '../utils/seo';
-import { LEAGUES, type League } from '../utils/league';
+import { isBasketball, LEAGUES, type League } from '../utils/league';
+import { retrieveAllTeams } from '../utils/teams';
+import { cleanTextForTeam } from '../utils/misc';
+import { BASKETBALL } from '../basketball/config';
 import { playerCache, setCache, uncacheable } from './basketball/cache';
+
+export interface FinderTeam { id: number; name: string }
+
+/**
+ * The Team and Opponent selects (BB-G63): the league's static team list, ESPN-keyed as the route's team_id is (basketball's
+ * team data, football's team index), name-sorted. ponytail: current names; a team that has since moved is its new name.
+ */
+export function finderTeams(league: League): FinderTeam[] {
+    const teams = isBasketball(league) ? BASKETBALL[league].teams.all.map((t) => ({ id: t.espn_id, name: t.name })) : retrieveAllTeams(league).map((t) => ({ id: t.team_id, name: t.name }));
+    // the meme-list team is lowercased wherever it is named, as in the page's rows
+    return teams.map((t) => ({ ...t, name: cleanTextForTeam(t.name, t.id) })).sort((a, b) => a.name.localeCompare(b.name));
+}
 
 /**
  * The first season the selects offer: the ESPN box releases' start for the pro leagues (the game pages' 2002 backfill floor);
@@ -24,6 +39,7 @@ export interface GameFinderParams {
     league: League;
     seasons: number[];
     current: number;
+    teams: FinderTeam[];
     filter: FinderFilter;
     /** null: no threshold yet, so no read */
     body: FinderBody | null;
@@ -39,13 +55,14 @@ export async function prepareGameFinder(Astro: AstroGlobal, league: League): Pro
     }
     const seasons = LEAGUES[league].seasons.filter((s) => s >= FINDER_FIRST_SEASON);
     const current = seasons[seasons.length - 1];
-    const filter = parseFinder(Astro.url.searchParams, seasons, current, league);
+    const teams = finderTeams(league);
+    const filter = parseFinder(Astro.url.searchParams, seasons, current, league, teams.map((t) => t.id));
     // the bare finder (the form) is a page; every filtered search is a query over the game logs, and its
     // permutations are endless: indexed, they are thin near-duplicates of each other
     if (finderHref(Astro.url.pathname, filter, current).includes('?')) setNoindex(Astro);
     if (Object.keys(filter.stats).length === 0) {
         setCache(Astro, playerCache(league));
-        return { league, seasons, current, filter, body: null };
+        return { league, seasons, current, teams, filter, body: null };
     }
     let body: FinderBody;
     try {
@@ -56,5 +73,5 @@ export async function prepareGameFinder(Astro: AstroGlobal, league: League): Pro
         return { unavailable: true };
     }
     setCache(Astro, playerCache(league));
-    return { league, seasons, current, filter, body };
+    return { league, seasons, current, teams, filter, body };
 }

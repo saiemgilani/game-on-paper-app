@@ -1,5 +1,5 @@
 /**
- * The game finder's URL (BB-G57; every league, ACC-2026-0355): `/<league>/games/find?pts=40&reb=10&from=2020&to=2026&type=2&ha=home&res=W&unit=player`
+ * The game finder's URL (BB-G57; every league, ACC-2026-0355): `/<league>/games/find?pts=40&reb=10&from=2020&to=2026&type=2&ha=home&res=W&team=13&opp=2&unit=player`
  * (`/games/find` for college football), and the Data API query it becomes (sdv-db's `/v1/<league>/game_finder`, BB-D41). Pure,
  * so the page and the tests share it.
  *
@@ -103,6 +103,9 @@ export interface FinderFilter {
     homeAway: 'home' | 'away' | null;
     /** T, a tie: football only */
     result: 'W' | 'L' | 'T' | null;
+    /** the player's (team's, coach's) team and its opponent: ESPN team ids from the league's team list (BB-G63); null any */
+    team: number | null;
+    opp: number | null;
 }
 
 const pick = <T extends string>(raw: string | null, allowed: readonly T[]): T | null => (allowed.includes(raw as T) ? (raw as T) : null);
@@ -110,9 +113,9 @@ const pick = <T extends string>(raw: string | null, allowed: readonly T[]): T | 
 /**
  * The filter a URL asks for. Seasons outside the league's list fall back to the current one, and a reversed range is put in
  * order; a unit the league lacks (a coach outside COACH_LEAGUES) is the player unit; a threshold the unit lacks, a non-integer
- * or an unknown key is dropped.
+ * or an unknown key is dropped. A team or opponent id outside `teamIds` (the league's team list) is any team.
  */
-export function parseFinder(q: URLSearchParams, seasons: readonly number[], current: number, league: League): FinderFilter {
+export function parseFinder(q: URLSearchParams, seasons: readonly number[], current: number, league: League, teamIds: readonly number[] = []): FinderFilter {
     const unit = pick(q.get('unit'), finderUnits(league)) ?? 'player';
     const stats: Record<string, number> = {};
     for (const [key] of finderStats(league, unit)) {
@@ -124,7 +127,8 @@ export function parseFinder(q: URLSearchParams, seasons: readonly number[], curr
     const b = season(q.get('to'));
     const type = q.get('type') === '2' ? 2 : q.get('type') === '3' ? 3 : null;
     const results = isBasketball(league) ? (['W', 'L'] as const) : (['W', 'L', 'T'] as const);
-    return { unit, stats, from: Math.min(a, b), to: Math.max(a, b), type, homeAway: pick(q.get('ha'), ['home', 'away'] as const), result: pick(q.get('res'), results) };
+    const team = (raw: string | null) => (raw && /^\d+$/.test(raw) && teamIds.includes(Number(raw)) ? Number(raw) : null);
+    return { unit, stats, from: Math.min(a, b), to: Math.max(a, b), type, homeAway: pick(q.get('ha'), ['home', 'away'] as const), result: pick(q.get('res'), results), team: team(q.get('team')), opp: team(q.get('opp')) };
 }
 
 /** The API query: one `<stat>__gte` per threshold, the first threshold descending (newest first among ties). */
@@ -134,6 +138,8 @@ export function finderQuery(f: FinderFilter): Record<string, string> {
     if (f.type) q.season_type = String(f.type);
     if (f.homeAway) q.home_away = f.homeAway;
     if (f.result) q.result = f.result;
+    if (f.team) q.team_id = String(f.team);
+    if (f.opp) q.opponent_team_id = String(f.opp);
     const first = Object.keys(f.stats)[0];
     q.order = first ? `-${first}` : '-game_date';
     q.limit = String(FINDER_ROWS);
@@ -150,6 +156,8 @@ export function finderHref(path: string, f: FinderFilter, current: number): stri
     if (f.type) q.set('type', String(f.type));
     if (f.homeAway) q.set('ha', f.homeAway);
     if (f.result) q.set('res', f.result);
+    if (f.team) q.set('team', String(f.team));
+    if (f.opp) q.set('opp', String(f.opp));
     const s = q.toString();
     return s ? `${path}?${s}` : path;
 }
