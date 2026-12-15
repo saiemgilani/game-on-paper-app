@@ -29,8 +29,10 @@ next request, with no deploy.
 
 | Worker name | Used in | Used for |
 |---|---|---|
-| `PRO_COOKIE_SECRET` | `middleware.ts`, `utils/pro.ts`, `pages/account/*` | signs the Pro/Plus session cookie; rotating it signs every subscriber out |
+| `PRO_COOKIE_SECRET` | `middleware.ts`, `worker.ts`, `pages/account*`, `pages/billing/*`, `pages/pro/*` | signs the Pro/Plus session cookie; rotating it signs every subscriber out |
 | `ADMIN_SESSION_SECRET` | `utils/adminSession.ts`, `utils/adminAuth.ts` | signs the admin session |
+| `ADMIN_ACCOUNTS` | `utils/adminAuth.ts`, `utils/adminAccounts.ts`, `worker.ts` | named admin accounts (beside the `GOP_ADMIN` KV list) |
+| `RESEND_API_KEY` | `resources/pro.ts` | sends Pro/Plus sign-in and digest email |
 | `GOP_ORIGIN_KEY` | `utils/telemetry.ts` `apiHeaders`, `middleware.ts`, `pages/admin/api/*` | sent as `X-GOP-Origin` on the Worker's calls to the API |
 | `JOURNEY_KEY` | `pages/api/journey-token.ts` | journey/flag-evidence runs (also an Actions secret, see below) |
 | `SDV_ADMIN_TOKEN` | `utils/feedbackTracker.ts`, `pages/admin/api/feedback*.ts` | Data API admin calls for the feedback tracker |
@@ -38,12 +40,15 @@ next request, with no deploy.
 | `NBA_CAP_DATA_TOKEN` | `resources/nbaCap.ts` | reads the private cap sheet release |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `pages/pro/google/*` | Google sign-in |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `resources/billing.ts`, `pages/billing/webhook.ts` | billing |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | `components/Turnstile.astro`, `pages/billing/checkout.ts` | bot check on forms |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | `resources/webPush.ts` | web push |
+| `TURNSTILE_SECRET_KEY` | `components/Turnstile.astro`, `pages/billing/checkout.ts` | bot check on forms |
+| `VAPID_PRIVATE_KEY` | `resources/webPush.ts` | web push |
 | `SENTRY_DSN` | `utils/sentry.ts`, `worker.ts` | Worker error reporting |
 
-Config read the same way (not secret): `PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`, `BILLING_SITE_URL`, `WEB_PUSH_SEND`,
-`SENTRY_ENVIRONMENT`.
+Config read the same way (public or not secret, still set by hand): `TURNSTILE_SITE_KEY` and `VAPID_PUBLIC_KEY` (both
+rendered into pages), `VAPID_SUBJECT`, `PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`, `BILLING_SITE_URL`,
+`BILLING_AUTOMATIC_TAX`, `PRO_CONTACT_EMAIL`, `PRO_EMAIL_FROM`, `PRO_DIGEST_ENABLED`, `JOURNEY_EMAIL` (the journey
+route 404s unless it and `JOURNEY_KEY` are both set), `FLAG_REVIEW_EMAILS`, `NBA_CAP_EVIDENCE_FIXTURE`, `WEB_PUSH_SEND`,
+`SENTRY_ENVIRONMENT`. Bindings (`ASSETS`, `GOP_ADMIN`, `PRO_BUCKET`, the caches) are in `astro/wrangler.jsonc`.
 
 ## API droplet `.env`, written by `deploy.yml`
 The deploy-api job writes these into the container's `.env` from Actions secrets on every deploy.
@@ -68,4 +73,6 @@ The deploy-api job writes these into the container's `.env` from Actions secrets
 | `CF_EVIDENCE_BYPASS` | deploy, flag-evidence, journey | the `gop_evidence` cookie that skips bot checks for CI page loads |
 | `JOURNEY_KEY` | journey, flag-evidence | must match the Worker's `JOURNEY_KEY` |
 | `DISCORD_ALERT_WEBHOOK_URL` | journey | journey failure alerts |
-| `ADMIN_USER`, `ADMIN_PASS`, `SDV_AUTH_TOKEN_API` | packs-backfill, purge-game-cache, journey (`ADMIN_PASS`) | admin calls from jobs |
+| `ADMIN_USER` | deploy, packs-backfill, purge-game-cache | admin calls from jobs |
+| `ADMIN_PASS` | deploy, packs-backfill, purge-game-cache, journey, flag-evidence | admin calls from jobs |
+| `SDV_AUTH_TOKEN_API` | deploy, packs-backfill | the API's Data API key |

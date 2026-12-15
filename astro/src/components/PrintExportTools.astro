@@ -7,7 +7,7 @@
 </div>
 <style is:inline>
 @media print {
-    header, nav[aria-label="breadcrumb"], body > .container-fluid.border-top,
+    header:not(.blog-header), nav[aria-label="breadcrumb"], body > .container-fluid.border-top,
     button, select, input, .btn, .dropdown, .toggle-link, .print-export-control { display: none !important; }
     .table-responsive, .overflow-auto { overflow: visible !important; }
     table { width: 100% !important; font-size: 9pt; }
@@ -18,8 +18,8 @@
     canvas { max-width: 100% !important; height: auto !important; }
 }
 @media print and (prefers-color-scheme: dark) {
-    html, body { background: #fff !important; }
-    body * { color: #000 !important; background-color: transparent !important; }
+    html, body { background: white !important; }
+    body * { color: black !important; background-color: transparent !important; }
 }
 </style>
 <script>
@@ -40,6 +40,7 @@
             a.href = '#';
             a.download = pngFileName(title);
             a.textContent = 'Download PNG';
+            a.setAttribute('aria-label', `Download ${title} as PNG`);
             a.addEventListener('click', (e) => {
                 const srcs = [...panel.querySelectorAll('canvas')].filter((c) => c.width > 0 && c.height > 0);
                 if (srcs.length === 0) { e.preventDefault(); return; }
