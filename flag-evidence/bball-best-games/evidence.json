@@ -1,8 +1,8 @@
 {
  "flag": "bball-best-games",
- "generated_at": "2026-12-15T06:22:48.843Z",
+ "generated_at": "2026-12-15T09:55:48.670Z",
  "base": "https://gameonpaper.com",
- "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+ "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
  "method": "production-preview",
  "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
  "manifest": {
@@ -74,7 +74,7 @@
      "read": "mbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T06:12:13.866973+00:00",
+     "ingested_at": "2026-12-15T07:01:34.456676+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T16:06:13.914718+00:00",
+     "ingested_at": "2026-12-15T08:48:09.944112+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -144,24 +144,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/best-games: CLS 0.000, LCP 3177 ms; /mbb/best-games: CLS 0.000, LCP 3322 ms",
    "routes": [
     {
      "route": "/nba/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2245.9269999999997,
+     "lcp_ms": 3177.0498500000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2263.7650000000003,
+     "lcp_ms": 3321.914720719561,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -186,8 +186,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
+    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
    }
   },
   "E6": {
@@ -202,7 +202,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T06:22:48.843Z"
+   "generated_at": "2026-12-15T09:55:48.670Z"
   },
   "E5": {
    "status": "n/a",
@@ -260,5 +260,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3abc01c08de9b38eff715e49ad1d4f7d792ab6e3945342cb80584a3cf63345e2"
+ "verdict_digest": "9360dac1c388f541ab7fb45fbb3218333bdd15537907617d30868eb2fe83879c"
 }

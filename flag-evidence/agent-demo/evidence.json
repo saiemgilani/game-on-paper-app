@@ -1,8 +1,8 @@
 {
  "flag": "agent-demo",
- "generated_at": "2026-12-15T06:22:48.843Z",
+ "generated_at": "2026-12-15T09:55:48.670Z",
  "base": "https://gameonpaper.com",
- "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+ "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
  "method": "production-preview",
  "summary": "/for/agents: a guided tour of the free player and team pages with talking points for a player's representatives (the TBA call). Links follow ?player=&season=&team=. No reads, no header link.",
  "manifest": {
@@ -73,15 +73,15 @@
     {
      "route": "/for/agents",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2155.584,
+     "lcp_ms": 2300.6887,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/for/agents?player=4428993&season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2154.8869499999996,
+     "lcp_ms": 2164.0020000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -101,8 +101,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
+    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
    }
   },
   "E6": {
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T06:22:48.843Z"
+   "generated_at": "2026-12-15T09:55:48.670Z"
   },
   "E5": {
    "status": "n/a",

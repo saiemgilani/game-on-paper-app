@@ -1,8 +1,8 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-15T06:22:48.843Z",
+ "generated_at": "2026-12-15T09:55:48.670Z",
  "base": "https://gameonpaper.com",
- "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+ "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -261,21 +261,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/wnba/players/1628932?season=2026: CLS 0.000, LCP 2653 ms",
+   "status": "fail",
+   "reason": "/wnba: CLS 0.000, LCP 2724 ms; /wnba/players/1628932?season=2026: CLS 0.000, LCP 4219 ms",
    "routes": [
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2300.396,
+     "lcp_ms": 2724.0578,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2012.0706,
+     "lcp_ms": 1993.43385,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -283,15 +283,15 @@
     {
      "route": "/wnba/players/1628932?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2652.8504999999996,
+     "lcp_ms": 4219.3364,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     },
     {
      "route": "/wnba/leaderboards?season=2026&impact=current",
      "cls": 0.00001077906139230183,
-     "lcp_ms": 2327.5529500000002,
+     "lcp_ms": 2337.7889999999998,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -479,8 +479,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
+    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
    }
   },
   "E6": {
@@ -493,7 +493,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T06:22:48.843Z"
+   "generated_at": "2026-12-15T09:55:48.670Z"
   },
   "E5": {
    "status": "n/a",
@@ -599,5 +599,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "3aae26c37a89075eebc1e8c56f29ed978ed74781f3b430f7bb8fc11a32a36de3"
+ "verdict_digest": "bfe740c302c7175ce4cf0aca3a316a558c82287c495be0370e8dfc0f11dd83ed"
 }

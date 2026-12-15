@@ -1,8 +1,8 @@
 {
  "flag": "nfl-team-colors",
- "generated_at": "2026-12-15T06:22:48.843Z",
+ "generated_at": "2026-12-15T09:55:48.670Z",
  "base": "https://gameonpaper.com",
- "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+ "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
  "method": "production-preview",
  "summary": "NFL game colours that read as the team (ACC-2026-0378): Denver's charts lead with its orange, Philadelphia's second colour is kelly green instead of black, and two dark colours must sit further apart (ΔE2000 30, not 20), so a midnight-green-vs-navy or -black game separates. NFL game, pregame and matchup pages and the live ball-spot strip (utils/misc.ts pickNflGameColors); CFB is unchanged. Off: today's pickGameColors.",
  "manifest": {
@@ -87,12 +87,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/game/401873112: CLS 0.000, LCP 2985 ms; /nfl/game/401873114: CLS 0.000, LCP 2981 ms; /nfl/game/401772906: CLS 0.000, LCP 2811 ms",
+   "reason": "/nfl/game/401873112: CLS 0.000, LCP 2897 ms; /nfl/game/401873114: CLS 0.000, LCP 2969 ms; /nfl/game/401772906: CLS 0.000, LCP 2679 ms",
    "routes": [
     {
      "route": "/nfl/game/401873112",
      "cls": 0,
-     "lcp_ms": 2985.1455999999994,
+     "lcp_ms": 2896.7279999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -100,15 +100,15 @@
     {
      "route": "/nfl/game/401873114",
      "cls": 0,
-     "lcp_ms": 2980.73455,
+     "lcp_ms": 2968.8116499999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/game/401772906",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2810.6400000000003,
+     "cls": 0,
+     "lcp_ms": 2679.4135000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -128,8 +128,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
+    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
    }
   },
   "E6": {
@@ -140,7 +140,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T06:22:48.843Z"
+   "generated_at": "2026-12-15T09:55:48.670Z"
   },
   "E5": {
    "status": "n/a",

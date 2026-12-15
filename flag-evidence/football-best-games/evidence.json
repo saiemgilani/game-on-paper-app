@@ -1,8 +1,8 @@
 {
  "flag": "football-best-games",
- "generated_at": "2026-12-15T06:22:48.843Z",
+ "generated_at": "2026-12-15T09:55:48.670Z",
  "base": "https://gameonpaper.com",
- "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+ "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
  "method": "production-preview",
  "summary": "The football Best Games boards (ACC-2026-0363): /best-games (college) and /nfl/best-games, the basketball board's layout (BB-G29) on sdv-db's cfb/nfl game_excitement (sdv-py cfb_game_excitement / nfl_game_excitement: Game on Paper's GEI, lead changes and biggest WP swing, ranked within the season, 2004 / 2002 on), and on each final game page the lead changes, biggest swing and season rank beside the WP chart's GEI. The league menus list the boards only once the flag is public (the CFB and NFL byte-identity captures); in preview they are reached by URL. Off: both pages are the site's 404 and the game pages' WP line is today's. On promotion: the football finals cached in the last 52 weeks keep today's line, and public visitors' 404s at both board paths are cached, so purge (purge-game-cache, tags=game-completed) and the two board paths, then smoke both boards and a final. A final's season rank waits for the season's postseason (utils/footballGei.ts rankSettlesAt, February 20); the route holds such a page only until then, so the season's turn needs no purge.",
  "manifest": {
@@ -38,7 +38,7 @@
      "read": "cfb/game_excitement",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T21:57:45.902258+00:00",
+     "ingested_at": "2026-12-15T09:20:05.665144+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -141,12 +141,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/best-games: CLS 0.000, LCP 2880 ms; /game/401760426: CLS 0.000, LCP 2824 ms; /nfl/game/401772834: CLS 0.000, LCP 2764 ms",
+   "reason": "/best-games: CLS 0.000, LCP 3998 ms; /nfl/best-games: CLS 0.000, LCP 3045 ms; /game/401760426: CLS 0.000, LCP 2737 ms; /nfl/game/401772834: CLS 0.000, LCP 2765 ms",
    "routes": [
     {
      "route": "/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2880.347455279708,
+     "lcp_ms": 3998.0689499999994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -154,23 +154,23 @@
     {
      "route": "/nfl/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2232.429075,
+     "lcp_ms": 3044.5635,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/game/401760426",
      "cls": 0,
-     "lcp_ms": 2824.2453,
+     "lcp_ms": 2737.1690000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/game/401772834",
-     "cls": 0,
-     "lcp_ms": 2764.1184000000003,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2765.2835000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -194,8 +194,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
+    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
    }
   },
   "E6": {
@@ -206,7 +206,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T06:22:48.843Z"
+   "generated_at": "2026-12-15T09:55:48.670Z"
   },
   "E5": {
    "status": "n/a",

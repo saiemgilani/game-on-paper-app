@@ -1,0 +1,284 @@
+{
+ "flag": "print-export",
+ "generated_at": "2026-12-15T09:55:48.670Z",
+ "base": "https://gameonpaper.com",
+ "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "method": "production-preview",
+ "summary": "ACC-2026-0297 (CFBE-9): print and image export on the football leaderboards (team, player, usage), the team pages (season and profile) and the Matchup Builder, both leagues. A print stylesheet (no header, breadcrumbs, footer or controls; tables unclipped with their header repeated; a page break between panels; black on white when the viewer's theme is dark), a Print button, and a Download PNG link under each chart panel that draws the panel's canvases with a title and the page URL (utils/chartExport.ts composeChartPng, the WP chart download's helper). Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/year/2025/teams",
+   "/year/2025/team/333",
+   "/game/matchup",
+   "/nfl/year/2025/team/12"
+  ],
+  "reads": [],
+  "sources": [
+   "each surface's own rendered tables and charts (no new read)"
+  ],
+  "prs": [
+   854
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (each surface's own rendered tables and charts (no new read))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/year/2025/teams",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/team/333",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/team/333",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/matchup",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/matchup",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/year/2025/teams: CLS 0.020, LCP 2724 ms; /year/2025/team/333: CLS 0.000, LCP 2869 ms; /game/matchup: CLS 0.000, LCP 3248 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2872 ms",
+   "routes": [
+    {
+     "route": "/year/2025/teams",
+     "cls": 0.019695554369635833,
+     "lcp_ms": 2724.0461499999997,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "cls": 0,
+     "lcp_ms": 2868.8570766865296,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/game/matchup",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3247.9393354980466,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "cls": 0,
+     "lcp_ms": 2871.9830221980014,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "7 tests turn it on",
+   "covering": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/printExport.render.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/printExport.render.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    854
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-15T09:55:48.670Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/teams",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-team-333/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-team-333/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-team-333/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-team-333/public-desktop.jpg"
+    },
+    {
+     "route": "/game/matchup",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-matchup/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-matchup/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/matchup",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-matchup/public-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-matchup/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "3585ba807cf445e0f9bf92522ed90bcb02bb0543eeddd20aaa1e8690c5b99881"
+}

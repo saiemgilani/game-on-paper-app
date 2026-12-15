@@ -1,8 +1,8 @@
 {
  "flag": "cfb-fourth-downs",
- "generated_at": "2026-12-15T06:22:48.843Z",
+ "generated_at": "2026-12-15T09:55:48.670Z",
  "base": "https://gameonpaper.com",
- "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+ "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T21:49:01.979574+00:00",
+     "ingested_at": "2026-12-15T09:19:36.963050+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -88,22 +88,22 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/fourth-downs: CLS 0.000, LCP 3034 ms; /year/2012/teams/fourth-downs: CLS 0.014, LCP 3188 ms",
+   "reason": "/year/2025/teams/fourth-downs: CLS 0.000, LCP 3175 ms; /year/2012/teams/fourth-downs: CLS 0.012, LCP 3028 ms",
    "routes": [
     {
      "route": "/year/2025/teams/fourth-downs",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3033.74895,
+     "lcp_ms": 3174.548599999999,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.01101130376244227,
      "status": "warn"
     },
     {
      "route": "/year/2012/teams/fourth-downs",
-     "cls": 0.0138361678633551,
-     "lcp_ms": 3188.383372715005,
+     "cls": 0.012364950284732779,
+     "lcp_ms": 3027.7529000000004,
      "runs": 3,
-     "cls_observed": 0.012692154215685598,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     }
    ]
@@ -123,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
+    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
    }
   },
   "E6": {
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T06:22:48.843Z"
+   "generated_at": "2026-12-15T09:55:48.670Z"
   },
   "E5": {
    "status": "n/a",
