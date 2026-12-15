@@ -326,8 +326,9 @@ jobs:
             gh api "repos/$REPO/contents/python/CACHE_GENERATION?ref=$1" --jq .content | base64 -d \
               | awk '{ gsub(/^[ \t\r]+|[ \t\r]+$/, "") } !seen && $0 != "" && substr($0, 1, 1) != "#" { print; seen = 1 }'
           }
-          # every deploy.yml run deploys production, whatever its branch or trigger, when it (or its re-run) starts:
-          # latest start first
+          # every deploy.yml run on main deploys production, whatever its trigger, when it (or its re-run) starts (a
+          # dispatch from another branch fails at deploy-api: the 'production' environment allows main only, and is
+          # still listed here as an unsettled run, which costs one extra compare): latest start first
           runs="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?status=completed&per_page=100" \
             --jq ".workflow_runs | sort_by(.run_started_at) | reverse | .[] | select(.id != $RUN_ID) | \"\(.id) \(.head_sha) \(.conclusion)\"")"
           prev=""; since=()
