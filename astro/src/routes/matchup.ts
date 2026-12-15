@@ -1,9 +1,12 @@
 /**
  * Page-side step of the matchup builder: the 404 decision for a league without
  * season tables, the query parameters, and the cache policy. The data reads and
- * the template live in `components/routes/MatchupRoute.astro`.
+ * the template live in `components/routes/MatchupRoute.astro`. The one exception is 'cfb-matchup-builder-v2''s ratings
+ * read, made here so a failed read can still keep the page out of the cache (no child component sets the policy).
  */
 import type { AstroGlobal } from 'astro';
+import { retrieveCfbRatings, type SDVCfbRating } from '../resources/sdv';
+import { isFeatureEnabled } from '../utils/features';
 import { METRIC_YEAR } from '../utils/constants';
 import { LEAGUES, type League } from '../utils/league';
 
@@ -15,13 +18,16 @@ export interface MatchupParams {
     homeTeamId: string;
     /** 'cfb-matchup-builder-v2' only: who hosts (the home side, the away side) or a neutral site, the default */
     site?: MatchupSite;
+    /** 'cfb-matchup-builder-v2' only: cfb.ratings by season for the point total; null when a read failed or came back
+     *  cut short (the page says the score is unavailable), absent when the flag is off or there is no matchup to show */
+    ratings?: Record<number, SDVCfbRating[]> | null;
 }
 
 export type MatchupSite = 'neutral' | 'home' | 'away';
 
 export type MatchupPrep = { notFound: true } | MatchupParams;
 
-export function prepareMatchup(Astro: AstroGlobal, league: League): MatchupPrep {
+export async function prepareMatchup(Astro: AstroGlobal, league: League): Promise<MatchupPrep> {
     Astro.locals.league = league;
     // the builder is nothing but season-table reads; without them it is an empty
     // page with a college team selector, so it is a 404 for that league
@@ -48,5 +54,21 @@ export function prepareMatchup(Astro: AstroGlobal, league: League): MatchupPrep 
         Astro.response.headers.set("Cache-Control", "no-store"); // see game route: set(false) alone is cached ~2h
     }
     const site = query.get("site");
-    return { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site: site === 'home' || site === 'away' ? site : 'neutral' };
+    const params: MatchupParams = { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site: site === 'home' || site === 'away' ? site : 'neutral' };
+    if (league === 'cfb' && canDisplayMatchupView && isFeatureEnabled('cfb-matchup-builder-v2', Astro.locals)) {
+        params.ratings = await readMatchupRatings(params);
+        if (params.ratings === null) {
+            // a failed or cut-short read is not "no rating": the page says so and stays out of the cache
+            Astro.cache.set(false);
+            Astro.response.headers.set("Cache-Control", "no-store");
+        }
+    }
+    return params;
+}
+
+/** Each side's season and the one before it (its pace is shrunk toward the prior season); null if any read failed. */
+export async function readMatchupRatings(p: Pick<MatchupParams, 'homeSeason' | 'awaySeason'>): Promise<Record<number, SDVCfbRating[]> | null> {
+    const seasons = [...new Set([Number(p.homeSeason), Number(p.homeSeason) - 1, Number(p.awaySeason), Number(p.awaySeason) - 1])];
+    const rows = await Promise.all(seasons.map((s) => retrieveCfbRatings(s)));
+    return rows.some((r) => r === null) ? null : Object.fromEntries(seasons.map((s, i) => [s, rows[i] ?? []]));
 }

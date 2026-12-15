@@ -69,8 +69,11 @@ beforeAll(async () => {
 });
 const render = async (homeTeamId: string, awayTeamId: string, site: string, flagOverrides: Record<string, boolean> = {}) => {
     const { default: MatchupRoute } = await import('../src/components/routes/MatchupRoute.astro');
+    const { readMatchupRatings } = await import('../src/routes/matchup');
     return container.renderToString(MatchupRoute, {
-        props: { league: 'cfb', awaySeason: '2025', awayTeamId, homeSeason: '2025', homeTeamId, site },
+        // the page's route step reads the ratings (routes/matchup.ts), only with the flag on
+        props: { league: 'cfb', awaySeason: '2025', awayTeamId, homeSeason: '2025', homeTeamId, site,
+            ...(flagOverrides['cfb-matchup-builder-v2'] === false ? {} : { ratings: await readMatchupRatings({ homeSeason: '2025', awaySeason: '2025' }) }) },
         request: new Request('https://gameonpaper.com/game/matchup'),
         locals: { league: 'cfb', preview: true, flagOverrides } as any,
     });
@@ -101,20 +104,21 @@ describe("Matchup Builder with 'cfb-matchup-builder-v2' on", () => {
         expect(html).toContain('Based on 13 games (2025 Georgia) and 14 games (2025 Alabama).');
     }, 60_000);
 
-    test('a failed or cut-short ratings read: the score is unavailable, never a made-up one, and the page is not cached', async () => {
+    test('a failed or cut-short ratings read: the route keeps the page out of the cache and the score is unavailable', async () => {
         reads.fail = true;
         try {
-            const { default: MatchupRoute } = await import('../src/components/routes/MatchupRoute.astro');
-            const res = await container.renderToResponse(MatchupRoute, {
-                props: { league: 'cfb', awaySeason: '2025', awayTeamId: '251', homeSeason: '2025', homeTeamId: '194', site: 'home' },
-                request: new Request('https://gameonpaper.com/game/matchup'),
-                locals: { league: 'cfb', preview: true, flagOverrides: {} } as any,
-            });
-            const html = await res.text();
+            const { prepareMatchup } = await import('../src/routes/matchup');
+            const cache: unknown[] = [];
+            const astro = { locals: { preview: true }, url: new URL('https://gameonpaper.com/game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home'),
+                cache: { set: (c: unknown) => cache.push(c) }, response: { headers: new Headers() } };
+            const r = await prepareMatchup(astro as any, 'cfb') as any;
+            expect(r.ratings).toBeNull();
+            expect(cache.at(-1)).toBe(false);
+            expect(astro.response.headers.get('Cache-Control')).toBe('no-store');
+            const html = await render('194', '251', 'home');
             expect(html).toContain('The projected score is unavailable right now.');
             expect(html).not.toContain('Projected score:');
             expect(html).toContain('by 12.6 pts (76.8%) at 2025 Ohio State');
-            expect(res.headers.get('Cache-Control')).toBe('no-store');
         } finally {
             reads.fail = false;
         }

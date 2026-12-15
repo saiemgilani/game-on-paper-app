@@ -111,7 +111,7 @@ describe('the team index follows cfb.team_summaries (#338)', () => {
         const { METRIC_YEAR } = await import('../src/utils/constants');
         for (const league of ['cfb', 'nfl'] as const) {
             const astro = { locals: {}, url: new URL('https://gameonpaper.com/game/matchup'), cache: { set: () => {} }, response: { headers: new Headers() } };
-            const r = prepareMatchup(astro as any, league) as any;
+            const r = await prepareMatchup(astro as any, league) as any;
             expect([r.awaySeason, r.homeSeason]).toEqual([String(METRIC_YEAR), String(METRIC_YEAR)]);
             if (league !== 'cfb') continue;
             // and the builder, handed those, selects that season in both season selects

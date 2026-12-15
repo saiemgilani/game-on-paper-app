@@ -1,10 +1,9 @@
 ---
 import PrintExport from "../PrintExport.astro";
-import { uncacheable } from '../../routes/player';
 import MatchupView from "../../components/game/MatchupView.astro";
 import MatchupBuilder from "../../components/game/MatchupBuilder.svelte";
 import GenericPage from "../../layouts/GenericPage.astro";
-import { calculatePredictedPointMargin, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, calculatePredictedWinProb, calculatePredictedTotal, retrieveCfbRatings, SDV_RATINGS_PREDICTION_CONFIG, type SDVGame } from "../../resources/sdv";
+import { calculatePredictedPointMargin, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, calculatePredictedWinProb, calculatePredictedTotal, SDV_RATINGS_PREDICTION_CONFIG, type SDVGame } from "../../resources/sdv";
 import { retrieveAllTeams } from "../../utils/teams";
 import DarkModeLogos from "../../components/DarkModeLogos.astro";
 import { isTeamFavorite, roundNumber } from "../../utils/misc";
@@ -16,7 +15,7 @@ import type { MatchupParams } from "../../routes/matchup";
 // Route component: the page (per league) made the 404/cache decisions in
 // routes/matchup.ts and hands the parameters down; this reads and renders.
 type Props = MatchupParams;
-const { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site = 'neutral' } = Astro.props;
+const { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site = 'neutral', ratings } = Astro.props;
 // CFBE-2: the site selector, home field and the projected score. Off: `site` is ignored and the page is unchanged.
 const v2 = league === 'cfb' && isFeatureEnabled('cfb-matchup-builder-v2', Astro.locals);
 
@@ -61,21 +60,13 @@ const hostMargin = awayHosts
 const predMargin = awayHosts && hostMargin != null ? -hostMargin : hostMargin
 const predWinProb = calculatePredictedWinProb(predMargin, league)
 
-// v2: the point total on each team-season's cfb.ratings row, its pace shrunk toward the season before (so both
-// seasons of each side are read); a team-season without a rating gets no score, never a made-up one
-let total: ReturnType<typeof calculatePredictedTotal> = null
-let ratingsFailed = false
-if (v2 && homeTeamSummary && awayTeamSummary && predMargin != null) {
-    const seasons = [...new Set([Number(homeSeason), Number(homeSeason) - 1, Number(awaySeason), Number(awaySeason) - 1])]
-    const rows = await Promise.all(seasons.map((s) => retrieveCfbRatings(s)))
-    ratingsFailed = rows.some((r) => r === null)
-    if (ratingsFailed) {
-        // a failed or cut-short read is not "no rating": say so, and keep the page out of the cache
-        uncacheable(Astro)
-    } else {
-        total = calculatePredictedTotal({ teamId: homeTeamId, season: Number(homeSeason) }, { teamId: awayTeamId, season: Number(awaySeason) }, Object.fromEntries(seasons.map((s, i) => [s, rows[i] ?? []])))
-    }
-}
+// v2: the point total on each team-season's cfb.ratings row (read by routes/matchup.ts before render, both seasons of
+// each side for the pace prior); a team-season without a rating gets no score, never a made-up one, and a failed read
+// says the score is unavailable (the route kept that page out of the cache)
+const ratingsFailed = v2 && ratings === null
+const total: ReturnType<typeof calculatePredictedTotal> = v2 && ratings && homeTeamSummary && awayTeamSummary && predMargin != null
+    ? calculatePredictedTotal({ teamId: homeTeamId, season: Number(homeSeason) }, { teamId: awayTeamId, season: Number(awaySeason) }, ratings)
+    : null
 const homeName = `${homeSeason} ${homeTeamSummary?.pos_team}`, awayName = `${awaySeason} ${awayTeamSummary?.pos_team}`
 const siteLabel = site === 'home' ? `at ${homeName}` : site === 'away' ? `at ${awayName}` : 'at a neutral site'
 const siteHref = (s: string) => leaguePath(league, `/game/matchup?${new URLSearchParams({ awaySeason, awayTeamId, homeSeason, homeTeamId, ...(s === 'neutral' ? {} : { site: s }) })}`)
