@@ -115,9 +115,9 @@ export interface StoryView {
     /**
      * The story is told on a play-by-play that stops short of the final (the old feed's partial college games): the
      * final is the schedule's, and the edges, moment, runs and performers cover only the plays there are. Read from
-     * `pbp_partial`, or, on football rows that lack it (built before the Data API served the column), from plays that
-     * end before the fourth quarter (`n_periods` < 4) short of the final (`periods_agree` false): sportsdataverse-py
-     * tells such a game only as a partial one.
+     * `pbp_partial`, or, on football rows without it (sdv-db stores the column before the Data API's snapshot serves
+     * it), from plays that end before the fourth quarter (`n_periods` < 4) short of the final (`periods_agree` false):
+     * sportsdataverse-py tells such a game only as a partial one, and dropped it before it had the flag.
      */
     partial: boolean
     /** the label of the last period the plays reach (`Q3`), for the partial note */
