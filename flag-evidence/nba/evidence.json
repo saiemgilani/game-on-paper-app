@@ -1,8 +1,8 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-15T02:30:22.680Z",
+ "generated_at": "2026-12-15T06:22:48.843Z",
  "base": "https://gameonpaper.com",
- "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
+ "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -74,7 +74,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:07:53.600143+00:00",
+     "ingested_at": "2026-12-15T05:08:53.337530+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:41:04.282730+00:00",
+     "ingested_at": "2026-12-15T05:30:36.344386+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "nba/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:41:03.596675+00:00",
+     "ingested_at": "2026-12-15T05:30:35.616081+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "nba/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:41:03.728670+00:00",
+     "ingested_at": "2026-12-15T05:30:35.771076+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -114,7 +114,7 @@
      "read": "nba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:38:58.174581+00:00",
+     "ingested_at": "2026-12-15T05:15:27.743575+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -122,7 +122,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:35:43.208690+00:00",
+     "ingested_at": "2026-12-15T05:12:15.062210+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -130,7 +130,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:39:17.532944+00:00",
+     "ingested_at": "2026-12-15T05:15:48.104765+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -138,7 +138,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:33:58.821991+00:00",
+     "ingested_at": "2026-12-15T05:10:36.050740+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -190,7 +190,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2301.7718,
+     "lcp_ms": 2307.6258,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,7 +198,7 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2294.85,
+     "lcp_ms": 2159.4489,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -207,7 +207,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "99 tests turn it on",
+   "reason": "100 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -249,6 +249,7 @@
     "astro/test/nbaCup.test.ts",
     "astro/test/nbaFlag.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
+    "astro/test/nflSitePages.render.test.ts",
     "astro/test/onOff.test.ts",
     "astro/test/pbpControls.test.ts",
     "astro/test/pbpTextRow.render.test.ts",
@@ -360,6 +361,7 @@
     "astro/test/nbaCup.test.ts",
     "astro/test/nbaFlag.test.ts",
     "astro/test/nbaHeaderOverride.test.ts",
+    "astro/test/nflSitePages.render.test.ts",
     "astro/test/nflTeamPanels.reads.test.ts",
     "astro/test/onOff.test.ts",
     "astro/test/pbpControls.test.ts",
@@ -478,8 +480,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
+    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
    }
   },
   "E6": {
@@ -494,7 +496,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T02:30:22.680Z"
+   "generated_at": "2026-12-15T06:22:48.843Z"
   },
   "E5": {
    "status": "n/a",

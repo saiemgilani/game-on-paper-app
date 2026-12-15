@@ -1,8 +1,8 @@
 {
  "flag": "game-finder",
- "generated_at": "2026-12-15T02:30:22.680Z",
+ "generated_at": "2026-12-15T06:22:48.843Z",
  "base": "https://gameonpaper.com",
- "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
+ "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
  "method": "production-preview",
  "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for the NBA, WNBA and NFL, the leagues with a head coach of record per game. While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
  "manifest": {
@@ -93,7 +93,8 @@
    "releases": []
   },
   "E2": {
-   "reason": "8 of 8 loads not measured: /games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nfl/games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nba/games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /nba/games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /mbb/games/find @ mobile: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing); /mbb/games/find @ desktop: not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)",
+   "status": "fail",
+   "reason": "/nfl/games/find @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nfl/games/find @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /mbb/games/find @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /mbb/games/find @ desktop: no [data-flag=\"game-finder\"]",
    "loads": [
     {
      "route": "/games/find",
@@ -119,66 +120,148 @@
      "route": "/nfl/games/find",
      "device": "mobile",
      "http": 200,
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"game-finder\"]"
      ],
-     "errors": []
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 4
+     }
     },
     {
      "route": "/nfl/games/find",
      "device": "desktop",
      "http": 200,
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"game-finder\"]"
      ],
-     "errors": []
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 12
+     }
     },
     {
      "route": "/nba/games/find",
      "device": "mobile",
      "http": 200,
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"game-finder\"]"
      ],
-     "errors": []
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 12
+     }
     },
     {
      "route": "/nba/games/find",
      "device": "desktop",
      "http": 200,
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+      "4 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"game-finder\"]"
      ],
-     "errors": []
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 8
+     }
     },
     {
      "route": "/mbb/games/find",
      "device": "mobile",
      "http": 200,
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"game-finder\"]"
      ],
-     "errors": []
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 8
+     }
     },
     {
      "route": "/mbb/games/find",
      "device": "desktop",
      "http": 200,
-     "ok": null,
+     "ok": false,
      "problems": [
-      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+      "no [data-flag=\"game-finder\"]"
      ],
-     "errors": []
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 8
+     }
     }
    ]
   },
   "E3": {
-   "reason": "/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nba/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /mbb/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "reason": "/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/games/find: CLS 0.065, LCP 2339 ms; /nba/games/find: CLS 0.065, LCP 2342 ms; /mbb/games/find: CLS 0.065, LCP 2331 ms",
    "routes": [
     {
      "route": "/games/find",
@@ -189,24 +272,27 @@
     },
     {
      "route": "/nfl/games/find",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+     "cls": 0.06496236423345744,
+     "lcp_ms": 2338.54385,
+     "runs": 3,
+     "cls_observed": 0.06296972215359044,
+     "status": "warn"
     },
     {
      "route": "/nba/games/find",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+     "cls": 0.06496236423345744,
+     "lcp_ms": 2341.7866999999997,
+     "runs": 3,
+     "cls_observed": 0.06296972215359044,
+     "status": "warn"
     },
     {
      "route": "/mbb/games/find",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
-     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+     "cls": 0.06496236423345744,
+     "lcp_ms": 2330.9678000000004,
+     "runs": 3,
+     "cls_observed": 0.06296972215359044,
+     "status": "warn"
     }
    ]
   },
@@ -251,8 +337,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
+    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
    }
   },
   "E6": {
@@ -265,7 +351,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T02:30:22.680Z"
+   "generated_at": "2026-12-15T06:22:48.843Z"
   },
   "E5": {
    "status": "n/a",
@@ -301,15 +387,13 @@
      "route": "/nfl/games/find",
      "surface": "preview",
      "device": "mobile",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/nfl-games-find/preview-mobile.jpg"
     },
     {
      "route": "/nfl/games/find",
      "surface": "preview",
      "device": "desktop",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/nfl-games-find/preview-desktop.jpg"
     },
     {
      "route": "/nfl/games/find",
@@ -327,15 +411,13 @@
      "route": "/nba/games/find",
      "surface": "preview",
      "device": "mobile",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/nba-games-find/preview-mobile.jpg"
     },
     {
      "route": "/nba/games/find",
      "surface": "preview",
      "device": "desktop",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/nba-games-find/preview-desktop.jpg"
     },
     {
      "route": "/nba/games/find",
@@ -353,15 +435,13 @@
      "route": "/mbb/games/find",
      "surface": "preview",
      "device": "mobile",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/mbb-games-find/preview-mobile.jpg"
     },
     {
      "route": "/mbb/games/find",
      "surface": "preview",
      "device": "desktop",
-     "path": null,
-     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+     "path": "shots/mbb-games-find/preview-desktop.jpg"
     },
     {
      "route": "/mbb/games/find",
@@ -379,5 +459,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "f1ca32ba52e66cbc1857c9f737c0a6be4420e3613fb5236e3be2a4ba28b5c4f8"
+ "verdict_digest": "51d506931f23c30d7733be330f85c6c23232097723b172a55c49915f255e3733"
 }

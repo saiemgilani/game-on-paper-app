@@ -1,8 +1,8 @@
 {
  "flag": "bball-current-impact",
- "generated_at": "2026-12-15T02:30:22.680Z",
+ "generated_at": "2026-12-15T06:22:48.843Z",
  "base": "https://gameonpaper.com",
- "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
+ "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
  "method": "production-preview",
  "summary": "Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption. NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -80,16 +80,16 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2748 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2748.131799999999,
+     "lcp_ms": 2481.5889,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -110,8 +110,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
+    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T02:30:22.680Z"
+   "generated_at": "2026-12-15T06:22:48.843Z"
   },
   "E5": {
    "status": "n/a",
@@ -157,5 +157,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "aeee3e2679fb23b9606f6a8e8015e9b4d32128f3d6b8fe0beb0dca6b08f5ae1d"
+ "verdict_digest": "a34d253f77b21e235926bdf1afb945f49b8585ba5ad62698766b39271d5cecfb"
 }

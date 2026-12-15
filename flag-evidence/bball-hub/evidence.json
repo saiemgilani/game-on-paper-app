@@ -1,8 +1,8 @@
 {
  "flag": "bball-hub",
- "generated_at": "2026-12-15T02:30:22.680Z",
+ "generated_at": "2026-12-15T06:22:48.843Z",
  "base": "https://gameonpaper.com",
- "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
+ "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
  "method": "production-preview",
  "summary": "BB-G47's league hub at /nba, /wnba, /mbb and /wbb: today's games (the scoreboard's own read and cards, live first, then upcoming, then final) with the market line and win probability from `{league}.game_lines` (BB-D33) where it has the game, and an index of the league's pages. Off: the landing is today's (the NBA's featured team, the others' teams index), byte for byte, and no game_lines read is made. On, the NBA's Nets landing moves to /nba/roster (Nov 17, #458; /nba?season= redirects there), a new public URL on promotion: smoke it, and purge /nba/roster's cached 404 and the cached /nba landing (tag `nba`, held six hours; the ingest purge does not clear it).",
  "manifest": {
@@ -50,7 +50,7 @@
      "read": "nba/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:32:18.514619+00:00",
+     "ingested_at": "2026-12-15T05:09:05.940989+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +66,7 @@
      "read": "wnba/game_lines",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T15:32:19.746871+00:00",
+     "ingested_at": "2026-12-15T05:34:48.273730+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/game_lines",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:32:24.113496+00:00",
+     "ingested_at": "2026-12-15T05:39:20.643272+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -107,7 +107,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/mbb @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80",
+   "reason": "/mbb @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80; /mbb @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80",
    "loads": [
     {
      "route": "/nba",
@@ -145,9 +145,13 @@
      "route": "/mbb",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80"
+     ]
     },
     {
      "route": "/mbb",
@@ -187,7 +191,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2301.7718,
+     "lcp_ms": 2307.6258,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -195,7 +199,7 @@
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2297.9934,
+     "lcp_ms": 2300.396,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -203,7 +207,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2446.989,
+     "lcp_ms": 2156.7531,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -211,7 +215,7 @@
     {
      "route": "/wbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2297.7401999999997,
+     "lcp_ms": 2308.8152000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -243,8 +247,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
+    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
    }
   },
   "E6": {
@@ -257,7 +261,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T02:30:22.680Z"
+   "generated_at": "2026-12-15T06:22:48.843Z"
   },
   "E5": {
    "status": "n/a",

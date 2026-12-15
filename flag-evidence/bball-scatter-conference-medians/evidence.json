@@ -1,8 +1,8 @@
 {
  "flag": "bball-scatter-conference-medians",
- "generated_at": "2026-12-15T02:30:22.680Z",
+ "generated_at": "2026-12-15T06:22:48.843Z",
  "base": "https://gameonpaper.com",
- "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
+ "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
  "method": "production-preview",
  "summary": "ACC-2026-0374 (BB-G64), inside 'bball-college-impact-scatter': the college team view of one conference (/mbb/scatter?view=teams&conference=sec) gets a medians select, the conference's own medians (the default) or every D-I team's (`?medians=di`, each metric's median over the season's rated teams, the plot widened to show them). All D-I has no select. Off: the crosshair is the plotted teams' medians and the page is today's, byte for byte.",
  "manifest": {
@@ -101,7 +101,7 @@
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2282.6235,
+     "lcp_ms": 2314.526,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -109,7 +109,7 @@
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2319.38325,
+     "lcp_ms": 2300.7605,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -128,8 +128,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
+    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
    }
   },
   "E6": {
@@ -140,7 +140,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T02:30:22.680Z"
+   "generated_at": "2026-12-15T06:22:48.843Z"
   },
   "E5": {
    "status": "n/a",

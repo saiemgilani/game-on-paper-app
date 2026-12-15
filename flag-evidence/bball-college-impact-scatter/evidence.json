@@ -1,8 +1,8 @@
 {
  "flag": "bball-college-impact-scatter",
- "generated_at": "2026-12-15T02:30:22.680Z",
+ "generated_at": "2026-12-15T06:22:48.843Z",
  "base": "https://gameonpaper.com",
- "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
+ "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
  "method": "production-preview",
  "summary": "BB-G10's views on /mbb/scatter and /wbb/scatter (ACC-2026-0366), inside each league's flag: the player view adds ncaa_rapm's league-wide O-, D- and net RAPM (joined to the page's ESPN ids through ncaa_player_crosswalk, season by season) to the shooting axes and opens on O-RAPM against D-RAPM; `?view=teams` plots team_strength's ratings and four factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three; a season with none yet opens on the shooting axes with a note, as the pros' do. Off: no read and the scatter page is today's, byte for byte.",
  "manifest": {
@@ -179,16 +179,16 @@
    "routes": [
     {
      "route": "/mbb/scatter?season=2026",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2318.20465,
+     "cls": 0,
+     "lcp_ms": 2313.724,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/scatter?season=2026&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2314.3669499999996,
+     "lcp_ms": 2303.2788,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -196,7 +196,7 @@
     {
      "route": "/wbb/scatter?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2314.0384,
+     "lcp_ms": 2310.3005000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -216,8 +216,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
+    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
    }
   },
   "E6": {
@@ -228,7 +228,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T02:30:22.680Z"
+   "generated_at": "2026-12-15T06:22:48.843Z"
   },
   "E5": {
    "status": "n/a",

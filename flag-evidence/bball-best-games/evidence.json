@@ -1,8 +1,8 @@
 {
  "flag": "bball-best-games",
- "generated_at": "2026-12-15T02:30:22.680Z",
+ "generated_at": "2026-12-15T06:22:48.843Z",
  "base": "https://gameonpaper.com",
- "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
+ "commit": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
  "method": "production-preview",
  "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nba/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:41:03.808544+00:00",
+     "ingested_at": "2026-12-15T05:30:35.851203+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "wnba/game_excitement",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T04:55:37.067115+00:00",
+     "ingested_at": "2026-12-15T05:38:13.320754+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:53:30.298968+00:00",
+     "ingested_at": "2026-12-15T06:12:13.866973+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -144,24 +144,24 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/best-games: CLS 0.000, LCP 2878 ms; /mbb/best-games: CLS 0.000, LCP 3326 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/best-games",
-     "cls": 0,
-     "lcp_ms": 2877.526275,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2245.9269999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3326.0570499999994,
+     "lcp_ms": 2263.7650000000003,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "warn"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     }
    ]
   },
@@ -186,8 +186,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
+    "sha": "96d5d458ff9fb4a23a3f365d89268c3c98730f3c",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49478009503"
    }
   },
   "E6": {
@@ -202,7 +202,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T02:30:22.680Z"
+   "generated_at": "2026-12-15T06:22:48.843Z"
   },
   "E5": {
    "status": "n/a",
@@ -260,5 +260,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "9360dac1c388f541ab7fb45fbb3218333bdd15537907617d30868eb2fe83879c"
+ "verdict_digest": "3abc01c08de9b38eff715e49ad1d4f7d792ab6e3945342cb80584a3cf63345e2"
 }
