@@ -35,7 +35,9 @@ describe('GameStory panel', () => {
         const partial: Story = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'game-story-cfb-partial-302450005.json'), 'utf8'));
         const html = await render(partial);
         expect(html).toContain('data-story-partial');
-        expect(html).toContain('The play-by-play for this game is incomplete (it stops in Q3): the final score is from the schedule');
+        expect(html).toContain(
+            'The play-by-play for this game is incomplete (it stops in Q3): the final score is from the schedule, and the edges, swing, runs and performers cover only the plays recorded.',
+        );
         expect(await render(cfb)).not.toContain('data-story-partial');
     });
 

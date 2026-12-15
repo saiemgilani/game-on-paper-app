@@ -126,6 +126,8 @@ describe('storyFromRows', () => {
         expect(storyFromRows({ ...r, summary: [] })).toBeNull();
         // pbp_partial: read as a boolean where the row has it, left out where it does not
         expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], pbp_partial: 'True' }] })!.summary.pbp_partial).toBe(true);
+        expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], pbp_partial: 'False' }] })!.summary.pbp_partial).toBe(false);
+        expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], pbp_partial: false }] })!.summary.pbp_partial).toBe(false);
         expect('pbp_partial' in storyFromRows(r)!.summary).toBe(false);
         expect(storyView(storyFromRows({ ...r, moment: [] }), true)!.moment).toBeNull();
     });
