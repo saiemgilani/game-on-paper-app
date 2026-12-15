@@ -1,0 +1,71 @@
+# Secrets inventory
+
+Every secret has exactly one place that sets it. Names only here; never write a value into this file, a commit, a log
+or a PR. Update this table in the same PR that adds, renames or retires a secret.
+
+Rules that hold for all of them:
+- Token checks are constant time (`hmac.compare_digest` in `python/`, a timing-safe compare in `astro/src`), and an unset
+  token matches nothing.
+- The Worker and the API container each have their own Data API key (#673). Neither falls back to the repo's
+  `SDV_AUTH_TOKEN`, which is CI's key.
+
+## Worker secrets set by `deploy.yml` on every deploy
+`cloudflare/wrangler-action` pushes these from GitHub Actions secrets; change the Actions secret, then deploy.
+
+| Worker name | Actions secret | Used for |
+|---|---|---|
+| `PYTHON_HTTP_TOKEN` | `PYTHON_HTTP_TOKEN` | Worker to Flask processor bearer token |
+| `SDV_AUTH_TOKEN` | `SDV_AUTH_TOKEN_WORKER` | the Worker's own Data API key |
+| `ADMIN_USER`, `ADMIN_PASS` | same names | admin login |
+| `GOP_INGEST_KEY` | `GOP_INGEST_KEY` | ingest endpoints shared with the API |
+| `TELEMETRY_ENABLED` | `TELEMETRY_ENABLED` | telemetry switch (not secret, kept with them) |
+
+`APP_VERSION` and `PROCESSOR_VERSION` are plain vars from the same step; `PYTHON_HTTP_URL` and `SEASON_MODE` are plain
+vars in `astro/wrangler.jsonc`.
+
+## Worker secrets set by hand
+No workflow sets these. Set or rotate one with `npx wrangler secret put <NAME>` from `astro/`; it takes effect on the
+next request, with no deploy.
+
+| Worker name | Used in | Used for |
+|---|---|---|
+| `PRO_COOKIE_SECRET` | `middleware.ts`, `utils/pro.ts`, `pages/account/*` | signs the Pro/Plus session cookie; rotating it signs every subscriber out |
+| `ADMIN_SESSION_SECRET` | `utils/adminSession.ts`, `utils/adminAuth.ts` | signs the admin session |
+| `GOP_ORIGIN_KEY` | `utils/telemetry.ts` `apiHeaders`, `middleware.ts`, `pages/admin/api/*` | sent as `X-GOP-Origin` on the Worker's calls to the API |
+| `JOURNEY_KEY` | `pages/api/journey-token.ts` | journey/flag-evidence runs (also an Actions secret, see below) |
+| `SDV_ADMIN_TOKEN` | `utils/feedbackTracker.ts`, `pages/admin/api/feedback*.ts` | Data API admin calls for the feedback tracker |
+| `DISCORD_INBOX_WEBHOOK_URL` | `pages/admin/api/feedback.ts`, `resources/billing.ts` | feedback inbox posts |
+| `NBA_CAP_DATA_TOKEN` | `resources/nbaCap.ts` | reads the private cap sheet release |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `pages/pro/google/*` | Google sign-in |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `resources/billing.ts`, `pages/billing/webhook.ts` | billing |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | `components/Turnstile.astro`, `pages/billing/checkout.ts` | bot check on forms |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | `resources/webPush.ts` | web push |
+| `SENTRY_DSN` | `utils/sentry.ts`, `worker.ts` | Worker error reporting |
+
+Config read the same way (not secret): `PLUS_PRICE_MONTHLY`, `PLUS_PRICE_ANNUAL`, `BILLING_SITE_URL`, `WEB_PUSH_SEND`,
+`SENTRY_ENVIRONMENT`.
+
+## API droplet `.env`, written by `deploy.yml`
+The deploy-api job writes these into the container's `.env` from Actions secrets on every deploy.
+
+| `.env` name | Actions secret |
+|---|---|
+| `PYTHON_HTTP_TOKEN` | `PYTHON_HTTP_TOKEN` |
+| `SDV_AUTH_TOKEN` | `SDV_AUTH_TOKEN_API` (the API's own Data API key) |
+| `GOP_PG_DSN`, `GOP_PG_DSN_RO` | same names |
+| `GOP_INGEST_KEY` | `GOP_INGEST_KEY` |
+| `TELEMETRY_ENABLED` | `TELEMETRY_ENABLED` |
+| `SENTRY_DSN` | `SENTRY_DSN_API` |
+
+## GitHub Actions secrets used only by workflows
+
+| Actions secret | Workflows | Used for |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploy | Worker deploy |
+| `API_HOST`, `API_USERNAME`, `PORT`, `SSH_PRIVATE_KEY` | deploy, packs-backfill, purge-game-cache | SSH to the API droplet |
+| `GH_USERNAME` (+ the built-in `GITHUB_TOKEN`) | deploy | GHCR login |
+| `SDV_AUTH_TOKEN` | test, pr-evidence, flag-evidence | CI's Data API key; never deployed |
+| `CF_EVIDENCE_BYPASS` | deploy, flag-evidence, journey | the `gop_evidence` cookie that skips bot checks for CI page loads |
+| `JOURNEY_KEY` | journey, flag-evidence | must match the Worker's `JOURNEY_KEY` |
+| `DISCORD_ALERT_WEBHOOK_URL` | journey | journey failure alerts |
+| `ADMIN_USER`, `ADMIN_PASS`, `SDV_AUTH_TOKEN_API` | packs-backfill, purge-game-cache, journey (`ADMIN_PASS`) | admin calls from jobs |

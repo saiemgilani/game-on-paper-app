@@ -645,6 +645,8 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
 - Branch + PR, never push `main`. Stage explicit paths. One logical change per PR.
 - After merging a GOP PR, the deploy runs on push to `main` and smokes itself (above); check the run's
   `Smoke check the site` and `smoke-api` results before calling it shipped.
+- Secrets: `docs/secrets.md` lists every Worker, API and Actions secret and the one place that sets it. A PR that
+  adds, renames or retires a secret updates that table.
 
 ## Model registry
 Fitted constants that ship in `python/`. Each row's artifact is the source of
