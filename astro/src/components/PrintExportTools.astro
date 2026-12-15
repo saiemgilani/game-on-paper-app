@@ -1,0 +1,57 @@
+---
+// Rendered only by PrintExport.astro, with 'print-export' on. The stylesheet is is:inline so it rides with this
+// markup: a bundled <style> would land in the page CSS with the flag off too.
+---
+<div class="container print-export-control text-end mt-2" data-flag="print-export">
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-print-page>Print</button>
+</div>
+<style is:inline>
+@media print {
+    header, nav[aria-label="breadcrumb"], body > .container-fluid.border-top,
+    button, select, input, .btn, .dropdown, .toggle-link, .print-export-control { display: none !important; }
+    .table-responsive, .overflow-auto { overflow: visible !important; }
+    table { width: 100% !important; font-size: 9pt; }
+    th, td { position: static !important; }
+    thead { display: table-header-group; }
+    tr, canvas, img { break-inside: avoid; }
+    .panel-group + .panel-group { break-before: page; }
+    canvas { max-width: 100% !important; height: auto !important; }
+}
+@media print and (prefers-color-scheme: dark) {
+    html, body { background: #fff !important; }
+    body * { color: #000 !important; background-color: transparent !important; }
+}
+</style>
+<script>
+    import { chartExportTitle, composeChartPng, pngFileName } from '../utils/chartExport';
+
+    document.querySelector('[data-print-page]')?.addEventListener('click', () => window.print());
+
+    // One link per chart panel: the island that holds the canvases (a radar has two), placed after it so Svelte's
+    // own DOM is never touched. Most charts are client:only, so their canvases arrive after this runs.
+    const done = new WeakSet<Element>();
+    function addLinks() {
+        for (const canvas of document.querySelectorAll('canvas')) {
+            const panel = canvas.closest('astro-island') ?? canvas.parentElement;
+            if (!panel || done.has(panel)) continue;
+            done.add(panel);
+            const title = chartExportTitle(document.title, panel.closest('.panel')?.querySelector('h2')?.textContent);
+            const a = document.createElement('a');
+            a.href = '#';
+            a.download = pngFileName(title);
+            a.textContent = 'Download PNG';
+            a.addEventListener('click', (e) => {
+                const srcs = [...panel.querySelectorAll('canvas')].filter((c) => c.width > 0 && c.height > 0);
+                if (srcs.length === 0) { e.preventDefault(); return; }
+                const { backgroundColor, color, fontFamily } = getComputedStyle(document.body);
+                a.href = composeChartPng(srcs, title, location.href, { backgroundColor, color, fontFamily });
+            });
+            const p = document.createElement('p');
+            p.className = 'print-export-control text-small text-end mb-2';
+            p.append(a);
+            panel.after(p);
+        }
+    }
+    addLinks();
+    new MutationObserver(addLinks).observe(document.body, { childList: true, subtree: true });
+</script>

@@ -1,4 +1,5 @@
 ---
+import PrintExport from "../PrintExport.astro";
 // export const prerender = true;
 
 import TeamRadarChart from "../../components/charts/TeamRadarChart.svelte";
@@ -113,6 +114,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 ---
 
 <GenericPage title={`${cleanLocation(team)} | ${year} advanced stats | Game on Paper`} subtitle={`${year} season information for ${cleanLocation(team)}`} description={`${cleanLocation(team)} ${year} ${league === 'nfl' ? 'NFL' : 'college football'} EPA per play, success rate, explosiveness, passing/rushing EPA leaders and win probability.`} heading={`${cleanLocation(team)} ${year} advanced stats`} slug={leaguePath(league, `/year/${year}/team/${id}`)} breadcrumbs={breadcrumbs}>
+    <PrintExport />
     <DarkModeLogos teamIds={[team.id]} />
     <div class="container">
         <div class="row my-3">

@@ -6,7 +6,7 @@ import { cleanAbbreviation, roundNumber, getNumberWithOrdinal, translateValue, g
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../../utils/constants'
 import { GradientFillLineController, chartGridLines, wpGradientColors } from '../../resources/chart'
 import { wpMarkerGate, wpMarkerTitle } from '../../basketball/periods';
-import { exportTime, wpExportFooter } from '../../utils/chartExport'
+import { composeChartPng, exportTime, wpExportFooter } from '../../utils/chartExport'
 import { momentText, stretchText } from '../../utils/wpLenses'
 import { geiRamp } from '../../utils/geiRamp'
 
@@ -191,22 +191,7 @@ const geiTitle = `%ile: ${getNumberWithOrdinal(geiPctl.pctl)}\nMost Boring: ${ge
 // Colours and font are the page's, read when the chart drew (see generateChart), so the
 // band matches the chart's theme even if the system theme flipped since.
 function composeExport(src, meta, page) {
-    const dpr = window.devicePixelRatio || 1;
-    const pad = 16 * dpr, titleH = 30 * dpr, footH = 24 * dpr;
-    const out = document.createElement('canvas');
-    out.width = src.width + 2 * pad;
-    out.height = src.height + titleH + footH + 2 * pad;
-    const ctx = out.getContext('2d');
-    ctx.fillStyle = page.backgroundColor;
-    ctx.fillRect(0, 0, out.width, out.height);
-    ctx.fillStyle = page.color;
-    // maxWidth: on a phone the title is wider than the chart, so the canvas narrows it to fit
-    ctx.font = `bold ${16 * dpr}px ${page.fontFamily}`;
-    ctx.fillText(meta.title, pad, pad + 18 * dpr, src.width);
-    ctx.drawImage(src, pad, pad + titleH);
-    ctx.font = `${11 * dpr}px ${page.fontFamily}`;
-    ctx.fillText(wpExportFooter(meta, (iso) => exportTime(iso)), pad, out.height - pad, src.width);
-    return out.toDataURL('image/png');
+    return composeChartPng([src], meta.title, wpExportFooter(meta, (iso) => exportTime(iso)), page);
 }
 
 async function generateChart() {

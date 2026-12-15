@@ -767,6 +767,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: [], sources: ["each surface's own rows (no new read)"],
         prs: [842],
     },
+    'print-export': {
+        // a board (tables only: Print), a team page and its NFL twin (radar PNGs), the Matchup Builder (radar PNGs)
+        leagues: ['cfb', 'nfl'],
+        routes: ['/year/2025/teams', '/year/2025/team/333', '/game/matchup', '/nfl/year/2025/team/12'],
+        reads: [], sources: ["each surface's own rendered tables and charts (no new read)"],
+        prs: [854],
+    },
     'static-wp-line': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],

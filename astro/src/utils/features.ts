@@ -1169,6 +1169,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // utils/misc.ts groupCount (toLocaleString('en-US')), reached through formatPlayerMetric's and formatPlayerAxis's
     // `group`. The game page's box score and play-by-play are per-game lines and stay as they are.
     'football-count-grouping': 'preview',
+    // ACC-2026-0297 (CFBE-9): print and image export on the football leaderboards (team, player, usage), the team pages
+    // (season and profile) and the Matchup Builder, both leagues. A print stylesheet (no header, breadcrumbs, footer or
+    // controls; tables unclipped with their header repeated; a page break between panels; black on white when the
+    // viewer's theme is dark), a Print button, and a Download PNG link under each chart panel that draws the panel's
+    // canvases with a title and the page URL (utils/chartExport.ts composeChartPng, the WP chart download's helper).
+    // Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.
+    'print-export': 'preview',
     // ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that
     // added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>,
     // utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name.

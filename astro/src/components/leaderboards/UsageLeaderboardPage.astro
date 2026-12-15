@@ -1,4 +1,5 @@
 ---
+import PrintExport from "../PrintExport.astro";
 /**
  * USAGE-LB ('usage-leaderboard'): the season Usage board, a player category beside Passing, Rushing and Receiving. The
  * page reads its rows (routes/leaderboards.ts prepareUsageRead) and passes them; null is a failed read. Sorted by
@@ -55,6 +56,7 @@ const seasonUrl = (s: number) => `${leaguePath(league, `/year/${s}/players/${USA
 ---
 
 <GenericPage title={title} subtitle={`Usage during the ${season} season`} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
+    <PrintExport />
     <div class="container" data-flag="usage-leaderboard">
         <div class="row mb-3">
             <div class="col-lg-6 col-xs-12 mb-xs-3">

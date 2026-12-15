@@ -20,6 +20,46 @@ export function exportTime(iso: string, opts: { locale?: string; timeZone?: stri
     }).format(new Date(iso));
 }
 
+/** The page's colors and font, read from document.body, that an exported image is drawn in. */
+export interface ExportStyle { backgroundColor: string; color: string; fontFamily: string }
+
+/**
+ * The shareable chart image: a title band, the chart canvases side by side on the page background, a footer line.
+ * One canvas is the WP chart's download (G7); 'print-export' passes every canvas of a chart panel (a radar's two).
+ */
+export function composeChartPng(srcs: HTMLCanvasElement[], title: string, footer: string, page: ExportStyle): string {
+    const dpr = window.devicePixelRatio || 1;
+    const pad = 16 * dpr, titleH = 30 * dpr, footH = 24 * dpr;
+    const chartW = srcs.reduce((w, c) => w + c.width, 0) + pad * (srcs.length - 1);
+    const out = document.createElement('canvas');
+    out.width = chartW + 2 * pad;
+    out.height = Math.max(...srcs.map((c) => c.height)) + titleH + footH + 2 * pad;
+    const ctx = out.getContext('2d')!;
+    ctx.fillStyle = page.backgroundColor;
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.fillStyle = page.color;
+    // maxWidth: on a phone the title is wider than the chart, so the canvas narrows it to fit
+    ctx.font = `bold ${16 * dpr}px ${page.fontFamily}`;
+    ctx.fillText(title, pad, pad + 18 * dpr, chartW);
+    let x = pad;
+    for (const c of srcs) { ctx.drawImage(c, x, pad + titleH); x += c.width + pad; }
+    ctx.font = `${11 * dpr}px ${page.fontFamily}`;
+    ctx.fillText(footer, pad, out.height - pad, chartW);
+    return out.toDataURL('image/png');
+}
+
+/** A chart panel's image title: the page title without the site name, then the panel's heading without its toggle. */
+export function chartExportTitle(docTitle: string, panelHeading?: string | null): string {
+    const page = docTitle.replace(/\s*\|\s*Game on Paper\s*$/, '').trim();
+    const panel = (panelHeading ?? '').replace('[show/hide]', '').replace(/\s+/g, ' ').trim();
+    return [page, panel].filter(Boolean).join(': ');
+}
+
+/** A download name from an image title: lowercase words joined by dashes. */
+export function pngFileName(title: string): string {
+    return `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'chart'}.png`;
+}
+
 /** The URL always; the data time too while the game can still change. */
 export function wpExportFooter(meta: WpExportMeta, formatTime: (iso: string) => string): string {
     return (!meta.completed && meta.updatedAt) ? `${meta.url} | Updated ${formatTime(meta.updatedAt)}` : meta.url;

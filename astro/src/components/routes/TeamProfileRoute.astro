@@ -1,4 +1,5 @@
 ---
+import PrintExport from "../PrintExport.astro";
 // export const prerender = true;
 
 import TeamTrendsChart from "../../components/charts/TeamTrendsChart.svelte";
@@ -92,6 +93,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
 ---
 
 <GenericPage title={`${cleanLocation(team)} | EPA per play & advanced stats, ${range} | Game on Paper`} subtitle={`Team level metric history`} description={`${cleanLocation(team)} ${league === 'nfl' ? 'NFL' : 'college football'} advanced stats by season: offensive and defensive EPA per play, success rate, explosiveness and win probability, ${range}.`} slug={leaguePath(league, `/team/${team.id}`)} breadcrumbs={breadcrumbs}>
+    <PrintExport />
     <DarkModeLogos teamIds={[team.id]} />
     <div class="container">
         <div class="row mb-3">
