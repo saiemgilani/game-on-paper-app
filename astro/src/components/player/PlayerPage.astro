@@ -70,12 +70,12 @@ const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 
 const { seasonRows, games, splits, espnGameIds, leagueBreaks, leagueCohort, splitBreaks, splitCohorts, teamRows, neighborLists, passPlays, war, failed } = sections;
-// what the Situational Splits percentiles rank against, as the panel's subtitle (Akshay on #326)
 // 'player-profile-tiles' (TFD-13): the rushing half reads the season rows above, the usage half its own read (routes/player.ts)
 const profileOn = season !== null && isFeatureEnabled('player-profile-tiles', Astro.locals);
 const profileRushing = profileOn ? rushingProfile(seasonRows, season as number) : null;
-const profileUsage = profileOn ? usageProfile(sections.usage ?? []) : null;
+const profileUsage = profileOn ? usageProfile(sections.usage ?? [], league) : null;
 const profileUsageFailed = profileOn && sections.failed.usage === true;
+// what the Situational Splits percentiles rank against, as the panel's subtitle (Akshay on #326)
 const splitCaption = season === null ? null : splitPercentileCaption(splits, splitBreaks, splitCohorts, league, season, SPLIT_PERCENTILE_MIN_PLAYS);
 
 // the summary tiles count what was PLAYED, so they sum the API's rows and

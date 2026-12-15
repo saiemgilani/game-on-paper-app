@@ -49,7 +49,7 @@ describe('projected score, golden on real 2025 games', () => {
 // The page with the flag on: every Data API read mocked from the same fixture (team_summaries' net_adj_epa is
 // cfb.ratings' adj_net for these team-seasons, so the summaries are built from the ratings rows).
 const NAMES: Record<number, string> = { 194: 'Ohio State', 251: 'Texas', 130: 'Michigan', 2390: 'Miami', 87: 'Notre Dame', 61: 'Georgia', 333: 'Alabama' };
-const reads = vi.hoisted(() => ({ ratings: [] as number[] }));
+const reads = vi.hoisted(() => ({ ratings: [] as number[], fail: false }));
 vi.mock('../src/resources/sdv', async (orig) => {
     const fx = (await import('./fixtures/cfb-ratings-2024-2025.json')).default as Record<string, any[]>;
     return {
@@ -57,7 +57,7 @@ vi.mock('../src/resources/sdv', async (orig) => {
         retrieveTeamSummaries: async ({ team_id, season }: { team_id: string | number, season: number }) => fx[String(season)]
             .filter((r) => String(r.team_id) === String(team_id))
             .map((r) => ({ team_id: r.team_id, season, pos_team: NAMES[r.team_id], fbs_class: 'fbs', net_adj_epa: r.adj_net })),
-        retrieveCfbRatings: async (season: number) => (reads.ratings.push(season), fx[String(season)] ?? []),
+        retrieveCfbRatings: async (season: number) => (reads.ratings.push(season), reads.fail ? null : fx[String(season)] ?? []),
         retrieveTeamSeasonInformation: async () => null,
         retrieveMatchupHistory: async () => [],
     };
@@ -97,6 +97,27 @@ describe("Matchup Builder with 'cfb-matchup-builder-v2' on", () => {
         const html = await render('333', '61', 'away');
         expect(html).toContain('by 4.6 pts (60.6%) at 2025 Georgia');
         expect(html).toContain('Projected score: 2025 Georgia 29.4, 2025 Alabama 24.8');
+        // the game counts differ (13 and 14), so a swapped pair in the caption would show
+        expect(html).toContain('Based on 13 games (2025 Georgia) and 14 games (2025 Alabama).');
+    }, 60_000);
+
+    test('a failed or cut-short ratings read: the score is unavailable, never a made-up one, and the page is not cached', async () => {
+        reads.fail = true;
+        try {
+            const { default: MatchupRoute } = await import('../src/components/routes/MatchupRoute.astro');
+            const res = await container.renderToResponse(MatchupRoute, {
+                props: { league: 'cfb', awaySeason: '2025', awayTeamId: '251', homeSeason: '2025', homeTeamId: '194', site: 'home' },
+                request: new Request('https://gameonpaper.com/game/matchup'),
+                locals: { league: 'cfb', preview: true, flagOverrides: {} } as any,
+            });
+            const html = await res.text();
+            expect(html).toContain('The projected score is unavailable right now.');
+            expect(html).not.toContain('Projected score:');
+            expect(html).toContain('by 12.6 pts (76.8%) at 2025 Ohio State');
+            expect(res.headers.get('Cache-Control')).toBe('no-store');
+        } finally {
+            reads.fail = false;
+        }
     }, 60_000);
 
     test('neutral site (the SEC Championship): no home field', async () => {

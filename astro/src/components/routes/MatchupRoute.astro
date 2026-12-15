@@ -1,5 +1,6 @@
 ---
 import PrintExport from "../PrintExport.astro";
+import { uncacheable } from '../../routes/player';
 import MatchupView from "../../components/game/MatchupView.astro";
 import MatchupBuilder from "../../components/game/MatchupBuilder.svelte";
 import GenericPage from "../../layouts/GenericPage.astro";
@@ -63,10 +64,17 @@ const predWinProb = calculatePredictedWinProb(predMargin, league)
 // v2: the point total on each team-season's cfb.ratings row, its pace shrunk toward the season before (so both
 // seasons of each side are read); a team-season without a rating gets no score, never a made-up one
 let total: ReturnType<typeof calculatePredictedTotal> = null
+let ratingsFailed = false
 if (v2 && homeTeamSummary && awayTeamSummary && predMargin != null) {
     const seasons = [...new Set([Number(homeSeason), Number(homeSeason) - 1, Number(awaySeason), Number(awaySeason) - 1])]
     const rows = await Promise.all(seasons.map((s) => retrieveCfbRatings(s)))
-    total = calculatePredictedTotal({ teamId: homeTeamId, season: Number(homeSeason) }, { teamId: awayTeamId, season: Number(awaySeason) }, Object.fromEntries(seasons.map((s, i) => [s, rows[i]])))
+    ratingsFailed = rows.some((r) => r === null)
+    if (ratingsFailed) {
+        // a failed or cut-short read is not "no rating": say so, and keep the page out of the cache
+        uncacheable(Astro)
+    } else {
+        total = calculatePredictedTotal({ teamId: homeTeamId, season: Number(homeSeason) }, { teamId: awayTeamId, season: Number(awaySeason) }, Object.fromEntries(seasons.map((s, i) => [s, rows[i] ?? []])))
+    }
 }
 const homeName = `${homeSeason} ${homeTeamSummary?.pos_team}`, awayName = `${awaySeason} ${awayTeamSummary?.pos_team}`
 const siteLabel = site === 'home' ? `at ${homeName}` : site === 'away' ? `at ${awayName}` : 'at a neutral site'
@@ -108,6 +116,7 @@ const canDisplayMatchupView = (awaySeason && homeSeason && awayTeamId && homeTea
                                 <a href={siteHref(s)} class:list={['btn', 'btn-outline-secondary', { active: site === s }]} aria-current={site === s ? 'true' : undefined}>{label}</a>
                             ))}
                         </div>
+                        {ratingsFailed && <p class="mb-1 text-muted" id="matchup-score-unavailable">The projected score is unavailable right now.</p>}
                         {total && predMargin != null && (
                             <>
                                 <p class="mb-1 fs-5"><strong>Projected score: {awayName} {roundNumber((total.total - predMargin) / 2, 1, 1)}, {homeName} {roundNumber((total.total + predMargin) / 2, 1, 1)}</strong></p>

@@ -23,10 +23,12 @@ const tables = [
     { id: 'player-profile-rushing', caption: 'Rushing profile', table: rushing },
     { id: 'player-profile-usage', caption: 'Targets and share of team', table: usage },
 ].filter((t) => t.table !== null) as { id: string, caption: string, table: ProfileTable }[];
+// the subtitle names only the tables that render
+const parts = [rushing ? 'carries by yards gained' : null, usage ? "share of the team's offense" : null].filter(Boolean);
 ---
 <div class="mb-md-3" data-flag="player-profile-tiles">
     <Panel id="player-profile" title="Player Profile" show={true}>
-        <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} carries by yards gained, and his share of the team's offense.</p>
+        {parts.length > 0 && <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} {parts.join(', and his ')}.</p>}
         <Fragment slot="panel-body">
             {tables.map(({ id, caption, table }) => (
                 <div class="table-responsive mb-3" id={id}>

@@ -2,6 +2,7 @@
     import type { TeamIndex } from "../../utils/teams";
     import { teamLogoUrl, leagueFromLocation, leaguePath } from '../../utils/league';
     import { cleanName, roundNumber, cleanField } from "../../utils/misc";
+    import { keepPreviewSurface } from '../../utils/preview';
 
     // league comes from the page: this island is SSR'd (client:idle), where
     // leagueFromLocation() can only return the default
@@ -52,7 +53,7 @@
             "homeTeamId": selectedHomeTeamId,
             ...(site && site !== 'neutral' ? { site } : {})
         })
-        window.location = leaguePath(league, `/game/matchup?${urlParams.toString()}`)
+        window.location.href = keepPreviewSurface(leaguePath(league, `/game/matchup?${urlParams.toString()}`), window.location.pathname)
     }
 </script>
 <div class="container">

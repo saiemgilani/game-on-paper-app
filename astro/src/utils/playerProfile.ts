@@ -28,13 +28,13 @@ const num = (col: string, fixed: number) => (r: Row) => numberOrNull(r[col]) ===
 /** rz_touches / team_rz_touches, the way touch_share is touches / team_touches; null without a team total */
 const rzShare = (r: Row) => {
     const mine = numberOrNull(r.rz_touches), team = numberOrNull(r.team_rz_touches);
-    return mine === null || team === null || team <= 0 ? null : formatPercent(mine / team);
+    return mine === null || team === null || team <= 0 || mine > team ? null : formatPercent(mine / team);
 };
 const n = (col: string, unit: string) => (r: Row) => { const x = numberOrNull(r[col]); return x === null ? null : `${Math.round(x)} ${unit}`; };
 
 const RUSHING: Metric[] = [
     { key: 'carries', label: 'Carries', title: 'Rushing plays in the season leaderboard row', value: num('plays', 0) },
-    { key: 'line', label: 'Line yards (0-4)', title: 'Share of his carries that gained 4 or fewer yards, losses included', value: pct('line_yards_share') },
+    { key: 'line', label: 'Gained 0-4 yards', title: 'Share of his carries that gained 4 or fewer yards, losses included', value: pct('line_yards_share') },
     { key: 'second', label: 'Second level (5-10)', title: 'Share of his carries that gained 5 to 10 yards', value: pct('second_level_share') },
     { key: 'open', label: 'Open field (11+)', title: 'Share of his carries that gained 11 or more yards', value: pct('open_field_share') },
     { key: 'stuff', label: 'Stuff rate', title: 'Share of his carries for 0 or fewer yards; the rank is among qualifying rushers, 1 = fewest stuffs', value: pct('stuff_rate'),
@@ -78,9 +78,11 @@ export function rushingProfile(seasonRows: SeasonRow[], season: number): Profile
 }
 
 /** His target and share-of-team rows, one column per team (most touches first); null without a usage row. */
-export function usageProfile(usage: UsageRow[]): ProfileTable | null {
+export function usageProfile(usage: UsageRow[], league: string): ProfileTable | null {
     const rows = usage.toSorted((a, b) => Number(b.opportunities ?? 0) - Number(a.opportunities ?? 0));
     if (rows.length === 0) return null;
-    const t = table(rows, USAGE, (r) => ({ id: String(r.pos_team_id ?? ''), name: String(r.pos_team ?? '') }));
+    // NFL air yards come on completions only (PassDirectionTable), so an NFL aDOT would not be a per-target depth
+    const metrics = league === 'cfb' ? USAGE : USAGE.filter((m) => m.key !== 'adot');
+    const t = table(rows, metrics, (r) => ({ id: String(r.pos_team_id ?? ''), name: String(r.pos_team ?? '') }));
     return t.rows.length > 0 ? t : null;
 }

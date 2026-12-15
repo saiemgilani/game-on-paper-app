@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -76,7 +77,7 @@ describe("'player-profile-tiles'", () => {
         expect(html.indexOf('id="player-splits-panel"')).toBeLessThan(html.indexOf('data-flag="player-profile-tiles"'));
         expect(html).toContain('id="player-profile-rushing"');
         expect(row(html, 'carries')).toEqual(['Carries', '243']);
-        expect(row(html, 'line')).toEqual(['Line yards (0-4)', '58.8%']);
+        expect(row(html, 'line')).toEqual(['Gained 0-4 yards', '58.8%']);
         expect(row(html, 'second')).toEqual(['Second level (5-10)', '25.9%']);
         expect(row(html, 'open')).toEqual(['Open field (11+)', '15.2%']);
         expect(row(html, 'stuff')).toEqual(['Stuff rate', '15.2% #127']);
@@ -115,6 +116,15 @@ describe("'player-profile-tiles'", () => {
         expect(bare).not.toContain('data-profile-row="rz-share"');
         expect(row(bare, 'rz-touches')).toEqual(['Red-zone touches', '10 4 TD']);
     });
+    test('aDOT is a college row: an NFL usage row with an adot column still shows none (NFL air yards are on completions only)', async () => {
+        const html = await page('nfl', '5152815', scudero.seasons, [{ ...scudero.usage[0], adot: 9.84 }], ON);
+        expect(html).toContain('data-profile-row="targets"');
+        expect(html).not.toContain('data-profile-row="adot"');
+    });
+    test('more red-zone touches than the team total is a bad row: no share', async () => {
+        const html = await page('cfb', '5152815', scudero.seasons, [{ ...scudero.usage[0], team_rz_touches: 5 }], ON);
+        expect(html).not.toContain('data-profile-row="rz-share"');
+    });
 
     test('college WR with no rushing row (Danny Scudero, San Jose State 2025): the target rows alone', async () => {
         const html = await page('cfb', '5152815', scudero.seasons, scudero.usage, ON);
@@ -128,7 +138,7 @@ describe("'player-profile-tiles'", () => {
     test('NFL twin (Christian McCaffrey 2025): same panel, same columns', async () => {
         const html = await page('nfl', '3117251', cmc.seasons, cmc.usage, ON);
         expect(row(html, 'carries')).toEqual(['Carries', '311']);
-        expect(row(html, 'line')).toEqual(['Line yards (0-4)', '66.9%']);
+        expect(row(html, 'line')).toEqual(['Gained 0-4 yards', '66.9%']);
         expect(row(html, 'open')).toEqual(['Open field (11+)', '7.1%']);
         expect(row(html, 'stuff')).toEqual(['Stuff rate', '18.6% #31']);
         expect(row(html, 'not-one-score')).toEqual(['EPA/carry, otherwise', '-0.10 89 car.']);
@@ -153,6 +163,10 @@ describe("'player-profile-tiles'", () => {
         const off = await page('cfb', '5197065', hardy.seasons, hardy.usage, OFF);
         expect(off).not.toContain('player-profile');
         expect(await page('cfb', '5197065', hardy.seasons, [], OFF)).toBe(off);
+        // the snapshot was written by this test at the base branch (before the flag existed): off is that page, byte for byte
+        const root = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
+        await expect(off.replaceAll(root, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x'))
+            .toMatchFileSnapshot('./__player_profile_byte_identity__/cfb-off.html');
     });
 });
 

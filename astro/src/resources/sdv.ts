@@ -1685,15 +1685,16 @@ export const CFB_TOTAL_PREDICTION = { total_intercept: 29.2191, total_scale: 12.
 
 export interface SDVCfbRating { team_id: number | string, adj_off_epa: number, adj_def_epa: number, games: number, off_pace: number }
 
-/** One season of cfb.ratings, the totals model's inputs; [] when the read fails or comes back cut short. */
-export async function retrieveCfbRatings(season: number): Promise<SDVCfbRating[]> {
+/** One season of cfb.ratings, the totals model's inputs; null when the read fails or comes back cut short (the page
+ *  then says the score is unavailable and is not cached), [] when the season has no rows. */
+export async function retrieveCfbRatings(season: number): Promise<SDVCfbRating[] | null> {
     try {
-        const content = await requestSDV('ratings', new URLSearchParams({ season: String(season), select: 'team_id,adj_off_epa,adj_def_epa,games,off_pace', limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'));
+        const content = await requestSDV('ratings', new URLSearchParams({ season: String(season), select: 'team_id,adj_off_epa,adj_def_epa,games,off_pace', limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), true);
         // a partial season would skew the league-average pace, so it counts as no read
-        return Array.isArray(content?.data) && !content.next ? content.data : [];
+        return Array.isArray(content?.data) && !content.next ? content.data : null;
     } catch (err) {
         console.error(`ERROR while loading cfb ratings ${season}: ${err}`);
-        return [];
+        return null;
     }
 }
 
