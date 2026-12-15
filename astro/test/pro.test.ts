@@ -451,7 +451,8 @@ describe('the pages', () => {
         expect(row('Agency')).toContain('Give your client count in the invoice request below; we take your word for it');
         expect(html).toContain('placeholder="Agencies: your client count"');
         // (apostrophe-free strings: Astro escapes ' in rendered text, so a quoted one would never match)
-        for (const s of ['unlimited PDFs', 'weekly Scout Pack', 'profiles refreshed at each portal window']) expect(html, s).not.toContain(s);
+        // no portal digest at launch (owner 2026-12-15, ACC-2026-0177 O1): the Portal Board row promises no morning email
+        for (const s of ['unlimited PDFs', 'weekly Scout Pack', 'profiles refreshed at each portal window', 'morning email', 'new entrants']) expect(html, s).not.toContain(s);
         for (const t of ['Agency', 'Program', 'Portal Board', 'Coach Dossier', 'Consulting']) expect(html, t).toContain(`<option value="${t}">`);
     }, 60_000);
 

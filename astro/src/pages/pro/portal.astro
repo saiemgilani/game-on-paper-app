@@ -7,6 +7,7 @@
  * own board (KV pro:board:<email>), and the filters can be saved for the morning
  * digest (pro:filters:<email>); both post to /pro/board.
  */
+import { env } from 'cloudflare:workers';
 import GenericPage from '../../layouts/GenericPage.astro';
 import Panel from '../../layouts/panel/GenericPanel.astro';
 import ProNav from '../../components/pro/ProNav.astro';
@@ -33,7 +34,10 @@ const sortParam = params.get('sort');
 const sort = (BOARD_SORTS as readonly string[]).includes(sortParam ?? '') ? sortParam as BoardSort : undefined;
 const all = board?.entrants ?? [];
 const rows = sortBoard(filterBoard(all, f), sort, f.metric);
-const [saved, savedFilters] = await Promise.all([readBoard(viewer.email), readFilters(viewer.email)]);
+// the morning email of new entrants runs only while PRO_DIGEST_ENABLED is "1" (worker.ts, switched on by hand per portal
+// window); off, the board offers no email it would never send (none at launch: owner 2026-12-15, ACC-2026-0177 O1)
+const digestOn = (env as any).PRO_DIGEST_ENABLED === '1';
+const [saved, savedFilters] = await Promise.all([readBoard(viewer.email), digestOn ? readFilters(viewer.email) : null]);
 const savedSet = new Set(saved);
 const mine = all.filter((e) => savedSet.has(entrantKey(e)));
 const positions = [...new Set(all.map((e) => e.position))].sort();
@@ -168,7 +172,7 @@ const columns: [BoardSort | null, string, string][] = [
                     </table>
                 </div>
                 {rows.length === 0 && <p class="m-0 text-muted text-small">No entrant matches these filters.</p>}
-                <form method="post" action="/pro/board" class="d-flex flex-wrap align-items-center gap-2 mt-2" id="pro-digest-filters">
+                {digestOn && <form method="post" action="/pro/board" class="d-flex flex-wrap align-items-center gap-2 mt-2" id="pro-digest-filters">
                     <input type="hidden" name="back" value={here} />
                     {f.pos && <input type="hidden" name="pos" value={f.pos} />}
                     {f.metric && <input type="hidden" name="metric" value={f.metric} />}
@@ -178,7 +182,7 @@ const columns: [BoardSort | null, string, string][] = [
                     </span>
                     <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="filters">Email me new entrants matching these filters</button>
                     {savedFilters && <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="clear-filters">Stop emails</button>}
-                </form>
+                </form>}
             </Fragment>
         </Panel>
 
