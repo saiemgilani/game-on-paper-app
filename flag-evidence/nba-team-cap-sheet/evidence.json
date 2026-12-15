@@ -1,8 +1,8 @@
 {
  "flag": "nba-team-cap-sheet",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "A private-beta NBA team cap sheet (ACC-0375) at /nba/team/<id>/cap: salaries by season, cap lines, the totals band, the depth chart and the picks that moved, from the private gop_team_cap.json (sportsdataverse/nba-cap-data, release nba_cap_sheets) read server-side with NBA_CAP_DATA_TOKEN and kept 6 h in memory (resources/nbaCap.ts). Gated in middleware (utils/nbaCap.ts isNbaTeamCapPath): anyone without the flag gets the site's 404. A Plus reader (or an admin) gets the sheet, a preview viewer without Plus the Plus card; fields the file lists in admin_only_fields are removed server-side for everyone but an admin. Every render is no-store. Stays preview (owner D5).",
  "manifest": {
@@ -100,7 +100,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

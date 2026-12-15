@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-leaders",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "BB-G35's Leaders panel on /<league>/game/[id], live or final: each side's leader by category (from the box), the assist web (who assisted whom, from the play-by-play's assister on made shots; assisted and unassisted points by zone) and, for a final, the players over and under their season scoring average (player_season_stats). Off: no read, no panel, and the game page is today's, byte for byte.",
  "manifest": {
@@ -130,12 +130,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 4646 ms; /mbb/game/401920536: CLS 0.000, LCP 2957 ms",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 4914 ms; /mbb/game/401920536: CLS 0.000, LCP 3126 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
      "cls": 0,
-     "lcp_ms": 4645.984,
+     "lcp_ms": 4913.997500000001,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -143,7 +143,7 @@
     {
      "route": "/mbb/game/401920536",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2956.7186999999994,
+     "lcp_ms": 3126.3305,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -178,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

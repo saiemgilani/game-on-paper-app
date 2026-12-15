@@ -1,8 +1,8 @@
 {
  "flag": "nfl-slate-sorts",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "ACC-2026-0361: the NFL scoreboard's sort row and \"red zone now\" strip (the college 'slate-sorts': live first, closest projected margin, closest win %, game quality) from the NFL pregame projection on this season's ratings. Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's.",
  "manifest": {
@@ -104,7 +104,7 @@
     {
      "route": "/nfl",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2281.2854999999995,
+     "lcp_ms": 2293.6612499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,15 +112,15 @@
     {
      "route": "/nfl?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2323.5059,
+     "lcp_ms": 2148.2762000000002,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.0003227095699652541,
      "status": "pass"
     },
     {
      "route": "/nfl?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1977.2624500000002,
+     "lcp_ms": 2151.3945,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -150,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

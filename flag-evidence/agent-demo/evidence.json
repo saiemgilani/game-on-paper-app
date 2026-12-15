@@ -1,8 +1,8 @@
 {
  "flag": "agent-demo",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "/for/agents: a guided tour of the free player and team pages with talking points for a player's representatives (the TBA call). Links follow ?player=&season=&team=. No reads, no header link.",
  "manifest": {
@@ -73,7 +73,7 @@
     {
      "route": "/for/agents",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2300.6887,
+     "lcp_ms": 2174.5153500000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -81,7 +81,7 @@
     {
      "route": "/for/agents?player=4428993&season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2164.0020000000004,
+     "lcp_ms": 2167.8945000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -114,7 +114,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "bball-site-pages",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "The basketball leagues' copies of the pages the site shares (/nba/glossary, /wnba/about, /mbb/pricing, /wbb/data-sources, /nba/changelog; utils/sitePages.ts, pages/[league]/): the Header, Footer and Plus links keep a basketball reader under their league's header, as the NFL's copies do. Off: the copies are the site's 404 and the links go to the college pages, as before (ACC-2026-0390).",
  "manifest": {
@@ -112,7 +112,7 @@
     {
      "route": "/nba/glossary",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2299.792200000001,
+     "lcp_ms": 2319.8322,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,23 +120,23 @@
     {
      "route": "/wnba/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1994.8318,
+     "lcp_ms": 2176.0488,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.0003227095699652541,
      "status": "pass"
     },
     {
      "route": "/mbb/changelog",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2166.712,
+     "lcp_ms": 2009.4318999999998,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "pass"
     },
     {
      "route": "/wbb/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2163.8200000000006,
+     "lcp_ms": 2136.248,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

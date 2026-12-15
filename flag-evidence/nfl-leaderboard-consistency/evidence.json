@@ -1,8 +1,8 @@
 {
  "flag": "nfl-leaderboard-consistency",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.",
  "manifest": {
@@ -115,12 +115,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3245 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3621 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3471 ms",
+   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3203 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3536 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3422 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3244.9140000000007,
+     "lcp_ms": 3203.4201999999996,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -128,7 +128,7 @@
     {
      "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3621.2649499999998,
+     "lcp_ms": 3535.534,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -136,7 +136,7 @@
     {
      "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3471.140697837643,
+     "lcp_ms": 3422.0683,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -168,7 +168,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

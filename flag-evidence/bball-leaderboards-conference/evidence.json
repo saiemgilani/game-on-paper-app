@@ -1,8 +1,8 @@
 {
  "flag": "bball-leaderboards-conference",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "ACC-2026-0389, inside 'bball-leaderboards-v2': a conference select on the college boards (/mbb/leaderboards and /wbb/leaderboards, every board), the scatter's conference list (basketball/dashboards.ts). `?conference=<slug>` keeps that conference's teams' rows: the ESPN team id the Teams, WAR, Shot Making and Lineups rows carry, and for the Impact board each player's team from the season's ncaa_player_crosswalk. A chosen conference reads up to 10,000 rows (CLASS_CAP) instead of the 500 most used, and the caption names the cap; ranks, percentiles and shading stay the producer's among every D-I row, and the page says so. Off: no read and the boards are today's, byte for byte.",
  "manifest": {
@@ -147,7 +147,7 @@
     {
      "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
      "cls": 0.00001278580154512398,
-     "lcp_ms": 2298.2682000000004,
+     "lcp_ms": 2193.3615000000004,
      "runs": 3,
      "cls_observed": 0.000007083951739282932,
      "status": "pass"
@@ -155,15 +155,15 @@
     {
      "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
      "cls": 0.00001278580154512398,
-     "lcp_ms": 2294.4223500000003,
+     "lcp_ms": 2325.2141,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.000006878776307809797,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2026&conference=sec",
      "cls": 0.0000124991243804351,
-     "lcp_ms": 2297.99,
+     "lcp_ms": 2318.3148,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

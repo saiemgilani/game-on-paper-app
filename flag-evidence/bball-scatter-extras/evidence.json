@@ -1,8 +1,8 @@
 {
  "flag": "bball-scatter-extras",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0396 \"Port football's extras\"): football's chart-builder extras on the basketball scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner labels (Better/Worse, or High/Low for volume axes), a one-line summary, and ?x=&y= kept in the URL with a Copy link button (components/nba/ScatterBuilder.svelte, nba/scatterExtras.ts). Off: the scatter pages are today's, byte for byte.",
  "manifest": {
@@ -100,7 +100,7 @@
     {
      "route": "/nba/scatter?x=tsPct&y=usgPct",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2314.3768499999996,
+     "lcp_ms": 2162.40705,
      "runs": 3,
      "cls_observed": 0.004387800112263357,
      "status": "pass"
@@ -108,7 +108,7 @@
     {
      "route": "/wbb/scatter",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1967.6844999999998,
+     "lcp_ms": 2316.5123000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

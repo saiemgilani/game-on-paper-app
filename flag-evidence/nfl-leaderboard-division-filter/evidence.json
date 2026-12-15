@@ -1,8 +1,8 @@
 {
  "flag": "nfl-leaderboard-division-filter",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "N10 (parity Q3, \"also add the division filter\"): an All NFL / AFC / NFC / division select on the NFL season and week player boards, read from ?conference=<slug> as the college filter is (utils/conferenceFilter.ts: a division option filters the rows' `division` column), each row's conference and division in that season. Off: the parameter is not read on the NFL and the boards and their reads are today's.",
  "manifest": {
@@ -123,28 +123,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?conference=afc-east: CLS 0.000, LCP 3097 ms; /nfl/year/2025/players/receiving?conference=nfc: CLS 0.000, LCP 3170 ms; /nfl/year/2002/players/rushing?conference=nfc-south: CLS 0.000, LCP 3471 ms",
+   "reason": "/nfl/year/2025/players/receiving?conference=nfc: CLS 0.000, LCP 3122 ms; /nfl/year/2002/players/rushing?conference=nfc-south: CLS 0.000, LCP 2915 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?conference=afc-east",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3097.2349999999997,
+     "lcp_ms": 2465.3557,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/year/2025/players/receiving?conference=nfc",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3121.9167250000005,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
-     "route": "/nfl/year/2025/players/receiving?conference=nfc",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 3170.3019000000004,
-     "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
-    },
-    {
      "route": "/nfl/year/2002/players/rushing?conference=nfc-south",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3471.0996695724343,
+     "lcp_ms": 2914.5323,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -178,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

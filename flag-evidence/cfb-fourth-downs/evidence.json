@@ -1,8 +1,8 @@
 {
  "flag": "cfb-fourth-downs",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -88,20 +88,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/fourth-downs: CLS 0.000, LCP 3175 ms; /year/2012/teams/fourth-downs: CLS 0.012, LCP 3028 ms",
+   "reason": "/year/2012/teams/fourth-downs: CLS 0.012, LCP 3051 ms",
    "routes": [
     {
      "route": "/year/2025/teams/fourth-downs",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3174.548599999999,
+     "lcp_ms": 2453.6101,
      "runs": 3,
      "cls_observed": 0.01101130376244227,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/year/2012/teams/fourth-downs",
-     "cls": 0.012364950284732779,
-     "lcp_ms": 3027.7529000000004,
+     "cls": 0.01206225480950037,
+     "lcp_ms": 3050.8965,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",

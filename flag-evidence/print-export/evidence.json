@@ -1,8 +1,8 @@
 {
  "flag": "print-export",
- "generated_at": "2026-12-15T09:55:48.670Z",
+ "generated_at": "2026-12-15T12:25:00.658Z",
  "base": "https://gameonpaper.com",
- "commit": "8b8d143536a022f92e39417e1fe096d16e35acee",
+ "commit": "367c895b71fa4ed8324cded788691080a9b00444",
  "method": "production-preview",
  "summary": "ACC-2026-0297 (CFBE-9): print and image export on the football leaderboards (team, player, usage), the team pages (season and profile) and the Matchup Builder, both leagues. A print stylesheet (no header, breadcrumbs, footer or controls; tables unclipped with their header repeated; a page break between panels; black on white when the viewer's theme is dark), a Print button, and a Download PNG link under each chart panel that draws the panel's canvases with a title and the page URL (utils/chartExport.ts composeChartPng, the WP chart download's helper). Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.",
  "manifest": {
@@ -103,20 +103,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams: CLS 0.020, LCP 2724 ms; /year/2025/team/333: CLS 0.000, LCP 2869 ms; /game/matchup: CLS 0.000, LCP 3248 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2872 ms",
+   "reason": "/year/2025/team/333: CLS 0.000, LCP 2903 ms; /game/matchup: CLS 0.000, LCP 3282 ms",
    "routes": [
     {
      "route": "/year/2025/teams",
-     "cls": 0.019695554369635833,
-     "lcp_ms": 2724.0461499999997,
+     "cls": 0.01045989452222577,
+     "lcp_ms": 2147.893,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "warn"
+     "cls_observed": 0.000011705798300888258,
+     "status": "pass"
     },
     {
      "route": "/year/2025/team/333",
      "cls": 0,
-     "lcp_ms": 2868.8570766865296,
+     "lcp_ms": 2902.7816999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -124,7 +124,7 @@
     {
      "route": "/game/matchup",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3247.9393354980466,
+     "lcp_ms": 3282.057825,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -132,32 +132,36 @@
     {
      "route": "/nfl/year/2025/team/12",
      "cls": 0,
-     "lcp_ms": 2871.9830221980014,
+     "lcp_ms": 2496.8887999999997,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "cls_observed": 0.000034488145251534995,
+     "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "7 tests turn it on",
+   "reason": "9 tests turn it on",
    "covering": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
     "astro/test/nflPlayerBoards.render.test.ts",
     "astro/test/printExport.render.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
     "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
     "astro/test/weeklyLeaders.render.test.ts"
    ],
    "naming": [
     "astro/test/classFilter.byteIdentity.test.ts",
     "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
     "astro/test/nflPlayerBoards.render.test.ts",
     "astro/test/printExport.render.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
     "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts",
     "astro/test/weeklyLeaders.render.test.ts"
    ],
    "main": {
@@ -174,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T09:55:48.670Z"
+   "generated_at": "2026-12-15T12:25:00.658Z"
   },
   "E5": {
    "status": "n/a",
