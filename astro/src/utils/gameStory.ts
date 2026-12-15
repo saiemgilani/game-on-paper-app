@@ -10,6 +10,8 @@ export interface StorySummary {
     game_id: number; home_team_id: number; away_team_id: number; home_score: number; away_score: number
     winner_team_id: number | null; loser_team_id: number | null; margin: number; decided: boolean
     periods_agree: boolean; n_periods: number | null; overtime: boolean
+    /** the plays stop short of the final, so the story is told on the schedule's final (absent on older rows) */
+    pbp_partial?: boolean
 }
 export interface StoryEdge {
     edge: string; kind: 'accounting' | 'split'; unit: string
@@ -26,6 +28,9 @@ export interface GameStory {
     summary: StorySummary; edges: StoryEdge[]; moment: StoryMoment | null
     periods: StoryPeriod[]; runs: StoryRun[]; performers: StoryPerformer[]
 }
+
+/** Football's regulation periods: a story whose plays end before the fourth quarter short of the final is partial. */
+const FOOTBALL_REGULATION = 4;
 
 /** How many edges the panel lists. */
 export const STORY_EDGES = 3;
@@ -107,6 +112,16 @@ export interface StoryView {
     performers: StoryPerformer[]
     /** football edges are expected points; basketball's are points */
     unitLabel: string
+    /**
+     * The story is told on a play-by-play that stops short of the final (the old feed's partial college games): the
+     * final is the schedule's, and the edges, moment, runs and performers cover only the plays there are. Read from
+     * `pbp_partial`, or, on football rows that lack it (built before the Data API served the column), from plays that
+     * end before the fourth quarter (`n_periods` < 4) short of the final (`periods_agree` false): sportsdataverse-py
+     * tells such a game only as a partial one.
+     */
+    partial: boolean
+    /** the label of the last period the plays reach (`Q3`), for the partial note */
+    lastPeriodLabel: string | null
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -160,6 +175,9 @@ export function storyView(story: GameStory | null | undefined, epa: boolean, hea
         runs: order(story.runs ?? []),
         performers: order(story.performers ?? []),
         unitLabel: epa ? 'EPA' : 'Pts',
+        partial: s.pbp_partial === true
+            || (s.pbp_partial == null && epa && s.periods_agree === false && finite(s.n_periods) && s.n_periods < FOOTBALL_REGULATION),
+        lastPeriodLabel: [...(story.periods ?? [])].sort((a, b) => b.period - a.period)[0]?.period_label ?? null,
     };
 }
 
@@ -187,7 +205,11 @@ const byNum = (k: string) => (a: Record<string, any>, b: Record<string, any>) =>
 export function storyFromRows(rows: GameStoryRows): GameStory | null {
     const s = rows.summary[0];
     if (!s) return null;
-    const summary = { ...s, decided: bool(s.decided), periods_agree: bool(s.periods_agree), overtime: bool(s.overtime) } as StorySummary;
+    const summary = {
+        ...s, decided: bool(s.decided), periods_agree: bool(s.periods_agree), overtime: bool(s.overtime),
+        // a row built before sportsdataverse-py had the column (or one the API does not serve yet) has no key
+        ...(s.pbp_partial == null ? {} : { pbp_partial: bool(s.pbp_partial) }),
+    } as StorySummary;
     const periods = [...rows.periods].sort(byNum('period')).map((p) => ({ ...p, is_overtime: bool(p.is_overtime) }) as StoryPeriod);
     return {
         summary,

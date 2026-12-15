@@ -1,0 +1,215 @@
+{
+ "summary": {
+  "game_id": 302450005,
+  "home_team_id": 5,
+  "away_team_id": 2226,
+  "home_score": 31,
+  "away_score": 32,
+  "winner_team_id": 2226,
+  "loser_team_id": 5,
+  "margin": 1,
+  "decided": true,
+  "periods_agree": false,
+  "n_periods": 3,
+  "overtime": false,
+  "pbp_partial": true
+ },
+ "edges": [
+  {
+   "game_id": 302450005,
+   "winner_team_id": 2226,
+   "loser_team_id": 5,
+   "edge": "passing",
+   "kind": "accounting",
+   "unit": "points",
+   "winner_value": 14.969867020845413,
+   "loser_value": -11.367848694324493,
+   "points_worth": 26.337715715169907,
+   "rank": 1
+  },
+  {
+   "game_id": 302450005,
+   "winner_team_id": 2226,
+   "loser_team_id": 5,
+   "edge": "late_downs",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": 3.6442609429359436,
+   "loser_value": -6.370644629001617,
+   "points_worth": 10.014905571937561,
+   "rank": 2
+  },
+  {
+   "game_id": 302450005,
+   "winner_team_id": 2226,
+   "loser_team_id": 5,
+   "edge": "explosive_plays",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": 19.302098274230957,
+   "loser_value": 10.042951822280884,
+   "points_worth": 9.259146451950073,
+   "rank": 3
+  },
+  {
+   "game_id": 302450005,
+   "winner_team_id": 2226,
+   "loser_team_id": 5,
+   "edge": "turnovers",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": 0.0,
+   "loser_value": -8.638131141662598,
+   "points_worth": 8.638131141662598,
+   "rank": 4
+  },
+  {
+   "game_id": 302450005,
+   "winner_team_id": 2226,
+   "loser_team_id": 5,
+   "edge": "other",
+   "kind": "accounting",
+   "unit": "points",
+   "winner_value": -2.06448096036911,
+   "loser_value": -0.7138376235961914,
+   "points_worth": -1.3506433367729187,
+   "rank": 5
+  },
+  {
+   "game_id": 302450005,
+   "winner_team_id": 2226,
+   "loser_team_id": 5,
+   "edge": "red_zone",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": -0.9200000166893005,
+   "loser_value": 3.002457857131958,
+   "points_worth": -3.9224578738212585,
+   "rank": 6
+  },
+  {
+   "game_id": 302450005,
+   "winner_team_id": 2226,
+   "loser_team_id": 5,
+   "edge": "special_teams",
+   "kind": "accounting",
+   "unit": "points",
+   "winner_value": 1.5244824886322021,
+   "loser_value": 6.805103629827499,
+   "points_worth": -5.280621141195297,
+   "rank": 7
+  },
+  {
+   "game_id": 302450005,
+   "winner_team_id": 2226,
+   "loser_team_id": 5,
+   "edge": "success_rate",
+   "kind": "split",
+   "unit": "points",
+   "winner_value": 0.3902439024390244,
+   "loser_value": 0.48936170212765956,
+   "points_worth": -10.844613019792565,
+   "rank": 8
+  },
+  {
+   "game_id": 302450005,
+   "winner_team_id": 2226,
+   "loser_team_id": 5,
+   "edge": "rushing",
+   "kind": "accounting",
+   "unit": "points",
+   "winner_value": -6.491574168205261,
+   "loser_value": 5.255741357803345,
+   "points_worth": -11.747315526008606,
+   "rank": 9
+  }
+ ],
+ "moment": {
+  "game_id": 302450005,
+  "play_id": 302450005123,
+  "order": 118,
+  "period": 3,
+  "clock": "2:21",
+  "team_id": 5,
+  "text": "Trey Ragland punt for 65 yards, punt out-of-bounds at the FlAtl 13.",
+  "wpa": 0.460615336894989,
+  "winner_wpa": -0.460615336894989,
+  "home_score": 28,
+  "away_score": 26,
+  "rule": "max_abs_wpa"
+ },
+ "periods": [
+  {
+   "game_id": 302450005,
+   "period": 1,
+   "period_label": "Q1",
+   "is_overtime": false,
+   "home_pts": 14,
+   "away_pts": 0,
+   "home_cum": 14,
+   "away_cum": 0
+  },
+  {
+   "game_id": 302450005,
+   "period": 2,
+   "period_label": "Q2",
+   "is_overtime": false,
+   "home_pts": 7,
+   "away_pts": 12,
+   "home_cum": 21,
+   "away_cum": 12
+  },
+  {
+   "game_id": 302450005,
+   "period": 3,
+   "period_label": "Q3",
+   "is_overtime": false,
+   "home_pts": 7,
+   "away_pts": 14,
+   "home_cum": 28,
+   "away_cum": 26
+  }
+ ],
+ "runs": [
+  {
+   "game_id": 302450005,
+   "team_id": 5,
+   "points": 14,
+   "start_order": 26,
+   "end_order": 38,
+   "start_period": 1,
+   "end_period": 1,
+   "home_score_after": 14,
+   "away_score_after": 0
+  },
+  {
+   "game_id": 302450005,
+   "team_id": 2226,
+   "points": 14,
+   "start_order": 103,
+   "end_order": 114,
+   "start_period": 3,
+   "end_period": 3,
+   "home_score_after": 28,
+   "away_score_after": 26
+  }
+ ],
+ "performers": [
+  {
+   "game_id": 302450005,
+   "team_id": 5,
+   "player_id": 484024,
+   "player_name": "Daniel Borne",
+   "metric": "epa",
+   "value": 3.5367603302001953
+  },
+  {
+   "game_id": 302450005,
+   "team_id": 2226,
+   "player_id": 187308,
+   "player_name": "Lester Jean",
+   "metric": "epa",
+   "value": 12.5082286298275
+  }
+ ]
+}

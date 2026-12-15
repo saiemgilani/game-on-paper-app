@@ -31,6 +31,14 @@ describe('GameStory panel', () => {
         expect(html).not.toContain(cfb.moment!.text!);
     });
 
+    it('notes a partial play-by-play (UAB 31, Florida Atlantic 32, 2010: the plays stop in Q3), and nothing on a whole game', async () => {
+        const partial: Story = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'game-story-cfb-partial-302450005.json'), 'utf8'));
+        const html = await render(partial);
+        expect(html).toContain('data-story-partial');
+        expect(html).toContain('The play-by-play for this game is incomplete (it stops in Q3): the final score is from the schedule');
+        expect(await render(cfb)).not.toContain('data-story-partial');
+    });
+
     it('prints the cleaned feed text', async () => {
         const text = '(13:01) Shotgun #3 C.LaCrue pass intercepted by #5 D.Lee Jr. at EIU47 (#6 D.Smith), clock 13:01';
         const html = await render({ ...cfb, moment: { ...cfb.moment!, text } });

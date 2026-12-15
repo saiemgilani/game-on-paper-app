@@ -59,6 +59,29 @@ describe('storyView', () => {
         }
     });
 
+    it("marks a partial play-by-play, checked against the header on the schedule's final", () => {
+        // UAB 31, Florida Atlantic 32 (2010): the plays stop in the 3rd at 28-26; sportsdataverse-py tells it on the
+        // cfb_schedules final with pbp_partial (ACC-2026-0304)
+        const partial = load('game-story-cfb-partial-302450005.json');
+        const s = partial.summary;
+        const header = { homeId: s.home_team_id, awayId: s.away_team_id, homeScore: 31, awayScore: 32 };
+        const v = storyView(partial, true, header)!;
+        expect(v.partial).toBe(true);
+        expect(v.lastPeriodLabel).toBe('Q3');
+        expect(v.winnerId).toBe(2226);
+        // the header guard still holds: the last running score (28-26) is not the final
+        expect(storyView(partial, true, { ...header, homeScore: 28, awayScore: 26 })).toBeNull();
+        // a row without the column (built before the API served it) is read from its periods: Q3 and short of the final
+        const { pbp_partial: _p, ...old } = s;
+        expect(storyView({ ...partial, summary: old }, true)!.partial).toBe(true);
+        // an explicit false, a whole game, and basketball are not partial
+        expect(storyView({ ...partial, summary: { ...s, pbp_partial: false } }, true)!.partial).toBe(false);
+        expect(storyView(cfb, true)!.partial).toBe(false);
+        expect(storyView(tie, true)!.partial).toBe(false);
+        expect(storyView(nba, false)!.partial).toBe(false);
+        expect(storyView({ ...nba, summary: { ...nba.summary, periods_agree: false, n_periods: 2 } }, false)!.partial).toBe(false);
+    });
+
     it('shows nothing without a story or a priced edge', () => {
         expect(storyView(null, true)).toBeNull();
         expect(storyView(undefined, false)).toBeNull();
@@ -101,6 +124,9 @@ describe('storyFromRows', () => {
         const r = rows('cfb-401856874');
         expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], decided: 'True', overtime: 'false' }] })!.summary.decided).toBe(true);
         expect(storyFromRows({ ...r, summary: [] })).toBeNull();
+        // pbp_partial: read as a boolean where the row has it, left out where it does not
+        expect(storyFromRows({ ...r, summary: [{ ...r.summary[0], pbp_partial: 'True' }] })!.summary.pbp_partial).toBe(true);
+        expect('pbp_partial' in storyFromRows(r)!.summary).toBe(false);
         expect(storyView(storyFromRows({ ...r, moment: [] }), true)!.moment).toBeNull();
     });
 });
