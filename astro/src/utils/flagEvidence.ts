@@ -809,4 +809,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: ['cfb/ratings'],
         prs: [854],
     },
+    'cfb-ratings-shelf': {
+        // the TeamCard's own team_summaries row: the flag adds no read
+        leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/2390'], reads: [],
+        sources: ['the TeamCard\'s team_summaries row (net_adj_epa, net_adj_epa_rank)'],
+        prs: [854],
+        todo: 'SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)',
+    },
 };

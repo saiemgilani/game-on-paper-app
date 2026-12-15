@@ -38,11 +38,16 @@ import RatingTrajectory from "../../components/team/RatingTrajectory.astro";
 import ProjectedSchedule from "../../components/team/ProjectedSchedule.astro";
 import { anyCharted } from "../../utils/passDirection";
 import { hasTargetTree } from "../../utils/targetTree";
+import RatingsShelf from "../../components/team/RatingsShelf.astro";
+import { ratingsShelfRows } from "../../utils/ratingsShelf";
 
 // Route component: routes/seasonTeam.ts (per-league page) checked the params,
 // read ESPN + the season tables and made the not-found decision; this renders.
 type Props = SeasonTeamData;
 const { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds, opponentSplits, teamTendency, seasonTendencies, neighborLists, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree } = Astro.props;
+
+// 'cfb-ratings-shelf': the summary row the TeamCard already reads, so no request changes; no rating, no panel
+const ratingRows = league === 'cfb' && isFeatureEnabled('cfb-ratings-shelf', Astro.locals) ? ratingsShelfRows(teamSummaries[0], Number(year)) : [];
 
 const teamData = teamSummaries.map((t:any) => {
     t.color = team.color
@@ -137,6 +142,11 @@ const breadcrumbs: PageBreadcrumb[] = [
             </div></div>
         </GenericPanel>
     </div>
+    {ratingRows.length > 0 && (
+        <div class="container mb-3">
+            <RatingsShelf rows={ratingRows} summary={teamSummaries[0]} />
+        </div>
+    )}
     {/* ratingWeeks is read only with 'cfb-rating-trajectory' (or, on the NFL page, 'nfl-rating-trajectory') on; a team-season
         with no rated week has no panel (and no empty wrapper) */}
     {ratingWeeks && ratingWeeks.some((r) => r.adj_net != null) && (

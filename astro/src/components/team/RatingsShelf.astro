@@ -1,0 +1,40 @@
+---
+import type { RatingRow } from '../../utils/ratingsShelf';
+import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
+import type { SDVTeamSummary } from '../../resources/sdv';
+import { formatRank, generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import TeamPlayerTable from './tables/TeamPlayerTable.astro';
+
+interface Props {
+    rows: RatingRow[]
+    /** the team's summary row: its season's team count scales the rank shading, as in TeamCard */
+    summary: SDVTeamSummary | null
+}
+
+const { rows, summary } = Astro.props;
+const teamCount = teamCountOf(summary, Astro.locals.league ?? DEFAULT_LEAGUE);
+---
+
+<div data-flag="cfb-ratings-shelf">
+<TeamPlayerTable id="ratings-shelf" title="Ratings" show={true}>
+    <Fragment slot="subtitle">The team's season ratings from SportsDataverse, each with what it is based on. Rank among FBS teams.</Fragment>
+    <Fragment slot="header">
+        <th rowspan="1" colspan="1">Rating</th>
+        <th rowspan="1" colspan="1" class="text-center">Value</th>
+        <th rowspan="1" colspan="1" class="text-center">Rank</th>
+        <th rowspan="1" colspan="1" class="d-none d-md-table-cell">Basis</th>
+    </Fragment>
+
+    <Fragment slot="rows">
+        {/* below md the Basis column is hidden: the label carries it as a hover, as Five Factors does */}
+        {rows.map((r) => (
+            <tr>
+                <td class="text-left text-nowrap"><abbr class="d-md-none" title={r.basis}>{r.label}</abbr><span class="d-none d-md-inline">{r.label}</span></td>
+                <td class:list={["numeral", "text-center", generateColorRampValue(r.rank, teamCount, true)]}>{generateMarginalString(r.value, 2, 2)}</td>
+                <td class="numeral text-center">{r.rank === null ? '—' : `#${formatRank(r.rank)}`}</td>
+                <td class="d-none d-md-table-cell text-left text-muted text-small">{r.basis}</td>
+            </tr>
+        ))}
+    </Fragment>
+</TeamPlayerTable>
+</div>

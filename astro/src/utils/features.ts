@@ -1197,6 +1197,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // byte for byte as before (test/matchupBuilderV2.byteIdentity.test.ts), no cfb.ratings read, and a site in the URL
     // changes nothing.
     'cfb-matchup-builder-v2': 'preview',
+    // ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating
+    // the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts).
+    // Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS
+    // (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: the page byte for byte.
+    'cfb-ratings-shelf': 'preview',
     // F5 (NM-0065, owner 2026-12-11): one shared processed copy per live game (R2, resources/liveCopy.ts) instead of one
     // per colo's edge cache, and a per-box live cap in the processor (python/app.py live_games_capped: ~25 live football
     // or ~150 other live games on an 8-core box). Infrastructure, not a page: global, never per viewer, so it is 'off' or
