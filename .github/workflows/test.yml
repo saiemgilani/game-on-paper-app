@@ -14,10 +14,10 @@ jobs:
       # and failed in a local worktree named `wfrn` (gameInfo.test.ts, 2026-12-05).
       # Those checks run on withoutRoot(html) (test/helpers/astroRoot.ts); this folder
       # name makes a new check that reads the path fail here, not only on a laptop.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: NaN-undefined-Infinity-null-n
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           check-latest: true  # astro needs >=22.23.4; a runner's cached 22.x can be older
@@ -39,8 +39,8 @@ jobs:
     # import error here blocks the merge instead.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           enable-cache: true
           cache-dependency-glob: python/uv.lock
@@ -56,8 +56,8 @@ jobs:
     # #338); this fails when the two differ. Fix: `uv run scripts/update_teams.py`.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
       - name: teams.json matches cfb.team_summaries
         env:
           SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
@@ -78,6 +78,6 @@ jobs:
     # docker/nginx/sudo (no host needed)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: shellcheck -x scripts/api-host/*.sh scripts/api-host/gop-api-switch
       - run: bash scripts/api-host/test_blue_green.sh

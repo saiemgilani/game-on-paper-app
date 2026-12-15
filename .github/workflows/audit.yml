@@ -20,14 +20,23 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Every action is pinned to a full commit SHA with a `# vX.Y.Z` comment, so a moved or hijacked tag can't change
+      # what runs; Dependabot's github-actions entry bumps the SHA and the comment together. Local reusable workflows
+      # (`uses: ./...`) are exempt.
+      - name: actions pinned to a commit SHA
+        run: |
+          if grep -rnE '^\s*(-\s*)?uses:' .github/workflows | grep -vE 'uses:\s*\./|@[0-9a-f]{40}(\s|$)'; then
+            echo "::error::pin the uses: lines above to a full commit SHA with a '# vX.Y.Z' comment"
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       # reads astro/package-lock.json; no install needed. Moderate advisories are listed, not fatal.
       - run: npm audit --omit=dev --audit-level=high
         working-directory: astro
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
       # pip-audit has no severity filter: any known advisory fails. The git dependency (sportsdataverse) can't be
       # pinned to a release, so pip-audit skips it and says so.
       - name: pip-audit (runtime dependencies)
