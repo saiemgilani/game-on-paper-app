@@ -58,7 +58,7 @@ beforeEach(() => {
     siteverify = { success: true, action: 'checkout', hostname: 'gameonpaper.com' };
     subs = { sub_1: sub() };
     payments = { pi_1: invoice() };
-    Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: WHSEC, DISCORD_INBOX_WEBHOOK_URL: 'https://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz' });
+    Object.assign(secrets, { PRO_COOKIE_SECRET: 'pro-secret', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: WHSEC, DISCORD_BILLING_WEBHOOK_URL: 'https://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz', DISCORD_INBOX_WEBHOOK_URL: 'https://discord.com/api/webhooks/777777/inboxinboxinboxinboxinbox' });
     memEnv.RESEND_API_KEY = 're_test';
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
         const u = String(url);
@@ -310,26 +310,22 @@ describe('POST /billing/webhook', () => {
     });
 
     // ACC-2026-0176 (owner 2026-12-15): billing alerts carry customer ids and dashboard links, so they go to the private
-    // ops webhook once DISCORD_BILLING_WEBHOOK_URL is set, never the #gop-inbox feedback forum; unset, the inbox keeps them
-    test('a billing alert goes to the ops webhook when it is set, and to the inbox only until then', async () => {
-        const OPS = 'https://discord.com/api/webhooks/999999/zyxwvutsrqponmlkjihgfedcba';
+    // ops webhook only, never the #gop-inbox feedback forum: unset or malformed, nothing is posted and the event still lands
+    test('a billing alert goes to the ops webhook only; unset or malformed, nothing is posted', async () => {
+        const OPS = secrets.DISCORD_BILLING_WEBHOOK_URL;
         subs.sub_old = sub({ id: 'sub_old', end: NOW_S + 300 * 86_400 });
-        secrets.DISCORD_BILLING_WEBHOOK_URL = OPS;
-        try {
-            await deliver({ id: 'evt_s1', type: 'customer.subscription.created', data: { object: { id: 'sub_1' } } });
-            expect((await deliver(completed)).status).toBe(200);
-            const posts = calls.filter((c) => c.url.startsWith('https://discord.com/'));
-            expect(posts.length).toBeGreaterThan(0);
-            expect(posts.every((c) => c.url.startsWith(`${OPS}?`))).toBe(true);
-        } finally {
-            delete secrets.DISCORD_BILLING_WEBHOOK_URL;
+        await deliver({ id: 'evt_s1', type: 'customer.subscription.created', data: { object: { id: 'sub_1' } } });
+        expect((await deliver(completed)).status).toBe(200);
+        const posts = calls.filter((c) => c.url.startsWith('https://discord.com/'));
+        expect(posts.length).toBeGreaterThan(0);
+        expect(posts.every((c) => c.url.startsWith(`${OPS}?`))).toBe(true);
+        for (const bad of [undefined, 'https://example.com/not-a-webhook']) {
+            if (bad === undefined) delete secrets.DISCORD_BILLING_WEBHOOK_URL; else secrets.DISCORD_BILLING_WEBHOOK_URL = bad;
+            kv.m.clear(); calls = [];
+            await deliver({ id: 'evt_s2', type: 'customer.subscription.created', data: { object: { id: 'sub_1' } } });
+            expect((await deliver({ ...completed, id: `evt_c3${bad ? 'b' : 'u'}` })).status).toBe(200);
+            expect(calls.some((c) => c.url.startsWith('https://discord.com/'))).toBe(false);
         }
-        kv.m.clear(); calls = [];
-        await deliver({ id: 'evt_s2', type: 'customer.subscription.created', data: { object: { id: 'sub_1' } } });
-        await deliver({ ...completed, id: 'evt_c3' });
-        const inbox = calls.filter((c) => c.url.startsWith('https://discord.com/'));
-        expect(inbox.length).toBeGreaterThan(0);
-        expect(inbox.every((c) => c.url.startsWith(`${secrets.DISCORD_INBOX_WEBHOOK_URL}?`))).toBe(true);
     });
 
     test('a buyer who already held a plan and paid again is flagged to Discord, whatever order the events arrive in', async () => {

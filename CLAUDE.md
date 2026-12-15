@@ -388,10 +388,12 @@ limit (10 per sender per 10 min) is a KV counter in `ESPN_API_CACHE`. A clean UR
 admin reaches through a cache HIT shows no button; `/preview/<path>` and `/admin` always do.
 A paying subscriber (ACC-2026-0182) gets the same sheet without the name picker on a render made for their live
 entitlement (`locals.plus`/`locals.pro`: `/plus/**`, `/pro/**`, `/account`, a game page's Plus or Pro sections; all
-no-store via `isPerViewerRender`), posting to `POST /account/feedback`, which reads the sign-in cookie and a live
+no-store via `isPerViewerRender`), only while `'gop-plus'` or `'pro'` is live for them and the inbox webhook is a valid
+Discord URL (else no button, rather than one that can't send), posting to `POST /account/feedback`, which reads the sign-in cookie and a live
 entitlement of any tier (401 otherwise) and sends their own address as the sender (the tracker files it as
 "Customer"). Both routes share `resources/feedbackPost.ts`. Billing alerts (`resources/billing.ts` `alertDiscord`) go
-to the private ops webhook `DISCORD_BILLING_WEBHOOK_URL` (ACC-2026-0176), falling back to the inbox only while it is unset.
+to the private ops webhook `DISCORD_BILLING_WEBHOOK_URL` (ACC-2026-0176) and never to the inbox: unset or not a Discord
+webhook URL, nothing is posted (logged).
 The secret is deliberately **not** in `wrangler.jsonc` `secrets.required`, because the feature is
 optional and a deploy must never wait on it. Keep `observability.traces` off: traces record
 subrequest URLs, and the webhook URL carries its token.
