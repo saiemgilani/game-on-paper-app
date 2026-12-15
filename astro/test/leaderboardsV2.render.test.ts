@@ -7,7 +7,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_STYLE_COLUMNS, playerMetricsFor } from '../src/utils/constants';
 import { builderUrl, playerBuilderUrl } from '../src/utils/chartBuilder';
 import { indexLeagueAverages, isBelowAverage, leaderboardLevel, leagueAverageFor } from '../src/utils/leagueAverages';
-import { roundNumber, shouldInvertSortForMetric } from '../src/utils/misc';
+import { cleanField, roundNumber, shouldInvertSortForMetric } from '../src/utils/misc';
 import { unqualifiedRows } from '../src/utils/players';
 
 // 'leaderboards-v2' (roadmap S5 + S5.7) rendered from real 2025 Data API rows (fixtures/README.md, leaderboards-v2-2025):
@@ -31,11 +31,13 @@ vi.mock('../src/resources/sdv', async (orig) => {
         retrieveTeamSummaries: async (req: any) => { teamReads.push(req); return sampleMissing && req.extraColumns ? [] : fx[req.league ?? 'cfb'].team_summaries; },
         retrieveLeagueAverages: async (season: number, filters: any, league: string) => {
             averageReads.push({ season, ...filters, league });
-            return filters.entity === 'team' ? fx[league].league_averages_team : fx[league].league_averages_passing ?? [];
+            return filters.entity === 'team' ? fx[league].league_averages_team : fx[league][`league_averages_${filters.category}`] ?? [];
         },
         // the Data API's answer to each read: the unranked passers by volume, or the qualifiers by rank
-        retrievePlayerSummaries: async (_s: number, _c: string, _t: unknown, sortBy: string, ascending: boolean, limit: number, _m: number, _l: string, _p: unknown, filters?: Record<string, string>) => {
+        retrievePlayerSummaries: async (_s: number, category: string, _t: unknown, sortBy: string, ascending: boolean, limit: number, _m: number, _l: string, _p: unknown, filters?: Record<string, string>) => {
             playerReads.push({ sortBy, ascending, limit, filters });
+            // only the NFL's 2025 passers are captured: another category's board renders empty
+            if (category !== 'passing') return [];
             const rows = filters?.EPAplay_rank__isnull === 'true' ? fx.nfl.passing_unqualified : fx.nfl.passing_qualified;
             const keep = rows.filter((p: any) => Object.entries(filters ?? {}).every(([k, v]) => k.endsWith('__isnull') || String(p[k]) === v));
             const n = (p: any) => (p[sortBy] == null ? Infinity : p[sortBy]);
@@ -66,12 +68,12 @@ async function teams(league: 'cfb' | 'nfl', category: string, metric: string, qu
         locals: { league, flagOverrides: flags },
     });
 }
-async function passing(query = '', flags: Record<string, boolean> = ON) {
+async function passing(query = '', flags: Record<string, boolean> = ON, category = 'passing') {
     const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
     return container.renderToString(Page, {
         // the route hands the page ?sort= as its metric
-        props: { season: 2025, category: 'passing', metric: new URLSearchParams(query).get('sort') ?? 'EPAplay' },
-        request: new Request(`https://gameonpaper.com/nfl/year/2025/players/passing${query}`),
+        props: { season: 2025, category, metric: new URLSearchParams(query).get('sort') ?? 'EPAplay' },
+        request: new Request(`https://gameonpaper.com/nfl/year/2025/players/${category}${query}`),
         locals: { league: 'nfl', flagOverrides: flags },
     });
 }
@@ -121,10 +123,10 @@ describe('the real rows behind v2', () => {
         }
     });
 
-    test('unqualifiedRows keeps the unranked rows with a value, best first', () => {
+    test('unqualifiedRows keeps the unranked rows with a value, in the read\'s order (most dropbacks first)', () => {
         const out = unqualifiedRows(fx.nfl.passing_unqualified, 'EPAplay');
-        expect(out).toHaveLength(fx.nfl.passing_unqualified.filter((r: any) => r.EPAplay != null).length);
-        expect(out.map((r: any) => r.EPAplay)).toEqual(out.map((r: any) => r.EPAplay).toSorted((a: number, b: number) => b - a));
+        expect(out).toEqual(fx.nfl.passing_unqualified.filter((r: any) => r.EPAplay != null));
+        expect(out.map((r: any) => r.dropbacks)).toEqual(out.map((r: any) => r.dropbacks).toSorted((a: number, b: number) => b - a));
         expect(unqualifiedRows(fx.nfl.passing_qualified, 'EPAplay')).toEqual([]);
     });
 });
@@ -245,16 +247,22 @@ describe('player boards', () => {
 
     test('All Players: the qualifiers, then a divider and the non-qualifiers by EPA/DB, unranked and unshaded', async () => {
         const html = await passing('?sort=EPAplay&qualified=all');
-        expect(html).toContain('Not qualified (min. 14 dropbacks per team-game): shown, not ranked.');
+        expect(html).toContain('Not qualified (min. 14 dropbacks per team-game): shown, not ranked, most dropbacks first.</td>');
         expect(html).toMatch(/<option value="\/nfl\/year\/2025\/players\/passing\?sort=EPAplay&amp;qualified=all" selected[^>]*>All Players<\/option>/);
         expect(playerReads).toContainEqual({ sortBy: 'dropbacks', ascending: false, limit: 100, filters: { EPAplay_rank__isnull: 'true' } });
         const expected = unqualifiedRows(fx.nfl.passing_unqualified, 'EPAplay');
         const rows = html.split('leaderboard-partial-divider')[1].split('<tr class="leaderboard-partial"').slice(1);
         expect(rows).toHaveLength(expected.length);
         expect(rows.length).toBeGreaterThan(30);
+        // most dropbacks first, each row's own player
+        expect(rows.map((r) => /<strong>([^<]+)<\/strong>/.exec(r)?.[1].replaceAll('&#39;', "'"))).toEqual(expected.map((p: any) => String(cleanField(p, 'passer_player_name'))));
         for (const row of rows) {
             expect(row).toContain('<td class="text-right text-muted" colspan="1">—</td>');
             expect(row).not.toContain('hulk-bg');
+            // every value cell muted: Games, the phone copy and the board's columns
+            const cells = row.match(/<td class="text-center[^"]*"/g) ?? [];
+            expect(cells.length).toBe(2 + Object.keys(playerMetricsFor('passing')).length);
+            for (const c of cells) expect(c).toContain('text-muted');
         }
         // the qualifiers above it keep their ranks and shading
         expect(html.split('leaderboard-partial-divider')[0]).toContain('hulk-bg');
@@ -262,6 +270,15 @@ describe('player boards', () => {
         // the NFL division select keeps All Players
         const filtered = await passing('?sort=EPAplay&qualified=all', { ...ON, 'nfl-leaderboard-division-filter': true });
         expect(filtered).toContain('value="/nfl/year/2025/players/passing?sort=EPAplay&amp;conference=afc-east&amp;qualified=all"');
+    }, 60_000);
+
+    test('a national board with more qualifiers than it holds offers no All Players (NFL 2025 receiving: 196 > 150)', async () => {
+        const n = leagueAverageFor(indexLeagueAverages(fx.nfl.league_averages_receiving, 'nfl'), 'receiving', 'EPAplay')!.n;
+        expect(n).toBeGreaterThan(150);
+        const html = await passing('?sort=EPAplay&qualified=all', ON, 'receiving');
+        expect(html).toContain('NFL Avg');
+        expect(html).not.toContain('id="lb-qualified"');
+        expect(playerReads.some((r) => r.filters?.EPAplay_rank__isnull)).toBe(false);
     }, 60_000);
 
     test('a volume sort has no qualifier split: no select, ?qualified=all ignored', async () => {

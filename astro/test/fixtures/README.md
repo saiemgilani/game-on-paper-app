@@ -2626,7 +2626,8 @@ their `_rank`s and each `<metric>_n` the table publishes; `league_averages_team`
 `league_averages?season=2025&entity=team&category=team_summaries&limit=5000` (every level). NFL only:
 `passing_qualified` is `passing?season=2025&EPAplay_rank__isnull=false&order=EPAplay_rank&limit=150` (34 rows, full rows),
 `passing_unqualified` is `passing?season=2025&EPAplay_rank__isnull=true&order=-dropbacks&limit=100` (66 rows) and
-`league_averages_passing` is `league_averages?season=2025&entity=player&category=passing&limit=5000`. The F1 means
+`league_averages_passing` and `league_averages_receiving` are `league_averages?season=2025&entity=player&category=<passing|receiving>&limit=5000`
+(196 qualified receivers: more than a board holds). The F1 means
 reconcile with the rows they summarize (EPA/play offense over 32 and 136 teams, EPA/DB over the 34 qualified passers).
 **Used by:** `test/leaderboardsV2.render.test.ts`. **To regenerate:** the same reads with an `SDV_AUTH_TOKEN`; a later
 season's rows change the counts the test reads off the file, never a hand-typed number.

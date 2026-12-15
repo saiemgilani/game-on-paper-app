@@ -32,6 +32,8 @@ function answer(table: string, query: Record<string, string>): unknown[] {
 }
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
+    // 'leaderboards-v2' (on for a preview viewer) reads the season's league averages: none here, no network
+    retrieveLeagueAverages: async () => [],
     sdvIngestStamp: async () => undefined,
     retrievePlayerSummaries: async () => seasonRows,
     retrieveSeasonConferences: async () => conferenceOptions(fx.passing),

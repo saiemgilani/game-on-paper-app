@@ -79,8 +79,11 @@ const firstRows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseV
     : luckBoard ? await retrieveDeservedWins(season, pin ?? undefined, league)
     : fourthBoard ? await retrieveCfbFourthDowns(season, pin ?? undefined)
     : pin || filterOn || v2 ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}), ...extra }) : undefined;
-// v2: a `<metric>_n` the producer no longer publishes fails the whole read; the board reads again without it, and has no Plays column
+// v2: a `<metric>_n` the producer no longer publishes fails the whole read (a 400, which also clears the pin); the board
+// reads again without it, and has no Plays column. The retry decides the pin. Any empty first read is retried, so a board
+// with no rows yet reads twice (one cached KV miss more) and a stalled read waits twice
 const sampleLost = sample !== undefined && firstRows?.length === 0;
+if (sampleLost && pin) pin.held = true;
 const rows = sampleLost ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : firstRows;
 // a failed read is no averages: the board renders without its average row or muting
 const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league), leaderboardLevel(league)) : undefined;

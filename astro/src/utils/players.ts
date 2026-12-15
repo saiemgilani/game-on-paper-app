@@ -622,10 +622,9 @@ export function gameStatLine(row: Record<string, unknown> | undefined, league: L
 
 /**
  * 'leaderboards-v2' All Players: the rows listed under the qualifier divider. The read asks for rows with no rank on the
- * sorted metric (the producer ranks only qualifiers); this keeps those with a value, best first, and never invents a rank.
+ * sorted metric (the producer ranks only qualifiers), the most used first; this keeps those with a value, in that order
+ * (by the metric, a one-dropback 4.50 EPA/DB led the 2025 NFL list), and never invents a rank.
  */
 export function unqualifiedRows<T extends Record<string, unknown>>(rows: readonly T[], metric: string): T[] {
-    return rows
-        .filter((r) => numberOrNull(r[`${metric}_rank`]) === null && numberOrNull(r[metric]) !== null)
-        .toSorted((a, b) => (numberOrNull(b[metric]) as number) - (numberOrNull(a[metric]) as number));
+    return rows.filter((r) => numberOrNull(r[`${metric}_rank`]) === null && numberOrNull(r[metric]) !== null);
 }

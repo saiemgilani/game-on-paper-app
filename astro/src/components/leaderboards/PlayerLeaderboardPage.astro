@@ -3,7 +3,7 @@ import PrintExport from "../PrintExport.astro";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import FreshnessStamp from "../FreshnessStamp.astro";
 import { retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
-import { indexLeagueAverages, leaderboardLevel } from "../../utils/leagueAverages";
+import { indexLeagueAverages, leaderboardLevel, leagueAverageFor } from "../../utils/leagueAverages";
 import { ALL_TIME_MIN_SAMPLE, playerMetricsFor } from "../../utils/constants";
 import { playerBoardChartAxes, playerBuilderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
@@ -111,27 +111,33 @@ if (week !== undefined) {
 // 'leaderboards-v2' on the season boards: the average row and muted rate cells (the producer's league_averages over the
 // season's qualifiers), Chart This, and on a board sorted by a ranked metric the Qualified / All Players select. All
 // Players reads the rows with no rank on that metric (the producer ranks qualifiers only), the most used first, under
-// the board's own filter, and lists them under a divider. A class board keeps its own pool and gets no select.
+// the board's own filter, and lists them under a divider in that order (by the metric, one-dropback outliers led it).
+// A class board keeps its own pool and gets no select.
 const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && week === undefined;
+// a failed read is no averages: the board renders without its average row or muting
+const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'player', category }, league), leaderboardLevel(league)) : undefined;
+// The board holds its top BOARD_ROWS qualifiers: with more in the league (n, from the averages), All Players would list
+// non-qualifiers under a cut board, so a national board that long gets no select (2025: CFB rushing 269, receiving 743,
+// NFL receiving 196). A filtered board's pool is smaller; the table still lists none under a full board.
+const BOARD_ROWS = 150;
+const qualifierCount = averages ? leagueAverageFor(averages, category, metric)?.n : undefined;
 // a ranked metric of the board's own (an unknown ?sort= has no rank column to ask about)
-const qualifiedSelect = v2 && ranked && !playerClass && Object.hasOwn(playerMetricsFor(category, consistency), metric);
+const qualifiedSelect = v2 && ranked && !playerClass && Object.hasOwn(playerMetricsFor(category, consistency), metric)
+    && (isFiltered(filter) || qualifierCount === undefined || qualifierCount <= BOARD_ROWS);
 const showAll = qualifiedSelect && Astro.url.searchParams.get('qualified') === 'all';
 const PARTIAL_READ = 100;
 let partial: SDVPlayerSummary[] = [];
-// the read came back full: there may be more non-qualifiers than it holds, and the divider says which ones these are
+// a read came back full: there are more non-qualifiers than it holds, and the divider says which ones these are
 let partialCapped = false;
 if (showAll) {
     const volume = ALL_TIME_MIN_SAMPLE[category].column;
     const unranked = { [`${sortBy}__isnull`]: 'true' };
     const reads = await Promise.all((isFiltered(filter) ? filterQueries(filter, season) : [{}]).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, volume, false, PARTIAL_READ, season, league, pin, { ...q, ...unranked })));
-    const merged = mergeBoard(reads, keepRow(filter, season), volume, false, PARTIAL_READ, (p) => `${p.player_id}-${p.team_id}`);
-    partialCapped = merged.length >= PARTIAL_READ;
-    partial = unqualifiedRows(merged as unknown as Record<string, unknown>[], metric) as unknown as SDVPlayerSummary[];
+    partialCapped = reads.some((r) => r.length >= PARTIAL_READ);
+    partial = unqualifiedRows(mergeBoard(reads, keepRow(filter, season), volume, false, PARTIAL_READ, (p) => `${p.player_id}-${p.team_id}`) as unknown as Record<string, unknown>[], metric) as unknown as SDVPlayerSummary[];
 }
-// a failed read is no averages: the board renders without its average row or muting
-const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'player', category }, league), leaderboardLevel(league)) : undefined;
-const partialNote = `Not qualified (${PLAYER_STAT_MINIMUMS[category]}): shown, not ranked.${partialCapped ? ` The ${PARTIAL_READ} with the most ${ALL_TIME_MIN_SAMPLE[category].label}.` : ""}`;
-const tableV2 = averages ? { v2: { averages, partial, partialNote } } : {};
+const partialNote = `Not qualified (${PLAYER_STAT_MINIMUMS[category]}): shown, not ranked, most ${ALL_TIME_MIN_SAMPLE[category].label} first.${partialCapped ? ` From the ${PARTIAL_READ} with the most.` : ""}`;
+const tableV2 = averages ? { v2: { averages, partial, partialNote, boardRows: BOARD_ROWS } } : {};
 const qualifiedUrl = (all: boolean) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(filter.conference?.slug, filter.tier)}${all ? "&qualified=all" : ""}`);
 // Players mode of the builder ('chart-builder-players'), a Plus chart once Plus launches (utils/plus.ts isPlusBuilderChart)
 const chartAxes = v2 && isFeatureEnabled('chart-builder-v2', Astro.locals) && isFeatureEnabled('chart-builder-players', Astro.locals) ? playerBoardChartAxes(category, metric) : null;
