@@ -85,8 +85,8 @@ const firstRows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseV
 const sampleLost = sample !== undefined && firstRows?.length === 0;
 if (sampleLost && pin) pin.held = true;
 const rows = sampleLost ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : firstRows;
-// a failed read is no averages: the board renders without its average row or muting
-const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league), leaderboardLevel(league)) : undefined;
+// a failed read (or a thrown one) is no averages: the board renders without its average row or muting
+const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
 const chartAxes = v2 ? boardChartAxes(category, metric, league) : null;
 const chartPath = chartAxes ? builderUrl(league, { season, x: chartAxes[0], y: chartAxes[1] }) : null;
 // flag off: no prop, so the table's markup is today's

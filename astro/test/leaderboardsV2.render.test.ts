@@ -8,7 +8,7 @@ import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM
 import { builderUrl, playerBuilderUrl } from '../src/utils/chartBuilder';
 import { indexLeagueAverages, isBelowAverage, leaderboardLevel, leagueAverageFor } from '../src/utils/leagueAverages';
 import { cleanField, roundNumber, shouldInvertSortForMetric } from '../src/utils/misc';
-import { unqualifiedRows } from '../src/utils/players';
+import { formatPlayerMetric, unqualifiedRows } from '../src/utils/players';
 
 // 'leaderboards-v2' (roadmap S5 + S5.7) rendered from real 2025 Data API rows (fixtures/README.md, leaderboards-v2-2025):
 // both leagues' team_summaries efficiency columns with their ranks and `_n`, the NFL's qualified and unqualified
@@ -20,6 +20,8 @@ const teamReads: any[] = [];
 let sampleMissing = false;
 // a failed league_averages read ([] by the resource's contract)
 let averagesFail = false;
+// a failed qualifier read ([] by the resource's contract)
+let qualifiedFail = false;
 const playerReads: any[] = [];
 const averageReads: any[] = [];
 vi.mock('../src/utils/telemetry', async (orig) => ({
@@ -36,12 +38,15 @@ vi.mock('../src/resources/sdv', async (orig) => {
             if (averagesFail) return [];
             return filters.entity === 'team' ? fx[league].league_averages_team : fx[league][`league_averages_${filters.category}`] ?? [];
         },
-        // the Data API's answer to each read: the unranked passers by volume, or the qualifiers by rank
+        // the Data API's answer to each read: the unranked passers by volume, or every passer by rank (nulls last, so the
+        // qualifiers first and the unranked after them, as the board's own read gets them)
         retrievePlayerSummaries: async (_s: number, category: string, _t: unknown, sortBy: string, ascending: boolean, limit: number, _m: number, _l: string, _p: unknown, filters?: Record<string, string>) => {
             playerReads.push({ sortBy, ascending, limit, filters });
             // only the NFL's 2025 passers are captured: another category's board renders empty
             if (category !== 'passing') return [];
-            const rows = filters?.EPAplay_rank__isnull === 'true' ? fx.nfl.passing_unqualified : fx.nfl.passing_qualified;
+            const unranked = filters?.EPAplay_rank__isnull === 'true';
+            if (qualifiedFail && !unranked) return [];
+            const rows = unranked ? fx.nfl.passing_unqualified : [...fx.nfl.passing_qualified, ...fx.nfl.passing_unqualified];
             const keep = rows.filter((p: any) => Object.entries(filters ?? {}).every(([k, v]) => k.endsWith('__isnull') || String(p[k]) === v));
             const n = (p: any) => (p[sortBy] == null ? Infinity : p[sortBy]);
             return keep.toSorted((a: any, b: any) => (ascending ? n(a) - n(b) : n(b) - n(a))).slice(0, limit);
@@ -59,7 +64,7 @@ let container: AstroContainer;
 beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
-beforeEach(() => { teamReads.length = 0; playerReads.length = 0; averageReads.length = 0; sampleMissing = false; averagesFail = false; });
+beforeEach(() => { teamReads.length = 0; playerReads.length = 0; averageReads.length = 0; sampleMissing = false; averagesFail = false; qualifiedFail = false; });
 
 const ON = { 'leaderboards-v2': true };
 async function teams(league: 'cfb' | 'nfl', category: string, metric: string, query = '', flags: Record<string, boolean> = ON) {
@@ -237,6 +242,11 @@ describe('player boards', () => {
     test('Qualified (the default): the NFL Avg row, rate cells under the mean muted and unshaded, the select, no divider', async () => {
         const html = await passing('?sort=EPAplay');
         expect(html).toContain('<abbr title="The mean of the 34 qualified NFL players">NFL Avg</abbr>');
+        // the row's EPA/DB cell is the producer's mean, as the board formats a value
+        const avgRow = html.split('leaderboard-average')[1].split('</tr>')[0];
+        const mean = leagueAverageFor(avg, 'passing', 'EPAplay')!.mean;
+        expect(avgRow).toContain(`colspan="1">${formatPlayerMetric('passing', 'EPAplay', mean, '-')}</td>`);
+        expect(formatPlayerMetric('passing', 'EPAplay', mean, '-')).toMatch(/^-?\d+\.\d\d$/);
         expect(html).toContain('id="lb-qualified"');
         expect(html).not.toContain('leaderboard-partial-divider');
         expect(rates).toEqual(['yardsdropback', 'EPAplay', 'success']);
@@ -282,6 +292,13 @@ describe('player boards', () => {
         expect(html).toContain('NFL Avg');
         expect(html).not.toContain('id="lb-qualified"');
         expect(playerReads.some((r) => r.filters?.EPAplay_rank__isnull)).toBe(false);
+    }, 60_000);
+
+    test('a qualifier read that failed: no non-qualifiers listed alone under the divider', async () => {
+        qualifiedFail = true;
+        const html = await passing('?sort=EPAplay&qualified=all');
+        expect(html).not.toContain('leaderboard-partial-divider');
+        expect(html).not.toContain('class="leaderboard-partial"');
     }, 60_000);
 
     test('averages that did not read: no average row, no muting, and no All Players (its count is unknown)', async () => {
