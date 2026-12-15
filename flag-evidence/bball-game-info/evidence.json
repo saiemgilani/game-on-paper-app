@@ -1,8 +1,8 @@
 {
  "flag": "bball-game-info",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "BB-G42's Game info on /<league>/game/[id], pregame, live and final: the officiating crew with each official's season profile (official_seasons, BB-D34) against the league's games-weighted average, and availability: the pros' injury report (ESPN's, pregame and live; the day's espn_injuries snapshot for a final) and the box's DNPs with their reasons. Off: no read, and the pregame and game pages are today's.",
  "manifest": {
@@ -44,7 +44,7 @@
      "read": "nba_stats/official_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T16:01:47.924512+00:00",
+     "ingested_at": "2026-12-14T16:01:27.127225+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +52,7 @@
      "read": "wnba_stats/official_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T16:03:23.995078+00:00",
+     "ingested_at": "2026-12-14T16:02:43.956110+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -60,7 +60,7 @@
      "read": "mbb/official_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T16:08:00.783036+00:00",
+     "ingested_at": "2026-12-14T16:06:48.523941+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +68,7 @@
      "read": "wbb/official_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T16:11:53.612561+00:00",
+     "ingested_at": "2026-12-14T16:10:41.148930+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -76,7 +76,7 @@
      "read": "nba/officials",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:07:37.739053+00:00",
+     "ingested_at": "2026-12-14T15:07:39.412484+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -92,7 +92,7 @@
      "read": "mbb/officials",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:05:35.165523+00:00",
+     "ingested_at": "2026-12-14T15:05:20.168701+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -100,7 +100,7 @@
      "read": "wbb/officials",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:26:00.667337+00:00",
+     "ingested_at": "2026-12-14T15:24:26.197566+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -108,7 +108,7 @@
      "read": "nba/espn_injuries",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:07:35.764771+00:00",
+     "ingested_at": "2026-12-14T15:07:37.156572+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -116,7 +116,7 @@
      "read": "wnba/espn_injuries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:28:07.427128+00:00",
+     "ingested_at": "2026-12-14T15:26:48.954156+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -187,20 +187,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 4765 ms; /mbb/game/401920536: CLS 0.000, LCP 2919 ms",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 4568 ms; /mbb/game/401920536: CLS 0.000, LCP 2944 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
      "cls": 0,
-     "lcp_ms": 4765.320075000001,
+     "lcp_ms": 4568.455200000002,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2918.5815999999995,
+     "cls": 0,
+     "lcp_ms": 2944.1252999999992,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -208,8 +208,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "4 tests turn it on",
    "covering": [
     "astro/test/gameInfo.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
@@ -223,9 +223,9 @@
     "astro/test/nba/gameRoute.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -237,7 +237,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -295,5 +295,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "492a27e136ed09eae598a90cb52342884f81a8023395e5361fe44f96f28ab543"
+ "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
 }

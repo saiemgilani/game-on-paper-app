@@ -1,8 +1,8 @@
 {
  "flag": "nfl-disagreed-results",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -32,7 +32,7 @@
      "read": "nfl/paper_index_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:10:28.764793+00:00",
+     "ingested_at": "2026-12-14T15:13:32.179819+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -100,7 +100,7 @@
     {
      "route": "/nfl/year/2025/type/2/week/10",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2273.6330000000003,
+     "lcp_ms": 1981.4602,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -108,7 +108,7 @@
     {
      "route": "/nfl/year/2024/type/3/week/1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2165.8311,
+     "lcp_ms": 2294.9547,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -116,8 +116,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "1 tests turn it on",
    "covering": [
     "astro/test/nflParityBoards.render.test.ts"
    ],
@@ -125,9 +125,9 @@
     "astro/test/nflParityBoards.render.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -138,7 +138,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -196,5 +196,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "a434fcd2cf7c08ee1252a28f29061582c64b027edc111fe4a8b69f0bbd7084e9"
+ "verdict_digest": "0b03cdc188330ea61f9cfbb589951846a5ff3cbc8ff88ae62b35bfbe1c2df4fe"
 }

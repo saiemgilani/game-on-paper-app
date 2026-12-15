@@ -1,8 +1,8 @@
 {
  "flag": "nba-team-cap-sheet",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "A private-beta NBA team cap sheet (ACC-0375) at /nba/team/<id>/cap: salaries by season, cap lines, the totals band, the depth chart and the picks that moved, from the private gop_team_cap.json (sportsdataverse/nba-cap-data, release nba_cap_sheets) read server-side with NBA_CAP_DATA_TOKEN and kept 6 h in memory (resources/nbaCap.ts). Gated in middleware (utils/nbaCap.ts isNbaTeamCapPath): anyone without the flag gets the site's 404. A Plus reader (or an admin) gets the sheet, a preview viewer without Plus the Plus card; fields the file lists in admin_only_fields are removed server-side for everyone but an admin. Every render is no-store. Stays preview (owner D5).",
  "manifest": {
@@ -78,8 +78,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "1 tests turn it on",
    "covering": [
     "astro/test/nbaCap.test.ts"
    ],
@@ -87,9 +87,9 @@
     "astro/test/nbaCap.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -100,7 +100,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -134,5 +134,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "9e7550e017bd05bd5c8f1f291e1f749ad1ae31f84c6461aa998285b9169bfd73"
+ "verdict_digest": "a86f079f23e72d7b4d97f0fe1ee164ff46ac6d99c916f3dd48bf44ff07db6e04"
 }

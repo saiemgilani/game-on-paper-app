@@ -1,8 +1,8 @@
 {
  "flag": "bball-college-coaches",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "The same boards for college (NM-0408): /mbb/coaches and /wbb/coaches and their Header entry, inside each league's flag, on sdv-db's mbb / wbb coach_seasons / coach_careers (the stats.ncaa.org coach cards, 2014 on). The card names one head coach per team-season, credited with every game of it, postseason included. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -125,24 +125,24 @@
    "routes": [
     {
      "route": "/mbb/coaches",
-     "cls": 0,
-     "lcp_ms": 2443.7732000000005,
-     "runs": 3,
-     "cls_observed": 0.0008776976384739785,
-     "status": "pass"
-    },
-    {
-     "route": "/mbb/coaches?season=2025",
-     "cls": 0.001973492768647357,
-     "lcp_ms": 2146.4456999999998,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2451.2552,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
+     "route": "/mbb/coaches?season=2025",
+     "cls": 0.00385922872991968,
+     "lcp_ms": 2377.87425,
+     "runs": 3,
+     "cls_observed": 0.0019337606687624797,
+     "status": "pass"
+    },
+    {
      "route": "/wbb/coaches?season=2025&board=four-factors",
-     "cls": 0.002294671698081443,
-     "lcp_ms": 2205.3827,
+     "cls": 0.01252227893668057,
+     "lcp_ms": 2178.0990000000006,
      "runs": 3,
      "cls_observed": 0.0021664174595077287,
      "status": "pass"
@@ -150,8 +150,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "7 tests turn it on",
    "covering": [
     "astro/test/bballCoaches.test.ts",
     "astro/test/classFilter.byteIdentity.test.ts",
@@ -171,9 +171,9 @@
     "astro/test/wnba/header.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -265,6 +265,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "aaa3a0392925ca4caf5a00247f87bf7318f21efe08a94991d4f8dfba46c94b17"
+ "automated_state": "passing",
+ "verdict_digest": "db1ba0accd90678f4353c76779c662fbd2c25c5e55bdf978c04aceb754bb84f5"
 }

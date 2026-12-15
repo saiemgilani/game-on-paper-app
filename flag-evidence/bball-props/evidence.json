@@ -1,8 +1,8 @@
 {
  "flag": "bball-props",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "BB-G44's player props panel on /<league>/game/[id] for a final or live nba/wnba/mbb game (women's college has no props upstream: no read, no panel): each player's closing line per stat with the no-vig over probability (sdv-db's player_props, BB-D33), beside the box score's count, O / U after the final and progress toward the line live. No panel when the game has no matched lines. Off: no read and the game page is today's, byte for byte. A Pro panel (BBALL_PRO_FLAGS, owner 2026-12-11): on, it still renders and reads only for a viewer whose entitlement opens /pro/odds, or a signed-in admin.",
  "manifest": {
@@ -34,7 +34,7 @@
      "read": "nba/player_props",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:32:51.252918+00:00",
+     "ingested_at": "2026-12-14T15:32:18.739957+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -42,7 +42,7 @@
      "read": "wnba/player_props",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:32:52.275338+00:00",
+     "ingested_at": "2026-12-14T15:32:19.901226+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -50,7 +50,7 @@
      "read": "mbb/player_props",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:32:56.063701+00:00",
+     "ingested_at": "2026-12-14T15:32:24.252654+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -69,7 +69,13 @@
      "problems": [
       "no [data-flag=\"bball-props\"]"
      ],
-     "errors": []
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
     },
     {
      "route": "/nba/game/401909088",
@@ -123,20 +129,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4514 ms; /mbb/game/401920536: CLS 0.000, LCP 2919 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4525 ms; /mbb/game/401920536: CLS 0.000, LCP 2944 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 4514.295,
+     "lcp_ms": 4525.014950000001,
      "runs": 3,
-     "cls_observed": 0.00032527966221212806,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 2918.5815999999995,
+     "cls": 0,
+     "lcp_ms": 2944.1252999999992,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -144,8 +150,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "5 tests turn it on",
    "covering": [
     "astro/test/playerProps.test.ts",
     "astro/test/proOddsCopy.test.ts",
@@ -161,9 +167,9 @@
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -175,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -233,5 +239,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "2361fc637fa6733da0f0de54dd1ca53f9e10301347704a3e94b2541120cbff06"
+ "verdict_digest": "b1a6aeac48fb76772492132babb0988bbae20681161af411ac7c5f0c12bb87ec"
 }

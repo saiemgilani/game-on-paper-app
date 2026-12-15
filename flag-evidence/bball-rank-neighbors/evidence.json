@@ -1,8 +1,8 @@
 {
  "flag": "bball-rank-neighbors",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "Nearby ranks on the basketball team pages (BB-G12, football's 'rank-neighbors'), inside each league's flag: for each of twelve measures, the teams ranked within five places, the page's own row marked, by team_strength's ranks (all four leagues). Player lists wait for a producer-ranked player table with a minimum. Off: no read, the page is today's.",
  "manifest": {
@@ -38,7 +38,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T16:00:11.600251+00:00",
+     "ingested_at": "2026-12-14T16:00:08.178817+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -46,7 +46,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T16:02:24.534425+00:00",
+     "ingested_at": "2026-12-14T16:01:57.391076+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T22:30:14.158091+00:00",
+     "ingested_at": "2026-12-14T22:30:14.058704+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T22:30:55.077833+00:00",
+     "ingested_at": "2026-12-14T22:31:02.933494+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -83,7 +83,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     },
@@ -97,7 +97,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -133,12 +133,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2737 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2612 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2723 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2736.8845,
+     "lcp_ms": 2723.3115000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -146,16 +146,16 @@
     {
      "route": "/mbb/team/150?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2612.3691,
+     "lcp_ms": 2480.587,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "8 tests turn it on",
    "covering": [
     "astro/test/bballNeighbors.test.ts",
     "astro/test/teamSeason.test.ts",
@@ -177,9 +177,9 @@
     "astro/test/wnba/pages.render.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -192,7 +192,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -249,6 +249,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "ebdf5bec79050b83e75012be6db53e764208bc2a9b64343390b482c5715124f4"
+ "automated_state": "passing",
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }

@@ -1,8 +1,8 @@
 {
  "flag": "cfb-plus-fourth-downs",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
  "manifest": {
@@ -37,7 +37,7 @@
      "read": "cfb/team_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:04:18.280396+00:00",
+     "ingested_at": "2026-12-14T21:56:10.175001+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -45,7 +45,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:04:13.058906+00:00",
+     "ingested_at": "2026-12-14T21:49:01.979574+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -81,7 +81,7 @@
     {
      "route": "/plus/fourth-downs?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2209.3229999999994,
+     "lcp_ms": 2332.67,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -89,8 +89,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "2 tests turn it on",
    "covering": [
     "astro/test/plus.test.ts",
     "astro/test/plusCard.test.ts"
@@ -100,9 +100,9 @@
     "astro/test/plusCard.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -113,7 +113,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -146,6 +146,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "8efa989dfc801fcea40717dc1ba2b747cc8d02b706efe09c87d769fe8df96fce"
+ "automated_state": "passing",
+ "verdict_digest": "a060e5de12110958db2b967cc51f62ea2b7125a5f74594b44afacac63543e783"
 }

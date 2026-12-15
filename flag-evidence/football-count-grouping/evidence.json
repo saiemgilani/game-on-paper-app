@@ -1,8 +1,8 @@
 {
  "flag": "football-count-grouping",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "The football stat surfaces print whole counts grouped by thousands (\"4,191\", not \"4191\"): the season and all-time player boards, the player page's season table, Career row and summary, compare, the team page's passing, rushing and receiving tables and leader lines, the pregame Players to Watch card, Season Search and the player chart builder. Rates, percentages and decimals are unchanged. Both leagues. Off: every surface is byte-for-byte today's.",
  "manifest": {
@@ -32,8 +32,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "8 loads clean",
+   "status": "fail",
+   "reason": "/nfl/year/2025/team/12 @ mobile: 3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/_astro/OpponentBarChart.DdE4uJQ7.js",
    "loads": [
     {
      "route": "/year/2025/players/passing",
@@ -71,9 +71,15 @@
      "route": "/nfl/year/2025/team/12",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "3 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/_astro/OpponentBarChart.DdE4uJQ7.js"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/_astro/OpponentBarChart.DdE4uJQ7.js",
+      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/_astro/OpponentBarChart.DdE4uJQ7.js?astro-retry=1797294533334",
+      "[astro-island] Error hydrating /_astro/OpponentBarChart.DdE4uJQ7.js TypeError: Failed to fetch dynamically imported module: https://gameonpaper.com/_astro/OpponentBarChart.DdE4uJQ7.js?astro-retry=1797"
+     ]
     },
     {
      "route": "/nfl/year/2025/team/12",
@@ -103,12 +109,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/year/2025/players/passing: CLS 0.000, LCP 2875 ms; /nfl/year/2025/players/rushing: CLS 0.000, LCP 3025 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2802 ms; /nfl/players/3139477: CLS 0.000, LCP 5276 ms",
+   "reason": "/year/2025/players/passing: CLS 0.000, LCP 2966 ms; /nfl/year/2025/players/rushing: CLS 0.000, LCP 3348 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2870 ms; /nfl/players/3139477: CLS 0.000, LCP 4982 ms",
    "routes": [
     {
      "route": "/year/2025/players/passing",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2874.89595,
+     "cls": 0,
+     "lcp_ms": 2965.5164999999997,
      "runs": 3,
      "cls_observed": 0.00000842299139731812,
      "status": "warn"
@@ -116,7 +122,7 @@
     {
      "route": "/nfl/year/2025/players/rushing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3024.561459052036,
+     "lcp_ms": 3348.0419999999995,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -124,7 +130,7 @@
     {
      "route": "/nfl/year/2025/team/12",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2801.917579634001,
+     "lcp_ms": 2869.7382848755215,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -132,7 +138,7 @@
     {
      "route": "/nfl/players/3139477",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5275.571978930795,
+     "lcp_ms": 4981.904700000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -140,8 +146,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "11 tests turn it on",
    "covering": [
     "astro/test/allTime.render.test.ts",
     "astro/test/classFilter.byteIdentity.test.ts",
@@ -169,9 +175,9 @@
     "astro/test/weeklyLeaders.render.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -182,7 +188,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -288,5 +294,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "4ac197d789809ad9b6cc0e77f41fc546e7b3e6c30306b06fbd2fd33f649f1068"
+ "verdict_digest": "4c0af411c1f42515a51be00bc9ddeddb06134e745e28a9c62604ddff33478694"
 }

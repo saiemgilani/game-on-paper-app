@@ -1,8 +1,8 @@
 {
  "flag": "bball-hub-tonight",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:07:51.548919+00:00",
+     "ingested_at": "2026-12-14T15:07:53.600143+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:41:01.469061+00:00",
+     "ingested_at": "2026-12-14T15:41:04.282730+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:06:40.683105+00:00",
+     "ingested_at": "2026-12-14T15:06:36.491676+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:52:12.927702+00:00",
+     "ingested_at": "2026-12-14T15:53:32.406382+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:27:28.513044+00:00",
+     "ingested_at": "2026-12-14T15:26:04.715769+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T16:02:05.387476+00:00",
+     "ingested_at": "2026-12-14T16:06:15.799249+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -106,8 +106,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "4 loads clean",
+   "status": "fail",
+   "reason": "/mbb @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80; /mbb @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80",
    "loads": [
     {
      "route": "/nba",
@@ -129,17 +129,26 @@
      "route": "/mbb",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80"
+     ]
     },
     {
      "route": "/mbb",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80"
+     ],
+     "errors": [
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80",
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80"
+     ]
     }
    ]
   },
@@ -150,7 +159,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2449.2886500000004,
+     "lcp_ms": 2448.409,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -158,7 +167,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2476.3308000000006,
+     "lcp_ms": 2133.8651000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -166,8 +175,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "3 tests turn it on",
    "covering": [
     "astro/test/basketball/hub.test.ts",
     "astro/test/basketball/hubDashboards.test.ts",
@@ -179,9 +188,9 @@
     "astro/test/basketball/hubTonight.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -193,7 +202,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -251,5 +260,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "9693069865da6b17eddb3cb594e535645c8115aca9f7fbb54fef8c490afb96e6"
+ "verdict_digest": "02c011a76697e188484a4bb7c72a491574f4a3f405f7198af83fd4dc7fe45fb8"
 }

@@ -1,8 +1,8 @@
 {
  "flag": "wnba-play-styles",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "The WNBA's play-style chip (NM-0406) inside 'bball-play-styles': one box-based style on /wnba/players/[id], from sdv-db's wnba.player_play_styles (2006 on) read by the page's stats.wnba.com id (its wnba_player_id). Plus like the rest (BBALL_PLUS_FLAGS). Off: no read and the WNBA player page is today's, byte for byte.",
  "manifest": {
@@ -33,7 +33,7 @@
      "read": "wnba/player_play_styles",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T16:02:52.254236+00:00",
+     "ingested_at": "2026-12-14T16:02:20.862296+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -81,7 +81,7 @@
     {
      "route": "/wnba/players/1629481?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2474.7524000000003,
+     "lcp_ms": 2372.8030000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -89,8 +89,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "3 tests turn it on",
    "covering": [
     "astro/test/playStyles.test.ts",
     "astro/test/plus.test.ts",
@@ -102,9 +102,9 @@
     "astro/test/wnba/pages.render.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -115,7 +115,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -148,6 +148,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "492385578d978305d6ef54ffe6913dc025c240f579eda59170693ad371b9c65f"
+ "automated_state": "passing",
+ "verdict_digest": "4cd8ae61d2373d1bf06706e7c822e7f330cc36dd7e7c0f00010c89bf8f72b8c5"
 }

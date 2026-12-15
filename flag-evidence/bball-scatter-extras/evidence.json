@@ -1,8 +1,8 @@
 {
  "flag": "bball-scatter-extras",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0396 \"Port football's extras\"): football's chart-builder extras on the basketball scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner labels (Better/Worse, or High/Low for volume axes), a one-line summary, and ?x=&y= kept in the URL with a Copy link button (components/nba/ScatterBuilder.svelte, nba/scatterExtras.ts). Off: the scatter pages are today's, byte for byte.",
  "manifest": {
@@ -100,7 +100,7 @@
     {
      "route": "/nba/scatter?x=tsPct&y=usgPct",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2373.0684,
+     "lcp_ms": 2467.7174999999997,
      "runs": 3,
      "cls_observed": 0.004387800112263357,
      "status": "pass"
@@ -108,7 +108,7 @@
     {
      "route": "/wbb/scatter",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2353.6106500000005,
+     "lcp_ms": 2004.1575,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -116,8 +116,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "3 tests turn it on",
    "covering": [
     "astro/test/mbb/scatterConference.test.ts",
     "astro/test/nba/byteIdentity.render.test.ts",
@@ -131,9 +131,9 @@
     "astro/test/nba/scatterQuadrants.dom.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -201,6 +201,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "aa86160dca143e1f87977f8d894e5b8612addf086d0a2a792bb2e647760d2b3f"
+ "automated_state": "passing",
+ "verdict_digest": "b20e077afbfeb247c427624029d848de77b82a942b89e784be27b6b7ecd723b4"
 }

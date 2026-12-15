@@ -1,8 +1,8 @@
 {
  "flag": "slate-sorts",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.",
  "manifest": {
@@ -36,7 +36,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:04:13.058906+00:00",
+     "ingested_at": "2026-12-14T21:49:01.979574+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -104,15 +104,15 @@
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2146.49545,
+     "lcp_ms": 2206.2325499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/?sort=quality",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2138.0660000000003,
+     "cls": 0,
+     "lcp_ms": 2338.775,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,7 +120,7 @@
     {
      "route": "/?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2080.9153,
+     "lcp_ms": 2386.141275,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -128,8 +128,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "4 tests turn it on",
    "covering": [
     "astro/test/nflProjectedScheduleSlate.test.ts",
     "astro/test/slateSort.byteIdentity.test.ts",
@@ -144,9 +144,9 @@
     "astro/test/weeklyLeaders.render.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -162,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -243,6 +243,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "65322921be9b0d96dcf37f2f54d2868bf840961ee30dea639a95dbb238efb23e"
+ "automated_state": "passing",
+ "verdict_digest": "dfcc1807073218742bbc8795041fef24f7b21e66c7900c387636cf7772a3ae91"
 }

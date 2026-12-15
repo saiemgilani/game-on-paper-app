@@ -1,8 +1,8 @@
 {
  "flag": "bball-lineups",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "The team page's Lineups tab (BB-G3) on /<league>/team/[id], inside each league's flag: the team's 5-, 3- and 2-man units over a possession gate, per 100 possessions or in totals (sdv-db's lineup_seasons). Off: no read and the team page is today's, byte for byte.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T16:00:41.890678+00:00",
+     "ingested_at": "2026-12-14T16:00:35.532770+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "wnba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T16:02:36.278292+00:00",
+     "ingested_at": "2026-12-14T16:02:07.681521+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -58,7 +58,7 @@
      "read": "mbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T16:05:31.980494+00:00",
+     "ingested_at": "2026-12-14T16:04:31.269896+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +66,7 @@
      "read": "wbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T16:09:58.730231+00:00",
+     "ingested_at": "2026-12-14T16:08:41.318994+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:05:19.016276+00:00",
+     "ingested_at": "2026-12-14T15:05:00.554279+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/ncaa_player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-13T15:25:45.808535+00:00",
+     "ingested_at": "2026-12-14T15:24:08.431946+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -133,7 +133,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -161,7 +161,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     }
@@ -169,29 +169,29 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2027#lineups: CLS 0.000, LCP 2857 ms",
+   "reason": "/nba/team/1610612750?season=2027#lineups: CLS 0.000, LCP 3025 ms; /mbb/team/150?season=2027&unit=2&basis=zones: CLS 0.000, LCP 2600 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2027#lineups",
      "cls": 0,
-     "lcp_ms": 2857.2879000000003,
+     "lcp_ms": 3025.1588854980478,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027&unit=2&basis=zones",
-     "cls": 0,
-     "lcp_ms": 2480.6025,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2600.4563999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "11 tests turn it on",
    "covering": [
     "astro/test/factorPoints.test.ts",
     "astro/test/lineups.test.ts",
@@ -219,9 +219,9 @@
     "astro/test/wnba/pages.render.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -234,7 +234,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -291,6 +291,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "ebdf5bec79050b83e75012be6db53e764208bc2a9b64343390b482c5715124f4"
+ "automated_state": "passing",
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }

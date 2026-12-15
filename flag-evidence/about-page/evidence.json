@@ -1,8 +1,8 @@
 {
  "flag": "about-page",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "The About page (/about): who builds the site, with each person's bio. All three bios are in; promote to 'on' (the owner's call) to publish the URL and the footer link.",
  "manifest": {
@@ -59,7 +59,7 @@
     {
      "route": "/about",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2163.3610500000004,
+     "lcp_ms": 2311.4039499999994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -67,8 +67,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "4 tests turn it on",
    "covering": [
     "astro/test/aboutPage.render.test.ts",
     "astro/test/adminGameTools.test.ts",
@@ -82,9 +82,9 @@
     "astro/test/nba/byteIdentity.render.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -96,7 +96,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -129,6 +129,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "2d79eeb134f566764113b6e478c01dad84b902465ba064046058a4ab1de0678a"
+ "automated_state": "passing",
+ "verdict_digest": "73fd4de280f3582c1491d5faa9a4be7d74ed9d2e961359dd636a3c137161a882"
 }

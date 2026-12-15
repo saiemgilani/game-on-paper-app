@@ -1,8 +1,8 @@
 {
  "flag": "chart-builder-players",
- "generated_at": "2026-12-14T11:16:13.885Z",
+ "generated_at": "2026-12-15T00:12:55.565Z",
  "base": "https://gameonpaper.com",
- "commit": "a93456bee7476a5dc8b311e72dacaf725836db80",
+ "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
  "method": "production-preview",
  "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
  "manifest": {
@@ -40,7 +40,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:32:04.133418+00:00",
+     "ingested_at": "2026-12-14T21:48:31.661008+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -48,7 +48,7 @@
      "read": "cfb/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:04:08.563584+00:00",
+     "ingested_at": "2026-12-14T21:48:38.717072+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -56,7 +56,7 @@
      "read": "cfb/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:04:03.956815+00:00",
+     "ingested_at": "2026-12-14T21:48:45.841789+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -64,7 +64,7 @@
      "read": "nfl/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:10:29.304435+00:00",
+     "ingested_at": "2026-12-14T15:13:32.655866+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -72,7 +72,7 @@
      "read": "nfl/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:10:40.250597+00:00",
+     "ingested_at": "2026-12-14T15:13:45.934535+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -80,7 +80,7 @@
      "read": "nfl/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T15:10:38.983943+00:00",
+     "ingested_at": "2026-12-14T15:13:44.374296+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -152,8 +152,8 @@
    ]
   },
   "E4": {
-   "status": "fail",
-   "reason": "main's latest test run: failure",
+   "status": "pass",
+   "reason": "3 tests turn it on",
    "covering": [
     "astro/test/chartBuilder.render.test.ts",
     "astro/test/plus.test.ts",
@@ -165,9 +165,9 @@
     "astro/test/plusCard.test.ts"
    ],
    "main": {
-    "conclusion": "failure",
-    "sha": "a93456bee7476a5dc8b311e72dacaf725836db80",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49178196468"
+    "conclusion": "success",
+    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
    }
   },
   "E6": {
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-14T11:16:13.885Z"
+   "generated_at": "2026-12-15T00:12:55.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -243,5 +243,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "bad58abbca11708c124296d1dc0944b9fdfd4f92bacfdf0cd4a0473a9dddf358"
+ "verdict_digest": "28e5e9d2f9de11e5f27f4de646f105cf8ab8e4ea48f565fd3ef97a7a6b7e3641"
 }
