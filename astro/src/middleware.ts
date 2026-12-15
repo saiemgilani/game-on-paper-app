@@ -18,7 +18,7 @@ import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminVi
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
 import { FLAGS, hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
-import { BBALL_SITE_PAGES_FLAG, sitePageCopy, sitePagePath } from './utils/sitePages';
+import { sitePageCopy, sitePageEnabled, sitePagePath } from './utils/sitePages';
 import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
@@ -209,9 +209,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
   // A league's copy of a page the site shares (/nfl/pricing; utils/sitePages.ts) answers to that page's gates below.
-  // A basketball league's copies also wait on 'bball-site-pages'.
+  // A basketball league's copies also wait on 'bball-site-pages', the NFL's /pricing on 'nfl-site-pricing'.
   const siteCopy = sitePageCopy(effectivePath);
-  if (siteCopy && LEAGUES[siteCopy.league].sport === 'basketball' && !isFeatureEnabled(BBALL_SITE_PAGES_FLAG, context.locals)) {
+  if (siteCopy && !sitePageEnabled(siteCopy.league, siteCopy.page, context.locals)) {
     previewRewrite = '/404';
   }
   const isPricing = (siteCopy?.page ?? effectivePath) === '/pricing';
@@ -322,7 +322,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
           plusTeaserNext = next;
         } else {
           // an admin's ?admin_view= / ?flags= ride along; anyone else's are dropped (they are inert for them anyway)
-          // the reader's league keeps its own copy of /pricing (ACC-2026-0390): /nfl/... goes to /nfl/pricing#plus
+          // the reader's league keeps its own copy of /pricing where it is open (ACC-2026-0390, utils/sitePages.ts sitePageEnabled)
           const boardLeague = PREFIXED_LEAGUES.find((lg) => effectivePath.startsWith(LEAGUES[lg].urlPrefix + '/'));
           const to = teaserHome ? (context.locals.adminAuthed === true ? carryAdminParams(teaserHome, url.search) : teaserHome)
             : sitePagePath(boardLeague, '/pricing#plus', context.locals);

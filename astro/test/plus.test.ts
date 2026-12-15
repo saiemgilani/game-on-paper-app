@@ -135,7 +135,7 @@ beforeEach(async () => {
 // The gate's redirect contract is pinned with 'plus-teasers' off (a preview cookie would turn it on); the teaser has its
 // own tests below and in plusTeasers.render.test.ts
 beforeEach(() => { FLAGS['plus-teasers'] = 'off'; });
-afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; FLAGS['plus-teasers'] = 'preview'; FLAGS['chart-builder-players'] = 'preview'; FLAGS['bball-site-pages'] = 'preview'; });
+afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; FLAGS['plus-teasers'] = 'preview'; FLAGS['chart-builder-players'] = 'preview'; FLAGS['bball-site-pages'] = 'preview'; FLAGS['nfl-site-pricing'] = 'preview'; });
 
 async function run(path: string, opts: { preview?: boolean; email?: string; method?: string; admin?: boolean } = {}) {
     const cookies = [
@@ -198,6 +198,21 @@ describe("the basketball copies of the site's pages ('bball-site-pages', utils/s
         FLAGS['bball-site-pages'] = 'preview';
         for (const p of COPIES) expect((await run(p, { preview: true })).rewrittenTo, p).toBeUndefined();
         for (const p of COPIES) expect((await run(p)).rewrittenTo, p).toBe('/404'); // no preview cookie
+    });
+});
+
+describe("the NFL's copy of /pricing ('nfl-site-pricing', utils/sitePages.ts)", () => {
+    test('the flag off: /nfl/pricing is the 404 even in preview, and an NFL board sends a reader to /pricing; on, its copy', async () => {
+        FLAGS['nfl-site-pricing'] = 'off';
+        expect((await run('/nfl/pricing', { preview: true })).rewrittenTo).toBe('/404');
+        const board = '/nfl/year/2025/teams/turnover-luck';
+        expect((await run(board, { preview: true })).res.headers.get('Location')).toBe('/pricing#plus');
+        // the NFL's glossary and about copies do not wait on it
+        expect((await run('/nfl/glossary', { preview: true })).rewrittenTo).toBeUndefined();
+        FLAGS['nfl-site-pricing'] = 'preview';
+        expect((await run('/nfl/pricing', { preview: true })).rewrittenTo).toBeUndefined();
+        expect((await run(board, { preview: true })).res.headers.get('Location')).toBe('/nfl/pricing#plus');
+        expect((await run('/nfl/pricing')).rewrittenTo).toBe('/404'); // no preview cookie
     });
 });
 

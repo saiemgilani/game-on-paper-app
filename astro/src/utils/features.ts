@@ -1047,6 +1047,10 @@ export const FLAGS: Record<string, FeatureState> = {
     // basketball reader under their league's header, as the NFL's copies do. Off: the copies are the site's 404 and the
     // links go to the college pages, as before (ACC-2026-0390).
     'bball-site-pages': 'preview',
+    // The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL
+    // reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The
+    // owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.
+    'nfl-site-pricing': 'preview',
     // The basketball leaderboards' metric help: a "?" beside each column the glossary defines, opening the entry in a
     // popover on tap, as the football boards' 'metric-help' does (utils/metricHelp.ts BASKETBALL_METRIC_GLOSSARY_TERMS,
     // components/routes/BasketballLeaderboardsRoute.astro). Off: the boards are unchanged.

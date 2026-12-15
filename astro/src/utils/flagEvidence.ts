@@ -193,6 +193,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         // the pages are the site's; what only the flag renders is the Header's Tools link to the league's copy
         selector: 'a.dropdown-item[href$="/changelog"]:not([href="/changelog"])', prs: [853],
     },
+    'nfl-site-pricing': {
+        leagues: ['nfl'], routes: ['/nfl/pricing'], reads: [], sources: ['static: utils/plus.ts, utils/pro.ts'], requires: ['gop-plus'],
+        // off, the route is the 404; on, it renders the pricing page's Plus card
+        selector: '#plus', prs: [853],
+    },
     'bball-impact-scatter': {
         leagues: PRO, routes: ['/nba/scatter?season=2027', '/nba/scatter?season=2027&view=teams', '/wnba/scatter'],
         reads: [...games(['player_impact'], PRO), ...stats(['team_strength'], PRO)], prs: [470], evidence: [596],

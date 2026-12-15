@@ -50,7 +50,13 @@ describe('Glossary, About and Pricing keep the reader\'s league (ACC-2026-0390)'
     }, 60_000);
 
     test('sitePagePath and sitePageCopy', () => {
-        expect(sitePagePath('nfl', '/pricing#plus', {} as any)).toBe('/nfl/pricing#plus');
+        // the NFL's /pricing copy waits on 'nfl-site-pricing' (preview); its glossary and about are live
+        expect(sitePagePath('nfl', '/pricing#plus', {} as any)).toBe('/pricing#plus');
+        expect(sitePagePath('nfl', '/pricing#plus', { preview: true } as any)).toBe('/nfl/pricing#plus');
+        expect(sitePagePath('nfl', '/pricing#plus', { flagOverrides: { 'nfl-site-pricing': true } } as any)).toBe('/nfl/pricing#plus');
+        expect(sitePagePath('nfl', '/pricing/?from=x', {} as any)).toBe('/pricing/?from=x');
+        expect(sitePagePath('nfl', '/glossary', {} as any)).toBe('/nfl/glossary');
+        expect(sitePagePath('nfl', '/about', {} as any)).toBe('/nfl/about');
         expect(sitePagePath('cfb', '/pricing#plus', {} as any)).toBe('/pricing#plus');
         expect(sitePagePath(undefined, '/about', {} as any)).toBe('/about');
         expect(sitePagePath('nba', '/about', {} as any)).toBe('/about'); // the copies are in preview
@@ -77,6 +83,11 @@ describe('Glossary, About and Pricing keep the reader\'s league (ACC-2026-0390)'
             .rejects.toThrow(/route \/404/);
     });
 
+    test("/nfl/pricing checks 'nfl-site-pricing' on the page too: off, it is the 404 even in preview", async () => {
+        const { default: Page } = await import('../src/pages/nfl/pricing.astro');
+        await expect(container.renderToString(Page, { request: new Request('https://gameonpaper.com/nfl/pricing'), locals: { preview: true, flagOverrides: { 'nfl-site-pricing': false } } as any }))
+            .rejects.toThrow(/route \/404/);
+    });
     test('a basketball copy checks its flag on the page too: off, it is the 404 even in preview', async () => {
         const { default: Page } = await import('../src/pages/[league]/glossary.astro');
         await expect(container.renderToString(Page, { request: new Request('https://gameonpaper.com/nba/glossary'), params: { league: 'nba' }, locals: { preview: true, flagOverrides: { 'bball-site-pages': false } } as any }))

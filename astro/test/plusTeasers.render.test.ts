@@ -61,7 +61,8 @@ describe('a Plus team board as a teaser', () => {
         for (const id of all.slice(0, PLUS_TEASER_ROWS)) expect(rowHtml(teaser, id)).toBe(rowHtml(full, id));
         expect(teaser).toContain('id="plus-teaser"');
         expect(teaser).toContain('class="plus-gated border rounded p-3"');
-        expect(teaser).toContain('href="/nfl/pricing#plus"'); // the NFL's copy (ACC-2026-0390)
+        // the site's /pricing: the NFL's copy waits on 'nfl-site-pricing' (ACC-2026-0390), off here
+        expect(teaser).toContain('href="/pricing#plus"');
         expect(teaser).toContain('See the rest of the 2025 rankings with Game on Paper Plus.');
         expect(full).not.toContain('plus-teaser');
     }, 60_000);

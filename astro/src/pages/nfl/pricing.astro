@@ -1,8 +1,12 @@
 ---
-// The pricing page under the NFL header (ACC-2026-0390): the site's page, gated like /pricing (middleware.ts), and its
-// request form posts to /pricing.
+// The pricing page under the NFL header (ACC-2026-0390), behind 'nfl-site-pricing' (off: the site's 404, and the NFL's
+// links go to /pricing): the site's page, gated like /pricing (middleware.ts), and its request form posts to /pricing.
 import PricingRoute from '../../components/routes/PricingRoute.astro';
+import { sitePageEnabled } from '../../utils/sitePages';
 
+if (!sitePageEnabled('nfl', '/pricing', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
 Astro.locals.league = 'nfl';
 ---
 <PricingRoute />
