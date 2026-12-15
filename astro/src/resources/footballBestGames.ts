@@ -29,7 +29,7 @@ const GAME_TTL = 15 * 60;
 const BOARD_DEADLINE_MS = 10_000;
 const GAME_DEADLINE_MS = 4000;
 
-function withDeadline<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+export function withDeadline<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const expired = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} took over ${ms} ms`)), ms); });
     return Promise.race([p, expired]).finally(() => clearTimeout(timer));

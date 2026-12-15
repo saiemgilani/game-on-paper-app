@@ -1,0 +1,77 @@
+---
+// src/components/history/ChampionsPage.astro
+// /history/champions and /nfl/history/champions (S13, behind 'champions'): each season's title game and its winner,
+// picked from the Data API's schedule tables by utils/champions.ts. Each row links the game and both team-season pages.
+// Built beside the Best Games boards (components/routes/BestGamesRoute.astro): the same shell, table and logo pattern.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import DarkModeLogos from '../DarkModeLogos.astro';
+import type { ChampionsData } from '../../routes/champions';
+import type { TitleTeam } from '../../utils/champions';
+import { CFP_FIRST_SEASON } from '../../utils/champions';
+import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
+import { cleanTextForTeam } from '../../utils/misc';
+import { carryAdminParams } from '../../utils/adminView';
+
+interface Props { data: ChampionsData }
+const { league, games } = Astro.props.data;
+const lp = (p: string) => leaguePath(league, p);
+const path = lp('/history/champions');
+const name = LEAGUES[league].name;
+const first = games.at(-1)!.season;
+const title = `${name} Champions`;
+const description = league === 'cfb'
+    ? `Every college football national title game since ${first}: the BCS National Championship through ${CFP_FIRST_SEASON - 1}, the College Football Playoff from ${CFP_FIRST_SEASON}.`
+    : `Every Super Bowl since the ${first} season.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: lp('/'), active: false }, { title: 'Champions', active: true }];
+// an admin's flag overrides ride along, so a preview viewer lands on the linked pages with the extras on
+const href = (p: string) => carryAdminParams(lp(p), Astro.url.search);
+const shownIds = [...new Set(games.flatMap((g) => [g.winner.id, g.loser.id]))];
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <div class="container my-4" data-flag="champions">
+    <div class="row mb-2">
+      <div class="col-12">
+        <h1 class="fs-3 m-0">{title}</h1>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle" id="champions-table">
+        <thead>
+          <tr>
+            <th class="text-center">Season</th>
+            <th class="text-left">Champion</th>
+            <th class="text-center">Score</th>
+            <th class="text-left">Runner-up</th>
+            <th class="text-center d-none d-md-table-cell">Game</th>
+          </tr>
+        </thead>
+        <tbody>
+          {games.map((g) => {
+            const teamCell = (t: TitleTeam) => (
+              <a href={href(`/year/${g.season}/team/${t.id}`)} class="text-nowrap">
+                <img class={`img-fluid team-logo-${t.id} me-2`} width="20" height="20" src={teamLogoUrl(league, t.id, false, g.season)} alt="" loading="lazy" />
+                <span class="d-md-none">{cleanTextForTeam(t.abbr, t.id)}</span><span class="d-none d-md-inline">{cleanTextForTeam(t.name, t.id)}</span>
+              </a>
+            );
+            return (
+              <tr data-season={g.season}>
+                <td class="text-center numeral">{g.season}</td>
+                <td class="text-left">
+                  {teamCell(g.winner)}
+                  {g.note && (<div class="small text-muted">{g.note}</div>)}
+                </td>
+                <td class="text-center numeral text-nowrap"><a href={href(`/game/${g.gameId}`)} title={g.game}>{g.winner.score}-{g.loser.score}</a></td>
+                <td class="text-left">{teamCell(g.loser)}</td>
+                <td class="text-center text-nowrap d-none d-md-table-cell">{g.game}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+    {league === 'cfb' && first <= 2005 && (
+      <p class="small text-muted mt-3">The Orange Bowl hosted the BCS title game after the 2004 season, and the Rose Bowl after 2005.</p>
+    )}
+  </div>
+  <DarkModeLogos teamIds={shownIds} />
+</GenericPage>
