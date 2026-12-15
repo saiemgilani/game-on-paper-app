@@ -74,6 +74,8 @@ export interface BreakdownCell {
     rank: number | null;
     plays: number | null;
     tier: Tier;
+    /** The opponent-adjusted value before shrinking (null for a raw cell), shown on the A cell's hover. */
+    adj: number | null;
 }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -84,7 +86,8 @@ export function breakdownCell(row: BreakdownRow | null | undefined, key: string,
     const p = `${key}_${side}`;
     const value = num(row[`${p}_shrunk`]);
     if (value === null) return null;
-    return { value, rank: num(row[`${p}_rank`]), plays: num(row[`${p}_n`]), tier: num(row[`${p}_adj`]) === null ? 'raw' : 'adjusted' };
+    const adj = num(row[`${p}_adj`]);
+    return { value, rank: num(row[`${p}_rank`]), plays: num(row[`${p}_n`]), tier: adj === null ? 'raw' : 'adjusted', adj };
 }
 
 /** Whether the row rates the team in anything the table shows (no rated cell: no table). */

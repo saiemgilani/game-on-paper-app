@@ -18,7 +18,8 @@ const POOL_NOTE = 'FBS vs FBS passes and rushes, garbage time dropped by score m
 const caption = 'Each value is shrunk toward the national average by its number of plays, so a small sample cannot rank '
     + 'first on luck. A: adjusted for the opponents faced. R: raw, where adjusting for opponents did not make the number '
     + 'more consistent within a season (checked on 2014-2023). Defense values are what the defense allowed; rank 1 is '
-    + 'best. A blank cell is not published for that side; a dash means too few games to rate.';
+    + 'best. A blank cell is not published for that side; a dash means too few games to rate. Hover A for the value '
+    + 'before shrinking.';
 // 2004-2007: ESPN play-by-play is missing 10-33% of FBS games, so the whole season is marked (as kick returns are
 // marked noisier on the Special Teams table)
 const lowCoverage = isLowCoverageSeason(row.season);
@@ -46,7 +47,7 @@ const lowCoverage = isLowCoverageSeason(row.season);
                         <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(cell.rank, teamCount, true)]} data-tier={cell.tier}>
                             {formatMetricValue(cell.value, b.format)}
                             {cell.rank !== null && <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(cell.rank)}</span>}
-                            <abbr class="text-small text-muted ms-1" title={`${TIER_HOVER[cell.tier]}${cell.plays === null ? '' : `; ${cell.plays} plays`}`} aria-label={cell.tier === 'adjusted' ? 'adjusted' : 'raw'}>{cell.tier === 'adjusted' ? 'A' : 'R'}</abbr>
+                            <abbr class="text-small text-muted ms-1" title={`${TIER_HOVER[cell.tier]}${cell.plays === null ? '' : `; ${cell.plays} plays`}${cell.adj === null ? '' : `; ${formatMetricValue(cell.adj, b.format)} before shrinking`}`} aria-label={cell.tier === 'adjusted' ? 'adjusted' : 'raw'}>{cell.tier === 'adjusted' ? 'A' : 'R'}</abbr>
                         </td>
                     );
                 })}
