@@ -29,6 +29,9 @@ const goldLogo = plusGoldServer(Astro.locals);
 
 const raw = await (env as any).SESSION.get(`pro:ent:${email}`, 'json');
 const ent = activeStoredEntitlement(raw);
+// the middleware reads no entitlement for /account; this page's own read is the one the footer's Feedback button
+// (components/FeedbackButton.astro, a paying subscriber's) checks. The render is no-store either way.
+if (ent && !Astro.locals.plus) Astro.locals.plus = { ...ent, email };
 const parts = entitlementParts(raw);  // the Stripe subscription ids, which ent leaves out
 const pro = ent && isProTier(ent.tier) ? ent : null;
 const plusThrough = ent ? (pro ? ent.plusExpires ?? null : ent.expires) : null;

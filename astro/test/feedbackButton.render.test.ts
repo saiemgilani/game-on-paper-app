@@ -63,4 +63,40 @@ describe('the feedback button in the footer', () => {
             secrets.DISCORD_INBOX_WEBHOOK_URL = HOOK;
         }
     });
+
+    // ACC-2026-0182: a paying subscriber gets the button on a render made for their entitlement (always no-store)
+    const PLUS = { tier: 'plus', expires: '2099-01-01T00:00:00Z', email: 'fan@example.com' };
+    test('a subscriber gets the button posting to /account/feedback, with no team picker and never their address', async () => {
+        for (const locals of [{ plus: PLUS }, { pro: { ...PLUS, tier: 'pro' } }]) {
+            const html = await footer(locals);
+            expect(html).toContain('data-feedback-inbox');
+            expect(html).toContain('data-feedback-endpoint="/account/feedback"');
+            expect(html).not.toContain('/admin/api/feedback');
+            expect(html).not.toContain('id="feedback-from"');
+            for (const name of ['Jack', 'Akshay', 'Saiem']) expect(html).not.toContain(`>${name}</option>`);
+            expect(html).toContain('email address are attached, so we can reply');
+            expect(html).not.toContain('fan@example.com');
+            expect(html).not.toContain('webhooks');
+        }
+    });
+
+    test('an admin who is also a subscriber keeps the team sheet', async () => {
+        const html = await footer({ adminAuthed: true, plus: PLUS });
+        expect(html).toContain('data-feedback-endpoint="/admin/api/feedback"');
+        expect(html).toContain('id="feedback-from"');
+    });
+
+    test('a subscriber gets nothing when the flag is off or the webhook is unset', async () => {
+        expect(await footer({ plus: PLUS, flagOverrides: { 'feedback-inbox': false } })).not.toContain('feedback');
+        secrets.DISCORD_INBOX_WEBHOOK_URL = undefined;
+        try {
+            expect(await footer({ plus: PLUS })).not.toContain('feedback');
+        } finally {
+            secrets.DISCORD_INBOX_WEBHOOK_URL = HOOK;
+        }
+    });
+
+    test('a signed-in reader with no live entitlement gets none', async () => {
+        expect(await footer({ plus: null, pro: null })).toBe(await footer({}));
+    });
 });

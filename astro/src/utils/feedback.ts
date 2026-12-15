@@ -99,8 +99,11 @@ export interface FeedbackInput {
 
 export type ParsedFeedback = Omit<FeedbackInput, 'actor' | 'userAgent' | 'image'>;
 
-/** The text fields of the form, validated; an error string names the first bad one. */
-export function parseFeedbackFields(get: (k: string) => unknown): ParsedFeedback | string {
+/**
+ * The text fields of the form, validated; an error string names the first bad one. `sender` is a subscriber's own
+ * address (POST /account/feedback): it stands in for the team's `from` field, which is then not read.
+ */
+export function parseFeedbackFields(get: (k: string) => unknown, sender?: string): ParsedFeedback | string {
     const str = (k: string) => { const v = get(k); return typeof v === 'string' ? v : ''; };
     const type = str('type') as FeedbackType;
     if (!Object.keys(FEEDBACK_TAGS).includes(type)) return `type must be one of ${Object.keys(FEEDBACK_TAGS).join(', ')}`;
@@ -111,11 +114,11 @@ export function parseFeedbackFields(get: (k: string) => unknown): ParsedFeedback
     const message = str('message').replace(/\r\n?/g, '\n').trim();
     if (!message) return 'message is required';
     if (message.length > FEEDBACK_LIMITS.message) return `message must be at most ${FEEDBACK_LIMITS.message} characters`;
-    const sender = str('from');
-    if (!(FEEDBACK_SENDERS as readonly string[]).includes(sender)) return `from must be one of ${FEEDBACK_SENDERS.join(', ')}`;
+    const from = sender ?? str('from');
+    if (sender === undefined && !(FEEDBACK_SENDERS as readonly string[]).includes(from)) return `from must be one of ${FEEDBACK_SENDERS.join(', ')}`;
     const page = oneLine(str('page'), 300);
     const viewport = /^\d{2,5}x\d{2,5}$/.test(str('viewport')) ? str('viewport') : '';
-    return { type, title, message, sender, page, viewport };
+    return { type, title, message, sender: from, page, viewport };
 }
 
 /**
