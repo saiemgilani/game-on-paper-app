@@ -309,6 +309,29 @@ describe('POST /billing/webhook', () => {
         expect(await kv.get('bill:evt:evt_bad')).toBeNull();
     });
 
+    // ACC-2026-0176 (owner 2026-12-15): billing alerts carry customer ids and dashboard links, so they go to the private
+    // ops webhook once DISCORD_BILLING_WEBHOOK_URL is set, never the #gop-inbox feedback forum; unset, the inbox keeps them
+    test('a billing alert goes to the ops webhook when it is set, and to the inbox only until then', async () => {
+        const OPS = 'https://discord.com/api/webhooks/999999/zyxwvutsrqponmlkjihgfedcba';
+        subs.sub_old = sub({ id: 'sub_old', end: NOW_S + 300 * 86_400 });
+        secrets.DISCORD_BILLING_WEBHOOK_URL = OPS;
+        try {
+            await deliver({ id: 'evt_s1', type: 'customer.subscription.created', data: { object: { id: 'sub_1' } } });
+            expect((await deliver(completed)).status).toBe(200);
+            const posts = calls.filter((c) => c.url.startsWith('https://discord.com/'));
+            expect(posts.length).toBeGreaterThan(0);
+            expect(posts.every((c) => c.url.startsWith(`${OPS}?`))).toBe(true);
+        } finally {
+            delete secrets.DISCORD_BILLING_WEBHOOK_URL;
+        }
+        kv.m.clear(); calls = [];
+        await deliver({ id: 'evt_s2', type: 'customer.subscription.created', data: { object: { id: 'sub_1' } } });
+        await deliver({ ...completed, id: 'evt_c3' });
+        const inbox = calls.filter((c) => c.url.startsWith('https://discord.com/'));
+        expect(inbox.length).toBeGreaterThan(0);
+        expect(inbox.every((c) => c.url.startsWith(`${secrets.DISCORD_INBOX_WEBHOOK_URL}?`))).toBe(true);
+    });
+
     test('a buyer who already held a plan and paid again is flagged to Discord, whatever order the events arrive in', async () => {
         subs.sub_old = sub({ id: 'sub_old', end: NOW_S + 300 * 86_400 });
         // the new subscription's own event lands first and takes the row over

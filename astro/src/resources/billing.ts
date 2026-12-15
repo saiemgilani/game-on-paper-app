@@ -213,14 +213,18 @@ export async function hasLiveSubscription(customer: string): Promise<boolean> {
 }
 
 /**
- * One line to the #gop-inbox Discord webhook (DISCORD_INBOX_WEBHOOK_URL): a forum post, or a plain
- * message when the webhook isn't on a forum. Mentions are never parsed. 'failed' = try again (the
- * webhook answers 503 so Stripe retries); 'unset' (no webhook configured) and 'refused' (Discord's final 4xx,
- * such as a deleted webhook) are logged, and retrying can't help.
+ * One line to the billing alerts' Discord webhook: a forum post, or a plain message when the webhook isn't on a forum.
+ * Mentions are never parsed. The alerts carry Stripe customer ids and dashboard links, so they go to a private ops
+ * channel (DISCORD_BILLING_WEBHOOK_URL, owner 2026-12-15, ACC-2026-0176), not the #gop-inbox feedback forum; until that
+ * secret is set they fall back to DISCORD_INBOX_WEBHOOK_URL, so no alert is lost. 'failed' = try again (the webhook
+ * answers 503 so Stripe retries); 'unset' (neither configured) and 'refused' (Discord's final 4xx, such as a deleted
+ * webhook) are logged, and retrying can't help.
  */
 export async function alertDiscord(title: string, text: string): Promise<'sent' | 'unset' | 'refused' | 'failed'> {
-    const hook = webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL'));
-    if (!hook) { console.error(`[billing] DISCORD_INBOX_WEBHOOK_URL unset: "${title}" not posted`); return 'unset'; }
+    const ops = webhookUrl(getSecret('DISCORD_BILLING_WEBHOOK_URL'));
+    const hook = ops ?? webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL'));
+    if (!hook) { console.error(`[billing] DISCORD_BILLING_WEBHOOK_URL and DISCORD_INBOX_WEBHOOK_URL unset: "${title}" not posted`); return 'unset'; }
+    if (!ops) console.warn('[billing] DISCORD_BILLING_WEBHOOK_URL unset: the alert goes to #gop-inbox');
     const post = async (forum: boolean) => fetch(`${hook}?wait=true`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
