@@ -19,7 +19,7 @@
 import type { ESPNScheduleEvent } from "../../resources/espn";
 import { teamLogoUrl } from '../../utils/league';
 import { DEFAULT_LEAGUE, leaguePath } from "../../utils/league";
-import { calculateSpiceLevel, cleanAbbreviation, cleanScore, isChampionshipEvent, nflPlayoffBorder, SPICE_LABEL } from "../../utils/misc";
+import { calculateSpiceLevel, cleanAbbreviation, cleanScore, endedQuarter, footballStatusDetail, isChampionshipEvent, nflPlayoffBorder, SPICE_LABEL } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
 import { FALLBACK_SRC } from "../../utils/imageFallback";
 
@@ -50,7 +50,7 @@ const timeTBD = (comp as any).timeValid === false;
 // "Final" / "10:24 - 3rd" / kickoff "7:30 PM EDT" (ET fallback) for scheduled
 const statusLabel = scheduled
   ? (timeTBD ? "TBD" : (status.type.shortDetail ?? "").split(" - ").pop())
-  : status.type.shortDetail;
+  : footballStatusDetail(status, endedQuarter(comp.situation?.lastPlay?.text), true); // between periods, the last play's quarter (ACC-2026-0385)
 const gameNote = comp.notes?.length ? comp.notes[0].headline : null;
 // the day line over the kickoff time: ET on the server, the viewer's day after the list's [data-gb-day] pass (which
 // uses the same two formats). A TBD kickoff's date is a placeholder, so it keeps its plain "TBD".

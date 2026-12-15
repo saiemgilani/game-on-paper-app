@@ -1,0 +1,26 @@
+---
+// 'game-updated-stamp' (on, G4): when /process built the data on a live game page (python/app.py `updatedAt`), while ESPN
+// has the game in play (state 'in', so a delay mid-game too), in UTC from the server and rewritten into the viewer's zone,
+// as the season boards' stamp is. No reload. It sits in the Latest panel's header (GamePage.astro), beside the plays it
+// dates: in the game header it crowded the score and status lines (ACC-2026-0384).
+import type { ESPNStatus } from '../../resources/espn';
+import { isFeatureEnabled } from '../../utils/features';
+import { freshnessStamp } from '../../utils/freshness';
+
+interface Props {
+    status?: ESPNStatus
+    updatedAt?: string | null
+}
+
+const { status, updatedAt } = Astro.props;
+const updated = isFeatureEnabled('game-updated-stamp', Astro.locals) && status?.type?.state === 'in' ? freshnessStamp(updatedAt) : null;
+---
+{updated && (
+    <Fragment>
+        <p class="text-small text-muted m-0" data-flag="game-updated-stamp">Updated <time datetime={updated.iso} data-freshness>{updated.text}</time></p>
+        <script>
+            import { localizeFreshness } from "../../utils/freshness";
+            localizeFreshness(document);
+        </script>
+    </Fragment>
+)}

@@ -49,6 +49,28 @@ export const SPICE_WHEN: Partial<Record<SpiceLevel, string>> = {
     [SpiceLevel.GHOST]: ': the same, in the 4th quarter with 1:00 or more left; inside the last 1:00, and in overtime, the Green rule applies',
 };
 
+const QUARTER_ORDINALS = ['1st', '2nd', '3rd', '4th'];
+
+/** The quarter an end-of-period play closes, from its text: the NFL feed's "END QUARTER 4", college's "End of 4th Quarter". */
+export function endedQuarter(text: string | null | undefined): number | null {
+    const m = text?.match(/^\s*END\s+(?:QUARTER\s+([1-4])|OF\s+([1-4])(?:ST|ND|RD|TH)\s+QUARTER)\b/i);
+    return m ? Number(m[1] ?? m[2]) : null;
+}
+
+/**
+ * ESPN's status line for a football game, except between periods (STATUS_END_PERIOD): there ESPN can move `period` on
+ * before the break ends, so a tied game at the end of regulation read "End of OT" while its last play said
+ * "END QUARTER 4" (ACC-2026-0385). When the last play's period is an earlier quarter, the line names that quarter, in
+ * ESPN's own words ("End of 4th Quarter", short "End of 4th"). `playPeriod` is the last play's period: the game page has
+ * it on the play, the scoreboard reads it from the play's text (endedQuarter).
+ */
+export function footballStatusDetail(status: ESPNStatus, playPeriod: number | null | undefined, short = false): string {
+    const detail = short ? status.type.shortDetail : status.type.detail;
+    if (status.type.name !== 'STATUS_END_PERIOD' || playPeriod == null || !(playPeriod >= 1 && playPeriod <= 4) || playPeriod >= status.period) return detail;
+    const q = QUARTER_ORDINALS[playPeriod - 1];
+    return short ? `End of ${q}` : `End of ${q} Quarter`;
+}
+
 // The scoreboard card's border level (moved verbatim from GameThumb.astro so
 // the legend's claims can be tested; test/spiceLevel.test.ts). Changes since: "FCS leading" is strict, so a tied
 // FBS-FCS game is not an FCS upset; and since 2026-12-04 "late" is the last 8:00 of the 4th quarter or any overtime

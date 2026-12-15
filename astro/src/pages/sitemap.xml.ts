@@ -49,6 +49,7 @@ function buildEntries(): SitemapEntry[] {
             { loc: '/nfl', lastmod: today, changefreq: 'hourly', priority: '0.8' },
             { loc: '/nfl/charts/trends', lastmod: today, changefreq: 'weekly', priority: '0.5' },
             { loc: '/nfl/charts/builder', lastmod: today, changefreq: 'weekly', priority: '0.5' },
+            { loc: '/nfl/data-sources', lastmod: today, changefreq: 'monthly', priority: '0.4' }, // server-rendered: no trailing slash
         ] : []),
         // Trailing slashes are load-bearing: prerendered routes 307 to the
         // slashed form, and advertising a redirect wastes the crawl budget this

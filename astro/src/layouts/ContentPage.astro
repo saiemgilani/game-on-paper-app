@@ -18,6 +18,10 @@ type Props = MarkdownLayoutProps<{
 // Now, `frontmatter`, `url`, and other Markdown layout properties
 // are accessible with type safety
 const { frontmatter, url } = Astro.props;
+// the NFL's copy of the entry (pages/nfl/changelog/[date].astro renders this markdown under the NFL header, ACC-2026-0390):
+// its breadcrumb goes to the NFL's index and the site's own entry page is canonical
+const nfl = Astro.locals.league === 'nfl';
+const base = nfl ? '/nfl/changelog' : '/changelog';
 // a sentence naming the features below that Plus now gates, once Plus has launched (not for a preview cookie, as the
 // Header's Plus marks); before that the page is as it was
 const plusNote = frontmatter.plus && isPlusLaunched(Astro.locals) ? frontmatter.plus : null;
@@ -27,12 +31,12 @@ const bballParts = frontmatter.plusBasketball && isPlusLaunched(Astro.locals) ? 
 const bballLeagues = (Object.keys(BBALL_LEAGUE_NAMES) as (keyof typeof BBALL_LEAGUE_NAMES)[]).filter(live).map((l) => BBALL_LEAGUE_NAMES[l]);
 
 const breadcrumbs: PageBreadcrumb[] = [
-    { title: "Changelog", url: "/changelog", active: false },
+    { title: "Changelog", url: base, active: false },
     { title: frontmatter.title, url, active: true },
 ];
 
 ---
-<GenericPage title={`${frontmatter.title} | Changelog | Game on Paper`} subtitle={frontmatter.subtitle} slug={frontmatter.title} breadcrumbs={breadcrumbs}>
+<GenericPage title={`${frontmatter.title} | Changelog | Game on Paper`} subtitle={frontmatter.subtitle} slug={frontmatter.title} breadcrumbs={breadcrumbs} canonicalPath={nfl ? url : undefined}>
   <div class="container mb-3">
     <h1 class="mb-0">{frontmatter.subtitle}</h1>
     {plusNote && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus>{plusNote} They come with <a href="/pricing#plus">GoP Plus</a>.</p>}

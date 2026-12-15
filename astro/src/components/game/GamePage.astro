@@ -3,7 +3,7 @@ import NavScroller, { type ScrollerItem } from '../../components/NavScroller.ast
 import { olderCopyMaxAge, type ProcessedGame } from '../../resources/python';
 import { GAME_PAGE_MANIFEST, evaluateManifest, salvageGame } from '../../utils/manifest';
 import { gopStorage } from '../../utils/telemetry';
-import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, pickGameColors, pickNflGameColors } from '../../utils/misc';
+import { cleanAbbreviation, cleanLocation, roundNumber, isChampionshipEvent, deduplicateByKey, pickGameColors, pickNflGameColors, footballStatusDetail } from '../../utils/misc';
 import { isFeatureEnabled } from '../../utils/features';
 import { METHOD_NOTES } from '../../utils/methodNotes';
 import Panel from '../../layouts/panel/GenericPanel.astro';
@@ -39,6 +39,7 @@ import { gameDescription, gameTitle, jsonLdScript, sportsEventJsonLd } from '../
 import { cardState, shareTags } from '../../utils/shareTags';
 import { latestDriveSubtitle } from '../../utils/latestDrive';
 import GameHeader from './GameHeader.astro';
+import GameUpdatedStamp from './GameUpdatedStamp.astro';
 import { LEAGUES, leaguePath, leagueSource, type League } from '../../utils/league';
 import SituationalSection from './metrics/SituationalSection.svelte';
 import DecisionSummary from './metrics/DecisionSummary.astro';
@@ -126,10 +127,10 @@ const hasScore = gameStatus.type.completed == true || gameStatus.type.name.inclu
 const statusDescription = gameStatus.type.description ?? "Scheduled";
 // what the downloaded WP image says about itself: the header line, the page URL and, while live, when the data was built
 const wpExport: WpExportMeta = {
-    title: wpExportTitle(awayComp, homeComp, gameStatus.type.detail ?? statusDescription),
+    title: wpExportTitle(awayComp, homeComp, footballStatusDetail(gameStatus, game.plays?.at(-1)?.period) ?? statusDescription), // the header's status line (ACC-2026-0385)
     url: canonicalUrl,
     completed: gameStatus.type.completed == true,
-    // the processor now sends the time; the image shows it only where the header's 'game-updated-stamp' line does
+    // the processor now sends the time; the image shows it only while the 'game-updated-stamp' line can (GameUpdatedStamp.astro)
     updatedAt: isFeatureEnabled('game-updated-stamp', Astro.locals) && gameStatus.type.state === 'in' ? game.updatedAt ?? null : null,
 };
 const gameSpec = {
@@ -412,6 +413,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                 <div class="row mb-2">
                     <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                         <Panel id="latest" title="Latest" show={true}>
+                            <GameUpdatedStamp slot="panel-subtitle" status={gameStatus} updatedAt={game.updatedAt} />
                             <p class="text-small" slot="panel-subtitle">{latestSubtitle}</p>
                             <div class="row" slot="panel-body">
                                 <PlaysTable plays={latestPlays} prefix="latest" expandable={false} />

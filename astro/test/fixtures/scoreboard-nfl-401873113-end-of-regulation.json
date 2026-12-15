@@ -1,0 +1,519 @@
+{
+ "events": [
+  {
+   "id": "401873113",
+   "uid": "s:20~l:28~e:401873113",
+   "date": "2026-12-13T18:00Z",
+   "name": "Houston Texans at Washington Commanders",
+   "shortName": "HOU @ WSH",
+   "season": {
+    "year": 2026,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "week": {
+    "number": 14
+   },
+   "competitions": [
+    {
+     "id": "401873113",
+     "uid": "s:20~l:28~e:401873113~c:401873113",
+     "date": "2026-12-13T18:00Z",
+     "attendance": 62581,
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "timeValid": true,
+     "neutralSite": false,
+     "conferenceCompetition": false,
+     "playByPlayAvailable": true,
+     "recent": false,
+     "venue": {
+      "id": "3719",
+      "fullName": "Northwest Stadium",
+      "address": {
+       "city": "Landover",
+       "state": "MD",
+       "country": "USA"
+      },
+      "indoor": false
+     },
+     "competitors": [
+      {
+       "id": "28",
+       "uid": "s:20~l:28~t:28",
+       "type": "team",
+       "order": 0,
+       "homeAway": "home",
+       "winner": false,
+       "team": {
+        "id": "28",
+        "uid": "s:20~l:28~t:28",
+        "location": "Washington",
+        "name": "Commanders",
+        "abbreviation": "WSH",
+        "displayName": "Washington Commanders",
+        "shortDisplayName": "Commanders",
+        "color": "5a1414",
+        "alternateColor": "ffb612",
+        "isActive": true,
+        "venue": {
+         "id": "3719"
+        },
+        "links": [
+         {
+          "rel": [
+           "clubhouse",
+           "desktop",
+           "team"
+          ],
+          "href": "https://www.espn.com/nfl/team/_/name/wsh/washington-commanders",
+          "text": "Clubhouse",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "roster",
+           "desktop",
+           "team"
+          ],
+          "href": "https://www.espn.com/nfl/team/roster/_/name/wsh/washington-commanders",
+          "text": "Roster",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "roster",
+           "sportscenter",
+           "app",
+           "team"
+          ],
+          "href": "sportscenter://x-callback-url/showClubhouse?uid=s:20~l:28~t:28&section=roster",
+          "text": "Roster",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "stats",
+           "desktop",
+           "team"
+          ],
+          "href": "https://www.espn.com/nfl/team/stats/_/name/wsh/washington-commanders",
+          "text": "Statistics",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "stats",
+           "sportscenter",
+           "app",
+           "team"
+          ],
+          "href": "sportscenter://x-callback-url/showClubhouse?uid=s:20~l:28~t:28&section=stats",
+          "text": "Statistics",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "schedule",
+           "desktop",
+           "team"
+          ],
+          "href": "https://www.espn.com/nfl/team/schedule/_/name/wsh",
+          "text": "Schedule",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "schedule",
+           "sportscenter",
+           "app",
+           "team"
+          ],
+          "href": "sportscenter://x-callback-url/showClubhouse?uid=s:20~l:28~t:28&section=scores",
+          "text": "Schedule",
+          "isExternal": false,
+          "isPremium": false
+         }
+        ],
+        "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png",
+        "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/wsh.png"
+       },
+       "score": "19",
+       "curatedRank": {
+        "current": 99
+       },
+       "records": [
+        {
+         "name": "overall",
+         "abbreviation": "Game",
+         "type": "total",
+         "summary": "6-6-1"
+        },
+        {
+         "name": "Home",
+         "type": "home",
+         "summary": "4-2-1"
+        },
+        {
+         "name": "Road",
+         "type": "road",
+         "summary": "2-4"
+        }
+       ]
+      },
+      {
+       "id": "34",
+       "uid": "s:20~l:28~t:34",
+       "type": "team",
+       "order": 1,
+       "homeAway": "away",
+       "winner": false,
+       "team": {
+        "id": "34",
+        "uid": "s:20~l:28~t:34",
+        "location": "Houston",
+        "name": "Texans",
+        "abbreviation": "HOU",
+        "displayName": "Houston Texans",
+        "shortDisplayName": "Texans",
+        "color": "021018",
+        "alternateColor": "eb0028",
+        "isActive": true,
+        "venue": {
+         "id": "3891"
+        },
+        "links": [
+         {
+          "rel": [
+           "clubhouse",
+           "desktop",
+           "team"
+          ],
+          "href": "https://www.espn.com/nfl/team/_/name/hou/houston-texans",
+          "text": "Clubhouse",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "roster",
+           "desktop",
+           "team"
+          ],
+          "href": "https://www.espn.com/nfl/team/roster/_/name/hou/houston-texans",
+          "text": "Roster",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "roster",
+           "sportscenter",
+           "app",
+           "team"
+          ],
+          "href": "sportscenter://x-callback-url/showClubhouse?uid=s:20~l:28~t:34&section=roster",
+          "text": "Roster",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "stats",
+           "desktop",
+           "team"
+          ],
+          "href": "https://www.espn.com/nfl/team/stats/_/name/hou/houston-texans",
+          "text": "Statistics",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "stats",
+           "sportscenter",
+           "app",
+           "team"
+          ],
+          "href": "sportscenter://x-callback-url/showClubhouse?uid=s:20~l:28~t:34&section=stats",
+          "text": "Statistics",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "schedule",
+           "desktop",
+           "team"
+          ],
+          "href": "https://www.espn.com/nfl/team/schedule/_/name/hou",
+          "text": "Schedule",
+          "isExternal": false,
+          "isPremium": false
+         },
+         {
+          "rel": [
+           "schedule",
+           "sportscenter",
+           "app",
+           "team"
+          ],
+          "href": "sportscenter://x-callback-url/showClubhouse?uid=s:20~l:28~t:34&section=scores",
+          "text": "Schedule",
+          "isExternal": false,
+          "isPremium": false
+         }
+        ],
+        "logo": "https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/hou.png",
+        "logoDark": "https://a.espncdn.com/i/teamlogos/nfl/500-dark/scoreboard/hou.png"
+       },
+       "score": "19",
+       "curatedRank": {
+        "current": 99
+       },
+       "records": [
+        {
+         "name": "overall",
+         "abbreviation": "Game",
+         "type": "total",
+         "summary": "5-8"
+        },
+        {
+         "name": "Home",
+         "type": "home",
+         "summary": "2-4"
+        },
+        {
+         "name": "Road",
+         "type": "road",
+         "summary": "3-4"
+        }
+       ]
+      }
+     ],
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 5,
+      "type": {
+       "id": "22",
+       "name": "STATUS_END_PERIOD",
+       "state": "in",
+       "completed": false,
+       "description": "End of Period",
+       "detail": "End of OT",
+       "shortDetail": "End of OT"
+      }
+     },
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "CBS"
+       ]
+      }
+     ],
+     "format": {
+      "regulation": {
+       "periods": 4
+      },
+      "overtime": {
+       "periods": 1
+      }
+     },
+     "startDate": "2026-12-13T18:00Z",
+     "broadcast": "CBS",
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "CBS"
+       },
+       "lang": "en",
+       "region": "us"
+      }
+     ],
+     "highlights": [
+      {
+       "id": 50773590,
+       "cerebroId": "6b1f16f0b6dd03530d15085e",
+       "source": "espn",
+       "headline": "Houston Texans vs. Washington Commanders: Game Highlight",
+       "description": "Houston Texans vs. Washington Commanders: Game Highlight",
+       "lastModified": "2026-12-13T22:09:39Z",
+       "originalPublishDate": "2026-12-13T22:06:40Z",
+       "duration": 60,
+       "timeRestrictions": {
+        "embargoDate": "2026-12-13T22:06:38Z",
+        "expirationDate": "2026-12-15T22:06:38Z"
+       },
+       "deviceRestrictions": {
+        "devices": [
+         "settop",
+         "tablet",
+         "handset",
+         "ipad",
+         "desktop"
+        ],
+        "type": "whitelist"
+       },
+       "thumbnail": "https://espnmedia-cdn.akamaized.net/espn/media/common/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9.jpg",
+       "links": {
+        "api": {
+         "artwork": {
+          "href": "https://artwork.api.espn.com/artwork/collections/media/c6595078-ae06-4a67-b49a-cb0b3e372404"
+         },
+         "self": {
+          "href": "https://content.core.api.espn.com/v1/video/clips/50773590"
+         }
+        },
+        "mobile": {
+         "href": "https://watch.auth.api.espn.com/video/auth/brightcove/c6595078-ae06-4a67-b49a-cb0b3e372404/asset?UMADPARAMreferer=https://www.espn.com/video/clip/_/id/50773590/game-highlight",
+         "alert": {
+          "href": "https://m.espn.com/general/video/videoAlert?vid=50773590"
+         },
+         "progressiveDownload": {
+          "href": "https://watch.auth.api.espn.com/video/auth/brightcove/c6595078-ae06-4a67-b49a-cb0b3e372404/asset?UMADPARAMreferer=https://www.espn.com/video/clip/_/id/50773590/game-highlight"
+         },
+         "source": {
+          "href": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9.mp4"
+         },
+         "streaming": {
+          "href": "https://watch.auth.api.espn.com/video/auth/brightcove/c6595078-ae06-4a67-b49a-cb0b3e372404/asset?UMADPARAMreferer=https://www.espn.com/video/clip/_/id/50773590/game-highlight"
+         }
+        },
+        "source": {
+         "href": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9.mp4",
+         "HD": {
+          "href": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9.mp4"
+         },
+         "HLS": {
+          "href": "https://cmp-espn.media.dssott.com/opp/hls/espn/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9/playlist.m3u8",
+          "9x16": {
+           "href": "https://cmp-espn.media.dssott.com/opp/hls/espn/9x16/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9/playlist.m3u8"
+          },
+          "HD": {
+           "href": "https://cmp-espn.media.dssott.com/opp/hls/espn/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9/playlist.m3u8"
+          },
+          "cmaf": {
+           "href": "https://cmp-espn.media.dssott.com/opp/cmaf/espn/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9/playlist.m3u8",
+           "9x16": {
+            "href": "https://cmp-espn.media.dssott.com/opp/cmaf/espn/9x16/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9/playlist.m3u8"
+           },
+           "cmb": {
+            "href": "https://cmp-espn.media.dssott.com/opp/cmaf/espn/cmb/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9/playlist.m3u8"
+           }
+          },
+          "cmb": {
+           "href": "https://cmp-espn.media.dssott.com/opp/hls/espn/cmb/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9/playlist.m3u8"
+          },
+          "shield": {
+           "href": "https://watch.auth.api.espn.com/video/auth/media/c6595078-ae06-4a67-b49a-cb0b3e372404/asset"
+          }
+         },
+         "flash": {
+          "href": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9.mp4"
+         },
+         "full": {
+          "href": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9.mp4"
+         },
+         "mezzanine": {
+          "href": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1213/e72453c7-d921-485b-95a7-e64d129146a9/e72453c7-d921-485b-95a7-e64d129146a9.mp4"
+         }
+        },
+        "sportscenter": {
+         "href": "sportscenter://x-callback-url/showVideo?videoID=50773590&videoDSI=6e31cbcf97a7b"
+        },
+        "web": {
+         "href": "https://www.espn.com/video/clip/_/id/50773590/game-highlight",
+         "self": {
+          "href": "https://www.espn.com/video/clip/_/id/50773590/game-highlight",
+          "dsi": {
+           "href": "https://www.espn.com/video/clip?id=6e31cbcf97a7b"
+          }
+         },
+         "short": {
+          "href": "https://www.espn.com/video/clip/_/id/50773590/game-highlight"
+         }
+        }
+       },
+       "ad": {
+        "bundle": "nfl_one_plays",
+        "sport": "nfl"
+       },
+       "tracking": {
+        "coverageType": "Final Game Highlight",
+        "leagueName": "NFL",
+        "program": "espnnfl",
+        "sportName": "football",
+        "trackingId": "dm_20261213_NFL_houston_texans_vs_washington_commanders_game_highlight",
+        "trackingName": "COM_NFL Highlight (Houston Texans vs. Washington Commanders: Game Highlight) 2026/12/13 ESHEET"
+       }
+      }
+     ],
+     "situation": {
+      "lastPlay": {
+       "id": "4018731134169",
+       "type": {
+        "id": "79",
+        "text": "End of Regulation",
+        "abbreviation": "ER"
+       },
+       "text": "END QUARTER 4",
+       "scoreValue": 0,
+       "team": {
+        "id": "34"
+       },
+       "probability": {
+        "tiePercentage": 0,
+        "homeWinPercentage": 0.5,
+        "awayWinPercentage": 0.5
+       },
+       "end": {
+        "team": {
+         "id": "34"
+        }
+       },
+       "statYardage": 0
+      },
+      "down": 0,
+      "distance": 0,
+      "isRedZone": false,
+      "homeTimeouts": 2,
+      "awayTimeouts": 2
+     }
+    }
+   ],
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0:00",
+    "period": 5,
+    "type": {
+     "id": "22",
+     "name": "STATUS_END_PERIOD",
+     "state": "in",
+     "completed": false,
+     "description": "End of Period",
+     "detail": "End of OT",
+     "shortDetail": "End of OT"
+    }
+   }
+  }
+ ]
+}
