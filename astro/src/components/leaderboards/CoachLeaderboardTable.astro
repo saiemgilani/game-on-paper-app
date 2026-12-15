@@ -80,10 +80,8 @@ function formatCoachString(row: CoachRow): string {
         return row.coach
     }
 
-    for (const s of row.teams.split(",")) {
-        if (MEME_STRING_LIST.includes(s)) {
-            return row.coach?.toString().toLocaleLowerCase()
-        }
+    if (row.teams.split(/,\s*/).some((s) => MEME_STRING_LIST.includes(s))) {
+        return row.coach?.toString().toLocaleLowerCase()
     }
     
     return row.coach
@@ -96,11 +94,8 @@ function formatTeamStrings(teams?: string | number | null): string {
     if (typeof(teams) == "number") {
         return "N/A"
     }
-    for (const s of teams.split(",")) {
-        if (MEME_STRING_LIST.includes(s)) {
-            teams = teams.replace(s, s.toLocaleLowerCase())
-        }
-    }
+    // whole names, so a meme school's lowercase never touches another school its name starts ("Georgia Tech")
+    teams = teams.split(/,\s*/).map((s) => MEME_STRING_LIST.includes(s) ? s.toLocaleLowerCase() : s).join(", ")
     
     const countCommas = countRegexMatches(teams, /,/g);
     return countCommas > 1 ? `<abbr title="${teams}">${countCommas + 1} teams</abbr>` : teams
@@ -162,7 +157,7 @@ function formatTeamStrings(teams?: string | number | null): string {
                                 )}
                                 {showPlays && <td class="text-center" colspan="1">{row.plays}</td>}
                                 {def.columns.map((c) => (
-                                    <td class={cellClass(c, shade(row, c.key))} colspan="1">{formatCoachCell(row, c)}</td>
+                                    <td class={cellClass(c, shade(row, c.key))} colspan="1">{formatCoachCell(row, c, league)}</td>
                                 ))}
                             </tr>
                         ))}
@@ -192,7 +187,7 @@ function formatTeamStrings(teams?: string | number | null): string {
                                 )}
                                 {showPlays && <td class="text-center" colspan="1">{row.plays}</td>}
                                 {def.columns.map((c) => (
-                                    <td class={cellClass(c, 'text-muted')} colspan="1">{formatCoachCell(row, c)}</td>
+                                    <td class={cellClass(c, 'text-muted')} colspan="1">{formatCoachCell(row, c, league)}</td>
                                 ))}
                             </tr>
                         ))}

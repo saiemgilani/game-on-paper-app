@@ -16,6 +16,8 @@
 
 import { isFeatureEnabled } from './features';
 import type { League } from './league';
+import { cfbSchoolName } from './teams';
+import { MBB_TEAMS } from '../nba/data/mbbTeams';
 
 export type CoachColumnFormat = 'pct' | 'num1' | 'num2' | 'int' | 'pct_format';
 
@@ -296,6 +298,28 @@ export function teamsWithoutCoach(teams: CoachRow[], rows: CoachRow[], nameOf: (
         .toSorted((a, b) => a.localeCompare(b));
 }
 
+/**
+ * ESPN college display name ("Georgia Tech Yellow Jackets") to team id. ESPN gives a school one id and one display name
+ * across its college sports, so the basketball list names every FBS school, past ones too (Idaho Vandals).
+ */
+const COLLEGE_ID_BY_DISPLAY = new Map(MBB_TEAMS.map((t) => [t.name, String(t.espn_id)]));
+
+/**
+ * College coach rows with each team named by its school alone ("Georgia Tech", not "Georgia Tech Yellow Jackets"), as
+ * the other college boards do (ACC-2026-0381; the Usage board, #849). `schools` is team_summaries' team id to pos_team
+ * (ESPN's location); a team it lacks takes the site's index name. A season row's team goes by its id; a career's
+ * comma-joined `teams` by the id ESPN gives each display name. A name with no school stays as it is.
+ */
+export function withSchoolNames(rows: CoachRow[], schools: ReadonlyMap<string, string>): CoachRow[] {
+    const school = (id: string | undefined) => (id === undefined ? null : schools.get(id) || cfbSchoolName(id));
+    return rows.map((r) => {
+        const out = { ...r };
+        if (r.pos_team_id != null && typeof r.pos_team === 'string') out.pos_team = school(String(r.pos_team_id)) ?? r.pos_team;
+        if (typeof r.teams === 'string') out.teams = r.teams.split(/,\s*/).map((name) => school(COLLEGE_ID_BY_DISPLAY.get(name)) ?? name).join(', ');
+        return out;
+    });
+}
+
 /** The board for a slug, or undefined: an own-key lookup, so 'toString' is not a board. */
 export function coachBoard(board: string | undefined): CoachBoard | undefined {
     return board !== undefined && Object.hasOwn(COACH_BOARDS, board) ? COACH_BOARDS[board] : undefined;
@@ -343,8 +367,8 @@ export function formatCoachValue(value: number | null | undefined, format: Coach
  * (no games, a missing rate, or a rate that is not wins / games), so a record
  * is never rounded into existence. Losses are games not won: the builder
  * (sportsdataverse.football.tendencies) writes `wins_<ctx>` and `games_<ctx>`
- * but no ties count, and an NFL tie is a win for nobody, so a tie sits in the
- * losses column; the board's caption says so.
+ * but no ties count, so the NFL's cell is wins of games instead (an NFL tie is
+ * a win for nobody, and W–L would print it as a loss; formatCoachRecord).
  */
 export function winLossRecord(rate: number | null, games: number | null): [number, number] | null {
     if (rate === null || games === null || !Number.isInteger(games) || games <= 0 || rate < 0 || rate > 1) return null;
@@ -354,22 +378,23 @@ export function winLossRecord(rate: number | null, games: number | null): [numbe
 }
 
 /**
- * A record cell: "8–1 · 88.9%". When the record is not exact the rate keeps
- * its sample ("88.9% · 9 G"); no game in the situation is a dash.
+ * A record cell: "8–1 · 88.9%", and the NFL's "8 of 9 · 88.9%": with no ties count
+ * an NFL record's losses would hold its ties (the #540 review). When the record is
+ * not exact the rate keeps its sample ("88.9% · 9 G"); no game in the situation is a dash.
  */
-export function formatCoachRecord(row: CoachRow, column: CoachBoardColumn): string {
+export function formatCoachRecord(row: CoachRow, column: CoachBoardColumn, league: League = 'cfb'): string {
     const rate = numericValue(row, column.key);
     if (rate === null) return '—';
     const games = column.games ? numericValue(row, column.games) : null;
     const share = formatCoachValue(rate, column.format);
     const wl = winLossRecord(rate, games);
-    if (wl) return `${wl[0]}–${wl[1]} · ${share}`;
+    if (wl) return league === 'nfl' ? `${wl[0]} of ${games} · ${share}` : `${wl[0]}–${wl[1]} · ${share}`;
     return games === null ? share : `${share} · ${formatCoachValue(games, 'int')} G`;
 }
 
 /** A board cell's text: a record column's record, else the value in the column's format. */
-export function formatCoachCell(row: CoachRow, column: CoachBoardColumn): string {
-    return column.record ? formatCoachRecord(row, column) : formatCoachValue(numericValue(row, column.key), column.format);
+export function formatCoachCell(row: CoachRow, column: CoachBoardColumn, league: League = 'cfb'): string {
+    return column.record ? formatCoachRecord(row, column, league) : formatCoachValue(numericValue(row, column.key), column.format);
 }
 
 /** Sort by a column: nulls last, descending unless the column says lower is better. Stable. */

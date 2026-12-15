@@ -123,7 +123,8 @@ describe('situations board (coach-situations)', () => {
             expect(html).toContain('or fewer than 5 openers: shown, not ranked');
             expect(html).toContain('So are coaches with fewer than 5 openers, the situation the board is sorted by.');
             // the tables carry no ties: an NFL tie is a game not won, and the caption says where it went
-            expect(html).toContain('losses are games not won, so a tie counts in the losses column.');
+            expect(html).toContain('A situation shows the wins out of its games and the share won; a tie is not a win.');
+            expect(html).not.toContain('losses are games not won');
             const callahan = html.split('<tr').find((r) => r.includes('<strong>Bill Callahan</strong>'))!;
             expect(callahan).toMatch(/class="coach-partial( coach-more)?"/);
             // no opener: his Openers record is a dash, never "0–0" or 0.0%
