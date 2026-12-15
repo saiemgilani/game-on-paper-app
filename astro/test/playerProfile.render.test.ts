@@ -93,6 +93,29 @@ describe("'player-profile-tiles'", () => {
         expect(html).not.toContain('player-profile-unavailable');
     });
 
+    test('today\'s published rows carry neither `adot` nor `team_rz_touches`: no aDOT row, no red-zone share row', async () => {
+        expect('adot' in hardy.usage[0] || 'team_rz_touches' in hardy.usage[0]).toBe(false);
+        const html = await page('cfb', '5197065', hardy.seasons, hardy.usage, ON);
+        expect(html).not.toContain('data-profile-row="adot"');
+        expect(html).not.toContain('data-profile-row="rz-share"');
+        expect(row(html, 'rz-touches')).toEqual(['Red-zone touches', '37 10 TD']);
+    });
+
+    test('once the producer publishes them: aDOT and red-zone share = rz_touches / team_rz_touches', async () => {
+        // the real 2025 rows plus the two columns the producer lane is adding (values made up for the test)
+        const usage = [{ ...scudero.usage[0], adot: 9.84, team_rz_touches: 40 }];
+        const html = await page('cfb', '5152815', scudero.seasons, usage, ON);
+        expect(row(html, 'adot')).toEqual(['aDOT', '9.8']);
+        // 10 of his team's 40 red-zone touches
+        expect(row(html, 'rz-share')).toEqual(['Red-zone share', '25.0% 10 of 40']);
+        expect(row(html, 'rz-touches')).toEqual(['Red-zone touches', '10 4 TD']);
+        // a null aDOT (an uncharted season) or a zero team total: those rows drop, the rest stay
+        const bare = await page('cfb', '5152815', scudero.seasons, [{ ...scudero.usage[0], adot: null, team_rz_touches: 0 }], ON);
+        expect(bare).not.toContain('data-profile-row="adot"');
+        expect(bare).not.toContain('data-profile-row="rz-share"');
+        expect(row(bare, 'rz-touches')).toEqual(['Red-zone touches', '10 4 TD']);
+    });
+
     test('college WR with no rushing row (Danny Scudero, San Jose State 2025): the target rows alone', async () => {
         const html = await page('cfb', '5152815', scudero.seasons, scudero.usage, ON);
         expect(html).not.toContain('id="player-profile-rushing"');

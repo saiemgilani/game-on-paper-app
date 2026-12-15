@@ -6,7 +6,8 @@
  *    stuff rate (0 or fewer yards) with its published rank, and EPA per carry within one score (8 points either way at
  *    the snap) and otherwise, each with the carries it is over;
  *  - the target and share-of-team rows are his `usage_players` row: targets, target share, EPA per target, touch share,
- *    first-down share, red-zone touches (and the touchdowns among them).
+ *    first-down share, red-zone touches (and the touchdowns among them); and, once the producer publishes them, aDOT
+ *    (`adot`) and red-zone share (rz_touches / `team_rz_touches`, the one ratio taken here, as touch_share is published).
  * A row whose value is missing for every team is left out, so a season the producer has no profile columns for shows none.
  * Pure, so vitest runs it.
  */
@@ -24,6 +25,11 @@ interface Metric { key: string; label: string; title: string; value: (r: Row) =>
 /** a cell's text, or null when the column is missing */
 const pct = (col: string) => (r: Row) => numberOrNull(r[col]) === null ? null : formatPercent(r[col]);
 const num = (col: string, fixed: number) => (r: Row) => numberOrNull(r[col]) === null ? null : formatNumber(r[col], fixed);
+/** rz_touches / team_rz_touches, the way touch_share is touches / team_touches; null without a team total */
+const rzShare = (r: Row) => {
+    const mine = numberOrNull(r.rz_touches), team = numberOrNull(r.team_rz_touches);
+    return mine === null || team === null || team <= 0 ? null : formatPercent(mine / team);
+};
 const n = (col: string, unit: string) => (r: Row) => { const x = numberOrNull(r[col]); return x === null ? null : `${Math.round(x)} ${unit}`; };
 
 const RUSHING: Metric[] = [
@@ -43,8 +49,14 @@ const USAGE: Metric[] = [
     { key: 'targets', label: 'Targets', title: 'Passes thrown his way', value: num('targets', 0) },
     { key: 'target-share', label: 'Target share', title: "His share of the team's targets", value: pct('target_share') },
     { key: 'epa-target', label: 'EPA/target', title: 'EPA per target with him named as the receiver', value: num('epa_per_target', 2) },
+    // `adot` is a producer column still to land (owner 2026-12-15): until a republish carries it, no row
+    { key: 'adot', label: 'aDOT', title: 'Average depth of target: air yards per target, over his charted targets', value: num('adot', 1) },
     { key: 'touch-share', label: 'Touch share', title: "His share of the team's touches (rushes plus receptions)", value: pct('touch_share') },
     { key: 'first-down-share', label: '1st down share', title: "His share of the team's first downs", value: pct('first_down_share') },
+    // `team_rz_touches` is a producer column still to land (owner 2026-12-15): until a republish carries it, no row and
+    // the touches row below stands alone, as before
+    { key: 'rz-share', label: 'Red-zone share', title: "His share of the team's red-zone touches", value: rzShare,
+        note: (r) => rzShare(r) === null ? null : `${Math.round(Number(r.rz_touches))} of ${Math.round(Number(r.team_rz_touches))}` },
     { key: 'rz-touches', label: 'Red-zone touches', title: 'Touches snapped in the red zone; the touchdowns among them beside', value: num('rz_touches', 0), note: n('rz_touchdowns', 'TD') },
 ];
 
