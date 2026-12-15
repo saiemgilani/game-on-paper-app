@@ -99,4 +99,13 @@ describe('the feedback button in the footer', () => {
     test('a signed-in reader with no live entitlement gets none', async () => {
         expect(await footer({ plus: null, pro: null })).toBe(await footer({}));
     });
+
+    test('a render made for a subscriber is never shared: the button lives only in no-store renders', async () => {
+        const { isPerViewerRender } = await import('../src/middleware');
+        for (const locals of [{ plus: PLUS }, { pro: { ...PLUS, tier: 'pro' } }]) {
+            expect(isPerViewerRender({ locals }, new URL('https://gameonpaper.com/game/401856682'))).toBe(true);
+        }
+        expect(isPerViewerRender({ locals: {} }, new URL('https://gameonpaper.com/account'))).toBe(true);
+    });
 });
+

@@ -224,7 +224,11 @@ export async function alertDiscord(title: string, text: string): Promise<'sent' 
     const ops = webhookUrl(getSecret('DISCORD_BILLING_WEBHOOK_URL'));
     const hook = ops ?? webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL'));
     if (!hook) { console.error(`[billing] DISCORD_BILLING_WEBHOOK_URL and DISCORD_INBOX_WEBHOOK_URL unset: "${title}" not posted`); return 'unset'; }
-    if (!ops) console.warn('[billing] DISCORD_BILLING_WEBHOOK_URL unset: the alert goes to #gop-inbox');
+    if (!ops) {
+        console.warn(getSecret('DISCORD_BILLING_WEBHOOK_URL')
+            ? '[billing] DISCORD_BILLING_WEBHOOK_URL is not a Discord webhook URL: the alert goes to #gop-inbox'
+            : '[billing] DISCORD_BILLING_WEBHOOK_URL unset: the alert goes to #gop-inbox');
+    }
     const post = async (forum: boolean) => fetch(`${hook}?wait=true`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
