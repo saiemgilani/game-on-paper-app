@@ -581,7 +581,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'champions': {
         leagues: ['cfb', 'nfl'], routes: ['/history/champions', '/nfl/history/champions'],
-        reads: ['cfb/schedule', 'nfl/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [858],
+        reads: ['cfb/schedule', 'nfl/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [860],
     },
     'nfl-situational': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],
