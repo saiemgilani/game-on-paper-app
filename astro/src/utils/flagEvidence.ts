@@ -191,7 +191,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: BB, routes: ['/nba/glossary', '/wnba/data-sources', '/mbb/changelog', '/wbb/data-sources'], reads: [],
         sources: ['static: glossary.json', 'static: pages/changelog/*.md'],
         // the pages are the site's; what only the flag renders is the Header's Tools link to the league's copy
-        selector: 'a.dropdown-item[href$="/changelog"]:not([href="/changelog"])', prs: [/*PR*/0],
+        selector: 'a.dropdown-item[href$="/changelog"]:not([href="/changelog"])', prs: [853],
     },
     'bball-impact-scatter': {
         leagues: PRO, routes: ['/nba/scatter?season=2027', '/nba/scatter?season=2027&view=teams', '/wnba/scatter'],
