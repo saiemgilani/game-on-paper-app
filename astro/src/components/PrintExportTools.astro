@@ -25,7 +25,7 @@
 }
 </style>
 <script>
-    import { chartExportTitle, composeChartPng, pngFileName } from '../utils/chartExport';
+    import { chartExportTitle, composeChartPng, exportStyleOf, pngFileName } from '../utils/chartExport';
 
     document.querySelector('[data-print-page]')?.addEventListener('click', () => window.print());
 
@@ -47,8 +47,8 @@
             const n = (used.get(title) ?? 0) + 1;
             used.set(title, n);
             if (n > 1) title += ` (${n})`;
-            // the charts read the theme once, when they draw: keep the page colors from then, so a theme change
-            // later never puts the old ink on the new background
+            // a chart that stamps its canvas when it draws (stampExportStyle) exports in those colors; any other keeps
+            // the page colors from when its link was added, close to its draw
             const { backgroundColor, color, fontFamily } = getComputedStyle(document.body);
             const a = document.createElement('a');
             a.href = '#';
@@ -58,7 +58,7 @@
             a.addEventListener('click', (e) => {
                 const srcs = [...panel.querySelectorAll('canvas')].filter((c) => c.width > 0 && c.height > 0);
                 if (srcs.length === 0) { e.preventDefault(); return; }
-                a.href = composeChartPng(srcs, title, location.href, { backgroundColor, color, fontFamily });
+                a.href = composeChartPng(srcs, title, location.href, exportStyleOf(srcs[0], { backgroundColor, color, fontFamily }));
             });
             const p = document.createElement('p');
             p.className = 'print-export-control text-small text-end mb-2';

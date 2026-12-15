@@ -24,6 +24,22 @@ export function exportTime(iso: string, opts: { locale?: string; timeZone?: stri
 export interface ExportStyle { backgroundColor: string; color: string; fontFamily: string }
 
 /**
+ * The charts read the theme when they draw, so a chart calls this each time it draws: the canvas keeps the page's
+ * colors from that moment, and the export ('print-export') composes with them even after a later theme change.
+ */
+export function stampExportStyle(canvas: HTMLCanvasElement, page: ExportStyle = getComputedStyle(document.body)): void {
+    canvas.dataset.exportBg = page.backgroundColor;
+    canvas.dataset.exportInk = page.color;
+    canvas.dataset.exportFont = page.fontFamily;
+}
+
+/** The colors a canvas was drawn with (stampExportStyle), or the fallback for a chart that does not stamp. */
+export function exportStyleOf(canvas: HTMLCanvasElement, fallback: ExportStyle): ExportStyle {
+    const d = canvas.dataset;
+    return d.exportBg && d.exportInk ? { backgroundColor: d.exportBg, color: d.exportInk, fontFamily: d.exportFont || fallback.fontFamily } : fallback;
+}
+
+/**
  * The shareable chart image: a title band, the chart canvases side by side on the page background, a footer line.
  * One canvas is the WP chart's download (G7); 'print-export' passes every canvas of a chart panel (a radar's two).
  */

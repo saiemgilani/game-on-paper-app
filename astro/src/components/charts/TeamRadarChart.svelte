@@ -4,6 +4,7 @@ import type { ChartItem } from "chart.js";
 import { waitForElement, cleanField } from "../../utils/misc";
 import { generateRadarConfig, generateRadarDataset } from '../../utils/radar';
 import { leagueFromLocation } from '../../utils/league';
+import { stampExportStyle } from '../../utils/chartExport';
 
 // league comes from the page; leagueFromLocation() is the client:only fallback
 const { team, teamData, showSeasonPicker, league = leagueFromLocation() } = $props();
@@ -41,6 +42,8 @@ async function waitToGenerateChart() {
             defRadarChart?.destroy()
         }
 
+        stampExportStyle(offRadarChart.canvas);
+
         defRadarChart = new Chart(
             defRadarCtx as ChartItem,
             generateRadarConfig(
@@ -50,6 +53,7 @@ async function waitToGenerateChart() {
                 false
             )
         );
+        stampExportStyle(defRadarChart.canvas);
 
     } catch (e: any) {
         console.error(`ERROR while loading radars: ${e}, ${e.stack}`);

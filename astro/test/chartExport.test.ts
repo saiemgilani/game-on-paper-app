@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { exportTime, wpExportFooter, wpExportTitle } from '../src/utils/chartExport';
+import { exportStyleOf, exportTime, stampExportStyle, wpExportFooter, wpExportTitle } from '../src/utils/chartExport';
 import { cleanLocation } from '../src/utils/misc';
 import { gameTitleText } from '../src/utils/gameTitle';
 import { loadGzJson } from './helpers/tables';
@@ -31,5 +31,28 @@ describe('WP chart export text', () => {
         // \s: newer ICU puts a narrow no-break space before AM/PM
         expect(exportTime('2026-09-26T18:00:00Z', { locale: 'en-US', timeZone: 'America/New_York' })).toMatch(/^Sep 26, 2:00\sPM EDT$/);
         expect(exportTime('2026-09-26T18:00:00Z', { locale: 'en-US', timeZone: 'America/Los_Angeles' })).toMatch(/^Sep 26, 11:00\sAM PDT$/);
+    });
+});
+
+describe('print-export colors: the ones each chart drew with', () => {
+    const dark = { backgroundColor: 'rgb(33, 37, 41)', color: 'rgb(222, 226, 230)', fontFamily: 'Inter' };
+    const light = { backgroundColor: 'rgb(255, 255, 255)', color: 'rgb(33, 37, 41)', fontFamily: 'Inter' };
+    const canvas = () => ({ dataset: {} as Record<string, string> }) as unknown as HTMLCanvasElement;
+
+    test('drawn dark, then the page turns light: the export keeps the dark colors', () => {
+        const c = canvas();
+        stampExportStyle(c, dark);
+        expect(exportStyleOf(c, light)).toEqual(dark);
+    });
+
+    test('redrawn after the theme change (a new season on the radar): the export follows the redraw', () => {
+        const c = canvas();
+        stampExportStyle(c, dark);
+        stampExportStyle(c, light);
+        expect(exportStyleOf(c, dark)).toEqual(light);
+    });
+
+    test('a chart that never stamps exports in the fallback colors', () => {
+        expect(exportStyleOf(canvas(), light)).toEqual(light);
     });
 });
