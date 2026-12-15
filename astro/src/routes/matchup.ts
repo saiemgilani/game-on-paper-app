@@ -13,7 +13,11 @@ export interface MatchupParams {
     awayTeamId: string;
     homeSeason: string;
     homeTeamId: string;
+    /** 'cfb-matchup-builder-v2' only: who hosts (the home side, the away side) or a neutral site, the default */
+    site?: MatchupSite;
 }
+
+export type MatchupSite = 'neutral' | 'home' | 'away';
 
 export type MatchupPrep = { notFound: true } | MatchupParams;
 
@@ -43,5 +47,6 @@ export function prepareMatchup(Astro: AstroGlobal, league: League): MatchupPrep 
         Astro.cache.set(false);
         Astro.response.headers.set("Cache-Control", "no-store"); // see game route: set(false) alone is cached ~2h
     }
-    return { league, awaySeason, awayTeamId, homeSeason, homeTeamId };
+    const site = query.get("site");
+    return { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site: site === 'home' || site === 'away' ? site : 'neutral' };
 }

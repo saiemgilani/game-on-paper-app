@@ -795,4 +795,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         todo: 'before promotion: the owner adds a reviewer, signs in as them through the first-sign-in password change, '
             + 'resets and removes them, and checks each step in the Audit tab; then the README calls admin-accounts.ps1 break-glass only',
     },
+    'cfb-matchup-builder-v2': {
+        // neutral (the default), Ohio State hosting Texas, and Georgia hosting Alabama from the away side
+        leagues: ['cfb'],
+        routes: ['/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390',
+            '/game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home',
+            '/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away'],
+        reads: ['cfb/ratings'],
+        prs: [854],
+    },
 };

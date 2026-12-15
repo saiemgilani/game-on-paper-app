@@ -5,7 +5,8 @@
 
     // league comes from the page: this island is SSR'd (client:idle), where
     // leagueFromLocation() can only return the default
-    const { teamSeasons, homeTeamId, homeSeason, awayTeamId, awaySeason, projection, league = leagueFromLocation() } = $props();
+    // site: 'cfb-matchup-builder-v2' only (unset with the flag off), kept across a new pair of teams
+    const { teamSeasons, homeTeamId, homeSeason, awayTeamId, awaySeason, projection, league = leagueFromLocation(), site } = $props();
 
     let selectedHomeTeamId = $state(homeTeamId || "59")
     let selectedHomeSeason = $state(homeSeason)  // the page defaults it (routes/matchup.ts)
@@ -48,7 +49,8 @@
             "awaySeason": selectedAwaySeason,
             "awayTeamId": selectedAwayTeamId,
             "homeSeason": selectedHomeSeason,
-            "homeTeamId": selectedHomeTeamId
+            "homeTeamId": selectedHomeTeamId,
+            ...(site && site !== 'neutral' ? { site } : {})
         })
         window.location = leaguePath(league, `/game/matchup?${urlParams.toString()}`)
     }
@@ -95,7 +97,7 @@
     <div class="row mt-2" data-flag={league === 'nfl' ? 'nfl-pregame-projection' : undefined}>
         <div class="col-12 text-center">
             <p class="mb-0 fs-2"><strong>Projected Winner: <a href={leaguePath(league, `/team/${projection.team_id}`)}><img class={`img-fluid team-logo-${projection.team_id} me-1 align-middle`} width="50px" src={teamLogoUrl(league, projection.team_id, false)} alt={`ESPN team id ${projection.team_id}`}/></a>{cleanField(projection, "winner")}</strong></p>
-            <p title="Based on the two teams' Net Adj EPA/Play at a neutral site. This projection is for fun -- please don't use this for anything important.">by {roundNumber(projection.margin, 2, 1)} pts ({roundNumber(projection.win_prob * 100, 2, 1)}%) at a neutral site</p>
+            <p title={`Based on the two teams' Net Adj EPA/Play ${projection.site_label ?? 'at a neutral site'}. This projection is for fun -- please don't use this for anything important.`}>by {roundNumber(projection.margin, 2, 1)} pts ({roundNumber(projection.win_prob * 100, 2, 1)}%) {projection.site_label ?? 'at a neutral site'}</p>
             {#if projection.actual_games?.length === 1}
             <div class="d-flex justify-content-center">
                 <div class="w-auto">

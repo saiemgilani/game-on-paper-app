@@ -2598,3 +2598,14 @@ the game's ESPN summary (id, `type` "End of Regulation", text), with Houston in 
 report showed.
 
 **Used by:** `test/endOfPeriodStatus.render.test.ts`, which renders the NFL scoreboard with it.
+
+## `cfb-ratings-2024-2025.json`
+Every row of the SDV Data API's `cfb` `ratings` table for 2024 (134 teams) and 2025 (136), as
+`/v1/cfb/ratings?season=<year>&select=team_id,adj_off_epa,adj_def_epa,adj_net,games,off_pace&limit=150`
+returned them on 2026-12-15, keyed by season; no hand edits. For these team-seasons `adj_net`, `adj_off_epa`,
+`adj_def_epa`, `games` and `off_pace` equal team_summaries' `net_adj_epa`, `adj_off_epa`, `adj_def_epa`,
+`valid_games` and `playsgame_off` (checked on Ohio State 2025).
+
+**Used by:** `test/matchupProjection.golden.test.ts`, the golden projected score ('cfb-matchup-builder-v2') on five
+real 2025 games (Texas at Ohio State, Ohio State at Michigan, Notre Dame at Miami, Alabama at Georgia, and the
+neutral-site SEC Championship), and the flag-on Matchup Builder render.

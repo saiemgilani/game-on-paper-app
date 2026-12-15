@@ -1184,6 +1184,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is
     // byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).
     'admin-accounts': 'preview',
+    // CFBE-2 (ACC-2026-0296), Matchup Builder v2, CFB only: a site selector (neutral, at the home team, at the away team),
+    // the margin and win probability with home field on a home site, a projected score for each team from the margin
+    // plus sdv-py's point total (resources/sdv.ts calculatePredictedTotal, on cfb.ratings' full-season ratings and
+    // tempo), expected plays a side, each team's games behind its rating, and a method caption. Off: the builder renders
+    // byte for byte as before (test/matchupBuilderV2.byteIdentity.test.ts), no cfb.ratings read, and a site in the URL
+    // changes nothing.
+    'cfb-matchup-builder-v2': 'preview',
     // F5 (NM-0065, owner 2026-12-11): one shared processed copy per live game (R2, resources/liveCopy.ts) instead of one
     // per colo's edge cache, and a per-box live cap in the processor (python/app.py live_games_capped: ~25 live football
     // or ~150 other live games on an 8-core box). Infrastructure, not a page: global, never per viewer, so it is 'off' or
