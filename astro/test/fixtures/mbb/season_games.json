@@ -4,91 +4,91 @@
   "median": 29,
   "p10": 27.0,
   "p90": 31.0,
-  "teams": 319
+  "teams": 324
  },
  {
   "season": 2004,
   "median": 29,
   "p10": 27.0,
   "p90": 31.0,
-  "teams": 319
+  "teams": 324
  },
  {
   "season": 2005,
   "median": 29,
   "p10": 27.0,
   "p90": 31.0,
-  "teams": 320
+  "teams": 329
  },
  {
   "season": 2006,
   "median": 29,
   "p10": 28.0,
   "p90": 32.0,
-  "teams": 321
+  "teams": 332
  },
  {
   "season": 2007,
   "median": 31,
   "p10": 29.0,
   "p90": 33.0,
-  "teams": 324
+  "teams": 335
  },
  {
   "season": 2008,
-  "median": 31,
-  "p10": 29.0,
-  "p90": 33.0,
-  "teams": 332
+  "median": 30,
+  "p10": 28.0,
+  "p90": 32.0,
+  "teams": 342
  },
  {
   "season": 2009,
   "median": 31,
   "p10": 30.0,
   "p90": 33.0,
-  "teams": 332
+  "teams": 347
  },
  {
   "season": 2010,
   "median": 31,
-  "p10": 29.0,
+  "p10": 30.0,
   "p90": 33.0,
-  "teams": 339
+  "teams": 347
  },
  {
   "season": 2011,
   "median": 31,
   "p10": 30.0,
   "p90": 33.0,
-  "teams": 338
+  "teams": 346
  },
  {
   "season": 2012,
   "median": 32,
-  "p10": 30.0,
+  "p10": 29.0,
   "p90": 33.0,
-  "teams": 341
+  "teams": 345
  },
  {
   "season": 2013,
   "median": 32,
   "p10": 30.0,
   "p90": 34.0,
-  "teams": 344
+  "teams": 347
  },
  {
   "season": 2014,
   "median": 32,
   "p10": 30.0,
   "p90": 34.0,
-  "teams": 350
+  "teams": 351
  },
  {
   "season": 2015,
   "median": 32,
   "p10": 30.0,
   "p90": 34.0,
-  "teams": 350
+  "teams": 351
  },
  {
   "season": 2016,
@@ -144,14 +144,14 @@
   "median": 32,
   "p10": 31.0,
   "p90": 34.0,
-  "teams": 361
+  "teams": 363
  },
  {
   "season": 2024,
   "median": 32,
   "p10": 31.0,
   "p90": 34.0,
-  "teams": 361
+  "teams": 362
  },
  {
   "season": 2025,

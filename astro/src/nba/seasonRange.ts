@@ -59,11 +59,11 @@ export const MBB_FIRST_SEASON = 2003;
 export const MBB_LAST_KNOWN_SEASON = 2027;
 /**
  * Median completed regular-season games (ESPN season_type 2, conference tournaments included) of a D-I team, [first season,
- * games] ascending. Measured 2026-10-18 over hoopR-mbb-data schedules 2003-2026 (test/fixtures/mbb/season_games.json); teams
+ * games] ascending. Measured 2026-12-15 over hoopR-mbb-data schedules 2003-2026 (test/fixtures/mbb/season_games.json); teams
  * vary about +-2 around it. The scale of plan #6's season-total thresholds (rankMins).
  */
 const MBB_SEASON_GAMES: readonly (readonly [number, number])[] = [
-  [2003, 29], [2007, 31], [2012, 32], [2020, 31], [2021, 24], [2022, 32], [2025, 33], [2026, 32],
+  [2003, 29], [2007, 31], [2008, 30], [2009, 31], [2012, 32], [2020, 31], [2021, 24], [2022, 32], [2025, 33], [2026, 32],
 ];
 /**
  * Owner ruling D31: the rolling leaders' per-game bars, the NBA's 5 FGA / 3 3PA scaled by league-average team FGA per game over
@@ -79,11 +79,11 @@ export function mbbSeasonGames(season: number): number {
 /**
  * Owner ruling D44 (R6): the scale of the college rank / scatter thresholds is the season's games in scope, regular season AND
  * postseason (the college dashboards include the postseason, D23): the median D-I team's completed season_type 2 or 3 games,
- * measured over hoopR-mbb-data schedules 2003-2026 (test/fixtures/mbb/games_in_scope.json, Task 1 Step 1). [first season, games]
- * ascending; a season past the table takes the latest. Plan #9 makes rankMins read it through BASKETBALL.mbb.gamesInScope.
+ * measured over hoopR-mbb-data schedules 2003-2026 (test/fixtures/mbb/games_in_scope.json, Task 1 Step 1; re-measured 2026-12-15).
+ * [first season, games] ascending; a season past the table takes the latest. Plan #9 makes rankMins read it through BASKETBALL.mbb.gamesInScope.
  */
 const MBB_GAMES_IN_SCOPE: readonly (readonly [number, number])[] = [
-  [2003, 29], [2006, 30], [2007, 31], [2009, 32], [2010, 31], [2011, 32], [2018, 33], [2020, 31], [2021, 24], [2022, 32], [2023, 33],
+  [2003, 29], [2006, 30], [2007, 31], [2009, 32], [2018, 33], [2020, 31], [2021, 24], [2022, 32], [2023, 33],
 ];
 export function mbbGamesInScope(season: number): number {
   return [...MBB_GAMES_IN_SCOPE].reverse().find(([from]) => season >= from)?.[1] ?? MBB_GAMES_IN_SCOPE[0][1];

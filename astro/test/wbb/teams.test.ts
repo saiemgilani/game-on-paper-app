@@ -65,6 +65,7 @@ describe('D-I membership by season (plan #6 TeamModule members, D34)', () => {
         expect(wbbSeasonsOf(42)).toEqual(span(2003, 2023));     // Hartford
         expect(wbbSeasonsOf(2511)).toEqual(span(2023, 2027));   // Queens: 2027 listed since BB-D29
         expect(wbbSeasonsOf(2697)).toEqual([2027]);             // West Florida: D-I from 2027
+        expect(wbbSeasonsOf(3)).toEqual(span(2003, 2007));      // Birmingham-Southern: its last season, 2007, carries no conference id
         expect(wbbSeasonsOf(111956)).toBeUndefined();
     });
 });

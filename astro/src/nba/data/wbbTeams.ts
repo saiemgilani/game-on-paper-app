@@ -370,12 +370,12 @@ export const WBB_TEAMS: readonly Team[] = [
 ];
 
 // Programs with a D-I season (10+ games carrying a D-I conference id, the D-I Independents' 43 included, in that season's
-// wehoop-wbb-data schedule; every season first..last is one, or one with no conference id recorded at all: Centenary 2004-07)
-// that ESPN's 2026 core list omits: six reclassifying 2026 members (Southern Indiana, Stonehill, Le Moyne,
+// wehoop-wbb-data schedule; every season first..last is one, or one with no conference id recorded at all: Centenary 2004-07,
+// Birmingham-Southern 2007) that ESPN's 2026 core list omits: six reclassifying 2026 members (Southern Indiana, Stonehill, Le Moyne,
 // Queens, Lindenwood, East Texas A&M), West Florida from 2027, and departed programs. Identity and colour from ESPN's team endpoint.
 // The six and West Florida run to 2027: each has a 2027 conference row and 2026-27 games (Data API, checked 2026-11-12, BB-D29).
 export const WBB_OTHER_DI: readonly { team: Team; first: number; last: number }[] = [
-    { team: { team_id: 3, tricode: 'BSC', name: 'Birmingham Southern Panthers', color: '#000000', espn_id: 3 }, first: 2003, last: 2006 },
+    { team: { team_id: 3, tricode: 'BSC', name: 'Birmingham Southern Panthers', color: '#000000', espn_id: 3 }, first: 2003, last: 2007 },
     { team: { team_id: 42, tricode: 'HART', name: 'Hartford Hawks', color: '#D60008', espn_id: 42 }, first: 2003, last: 2023 },
     { team: { team_id: 88, tricode: 'USI', name: 'Southern Indiana Screaming Eagles', color: '#000000', espn_id: 88 }, first: 2023, last: 2027 },
     { team: { team_id: 284, tricode: 'STO', name: 'Stonehill Skyhawks', color: '#000000', espn_id: 284 }, first: 2023, last: 2027 },
