@@ -34,7 +34,7 @@ const n = (col: string, unit: string) => (r: Row) => { const x = numberOrNull(r[
 
 const RUSHING: Metric[] = [
     { key: 'carries', label: 'Carries', title: 'Rushing plays in the season leaderboard row', value: num('plays', 0) },
-    { key: 'line', label: 'Gained 0-4 yards', title: 'Share of his carries that gained 4 or fewer yards, losses included', value: pct('line_yards_share') },
+    { key: 'line', label: '4 or fewer yards', title: 'Share of his carries that gained 4 or fewer yards, losses included', value: pct('line_yards_share') },
     { key: 'second', label: 'Second level (5-10)', title: 'Share of his carries that gained 5 to 10 yards', value: pct('second_level_share') },
     { key: 'open', label: 'Open field (11+)', title: 'Share of his carries that gained 11 or more yards', value: pct('open_field_share') },
     { key: 'stuff', label: 'Stuff rate', title: 'Share of his carries for 0 or fewer yards; the rank is among qualifying rushers, 1 = fewest stuffs', value: pct('stuff_rate'),

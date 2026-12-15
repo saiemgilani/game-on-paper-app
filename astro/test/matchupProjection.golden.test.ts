@@ -104,6 +104,22 @@ describe("Matchup Builder with 'cfb-matchup-builder-v2' on", () => {
         expect(html).toContain('Based on 13 games (2025 Georgia) and 14 games (2025 Alabama).');
     }, 60_000);
 
+    test('a non-numeric season: no ratings read, and the page is not turned no-store', async () => {
+        reads.fail = true; // a read would come back null and turn the page no-store
+        try {
+            const { prepareMatchup } = await import('../src/routes/matchup');
+            const cache: unknown[] = [];
+            const astro = { locals: { preview: true }, url: new URL('https://gameonpaper.com/game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=abc&homeTeamId=194'),
+                cache: { set: (c: unknown) => cache.push(c) }, response: { headers: new Headers() } };
+            const r = await prepareMatchup(astro as any, 'cfb') as any;
+            expect(r.ratings).toBeUndefined();
+            expect(cache).not.toContain(false);
+            expect(astro.response.headers.get('Cache-Control')).not.toBe('no-store');
+        } finally {
+            reads.fail = false;
+        }
+    }, 60_000);
+
     test('a failed or cut-short ratings read: the route keeps the page out of the cache and the score is unavailable', async () => {
         reads.fail = true;
         try {

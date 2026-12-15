@@ -77,7 +77,7 @@ describe("'player-profile-tiles'", () => {
         expect(html.indexOf('id="player-splits-panel"')).toBeLessThan(html.indexOf('data-flag="player-profile-tiles"'));
         expect(html).toContain('id="player-profile-rushing"');
         expect(row(html, 'carries')).toEqual(['Carries', '243']);
-        expect(row(html, 'line')).toEqual(['Gained 0-4 yards', '58.8%']);
+        expect(row(html, 'line')).toEqual(['4 or fewer yards', '58.8%']);
         expect(row(html, 'second')).toEqual(['Second level (5-10)', '25.9%']);
         expect(row(html, 'open')).toEqual(['Open field (11+)', '15.2%']);
         expect(row(html, 'stuff')).toEqual(['Stuff rate', '15.2% #127']);
@@ -138,7 +138,7 @@ describe("'player-profile-tiles'", () => {
     test('NFL twin (Christian McCaffrey 2025): same panel, same columns', async () => {
         const html = await page('nfl', '3117251', cmc.seasons, cmc.usage, ON);
         expect(row(html, 'carries')).toEqual(['Carries', '311']);
-        expect(row(html, 'line')).toEqual(['Gained 0-4 yards', '66.9%']);
+        expect(row(html, 'line')).toEqual(['4 or fewer yards', '66.9%']);
         expect(row(html, 'open')).toEqual(['Open field (11+)', '7.1%']);
         expect(row(html, 'stuff')).toEqual(['Stuff rate', '18.6% #31']);
         expect(row(html, 'not-one-score')).toEqual(['EPA/carry, otherwise', '-0.10 89 car.']);

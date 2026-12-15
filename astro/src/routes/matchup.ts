@@ -55,7 +55,9 @@ export async function prepareMatchup(Astro: AstroGlobal, league: League): Promis
     }
     const site = query.get("site");
     const params: MatchupParams = { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site: site === 'home' || site === 'away' ? site : 'neutral' };
-    if (league === 'cfb' && canDisplayMatchupView && isFeatureEnabled('cfb-matchup-builder-v2', Astro.locals)) {
+    // only real seasons: a non-numeric one has no matchup to score, so no read (and no no-store) for it
+    const seasonsOk = Number.isInteger(Number(awaySeason)) && Number.isInteger(Number(homeSeason));
+    if (league === 'cfb' && canDisplayMatchupView && seasonsOk && isFeatureEnabled('cfb-matchup-builder-v2', Astro.locals)) {
         params.ratings = await readMatchupRatings(params);
         if (params.ratings === null) {
             // a failed or cut-short read is not "no rating": the page says so and stays out of the cache

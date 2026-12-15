@@ -577,8 +577,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro):
     // his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and
     // otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one
-    // usage_players read (routes/player.ts, from USAGE_FIRST_SEASON); its aDOT and red-zone share rows wait on the producer's
-    // `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the page is today's.
+    // usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the
+    // producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the
+    // page is today's.
     'player-profile-tiles': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
@@ -1193,7 +1194,9 @@ export const FLAGS: Record<string, FeatureState> = {
     // CFBE-2 (ACC-2026-0296), Matchup Builder v2, CFB only: a site selector (neutral, at the home team, at the away team),
     // the margin and win probability with home field on a home site, a projected score for each team from the margin
     // plus sdv-py's point total (resources/sdv.ts calculatePredictedTotal, on cfb.ratings' full-season ratings and
-    // tempo), expected plays a side, each team's games behind its rating, and a method caption. Off: the builder renders
+    // tempo), expected plays a side, each team's games behind its rating, and a method caption. The ratings are read in the
+    // route step (routes/matchup.ts readMatchupRatings); a failed or cut-short read shows "unavailable" and turns the page
+    // no-store. Off: the builder renders
     // byte for byte as before (test/matchupBuilderV2.byteIdentity.test.ts), no cfb.ratings read, and a site in the URL
     // changes nothing.
     'cfb-matchup-builder-v2': 'preview',
