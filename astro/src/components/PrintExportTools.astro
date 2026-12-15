@@ -47,6 +47,9 @@
             const n = (used.get(title) ?? 0) + 1;
             used.set(title, n);
             if (n > 1) title += ` (${n})`;
+            // the charts read the theme once, when they draw: keep the page colors from then, so a theme change
+            // later never puts the old ink on the new background
+            const { backgroundColor, color, fontFamily } = getComputedStyle(document.body);
             const a = document.createElement('a');
             a.href = '#';
             a.download = pngFileName(title);
@@ -55,7 +58,6 @@
             a.addEventListener('click', (e) => {
                 const srcs = [...panel.querySelectorAll('canvas')].filter((c) => c.width > 0 && c.height > 0);
                 if (srcs.length === 0) { e.preventDefault(); return; }
-                const { backgroundColor, color, fontFamily } = getComputedStyle(document.body);
                 a.href = composeChartPng(srcs, title, location.href, { backgroundColor, color, fontFamily });
             });
             const p = document.createElement('p');
