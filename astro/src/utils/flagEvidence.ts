@@ -617,7 +617,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'player-profile-tiles': {
         // the rushing half reads the season rushing row the page already loads (players/<id>/seasons); this adds usage_players
         leagues: ['cfb', 'nfl'], routes: ['/players/5197065?season=2025', '/nfl/players/3117251?season=2025'],
-        reads: ['cfb/usage_players', 'nfl/usage_players'], gates: ['owner-decision'], prs: [854],
+        reads: ['cfb/usage_players', 'nfl/usage_players'], gates: ['owner-decision'], prs: [855],
     },
     'nfl-projected-schedule': {
         // the remaining games render only while the season is on; a past season shows its finals
@@ -807,13 +807,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
             '/game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home',
             '/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away'],
         reads: ['cfb/ratings'],
-        prs: [854],
+        prs: [855],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read
         leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/2390'], reads: [],
         sources: ['the TeamCard\'s team_summaries row (net_adj_epa, net_adj_epa_rank)'],
-        prs: [854],
+        prs: [855],
         todo: 'SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)',
     },
 };
