@@ -2567,8 +2567,8 @@ edited; the consistency columns (`dispersion_games`, `EPAplay_sd`, `EPAplay_p10`
 
 USAGE-LB, `test/usageLeaderboard.render.test.ts`. Captured from the Data API on 2026-12-12 with the board's own query:
 `/v1/{cfb,nfl}/usage_players?season=2025&opportunities__gte=30&order=-touch_share&select=<USAGE_COLUMNS>`, limit 600
-(college, the FBS read's depth) and 150 (NFL), plus `/v1/cfb/team_summaries?season=2025&select=team_id` (the 136 FBS
-teams). Keys: `usage_players`, `team_summaries` (college only). 578 of the 600 college rows are FBS teams'; North Dakota
+(college, the FBS read's depth) and 150 (NFL), plus `/v1/cfb/team_summaries?season=2025&select=team_id,pos_team` (the
+136 FBS teams and their school names; `pos_team` re-captured 2026-12-14 for ACC-2026-0381, same ids and order). Keys: `usage_players`, `team_summaries` (college only). 578 of the 600 college rows are FBS teams'; North Dakota
 State (2449) is one of the FCS rows the board drops.
 
 ## `nba-team-cap.json`

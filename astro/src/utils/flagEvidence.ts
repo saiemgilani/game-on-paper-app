@@ -222,7 +222,9 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-compare': {
         leagues: BB, routes: ['/nba/players/compare?ids=1629008,1641730&season=2026', NBA_PLAYER],
-        reads: [], sources: ['the player page\'s reads (bball-impact, bball-war, shooting)'], prs: [470], evidence: [596],
+        // ACC-2026-0380's position read: the pros' rosters, college's player_box (resources/nbaShots.ts retrievePlayerPosition)
+        reads: [...stats(['rosters'], ['nba', 'wnba']), ...stats(['player_box'], ['mbb', 'wbb'])],
+        sources: ['the player page\'s reads (bball-impact, bball-war, shooting)'], prs: [470], evidence: [596],
     },
 
     // ---- basketball team page sections ----
