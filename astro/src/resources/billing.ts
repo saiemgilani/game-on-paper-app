@@ -213,14 +213,20 @@ export async function hasLiveSubscription(customer: string): Promise<boolean> {
 }
 
 /**
- * One line to the #gop-inbox Discord webhook (DISCORD_INBOX_WEBHOOK_URL): a forum post, or a plain
- * message when the webhook isn't on a forum. Mentions are never parsed. 'failed' = try again (the
- * webhook answers 503 so Stripe retries); 'unset' (no webhook configured) and 'refused' (Discord's final 4xx,
- * such as a deleted webhook) are logged, and retrying can't help.
+ * One line to the billing alerts' Discord webhook: a forum post, or a plain message when the webhook isn't on a forum.
+ * Mentions are never parsed. The alerts carry Stripe customer ids and dashboard links, so they go to a private ops
+ * channel (DISCORD_BILLING_WEBHOOK_URL, owner 2026-12-15, ACC-2026-0176) and never to the #gop-inbox feedback forum:
+ * unset or not a Discord webhook URL, nothing is posted ('unset', logged; the access changes still apply, and the 09:00
+ * UTC Stripe check still reports mismatches). 'failed' = try again (the webhook answers 503 so Stripe retries); 'unset'
+ * and 'refused' (Discord's final 4xx, such as a deleted webhook) are logged, and retrying can't help.
  */
 export async function alertDiscord(title: string, text: string): Promise<'sent' | 'unset' | 'refused' | 'failed'> {
-    const hook = webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL'));
-    if (!hook) { console.error(`[billing] DISCORD_INBOX_WEBHOOK_URL unset: "${title}" not posted`); return 'unset'; }
+    const hook = webhookUrl(getSecret('DISCORD_BILLING_WEBHOOK_URL'));
+    if (!hook) {
+        const why = getSecret('DISCORD_BILLING_WEBHOOK_URL') ? 'is not a Discord webhook URL' : 'is unset';
+        console.error(`[billing] DISCORD_BILLING_WEBHOOK_URL ${why}: "${title}" not posted`);
+        return 'unset';
+    }
     const post = async (forum: boolean) => fetch(`${hook}?wait=true`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -239,7 +245,8 @@ export async function alertDiscord(title: string, text: string): Promise<'sent' 
         console.error(`[billing] Discord ${res.status} for "${title}"`);
         if (res.status >= 400 && res.status < 500 && res.status !== 429) return 'refused';
     } catch (err) {
-        console.error(`[billing] Discord: ${err}`);
+        // the name only: a fetch error's message can carry the URL, and the webhook's token is in it
+        console.error(`[billing] Discord unreachable (${(err as Error)?.name ?? 'error'}) for "${title}"`);
     }
     return 'failed';
 }

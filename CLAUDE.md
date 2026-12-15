@@ -368,7 +368,7 @@ source, the ESPN processor payload; a source request is held a minute at most; `
 (`utils/sourceCompare.ts`) sets them side by side on score, team box, four-factor
 rates and play count.
 
-**Feedback inbox** (`'feedback-inbox'`, on, admin-only on top of the flag): a
+**Feedback inbox** (`'feedback-inbox'`, on, admins and paying subscribers on top of the flag): a
 floating *Feedback* button (`components/FeedbackButton.astro`, mounted in
 `Footer.astro`, which every page shell renders) opens a native `<dialog>` sheet whose
 report goes to `POST /admin/api/feedback` (behind the `/admin` gate, and it re-checks
@@ -386,6 +386,14 @@ URL; the button and its inline script exist only in an admin's render, which
 per-person identity, so the sender picks a name from `FEEDBACK_SENDERS`; the rate
 limit (10 per sender per 10 min) is a KV counter in `ESPN_API_CACHE`. A clean URL an
 admin reaches through a cache HIT shows no button; `/preview/<path>` and `/admin` always do.
+A paying subscriber (ACC-2026-0182) gets the same sheet without the name picker on a render made for their live
+entitlement (`locals.plus`/`locals.pro`: `/plus/**`, `/pro/**`, `/account`, a game page's Plus or Pro sections; all
+no-store via `isPerViewerRender`), only while `'gop-plus'` or `'pro'` is live for them and the inbox webhook is a valid
+Discord URL (else no button, rather than one that can't send), posting to `POST /account/feedback`, which reads the sign-in cookie and a live
+entitlement of any tier (401 otherwise) and sends their own address as the sender (the tracker files it as
+"Customer"). Both routes share `resources/feedbackPost.ts`. Billing alerts (`resources/billing.ts` `alertDiscord`) go
+to the private ops webhook `DISCORD_BILLING_WEBHOOK_URL` (ACC-2026-0176) and never to the inbox: unset or not a Discord
+webhook URL, nothing is posted (logged).
 The secret is deliberately **not** in `wrangler.jsonc` `secrets.required`, because the feature is
 optional and a deploy must never wait on it. Keep `observability.traces` off: traces record
 subrequest URLs, and the webhook URL carries its token.

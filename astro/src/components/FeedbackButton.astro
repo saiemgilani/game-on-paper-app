@@ -1,10 +1,14 @@
 ---
-// 'feedback-inbox' (on, admin-only): the team's floating "Feedback" button and its sheet, posting to
-// POST /admin/api/feedback, which files a new post in the #gop-inbox Discord forum.
+// 'feedback-inbox' (on): the floating "Feedback" button and its sheet. The team's posts to
+// POST /admin/api/feedback; a paying subscriber's (ACC-2026-0182) to POST /account/feedback, with their
+// own signed-in address as the sender, in place of the team's "From" picker. Either files a new post in
+// the #gop-inbox Discord forum.
 //
-// Renders ONLY for a request the middleware authenticated with the gop_admin cookie, with the
-// flag on. That render is forced uncacheable (middleware.ts withPreviewCacheGuard), so no copy in
-// Workers Caching -- the one every other viewer gets -- ever carries the button or this script.
+// Renders ONLY for a request the middleware authenticated with the gop_admin cookie, or a render made
+// for a live entitlement (locals.plus / locals.pro: /plus and /pro pages, /account, a game page's Plus or
+// Pro sections), with the flag on. Every such render is forced uncacheable (middleware.ts
+// withPreviewCacheGuard, isPerViewerRender), so no copy in Workers Caching -- the one every other viewer
+// gets -- ever carries the button or this script.
 // An admin never gets that cached copy either: a request with the session cookie skips the cache
 // and renders (worker.ts, utils/cacheKey.ts skipsCache), so the button is on every server-rendered page
 // for them (prerendered pages, the glossary and changelog, are static files and never carry it).
@@ -15,9 +19,17 @@ import { getSecret } from 'astro:env/server';
 import { isFeatureEnabled } from '../utils/features';
 import { FEEDBACK_LIMITS, FEEDBACK_SENDERS, FEEDBACK_TAGS, webhookUrl } from '../utils/feedback';
 
-const show = Astro.locals.adminAuthed === true && isFeatureEnabled('feedback-inbox', Astro.locals);
+const admin = Astro.locals.adminAuthed === true;
+// a subscriber: the address their live entitlement was read for; it never reaches the page (the route reads the cookie)
+// the same flags POST /account/feedback checks: a Plus viewer the middleware reads off-flag (the NBA cap sheet) gets no button
+const customer = !admin && !!(Astro.locals.plus?.email || Astro.locals.pro?.email)
+    && (isFeatureEnabled('gop-plus', Astro.locals) || isFeatureEnabled('pro', Astro.locals));
+const flagOn = (admin || customer) && isFeatureEnabled('feedback-inbox', Astro.locals);
 // only the yes/no reaches the page, never the secret
-const configured = show && webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL')) !== null;
+const configured = flagOn && webhookUrl(getSecret('DISCORD_INBOX_WEBHOOK_URL')) !== null;
+// the team sees an unconfigured deploy's warning; a subscriber gets no button rather than one that can't send
+const show = flagOn && (admin || configured);
+const endpoint = admin ? '/admin/api/feedback' : '/account/feedback';
 const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', idea: 'Idea', link: 'Link', data: 'Data', question: 'Question' };
 ---
 {show && (
@@ -26,7 +38,7 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
   <i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>Feedback
 </button>
 <dialog id="feedback-sheet" class="p-0" aria-labelledby="feedback-sheet-title">
-  <form class="modal-content" method="dialog" novalidate>
+  <form class="modal-content" method="dialog" novalidate data-feedback-endpoint={endpoint}>
     <div class="modal-header">
       <h2 class="modal-title fs-5" id="feedback-sheet-title">Send feedback</h2>
       <button type="button" class="btn-close" aria-label="Close" data-feedback-close></button>
@@ -36,18 +48,20 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
         <p class="alert alert-warning small" role="status" data-feedback-unconfigured>Feedback isn't configured yet: the DISCORD_INBOX_WEBHOOK_URL secret is not set on this deploy. It must be a webhook created on the #gop-inbox forum channel.</p>
       )}
       <div class="row g-2 mb-3">
-        <div class="col-6">
+        <div class={admin ? 'col-6' : 'col-12'}>
           <label class="form-label" for="feedback-type">Type</label>
           <select class="form-select" id="feedback-type" name="type" required>
             {Object.keys(FEEDBACK_TAGS).map((t) => <option value={t}>{TYPE_LABELS[t as keyof typeof FEEDBACK_TAGS]}</option>)}
           </select>
         </div>
+        {admin && (
         <div class="col-6">
           <label class="form-label" for="feedback-from">From</label>
           <select class="form-select" id="feedback-from" name="from" required>
             {FEEDBACK_SENDERS.map((s) => <option value={s}>{s}</option>)}
           </select>
         </div>
+        )}
       </div>
       <div class="mb-3">
         <label class="form-label" for="feedback-title">Title</label>
@@ -61,7 +75,9 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
         <label class="form-label" for="feedback-image">Screenshot or photo (optional)</label>
         <input class="form-control" id="feedback-image" name="image" type="file" accept="image/*">
       </div>
-      <p class="text-muted small mb-0">The page URL, league, route, screen size and browser are attached.</p>
+      <p class="text-muted small mb-0">{admin
+        ? 'The page URL, league, route, screen size and browser are attached.'
+        : "The page URL, screen size, browser and your account's email address are attached, so we can reply."}</p>
       <p class="text-danger small mb-0" role="alert" data-feedback-error></p>
     </div>
     <div class="modal-footer">
@@ -121,10 +137,13 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
     var error = sheet.querySelector('[data-feedback-error]');
     var submit = sheet.querySelector('[data-feedback-submit]');
     var FROM_KEY = 'gop-feedback-from';
+    var endpoint = form.getAttribute('data-feedback-endpoint');
+    var team = !!form.elements.from;
     var MAX_SIDE = 1600, MAX_BYTES = 4 * 1024 * 1024;
     var timer;
 
     function rememberedFrom() {
+      if (!team) return;
       try { var v = localStorage.getItem(FROM_KEY); if (v) form.elements.from.value = v; } catch (e) { /* storage blocked */ }
     }
     // the alert stays in the page and only its text changes, so a screen reader announces it
@@ -186,18 +205,18 @@ const TYPE_LABELS: Record<keyof typeof FEEDBACK_TAGS, string> = { bug: 'Bug', id
         if (av === 'live' || av === 'preview') carry.set('admin_view', av);
         if (here.get('flags')) carry.set('flags', here.get('flags'));
         var qs = carry.toString();
-        var res = await fetch('/admin/api/feedback' + (qs ? '?' + qs : ''), { method: 'POST', body: data, credentials: 'same-origin' });
+        var res = await fetch(endpoint + (qs ? '?' + qs : ''), { method: 'POST', body: data, credentials: 'same-origin' });
         var out = await res.json().catch(function () { return {}; });
         if (!res.ok || !out.ok) throw new Error(out.error || ('The report was not sent (' + res.status + ').'));
         document.dispatchEvent(new Event('gop:feedback-sent')); // counted by the script below
-        try { localStorage.setItem(FROM_KEY, form.elements.from.value); } catch (err) { /* storage blocked */ }
+        if (team) { try { localStorage.setItem(FROM_KEY, form.elements.from.value); } catch (err) { /* storage blocked */ } }
         lock(false);
         form.reset();
         rememberedFrom();
         sheet.close();
         var card = toast.firstElementChild;
         card.hidden = false;
-        card.querySelector('.toast-body').textContent = "Sent: you'll get a reply in #gop-inbox";
+        card.querySelector('.toast-body').textContent = team ? "Sent: you'll get a reply in #gop-inbox" : 'Sent. Thanks: we read every report.';
         clearTimeout(timer);
         timer = setTimeout(function () { card.hidden = true; card.querySelector('.toast-body').textContent = ''; }, 4000);
       } catch (err) {

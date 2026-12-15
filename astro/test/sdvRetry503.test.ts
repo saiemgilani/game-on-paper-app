@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // A read the Data API shed (503 + Retry-After: 1, sdv-db admission control) is retried once after SDV_RETRY_503_MS
-// (resources/sdv.ts, fetchSDV), the /v1/meta read included. Nothing else is: not a 503 with a longer Retry-After (a query
-// timeout or a full pool), not a 429 or another 5xx, and not when the wait would outlast the caller's timeout.
+// (resources/sdv.ts, fetchSDV), the /v1/meta read included, a shed that came back late (it had queued) too. Nothing else
+// is: not a 503 with a longer Retry-After (a query timeout or a full pool), not a 429 or another 5xx, and not when the
+// wait would outlast the caller's timeout.
 const META = 'https://data.sportsdataverse.org/v1/meta';
 const SHED = { status: 503, headers: { 'retry-after': '1' } };
 type Answer = number | { status: number; headers?: Record<string, string>; tookMs?: number };
@@ -78,7 +79,6 @@ describe('Data API 503 retry', () => {
     test.each<[string, Answer]>([
         ['a 503 with Retry-After: 5 (a query timeout)', { status: 503, headers: { 'retry-after': '5' } }],
         ['a 503 with no Retry-After', 503],
-        ['a shed that came back late (it had queued)', { ...SHED, tookMs: 3000 }],
         ['a 429', { status: 429, headers: { 'retry-after': '1' } }],
         ['a 500', 500], ['a 502', 502], ['a 504', 504],
     ])('%s is not retried', async (_name, answer) => {
@@ -98,6 +98,24 @@ describe('Data API 503 retry', () => {
         seen.length = 0; answers = [SHED, 200];
         expect(await run(() => sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'schedule', { season: '2027' }, 60, false, 5000))).toEqual([{ id: 1 }]);
         expect(seen).toHaveLength(2);
+    });
+
+    // ACC-2026-0122 [86] (owner 2026-12-15): a queue-age shed answers after up to SDV_API_MAX_QUEUE_MS (2 s), and a busy
+    // process can run the check later still; it is retried when the caller's timeout leaves room for the wait and the read
+    test('a shed that came back late is retried when the timeout allows, not when it does not', async () => {
+        const { sdv, lg } = await load();
+        answers = [{ ...SHED, tookMs: 3000 }, 200];
+        expect(await run(() => sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'schedule', { season: '2026' }, 60, false))).toEqual([{ id: 1 }]);
+        expect(seen).toHaveLength(2);
+        oneWait(sdv);
+        seen.length = 0; delays.length = 0; answers = [{ ...SHED, tookMs: 1530 }, 200];
+        expect(await run(() => sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'schedule', { season: '2027' }, 60, false, 6000))).toEqual([{ id: 1 }]);
+        expect(seen).toHaveLength(2);
+        // 3 s of a 4 s timeout gone: the wait (1-1.5 s) and the read's 0.5 s no longer fit
+        seen.length = 0; delays.length = 0; answers = [{ ...SHED, tookMs: 3000 }, 200];
+        expect(await run(() => sdv.retrieveRowsFrom(lg.leagueSource('cfb'), 'schedule', { season: '2028' }, 60, false, 4000))).toEqual([]);
+        expect(seen).toHaveLength(1);
+        expect(delays).toEqual([]);
     });
 
     test('an errored 503 body does not skip the retry', async () => {

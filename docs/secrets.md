@@ -37,7 +37,8 @@ next request, with no deploy.
 | `JOURNEY_KEY` | `pages/api/journey-token.ts` | journey/flag-evidence runs (also an Actions secret, see below) |
 | `SDV_ADMIN_TOKEN` | `utils/feedbackTracker.ts`, `pages/admin/api/feedback*.ts` | Data API admin calls for the feedback tracker |
 | `DISCORD_ALERT_WEBHOOK_URL` | `resources/uptime.ts`, `resources/dailyDigest.ts` | the uptime alerts and the 13:00 UTC daily digest (Discord); unset, both only log |
-| `DISCORD_INBOX_WEBHOOK_URL` | `pages/admin/api/feedback.ts`, `resources/billing.ts` | feedback inbox posts |
+| `DISCORD_INBOX_WEBHOOK_URL` | `resources/feedbackPost.ts` (`pages/admin/api/feedback.ts`, `pages/account/feedback.ts`) | feedback inbox posts (the team's and subscribers'); never billing alerts |
+| `DISCORD_BILLING_WEBHOOK_URL` | `resources/billing.ts` `alertDiscord` | billing alerts (refund, dispute, double subscription): a webhook on a private ops channel, since they carry Stripe customer ids and dashboard links; unset or invalid, nothing is posted |
 | `NBA_CAP_DATA_TOKEN` | `resources/nbaCap.ts` | reads the private cap sheet release |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `pages/pro/google/*` | Google sign-in |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `resources/billing.ts`, `pages/billing/webhook.ts` | billing |
