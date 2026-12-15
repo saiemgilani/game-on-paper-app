@@ -574,6 +574,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no
     // sections.war key, and the page is today's.
     'nfl-player-war': 'preview',
+    // TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro):
+    // his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and
+    // otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one
+    // usage_players read (routes/player.ts, from USAGE_FIRST_SEASON). Its aDOT row (CFB only) and red-zone share row wait on the
+    // producer's `adot` and `team_rz_touches` columns and are left out until a republish carries them. Off: no read, and the
+    // page is today's.
+    'player-profile-tiles': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
     // expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no
@@ -1184,6 +1191,20 @@ export const FLAGS: Record<string, FeatureState> = {
     // 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is
     // byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).
     'admin-accounts': 'preview',
+    // CFBE-2 (ACC-2026-0296), Matchup Builder v2, CFB only: a site selector (neutral, at the home team, at the away team),
+    // the margin and win probability with home field on a home site, a projected score for each team from the margin
+    // plus sdv-py's point total (resources/sdv.ts calculatePredictedTotal, on cfb.ratings' full-season ratings and
+    // tempo), expected plays a side, each team's games behind its rating, and a method caption. The ratings are read in the
+    // route step (routes/matchup.ts readMatchupRatings); a failed or cut-short read shows "unavailable" and turns the page
+    // no-store. Off: the builder renders
+    // byte for byte as before (test/matchupBuilderV2.byteIdentity.test.ts), no cfb.ratings read, and a site in the URL
+    // changes nothing.
+    'cfb-matchup-builder-v2': 'preview',
+    // ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating
+    // the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts).
+    // Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS
+    // (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: the page byte for byte.
+    'cfb-ratings-shelf': 'preview',
     // F5 (NM-0065, owner 2026-12-11): one shared processed copy per live game (R2, resources/liveCopy.ts) instead of one
     // per colo's edge cache, and a per-box live cap in the processor (python/app.py live_games_capped: ~25 live football
     // or ~150 other live games on an 8-core box). Infrastructure, not a page: global, never per viewer, so it is 'off' or

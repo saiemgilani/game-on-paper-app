@@ -1673,6 +1673,62 @@ export function calculatePredictedWinProb(pred_margin: number | null, league: Le
     return calculateNormCdf(pred_margin, 0, config.margin_sd)
 }
 
+// The CFB point total ('cfb-matchup-builder-v2'). Constants ported from sportsdataverse-py
+// sportsdataverse/cfb/cfb_prediction_constants.py (CFB_CONSTANTS["modern"]: total_intercept / total_scale /
+// total_pace_scale, refit 2026-08-06 on 2017-2023 and checked on a 2024 holdout, n=616, MAE 12.92 vs 13.09 for raw
+// pace; pace_blend_k from PredictConfig), formula from sportsdataverse/cfb/cfb_game_predict.py (predict_total and
+// cfb_predict_games): total = intercept + scale * (both offenses' adj_off_epa + both defenses' adj_def_epa) +
+// pace_scale * game_pace, game_pace = home pace * away pace / the league's average pace. adj_def_epa is EPA allowed
+// (lower is better). Each pace is cfb.ratings' off_pace (scrimmage plays per game) shrunk toward the team's previous
+// season, w = games / (games + k): the coefficients were fit on that blend, so raw pace would mis-scale the tempo term.
+export const CFB_TOTAL_PREDICTION = { total_intercept: 29.2191, total_scale: 12.4216, total_pace_scale: 0.3785, pace_blend_k: 6.0 };
+
+export interface SDVCfbRating { team_id: number | string, adj_off_epa: number, adj_def_epa: number, games: number, off_pace: number }
+
+/** One season of cfb.ratings, the totals model's inputs; null when the read fails or comes back cut short (the page
+ *  then says the score is unavailable and is not cached), [] when the season has no rows. */
+export async function retrieveCfbRatings(season: number): Promise<SDVCfbRating[] | null> {
+    try {
+        const content = await requestSDV('ratings', new URLSearchParams({ season: String(season), select: 'team_id,adj_off_epa,adj_def_epa,games,off_pace', limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), true);
+        // a partial season would skew the league-average pace, so it counts as no read
+        return Array.isArray(content?.data) && !content.next ? content.data : null;
+    } catch (err) {
+        console.error(`ERROR while loading cfb ratings ${season}: ${err}`);
+        return null;
+    }
+}
+
+/** Each team's off_pace shrunk toward its previous season's (`prior`), as cfb_predict_games does; raw without one. */
+export function blendedPaces(rows: SDVCfbRating[], prior: SDVCfbRating[]): Map<string, number> {
+    const before = new Map(prior.map((r) => [String(r.team_id), r.off_pace]));
+    return new Map(rows.map((r) => {
+        const p = before.get(String(r.team_id));
+        const w = r.games / (r.games + CFB_TOTAL_PREDICTION.pace_blend_k);
+        return [String(r.team_id), p == null ? r.off_pace : w * r.off_pace + (1 - w) * p];
+    }));
+}
+
+/**
+ * Expected combined points and pace for one team-season hosting (or meeting) another, from cfb.ratings rows keyed by
+ * season (each season and the one before it). Null when either team-season has no rating. The two team-seasons can
+ * differ (the builder pairs any two, a what-if): game_pace then divides by the mean of the two seasons' averages.
+ */
+export function calculatePredictedTotal(home: { teamId: string | number, season: number }, away: { teamId: string | number, season: number }, ratings: Record<number, SDVCfbRating[]>): { total: number, plays: number, homeGames: number, awayGames: number } | null {
+    const side = ({ teamId, season }: { teamId: string | number, season: number }) => {
+        const paces = blendedPaces(ratings[season] ?? [], ratings[season - 1] ?? []);
+        const row = (ratings[season] ?? []).find((r) => String(r.team_id) === String(teamId));
+        const pace = paces.get(String(teamId));
+        if (!row || pace == null || !paces.size) return null;
+        return { row, pace, avg: [...paces.values()].reduce((a, b) => a + b, 0) / paces.size };
+    };
+    const h = side(home), a = side(away);
+    if (!h || !a) return null;
+    const c = CFB_TOTAL_PREDICTION;
+    const plays = h.pace * a.pace / ((h.avg + a.avg) / 2);
+    const total = c.total_intercept + c.total_scale * (h.row.adj_off_epa + h.row.adj_def_epa + a.row.adj_off_epa + a.row.adj_def_epa) + c.total_pace_scale * plays;
+    return { total, plays, homeGames: h.row.games, awayGames: a.row.games };
+}
+
 export interface SDVTeamScheduleRequest {
     game_id?: string | number
     home_id?: string | number
@@ -2444,6 +2500,16 @@ export async function retrievePlayerSplitPercentiles(
 
 export async function retrievePlayerSplits(espnId: string, season: number, league: League = 'cfb'): Promise<SDVPlayerSplit[]> {
     const content = await requestPlayer(league, `players/${espnId}/splits`, { season: String(season) }, 60 * 60 * 6);
+    return content?.data ?? [];
+}
+
+/**
+ * TFD-13 ('player-profile-tiles'): his season rows of sdv-py's `usage_players` (one per team he played for), the
+ * target and share-of-team half of the player page's profile. Both leagues key the table on the ESPN athlete id.
+ * Throws on a failed read, so the page is degraded and not cached; none is `[]`.
+ */
+export async function retrievePlayerUsage(espnId: string, season: number, league: League = 'cfb'): Promise<UsageRow[]> {
+    const content = await requestPlayer(league, 'usage_players', { season: String(season), player_id: String(espnId) }, 60 * 60 * 6);
     return content?.data ?? [];
 }
 

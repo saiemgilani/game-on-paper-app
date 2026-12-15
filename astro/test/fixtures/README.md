@@ -2598,3 +2598,22 @@ the game's ESPN summary (id, `type` "End of Regulation", text), with Houston in 
 report showed.
 
 **Used by:** `test/endOfPeriodStatus.render.test.ts`, which renders the NFL scoreboard with it.
+
+## `cfb-ratings-2024-2025.json`
+Every row of the SDV Data API's `cfb` `ratings` table for 2024 (134 teams) and 2025 (136), as
+`/v1/cfb/ratings?season=<year>&select=team_id,adj_off_epa,adj_def_epa,adj_net,games,off_pace&limit=150`
+returned them on 2026-12-15, keyed by season; no hand edits. For these team-seasons `adj_net`, `adj_off_epa`,
+`adj_def_epa`, `games` and `off_pace` equal team_summaries' `net_adj_epa`, `adj_off_epa`, `adj_def_epa`,
+`valid_games` and `playsgame_off` (checked on Ohio State 2025).
+
+**Used by:** `test/matchupProjection.golden.test.ts`, the golden projected score ('cfb-matchup-builder-v2') on five
+real 2025 games (Texas at Ohio State, Ohio State at Michigan, Notre Dame at Miami, Alabama at Georgia, and the
+neutral-site SEC Championship), and the flag-on Matchup Builder render.
+
+## `player-profile-2025.json`
+The player page's Player Profile panel ('player-profile-tiles', TFD-13): three players' 2025 rows, each the `data` of
+`/v1/<league>/players/<espn id>/seasons?season=2025` (the season leaderboard rows, carrying the rushing profile columns)
+and `/v1/<league>/usage_players?season=2025&player_id=<espn id>` (the target and share-of-team row), read 2026-12-15.
+Ahmad Hardy (Missouri RB, ESPN 5197065) and Danny Scudero (San Jose State WR, ESPN 5152815, no rushing row) for the
+college page, Christian McCaffrey (ESPN 3117251) for the NFL. The expected cells in `test/playerProfile.render.test.ts`
+were read off these files by hand, apart from the code.

@@ -3,10 +3,10 @@ import PrintExport from "../PrintExport.astro";
 import MatchupView from "../../components/game/MatchupView.astro";
 import MatchupBuilder from "../../components/game/MatchupBuilder.svelte";
 import GenericPage from "../../layouts/GenericPage.astro";
-import { calculatePredictedPointMargin, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, calculatePredictedWinProb, type SDVGame } from "../../resources/sdv";
+import { calculatePredictedPointMargin, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, calculatePredictedWinProb, calculatePredictedTotal, SDV_RATINGS_PREDICTION_CONFIG, type SDVGame } from "../../resources/sdv";
 import { retrieveAllTeams } from "../../utils/teams";
 import DarkModeLogos from "../../components/DarkModeLogos.astro";
-import { isTeamFavorite } from "../../utils/misc";
+import { isTeamFavorite, roundNumber } from "../../utils/misc";
 import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
 import { leaguePath, meetingLabel } from "../../utils/league";
 import { isFeatureEnabled } from "../../utils/features";
@@ -15,7 +15,9 @@ import type { MatchupParams } from "../../routes/matchup";
 // Route component: the page (per league) made the 404/cache decisions in
 // routes/matchup.ts and hands the parameters down; this reads and renders.
 type Props = MatchupParams;
-const { league, awaySeason, awayTeamId, homeSeason, homeTeamId } = Astro.props;
+const { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site = 'neutral', ratings } = Astro.props;
+// CFBE-2: the site selector, home field and the projected score. Off: `site` is ignored and the page is unchanged.
+const v2 = league === 'cfb' && isFeatureEnabled('cfb-matchup-builder-v2', Astro.locals);
 
 let allTeamSeasons = retrieveAllTeams(league);
 allTeamSeasons.sort((a, b) => {
@@ -49,15 +51,34 @@ if (homeTeamId && awayTeamId) {
 
 const nflGamesPlayed = nflProjection
     ? Math.min(homeTeamSummary?.valid_games ?? NaN, awayTeamSummary?.valid_games ?? NaN) : null
-const predMargin = calculatePredictedPointMargin(awayTeamSummary?.net_adj_epa, homeTeamSummary?.net_adj_epa, true, league, nflGamesPlayed)
+// v2 off a neutral site: the host gets home field. The away side hosting is the same model with the sides swapped,
+// read back from the home side.
+const awayHosts = v2 && site === 'away'
+const hostMargin = awayHosts
+    ? calculatePredictedPointMargin(homeTeamSummary?.net_adj_epa, awayTeamSummary?.net_adj_epa, false, league)
+    : calculatePredictedPointMargin(awayTeamSummary?.net_adj_epa, homeTeamSummary?.net_adj_epa, !v2 || site === 'neutral', league, nflGamesPlayed)
+const predMargin = awayHosts && hostMargin != null ? -hostMargin : hostMargin
 const predWinProb = calculatePredictedWinProb(predMargin, league)
+
+// v2: the point total on each team-season's cfb.ratings row (read by routes/matchup.ts before render, both seasons of
+// each side for the pace prior); a team-season without a rating gets no score, never a made-up one, and a failed read
+// says the score is unavailable (the route kept that page out of the cache)
+const ratingsFailed = v2 && ratings === null
+const total: ReturnType<typeof calculatePredictedTotal> = v2 && ratings && homeTeamSummary && awayTeamSummary && predMargin != null
+    ? calculatePredictedTotal({ teamId: homeTeamId, season: Number(homeSeason) }, { teamId: awayTeamId, season: Number(awaySeason) }, ratings)
+    : null
+const homeName = `${homeSeason} ${homeTeamSummary?.pos_team}`, awayName = `${awaySeason} ${awayTeamSummary?.pos_team}`
+const siteLabel = site === 'home' ? `at ${homeName}` : site === 'away' ? `at ${awayName}` : 'at a neutral site'
+const siteHref = (s: string) => leaguePath(league, `/game/matchup?${new URLSearchParams({ awaySeason, awayTeamId, homeSeason, homeTeamId, ...(s === 'neutral' ? {} : { site: s }) })}`)
+const cfg = SDV_RATINGS_PREDICTION_CONFIG.cfb!
 
 const projection = (homeTeamSummary && awayTeamSummary && predWinProb) ? {
     winner: ((predMargin || 0) > 0) ? `${homeSeason} ${homeTeamSummary.pos_team}` : `${awaySeason} ${awayTeamSummary.pos_team}`,
     team_id: ((predMargin || 0) > 0) ? homeTeamId : awayTeamId,
     margin: Math.abs(predMargin || 0),
     win_prob: ((predMargin || 0) > 0) ? predWinProb : (1 - predWinProb),
-    actual_games: actualGames.map(g => ({ game_id: g.game_id, label: meetingLabel(g, league) }))
+    actual_games: actualGames.map(g => ({ game_id: g.game_id, label: meetingLabel(g, league) })),
+    ...(v2 ? { site_label: siteLabel } : {})
 } : null;
 
 const canDisplayMatchupView = (awaySeason && homeSeason && awayTeamId && homeTeamId)
@@ -75,7 +96,31 @@ const canDisplayMatchupView = (awaySeason && homeSeason && awayTeamId && homeTea
             </div>
         </div>
     </div>
-    <MatchupBuilder client:idle teamSeasons={allTeamSeasons} awaySeason={awaySeason} homeSeason={homeSeason} awayTeamId={awayTeamId} homeTeamId={homeTeamId} projection={projection} league={league} />
+    <MatchupBuilder client:idle teamSeasons={allTeamSeasons} awaySeason={awaySeason} homeSeason={homeSeason} awayTeamId={awayTeamId} homeTeamId={homeTeamId} projection={projection} league={league} {...(v2 ? { site } : {})} />
+    {
+        v2 && canDisplayMatchupView && (
+            <div class="container" data-flag="cfb-matchup-builder-v2">
+                <div class="row mb-3">
+                    <div class="col-12 text-center">
+                        <div class="btn-group btn-group-sm mb-2 flex-wrap" role="group" aria-label="Site">
+                            {([['neutral', 'Neutral site'], ['home', `At ${homeTeamSummary?.pos_team ?? 'home'}`], ['away', `At ${awayTeamSummary?.pos_team ?? 'away'}`]] as const).map(([s, label]) => (
+                                <a href={siteHref(s)} class:list={['btn', 'btn-outline-secondary', { active: site === s }]} aria-current={site === s ? 'true' : undefined}>{label}</a>
+                            ))}
+                        </div>
+                        {ratingsFailed && <p class="mb-1 text-muted" id="matchup-score-unavailable">The projected score is unavailable right now.</p>}
+                        {total && predMargin != null && (
+                            <>
+                                <p class="mb-1 fs-5"><strong>Projected score: {awayName} {roundNumber((total.total - predMargin) / 2, 1, 1)}, {homeName} {roundNumber((total.total + predMargin) / 2, 1, 1)}</strong></p>
+                                <p class="mb-1">Total {roundNumber(total.total, 1, 1)} pts, about {roundNumber(total.plays, 0, 0)} plays a side</p>
+                                <p class="mb-1 text-muted text-small">Based on {total.awayGames} games ({awayName}) and {total.homeGames} games ({homeName}). Full-season numbers: a game these teams already played counts toward its own projection.</p>
+                            </>
+                        )}
+                        <p class="m-0 text-muted text-small">Method: the margin is {cfg.net_points_scale.toFixed(2)} points per unit of Net Adj EPA/Play between the teams, plus {cfg.hfa_points.toFixed(2)} for the host off a neutral site. The total adds both offenses' and both defenses' Adj EPA/Play and the expected plays, each team's pace (scrimmage plays per game) pulled toward its previous season. Each team's score is half the total plus or minus half the margin. For fun -- please don't use this for anything important.</p>
+                    </div>
+                </div>
+            </div>
+        )
+    }
     {
         !canDisplayMatchupView && (
             <div class="container">

@@ -1,0 +1,71 @@
+---
+/**
+ * TFD-13, 'player-profile-tiles': the season view's Player Profile panel. Real table rows, one metric a row and one
+ * column per team he played for that season (a phone keeps the metric and one team in view): his rushing profile off
+ * the season rushing row the page already has, and his target and share-of-team rows off `usage_players`
+ * (`utils/playerProfile.ts` says which column each row reads). The team cells mirror the Team Context panel's.
+ */
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import { leaguePath, teamLogoUrl, type League } from '../../utils/league';
+import { cleanTextForTeam } from '../../utils/misc';
+import type { ProfileTable } from '../../utils/playerProfile';
+
+interface Props {
+    season: number
+    league: League
+    rushing: ProfileTable | null
+    usage: ProfileTable | null
+    /** the usage read failed: say so rather than show nothing */
+    usageFailed: boolean
+}
+const { season, league, rushing, usage, usageFailed } = Astro.props;
+const tables = [
+    { id: 'player-profile-rushing', caption: 'Rushing profile', table: rushing },
+    { id: 'player-profile-usage', caption: 'Targets and share of team', table: usage },
+].filter((t) => t.table !== null) as { id: string, caption: string, table: ProfileTable }[];
+// the subtitle names only the tables that render
+const parts = [rushing ? 'carries by yards gained' : null, usage ? "share of the team's offense" : null].filter(Boolean);
+---
+<div class="mb-md-3" data-flag="player-profile-tiles">
+    <Panel id="player-profile" title="Player Profile" show={true}>
+        {parts.length > 0 && <p slot="panel-subtitle" class="m-0 text-muted text-small">His {season} {parts.join(', and his ')}.</p>}
+        <Fragment slot="panel-body">
+            {tables.map(({ id, caption, table }) => (
+                <div class="table-responsive mb-3" id={id}>
+                    <table class="table table-sm">
+                        <caption class="caption-top fw-bold text-body">{caption}</caption>
+                        <thead>
+                            <tr>
+                                <th class="text-left" colspan="1">Metric</th>
+                                {table.teams.map((t) => (
+                                    <th class="text-center text-nowrap" colspan="1">
+                                        {t.id ? (
+                                            <a class="d-inline-flex align-items-center gap-1" href={leaguePath(league, `/year/${season}/team/${t.id}`)}>
+                                                <img class={`img-fluid team-logo-${t.id}`} width="20px" src={teamLogoUrl(league, t.id, false)} alt={`${t.name} logo`} />
+                                                <span class="d-none d-md-inline">{cleanTextForTeam(t.name, t.id)}</span>
+                                            </a>
+                                        ) : cleanTextForTeam(t.name, null)}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {table.rows.map((r) => (
+                                <tr data-profile-row={r.key}>
+                                    <td class="text-left" colspan="1"><abbr title={r.title}>{r.label}</abbr></td>
+                                    {r.cells.map((c) => (
+                                        <td class="text-center numeral" colspan="1">
+                                            {c.value}
+                                            {c.note && <span class="align-self-center text-small" style="opacity: 50%"> {c.note}</span>}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ))}
+            {usageFailed && <p class="m-0 text-muted text-small" id="player-profile-unavailable">His share-of-team rows are unavailable right now.</p>}
+        </Fragment>
+    </Panel>
+</div>
