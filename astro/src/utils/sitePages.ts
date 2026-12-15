@@ -1,6 +1,7 @@
 // The pages the whole site shares (ACC-2026-0390). Each prefixed league has a copy at its prefix (/nfl/glossary,
 // /nba/about), so a reader who follows one of these links keeps their league's header. The copies render the same
-// page, and its canonical stays the unprefixed URL. The NFL's are explicit pages under pages/nfl/; the basketball
+// page, and its canonical stays the unprefixed URL, except /data-sources: each league's copy describes that league's
+// own feeds (as /nfl/data-sources did before), so it is its own canonical. The NFL's are explicit pages under pages/nfl/; the basketball
 // leagues' come from pages/[league]/, behind 'bball-site-pages' until that flag is promoted. The NFL's /pricing copy
 // waits on 'nfl-site-pricing' (the owner, 2026-12-14: the pricing pages are not live yet); its glossary and about are.
 import { isFeatureEnabled } from './features';

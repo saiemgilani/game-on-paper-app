@@ -61,7 +61,8 @@ const description = copy.description(seasonOrNull, league);
 // the seasons the tables can hold; the current season redirects, so it is not offered
 const seasons = cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a);
 
-// The college boards name a team by its school alone (ACC-2026-0381): team_summaries' pos_team is ESPN's location.
+// The college boards name a team by its school alone (ACC-2026-0381): team_summaries' pos_team is ESPN's location,
+// read raw (cleanField lowercases the meme team, which the table's own meme check then misses).
 // The careers board pools every season, so it reads the latest season's names (a school gone from FBS falls back
 // to the site's index, utils/coaches.ts withSchoolNames).
 const fbsTeams = league === 'cfb' && rows.length > 0
@@ -69,7 +70,7 @@ const fbsTeams = league === 'cfb' && rows.length > 0
         .filter((t) => careers || t.season == season) as unknown as CoachRow[]
     : [];
 if (league === 'cfb') {
-    rows = withSchoolNames(rows, new Map(fbsTeams.map((t) => [String(t.team_id), cleanField(t, 'pos_team')] as [string, string]).filter(([, name]) => name)));
+    rows = withSchoolNames(rows, new Map(fbsTeams.map((t) => [String(t.team_id), String(t.pos_team ?? '')] as [string, string]).filter(([, name]) => name)));
 }
 
 // A college coach is credited with a team-season only when he led 80% of its

@@ -169,10 +169,10 @@ const bball = football ? null : (() => {
                             {/* college football's link shows in preview; the other leagues' only once the flag is public, so their preview renders stay main's bytes (the NBA and NFL byte-identity captures): promoting the flag adds it to every league's Tools menu */}
                             {(league === 'cfb' ? isFeatureEnabled("prediction-tracker", Astro.locals) : isFeaturePublic("prediction-tracker", Astro.locals) && (PREGAME_FLAG[league] == null || isFeaturePublic(PREGAME_FLAG[league]!, Astro.locals))) && (<li><a href={carryAdminParams(lp("/predictions"), Astro.url.search)} class="dropdown-item" id="nav-prediction-tracker">Prediction Tracker</a></li>)}
                             {/* the league's sport once the glossary holds both (utils/glossaryNav.ts glossaryNavHref): every term one click away */}
-                            <li><a href={sitePagePath(league, glossaryNavHref(league), Astro.locals)} class="dropdown-item">Glossary</a></li>
+                            <li><a href={carryAdminParams(sitePagePath(league, glossaryNavHref(league), Astro.locals), Astro.url.search)} class="dropdown-item">Glossary</a></li>
                             {/* the NFL has its own copy of these two (ACC-2026-0390), so an NFL reader keeps the NFL header; every other league reads the site's */}
-                            <li><a href={sitePagePath(league, "/data-sources", Astro.locals)} class="dropdown-item">Data & Sources</a></li>
-                            <li><a href={sitePagePath(league, "/changelog", Astro.locals)} class="dropdown-item">Changelog</a></li>
+                            <li><a href={carryAdminParams(sitePagePath(league, "/data-sources", Astro.locals), Astro.url.search)} class="dropdown-item">Data & Sources</a></li>
+                            <li><a href={carryAdminParams(sitePagePath(league, "/changelog", Astro.locals), Astro.url.search)} class="dropdown-item">Changelog</a></li>
                             {/* only once 'pro' is public, like the NBA entry: the Header is on every cached page */}
                             {league === 'cfb' && isFeaturePublic("pro", Astro.locals) && (<li><a href="/pro" class="dropdown-item">Game on Paper Pro</a></li>)}
                         </ul>

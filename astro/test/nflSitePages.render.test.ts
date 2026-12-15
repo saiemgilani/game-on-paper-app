@@ -49,6 +49,12 @@ describe('Glossary, About and Pricing keep the reader\'s league (ACC-2026-0390)'
         expect(cfb).toMatch(/<a href="\/glossary[^"]*" class="dropdown-item">Glossary<\/a>/);
     }, 60_000);
 
+    test("an admin's ?admin_view= rides along to a league's copy, as the league switch does", async () => {
+        const html = await container.renderToString(Header, { request: new Request('https://gameonpaper.com/nba/scoreboard?admin_view=preview'), locals: { league: 'nba', preview: true } as any });
+        expect(html).toMatch(/<a href="\/nba\/glossary[^"]*admin_view=preview[^"]*" class="dropdown-item">Glossary<\/a>/);
+        expect(html).toContain('href="/nba/changelog?admin_view=preview"');
+    }, 60_000);
+
     test('sitePagePath and sitePageCopy', () => {
         // the NFL's /pricing copy waits on 'nfl-site-pricing' (preview); its glossary and about are live
         expect(sitePagePath('nfl', '/pricing#plus', {} as any)).toBe('/pricing#plus');
