@@ -266,7 +266,7 @@ function generateTeamChartConfig(title: string, color: string | null, teams: SDV
                         chart.ctx.textAlign = "right"
                         chart.ctx.font = "8px Helvetica";
                         chart.ctx.globalAlpha = 0.75;
-                        chart.ctx.fillStyle = window.matchMedia('(prefers-color-scheme: dark)').matches ? '#e8e6e3' : '#525252';
+                        chart.ctx.fillStyle = isDarkMode ? '#e8e6e3' : '#525252'; // the theme the axes were built with, so a redraw never mixes inks
                         chart.ctx.fillText("LOESS regression used for team trend line.", sizeWidth * (1 - margin + xAdjust), (baseMultiplier - lineMultiplier) * (sizeHeight / 8))
                         chart.ctx.restore();
                     }
@@ -274,7 +274,7 @@ function generateTeamChartConfig(title: string, color: string | null, teams: SDV
                     chart.ctx.textAlign = "left"
                     chart.ctx.font = "8px Helvetica";
                     chart.ctx.globalAlpha = 0.75;
-                    chart.ctx.fillStyle = window.matchMedia('(prefers-color-scheme: dark)').matches ? '#e8e6e3' : '#525252';
+                    chart.ctx.fillStyle = isDarkMode ? '#e8e6e3' : '#525252'; // the theme the axes were built with, so a redraw never mixes inks
                     chart.ctx.fillText("From GameOnPaper.com, by Akshay Easwaran (@akeaswaran)", sizeWidth * (margin - 0.02), (baseMultiplier - (2 * lineMultiplier)) * (sizeHeight / 8))
                     chart.ctx.fillText("and Saiem Gilani (@saiemgilani).", sizeWidth * (margin - 0.02), (baseMultiplier - lineMultiplier) * (sizeHeight / 8))
                     chart.ctx.restore();
@@ -284,7 +284,7 @@ function generateTeamChartConfig(title: string, color: string | null, teams: SDV
                         chart.ctx.textAlign = "right"
                         chart.ctx.font = "italic 8px Helvetica";
                         chart.ctx.globalAlpha = 0.5;
-                        chart.ctx.fillStyle = window.matchMedia('(prefers-color-scheme: dark)').matches ? '#e8e6e3' : '#525252';
+                        chart.ctx.fillStyle = isDarkMode ? '#e8e6e3' : '#525252'; // the theme the axes were built with, so a redraw never mixes inks
                         chart.ctx.fillText("NOTE: y-axis is flipped to ensure 'good' performances are", sizeWidth * (1 - margin + xAdjust), (sizeHeight * 0.95) - ((baseMultiplier - (lineMultiplier)) * (sizeHeight / 8)))
                         chart.ctx.fillText("towards the top and 'bad' performances are towards the bottom.", sizeWidth * (1 - margin + xAdjust), (sizeHeight * 0.95) - ((baseMultiplier - (2 * lineMultiplier)) * (sizeHeight / 8)))
                         chart.ctx.restore();
