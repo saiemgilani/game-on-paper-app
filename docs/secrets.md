@@ -66,6 +66,27 @@ The deploy-api job writes these into the container's `.env` from Actions secrets
 
 ## GitHub Actions secrets used only by workflows
 
+**Environments (owner 2026-12-15, ACC-2026-0183):** two GitHub Environments, both limited to the `main` branch with no
+reviewers, are meant to hold the SSH, admin and deploy secrets. **Migration pending:** until the owner re-pastes the
+secrets below into them and deletes the repo-level copies, the repo-level secrets still serve every job, so nothing is
+isolated yet. A dispatch of deploy, packs-backfill or purge-game-cache from another branch now fails at its first
+environment job (a `deploy_mode` test from a branch included). `production` is used by deploy.yml's `deploy-api`, `deploy-web` and
+`smoke-api` jobs, and `ops` by packs-backfill's `build` and purge-game-cache's `purge`. An environment secret wins over a
+repo secret of the same name, and once the repo copy is deleted no job outside those environments (or on another branch)
+can read it.
+- `production`: `SSH_PRIVATE_KEY`, `API_HOST`, `API_USERNAME`, `PORT`, `ADMIN_USER`, `ADMIN_PASS`, `CLOUDFLARE_API_TOKEN`,
+  `GOP_PG_DSN`, `GOP_PG_DSN_RO`, `GOP_INGEST_KEY`.
+- `ops`: `SSH_PRIVATE_KEY`, `API_HOST`, `API_USERNAME`, `PORT`, `ADMIN_USER`, `ADMIN_PASS`.
+- After pasting, delete the repo-level `SSH_PRIVATE_KEY`, `API_HOST`, `API_USERNAME`, `PORT`, `ADMIN_USER`,
+  `CLOUDFLARE_API_TOKEN`, `GOP_PG_DSN`, `GOP_PG_DSN_RO` and `GOP_INGEST_KEY`.
+- Unused by any workflow (checked 2026-12-15), so delete them too, rotating first any that still opens the API host:
+  `HOST`, `PASSWORD`, `USERNAME`, `API_PASSWORD`, `PERSONAL_ACCESS_TOKEN`, `GOP_DEPLOY_TOKEN`, `RUN_SA_KEY`, `RUN_PROJECT`,
+  `SUMMARY_HTTP_URL`, `PYTHON_HTTP_URL`.
+- Not isolated: `ADMIN_PASS` stays a repo secret too (journey and flag-evidence read it outside the environments), and
+  every other secret in the table below stays at repo level (the environment jobs also read `PYTHON_HTTP_TOKEN`,
+  `SDV_AUTH_TOKEN_WORKER`, `SDV_AUTH_TOKEN_API`, `CF_EVIDENCE_BYPASS`, `GH_USERNAME`, `SENTRY_DSN_API`,
+  `TELEMETRY_ENABLED` and `CLOUDFLARE_ACCOUNT_ID` from there).
+
 | Actions secret | Workflows | Used for |
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploy | Worker deploy |
