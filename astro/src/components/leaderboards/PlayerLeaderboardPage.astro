@@ -117,13 +117,13 @@ const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && week === undefin
 // a failed read is no averages: the board renders without its average row or muting
 const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'player', category }, league), leaderboardLevel(league)) : undefined;
 // The board holds its top BOARD_ROWS qualifiers: with more in the league (n, from the averages), All Players would list
-// non-qualifiers under a cut board, so a national board that long gets no select (2025: CFB rushing 269, receiving 743,
+// non-qualifiers under a cut board, so a national board that long, or one whose count did not read, gets no select (2025: CFB rushing 269, receiving 743,
 // NFL receiving 196). A filtered board's pool is smaller; the table still lists none under a full board.
 const BOARD_ROWS = 150;
 const qualifierCount = averages ? leagueAverageFor(averages, category, metric)?.n : undefined;
 // a ranked metric of the board's own (an unknown ?sort= has no rank column to ask about)
 const qualifiedSelect = v2 && ranked && !playerClass && Object.hasOwn(playerMetricsFor(category, consistency), metric)
-    && (isFiltered(filter) || qualifierCount === undefined || qualifierCount <= BOARD_ROWS);
+    && (isFiltered(filter) || (qualifierCount !== undefined && qualifierCount < BOARD_ROWS));
 const showAll = qualifiedSelect && Astro.url.searchParams.get('qualified') === 'all';
 const PARTIAL_READ = 100;
 let partial: SDVPlayerSummary[] = [];
@@ -136,7 +136,7 @@ if (showAll) {
     partialCapped = reads.some((r) => r.length >= PARTIAL_READ);
     partial = unqualifiedRows(mergeBoard(reads, keepRow(filter, season), volume, false, PARTIAL_READ, (p) => `${p.player_id}-${p.team_id}`) as unknown as Record<string, unknown>[], metric) as unknown as SDVPlayerSummary[];
 }
-const partialNote = `Not qualified (${PLAYER_STAT_MINIMUMS[category]}): shown, not ranked, most ${ALL_TIME_MIN_SAMPLE[category].label} first.${partialCapped ? ` From the ${PARTIAL_READ} with the most.` : ""}`;
+const partialNote = showAll ? `Not qualified (${PLAYER_STAT_MINIMUMS[category]}): shown, not ranked, most ${ALL_TIME_MIN_SAMPLE[category].label} first.${partialCapped ? ` Showing the ${PARTIAL_READ} with the most.` : ""}` : "";
 const tableV2 = averages ? { v2: { averages, partial, partialNote, boardRows: BOARD_ROWS } } : {};
 const qualifiedUrl = (all: boolean) => leaguePath(league, `/year/${season}/players/${category}?sort=${metric}${filterSearch(filter.conference?.slug, filter.tier)}${all ? "&qualified=all" : ""}`);
 // Players mode of the builder ('chart-builder-players'), a Plus chart once Plus launches (utils/plus.ts isPlusBuilderChart)

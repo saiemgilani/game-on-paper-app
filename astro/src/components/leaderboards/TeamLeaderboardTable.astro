@@ -179,8 +179,7 @@ function generateMetricRow(team: any): string {
         <td class="text-left text-nowrap" colspan="1">
             <a href="${leaguePath(Astro.locals.league, `/year/${season}/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20px" src="${teamLogoUrl(Astro.locals.league, team.team_id, false)}" alt="ESPN team id ${team.team_id} ${cleanField(team, "pos_team")}" title="${cleanField(team, "pos_team")}"/><span class="visually-hidden">${cleanField(team, "pos_team")}</span><strong>${cleanField(team, "pos_team")}</strong></a>
         </td>
-        ${phoneSorted ? generateMetricCell(team, category, metric, PHONE_ONLY) : ''}
-        ${v2?.sample ? `<td class="text-center" colspan="1">${numberOrNull(retrieveValue(team, v2.sample)) === null ? '-' : groupCount(retrieveValue(team, v2.sample), group)}</td>` : ''}
+        ${phoneSorted ? generateMetricCell(team, category, metric, PHONE_ONLY) : ''}${v2?.sample ? `<td class="text-center" colspan="1">${numberOrNull(retrieveValue(team, v2.sample)) === null ? '-' : groupCount(retrieveValue(team, v2.sample), group)}</td>` : ''}
         ${colContent}
     </tr>`;
 }

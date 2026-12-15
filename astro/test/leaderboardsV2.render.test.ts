@@ -18,6 +18,8 @@ const fx = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-v
 const teamReads: any[] = [];
 // a read that asks for a `<metric>_n` the producer does not publish: the Data API answers 400, which the read returns as []
 let sampleMissing = false;
+// a failed league_averages read ([] by the resource's contract)
+let averagesFail = false;
 const playerReads: any[] = [];
 const averageReads: any[] = [];
 vi.mock('../src/utils/telemetry', async (orig) => ({
@@ -31,6 +33,7 @@ vi.mock('../src/resources/sdv', async (orig) => {
         retrieveTeamSummaries: async (req: any) => { teamReads.push(req); return sampleMissing && req.extraColumns ? [] : fx[req.league ?? 'cfb'].team_summaries; },
         retrieveLeagueAverages: async (season: number, filters: any, league: string) => {
             averageReads.push({ season, ...filters, league });
+            if (averagesFail) return [];
             return filters.entity === 'team' ? fx[league].league_averages_team : fx[league][`league_averages_${filters.category}`] ?? [];
         },
         // the Data API's answer to each read: the unranked passers by volume, or the qualifiers by rank
@@ -56,7 +59,7 @@ let container: AstroContainer;
 beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
-beforeEach(() => { teamReads.length = 0; playerReads.length = 0; averageReads.length = 0; sampleMissing = false; });
+beforeEach(() => { teamReads.length = 0; playerReads.length = 0; averageReads.length = 0; sampleMissing = false; averagesFail = false; });
 
 const ON = { 'leaderboards-v2': true };
 async function teams(league: 'cfb' | 'nfl', category: string, metric: string, query = '', flags: Record<string, boolean> = ON) {
@@ -277,6 +280,15 @@ describe('player boards', () => {
         expect(n).toBeGreaterThan(150);
         const html = await passing('?sort=EPAplay&qualified=all', ON, 'receiving');
         expect(html).toContain('NFL Avg');
+        expect(html).not.toContain('id="lb-qualified"');
+        expect(playerReads.some((r) => r.filters?.EPAplay_rank__isnull)).toBe(false);
+    }, 60_000);
+
+    test('averages that did not read: no average row, no muting, and no All Players (its count is unknown)', async () => {
+        averagesFail = true;
+        const html = await passing('?sort=EPAplay&qualified=all');
+        expect(html).not.toContain('leaderboard-average');
+        expect(html).not.toContain('class="text-center text-muted');
         expect(html).not.toContain('id="lb-qualified"');
         expect(playerReads.some((r) => r.filters?.EPAplay_rank__isnull)).toBe(false);
     }, 60_000);
