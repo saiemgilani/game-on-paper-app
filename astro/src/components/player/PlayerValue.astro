@@ -17,10 +17,13 @@ const qb = row?.position === 'QB';
 const passes = row ? (qb ? `${count(row.pass_attempts)} passes` : `${count(row.targets)} targets`) : '';
 const sacks = count(row?.sacks);
 const rushes = row ? `${count(row.rush_attempts)} rushes${sacks > 0 ? `, ${sacks} sacks` : ''}` : '';
+const passN = row ? count(qb ? row.pass_attempts : row.targets) : 0;
+const rushN = row ? count(row.rush_attempts) + sacks : 0;
+// a part with no plays has no per-play estimate: the producer's 0 default would read as a measured value
 const parts = row ? [
-    { id: 'air', label: 'Air yards', title: 'Win probability added through the air: air yards on his passes or targets', war: row.air_war, ipa: row.air_ipa, plays: passes },
-    { id: 'yac', label: 'Yards after catch', title: 'Win probability added after the catch on his passes or targets', war: row.yac_war, ipa: row.yac_ipa, plays: passes },
-    { id: 'rush', label: 'Rushing', title: qb ? 'Win probability added on his rushes and sacks' : 'Win probability added on his rushes', war: row.rush_war, ipa: row.rush_ipa, plays: rushes },
+    { id: 'air', label: 'Air yards', title: 'Win probability added through the air: air yards on his passes or targets', war: row.air_war, ipa: passN > 0 ? row.air_ipa : null, plays: passes },
+    { id: 'yac', label: 'Yards after catch', title: 'Win probability added after the catch on his passes or targets', war: row.yac_war, ipa: passN > 0 ? row.yac_ipa : null, plays: passes },
+    { id: 'rush', label: 'Rushing', title: qb ? 'Win probability added on his rushes and sacks' : 'Win probability added on his rushes', war: row.rush_war, ipa: rushN > 0 ? row.rush_ipa : null, plays: rushes },
 ] : [];
 const lo = numberOrNull(row?.war_lower);
 const hi = numberOrNull(row?.war_upper);
@@ -34,7 +37,7 @@ const hi = numberOrNull(row?.war_upper);
         {rows === null ? (
             <p class="m-0 text-muted text-small" id="player-value-unavailable">{UNAVAILABLE}</p>
         ) : !row ? (
-            <p class="m-0 text-muted text-small" id="player-value-empty">No {season} WAR for {name}. The model rates QBs, RBs, WRs and TEs from 2006 on.</p>
+            <p class="m-0 text-muted text-small" id="player-value-empty">No {season} WAR for {name} yet. The model rates QBs, RBs, WRs and TEs from 2006 on, each season once it is built.</p>
         ) : (
             <div class="table-responsive" id="player-value-table">
                 <table class="table table-sm">
@@ -42,7 +45,7 @@ const hi = numberOrNull(row?.war_upper);
                         <tr>
                             <th class="text-left" colspan="1"><span class="visually-hidden">Component</span></th>
                             <th class="text-center" colspan="1"><abbr title="Wins above replacement">WAR</abbr></th>
-                            <th class="text-center" colspan="1"><abbr title="Win probability added per play">WPA/Play</abbr></th>
+                            <th class="text-center" colspan="1"><abbr title="Model estimate of the win probability he adds per play, against the league average">iWPA/Play</abbr></th>
                             <th class="text-center" colspan="1">Plays</th>
                         </tr>
                     </thead>
@@ -65,7 +68,7 @@ const hi = numberOrNull(row?.war_upper);
                 </table>
                 <p class="m-0 text-muted text-small numeral" id="player-value-interval">
                     {lo !== null && hi !== null
-                        ? `95% interval: ${war(lo)} to ${war(hi)}, from ${count(row.n_boot)} resamples of his team's drives.`
+                        ? `95% interval: ${war(lo)} to ${war(hi)}, from ${count(row.n_boot)} resamples of the season's drives.`
                         : 'No interval for this season.'}
                 </p>
             </div>

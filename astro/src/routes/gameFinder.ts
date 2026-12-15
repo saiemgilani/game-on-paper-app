@@ -14,6 +14,8 @@ import { isBasketball, LEAGUES, type League } from '../utils/league';
 import { retrieveAllTeams } from '../utils/teams';
 import { cleanTextForTeam } from '../utils/misc';
 import { BASKETBALL } from '../basketball/config';
+import { MBB_OTHER_DI } from '../nba/data/mbbTeams';
+import { WBB_OTHER_DI } from '../nba/data/wbbTeams';
 import { playerCache, setCache, uncacheable } from './basketball/cache';
 
 export interface FinderTeam { id: number; name: string }
@@ -23,7 +25,11 @@ export interface FinderTeam { id: number; name: string }
  * team data, football's team index), name-sorted. ponytail: current names; a team that has since moved is its new name.
  */
 export function finderTeams(league: League): FinderTeam[] {
-    const teams = isBasketball(league) ? BASKETBALL[league].teams.all.map((t) => ({ id: t.espn_id, name: t.name })) : retrieveAllTeams(league).map((t) => ({ id: t.team_id, name: t.name }));
+    // college basketball adds the programs that have left D-I since 2003 (the finder covers their seasons)
+    const departed = league === 'mbb' ? MBB_OTHER_DI : league === 'wbb' ? WBB_OTHER_DI : [];
+    const teams = isBasketball(league)
+        ? [...BASKETBALL[league].teams.all, ...departed.map((o) => o.team)].map((t) => ({ id: t.espn_id, name: t.name }))
+        : retrieveAllTeams(league).map((t) => ({ id: t.team_id, name: t.name }));
     // the meme-list team is lowercased wherever it is named, as in the page's rows
     return teams.map((t) => ({ ...t, name: cleanTextForTeam(t.name, t.id) })).sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -292,7 +292,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
         </Panel>
 
         {/* 'nfl-player-war': read only with the flag on, an NFL season (routes/player.ts); off, no war key and no block */}
-        {war !== undefined && <PlayerValue rows={war} season={season} name={name} />}
+        {war !== undefined && season !== null && <PlayerValue rows={war} season={season} name={name} />}
 
         {/* 'player-pass-direction': the team page's Passing Direction table over his own attempts; read only with the flag
             on (routes/player.ts), and no panel without a charted attempt. A Plus section once Plus launched: a reader without

@@ -99,17 +99,17 @@ describe('PlayerValue', () => {
         const html = await block([ADAMS_2015], 'Davante Adams');
         expect(cells(html, 'player-value-war')).toEqual(['Total', '-0.01', '—', '—']);
         expect(cells(html, 'player-value-yac')).toEqual(['Yards after catch', '-0.01', '-0.0006', '93 targets']);
-        expect(cells(html, 'player-value-rush')).toEqual(['Rushing', '0.00', '0.0000', '0 rushes']);
+        expect(cells(html, 'player-value-rush')).toEqual(['Rushing', '0.00', '—', '0 rushes']);
     });
     test('the interval when the release resampled drives', async () => {
         // illustrative interval values on Brady's real row (the fixture has no resamples)
         const html = await block([{ ...BRADY_2015, war_sd: 0.4, war_lower: 0.214, war_upper: 1.786, n_boot: 200 }]);
-        expect(html).toContain('95% interval: 0.21 to 1.79, from 200 resamples of his team');
+        expect(html).toContain('95% interval: 0.21 to 1.79, from 200 resamples of the season');
     });
     test('no row: the empty line; a failed read: unavailable', async () => {
         const empty = await block([], 'Davante Adams');
         expect(empty).toContain('id="player-value-empty"');
-        expect(empty).toContain('No 2015 WAR for Davante Adams. The model rates QBs, RBs, WRs and TEs from 2006 on.');
+        expect(empty).toContain('No 2015 WAR for Davante Adams yet. The model rates QBs, RBs, WRs and TEs from 2006 on, each season once it is built.');
         expect(empty).not.toContain('player-value-table');
         const failed = await block(null);
         expect(failed).toContain('id="player-value-unavailable"');
@@ -118,7 +118,7 @@ describe('PlayerValue', () => {
 });
 
 describe('the player page', () => {
-    test('read: the block after Situational Splits; not read (flag off): byte-identical to a page without the key', async () => {
+    test('read: the block after Situational Splits; not read (flag off): no block and no WAR text', async () => {
         const html = await page([ADAMS_2015]);
         expect(html).toContain('data-flag="nfl-player-war"');
         expect(html.indexOf('id="player-splits-panel"')).toBeLessThan(html.indexOf('data-flag="nfl-player-war"'));

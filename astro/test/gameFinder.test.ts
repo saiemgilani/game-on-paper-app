@@ -129,6 +129,10 @@ describe('the URL', () => {
         for (const l of ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const) expect(finderTeams(l).length, l).toBeGreaterThan(10);
         expect(finderTeams('nfl').find((t) => t.id === 12)?.name).toBe('Kansas City Chiefs');
         expect(finderTeams('cfb').some((t) => t.id === 333)).toBe(true);
+        // college basketball offers the programs that left D-I (Savannah State), and no team twice
+        expect(finderTeams('mbb').filter((t) => t.id === 2542).length).toBe(1);
+        expect(parseFinder(new URLSearchParams('pts=40&team=2542'), SEASONS, 2026, 'mbb', finderTeams('mbb').map((t) => t.id)).team).toBe(2542);
+        for (const l of ['mbb', 'wbb'] as const) expect(new Set(finderTeams(l).map((t) => t.id)).size, l).toBe(finderTeams(l).length);
         // the opponent key is kept in the cache key (the team key already was)
         expect(new URL(keyedRequest(new Request('https://gameonpaper.com/nba/games/find?pts=40&team=13&opp=2&utm_source=x')).url).search).toBe('?opp=2&pts=40&team=13');
     });

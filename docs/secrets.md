@@ -27,7 +27,7 @@ vars in `astro/wrangler.jsonc`.
 No workflow sets these. Set or rotate one with `npx wrangler secret put <NAME>` from `astro/`; it takes effect on the
 next request, with no deploy.
 
-| Worker name | Used in | Used for |
+| Worker name | Read in (main files) | Used for |
 |---|---|---|
 | `PRO_COOKIE_SECRET` | `middleware.ts`, `worker.ts`, `pages/account*`, `pages/billing/*`, `pages/pro/*` | signs the Pro/Plus session cookie; rotating it signs every subscriber out |
 | `ADMIN_SESSION_SECRET` | `utils/adminSession.ts`, `utils/adminAuth.ts` | signs the admin session |
@@ -73,6 +73,6 @@ The deploy-api job writes these into the container's `.env` from Actions secrets
 | `CF_EVIDENCE_BYPASS` | deploy, flag-evidence, journey | the `gop_evidence` cookie that skips bot checks for CI page loads |
 | `JOURNEY_KEY` | journey, flag-evidence | must match the Worker's `JOURNEY_KEY` |
 | `DISCORD_ALERT_WEBHOOK_URL` | journey | journey failure alerts |
-| `ADMIN_USER` | deploy, packs-backfill, purge-game-cache | admin calls from jobs |
-| `ADMIN_PASS` | deploy, packs-backfill, purge-game-cache, journey, flag-evidence | admin calls from jobs |
-| `SDV_AUTH_TOKEN_API` | deploy, packs-backfill | the API's Data API key |
+| `ADMIN_USER` | packs-backfill, purge-game-cache (and deployed, table 1) | admin calls from jobs |
+| `ADMIN_PASS` | packs-backfill, purge-game-cache, journey, flag-evidence (and deployed, table 1) | admin calls from jobs |
+| `SDV_AUTH_TOKEN_API` | packs-backfill (and deployed, table 3) | the API's Data API key |

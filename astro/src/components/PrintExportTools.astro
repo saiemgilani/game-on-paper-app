@@ -7,7 +7,7 @@
 </div>
 <style is:inline>
 @media print {
-    header:not(.blog-header), nav[aria-label="breadcrumb"], body > .container-fluid.border-top,
+    header, nav[aria-label="breadcrumb"], body > .container-fluid.border-top,
     button, select, input, .btn, .dropdown, .toggle-link, .print-export-control { display: none !important; }
     .table-responsive, .overflow-auto { overflow: visible !important; }
     table { width: 100% !important; font-size: 9pt; }
@@ -20,6 +20,8 @@
 @media print and (prefers-color-scheme: dark) {
     html, body { background: white !important; }
     body * { color: black !important; background-color: transparent !important; }
+    /* the charts drew their dark palette into pixels; invert to light, hue-rotate to keep team colors near their hue */
+    canvas { filter: invert(1) hue-rotate(180deg); }
 }
 </style>
 <script>
@@ -40,7 +42,7 @@
             a.href = '#';
             a.download = pngFileName(title);
             a.textContent = 'Download PNG';
-            a.setAttribute('aria-label', `Download ${title} as PNG`);
+            a.setAttribute('aria-label', `Download PNG: ${title}`);
             a.addEventListener('click', (e) => {
                 const srcs = [...panel.querySelectorAll('canvas')].filter((c) => c.width > 0 && c.height > 0);
                 if (srcs.length === 0) { e.preventDefault(); return; }
