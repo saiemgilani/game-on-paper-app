@@ -8,6 +8,7 @@ import type { SDVTeamSummary } from "../../resources/sdv";
 import type { ChartConfiguration, ChartData, ChartDataset, ChartItem } from "chart.js";
 import { BoxPlotController, BoxAndWiskers } from '@sgratzl/chartjs-chart-boxplot';
 import { freshnessSubtitle, freshnessTime } from '../../utils/freshness';
+import { stampExportStyle } from '../../utils/chartExport';
 
 // metricTitle: National Trends names its own sort keys (nationalTrendsTitle); the team chart's team_summaries columns
 // keep generateTeamMetricTitle
@@ -98,6 +99,14 @@ function buildTeamChartData(teams: SDVTeamSummary[], color: string | null, perce
         } else {
             img.src = teamLogoUrl(leagueFromLocation(), teamId, isDarkMode)
         }
+        // a logo that fails to load would make Chart.js draw a broken image (drawImage throws): plain points instead
+        img.onerror = () => {
+            for (const ds of datasets as any[]) {
+                if (ds.pointStyle === img) ds.pointStyle = 'circle';
+                else if (Array.isArray(ds.pointStyle)) ds.pointStyle = ds.pointStyle.map((p: unknown) => (p === img ? 'circle' : p));
+            }
+            trendsChart?.update();
+        };
 
         const publishedData = seasons.map(p => {
             const element = composite[p]
@@ -365,6 +374,7 @@ function generateChart(chartContext: HTMLElement | null) {
     } else {
         reconfigureChart(trendsChart, config)
     }
+    stampExportStyle(trendsChart.canvas);
 }
 
 async function waitToGenerateChart() {
