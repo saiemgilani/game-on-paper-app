@@ -120,6 +120,11 @@ export function median(values: number[]): number | null {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
+/** Each metric's median over the points that have it (ACC-2026-0374: every D-I team's, beside one conference's plot). */
+export function metricMedians(points: readonly ScatterPoint[], metrics: readonly AxisMetric[]): Partial<Record<AxisMetric, number | null>> {
+  return Object.fromEntries(metrics.map((m) => [m, median(points.map((p) => pointValue(p, m)).filter((v): v is number => v !== null))]));
+}
+
 /** Two different metrics, for the "Random" button. */
 export function randomPair<M extends AxisMetric = ScatterMetric>(rand: () => number = Math.random, metrics: readonly M[] = SCATTER_METRICS as readonly AxisMetric[] as readonly M[]): [M, M] {
   const n = metrics.length;
@@ -129,8 +134,8 @@ export function randomPair<M extends AxisMetric = ScatterMetric>(rand: () => num
 }
 
 /** ESPN's resizing endpoint for the same headshot path: faces are drawn ~26 px wide, not 350. */
-export function smallHeadshot(href: string, width = 96): string {
+export function smallHeadshot(href: string, width = 96, height = Math.round((width * 254) / 350)): string {
   // The path of an absolute href (a relative one is already a path): a string op, so it cannot throw.
   const path = href.replace(/^[a-z][a-z\d+.-]*:\/\/[^/]+/i, "").split(/[?#]/)[0];
-  return `https://a.espncdn.com/combiner/i?img=${encodeURIComponent(path)}&w=${width}&h=${Math.round((width * 254) / 350)}`;
+  return `https://a.espncdn.com/combiner/i?img=${encodeURIComponent(path)}&w=${width}&h=${height}`;
 }

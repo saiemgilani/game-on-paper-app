@@ -886,6 +886,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // WAR always with its 90% interval) and "Shot Making" (points over expected, shot_quality_season, BB-D9); the impact board keeps
     // player_impact's WAR. Off: the board select and every board are today's, byte for byte.
     'bball-war-boards': 'preview',
+    // ACC-2026-0389, inside 'bball-leaderboards-v2': a conference select on the college boards (/mbb/leaderboards and
+    // /wbb/leaderboards, every board), the scatter's conference list (basketball/dashboards.ts). `?conference=<slug>` keeps
+    // that conference's teams' rows: the ESPN team id the Teams, WAR, Shot Making and Lineups rows carry, and for the Impact
+    // board each player's team from the season's ncaa_player_crosswalk. A chosen conference reads up to 10,000 rows
+    // (CLASS_CAP) instead of the 500 most used, and the caption names the cap; ranks, percentiles and shading stay the producer's among every D-I row, and the page says so.
+    // Off: no read and the boards are today's, byte for byte.
+    'bball-leaderboards-conference': 'preview',
     // The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player
     // view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting
     // axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings
@@ -899,6 +906,16 @@ export const FLAGS: Record<string, FeatureState> = {
     // factors. Both keep the conference filter. College has no SPM, so its impact axes are RAPM's three; a season with none
     // yet opens on the shooting axes with a note, as the pros' do. Off: no read and the scatter page is today's, byte for byte.
     'bball-college-impact-scatter': 'preview',
+    // ACC-2026-0374 (BB-G64), inside 'bball-college-impact-scatter': the college team view of one conference
+    // (/mbb/scatter?view=teams&conference=sec) gets a medians select, the conference's own medians (the default) or every
+    // D-I team's (`?medians=di`, each metric's median over the season's rated teams, the plot widened to show them). All
+    // D-I has no select. Off: the crosshair is the plotted teams' medians and the page is today's, byte for byte.
+    'bball-scatter-conference-medians': 'preview',
+    // ACC-2026-0383, inside 'bball-college-impact-scatter': the college team view's Faces mode draws each team's whole logo,
+    // unclipped, as football's scatters do, while the logos would cover at most a fifth of the plot (nba/charts/scatterChart.ts
+    // logosUncrowded: every conference; All D-I keeps the crop while more than ~107 teams are rated), the dark-mode file in dark mode; crowded, the circle crop stays.
+    // Off: the circle crop everywhere and the page is today's, byte for byte.
+    'bball-scatter-full-logos': 'preview',
     // The football game page's Team Stats panel gets a traditional "Box Score" table (first downs,
     // total / pass / rush yards, C/ATT, 3rd and 4th down, penalties, turnovers, possession) read from
     // ESPN's box (utils/officialBox.ts officialTeamBox), full game only. Off: the panel is unchanged.

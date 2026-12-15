@@ -162,10 +162,15 @@ export function scatterConferenceOptions(teamRows: readonly TeamGroupRow[], grou
     return ids.map((id) => ({ slug: conferenceSlug(id), label: names.get(id) ?? conferenceSlug(id) })).sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** Rows of one conference's teams that season ('all' = every row). Team ids in the reference are text, parsed behind /^\d+$/. */
+/** One conference's ESPN team ids that season. Team ids in the reference are text, parsed behind /^\d+$/. */
+export function conferenceTeamIds(teamRows: readonly TeamGroupRow[], slug: string): Set<number> {
+    return new Set(teamRows.filter((r) => /^\d+$/.test(String(r.team_id)) && conferenceSlug(r.conference_id) === slug).map((r) => Number(r.team_id)));
+}
+
+/** Rows of one conference's teams that season ('all' = every row). */
 export function filterByConference<T extends { team_id: number }>(rows: readonly T[], teamRows: readonly TeamGroupRow[], slug: string): T[] {
     if (slug === 'all') return [...rows];
-    const teams = new Set(teamRows.filter((r) => /^\d+$/.test(String(r.team_id)) && conferenceSlug(r.conference_id) === slug).map((r) => Number(r.team_id)));
+    const teams = conferenceTeamIds(teamRows, slug);
     return rows.filter((r) => teams.has(r.team_id));
 }
 

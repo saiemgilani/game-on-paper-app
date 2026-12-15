@@ -6,7 +6,9 @@
  * components/routes/BasketballLeaderboardsRoute.astro.
  */
 import type { AstroGlobal } from 'astro';
-import { BOARD_CAP, CLASS_CAP, retrieveBoard, type BoardRow } from '../../resources/leaderboards';
+import { conferenceTeamIds, isSeasonMember, scatterConferenceOptions, type ConferenceOption } from '../../basketball/dashboards';
+import { BOARD_CAP, CLASS_CAP, retrieveBoard, retrieveNcaaPlayerTeams, type BoardRow } from '../../resources/leaderboards';
+import { retrieveConferenceRows } from '../../resources/nbaShots';
 import { retrieveClassIds } from '../../resources/playerClass';
 import { inClass, parseClass, type PlayerClass } from '../../utils/classFilter';
 import { boardsFor, boardSpec, hasPercentiles, isQualified, parseControls, sortRows, type Board, type BoardSpec, type Controls } from '../../utils/leaderboards';
@@ -47,6 +49,13 @@ export interface LeaderboardsParams {
     cap?: number;
     /** the class read came back empty: the season has no class listing yet */
     classMissing?: true;
+    /**
+     * ACC-2026-0389 ('bball-leaderboards-conference', college): the conference select's options and the slug chosen ('all':
+     * every row, the default). Absent with the flag off, or when the season's conference read failed (the page is then not cached).
+     */
+    conference?: { options: ConferenceOption[]; selected: string };
+    /** a conference was asked for but the season's conference read failed: every conference is shown, and the page says so */
+    conferenceFailed?: true;
 }
 
 /** The college player boards a class filter applies to, and the column holding the id its roster read returns. */
@@ -66,7 +75,13 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     // ACC-2026-0118: college only; the Impact board is keyed by stats.ncaa.org ids, the WAR and POE boards by ESPN's
     const classOffered = (league === 'mbb' || league === 'wbb') && CLASS_ID_COL[asked.board] !== undefined && isFeatureEnabled('leaderboard-class-filter', Astro.locals);
     const playerClass = classOffered ? parseClass(sp) : undefined;
-    const cap = playerClass ? CLASS_CAP : BOARD_CAP;
+    // ACC-2026-0389: college boards filter to one conference's teams (the scatter's conference list); every board's rows
+    // carry an ESPN team id but the Impact board's, whose players map to theirs through ncaa_player_crosswalk
+    const confOffered = (league === 'mbb' || league === 'wbb') && isFeatureEnabled('bball-leaderboards-conference', Astro.locals);
+    const confAsked = confOffered ? (sp.get('conference') ?? '') : '';
+    const confFiltered = confAsked !== '' && confAsked !== 'all';
+    const confP = confOffered ? retrieveConferenceRows(season, league) : undefined;
+    confP?.catch(() => {});
     let rows: BoardRow[] | null = null;
     let names = new Map<string, string>();
     let asOf: string | null | undefined;
@@ -76,16 +91,41 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     let pool: BoardRow[] | null = null;
     // the season has no class listing (an empty roster or crosswalk read): the board says so, not "no freshman qualifies"
     let classMissing = false;
+    // the conference select: an unknown slug is every row; a failed conference read drops the select (and the filter)
+    let conference: LeaderboardsParams['conference'];
+    let confTeams: Set<number> | undefined;
+    let confFailed = false;
+    if (confP) {
+        try {
+            const c = await confP;
+            const options = scatterConferenceOptions(c.teams, c.groups, season, league);
+            const selected = options.some((o) => o.slug === confAsked) ? confAsked : 'all';
+            conference = { options, selected };
+            // the season's members only, the rule the conference list itself uses (scatterConferenceOptions)
+            if (selected !== 'all') confTeams = new Set([...conferenceTeamIds(c.teams, selected)].filter((id) => isSeasonMember(league, id, season)));
+        } catch (e: any) {
+            console.error(`ERROR while loading the ${league} conferences for the ${season} leaderboards: ${e}, ${e?.stack}`);
+            confFailed = true;
+        }
+    }
+    // a class or a known conference reads up to CLASS_CAP rows, not BOARD_CAP's most-used 500, which would leave out
+    // their low-usage players (an unknown slug or a failed conference read filters nothing, so it keeps BOARD_CAP)
+    const cap = playerClass || confTeams ? CLASS_CAP : BOARD_CAP;
     try {
-        const [read, ids] = await Promise.all([
+        const [read, ids, playerTeams] = await Promise.all([
             retrieveBoard(league, season, asked.board, asked.group, asked.unit, asked.impact, cap),
             playerClass ? retrieveClassIds(league, season, playerClass, asked.board === 'impact') : undefined,
+            confTeams && asked.board === 'impact' ? retrieveNcaaPlayerTeams(league, season) : undefined,
         ]);
         ({ rows, names, asOf, currentFailed } = read);
         pool = rows;
         if (ids) {
             classMissing = ids.size === 0;
             rows = rows.filter(inClass(ids, CLASS_ID_COL[asked.board]!));
+        }
+        if (confTeams) {
+            const teams = confTeams;
+            rows = rows.filter((r) => (playerTeams ? (playerTeams.get(String(r.player_id)) ?? []) : [Number(r.team_id)]).some((t) => teams.has(t)));
         }
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${asked.board} board for ${season}: ${e}, ${e?.stack}`);
@@ -97,7 +137,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     const spec = boardSpec(controls.board, league, controls.group, controls.impact, bpmOnly);
     const sortCol = spec.cols.find((c) => c.key === controls.sort)!;
     const kept = controls.qualified ? all.filter((r) => isQualified(r, spec, league)) : all;
-    if (rows && rows.length > 0 && !currentFailed) setCache(Astro, seasonCache(league));
+    if (rows && rows.length > 0 && !currentFailed && !confFailed) setCache(Astro, seasonCache(league));
     else uncacheable(Astro);
     return {
         league, season, seasons, current, controls, spec,
@@ -111,7 +151,11 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
         ...(asOf !== undefined ? { asOf } : {}),
         ...(currentFailed ? { currentFailed } : {}),
         ...(classOffered ? { classOffered: true as const } : {}),
-        ...(playerClass ? { playerClass, cap } : {}),
+        ...(playerClass ? { playerClass } : {}),
+        // the read's cap whenever it is not BOARD_CAP (a class or a conference read up to CLASS_CAP rows), for the caption
+        ...(cap !== BOARD_CAP ? { cap } : {}),
         ...(classMissing ? { classMissing: true as const } : {}),
+        ...(conference ? { conference } : {}),
+        ...(confFailed && confFiltered ? { conferenceFailed: true as const } : {}),
     };
 }

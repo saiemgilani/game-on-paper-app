@@ -25,7 +25,7 @@ import { basketballHelpKey, metricHelpButton, metricHelpPopovers } from '../../u
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: LeaderboardsParams }
-const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, bpmOnly = false } = Astro.props.data;
+const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, conference, conferenceFailed, bpmOnly = false } = Astro.props.data;
 const { board, group, unit, impact, bases, basis, view, qualified, sort, basisFallback, viewFallback } = controls;
 const vsCurrent = board === 'impact' && impact === 'current';
 // 'bball-metric-help': a "?" beside each column with a glossary entry, its definition in a popover on tap (the column
@@ -47,13 +47,17 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: lname, url: lp('/'), active: fal
 // ACC-2026-0118: with the class select offered, ?class= is one more kept parameter (absent: every class), and a switch to
 // another player board keeps it
 const classParam: Record<string, string> = classOffered ? { class: playerClass ?? '' } : {};
-const params: Record<string, string> = { season: String(season), board, group, unit: String(unit), impact, basis, view, qualified: qualified ? 'yes' : 'all', sort, ...classParam };
+// ACC-2026-0389 ('bball-leaderboards-conference'): ?conference= is kept the same way (absent: every conference), on every board
+const confSlug = conference && conference.selected !== 'all' ? conference.selected : '';
+const confLabel = conference?.options.find((o) => o.slug === confSlug)?.label;
+const confParam: Record<string, string> = conference ? { conference: confSlug } : {};
+const params: Record<string, string> = { season: String(season), board, group, unit: String(unit), impact, basis, view, qualified: qualified ? 'yes' : 'all', sort, ...classParam, ...confParam };
 // a bare URL's board: impact, or teams for college without Plus once 'gop-plus' launched (parseControls). Then every link
 // names its board (no default matches), so a URL means the same board to a viewer with Plus and one without
 const boardDefault = defaultBoard(league, bpmOnly) === 'impact' ? 'impact' : '';
-const defaults: Record<string, string> = { season: String(current), board: boardDefault, group: 'ratings', unit: '5', impact: 'measures', basis: spec.defaultBasis, view: 'values', qualified: 'yes', sort: spec.defaultSort, class: '' };
+const defaults: Record<string, string> = { season: String(current), board: boardDefault, group: 'ratings', unit: '5', impact: 'measures', basis: spec.defaultBasis, view: 'values', qualified: 'yes', sort: spec.defaultSort, class: '', conference: '' };
 const url = (p: Record<string, string>) => withParams(path, { ...params, ...p }, defaults);
-const fresh = (p: Record<string, string>) => withParams(path, { season: String(season), ...(playerClass && p.board in CLASS_ID_COL ? { class: playerClass } : {}), ...p }, { season: String(current), board: boardDefault, group: 'ratings', unit: '5', impact: 'measures' });
+const fresh = (p: Record<string, string>) => withParams(path, { season: String(season), ...(playerClass && p.board in CLASS_ID_COL ? { class: playerClass } : {}), ...(confSlug ? { conference: confSlug } : {}), ...p }, { season: String(current), board: boardDefault, group: 'ratings', unit: '5', impact: 'measures' });
 const impactViews = impactViewsFor(league, isFeatureEnabled('wnba-current-impact', Astro.locals));
 // stay on the uncacheable /preview surface (utils/preview.ts keepPreviewSurface), as on /nba/cup
 const NAV = SELECT_NAV;
@@ -194,6 +198,15 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
               </select>
             </Fragment>
           )}
+          {conference && (
+            <Fragment>
+              <label class="visually-hidden" for="lb-conference">Conference</label>
+              <select id="lb-conference" class="form-select w-auto" onchange={NAV} data-flag="bball-leaderboards-conference">
+                <option value={url({ conference: '' })} selected={!confSlug}>All conferences</option>
+                {conference.options.map((o) => (<option value={url({ conference: o.slug })} selected={o.slug === confSlug}>{o.label}</option>))}
+              </select>
+            </Fragment>
+          )}
           {seasons.length > 1 && (
             <Fragment>
               <label class="visually-hidden" for="lb-season">Season</label>
@@ -214,10 +227,16 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
     {playerClass && (
       <p class="small text-muted" id="lb-class-note">{classNote(playerClass)}</p>
     )}
+    {conferenceFailed && (
+      <p class="small text-muted" id="lb-conference-unavailable">The conference list is temporarily unavailable, so every conference is shown.</p>
+    )}
+    {confLabel && (
+      <p class="small text-muted" id="lb-conference-note">{board === 'teams' ? `${confLabel} teams` : board === 'lineups' ? `${confLabel} teams' units` : `Players on ${confLabel} teams`} only; ranks, percentiles and shading are still among every D-I {board === 'teams' ? 'team' : board === 'lineups' ? 'unit' : 'player'}.</p>
+    )}
     {rows === null ? (
       <p class="text-muted" id="lb-unavailable">The {label} leaderboard is temporarily unavailable. Please try again shortly.</p>
     ) : rows.length === 0 ? (
-      <p class="text-muted" id="lb-empty">{read === 0 ? `There are no ${label} rows for this board yet.` : playerClass ? (<Fragment>{classMissing ? `There is no class listing for ${label} yet, so this board cannot be filtered by class. ` : `No ${CLASS_NOUN[playerClass]} on this board meets its filters yet. `}<a href={url({ class: '' })}>Show every class</a>.</Fragment>) : 'No row qualifies yet. Choose "All" to see every row.'}</p>
+      <p class="text-muted" id="lb-empty">{read === 0 ? `There are no ${label} rows for this board yet.` : playerClass ? (<Fragment>{classMissing ? `There is no class listing for ${label} yet, so this board cannot be filtered by class. ` : `No ${CLASS_NOUN[playerClass]} on this board meets its filters yet. `}<a href={url({ class: '' })}>Show every class</a>.</Fragment>) : confLabel ? (<Fragment>No {confLabel} row on this board meets its filters yet. <a href={url({ conference: '' })}>Show every conference</a>.</Fragment>) : 'No row qualifies yet. Choose "All" to see every row.'}</p>
     ) : (
       <Fragment>
         <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? 'Unshaded: the producer publishes no percentiles for this board yet.' : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}{bpmOnly && board === 'impact' && (<span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href="/pricing#plus">GoP Plus</a>.</span>)}</p>
