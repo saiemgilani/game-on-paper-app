@@ -71,7 +71,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.winner.id, g.loser.id]))];
       </table>
     </div>
     {hostBowls.length > 0 && (
-      <p class="small text-muted mt-3">The BCS title game was {hostBowls.map((g) => `the ${g.game} in ${g.season}`).join(' and ')}.</p>
+      <p class="small text-muted mt-3">The BCS title game was {hostBowls.map((g, i) => (i === 0 ? `the ${g.game} for the ${g.season} season` : `the ${g.game} for ${g.season}`)).join(' and ')}.</p>
     )}
   </div>
   <DarkModeLogos teamIds={shownIds} />

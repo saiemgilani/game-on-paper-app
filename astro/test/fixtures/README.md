@@ -1083,7 +1083,7 @@ the counts, the top games (college 401760426, GEI 8.60; NFL 401772834, GEI 8.73)
 ## `champions-cfb.json.gz`, `champions-nfl.json.gz`
 The champions pages' own reads (S13, `resources/champions.ts`): college `{ schedule }`, the 1,063 `cfb.schedule` postseason
 rows (`season_type_id` 3) of 2004 through 2026, every division (FBS bowls and the CFP; the FCS, Division II and III
-playoffs; 2026's bowls not yet played); the NFL `{ schedule, espn_schedule }`, nflverse's 24 Super Bowl rows of 2002-2025
+playoffs; 2026's bowls, most not yet played); the NFL `{ schedule, espn_schedule }`, nflverse's 24 Super Bowl rows of 2002-2025
 (`nfl.schedule`, `game_type` SB) and ESPN's 276 postseason rows of 2002-2025 (`nfl.espn_schedule`).
 
 **Provenance (2026-12-15 22:07 UTC):** captured from the live Data API with the pages' queries:

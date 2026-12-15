@@ -150,19 +150,49 @@ export function cfbTitleGames(rows: PostseasonRow[]): TitleGame[] {
 
 /**
  * The NFL's Super Bowls: each nflverse 'SB' row joined to its ESPN postseason row by ESPN event id. The ESPN row must
- * carry the nflverse row's game id and score, so a mismatched join yields no row rather than another game.
+ * carry the nflverse row's season, game id and score (the pair of scores: the two sources may disagree on which side
+ * of a neutral-site game is home), so a mismatched join yields no row rather than another game. An ESPN id listed
+ * twice is no join at all.
  */
 export function nflTitleGames(postseason: PostseasonRow[], superBowls: SuperBowlRow[]): TitleGame[] {
-    const byEspnId = new Map(postseason.map((r) => [String(r.game_id), r]));
+    const byEspnId = new Map<string, PostseasonRow | null>();
+    for (const r of postseason) {
+        const id = String(r.game_id);
+        byEspnId.set(id, byEspnId.has(id) ? null : r);
+    }
+    const scores = (a: number | null, b: number | null) => [a, b].sort((x, y) => (x ?? -1) - (y ?? -1)).join('-');
     const candidates: { row: PostseasonRow; game: string }[] = [];
     for (const sb of superBowls) {
         if (sb.game_type !== 'SB' || sb.espn == null) continue;
         const row = byEspnId.get(String(sb.espn));
         if (!row || row.season !== sb.season || row.nflverse_game_id !== sb.game_id) continue;
-        if (row.home_points !== sb.home_score || row.away_points !== sb.away_score) continue;
+        if (sb.home_score == null || sb.away_score == null) continue;
+        if (scores(row.home_points, row.away_points) !== scores(sb.home_score, sb.away_score)) continue;
         candidates.push({ row, game: 'Super Bowl' });
     }
     return perSeason(candidates);
+}
+
+/**
+ * The newest season whose title game has been played by `now`: both leagues' finals are over by March 1 (the CFP's in
+ * January, the Super Bowl in February), so from March 1 it is last year's season, before it the one before.
+ */
+export function newestPlayedSeason(now: number): number {
+    const d = new Date(now);
+    return d.getUTCMonth() >= 2 ? d.getUTCFullYear() - 1 : d.getUTCFullYear() - 2;
+}
+
+/**
+ * The seasons from `first` through the newest one played (newestPlayedSeason, or the newest row if later) that have no
+ * row: each is a title game the data should hold (every season has one) but that no rule could pick. The season still
+ * being played is never in it.
+ */
+export function missingSeasons(games: TitleGame[], first: number, now: number = Date.now()): number[] {
+    const shown = new Set(games.map((g) => g.season));
+    const newest = Math.max(newestPlayedSeason(now), ...shown);
+    const out: number[] = [];
+    for (let s = first; s <= newest; s++) if (!shown.has(s)) out.push(s);
+    return out;
 }
 
 export function isChampionsPath(pathname: string): boolean {

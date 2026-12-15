@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
-import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { PostseasonRow, SuperBowlRow } from '../src/utils/champions';
 import { withoutRoot } from './helpers/astroRoot';
 
@@ -20,7 +20,9 @@ vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import(
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => (k === 'ADMIN_PASS' ? 'test-secret' : 'test') }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
-const { BCS_TITLE_GAME_PINS, CFP_FIRST_SEASON, cfbTitleGameName, cfbTitleGames, isChampionsPath, nflTitleGames } = await import('../src/utils/champions');
+const { BCS_TITLE_GAME_PINS, CFP_FIRST_SEASON, cfbTitleGameName, cfbTitleGames, isChampionsPath, missingSeasons, newestPlayedSeason, nflTitleGames } = await import('../src/utils/champions');
+/** the capture's day, 2026-12-15: the 2025 finals are played, the 2026 ones are not */
+const CAPTURED = Date.UTC(2026, 11, 15);
 const { retrieveTitleGames } = await import('../src/resources/champions');
 const { loadChampions } = await import('../src/routes/champions');
 const { default: ChampionsPage } = await import('../src/components/history/ChampionsPage.astro');
@@ -51,6 +53,9 @@ const NFL_CHAMPIONS: Record<number, string> = {
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+// the loader's gap check reads the clock (newestPlayedSeason): every test runs on the capture's day
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(CAPTURED); });
+afterEach(() => { vi.useRealTimers(); });
 
 /** Serve each table from its fixture, recording each read. */
 function serve() {
@@ -121,9 +126,14 @@ describe('college: the title game per season', () => {
         at('401769076').completed = false; // 2025's final not final
         Object.assign(at('401677192'), { home_points: 30, away_points: 30 }); // 2024 a tie
         at('330070333').away_points = null; // 2012 a missing score
+        at('400610325').completed = null; // 2014's final not marked final
+        at('400852743').home_id = null; // 2015 a team without an id
         const seasons = cfbTitleGames(rows).map((g) => g.season);
-        for (const s of [2010, 2025, 2024, 2012]) expect(seasons, String(s)).not.toContain(s);
-        expect(seasons).toHaveLength(18);
+        for (const s of [2010, 2025, 2024, 2012, 2014, 2015]) expect(seasons, String(s)).not.toContain(s);
+        expect(seasons).toHaveLength(16);
+        // the newest seasons too: by the capture's day 2025's final had been played
+        expect(missingSeasons(cfbTitleGames(rows), 2004, CAPTURED)).toEqual([2010, 2012, 2014, 2015, 2024, 2025]);
+        expect(missingSeasons(cfbTitleGames(rows), 2004, Date.UTC(2026, 0, 10))).toEqual([2010, 2012, 2014, 2015, 2024]);
         // a pinned season takes its pin only: a note naming the BCS game elsewhere in 2007 adds nothing
         const noted = clone(CFB.schedule);
         noted.find((r) => r.season === 2007 && String(r.game_id) !== '280070194')!.notes = 'ALLSTATE BCS NATIONAL CHAMPIONSHIP';
@@ -158,6 +168,22 @@ describe('the NFL: the Super Bowl per season', () => {
         sbs.find((r) => r.season === 2022)!.game_id = '2022_21_KC_CIN'; // the AFC title game's nflverse id
         expect(nflTitleGames(NFL.espn_schedule, sbs).map((g) => g.season)).not.toContain(2022);
         expect(nflTitleGames(NFL.espn_schedule, [...NFL.schedule, { ...NFL.schedule[0] }]).map((g) => g.season)).not.toContain(NFL.schedule[0].season);
+        // another season on ESPN's side, a row that is not a Super Bowl, an ESPN id listed twice
+        const seasoned = clone(NFL.espn_schedule);
+        seasoned.find((r) => String(r.game_id) === '401438030')!.season = 2021; // the 2022 Super Bowl
+        expect(nflTitleGames(seasoned, NFL.schedule).map((g) => g.season)).not.toContain(2022);
+        const typed = clone(NFL.schedule);
+        typed.find((r) => r.season === 2019)!.game_type = 'CON';
+        expect(nflTitleGames(NFL.espn_schedule, typed).map((g) => g.season)).not.toContain(2019);
+        const twice = [...NFL.espn_schedule, { ...NFL.espn_schedule.find((r) => String(r.game_id) === '401220403')! }]; // 2020's
+        expect(nflTitleGames(twice, NFL.schedule).map((g) => g.season)).not.toContain(2020);
+    });
+    test('the score is compared as a pair: the sources may disagree on which side of a neutral-site game is home', () => {
+        const flipped = clone(NFL.espn_schedule);
+        const r = flipped.find((x) => String(x.game_id) === '401671889')!; // 2024: PHI 40, KC 22
+        Object.assign(r, { home_id: r.away_id, home_team: r.away_team, home_abbreviation: r.away_abbreviation, home_points: r.away_points,
+            away_id: r.home_id, away_team: r.home_team, away_abbreviation: r.home_abbreviation, away_points: r.home_points });
+        expect(nflTitleGames(flipped, NFL.schedule).find((g) => g.season === 2024)).toMatchObject({ winner: { abbr: 'PHI', score: 40 }, loser: { abbr: 'KC', score: 22 } });
     });
 });
 
@@ -191,6 +217,37 @@ describe('the reads and the loader', () => {
             expect(cache).toEqual([{ maxAge: 21600, swr: 21600, tags: [lg] }]);
         }
     });
+    test('a season inside the list that no rule could pick: the rest shown, logged, held 15 minutes', async () => {
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        reads.mockImplementation(async () => CFB.schedule.filter((r) => String(r.game_id) !== '310102483')); // 2010's title game
+        const { astro, cache } = fakeAstro('/history/champions');
+        const r = await loadChampions(astro, 'cfb') as any;
+        expect(r.games).toHaveLength(21);
+        expect(cache).toEqual([{ maxAge: 900, swr: 0, tags: ['cfb'] }]);
+        expect(err).toHaveBeenCalledWith('ERROR: the cfb champions list has no title game for 2010');
+        expect(missingSeasons(cfbTitleGames(CFB.schedule), 2004, CAPTURED)).toEqual([]);
+        expect(missingSeasons(nflTitleGames(NFL.espn_schedule, NFL.schedule), 2002, CAPTURED)).toEqual([]);
+        // the season whose finals are being played is never missing: March 1 turns it over
+        expect([Date.UTC(2027, 0, 20), Date.UTC(2027, 1, 28, 23), Date.UTC(2027, 2, 1)].map(newestPlayedSeason)).toEqual([2025, 2025, 2026]);
+    });
+    test('a read that never answers fails at the 10 s deadline: unavailable, not a hung page', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.useFakeTimers();
+        vi.setSystemTime(CAPTURED);
+        try {
+            reads.mockImplementation(() => new Promise(() => {}));
+            const { astro, headers } = fakeAstro('/nfl/history/champions');
+            const p = loadChampions(astro, 'nfl');
+            await vi.advanceTimersByTimeAsync(9_999);
+            let settled = false;
+            p.then(() => { settled = true; });
+            await vi.advanceTimersByTimeAsync(0);
+            expect(settled).toBe(false);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(await p).toEqual({ unavailable: true });
+            expect(headers.get('Cache-Control')).toBe('no-store');
+        } finally { vi.useRealTimers(); }
+    });
     test('a failed read, or an answer without a title game: unavailable, uncacheable', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         reads.mockRejectedValue(new Error('503'));
@@ -219,10 +276,14 @@ describe('the template', () => {
         expect(html).toContain('href="/year/2025/team/84"'); // Indiana
         expect(html).toContain('href="/year/2025/team/2390"'); // Miami, the runner-up
         expect(html).toContain('>27-21</a>');
+        // in its row and in order: the champion's cell, the score, the runner-up's cell
+        expect(html).toMatch(/data-season="2025">\s*<td[^>]*>2025<\/td>\s*<td class="text-left">\s*<a href="\/year\/2025\/team\/84"[\s\S]*?>27-21<\/a><\/td>\s*<td class="text-left">\s*<a href="\/year\/2025\/team\/2390"/);
+        // the 2004 note in USC's (the champion's) cell, before the score
+        expect(html).toMatch(/data-season="2004">[\s\S]*?team\/30"[\s\S]*?BCS title vacated in 2011 \(the AP title stands\)<\/div>\s*<\/td>\s*<td class="text-center numeral text-nowrap"><a href="\/game\/250040030"/);
         expect(html).toContain('img.team-logo-84'); // DarkModeLogos' dark-mode rule
         expect(html).toContain('class="img-fluid team-logo-84 me-2"');
         expect(html).toContain('BCS title vacated in 2011 (the AP title stands)');
-        expect(html).toContain('The BCS title game was the Orange Bowl in 2004 and the Rose Bowl in 2005.');
+        expect(html).toContain('The BCS title game was the Orange Bowl for the 2004 season and the Rose Bowl for 2005.');
         expect(html).toContain('>georgia</span>'); // the site's lowercase Georgia (cleanTextForTeam)
         expect(html.indexOf('data-season="2025"')).toBeLessThan(html.indexOf('data-season="2004"'));
         expect(html).not.toContain('NaN');
