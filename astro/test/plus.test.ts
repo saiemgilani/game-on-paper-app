@@ -214,6 +214,17 @@ describe("the NFL's copy of /pricing ('nfl-site-pricing', utils/sitePages.ts)", 
         expect((await run(board, { preview: true })).res.headers.get('Location')).toBe('/nfl/pricing#plus');
         expect((await run('/nfl/pricing')).rewrittenTo).toBe('/404'); // no preview cookie
     });
+
+    test("an admin who opened the copy with ?flags= keeps the overrides on the redirect; the site's /pricing is unchanged", async () => {
+        const board = '/nfl/year/2025/teams/turnover-luck?admin_view=live&flags=gop-plus:on,nfl:on,nfl-turnover-luck:on';
+        const r = await run(`${board},nfl-site-pricing:on`, { admin: true });
+        const copy = r.res.headers.get('Location')!;
+        expect(copy.startsWith('/nfl/pricing?')).toBe(true);
+        expect(copy).toContain('admin_view=live');
+        expect(copy).toContain('nfl-site-pricing%3Aon');
+        expect(copy.endsWith('#plus')).toBe(true);
+        expect((await run(board, { admin: true })).res.headers.get('Location')).toBe('/pricing#plus');
+    });
 });
 
 describe('the /plus gate', () => {

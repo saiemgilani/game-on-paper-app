@@ -324,8 +324,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
           // an admin's ?admin_view= / ?flags= ride along; anyone else's are dropped (they are inert for them anyway)
           // the reader's league keeps its own copy of /pricing where it is open (ACC-2026-0390, utils/sitePages.ts sitePageEnabled)
           const boardLeague = PREFIXED_LEAGUES.find((lg) => effectivePath.startsWith(LEAGUES[lg].urlPrefix + '/'));
-          const to = teaserHome ? (context.locals.adminAuthed === true ? carryAdminParams(teaserHome, url.search) : teaserHome)
-            : sitePagePath(boardLeague, '/pricing#plus', context.locals);
+          const card = sitePagePath(boardLeague, '/pricing#plus', context.locals);
+          // an admin's overrides ride along to a league's copy they opened (?flags=nfl-site-pricing:on), as to the teaser's
+          // home; the site's /pricing#plus is unchanged
+          const target = teaserHome ?? (card === '/pricing#plus' ? null : card);
+          const to = target ? (context.locals.adminAuthed === true ? carryAdminParams(target, url.search) : target) : card;
           const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface(to, url.pathname) } });
           // to the default view: its teaser remembers itself (withPlusTeaserNext), which would overwrite this anyway
           if (next && !teaserHome) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
