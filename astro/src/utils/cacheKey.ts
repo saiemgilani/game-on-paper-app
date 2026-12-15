@@ -29,7 +29,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // which part's plan /billing/portal opens the plan-change page for (pages/billing/portal.ts)
     'change',
     // seasons and pickers, read across the football and basketball routes
-    'season', 'team', 'player', 'conference', 'group', 'date', 'view', 'poll',
+    'season', 'site', 'team', 'player', 'conference', 'group', 'date', 'view', 'poll',
     // sortable tables and leaderboards (utils/leaderboards.ts parseControls, routes/basketball/*)
     'sort', 'dir', 'mode', 'board', 'basis', 'unit', 'impact', 'qualified', 'min', 'lsort', 'ldir',
     // the CFB season leaderboards' Power / Group filter (utils/conferenceFilter.ts; `conference` is above)
