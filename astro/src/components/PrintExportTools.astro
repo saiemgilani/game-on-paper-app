@@ -14,7 +14,7 @@
     th, td { position: static !important; }
     thead { display: table-header-group; }
     tr, canvas, img { break-inside: avoid; }
-    .panel-group + .panel-group { break-before: page; }
+    .panel-group { break-inside: avoid-page; }
     canvas { max-width: 100% !important; height: auto !important; }
 }
 @media print and (prefers-color-scheme: dark) {
@@ -32,12 +32,21 @@
     // One link per chart panel: the island that holds the canvases (a radar has two), placed after it so Svelte's
     // own DOM is never touched. Most charts are client:only, so their canvases arrive after this runs.
     const done = new WeakSet<Element>();
+    // the team page's two charts sit in slots, not headed panels: name them, and number any title still repeated
+    const SLOT_TITLES: [string, string][] = [['team-trends-slot', 'Trends'], ['team-radar-slot', 'Radar']];
+    const used = new Map<string, number>();
     function addLinks() {
         for (const canvas of document.querySelectorAll('canvas')) {
             const panel = canvas.closest('astro-island') ?? canvas.parentElement;
             if (!panel || done.has(panel)) continue;
             done.add(panel);
-            const title = chartExportTitle(document.title, panel.closest('.panel')?.querySelector('h2')?.textContent);
+            const slot = panel.closest('.team-chart-slot');
+            const heading = panel.closest('.panel')?.querySelector('h2')?.textContent
+                ?? SLOT_TITLES.find(([c]) => slot?.classList.contains(c))?.[1];
+            let title = chartExportTitle(document.title, heading);
+            const n = (used.get(title) ?? 0) + 1;
+            used.set(title, n);
+            if (n > 1) title += ` (${n})`;
             const a = document.createElement('a');
             a.href = '#';
             a.download = pngFileName(title);
