@@ -79,6 +79,9 @@ can read it.
 - `ops`: `SSH_PRIVATE_KEY`, `API_HOST`, `API_USERNAME`, `PORT`, `ADMIN_USER`, `ADMIN_PASS`.
 - After pasting, delete the repo-level `SSH_PRIVATE_KEY`, `API_HOST`, `API_USERNAME`, `PORT`, `ADMIN_USER`,
   `CLOUDFLARE_API_TOKEN`, `GOP_PG_DSN`, `GOP_PG_DSN_RO` and `GOP_INGEST_KEY`.
+- Unused by any workflow (checked 2026-12-15), so delete them too, rotating first any that still opens the API host:
+  `HOST`, `PASSWORD`, `USERNAME`, `API_PASSWORD`, `PERSONAL_ACCESS_TOKEN`, `GOP_DEPLOY_TOKEN`, `RUN_SA_KEY`, `RUN_PROJECT`,
+  `SUMMARY_HTTP_URL`, `PYTHON_HTTP_URL`.
 - Not isolated: `ADMIN_PASS` stays a repo secret too (journey and flag-evidence read it outside the environments), and
   every other secret in the table below stays at repo level (the environment jobs also read `PYTHON_HTTP_TOKEN`,
   `SDV_AUTH_TOKEN_WORKER`, `SDV_AUTH_TOKEN_API`, `CF_EVIDENCE_BYPASS`, `GH_USERNAME`, `SENTRY_DSN_API`,
