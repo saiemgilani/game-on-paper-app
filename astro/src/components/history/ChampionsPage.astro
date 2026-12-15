@@ -17,11 +17,12 @@ const { league, games } = Astro.props.data;
 const lp = (p: string) => leaguePath(league, p);
 const path = lp('/history/champions');
 const name = LEAGUES[league].name;
-const first = games.at(-1)!.season;
 const title = `${name} Champions`;
 const description = league === 'cfb'
-    ? `Every college football national title game since ${first}: the BCS National Championship through ${CFP_FIRST_SEASON - 1}, the College Football Playoff from ${CFP_FIRST_SEASON}.`
-    : `Every Super Bowl since the ${first} season.`;
+    ? `College football's national title games: the BCS National Championship through ${CFP_FIRST_SEASON - 1}, the College Football Playoff from ${CFP_FIRST_SEASON}.`
+    : `The Super Bowl of each NFL season.`;
+// the BCS seasons whose title game was a bowl in the rotation (utils/champions.ts BCS_TITLE_GAME_PINS), as the rows show them
+const hostBowls = league !== 'cfb' ? [] : games.filter((g) => g.season < CFP_FIRST_SEASON && g.game !== 'BCS National Championship').sort((a, b) => a.season - b.season);
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: lp('/'), active: false }, { title: 'Champions', active: true }];
 // an admin's flag overrides ride along, so a preview viewer lands on the linked pages with the extras on
 const href = (p: string) => carryAdminParams(lp(p), Astro.url.search);
@@ -60,7 +61,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.winner.id, g.loser.id]))];
                   {teamCell(g.winner)}
                   {g.note && (<div class="small text-muted">{g.note}</div>)}
                 </td>
-                <td class="text-center numeral text-nowrap"><a href={href(`/game/${g.gameId}`)} title={g.game}>{g.winner.score}-{g.loser.score}</a></td>
+                <td class="text-center numeral text-nowrap"><a href={href(`/game/${g.gameId}`)} title={g.game} aria-label={`${g.game}: ${g.winner.score}-${g.loser.score}`}>{g.winner.score}-{g.loser.score}</a></td>
                 <td class="text-left">{teamCell(g.loser)}</td>
                 <td class="text-center text-nowrap d-none d-md-table-cell">{g.game}</td>
               </tr>
@@ -69,8 +70,8 @@ const shownIds = [...new Set(games.flatMap((g) => [g.winner.id, g.loser.id]))];
         </tbody>
       </table>
     </div>
-    {league === 'cfb' && first <= 2005 && (
-      <p class="small text-muted mt-3">The Orange Bowl hosted the BCS title game after the 2004 season, and the Rose Bowl after 2005.</p>
+    {hostBowls.length > 0 && (
+      <p class="small text-muted mt-3">The BCS title game was {hostBowls.map((g) => `the ${g.game} in ${g.season}`).join(' and ')}.</p>
     )}
   </div>
   <DarkModeLogos teamIds={shownIds} />

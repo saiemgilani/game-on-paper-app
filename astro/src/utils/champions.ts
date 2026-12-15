@@ -25,20 +25,18 @@ export type ChampionsLeague = 'cfb' | 'nfl';
 export const CFP_FIRST_SEASON = 2014;
 
 /** The `cfb.schedule` columns the page reads (postseason rows, season_type_id 3). */
-export const CFB_COLUMNS = 'game_id,season,start_date,completed,home_id,home_team,home_abbreviation,home_points,home_division,'
-    + 'away_id,away_team,away_abbreviation,away_points,away_division,notes,playoff_competition,playoff_round';
+export const CFB_COLUMNS = 'game_id,season,completed,home_id,home_team,home_abbreviation,home_points,'
+    + 'away_id,away_team,away_abbreviation,away_points,notes,playoff_competition,playoff_round';
 /** The `nfl.schedule` (nflverse) columns: its Super Bowl rows. */
 export const NFL_SUPER_BOWL_COLUMNS = 'season,game_id,game_type,espn,home_team,away_team,home_score,away_score';
 /** The `nfl.espn_schedule` columns (postseason rows, season_type_id 3). */
-export const NFL_POSTSEASON_COLUMNS = 'game_id,season,start_date,completed,home_id,home_team,home_abbreviation,home_points,'
+export const NFL_POSTSEASON_COLUMNS = 'game_id,season,completed,home_id,home_team,home_abbreviation,home_points,'
     + 'away_id,away_team,away_abbreviation,away_points,nflverse_game_id';
 
 /** A postseason row of `cfb.schedule` or `nfl.espn_schedule`, as the page selects it. */
 export interface PostseasonRow {
     game_id: number | string;
     season: number;
-    /** ISO UTC kickoff */
-    start_date: string | null;
     completed: boolean | null;
     home_id: number | string | null;
     home_team: string | null;
@@ -48,9 +46,6 @@ export interface PostseasonRow {
     away_team: string | null;
     away_abbreviation: string | null;
     away_points: number | null;
-    /** college only */
-    home_division?: string | null;
-    away_division?: string | null;
     /** college only: ESPN's game note (the bowl's name) */
     notes?: string | null;
     /** college only, CFP seasons: 'cfp' */
@@ -85,8 +80,6 @@ export interface TitleTeam {
 export interface TitleGame {
     season: number;
     gameId: string;
-    /** ISO UTC kickoff */
-    date: string | null;
     /** the game's name, e.g. 'CFP National Championship', 'Orange Bowl', 'Super Bowl' */
     game: string;
     winner: TitleTeam;
@@ -100,8 +93,8 @@ export interface TitleGame {
  * BCS's own list of title games): a pinned season takes its pinned game only.
  */
 export const BCS_TITLE_GAME_PINS: Readonly<Record<number, { gameId: string; game: string; note?: string }>> = {
-    // note "ORANGE BOWL": USC 55, Oklahoma 19 (January 4, 2005). The BCS vacated USC's title in June 2011.
-    2004: { gameId: '250040030', game: 'Orange Bowl', note: 'BCS title vacated in 2011' },
+    // note "ORANGE BOWL": USC 55, Oklahoma 19 (January 4, 2005). The BCS vacated USC's title in June 2011; the AP's stands.
+    2004: { gameId: '250040030', game: 'Orange Bowl', note: 'BCS title vacated in 2011 (the AP title stands)' },
     // note "The Rose Bowl Game presented by Citi": Texas 41, USC 38 (January 4, 2006)
     2005: { gameId: '260040030', game: 'Rose Bowl' },
     // no note: LSU 38, Ohio State 24 in New Orleans (January 7, 2008)
@@ -129,7 +122,7 @@ function decided(r: PostseasonRow, game: string, note?: string): TitleGame | nul
     if (r.completed !== true || r.home_points == null || r.away_points == null || r.home_id == null || r.away_id == null) return null;
     if (r.home_points === r.away_points) return null;
     const [winner, loser] = r.home_points > r.away_points ? [team(r, 'home'), team(r, 'away')] : [team(r, 'away'), team(r, 'home')];
-    return { season: r.season, gameId: String(r.game_id), date: r.start_date, game, winner, loser, ...(note ? { note } : {}) };
+    return { season: r.season, gameId: String(r.game_id), game, winner, loser, ...(note ? { note } : {}) };
 }
 
 /** One row per season with exactly one decided title game, newest first. */

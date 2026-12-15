@@ -78,7 +78,8 @@ describe('college: the title game per season', () => {
         for (const g of games) {
             expect(g.winner.score, String(g.season)).toBeGreaterThan(g.loser.score);
             const row = CFB.schedule.find((r) => String(r.game_id) === g.gameId)!;
-            expect([row.home_points, row.away_points].sort()).toEqual([g.winner.score, g.loser.score].sort());
+            const asc = (a: number, b: number) => a - b;
+            expect([row.home_points!, row.away_points!].sort(asc)).toEqual([g.winner.score, g.loser.score].sort(asc));
             expect(row.season).toBe(g.season);
         }
         expect(games.find((g) => g.season === 2025)).toMatchObject({ gameId: '401769076', game: 'CFP National Championship', winner: { id: '84', score: 27 }, loser: { name: 'Miami', score: 21 } });
@@ -107,7 +108,7 @@ describe('college: the title game per season', () => {
             if (BCS_TITLE_GAME_PINS[s]) continue;
             expect(CFB.schedule.filter((r) => r.season === s && /\bBCS NATIONAL CHAMPIONSHIP\b/i.test(r.notes ?? '')), String(s)).toHaveLength(1);
         }
-        expect(games.find((g) => g.season === 2004)!.note).toBe('BCS title vacated in 2011');
+        expect(games.find((g) => g.season === 2004)!.note).toBe('BCS title vacated in 2011 (the AP title stands)');
         expect(games.filter((g) => g.note)).toHaveLength(1);
     });
     test('no title-game row, two of them, one not final, or a tie: no row for that season, never a guess', () => {
@@ -220,8 +221,8 @@ describe('the template', () => {
         expect(html).toContain('>27-21</a>');
         expect(html).toContain('img.team-logo-84'); // DarkModeLogos' dark-mode rule
         expect(html).toContain('class="img-fluid team-logo-84 me-2"');
-        expect(html).toContain('BCS title vacated in 2011');
-        expect(html).toContain('The Orange Bowl hosted the BCS title game after the 2004 season, and the Rose Bowl after 2005.');
+        expect(html).toContain('BCS title vacated in 2011 (the AP title stands)');
+        expect(html).toContain('The BCS title game was the Orange Bowl in 2004 and the Rose Bowl in 2005.');
         expect(html).toContain('>georgia</span>'); // the site's lowercase Georgia (cleanTextForTeam)
         expect(html.indexOf('data-season="2025"')).toBeLessThan(html.indexOf('data-season="2004"'));
         expect(html).not.toContain('NaN');
@@ -234,12 +235,42 @@ describe('the template', () => {
         expect(html).toContain('href="/nfl/game/401772988"');
         expect(html).toContain('href="/nfl/year/2025/team/26"');
         expect(html).toContain('>29-13</a>');
-        expect(html).not.toContain('Orange Bowl');
+        expect(html).not.toContain('BCS');
         expect(html).not.toContain('undefined');
     });
     test("an admin's flag override rides along on the links", async () => {
         const html = await page('cfb', '/history/champions?flags=champions:on');
         expect(html).toMatch(/href="\/game\/401769076\?[^"]*flags=champions/);
+    });
+});
+
+describe('the page files', () => {
+    beforeEach(() => serve());
+    const PAGES = {
+        'history/champions': () => import('../src/pages/history/champions.astro'),
+        'nfl/history/champions': () => import('../src/pages/nfl/history/champions.astro'),
+    };
+    const render = async (file: keyof typeof PAGES) => {
+        const { default: Page } = await PAGES[file]();
+        return container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com/${file}`), locals: { preview: true } as any });
+    };
+    test('each league\'s page renders its own list', async () => {
+        const cfb = await render('history/champions');
+        expect(cfb.status).toBe(200);
+        expect(await cfb.text()).toContain('College Football Champions</h1>');
+        const nfl = await render('nfl/history/champions');
+        expect(nfl.status).toBe(200);
+        expect(await nfl.text()).toContain('href="/nfl/game/401772988"');
+    });
+    test('a failed read is a 503 nobody caches, never an empty page', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        reads.mockRejectedValue(new Error('503'));
+        for (const file of ['history/champions', 'nfl/history/champions'] as const) {
+            const r = await render(file);
+            expect(r.status).toBe(503);
+            expect(r.headers.get('Cache-Control')).toBe('no-store');
+            expect(await r.text()).toBe('The champions list is temporarily unavailable. Please try again shortly.');
+        }
     });
 });
 
@@ -268,6 +299,20 @@ describe("the pages behind 'champions'", () => {
         expect(await run('/nfl/history/champions', preview)).not.toBe('/404');
         const admin = `${ADMIN_COOKIE}=${await mintAdminCookie('test-secret')}`;
         expect(await run('/history/champions?admin_view=preview&flags=champions:off', admin)).toBe('/404');
+    });
+    test('the gate reads the path the router does: a trailing slash, the /preview surface, the flag off', async () => {
+        expect(await run('/history/champions/')).toBe('/404');
+        expect(await run('/nfl/history/champions/')).toBe('/404');
+        const preview = `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}`;
+        expect(await run('/preview/history/champions', preview)).toBe('/history/champions');
+        expect(await run('/preview/nfl/history/champions', preview)).toBe('/nfl/history/champions');
+        expect(await run('/preview/history/champions')).toBe('never-called'); // no cookie: bounced to the public path
+        const was = FLAGS.champions;
+        FLAGS.champions = 'off';
+        try {
+            expect(await run('/history/champions', preview)).toBe('/404');
+            expect(await run('/preview/nfl/history/champions', preview)).toBe('/404');
+        } finally { FLAGS.champions = was; }
     });
     test('the Seasons menu lists the page only once the flag is public (preview renders keep main\'s bytes)', async () => {
         for (const [lg, href] of [['cfb', '/history/champions'], ['nfl', '/nfl/history/champions']] as const) {

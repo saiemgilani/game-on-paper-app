@@ -1086,10 +1086,10 @@ rows (`season_type_id` 3) of 2004 through 2026, every division (FBS bowls and th
 playoffs; 2026's bowls not yet played); the NFL `{ schedule, espn_schedule }`, nflverse's 24 Super Bowl rows of 2002-2025
 (`nfl.schedule`, `game_type` SB) and ESPN's 276 postseason rows of 2002-2025 (`nfl.espn_schedule`).
 
-**Provenance (2026-12-15 21:11 UTC):** captured from the live Data API with the pages' queries:
-`/v1/cfb/schedule?season_type_id=3&season__gte=2004&select=game_id,season,start_date,completed,home_id,home_team,home_abbreviation,home_points,home_division,away_id,away_team,away_abbreviation,away_points,away_division,notes,playoff_competition,playoff_round&limit=50000`,
+**Provenance (2026-12-15 22:07 UTC):** captured from the live Data API with the pages' queries:
+`/v1/cfb/schedule?season_type_id=3&season__gte=2004&select=game_id,season,completed,home_id,home_team,home_abbreviation,home_points,away_id,away_team,away_abbreviation,away_points,notes,playoff_competition,playoff_round&limit=50000`,
 `/v1/nfl/schedule?game_type=SB&season__gte=2002&select=season,game_id,game_type,espn,home_team,away_team,home_score,away_score&limit=50000`
-and `/v1/nfl/espn_schedule?season_type_id=3&season__gte=2002&select=game_id,season,start_date,completed,home_id,home_team,home_abbreviation,home_points,away_id,away_team,away_abbreviation,away_points,nflverse_game_id&limit=50000`.
+and `/v1/nfl/espn_schedule?season_type_id=3&season__gte=2002&select=game_id,season,completed,home_id,home_team,home_abbreviation,home_points,away_id,away_team,away_abbreviation,away_points,nflverse_game_id&limit=50000`.
 No hand edits (each answer's `data`, gzipped). What they show: the `playoff_*` columns are filled for the CFP only (2014 on);
 the BCS title game's note names it in 2006 and 2008-2013 ("FEDEX BCS NATIONAL CHAMPIONSHIP GAME"), not in 2004 ("ORANGE
 BOWL"), 2005 ("The Rose Bowl Game presented by Citi") or 2007 (no note), which `utils/champions.ts` pins by game id. Every
