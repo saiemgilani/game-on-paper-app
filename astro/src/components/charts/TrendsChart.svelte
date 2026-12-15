@@ -89,6 +89,8 @@ function buildTeamChartData(teams: SDVTeamSummary[], color: string | null, perce
         const teamId = teams.map(p => p.team_id)[0]
         const teamName = cleanField({ team_id: teamId, team_name: teamNameRaw}, "team_name");
         let img = new Image(imageSize, imageSize)
+        // CORS-clean, so the chart's canvas can still be exported as a PNG ('print-export'); ESPN's logo CDN is CORS-open
+        img.crossOrigin = 'anonymous'
         if (isDarkMode && Object.keys(SPECIAL_IMAGES_DARK).includes(String(teamId))) {
             img.src = SPECIAL_IMAGES_DARK[teamId];
         } else if (Object.keys(SPECIAL_IMAGES).includes(String(teamId))) {

@@ -33,7 +33,7 @@ next request, with no deploy.
 | `ADMIN_SESSION_SECRET` | `utils/adminSession.ts`, `utils/adminAuth.ts` | signs the admin session |
 | `ADMIN_ACCOUNTS` | `utils/adminAuth.ts`, `utils/adminAccounts.ts`, `worker.ts` | named admin accounts (beside the `GOP_ADMIN` KV list) |
 | `RESEND_API_KEY` | `resources/pro.ts` | sends Pro/Plus sign-in and digest email |
-| `GOP_ORIGIN_KEY` | `utils/telemetry.ts` `apiHeaders`, `middleware.ts`, `pages/admin/api/*` | sent as `X-GOP-Origin` on the Worker's calls to the API |
+| `GOP_ORIGIN_KEY` | `utils/telemetry.ts` `apiHeaders`, `middleware.ts`, `pages/admin/api/*` | sent as `X-GOP-Origin` on the Worker's calls to the API. The API host's nginx checks the same value, so rotate both together: a Worker-only change fails every Worker-to-API call |
 | `JOURNEY_KEY` | `pages/api/journey-token.ts` | journey/flag-evidence runs (also an Actions secret, see below) |
 | `SDV_ADMIN_TOKEN` | `utils/feedbackTracker.ts`, `pages/admin/api/feedback*.ts` | Data API admin calls for the feedback tracker |
 | `DISCORD_ALERT_WEBHOOK_URL` | `resources/uptime.ts`, `resources/dailyDigest.ts` | the uptime alerts and the 13:00 UTC daily digest (Discord); unset, both only log |
@@ -42,7 +42,7 @@ next request, with no deploy.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `pages/pro/google/*` | Google sign-in |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `resources/billing.ts`, `pages/billing/webhook.ts` | billing |
 | `TURNSTILE_SECRET_KEY` | `components/Turnstile.astro`, `pages/billing/checkout.ts` | bot check on forms |
-| `VAPID_PRIVATE_KEY` | `resources/webPush.ts` | web push |
+| `VAPID_PRIVATE_KEY` | `resources/webPush.ts` | web push. A pair with `VAPID_PUBLIC_KEY`: rotate both with `cd astro && node scripts/vapid-keys.mjs --put`, never this one alone |
 | `SENTRY_DSN` | `utils/sentry.ts`, `worker.ts` | Worker error reporting |
 
 Config read the same way (public or not secret, still set by hand): `TURNSTILE_SITE_KEY` and `VAPID_PUBLIC_KEY` (both
