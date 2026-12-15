@@ -66,6 +66,16 @@ The deploy-api job writes these into the container's `.env` from Actions secrets
 
 ## GitHub Actions secrets used only by workflows
 
+**Environments (owner 2026-12-15, ACC-2026-0183):** two GitHub Environments, both limited to the `main` branch with no
+reviewers, hold the SSH, admin and deploy secrets. `production` is used by deploy.yml's `deploy-api`, `deploy-web` and
+`smoke-api` jobs, and `ops` by packs-backfill's `build` and purge-game-cache's `purge`. An environment secret wins over a
+repo secret of the same name, and no job outside those environments (or on another branch) can read it.
+- `production`: `SSH_PRIVATE_KEY`, `API_HOST`, `API_USERNAME`, `PORT`, `ADMIN_USER`, `ADMIN_PASS`, `CLOUDFLARE_API_TOKEN`,
+  `GOP_PG_DSN`, `GOP_PG_DSN_RO`, `GOP_INGEST_KEY`.
+- `ops`: `SSH_PRIVATE_KEY`, `API_HOST`, `API_USERNAME`, `PORT`, `ADMIN_USER`, `ADMIN_PASS`.
+- `ADMIN_PASS` also stays a repo secret: journey and flag-evidence read it outside the environments. Every other secret
+  in the table below stays at repo level.
+
 | Actions secret | Workflows | Used for |
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploy | Worker deploy |

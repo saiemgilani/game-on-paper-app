@@ -29,6 +29,9 @@ on:
 
 jobs:
   deploy-web:
+    # GitHub Environment 'production' (main only, no reviewers; owner 2026-12-15, ACC-2026-0183): the SSH, admin and deploy
+    # secrets live there, so no other branch or workflow can read them.
+    environment: production
     # After the API: the web build keys the API-layer cache on what the API now runs
     # (PROCESSOR_VERSION below), so the new key must never cache an old API's answer.
     needs: deploy-api
@@ -118,6 +121,9 @@ jobs:
         run: node scripts/smoke-check.mjs
 
   deploy-api:
+    # GitHub Environment 'production' (main only, no reviewers; owner 2026-12-15, ACC-2026-0183): the SSH, admin and deploy
+    # secrets live there, so no other branch or workflow can read them.
+    environment: production
     runs-on: ubuntu-latest
     # Two merges minutes apart ran this job twice in parallel on 2026-08-31: run A
     # pulled its image, run B overwrote docker-compose.yml on the host, run A's
@@ -254,6 +260,9 @@ jobs:
           ENDSSH
 
   smoke-api:
+    # GitHub Environment 'production' (main only, no reviewers; owner 2026-12-15, ACC-2026-0183): the SSH, admin and deploy
+    # secrets live there, so no other branch or workflow can read them.
+    environment: production
     # The API half of the post-deploy smoke check, run on the API host (scripts/api-host/gop-api-smoke.sh): nginx's
     # /healthz, the serving slot's /healthcheck on both pools, and one processed game. On the host because Cloudflare
     # challenges a runner's requests to api.gameonpaper.com and the CI skip rule covers gameonpaper.com only. Its own

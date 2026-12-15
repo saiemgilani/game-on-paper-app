@@ -49,6 +49,9 @@ on:
 
 jobs:
   purge:
+    # GitHub Environment 'ops' (main only, no reviewers; owner 2026-12-15, ACC-2026-0183): the SSH, admin and deploy
+    # secrets live there, so no other branch or workflow can read them.
+    environment: ops
     runs-on: ubuntu-latest
     steps:
       - name: Configure SSH
