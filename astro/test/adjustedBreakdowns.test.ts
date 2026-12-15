@@ -23,7 +23,10 @@ describe('breakdownCell on real rows', () => {
     test('the shrunk value, its rank and plays; the tier follows a non-null _adj', () => {
         const row = rowOf(INDIANA);
         const epa = breakdownCell(row, 'epa_all', 'off')!;
-        expect(epa).toEqual({ value: row.epa_all_off_shrunk, rank: row.epa_all_off_rank, plays: row.epa_all_off_n, tier: 'adjusted' });
+        expect(epa).toEqual({ value: row.epa_all_off_shrunk, rank: row.epa_all_off_rank, plays: row.epa_all_off_n, tier: 'adjusted', adj: row.epa_all_off_adj });
+        // ACC-2026-0228: the hover carries the unshrunk value, the one the page header's Adj EPA/Play prints
+        expect(epa.adj).not.toBe(epa.value);
+        expect(breakdownCell(row, 'epa_pass', 'off')!.adj).toBeNull();
         expect(epa.rank).toBe(6);
         expect(breakdownCell(row, 'epa_pass', 'off')!.tier).toBe('raw'); // published raw: _adj is null
         expect(breakdownCell(row, 'success_pass', 'off')!.tier).toBe('adjusted');

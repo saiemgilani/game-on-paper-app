@@ -193,6 +193,7 @@ $effect(() => {
             box={selectedBoxScore}
             useSuffix={true}
             decimalPoints={2}
+            caption="Yards is net of the yards lost on sacks. Passes include sacks, but pass Yards leave out what a sack lost, so pass + rush Yards can add up to more than Yards."
         />
         <TeamMetricsTable 
             title="Rushing"

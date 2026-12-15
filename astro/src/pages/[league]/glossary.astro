@@ -1,0 +1,13 @@
+---
+// The glossary under a basketball league's header ('bball-site-pages', utils/sitePages.ts); /glossary/ stays canonical.
+import GlossaryRoute from '../../components/routes/GlossaryRoute.astro';
+import { basketballSitePageLeague } from '../../utils/sitePages';
+
+const league = basketballSitePageLeague(Astro.params.league, Astro.locals);
+if (!league) {
+    return Astro.rewrite('/404');
+}
+Astro.locals.league = league;
+Astro.cache?.set({ maxAge: 86400, swr: 86400, tags: ['glossary'] });
+---
+<GlossaryRoute />

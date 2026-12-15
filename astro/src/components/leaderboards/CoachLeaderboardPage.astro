@@ -3,7 +3,7 @@ import { SELECT_NAV } from "../../utils/adminView";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { retrieveCoachCareers, retrieveCoachTendencies, retrieveTeamSummaries } from "../../resources/sdv";
 import { CURRENT_YEAR, METRIC_YEAR } from "../../utils/constants";
-import { COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, coachBoardColumns, coachBoardSlugs, coachColumnSources, coachGamesFloor, coachRankedCount, numericValue, resolveCoachSort, teamsWithoutCoach, withDerivedColumns, type CoachRow } from "../../utils/coaches";
+import { COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, coachBoardColumns, coachBoardSlugs, coachColumnSources, coachGamesFloor, coachRankedCount, numericValue, resolveCoachSort, teamsWithoutCoach, withDerivedColumns, withSchoolNames, type CoachRow } from "../../utils/coaches";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { cleanField } from "../../utils/misc";
 import { COACH_BOARD_COPY, datasetJsonLd } from "../../utils/seo";
@@ -61,15 +61,23 @@ const description = copy.description(seasonOrNull, league);
 // the seasons the tables can hold; the current season redirects, so it is not offered
 const seasons = cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a);
 
+// The college boards name a team by its school alone (ACC-2026-0381): team_summaries' pos_team is ESPN's location,
+// read raw (cleanField lowercases the meme team, which the table's own meme check then misses).
+// The careers board pools every season, so it reads the latest season's names (a school gone from FBS falls back
+// to the site's index, utils/coaches.ts withSchoolNames).
+const fbsTeams = league === 'cfb' && rows.length > 0
+    ? (await retrieveTeamSummaries({ season: season ?? METRIC_YEAR, league, columns: ['EPAplay_off'] }))
+        .filter((t) => careers || t.season == season) as unknown as CoachRow[]
+    : [];
+if (league === 'cfb') {
+    rows = withSchoolNames(rows, new Map(fbsTeams.map((t) => [String(t.team_id), String(t.pos_team ?? '')] as [string, string]).filter(([, name]) => name)));
+}
+
 // A college coach is credited with a team-season only when he led 80% of its
 // games, so a school that changed coach mid-season has no row: name those FBS
 // teams (team_summaries is FBS only) rather than drop them silently.
 const uncoached = league === 'cfb' && !careers && rows.length > 0
-    ? teamsWithoutCoach(
-        (await retrieveTeamSummaries({ season, league, columns: ['EPAplay_off'] })).filter((t) => t.season == season) as unknown as CoachRow[],
-        rows,
-        (t) => cleanField(t, 'pos_team'),
-    )
+    ? teamsWithoutCoach(fbsTeams, rows, (t) => cleanField(t, 'pos_team'))
     : [];
 
 // The careers table pools whatever seasons the builder has run, which the
@@ -128,7 +136,7 @@ const subtitle = careers ? `Head coach ${def.title.toLowerCase()} across every s
                         ? <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.careers} plays are listed below the divider without a rank.</Fragment>
                         : <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
                     {floor && ` So are coaches with ${minGamesText(floor.min, floor.label)}, the situation the board is sorted by.`}
-                    {hasRecords && ` A situation shows the record (wins–losses) and the share won; losses are games not won${league === 'nfl' ? ', so a tie counts in the losses column' : ''}.`}
+                    {hasRecords && (league === 'nfl' ? ' A situation shows the wins out of its games and the share won; a tie is not a win.' : ' A situation shows the record (wins–losses) and the share won; losses are games not won.')}
                     {league === 'cfb' && " Includes all games (including bowls/CFP and those against FCS opponents)."}{league === 'nfl' && " Regular season and playoffs."}
                 </p>
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>; head coaches per {league === 'cfb' ? <a href="https://collegefootballdata.com">CFBD</a> : "the nflverse schedule"}. Click a column heading to sort by it. Rows with no clock data show "—".</p>

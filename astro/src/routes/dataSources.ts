@@ -7,15 +7,17 @@ import type { AstroGlobal } from 'astro';
 import { sdvIngestStamp } from '../resources/sdv';
 import { isFeatureEnabled } from '../utils/features';
 import { freshnessStamp, STATUS_SURFACES, type FreshnessStamp } from '../utils/freshness';
-import { LEAGUES } from '../utils/league';
+import { LEAGUES, type League } from '../utils/league';
 
-export type DataSourcesLeague = 'cfb' | 'nfl';
+// every league: a basketball league's copy (pages/[league]/data-sources.astro, 'bball-site-pages') shows no status rows,
+// since STATUS_SURFACES are football's tables
+export type DataSourcesLeague = League;
 export interface DataStatusRow { label: string; live: boolean; stamp: FreshnessStamp | null }
 
 /** The 'data-status' rows: each surface's table in the league's schema (the schedule is the league's own table). */
 export async function prepareDataSources(Astro: AstroGlobal, league: DataSourcesLeague): Promise<{ showStatus: boolean; status: DataStatusRow[] }> {
     // Off, the page reads nothing and its HTML is what the prerendered page served.
-    const showStatus = isFeatureEnabled('data-status', Astro.locals);
+    const showStatus = LEAGUES[league].sport === 'football' && isFeatureEnabled('data-status', Astro.locals);
     // sdvIngestStamp never rejects and shares one /v1/meta read per isolate; a missing key stays "Unknown"
     const status = showStatus
         ? await Promise.all(STATUS_SURFACES.map(async ({ label, table }) => ({

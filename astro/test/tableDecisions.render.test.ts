@@ -203,6 +203,25 @@ describe('roundNumber never prints a negative zero', () => {
     });
 });
 
+describe('roundNumber rounds once, at the printed precision (ACC-2026-0228)', () => {
+    test('a value just under a half rounds down, not up through a second rounding', () => {
+        // 4.946 printed to one place is 4.9; rounding to 2 places first (4.95) and then to 1 gave "5.0"
+        expect(roundNumber(4.946, 2, 1)).toBe('4.9');
+        expect(roundNumber(0.496, 2, 0)).toBe('0'); // 0.50 after a first rounding, then "1"
+        expect(roundNumber(4.951, 2, 1)).toBe('5.0');
+        expect(roundNumber(4.946, 1, 2)).toBe('4.90'); // more places printed than rounded: unchanged
+        // half away from zero for either sign, as toFixed rounds
+        expect(roundNumber(0.25, 2, 1)).toBe('0.3');
+        expect(roundNumber(-0.25, 2, 1)).toBe('-0.3');
+        expect(roundNumber(-4.946, 2, 1)).toBe('-4.9');
+        // a stored decimal on the half rounds up, through float noise (0.5495 * 100 = 54.94999...)
+        expect(roundNumber(0.5495 * 100, 2, 1)).toBe('55.0');
+        expect(roundNumber(1.005, 2, 2)).toBe('1.01');
+        // a large value keeps its digits
+        expect(roundNumber(1234567890.1234, 4, 4)).toBe('1234567890.1234');
+    });
+});
+
 describe('Yards/Play counts sack yardage in every table that prints it', () => {
     // The payload's `yards_per_play` is the processor's statYardage over scrimmage
     // plays, so the yards a sack lost are in it. (pass_yards + rush_yards) /

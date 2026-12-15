@@ -37,9 +37,9 @@ describeBballNav('mbb', {
         '  Shot Charts /mbb/shots',
         '  Scatter Plot /mbb/scatter',
         '  Bracketology /mbb/bracketology',
-        '  Glossary /glossary',
-        '  Data & Sources /data-sources',
-        '  Changelog /changelog',
+        '  Glossary /mbb/glossary',
+        '  Data & Sources /mbb/data-sources',
+        '  Changelog /mbb/changelog',
     ],
     allOff: [
         'Scoreboard /mbb/scoreboard',
@@ -50,9 +50,9 @@ describeBballNav('mbb', {
         'Players /mbb/players',
         'Tools ▾',
         '  Scatter Plot /mbb/scatter',
-        '  Glossary /glossary',
-        '  Data & Sources /data-sources',
-        '  Changelog /changelog',
+        '  Glossary /mbb/glossary',
+        '  Data & Sources /mbb/data-sources',
+        '  Changelog /mbb/changelog',
     ],
     gone: {
         'bball-leaderboards-v2': [

@@ -1,0 +1,14 @@
+---
+// A basketball league's Data & Sources ('bball-site-pages', utils/sitePages.ts): its ESPN feeds, under its header.
+import DataSourcesRoute from '../../components/routes/DataSourcesRoute.astro';
+import { prepareDataSources } from '../../routes/dataSources';
+import { basketballSitePageLeague } from '../../utils/sitePages';
+
+const league = basketballSitePageLeague(Astro.params.league, Astro.locals);
+if (!league) {
+    return Astro.rewrite('/404');
+}
+Astro.locals.league = league;
+const { showStatus, status } = await prepareDataSources(Astro, league);
+---
+<DataSourcesRoute league={league} showStatus={showStatus} status={status} />

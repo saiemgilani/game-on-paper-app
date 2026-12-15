@@ -21,65 +21,20 @@
  * Once STRIPE_SECRET_KEY is set, every Subscribe button posts its plan to Stripe Checkout instead
  * (/billing/checkout, lane G5) for the signed-in address or the email typed here, and the Payment Links go unused.
  * Checkout sends the buyer back here with ?billing=<outcome>, shown above the cards.
+ *
+ * The cards are components/routes/PricingRoute.astro, which each league's copy (utils/sitePages.ts) renders too;
+ * the request form posts here.
  */
 import { getSecret } from 'astro:env/server';
-import GenericPage from '../layouts/GenericPage.astro';
-import { isEmail, normalizeEmail } from '../utils/pro';
-import { billingConfigured } from '../resources/billing';
+import { isEmail, normalizeEmail, PRICING_REQUESTABLE } from '../utils/pro';
 import { claimMailBudget, sendEmail } from '../resources/pro';
 import { verifyTurnstile } from '../utils/turnstile';
-import Turnstile from '../components/Turnstile.astro';
-import { isFeatureEnabled, isFlagLive } from '../utils/features';
-import { plusCardItems, plusPlans } from '../utils/plus';
-import { proOddsItems } from '../utils/proOdds';
+import { isFeatureEnabled } from '../utils/features';
 import { env } from 'cloudflare:workers';
 import { capRequest, ipRateKey, tooLarge } from '../utils/feedback';
+import PricingRoute from '../components/routes/PricingRoute.astro';
 
-const link = (name: string) => {
-    const v = getSecret(name);
-    return v && v.startsWith('https://') ? v : null;
-};
-const card = [
-    { tier: 'Analyst', who: 'Agents, players and families, media and analysts',
-      includes: 'Every player profile, compare, CSV export, 10 PDFs a month, and the player and agent reports (Career and Market, Market History)',
-      monthly: ['$29/mo', link('PRO_LINK_ANALYST_MONTHLY')], annual: ['$249/yr', link('PRO_LINK_ANALYST_ANNUAL')] },
-    { tier: 'Pro', who: 'A coach, GM, collective or AD staffer. The seat is yours and follows you to a new job',
-      includes: 'Analyst with no monthly PDF limit, plus the Scout Pack and self-scout, roster, position and market valuation, and the program reports (Program History, Budget and Allocation, Program Benchmark)',
-      monthly: ['$179/mo', link('PRO_LINK_PRO_MONTHLY')], annual: ['$1,499/yr', link('PRO_LINK_PRO_ANNUAL')] },
-] as const;
-const invoiced = [
-    { tier: 'Agency', who: 'Agencies', includes: 'Analyst with no monthly PDF limit for the whole agency, plus market valuation',
-      price: '$750 / $1,500 / $2,500 per month for up to 25 / 75 / 200 clients, billed annually. Give your client count in the invoice request below; we take your word for it' },
-    { tier: 'Program', who: "A school's whole staff, its collective and the AD's office", includes: 'Pro for everyone',
-      price: 'P4 $7,500 / G5 $4,000 / FCS $2,000 / D-II, NAIA, JUCO and high school $750, per year' },
-];
-const extras = [
-    { tier: 'Portal Board', who: 'Programs and agencies, on any plan', includes: 'The board, its CSV and, during portal windows, a morning email of new entrants that match your filters',
-      price: '$1,995/yr, one published price for every D-I school; $750/yr outside D-I' },
-    { tier: 'Coach Dossier', who: 'ADs and search firms', includes: 'One candidate, or a shortlist of five',
-      price: '$2,500 / $7,500' },
-];
-const requestable = [...invoiced, ...extras].map((t) => t.tier).concat('Consulting');
 const proOn = isFeatureEnabled('pro', Astro.locals);
-const plusOn = isFeatureEnabled('gop-plus', Astro.locals);
-const plusIncludes = plusCardItems((f) => isFlagLive(f, Astro.locals)).map((i) => i[0].toUpperCase() + i.slice(1));
-// the flag alone, not isFeatureEnabled: this page sells the panels to viewers who do not have Pro yet
-const proOdds = proOddsItems((f) => isFlagLive(f, Astro.locals));
-const checkout = billingConfigured();
-// Checkout charges the lookup-key prices (owner, 2026-12-05; $6/mo and $55/yr from 2026-12-11), so this text must match
-// the Stripe prices behind gop_plus_monthly / gop_plus_annual; the PLUS_PRICE_* / PLUS_LINK_* env is the Payment-Link fallback
-const plusPlan = !plusOn ? null : checkout
-    ? { annual: { price: '$55/yr', href: null }, monthly: { price: '$6/mo', href: null } }
-    : plusPlans(getSecret);
-const billingNote = ({
-    unavailable: "Checkout isn't open right now. Try again later, or ask us below.",
-    retry: "Stripe didn't answer. Try again in a minute.",
-    email: 'Enter a working email to subscribe.',
-    human: 'The check that you are a person did not pass. Try again.',
-    included: 'Your Pro plan already includes Plus.',
-    subscribed: 'You already have a subscription. Change or cancel it from your account.',
-    cancel: 'Checkout cancelled. Nothing was charged.',
-} as Record<string, string>)[Astro.url.searchParams.get('billing') ?? ''] ?? null;
 
 let sent: 'no' | 'ok' | 'invalid' | 'human' | 'failed' = 'no';
 if (proOn && Astro.request.method === 'POST') {
@@ -102,7 +57,7 @@ if (proOn && Astro.request.method === 'POST') {
     const product = field('product');
     if (field('website')) {
         sent = 'ok';  // the honeypot: a bot filled the hidden field, so drop it quietly
-    } else if (!isEmail(email) || !requestable.includes(product)) {
+    } else if (!isEmail(email) || !PRICING_REQUESTABLE.includes(product)) {
         sent = 'invalid';
     } else if (!await verifyTurnstile({
         siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get('cf-turnstile-response'),
@@ -122,173 +77,4 @@ if (proOn && Astro.request.method === 'POST') {
     }
 }
 ---
-<GenericPage title={proOn ? "Pricing | Game on Paper Pro" : "Pricing | Game on Paper"} subtitle={proOn ? "Game on Paper Pro plans and prices" : "Game on Paper Plus"} slug="/pricing"
-    breadcrumbs={proOn ? [{ title: 'Pro', url: '/pro', active: false }, { title: 'Pricing', active: true }] : [{ title: 'Home', url: '/', active: false }, { title: 'Pricing', active: true }]}
-    heading={proOn ? "Game on Paper Pro pricing" : "Game on Paper Plus pricing"}>
-    {billingNote && <div class="container"><p class="alert alert-secondary text-small" id="billing-note">{billingNote}</p></div>}
-    {plusOn && (
-    <div class="container mb-4" id="plus" data-flag="gop-plus">
-        <h2 class="fs-3">Game on Paper Plus</h2>
-        <p>For fans who want the numbers to keep. Already subscribed? <a href="/pro/login">Sign in</a> or <a href="/account">manage your plan</a>.</p>
-        {checkout && (
-            <form method="post" action="/billing/checkout" id="plus-checkout" class="mb-2">
-                {/* nothing per visitor here: once the flags are public this page is cached. Signed in, the
-                    checkout route uses the signed-in address and ignores this field */}
-                <label class="form-label text-small" for="plus-checkout-email">Email for your plan, which you sign in with (signed in already? leave it empty)</label>
-                <input class="form-control form-control-sm mb-2" style="max-width: 22rem" type="email" id="plus-checkout-email" name="email" autocomplete="email" />
-                <Turnstile action="checkout" />
-            </form>
-        )}
-        <div class="table-responsive">
-            <table class="table table-sm" id="plus-card">
-                <thead>
-                    <tr>
-                        <th class="text-left" colspan="1">Plan</th>
-                        <th class="text-left" colspan="1">Includes</th>
-                        <th class="text-center" colspan="1">Annual</th>
-                        <th class="text-center" colspan="1">Monthly</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="text-left" colspan="1"><strong>Plus</strong><br /><span class="text-muted text-small">Fans, writers and students</span></td>
-                        <td class="text-left" colspan="1"><ul class="mb-1 ps-3" id="plus-includes">{plusIncludes.map((i) => <li>{i}</li>)}</ul>Every Pro plan includes Plus.</td>
-                        {(plusPlan ? [[plusPlan.annual, 'gop_plus_annual'], [plusPlan.monthly, 'gop_plus_monthly']] as const : []).map(([{ price, href }, plan]) => (
-                            <td class="text-center" colspan="1">
-                                {price
-                                    ? <span class="numeral">{price}</span>
-                                    : <span class="numeral text-muted" data-price-placeholder>Price to come</span>}<br />
-                                {checkout && price
-                                    ? <button class="btn btn-sm btn-outline-secondary" type="submit" form="plus-checkout" name="plan" value={plan}>Subscribe</button>
-                                    : href
-                                    ? <a class="btn btn-sm btn-outline-secondary" href={href}>Subscribe</a>
-                                    : <span class="text-small text-muted">Coming soon</span>}
-                            </td>
-                        ))}
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-    )}
-    {proOn && (
-    <div class="container mb-4" data-flag="pro">
-        <h1 class="fs-3">Game on Paper Pro</h1>
-        <p>
-            Player profiles with percentile bands, PFF grade percentiles and player valuation on every plan; Program and Agency add a PFF report with the raw grades. Pro adds the Scout Pack with
-            self-scout and roster and position valuation. The transfer portal board is an add-on to any plan. Dollar figures are model estimates at revenue-share rates, never reported NIL deals.
-            Every number is explained on the <a href="/pro/methodology">methodology</a> page. Already subscribed? <a href="/pro/login">Sign in</a> or <a href="/account">manage your plan</a>.
-        </p>
-        {proOdds.length > 0 && (
-            <Fragment>
-                <p class="mb-1">Every plan also includes:</p>
-                <ul class="ps-3" id="pro-odds-includes">{proOdds.map((i) => <li>{i}</li>)}</ul>
-            </Fragment>
-        )}
-
-        <h2 class="fs-4 mt-4">Individual plans</h2>
-        {checkout && (
-            <form method="post" action="/billing/checkout" id="pro-checkout" class="mb-2">
-                {/* nothing per visitor here: once the flags are public this page is cached. Signed in, the
-                    checkout route uses the signed-in address and ignores this field */}
-                <label class="form-label text-small" for="pro-checkout-email">Email for your plan, which you sign in with (signed in already? leave it empty)</label>
-                <input class="form-control form-control-sm mb-2" style="max-width: 22rem" type="email" id="pro-checkout-email" name="email" autocomplete="email" />
-                <Turnstile action="checkout" />
-            </form>
-        )}
-        <div class="table-responsive">
-            <table class="table table-sm" id="pricing-card">
-                <thead>
-                    <tr>
-                        <th class="text-left" colspan="1">Plan</th>
-                        <th class="text-left" colspan="1">Includes</th>
-                        <th class="text-center" colspan="1">Monthly</th>
-                        <th class="text-center" colspan="1">Annual</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {card.map((t) => (
-                        <tr>
-                            <td class="text-left" colspan="1"><strong>{t.tier}</strong><br /><span class="text-muted text-small">{t.who}</span></td>
-                            <td class="text-left" colspan="1">{t.includes}</td>
-                            {[t.monthly, t.annual].map(([price, href], i) => (
-                                <td class="text-center" colspan="1">
-                                    <span class="numeral">{price}</span><br />
-                                    {checkout
-                                        ? <button class="btn btn-sm btn-outline-secondary" type="submit" form="pro-checkout" name="plan" value={`gop_${t.tier.toLowerCase()}_${i ? 'annual' : 'monthly'}`}>Subscribe</button>
-                                        : href
-                                        ? <a class="btn btn-sm btn-outline-secondary" href={href}>Subscribe</a>
-                                        : <a class="text-small" href="#pricing-contact">Contact us</a>}
-                                </td>
-                            ))}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-
-        {[['Agencies and programs', 'pricing-invoiced', invoiced], ['Add to any plan', 'pricing-extras', extras]].map(([heading, id, rows]) => (
-            <Fragment>
-            <h2 class="fs-4 mt-4">{heading}</h2>
-            <div class="table-responsive">
-                <table class="table table-sm" id={id}>
-                    <thead>
-                        <tr>
-                            <th class="text-left" colspan="1">Plan</th>
-                            <th class="text-left" colspan="1">Includes</th>
-                            <th class="text-left" colspan="1">Price</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {(rows as typeof invoiced).map((t) => (
-                            <tr>
-                                <td class="text-left" colspan="1"><strong>{t.tier}</strong><br /><span class="text-muted text-small">{t.who}</span></td>
-                                <td class="text-left" colspan="1">{t.includes}</td>
-                                <td class="text-left" colspan="1">{t.price}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            </Fragment>
-        ))}
-        <p class="text-muted text-small">These are invoiced. Custom projects, such as a fourth-down audit or an opponent pack, start at $3,500. Ask for a quote or an invoice below.</p>
-
-        <h2 class="fs-4 mt-4" id="pricing-contact">Request an invoice</h2>
-        <div class="row">
-            <div class="col-lg-6 col-12">
-                {sent === 'ok'
-                    ? <p id="pricing-sent">Thanks. We'll reply by email.</p>
-                    : (
-                    <form method="post" action="/pricing#pricing-contact" id="pricing-form">
-                        {sent === 'invalid' && <p class="text-danger text-small">Pick a plan and give a working email.</p>}
-                        {sent === 'human' && <p class="text-danger text-small">The check that you are a person did not pass. Try again.</p>}
-                        {sent === 'failed' && <p class="text-danger text-small">That didn't send. Reach us on <a href="https://bsky.app/profile/gameonpaper.com">Bluesky</a> instead.</p>}
-                        <label class="form-label" for="pricing-product">Plan</label>
-                        <select class="form-select mb-2" id="pricing-product" name="product" required>
-                            {requestable.map((t) => <option value={t}>{t}</option>)}
-                        </select>
-                        <label class="form-label" for="pricing-name">Name</label>
-                        <input class="form-control mb-2" id="pricing-name" name="name" autocomplete="name" maxlength="2000" required />
-                        <label class="form-label" for="pricing-email">Email</label>
-                        <input class="form-control mb-2" type="email" id="pricing-email" name="email" autocomplete="email" maxlength="2000" required />
-                        <label class="form-label" for="pricing-org">School or organization</label>
-                        <input class="form-control mb-2" id="pricing-org" name="org" autocomplete="organization" maxlength="2000" />
-                        <label class="form-label" for="pricing-message">Anything we should know</label>
-                        <textarea class="form-control mb-2" id="pricing-message" name="message" rows="3" maxlength="2000" placeholder="Agencies: your client count"></textarea>
-                        <input class="visually-hidden" tabindex="-1" autocomplete="off" name="website" aria-hidden="true" />
-                        <Turnstile action="pricing-request" />
-                        <button class="btn btn-sm btn-outline-secondary" type="submit">Send request</button>
-                    </form>
-                    )}
-            </div>
-        </div>
-    </div>
-    )}
-    <script>
-        import { track } from "../utils/track";
-        for (const form of document.querySelectorAll<HTMLFormElement>('form[action$="/billing/checkout"]')) {
-            form.addEventListener('submit', () => track('Checkout Started', { plan: form.id.replace('-checkout', '') }));
-        }
-    </script>
-</GenericPage>
+<PricingRoute sent={sent} />

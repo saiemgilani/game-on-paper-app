@@ -1,0 +1,17 @@
+---
+// The About page under a basketball league's header ('bball-site-pages', utils/sitePages.ts); /about stays canonical.
+import AboutRoute from '../../components/routes/AboutRoute.astro';
+import { isFeatureEnabled } from '../../utils/features';
+import { basketballSitePageLeague } from '../../utils/sitePages';
+
+const league = basketballSitePageLeague(Astro.params.league, Astro.locals);
+if (!league) {
+    return Astro.rewrite('/404');
+}
+Astro.locals.league = league;
+if (!isFeatureEnabled('about-page', Astro.locals)) {
+    return Astro.rewrite("/404");
+}
+Astro.cache?.set({ maxAge: 86400, swr: 86400, tags: ["about"] });
+---
+<AboutRoute />

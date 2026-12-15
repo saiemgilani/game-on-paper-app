@@ -58,8 +58,8 @@ describe('PassDirectionTable, passer mode (no def side)', () => {
         expect(html).not.toContain('Defense');
         expect(html).toMatch(/Charted: 273 of 313 pass attempts \(87\.2%\)/);
         expect(html.match(/data-split="/g)).toHaveLength(9);
-        // 150/273 successes, printed by the house formatPercent
-        expect(cells(html, 'all').slice(1)).toEqual(['188/273', '100.0%', '0.49', '55.0%', '9.1']);
+        // 150/273 successes (54.945%), printed by the house formatPercent: one rounding, so 54.9% (ACC-2026-0228)
+        expect(cells(html, 'all').slice(1)).toEqual(['188/273', '100.0%', '0.49', '54.9%', '9.1']);
         expect(cells(html, 'deep').slice(1, 2)).toEqual(['25/44']);
         expect(cells(html, 'short-left').slice(1, 2)).toEqual(['72/94']);
         expect(cells(html, 'deep-right').slice(1, 2)).toEqual(['11/16']);

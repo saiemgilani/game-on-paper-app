@@ -316,11 +316,13 @@ export function plusCardItems(enabled: (flag: string) => boolean): string[] {
         `college football${enabled('cfb-plus-fourth-downs') && !enabled('cfb-fourth-downs') ? ' (with a season board of every FBS team)' : ''}`,
         ...(enabled('nfl') && enabled('nfl-fourth-down') ? ['the NFL (with a season board of every team)'] : []),
     ];
+    // The pages lead and the CSV export comes last, for personal use: it carries the feeds' play-by-play, which no
+    // paid line leads with or resells until counsel has read the sources' terms (ACC-2026-0177, ACC-2026-0173/0185)
     return [
-        `CSV export of the play-by-play and box score from ${plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, enabled)} game pages`,
-        `My teams on the ${plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, enabled)} scoreboards synced to your account`,
         `the searchable fourth-down decision history for ${listPhrase(fourth)}`,
         ...plusGatedPageNames(enabled),
+        `My teams on the ${plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, enabled)} scoreboards synced to your account`,
+        `CSV export of the play-by-play and box score from ${plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, enabled)} game pages, for personal use`,
     ];
 }
 

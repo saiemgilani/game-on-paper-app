@@ -18,6 +18,7 @@ import {
     formatSeasonSpan,
     numericValue,
     rankCoachRows,
+    withSchoolNames,
     resolveCoachSort,
     sortCoachRows,
     splitByMinPlays,
@@ -192,21 +193,23 @@ describe('situations board', () => {
         }
     });
 
-    test('the tables carry no ties, so an NFL tie is in the losses column (W–L, never W–L–T)', () => {
+    test('the tables carry no ties, so an NFL record is wins of games, never W–L (a tie is no loss)', () => {
         // the builder writes wins_<ctx> and games_<ctx> only; a ties_<ctx> column would make W–L–T possible
         for (const [t, rows] of Object.entries(sx)) {
             expect(Object.keys(rows[0]).filter((k) => /(^|_)ties?(_|$)/.test(k)), t).toEqual([]);
         }
-        // win, tie, loss in three one-score games: the rate is wins / games, the tie a loss
+        // win, tie, loss in three one-score games: the rate is wins / games; the NFL cell never calls the tie a loss
         const one = board.columns.find((c) => c.key === 'win_rate_one_score_game')!;
         expect(winLossRecord(1 / 3, 3)).toEqual([1, 2]);
+        expect(formatCoachRecord({ games_one_score_game: 3, win_rate_one_score_game: 1 / 3 }, one, 'nfl')).toBe('1 of 3 · 33.3%');
+        // college football has no ties (overtime), so its cell stays W–L
         expect(formatCoachRecord({ games_one_score_game: 3, win_rate_one_score_game: 1 / 3 }, one)).toBe('1–2 · 33.3%');
-        // the NFL 2024 one-score rows: losses are games minus wins, whatever ended tied
+        // the NFL 2024 one-score rows: wins of games, whatever ended tied
         for (const r of sx.nfl_coach_tendencies_2024) {
             const games = numericValue(r, 'games_one_score_game');
             if (!games) continue;
             const wins = numericValue(r, 'wins_one_score_game')!;
-            expect(formatCoachRecord(r, one), String(r.coach)).toMatch(new RegExp(`^${wins}–${games - wins} · `));
+            expect(formatCoachCell(r, one, 'nfl'), String(r.coach)).toMatch(new RegExp(`^${wins} of ${games} · `));
         }
     });
 
@@ -563,5 +566,28 @@ describe('coach loaders', () => {
             expect(prepareCoachIndex(fakeAstro(`/nfl/year/${METRIC_YEAR}/coaches`, { year: `${METRIC_YEAR}` }), 'nfl')).toEqual({ redirect: `/nfl/year/${METRIC_YEAR}/coaches/pace` });
         }
         expect(prepareCoachIndex(fakeAstro('/year/abcd/coaches', { year: 'abcd' }), 'cfb')).toEqual({ notFound: true });
+    });
+});
+
+describe('withSchoolNames: CFB coach boards name the school alone (ACC-2026-0381)', () => {
+    test('a season row by team id, a career row by its comma-joined display names', () => {
+        const schools = new Map([['2', 'Auburn'], ['2655', 'Tulane']]);
+        const [season, career, other, unknown] = withSchoolNames([
+            { pos_team_id: 2, pos_team: 'Auburn Tigers' },
+            { teams: 'Georgia Bulldogs, Alabama Crimson Tide' },
+            { pos_team_id: 2655, pos_team: 'Tulane Green Wave' },
+            { pos_team_id: 999999, pos_team: 'Nowhere Nomads', teams: 'Nowhere Nomads, Auburn Tigers' },
+        ], schools);
+        expect(season.pos_team).toBe('Auburn');
+        expect(career.teams).toBe('Georgia, Alabama');
+        expect(other.pos_team).toBe('Tulane');
+        // a name with no school is left as it was; the rest of the string still maps
+        expect(unknown.pos_team).toBe('Nowhere Nomads');
+        expect(unknown.teams).toBe('Nowhere Nomads, Auburn');
+    });
+
+    test('a team the season map lacks falls back to the static team list', () => {
+        const [row] = withSchoolNames([{ pos_team_id: 2, pos_team: 'Auburn Tigers' }], new Map());
+        expect(row.pos_team).toBe('Auburn');
     });
 });

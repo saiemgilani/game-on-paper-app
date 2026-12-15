@@ -1,0 +1,12 @@
+---
+// The About page under the NFL header (ACC-2026-0390): the site's page, so its canonical is /about.
+import AboutRoute from '../../components/routes/AboutRoute.astro';
+import { isFeatureEnabled } from '../../utils/features';
+
+Astro.locals.league = 'nfl';
+if (!isFeatureEnabled('about-page', Astro.locals)) {
+    return Astro.rewrite("/404");
+}
+Astro.cache?.set({ maxAge: 86400, swr: 86400, tags: ["about"] });
+---
+<AboutRoute />

@@ -18,6 +18,7 @@ import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminVi
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
 import { FLAGS, hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
+import { sitePageCopy, sitePageEnabled, sitePagePath } from './utils/sitePages';
 import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
@@ -207,6 +208,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
       previewRewrite = '/404';
     }
   }
+  // A league's copy of a page the site shares (/nfl/pricing; utils/sitePages.ts) answers to that page's gates below.
+  // A basketball league's copies also wait on 'bball-site-pages', the NFL's /pricing on 'nfl-site-pricing'.
+  const siteCopy = sitePageCopy(effectivePath);
+  if (siteCopy && !sitePageEnabled(siteCopy.league, siteCopy.page, context.locals)) {
+    previewRewrite = '/404';
+  }
+  const isPricing = (siteCopy?.page ?? effectivePath) === '/pricing';
   // The head-coach boards are a 'preview' feature of their own, for both
   // leagues -- the same namespace gate, so a public /coaches or
   // /year/N/coaches/<board> (and the /nfl twins) is the site's 404.
@@ -266,8 +274,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // 'gop-plus' shares Pro's sign-in and /pricing, so it opens those (and only those) even while 'pro' is off.
   // Flag off: plusShared is false and the gate is exactly the 'pro' one.
   const plusOn = isFeatureEnabled('gop-plus', context.locals);
-  const plusShared = plusOn && (effectivePath === '/pricing' || isSharedSignInPath(effectivePath));
-  if ((proPath || effectivePath === '/pricing') && !isFeatureEnabled('pro', context.locals) && !plusShared) {
+  const plusShared = plusOn && (isPricing || isSharedSignInPath(effectivePath));
+  if ((proPath || isPricing) && !isFeatureEnabled('pro', context.locals) && !plusShared) {
     previewRewrite = '/404';
   } else if (proPath) {
     const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
@@ -314,7 +322,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
           plusTeaserNext = next;
         } else {
           // an admin's ?admin_view= / ?flags= ride along; anyone else's are dropped (they are inert for them anyway)
-          const to = teaserHome ? (context.locals.adminAuthed === true ? carryAdminParams(teaserHome, url.search) : teaserHome) : '/pricing#plus';
+          // the reader's league keeps its own copy of /pricing where it is open (ACC-2026-0390, utils/sitePages.ts sitePageEnabled)
+          const boardLeague = PREFIXED_LEAGUES.find((lg) => effectivePath.startsWith(LEAGUES[lg].urlPrefix + '/'));
+          const card = sitePagePath(boardLeague, '/pricing#plus', context.locals);
+          // an admin's overrides ride along to a league's copy they opened (?flags=nfl-site-pricing:on), as to the teaser's
+          // home; the site's /pricing#plus is unchanged
+          const target = teaserHome ?? (card === '/pricing#plus' ? null : card);
+          const to = target ? (context.locals.adminAuthed === true ? carryAdminParams(target, url.search) : target) : card;
           const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface(to, url.pathname) } });
           // to the default view: its teaser remembers itself (withPlusTeaserNext), which would overwrite this anyway
           if (next && !teaserHome) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));

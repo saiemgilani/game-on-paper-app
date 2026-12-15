@@ -22,6 +22,11 @@ export function teamAbbr(league: League, teamId: string | number | null | undefi
     return hit?.abbr ?? fallback;
 }
 
+/** A college team's school name from the site's index ("Georgia Tech" for 59), or null for an id it does not hold. */
+export function cfbSchoolName(teamId: string | number | null | undefined): string | null {
+    return ((teamsRaw.teams ?? []) as TeamIndex[]).find((t) => String(t.team_id) === String(teamId))?.name ?? null;
+}
+
 /**
  * ESPN team id for an NFL abbreviation ("LAC" -> 24). The nflverse-backed
  * player game log names an opponent by abbreviation, but every team URL and

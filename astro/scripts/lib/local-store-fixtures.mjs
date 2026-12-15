@@ -81,7 +81,7 @@ function oddsBoard(now) {
 
 /**
  * { kv: [{ key, value, metadata? }] for SESSION, r2: [{ key, body }] for PRO_BUCKET } at `now` (epoch ms). `season` is
- * the one /predictions opens on, utils/constants.ts CURRENT_YEAR (the seed script reads it from there).
+ * the one /predictions opens on, utils/constants.ts CURRENT_YEAR (the seed script applies its rule, utils/season.ts).
  */
 export function localStoreFixtures(season, now = Date.now()) {
     const preds = [prediction(now, season, 1, { settled: true }), prediction(now, season, 2, { settled: true }), prediction(now, season, 3, { settled: false })];

@@ -14,6 +14,8 @@ for (const k of ['PYTHON_HTTP_TOKEN', 'SDV_AUTH_TOKEN', 'ADMIN_USER', 'ADMIN_PAS
 // dummies; cloudflare:workers is aliased to a KV stub.
 export default getViteConfig(
     {
+        // the build's date (utils/constants.ts): the fixtures are 2026 data, so the tests see a December 2026 build
+        define: { __GOP_BUILD_TIME__: JSON.stringify('2026-12-14T12:00:00.000Z') },
         resolve: { conditions: ['browser'], alias: { 'cloudflare:workers': fileURLToPath(new URL('./test/stubs/cloudflare-workers.ts', import.meta.url)) } },
         test: { include: ['test/**/*.test.ts'], setupFiles: ['test/helpers/networkGuard.ts', 'test/stubs/noLiveDataApi.ts'] },
     },

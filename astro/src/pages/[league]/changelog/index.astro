@@ -1,0 +1,14 @@
+---
+// The changelog under a basketball league's header ('bball-site-pages', utils/sitePages.ts): one changelog for the
+// site, so the site's index is canonical.
+import ChangelogIndex from '../../../components/ChangelogIndex.astro';
+import { leaguePath } from '../../../utils/league';
+import { basketballSitePageLeague } from '../../../utils/sitePages';
+
+const league = basketballSitePageLeague(Astro.params.league, Astro.locals);
+if (!league) {
+    return Astro.rewrite('/404');
+}
+Astro.locals.league = league;
+---
+<ChangelogIndex base={leaguePath(league, '/changelog')} home={leaguePath(league, '/')} canonicalPath="/changelog" />

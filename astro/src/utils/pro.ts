@@ -480,3 +480,18 @@ export function compareCsv(docs: CompareProfile[]): string {
     });
     return toCsv([head, ...rows]);
 }
+
+/** The pricing page's invoiced plans and extras (components/routes/PricingRoute.astro), and what its request form may ask for. */
+export const PRICING_INVOICED = [
+    { tier: 'Agency', who: 'Agencies', includes: 'Analyst with no monthly PDF limit for the whole agency, plus market valuation',
+      price: '$750 / $1,500 / $2,500 per month for up to 25 / 75 / 200 clients, billed annually. Give your client count in the invoice request below; we take your word for it' },
+    { tier: 'Program', who: "A school's whole staff, its collective and the AD's office", includes: 'Pro for everyone',
+      price: 'P4 $7,500 / G5 $4,000 / FCS $2,000 / D-II, NAIA, JUCO and high school $750, per year' },
+];
+export const PRICING_EXTRAS = [
+    { tier: 'Portal Board', who: 'Programs and agencies, on any plan', includes: 'The board, its CSV and, during portal windows, a morning email of new entrants that match your filters',
+      price: '$1,995/yr, one published price for every D-I school; $750/yr outside D-I' },
+    { tier: 'Coach Dossier', who: 'ADs and search firms', includes: 'One candidate, or a shortlist of five',
+      price: '$2,500 / $7,500' },
+];
+export const PRICING_REQUESTABLE: readonly string[] = [...PRICING_INVOICED, ...PRICING_EXTRAS].map((t) => t.tier).concat('Consulting');

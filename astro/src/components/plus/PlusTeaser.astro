@@ -5,6 +5,7 @@
  * Links keep the /preview surface, as the redirect it replaces did.
  */
 import { keepPreviewSurface } from "../../utils/preview";
+import { sitePagePath } from "../../utils/sitePages";
 import { PLUS_GATED_CLASS } from "../../utils/seo";
 
 interface Props {
@@ -35,6 +36,6 @@ const here = Astro.originPathname ?? Astro.url.pathname;
 <div class={inPanel ? undefined : "container mb-4"} data-flag={inPanel ? undefined : 'plus-teasers'}>
     <div class={`${PLUS_GATED_CLASS} border rounded p-3`} id="plus-teaser">
         <p class="mb-2"><strong>See {rest} with Game on Paper Plus.</strong></p>
-        <p class="mb-0"><a class="btn btn-sm btn-outline-secondary me-2" href={keepPreviewSurface('/pricing#plus', here)}>See Plus plans</a><span class="text-small text-muted">Already subscribed? <a href={keepPreviewSurface('/pro/login', here)} data-plus-return={inPanel ? '' : undefined}>Sign in</a></span></p>
+        <p class="mb-0"><a class="btn btn-sm btn-outline-secondary me-2" href={keepPreviewSurface(sitePagePath(Astro.locals.league, '/pricing#plus', Astro.locals), here)}>See Plus plans</a><span class="text-small text-muted">Already subscribed? <a href={keepPreviewSurface('/pro/login', here)} data-plus-return={inPanel ? '' : undefined}>Sign in</a></span></p>
     </div>
 </div>

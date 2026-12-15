@@ -135,7 +135,7 @@ beforeEach(async () => {
 // The gate's redirect contract is pinned with 'plus-teasers' off (a preview cookie would turn it on); the teaser has its
 // own tests below and in plusTeasers.render.test.ts
 beforeEach(() => { FLAGS['plus-teasers'] = 'off'; });
-afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; FLAGS['plus-teasers'] = 'preview'; FLAGS['chart-builder-players'] = 'preview'; });
+afterEach(() => { FLAGS['pro'] = 'preview'; FLAGS['gop-plus'] = 'preview'; FLAGS['plus-teasers'] = 'preview'; FLAGS['chart-builder-players'] = 'preview'; FLAGS['bball-site-pages'] = 'preview'; FLAGS['nfl-site-pricing'] = 'preview'; });
 
 async function run(path: string, opts: { preview?: boolean; email?: string; method?: string; admin?: boolean } = {}) {
     const cookies = [
@@ -154,6 +154,13 @@ async function run(path: string, opts: { preview?: boolean; email?: string; meth
     const res: Response = await (onRequest as any)(ctx, async (to?: string) => { rewrittenTo = to; return new Response('ok'); });
     return { res, locals, rewrittenTo };
 }
+
+// where a gated board sends a reader without Plus: the league's copy of /pricing (ACC-2026-0390), the site's for
+// college football and for basketball while 'bball-site-pages' is off
+const plusCardFor = (path: string, bballCopies = true) => {
+    const lg = /^\/(nfl|nba|wnba|mbb|wbb)\//.exec(path)?.[1];
+    return !lg || (lg !== 'nfl' && !bballCopies) ? '/pricing#plus' : `/${lg}/pricing#plus`;
+};
 
 describe('per-subscriber billing pages stay out of the cache', () => {
     test('/account (any trailing slash) and /billing/* are no-store even when public; /pricing is not', async () => {
@@ -183,12 +190,50 @@ describe('the entitlement', () => {
     });
 });
 
+describe("the basketball copies of the site's pages ('bball-site-pages', utils/sitePages.ts)", () => {
+    const COPIES = ['/nba/glossary', '/wnba/about', '/mbb/data-sources', '/wbb/changelog', '/nba/changelog/2026-10-28'];
+    test('the flag off: every copy is the 404, even for a preview viewer; on, the copies open', async () => {
+        FLAGS['bball-site-pages'] = 'off';
+        for (const p of [...COPIES, '/nba/pricing']) expect((await run(p, { preview: true })).rewrittenTo, p).toBe('/404');
+        FLAGS['bball-site-pages'] = 'preview';
+        for (const p of COPIES) expect((await run(p, { preview: true })).rewrittenTo, p).toBeUndefined();
+        for (const p of COPIES) expect((await run(p)).rewrittenTo, p).toBe('/404'); // no preview cookie
+    });
+});
+
+describe("the NFL's copy of /pricing ('nfl-site-pricing', utils/sitePages.ts)", () => {
+    test('the flag off: /nfl/pricing is the 404 even in preview, and an NFL board sends a reader to /pricing; on, its copy', async () => {
+        FLAGS['nfl-site-pricing'] = 'off';
+        expect((await run('/nfl/pricing', { preview: true })).rewrittenTo).toBe('/404');
+        const board = '/nfl/year/2025/teams/turnover-luck';
+        expect((await run(board, { preview: true })).res.headers.get('Location')).toBe('/pricing#plus');
+        // the NFL's glossary and about copies do not wait on it
+        expect((await run('/nfl/glossary', { preview: true })).rewrittenTo).toBeUndefined();
+        FLAGS['nfl-site-pricing'] = 'preview';
+        expect((await run('/nfl/pricing', { preview: true })).rewrittenTo).toBeUndefined();
+        expect((await run(board, { preview: true })).res.headers.get('Location')).toBe('/nfl/pricing#plus');
+        expect((await run('/nfl/pricing')).rewrittenTo).toBe('/404'); // no preview cookie
+    });
+
+    test("an admin who opened the copy with ?flags= keeps the overrides on the redirect; the site's /pricing is unchanged", async () => {
+        const board = '/nfl/year/2025/teams/turnover-luck?admin_view=live&flags=gop-plus:on,nfl:on,nfl-turnover-luck:on';
+        const r = await run(`${board},nfl-site-pricing:on`, { admin: true });
+        const copy = r.res.headers.get('Location')!;
+        expect(copy.startsWith('/nfl/pricing?')).toBe(true);
+        expect(copy).toContain('admin_view=live');
+        expect(copy).toContain('nfl-site-pricing%3Aon');
+        expect(copy.endsWith('#plus')).toBe(true);
+        expect((await run(board, { admin: true })).res.headers.get('Location')).toBe('/pricing#plus');
+    });
+});
+
 describe('the /plus gate', () => {
     test("flag off: /plus/** is the site's 404 even for a subscriber, and Pro's gate is unchanged", async () => {
         for (const p of ['/plus', '/plus/fourth-downs', '/plus/api/teams', `/plus/export/cfb/${GAME_ID}/plays.csv`]) {
             expect((await run(p, { email: 'fan@example.com' })).rewrittenTo, p).toBe('/404');
         }
-        for (const p of ['/pricing', '/pro/login']) expect((await run(p)).rewrittenTo, p).toBe('/404');
+        // a league's copy of /pricing (utils/sitePages.ts) answers to the same gate
+        for (const p of ['/pricing', '/nfl/pricing', '/nba/pricing', '/pro/login']) expect((await run(p)).rewrittenTo, p).toBe('/404');
     });
 
     test('a Plus row opens /plus, with locals.plus resolved and no-store', async () => {
@@ -221,7 +266,7 @@ describe('the /plus gate', () => {
             for (const p of ['/plus', '/plus/fourth-downs', `/plus/export/cfb/${GAME_ID}/plays.csv`]) {
                 const { res, locals } = await run(p, { preview: true, email });
                 expect(res.status, `${p} ${email}`).toBe(302);
-                expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+                expect(res.headers.get('Location'), p).toBe(plusCardFor(p));
                 expect(res.headers.get('Cache-Control'), p).toBe('no-store');
                 expect(locals.plus ?? null, p).toBeNull();
             }
@@ -240,14 +285,14 @@ describe('the /plus gate', () => {
 
     test("'gop-plus' opens /pricing and the shared sign-in while 'pro' is off, and nothing else under /pro", async () => {
         FLAGS['pro'] = 'off';
-        for (const p of ['/pricing', '/pro/login', '/pro/auth', '/pro/logout', '/pro/google', '/pro/google/callback']) {
+        for (const p of ['/pricing', '/nfl/pricing', '/nba/pricing', '/pro/login', '/pro/auth', '/pro/logout', '/pro/google', '/pro/google/callback']) {
             expect((await run(p, { preview: true })).rewrittenTo, p).toBeUndefined();
         }
         for (const p of ['/pro', '/pro/methodology', '/pro/players/1']) {
             expect((await run(p, { preview: true, email: 'coach@example.edu' })).rewrittenTo, p).toBe('/404');
         }
         FLAGS['gop-plus'] = 'off';
-        for (const p of ['/pricing', '/pro/login', '/pro/google', '/pro/google/callback']) expect((await run(p, { preview: true })).rewrittenTo, p).toBe('/404');
+        for (const p of ['/pricing', '/nfl/pricing', '/nba/pricing', '/pro/login', '/pro/google', '/pro/google/callback']) expect((await run(p, { preview: true })).rewrittenTo, p).toBe('/404');
     });
 
     test("basketball Season Search (ACC-2026-0360): the site's 404 unless its league and 'bball-season-search' are on", async () => {
@@ -261,7 +306,7 @@ describe('the /plus gate', () => {
         // both on for a preview viewer: a Plus page, so the gate answers (to the Plus card, uncached) instead of the 404
         const gated = await run('/wbb/search/seasons', { preview: true });
         expect(gated.res.status).toBe(302);
-        expect(gated.res.headers.get('Location')).toBe('/pricing#plus');
+        expect(gated.res.headers.get('Location')).toBe(plusCardFor('/wbb/search/seasons'));
         expect(gated.res.headers.get('Cache-Control')).toBe('no-store');
     });
 
@@ -280,7 +325,7 @@ describe('the /plus gate', () => {
         for (const p of ['/wbb/all-time/players/pts_pg', '/all-time/players/passing']) {
             const gated = await run(p, { preview: true });
             expect(gated.res.status, p).toBe(302);
-            expect(gated.res.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(gated.res.headers.get('Location'), p).toBe(plusCardFor(p));
             expect(gated.res.headers.get('Cache-Control'), p).toBe('no-store');
             const fan = await run(p, { preview: true, email: 'fan@example.com' });
             expect(fan.rewrittenTo, p).toBeUndefined();
@@ -385,7 +430,7 @@ describe('the public pages Plus gates', () => {
             for (const p of GATED) {
                 const { res } = await run(p, { preview: true, email });
                 expect(res.status, `${p} ${email}`).toBe(302);
-                expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+                expect(res.headers.get('Location'), p).toBe(plusCardFor(p));
                 expect(res.headers.get('Cache-Control'), p).toBe('no-store');
             }
         }
@@ -428,7 +473,7 @@ describe('the public pages Plus gates', () => {
         for (const p of NFL) {
             const anon = (await run(p, { preview: true })).res;
             expect(anon.status, p).toBe(302);
-            expect(anon.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(anon.headers.get('Location'), p).toBe(plusCardFor(p));
             expect(anon.headers.get('Cache-Control'), p).toBe('no-store');
             const fan = await run(p, { preview: true, email: 'fan@example.com' });
             expect(fan.rewrittenTo, p).toBeUndefined();
@@ -440,7 +485,7 @@ describe('the public pages Plus gates', () => {
         for (const p of ['/nfl/year/2025/ngs/receiving?week=3', '/nfl/year/2019/ngs/rushing/?week=20&sort=efficiency']) {
             const anon = (await run(p, { preview: true })).res;
             expect(anon.status, p).toBe(302);
-            expect(anon.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(anon.headers.get('Location'), p).toBe(plusCardFor(p));
             const fan = await run(p, { preview: true, email: 'fan@example.com' });
             expect(fan.rewrittenTo, p).toBeUndefined();
             expect(fan.res.headers.get('Cache-Control'), p).toBe('no-store');
@@ -491,7 +536,7 @@ describe('the public pages Plus gates', () => {
         for (const p of FINDERS) {
             const anon = (await run(p, { preview: true })).res;
             expect(anon.status, p).toBe(302);
-            expect(anon.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(anon.headers.get('Location'), p).toBe(plusCardFor(p));
             expect(anon.headers.get('Cache-Control'), p).toBe('no-store');
             // Plus ('fan') and a Pro tier ('coach') both open it, uncached
             for (const email of ['fan@example.com', 'coach@example.edu']) {
@@ -549,7 +594,7 @@ describe('the public pages Plus gates', () => {
         for (const p of gated) {
             const { res } = await run(p, { preview: true });
             expect(res.status, p).toBe(302);
-            expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(res.headers.get('Location'), p).toBe(plusCardFor(p));
             expect((await run(p, { preview: true, email: 'fan@example.com' })).rewrittenTo, p).toBeUndefined();
         }
         for (const p of free) expect((await run(p, { preview: true })).res.headers.get('Location'), p).toBeNull();
@@ -1415,7 +1460,7 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
     test('the query pages keep the redirect; a subscriber gets the full page; off for the viewer, nothing changes', async () => {
         for (const p of ['/search/seasons', '/nfl/search/seasons']) {
             const { res, locals } = await run(p, { preview: true });
-            expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(res.headers.get('Location'), p).toBe(plusCardFor(p));
             expect(locals.plusTeaser, p).toBeUndefined();
         }
         for (const p of TEASED) {
@@ -1431,7 +1476,7 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
         FLAGS['plus-teasers'] = 'off';
         for (const p of TEASED) {
             const { res, locals } = await run(p, { preview: true });
-            expect(res.headers.get('Location'), p).toBe('/pricing#plus');
+            expect(res.headers.get('Location'), p).toBe(plusCardFor(p));
             expect(locals.plusTeaser, p).toBeUndefined();
         }
     });
@@ -1461,7 +1506,7 @@ describe("'plus-teasers': the boards people search for render a teaser instead o
             expect(admin.res.headers.get('Location'), p).toBeNull();
             expect(admin.rewrittenTo, p).toBeUndefined();
             expect(admin.res.headers.get('Cache-Control'), p).toBe('no-store');
-            expect((await run(p, { preview: true })).res.headers.get('Location'), p).toBe('/pricing#plus');
+            expect((await run(p, { preview: true })).res.headers.get('Location'), p).toBe(plusCardFor(p));
         }
         // a basketball depth board (the NBA's Season vs Current impact view), gated once its flags are on for the viewer
         const depth = { path: '/nba/leaderboards', q: 'board=value&impact=current' };

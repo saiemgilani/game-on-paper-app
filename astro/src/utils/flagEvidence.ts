@@ -186,6 +186,18 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         routes: ['/mbb/leaderboards?season=2026', '/nba/leaderboards?season=2027&qualified=all'], reads: [],
         sources: ['static: glossary.json'], requires: ['bball-leaderboards-v2'], prs: [605],
     },
+    // ACC-2026-0390: the basketball leagues' copies of the pages the site shares (utils/sitePages.ts)
+    'bball-site-pages': {
+        leagues: BB, routes: ['/nba/glossary', '/wnba/data-sources', '/mbb/changelog', '/wbb/data-sources'], reads: [],
+        sources: ['static: glossary.json', 'static: pages/changelog/*.md'],
+        // the pages are the site's; what only the flag renders is the Header's Tools link to the league's copy
+        selector: 'a.dropdown-item[href$="/changelog"]:not([href="/changelog"])', prs: [853],
+    },
+    'nfl-site-pricing': {
+        leagues: ['nfl'], routes: ['/nfl/pricing'], reads: [], sources: ['static: utils/plus.ts, utils/pro.ts'], requires: ['gop-plus'],
+        // off, the route is the 404; on, it renders the pricing page's Plus card
+        selector: '#plus', prs: [853],
+    },
     'bball-impact-scatter': {
         leagues: PRO, routes: ['/nba/scatter?season=2027', '/nba/scatter?season=2027&view=teams', '/wnba/scatter'],
         reads: [...games(['player_impact'], PRO), ...stats(['team_strength'], PRO)], prs: [470], evidence: [596],
