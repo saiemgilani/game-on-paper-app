@@ -1,0 +1,75 @@
+---
+// 'nfl-player-war': the NFL player page's Value block. His season WAR and its three parts (air yards, yards after
+// catch, rushing) from sdv-db's nfl.player_war, with the win probability added per play behind each part and, when the
+// release resampled drives, the 95% interval. Every number is the producer's: the block reads and formats.
+import Panel from '../../layouts/panel/GenericPanel.astro';
+import type { NflPlayerWarRow } from '../../resources/playerWar';
+import { formatNumber, numberOrNull } from '../../utils/misc';
+
+interface Props { rows: NflPlayerWarRow[] | null; season: number; name: string }
+const { rows, season, name } = Astro.props;
+const row = rows?.[0];
+const UNAVAILABLE = 'This section is unavailable right now. Everything else on the page is unaffected.';
+const war = (v: unknown) => formatNumber(v, 2);
+const ipa = (v: unknown) => formatNumber(v, 4, 4);
+const count = (v: unknown) => numberOrNull(v) ?? 0;
+const qb = row?.position === 'QB';
+const passes = row ? (qb ? `${count(row.pass_attempts)} passes` : `${count(row.targets)} targets`) : '';
+const sacks = count(row?.sacks);
+const rushes = row ? `${count(row.rush_attempts)} rushes${sacks > 0 ? `, ${sacks} sacks` : ''}` : '';
+const parts = row ? [
+    { id: 'air', label: 'Air yards', title: 'Win probability added through the air: air yards on his passes or targets', war: row.air_war, ipa: row.air_ipa, plays: passes },
+    { id: 'yac', label: 'Yards after catch', title: 'Win probability added after the catch on his passes or targets', war: row.yac_war, ipa: row.yac_ipa, plays: passes },
+    { id: 'rush', label: 'Rushing', title: qb ? 'Win probability added on his rushes and sacks' : 'Win probability added on his rushes', war: row.rush_war, ipa: row.rush_ipa, plays: rushes },
+] : [];
+const lo = numberOrNull(row?.war_lower);
+const hi = numberOrNull(row?.war_upper);
+---
+<div class="mb-md-3" data-flag="nfl-player-war">
+<Panel id="player-value" title="Value" show={true}>
+    <p slot="panel-subtitle" class="m-0 text-muted text-small" id="player-value-method">
+        A wins-above-replacement model built on the SportsDataverse NFL play-by-play: the win probability he adds per pass and per rush over a replacement-level player at his position, regular season only.
+    </p>
+    <Fragment slot="panel-body">
+        {rows === null ? (
+            <p class="m-0 text-muted text-small" id="player-value-unavailable">{UNAVAILABLE}</p>
+        ) : !row ? (
+            <p class="m-0 text-muted text-small" id="player-value-empty">No {season} WAR for {name}. The model rates QBs, RBs, WRs and TEs from 2006 on.</p>
+        ) : (
+            <div class="table-responsive" id="player-value-table">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th class="text-left" colspan="1"></th>
+                            <th class="text-center" colspan="1"><abbr title="Wins above replacement">WAR</abbr></th>
+                            <th class="text-center" colspan="1"><abbr title="Win probability added per play">WPA/Play</abbr></th>
+                            <th class="text-center" colspan="1">Plays</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr id="player-value-war">
+                            <th scope="row" class="text-left fw-bold" colspan="1">Total</th>
+                            <td class="text-center numeral fw-bold" colspan="1">{war(row.war)}</td>
+                            <td class="text-center numeral" colspan="1">—</td>
+                            <td class="text-center numeral" colspan="1">—</td>
+                        </tr>
+                        {parts.map((p) => (
+                            <tr id={`player-value-${p.id}`}>
+                                <th scope="row" class="text-left fw-normal" colspan="1"><abbr title={p.title}>{p.label}</abbr></th>
+                                <td class="text-center numeral" colspan="1">{war(p.war)}</td>
+                                <td class="text-center numeral" colspan="1">{ipa(p.ipa)}</td>
+                                <td class="text-center numeral text-nowrap" colspan="1">{p.plays}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+                <p class="m-0 text-muted text-small numeral" id="player-value-interval">
+                    {lo !== null && hi !== null
+                        ? `95% interval: ${war(lo)} to ${war(hi)}, from ${count(row.n_boot)} resamples of his team's drives.`
+                        : 'No interval for this season.'}
+                </p>
+            </div>
+        )}
+    </Fragment>
+</Panel>
+</div>

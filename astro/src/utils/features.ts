@@ -569,6 +569,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // Promoting this before 'gop-plus' (or with it): the player pages cached free carry the splits, so purge PAGE_CACHE_TAG
     // once 'gop-plus' is on, as for the college team pages above.
     'player-pass-direction': 'preview',
+    // ACC-2026-0364: the NFL player page's Value block on a season view (components/player/PlayerValue.astro): his season
+    // WAR and its air-yards, yards-after-catch and rushing parts from sdv-db nfl.player_war (resources/playerWar.ts
+    // retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no
+    // sections.war key, and the page is today's.
+    'nfl-player-war': 'preview',
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
     // expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no

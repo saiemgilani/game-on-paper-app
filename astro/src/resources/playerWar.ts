@@ -10,7 +10,7 @@
  * Every number is the producer's (rule B6): the panel reads and formats. Reads are strict and bounded by the game page's
  * read timeout, so an outage or a stall is the panel's "unavailable" line, never "no rows".
  */
-import { retrieveRowsFrom } from './sdv';
+import { retrieveRowsFrom, SDVRequestError, PLAYER_READ_TIMEOUT_MS } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { leagueSource, type BasketballLeague } from '../utils/league';
 
@@ -82,4 +82,58 @@ export function retrievePlayerWar(league: BasketballLeague, season: number, pers
 /** His `epv_player_seasons` row (one, or none before the season's build). Call only when hasEpv. */
 export function retrievePlayerEpv(league: BasketballLeague, season: number, personId: number): Promise<EpvPlayerSeasonRow[]> {
     return read<EpvPlayerSeasonRow>(league, 'epv_player_seasons', { season: String(season), player_id: String(personId), limit: WAR_LIMIT });
+}
+
+/**
+ * One `nfl.player_war` row ('nfl-player-war'; sdv-db #415 from the `nfl_player_war` release, sportsdataverse-py
+ * nfl_player_war): one regular-season row per QB, RB, WR and TE season from 2006, keyed by his gsis id. Every column the
+ * table carries; the interval columns are null when `n_boot` is 0.
+ */
+export interface NflPlayerWarRow {
+    season: number;
+    /** gsis id */
+    player_id: string;
+    player_name: string | null;
+    position: string | null;
+    team: string | null;
+    /** QBs; 0 for others */
+    pass_attempts: number | null;
+    sacks: number | null;
+    /** scrambles included, sacks excluded */
+    rush_attempts: number | null;
+    /** RBs, WRs and TEs; 0 for QBs */
+    targets: number | null;
+    replacement_passer: boolean | null;
+    replacement_receiver: boolean | null;
+    replacement_rusher: boolean | null;
+    /** win probability added per pass or target (air yards, yards after catch) and per rush */
+    air_ipa: number | null;
+    yac_ipa: number | null;
+    rush_ipa: number | null;
+    air_war: number | null;
+    yac_war: number | null;
+    rush_war: number | null;
+    /** the three parts summed */
+    war: number | null;
+    war_sd: number | null;
+    /** 2.5th and 97.5th percentiles over the drive resamples */
+    war_lower: number | null;
+    war_upper: number | null;
+    n_boot: number | null;
+}
+
+/**
+ * His `nfl/player_war` row for a season (one, or none: a defender, a season before 2006, or before the build). Strict and
+ * bounded like the page's other reads, so an outage throws; a 404 is the route not being served yet, which reads as no row
+ * (as the percentile routes do), not as an outage.
+ */
+export async function retrieveNflPlayerWar(season: number, gsisId: string | undefined): Promise<NflPlayerWarRow[]> {
+    if (!gsisId) return [];
+    try {
+        return await retrieveRowsFrom<NflPlayerWarRow>(leagueSource('nfl'), 'player_war',
+            { season: String(season), player_id: gsisId, limit: WAR_LIMIT }, TTL, true, PLAYER_READ_TIMEOUT_MS);
+    } catch (e) {
+        if (e instanceof SDVRequestError && e.status === 404) return [];
+        throw e;
+    }
 }
