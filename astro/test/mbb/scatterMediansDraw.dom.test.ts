@@ -22,10 +22,10 @@ const teams = Array.from({ length: 16 }, (_, i): ScatterPoint => {
     return { person_id: i, name: `T${i}`, team_id: i, team: 'T', color: '#123456', nets: false, headshot: null, v };
 });
 
-function crosshair(medians?: Medians) {
+function crosshair(medians?: Medians, points: ScatterPoint[] = teams) {
     const svg = document.body.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
     const canvas = { width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {} }) } as unknown as HTMLCanvasElement;
-    renderScatter(svg, teams, { width: 390, x: 'adjOffRtg', y: 'adjDefRtg', faces: false, filter: '', transform: zoomIdentity, onZoom: () => {}, canvas, medians });
+    renderScatter(svg, points, { width: 390, x: 'adjOffRtg', y: 'adjDefRtg', faces: false, filter: '', transform: zoomIdentity, onZoom: () => {}, canvas, medians });
     const lines = [...svg.querySelectorAll('line')].filter((l) => l.style.strokeDasharray.replace(/px/g, '') === '4 4');
     const at = (l: Element, a: string) => Number(l.getAttribute(a));
     const vertical = lines.find((l) => at(l, 'x1') === at(l, 'x2'))!;
@@ -45,6 +45,15 @@ test('D-I medians outside the conference points: the crosshair is drawn at them,
     expect(at(vertical, 'x1')).toBeLessThanOrEqual(right);
     expect(at(horizontal, 'y1')).toBeGreaterThanOrEqual(top);
     expect(at(horizontal, 'y1')).toBeLessThanOrEqual(bottom);
+});
+
+test('a conference with no plotted team still shows the D-I crosshair inside the plot', () => {
+    const { vertical, horizontal, labels, at } = crosshair({ adjOffRtg: 130, adjDefRtg: 80 }, []);
+    expect(labels.join(' | ')).toMatch(/median 130/);
+    expect(at(vertical, 'x1')).toBeGreaterThanOrEqual(at(horizontal, 'x1'));
+    expect(at(vertical, 'x1')).toBeLessThanOrEqual(at(horizontal, 'x2'));
+    expect(at(horizontal, 'y1')).toBeGreaterThanOrEqual(at(vertical, 'y1'));
+    expect(at(horizontal, 'y1')).toBeLessThanOrEqual(at(vertical, 'y2'));
 });
 
 test('without fixed medians the crosshair is the points\' own (offense 107.5)', () => {

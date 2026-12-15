@@ -6,7 +6,7 @@
  * components/routes/BasketballLeaderboardsRoute.astro.
  */
 import type { AstroGlobal } from 'astro';
-import { conferenceTeamIds, scatterConferenceOptions, type ConferenceOption } from '../../basketball/dashboards';
+import { conferenceTeamIds, isSeasonMember, scatterConferenceOptions, type ConferenceOption } from '../../basketball/dashboards';
 import { BOARD_CAP, CLASS_CAP, retrieveBoard, retrieveNcaaPlayerTeams, type BoardRow } from '../../resources/leaderboards';
 import { retrieveConferenceRows } from '../../resources/nbaShots';
 import { retrieveClassIds } from '../../resources/playerClass';
@@ -101,7 +101,8 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
             const options = scatterConferenceOptions(c.teams, c.groups, season, league);
             const selected = options.some((o) => o.slug === confAsked) ? confAsked : 'all';
             conference = { options, selected };
-            if (selected !== 'all') confTeams = conferenceTeamIds(c.teams, selected);
+            // the season's members only, the rule the conference list itself uses (scatterConferenceOptions)
+            if (selected !== 'all') confTeams = new Set([...conferenceTeamIds(c.teams, selected)].filter((id) => isSeasonMember(league, id, season)));
         } catch (e: any) {
             console.error(`ERROR while loading the ${league} conferences for the ${season} leaderboards: ${e}, ${e?.stack}`);
             confFailed = true;
@@ -124,7 +125,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
         }
         if (confTeams) {
             const teams = confTeams;
-            rows = rows.filter((r) => teams.has(playerTeams ? (playerTeams.get(String(r.player_id)) ?? NaN) : Number(r.team_id)));
+            rows = rows.filter((r) => (playerTeams ? (playerTeams.get(String(r.player_id)) ?? []) : [Number(r.team_id)]).some((t) => teams.has(t)));
         }
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${asked.board} board for ${season}: ${e}, ${e?.stack}`);

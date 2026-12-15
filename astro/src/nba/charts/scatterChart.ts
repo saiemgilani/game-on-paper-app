@@ -143,8 +143,9 @@ export function renderScatter(svg: SVGSVGElement, points: ScatterPoint[], opts: 
   // an inverted metric (lower is better: a defensive rating) runs the other way, so better stays up and to the right
   const xr: [number, number] = SCATTER_INFO[xm].invert ? [W - M.right, M.left] : [M.left, W - M.right];
   const yr: [number, number] = SCATTER_INFO[ym].invert ? [M.top, H - M.bottom] : [H - M.bottom, M.top];
-  // the domain takes in the medians too: fixed ones (opts.medians) can lie outside the points; the points' own never do
-  const withMedian = (vs: number[], m: number | null) => (m === null || !vs.length ? vs : [...vs, m]);
+  // the domain takes in the medians too: fixed ones (opts.medians) can lie outside the points, or stand alone when no
+  // point has both values; the points' own never lie outside them
+  const withMedian = (vs: number[], m: number | null) => (m === null ? vs : [...vs, m]);
   const x0 = scaleLinear().domain(paddedDomain(withMedian(visible.map((d) => d.x), medianX))).range(xr);
   const y0 = scaleLinear().domain(paddedDomain(withMedian(visible.map((d) => d.y), medianY))).range(yr);
   const clip = uniqueId("bn-scatter-clip");
