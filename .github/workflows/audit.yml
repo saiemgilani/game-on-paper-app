@@ -26,7 +26,7 @@ jobs:
       # (`uses: ./...`) are exempt.
       - name: actions pinned to a commit SHA
         run: |
-          if grep -rnE '^\s*(-\s*)?uses:' .github/workflows | grep -vE 'uses:\s*\./|@[0-9a-f]{40}(\s|$)'; then
+          if grep -rnE '^\s*(-\s*)?uses:' .github/workflows | grep -vE '^[^:]+:[0-9]+:\s*(-\s*)?uses:\s*(\./|[^[:space:]#]+@[0-9a-f]{40}(\s|$))'; then
             echo "::error::pin the uses: lines above to a full commit SHA with a '# vX.Y.Z' comment"
             exit 1
           fi
