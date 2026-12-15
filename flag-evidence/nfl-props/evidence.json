@@ -1,8 +1,8 @@
 {
  "flag": "nfl-props",
- "generated_at": "2026-12-15T00:12:55.565Z",
+ "generated_at": "2026-12-15T02:30:22.680Z",
  "base": "https://gameonpaper.com",
- "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+ "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
  "method": "production-preview",
  "summary": "ACC-2026-0367: the NFL game page's player props panel, basketball's 'bball-props' for football: each player's closing line for passing yards and TDs, rushing yards, receptions and receiving yards with the no-vig over chance (sdv-db's nfl.player_props), beside the page's box score count. No panel when the game has no matched lines or the read fails (the table is not loaded yet). Off: no read and the game page is today's. A Pro panel (NFL_PRO_FLAGS): on, it still renders and reads only for a viewer whose entitlement opens /pro/odds, or a signed-in admin.",
  "manifest": {
@@ -64,12 +64,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2827 ms",
+   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2667 ms",
    "routes": [
     {
      "route": "/nfl/game/401873094",
-     "cls": 0,
-     "lcp_ms": 2827.0314,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2666.6330000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -91,8 +91,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
+    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
    }
   },
   "E6": {
@@ -103,7 +103,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T00:12:55.565Z"
+   "generated_at": "2026-12-15T02:30:22.680Z"
   },
   "E5": {
    "status": "n/a",

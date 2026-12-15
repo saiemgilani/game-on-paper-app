@@ -1,8 +1,8 @@
 {
  "flag": "chart-builder-players",
- "generated_at": "2026-12-15T00:12:55.565Z",
+ "generated_at": "2026-12-15T02:30:22.680Z",
  "base": "https://gameonpaper.com",
- "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+ "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
  "method": "production-preview",
  "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
  "manifest": {
@@ -166,8 +166,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
+    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
    }
   },
   "E6": {
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T00:12:55.565Z"
+   "generated_at": "2026-12-15T02:30:22.680Z"
   },
   "E5": {
    "status": "n/a",

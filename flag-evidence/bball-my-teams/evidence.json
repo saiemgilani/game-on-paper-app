@@ -1,8 +1,8 @@
 {
  "flag": "bball-my-teams",
- "generated_at": "2026-12-15T00:12:55.565Z",
+ "generated_at": "2026-12-15T02:30:22.680Z",
  "base": "https://gameonpaper.com",
- "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+ "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Plus's \"My teams\" on the basketball scoreboards (nba/wnba/mbb/wbb), football's MyTeamsFilter: star teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key per league). Off: the scoreboards are today's, byte for byte.",
  "manifest": {
@@ -38,7 +38,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/mbb/scoreboard @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80; /mbb/scoreboard @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80",
+   "reason": "/mbb/scoreboard @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80",
    "loads": [
     {
      "route": "/nba/scoreboard",
@@ -60,13 +60,9 @@
      "route": "/mbb/scoreboard",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/scoreboard",
@@ -90,7 +86,7 @@
     {
      "route": "/nba/scoreboard",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2475.8971,
+     "lcp_ms": 2442.6037499999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -98,9 +94,9 @@
     {
      "route": "/mbb/scoreboard",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2462.0851999999995,
+     "lcp_ms": 2448.3893,
      "runs": 3,
-     "cls_observed": 0.0003227095699652541,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -120,8 +116,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
+    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
    }
   },
   "E6": {
@@ -132,7 +128,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T00:12:55.565Z"
+   "generated_at": "2026-12-15T02:30:22.680Z"
   },
   "E5": {
    "status": "n/a",

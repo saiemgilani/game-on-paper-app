@@ -1,0 +1,279 @@
+{
+ "flag": "bball-leaderboards-conference",
+ "generated_at": "2026-12-15T02:30:22.680Z",
+ "base": "https://gameonpaper.com",
+ "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
+ "method": "production-preview",
+ "summary": "ACC-2026-0389, inside 'bball-leaderboards-v2': a conference select on the college boards (/mbb/leaderboards and /wbb/leaderboards, every board), the scatter's conference list (basketball/dashboards.ts). `?conference=<slug>` keeps that conference's teams' rows: the ESPN team id the Teams, WAR, Shot Making and Lineups rows carry, and for the Impact board each player's team from the season's ncaa_player_crosswalk. A chosen conference reads up to 10,000 rows (CLASS_CAP) instead of the 500 most used, and the caption names the cap; ranks, percentiles and shading stay the producer's among every D-I row, and the page says so. Off: no read and the boards are today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/leaderboards?season=2026&board=teams&conference=sec",
+   "/wbb/leaderboards?season=2026&board=teams&conference=sec",
+   "/mbb/leaderboards?season=2026&conference=sec"
+  ],
+  "reads": [
+   "mbb/team_group_seasons",
+   "mbb/group_seasons",
+   "mbb/ncaa_player_crosswalk",
+   "wbb/team_group_seasons",
+   "wbb/group_seasons",
+   "wbb/ncaa_player_crosswalk"
+  ],
+  "requires": [
+   "bball-leaderboards-v2"
+  ],
+  "prs": [
+   850
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "mbb/team_group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-26T15:02:50.393562+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-11T15:02:44.040424+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:02:47.030313+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-12T15:20:01.499766+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/group_seasons",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-10-11T15:17:35.009290+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:21:34.780532+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&conference=sec",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&conference=sec",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
+     "cls": 0.00001278580154512398,
+     "lcp_ms": 2149.96965,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2315.6890999999996,
+     "runs": 3,
+     "cls_observed": 0.000006878776307809797,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&conference=sec",
+     "cls": 0.0000124991243804351,
+     "lcp_ms": 2308.6936,
+     "runs": 3,
+     "cls_observed": 0.000005852899150444129,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/mbb/leaderboardConference.test.ts"
+   ],
+   "naming": [
+    "astro/test/mbb/leaderboardConference.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    850
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-15T02:30:22.680Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2026_board_teams_conference_sec/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2026_board_teams_conference_sec/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2026_board_teams_conference_sec/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2026_board_teams_conference_sec/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-leaderboards_season_2026_board_teams_conference_sec/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-leaderboards_season_2026_board_teams_conference_sec/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-leaderboards_season_2026_board_teams_conference_sec/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-leaderboards_season_2026_board_teams_conference_sec/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&conference=sec",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2026_conference_sec/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&conference=sec",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2026_conference_sec/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&conference=sec",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-leaderboards_season_2026_conference_sec/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/leaderboards?season=2026&conference=sec",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-leaderboards_season_2026_conference_sec/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "2d9501ecbbcaf92e95687abc652848f875116bba8f4f42ed8c44b927a602fde2"
+}

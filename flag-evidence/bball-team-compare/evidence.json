@@ -1,8 +1,8 @@
 {
  "flag": "bball-team-compare",
- "generated_at": "2026-12-15T00:12:55.565Z",
+ "generated_at": "2026-12-15T02:30:22.680Z",
  "base": "https://gameonpaper.com",
- "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+ "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
  "method": "production-preview",
  "summary": "BB-G60: /<league>/teams/compare?ids=&season=, two to four teams' season blocks side by side (the player compare page's layout): each team's team_season_rates all split and team_strength rows, the team page's reads, with the producer's ranks and percentiles. Off: the route is the site's 404.",
  "manifest": {
@@ -144,21 +144,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/teams/compare?ids=1610612751,1610612738&season=2027: CLS 0.000, LCP 2506 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/teams/compare?ids=1610612751,1610612738&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2506.4313,
+     "lcp_ms": 2301.6627,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "cls_observed": 0,
+     "status": "pass"
     },
     {
      "route": "/mbb/teams/compare?ids=150,153&season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2335.8869999999997,
+     "lcp_ms": 2300.0591,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -186,8 +186,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
+    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
    }
   },
   "E6": {
@@ -200,7 +200,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T00:12:55.565Z"
+   "generated_at": "2026-12-15T02:30:22.680Z"
   },
   "E5": {
    "status": "n/a",
@@ -258,5 +258,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "3f9c256fd4efd6f8a133c60b8a9985dc067a205d2c0a2ee52981b3c3aeec2ab4"
+ "verdict_digest": "cd67e8181ee689220aa6506af38b312792323acfa23263c042ac0d569455b253"
 }

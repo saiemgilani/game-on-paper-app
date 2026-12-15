@@ -1,8 +1,8 @@
 {
  "flag": "lean-game-html",
- "generated_at": "2026-12-15T00:12:55.565Z",
+ "generated_at": "2026-12-15T02:30:22.680Z",
  "base": "https://gameonpaper.com",
- "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+ "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
  "method": "production-preview",
  "summary": "Phone LCP step 2 (ClaudeCowork specs/2026-12-05-gop-render-blocking-css-design.md): on a settled final, the Team Stats island's props carry the Game box, the span keys and the percentile columns the Overall box ranks against; the quarter, half and overtime boxes load from /game/<id>/spans.json the first time a span is picked (utils/leanGameHtml.ts, routes/gameSpans.ts). About 500 KB less HTML on /game/401856682. A live game or an admin's ?source= render keeps every span inline. Off: the island's props are byte-for-byte today's and spans.json is 404. spans.json is bound to the spans the page read (generation, source, digest; 409 otherwise) and cached as the page is. Demoting this needs purge-game-cache with tags=game-completed once the deploy is out (CLAUDE.md, Feature flags).",
  "manifest": {
@@ -73,20 +73,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2820 ms; /nfl/game/401772944: CLS 0.000, LCP 2765 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2972 ms; /nfl/game/401772944: CLS 0.000, LCP 2826 ms",
    "routes": [
     {
      "route": "/game/401856682",
      "cls": 0,
-     "lcp_ms": 2819.9714999999997,
+     "lcp_ms": 2972.042575000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/game/401772944",
-     "cls": 0,
-     "lcp_ms": 2764.9617,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2826.108,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -107,8 +107,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
+    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
    }
   },
   "E6": {
@@ -121,7 +121,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T00:12:55.565Z"
+   "generated_at": "2026-12-15T02:30:22.680Z"
   },
   "E5": {
    "status": "n/a",

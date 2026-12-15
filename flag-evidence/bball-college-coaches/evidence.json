@@ -1,8 +1,8 @@
 {
  "flag": "bball-college-coaches",
- "generated_at": "2026-12-15T00:12:55.565Z",
+ "generated_at": "2026-12-15T02:30:22.680Z",
  "base": "https://gameonpaper.com",
- "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+ "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
  "method": "production-preview",
  "summary": "The same boards for college (NM-0408): /mbb/coaches and /wbb/coaches and their Header entry, inside each league's flag, on sdv-db's mbb / wbb coach_seasons / coach_careers (the stats.ncaa.org coach cards, 2014 on). The card names one head coach per team-season, credited with every game of it, postseason included. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -126,25 +126,25 @@
     {
      "route": "/mbb/coaches",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2451.2552,
+     "lcp_ms": 2448.48795,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/coaches?season=2025",
-     "cls": 0.00385922872991968,
-     "lcp_ms": 2377.87425,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2208.7586250000004,
      "runs": 3,
-     "cls_observed": 0.0019337606687624797,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wbb/coaches?season=2025&board=four-factors",
-     "cls": 0.01252227893668057,
-     "lcp_ms": 2178.0990000000006,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2243.37865,
      "runs": 3,
-     "cls_observed": 0.0021664174595077287,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     }
    ]
@@ -172,8 +172,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
+    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
    }
   },
   "E6": {
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T00:12:55.565Z"
+   "generated_at": "2026-12-15T02:30:22.680Z"
   },
   "E5": {
    "status": "n/a",

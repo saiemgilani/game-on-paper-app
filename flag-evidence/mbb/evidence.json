@@ -1,8 +1,8 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-15T00:12:55.565Z",
+ "generated_at": "2026-12-15T02:30:22.680Z",
  "base": "https://gameonpaper.com",
- "commit": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
+ "commit": "eb73f7dec879d5b4f1444069285324311fdacb43",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -173,19 +173,15 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/mbb @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80; /mbb @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80",
+   "reason": "/mbb @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80",
    "loads": [
     {
      "route": "/mbb",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb",
@@ -225,7 +221,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2133.8651000000004,
+     "lcp_ms": 2446.989,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -233,7 +229,7 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2311.9507999999996,
+     "lcp_ms": 2301.4372,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -242,7 +238,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "85 tests turn it on",
+   "reason": "87 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -323,8 +319,10 @@
     "astro/test/mbb/collegeImpactScatter.test.ts",
     "astro/test/mbb/game.render.test.ts",
     "astro/test/mbb/header.test.ts",
+    "astro/test/mbb/leaderboardConference.test.ts",
     "astro/test/mbb/pages.render.test.ts",
     "astro/test/mbb/scatterConference.test.ts",
+    "astro/test/mbb/scatterConferenceMedians.test.ts",
     "astro/test/mbb/scoreboard.render.test.ts",
     "astro/test/mbb/scoreboardBudget.test.ts",
     "astro/test/mbb/scoreboardSections.test.ts",
@@ -427,6 +425,7 @@
     "astro/test/mbb/game.test.ts",
     "astro/test/mbb/gameRoute.test.ts",
     "astro/test/mbb/header.test.ts",
+    "astro/test/mbb/leaderboardConference.test.ts",
     "astro/test/mbb/leaders.test.ts",
     "astro/test/mbb/leadersIsland.test.ts",
     "astro/test/mbb/lineNote.test.ts",
@@ -436,6 +435,7 @@
     "astro/test/mbb/parity.test.ts",
     "astro/test/mbb/playersByTeam.test.ts",
     "astro/test/mbb/scatterConference.test.ts",
+    "astro/test/mbb/scatterConferenceMedians.test.ts",
     "astro/test/mbb/scoreboard.render.test.ts",
     "astro/test/mbb/scoreboard.test.ts",
     "astro/test/mbb/scoreboardBudget.test.ts",
@@ -458,8 +458,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "015ffe13f9e712f67e4719dc7ef91ed228f529fc",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49426161272"
+    "sha": "dcd4a6f703577b3290372387c016d54d8a19a025",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49437609717"
    }
   },
   "E6": {
@@ -472,7 +472,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T00:12:55.565Z"
+   "generated_at": "2026-12-15T02:30:22.680Z"
   },
   "E5": {
    "status": "n/a",
