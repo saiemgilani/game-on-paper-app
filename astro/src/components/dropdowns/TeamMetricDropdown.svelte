@@ -15,7 +15,9 @@
     // when non-empty, like flaggedCategories
     // `plusCategories`: the flagged categories Plus gates for this viewer (utils/plus.ts plusMark), marked ' (Plus)' like the chart
     // builder's Plus options; the page passes it only when non-empty
-    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [] } = $props()
+    // `keepSearch` ('leaderboards-v2', the NFL division select): query parameters a change keeps (`&conference=afc`); passed
+    // only when non-empty
+    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [], keepSearch = '' } = $props()
     // a flagged board starts at its producer's floor (college position defense, NFL deserved wins); an earlier year is its 404
     const firstSeason = (c) => teamCategoryFirstSeason(c, league) ?? 0;
     const seasons = LEAGUES[league].seasons.filter((s) => s >= firstSeason(category));
@@ -40,7 +42,7 @@
 		if (onChangeValue) {
             onChangeValue(s, c, m)
         } else {
-            const keep = filter ? filterSearch(filter.conference, filter.tier) : '';
+            const keep = filter ? filterSearch(filter.conference, filter.tier) : keepSearch;
             window.location = leaguePath(league, `/year/${s}/teams/${c}?sort=${m}${keep}`);
         }
     }

@@ -36,6 +36,8 @@ function serve(schema: string, table: string, query: Record<string, string>): Ro
 const sdv = vi.hoisted(() => ({ from: vi.fn(), summaries: vi.fn() }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
+    // 'leaderboards-v2' (on for a preview viewer) reads the season's league averages: none here, no network
+    retrieveLeagueAverages: async () => [],
     retrieveRows: (lg: string, table: string, query: Record<string, string>) => sdv.from({ schema: lg }, table, query),
     retrieveRowsFrom: (...a: unknown[]) => sdv.from(...a),
     retrievePlayerSummaries: (...a: unknown[]) => sdv.summaries(...a),

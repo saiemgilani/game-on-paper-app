@@ -2626,3 +2626,17 @@ and `/v1/<league>/usage_players?season=2025&player_id=<espn id>` (the target and
 Ahmad Hardy (Missouri RB, ESPN 5197065) and Danny Scudero (San Jose State WR, ESPN 5152815, no rushing row) for the
 college page, Christian McCaffrey (ESPN 3117251) for the NFL. The expected cells in `test/playerProfile.render.test.ts`
 were read off these files by hand, apart from the code.
+
+## `leaderboards-v2-2025.json.gz`
+Leaderboards v2 ('leaderboards-v2', roadmap S5 + S5.7): real 2025 rows from the Data API, read 2026-12-15, nothing
+edited. Per league (`nfl`, `cfb`): `team_summaries` is every team's row (32 NFL, 136 FBS) with `select=` the base columns
+(`pos_team,team_id,season,conference,division,fbs_class`), every offensive, defensive and differential board column,
+their `_rank`s and each `<metric>_n` the table publishes; `league_averages_team` is
+`league_averages?season=2025&entity=team&category=team_summaries&limit=5000` (every level). NFL only:
+`passing_qualified` is `passing?season=2025&EPAplay_rank__isnull=false&order=EPAplay_rank&limit=150` (34 rows, full rows),
+`passing_unqualified` is `passing?season=2025&EPAplay_rank__isnull=true&order=-dropbacks&limit=100` (66 rows) and
+`league_averages_passing` and `league_averages_receiving` are `league_averages?season=2025&entity=player&category=<passing|receiving>&limit=5000`
+(196 qualified receivers: more than a board holds). The F1 means
+reconcile with the rows they summarize (EPA/play offense over 32 and 136 teams, EPA/DB over the 34 qualified passers).
+**Used by:** `test/leaderboardsV2.render.test.ts`. **To regenerate:** the same reads with an `SDV_AUTH_TOKEN`; a later
+season's rows change the counts the test reads off the file, never a hand-typed number.

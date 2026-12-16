@@ -15,6 +15,8 @@ vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 const fx = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url)).toString());
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
+    // 'leaderboards-v2' (on for a preview viewer) reads the season's league averages: none here, no network
+    retrieveLeagueAverages: async () => [],
     retrievePlayerSummaries: async () => fx.passing,
     retrieveTeamSummaries: async () => fx.team_summaries,
     retrievePercentiles: async () => [],
