@@ -390,9 +390,9 @@ const matchupData = [
                                                 <Fragment>
                                                     <Fragment set:html={produceModelRow(`<abbr title="Football Power Index: expected point margin against an average team on a neutral field">FPI</abbr>`, (s) => ({ value: s.fpi && roundNumber(s.fpi.value, 2, 1), rank: s.fpi?.rank ?? null }))} />
                                                     <tr>
-                                                        <td class="text-center" colspan="2">{sides.away.fpi?.date ?? "—"}</td>
+                                                        <td class="text-center text-nowrap" colspan="2">{sides.away.fpi?.date ?? "—"}</td>
                                                         <td class="text-center">FPI as of</td>
-                                                        <td class="text-center" colspan="2">{sides.home.fpi?.date ?? "—"}</td>
+                                                        <td class="text-center text-nowrap" colspan="2">{sides.home.fpi?.date ?? "—"}</td>
                                                     </tr>
                                                 </Fragment>
                                             )}
