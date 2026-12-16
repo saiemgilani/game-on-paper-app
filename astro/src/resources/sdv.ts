@@ -1713,6 +1713,7 @@ export interface SDVTeamTalent {
     blue_chip_ratio: number | null, blue_chip_ratio_rank: number | null, blue_chip_ratio_tied: boolean
 }
 const TEAM_TALENT_LIMIT = 1000;
+const TEAM_TALENT_TIMEOUT_MS = 5_000; // an extra table: a stalled read leaves it out instead of holding the page
 
 /**
  * cfb.team_talent for the given teams in one season, keyed by team id; a team with no row is absent. The whole season is
@@ -1721,7 +1722,7 @@ const TEAM_TALENT_LIMIT = 1000;
  */
 export async function retrieveTeamTalent({ season, team_ids }: { season: number, team_ids: (string | number)[] }): Promise<Record<string, SDVTeamTalent> | null> {
     try {
-        const content = await requestSDV('team_talent', new URLSearchParams({ season: String(season), select: 'team_id,talent_composite,blue_chip_ratio', limit: String(TEAM_TALENT_LIMIT) }), undefined, 60 * 60 * 24, true, leagueSource('cfb'), true);
+        const content = await requestSDV('team_talent', new URLSearchParams({ season: String(season), select: 'team_id,talent_composite,blue_chip_ratio', limit: String(TEAM_TALENT_LIMIT) }), undefined, 60 * 60 * 24, true, leagueSource('cfb'), true, TEAM_TALENT_TIMEOUT_MS);
         if (!Array.isArray(content?.data) || content.next || content.data.length >= TEAM_TALENT_LIMIT) return null;
         const rows = content.data as { team_id: number, talent_composite: number | null, blue_chip_ratio: number | null }[];
         const ranked = (key: 'talent_composite' | 'blue_chip_ratio', value: number | null) => typeof value === 'number'

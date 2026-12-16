@@ -58,15 +58,16 @@ const playerRow = (table: string, teamId: string) => ({
 
 // 'pregame-talent': the body the team_talent read answers (null: no rows, as every other unmocked table), or its failure
 type TalentRow = { team_id: number, talent_composite: number, blue_chip_ratio: number };
-const talent = vi.hoisted(() => ({ body: null as { data: unknown[], next: string | null } | null, fails: false }));
+const talent = vi.hoisted(() => ({ body: null as { data: unknown[], next: string | null } | null, fails: false, signals: [] as unknown[] }));
 const TALENT_2026 = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-team-talent-2026.json.gz', import.meta.url))).toString()) as { data: TalentRow[], next: null };
 
 const fetched: string[] = [];
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
-    wrappedFetch: async (url: string) => {
+    wrappedFetch: async (url: string, init?: RequestInit) => {
         const u = String(url);
         fetched.push(u);
+        if (u.includes('/team_talent?')) talent.signals.push(init?.signal);
         const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
         const summary = u.match(/football\/(college-football|nfl)\/summary\?event=(\d+)/);
         if (summary) {
@@ -359,6 +360,8 @@ describe('PreGamePage: pregame-talent', () => {
             ['#63', '5.4%', 'Blue-Chip Ratio', '8.2%', '#54'],
         ]);
         expect(reads()).toHaveLength(1);
+        // bounded: a stalled read times out and the page goes without the table
+        expect(talent.signals.at(-1)).toBeInstanceOf(AbortSignal);
         expect(new URL(reads()[0]).searchParams.get('season')).toBe('2026');
         expect(html).toContain("2026 ranks, among all divisions' teams.");
     }, 60_000);
@@ -392,7 +395,8 @@ describe('PreGamePage: pregame-talent', () => {
     }, 120_000);
 
     test('flag off, or an NFL game: no table and no read', async () => {
-        for (const html of [await at({ body: TALENT_2026 }, { 'pregame-talent': false }), await at({ body: TALENT_2026 }, {}, 'nfl')]) {
+        for (const [flags, league] of [[{ 'pregame-talent': false }, 'cfb'], [{}, 'nfl']] as const) {
+            const html = await at({ body: TALENT_2026 }, flags, league); // inside the loop: each render clears the reads
             expect(html).not.toContain('Roster Talent');
             expect(html).not.toContain('pregame-talent');
             expect(reads()).toHaveLength(0);
