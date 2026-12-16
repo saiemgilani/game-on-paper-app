@@ -605,7 +605,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'rankings-analytics': {
         // Plus views: while 'gop-plus' and 'plus-teasers' are in preview, a preview viewer without Plus (the job) gets the teasers
         leagues: ['cfb', 'nfl'], routes: ['/rankings', '/rankings?view=movement&poll=ap&season=2026', '/rankings?view=gop&poll=cfp&season=2026', '/nfl/rankings'],
-        reads: ['cfb/poll_analytics', 'cfb/poll_week_summary', 'cfb/ratings_weekly', 'nfl/ratings_weekly'], gates: ['owner-decision'], prs: [0],
+        reads: ['cfb/poll_analytics', 'cfb/poll_week_summary', 'cfb/ratings_weekly', 'nfl/ratings_weekly'], gates: ['owner-decision'], prs: [869],
     },
     'champions': {
         leagues: ['cfb', 'nfl'], routes: ['/history/champions', '/nfl/history/champions'],
