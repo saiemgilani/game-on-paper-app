@@ -128,12 +128,14 @@ describe('college: the title game per season', () => {
         at('330070333').away_points = null; // 2012 a missing score
         at('400610325').completed = null; // 2014's final not marked final
         at('400852743').home_id = null; // 2015 a team without an id
+        at('401331242').away_id = '333"><script>'; // 2021 an id that is not ESPN's number never reaches the page
+        at('401442010').game_id = '401442010</style>'; // 2022 the same, the game's
         const seasons = cfbTitleGames(rows).map((g) => g.season);
-        for (const s of [2010, 2025, 2024, 2012, 2014, 2015]) expect(seasons, String(s)).not.toContain(s);
-        expect(seasons).toHaveLength(16);
+        for (const s of [2010, 2025, 2024, 2012, 2014, 2015, 2021, 2022]) expect(seasons, String(s)).not.toContain(s);
+        expect(seasons).toHaveLength(14);
         // the newest seasons too: by the capture's day 2025's final had been played
-        expect(missingSeasons(cfbTitleGames(rows), 2004, CAPTURED)).toEqual([2010, 2012, 2014, 2015, 2024, 2025]);
-        expect(missingSeasons(cfbTitleGames(rows), 2004, Date.UTC(2026, 0, 10))).toEqual([2010, 2012, 2014, 2015, 2024]);
+        expect(missingSeasons('cfb', cfbTitleGames(rows), 2004, CAPTURED)).toEqual([2010, 2012, 2014, 2015, 2021, 2022, 2024, 2025]);
+        expect(missingSeasons('cfb', cfbTitleGames(rows), 2004, Date.UTC(2026, 0, 10))).toEqual([2010, 2012, 2014, 2015, 2021, 2022, 2024]);
         // a pinned season takes its pin only: a note naming the BCS game elsewhere in 2007 adds nothing
         const noted = clone(CFB.schedule);
         noted.find((r) => r.season === 2007 && String(r.game_id) !== '280070194')!.notes = 'ALLSTATE BCS NATIONAL CHAMPIONSHIP';
@@ -225,10 +227,16 @@ describe('the reads and the loader', () => {
         expect(r.games).toHaveLength(21);
         expect(cache).toEqual([{ maxAge: 900, swr: 0, tags: ['cfb'] }]);
         expect(err).toHaveBeenCalledWith('ERROR: the cfb champions list has no title game for 2010');
-        expect(missingSeasons(cfbTitleGames(CFB.schedule), 2004, CAPTURED)).toEqual([]);
-        expect(missingSeasons(nflTitleGames(NFL.espn_schedule, NFL.schedule), 2002, CAPTURED)).toEqual([]);
+        expect(missingSeasons('cfb', cfbTitleGames(CFB.schedule), 2004, CAPTURED)).toEqual([]);
+        expect(missingSeasons('nfl', nflTitleGames(NFL.espn_schedule, NFL.schedule), 2002, CAPTURED)).toEqual([]);
         // the season whose finals are being played is never missing: March 1 turns it over
-        expect([Date.UTC(2027, 0, 20), Date.UTC(2027, 1, 28, 23), Date.UTC(2027, 2, 1)].map(newestPlayedSeason)).toEqual([2025, 2025, 2026]);
+        // per league: the CFP final is played by February 1, the Super Bowl by March 1
+        const days = [Date.UTC(2027, 0, 20), Date.UTC(2027, 1, 1), Date.UTC(2027, 1, 28, 23), Date.UTC(2027, 2, 1)];
+        expect(days.map((d) => newestPlayedSeason('cfb', d))).toEqual([2025, 2026, 2026, 2026]);
+        expect(days.map((d) => newestPlayedSeason('nfl', d))).toEqual([2025, 2025, 2025, 2026]);
+        // a 2026 CFP final missing in February 2027 is reported; the NFL's is not missing until March
+        expect(missingSeasons('cfb', cfbTitleGames(CFB.schedule), 2004, Date.UTC(2027, 1, 10))).toEqual([2026]);
+        expect(missingSeasons('nfl', nflTitleGames(NFL.espn_schedule, NFL.schedule), 2002, Date.UTC(2027, 1, 10))).toEqual([]);
     });
     test('a read that never answers fails at the 10 s deadline: unavailable, not a hung page', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -281,6 +289,8 @@ describe('the template', () => {
         // the 2004 note in USC's (the champion's) cell, before the score
         expect(html).toMatch(/data-season="2004">[\s\S]*?team\/30"[\s\S]*?BCS title vacated in 2011 \(the AP title stands\)<\/div>\s*<\/td>\s*<td class="text-center numeral text-nowrap"><a href="\/game\/250040030"/);
         expect(html).toContain('img.team-logo-84'); // DarkModeLogos' dark-mode rule
+        expect(html).toContain('>Game</th>');
+        expect(html).toContain('>Orange Bowl</td>');
         expect(html).toContain('class="img-fluid team-logo-84 me-2"');
         expect(html).toContain('BCS title vacated in 2011 (the AP title stands)');
         expect(html).toContain('The BCS title game was the Orange Bowl for the 2004 season and the Rose Bowl for 2005.');
@@ -297,6 +307,8 @@ describe('the template', () => {
         expect(html).toContain('href="/nfl/year/2025/team/26"');
         expect(html).toContain('>29-13</a>');
         expect(html).not.toContain('BCS');
+        expect(html).not.toContain('>Game</th>'); // every row is the Super Bowl: no Game column
+        expect(html).not.toContain('>Super Bowl</td>');
         expect(html).not.toContain('undefined');
     });
     test("an admin's flag override rides along on the links", async () => {

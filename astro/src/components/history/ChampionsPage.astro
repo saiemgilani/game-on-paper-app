@@ -42,8 +42,9 @@ const shownIds = [...new Set(games.flatMap((g) => [g.winner.id, g.loser.id]))];
             <th class="text-center">Season</th>
             <th class="text-left">Champion</th>
             <th class="text-center">Score</th>
-            <th class="text-left">Runner-up</th>
-            <th class="text-center d-none d-md-table-cell">Game</th>
+            <th class="text-left text-nowrap">Runner-up</th>
+            {/* college only: every NFL row's game is the Super Bowl, which the page's title already says */}
+            {league === 'cfb' && (<th class="text-center d-none d-md-table-cell">Game</th>)}
           </tr>
         </thead>
         <tbody>
@@ -63,7 +64,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.winner.id, g.loser.id]))];
                 </td>
                 <td class="text-center numeral text-nowrap"><a href={href(`/game/${g.gameId}`)} title={g.game} aria-label={`${g.game}: ${g.winner.score}-${g.loser.score}`}>{g.winner.score}-{g.loser.score}</a></td>
                 <td class="text-left">{teamCell(g.loser)}</td>
-                <td class="text-center text-nowrap d-none d-md-table-cell">{g.game}</td>
+                {league === 'cfb' && (<td class="text-center text-nowrap d-none d-md-table-cell">{g.game}</td>)}
               </tr>
             );
           })}

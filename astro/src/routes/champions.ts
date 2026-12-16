@@ -40,7 +40,7 @@ export async function loadChampions(Astro: AstroGlobal, league: ChampionsLeague)
         uncacheable(Astro);
         return { unavailable: true };
     }
-    const missing = missingSeasons(games, LEAGUES[league].seasons[0]);
+    const missing = missingSeasons(league, games, LEAGUES[league].seasons[0]);
     if (missing.length) console.error(`ERROR: the ${league} champions list has no title game for ${missing.join(', ')}`);
     setCache(Astro, missing.length ? championsGapCache(league) : championsCache(league));
     return { league, games };

@@ -121,6 +121,8 @@ const team = (r: PostseasonRow, side: 'home' | 'away'): TitleTeam => (side === '
 function decided(r: PostseasonRow, game: string, note?: string): TitleGame | null {
     if (r.completed !== true || r.home_points == null || r.away_points == null || r.home_id == null || r.away_id == null) return null;
     if (r.home_points === r.away_points) return null;
+    // ids are ESPN's numbers; anything else never reaches a link or DarkModeLogos' CSS
+    if (![r.game_id, r.home_id, r.away_id].every((id) => /^\d+$/.test(String(id)))) return null;
     const [winner, loser] = r.home_points > r.away_points ? [team(r, 'home'), team(r, 'away')] : [team(r, 'away'), team(r, 'home')];
     return { season: r.season, gameId: String(r.game_id), game, winner, loser, ...(note ? { note } : {}) };
 }
@@ -174,12 +176,15 @@ export function nflTitleGames(postseason: PostseasonRow[], superBowls: SuperBowl
 }
 
 /**
- * The newest season whose title game has been played by `now`: both leagues' finals are over by March 1 (the CFP's in
- * January, the Super Bowl in February), so from March 1 it is last year's season, before it the one before.
+ * The month (0-based, UTC) by whose first day each league's final has been played: the CFP's in January (the latest
+ * so far January 20), the Super Bowl in February (the latest so far February 13).
  */
-export function newestPlayedSeason(now: number): number {
+const FINAL_PLAYED_BY_MONTH: Record<ChampionsLeague, number> = { cfb: 1, nfl: 2 };
+
+/** The newest season whose title game has been played by `now`: from February 1 (CFB) or March 1 (NFL), last year's. */
+export function newestPlayedSeason(league: ChampionsLeague, now: number): number {
     const d = new Date(now);
-    return d.getUTCMonth() >= 2 ? d.getUTCFullYear() - 1 : d.getUTCFullYear() - 2;
+    return d.getUTCMonth() >= FINAL_PLAYED_BY_MONTH[league] ? d.getUTCFullYear() - 1 : d.getUTCFullYear() - 2;
 }
 
 /**
@@ -187,9 +192,9 @@ export function newestPlayedSeason(now: number): number {
  * row: each is a title game the data should hold (every season has one) but that no rule could pick. The season still
  * being played is never in it.
  */
-export function missingSeasons(games: TitleGame[], first: number, now: number = Date.now()): number[] {
+export function missingSeasons(league: ChampionsLeague, games: TitleGame[], first: number, now: number = Date.now()): number[] {
     const shown = new Set(games.map((g) => g.season));
-    const newest = Math.max(newestPlayedSeason(now), ...shown);
+    const newest = Math.max(newestPlayedSeason(league, now), ...shown);
     const out: number[] = [];
     for (let s = first; s <= newest; s++) if (!shown.has(s)) out.push(s);
     return out;
