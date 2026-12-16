@@ -173,6 +173,8 @@ describe('callers', () => {
         const render = (t?: typeof ties) => container.renderToString(FiveFactors, { props: { summary: rice as any, rankTies: t }, locals: locals('cfb') });
         expect(await render(ties)).toContain('#T-71<');
         expect(await render()).toContain('#71<');
+        // averaged and with no column in hand: never the floor of an x.5 (Rice's released 71.5)
+        expect(await container.renderToString(FiveFactors, { props: { summary: { ...rice, explosive_off_rank: 71.5 } as any }, locals: locals('cfb') })).not.toContain('T-');
     }, 60_000);
 
     test('team season board (turnover-luck, Giveaways/G): the min ranks read T- over the whole pool, a filtered board too', async () => {
@@ -208,12 +210,40 @@ describe('callers', () => {
             request: new Request('https://gameonpaper.com/nfl/year/2025/players/passing'),
             locals: { ...locals('nfl'), preview: true },
         });
+        // the exact cell: no marker on the odd tie and no class the NFL's did not have
         const n = counts(passers, 'sacked_rank');
+        for (const r of passers) expect(html).toContain(`<td class="text-right" colspan="1">${formatRank(r.sacked_rank)}</td>`);
         const odd = [...n.entries()].find(([v, k]) => k > 1 && v % 1 === 0)![0];
         const half = [...n.keys()].find((v) => v % 1 === 0.5)!;
         expect(html).toContain(`T-${Math.floor(half)}<`);
         expect(html).not.toContain(`T-${odd}<`);
         expect((html.match(/T-\d+</g) ?? []).length).toBe(passers.filter((r) => r.sacked_rank % 1 === 0.5).length);
+    }, 60_000);
+
+    // the same averaged rows on a college board (no college player capture holds a whole column): wiring, not data
+    test('player board and player nearby ranks off the NFL: best places from the rows read, or from tiePool under a filter', async () => {
+        const v2 = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-v2-2025.json.gz', import.meta.url))).toString());
+        const passers: Row[] = v2.nfl.passing_qualified;
+        const { default: Table } = await import('../src/components/leaderboards/PlayerLeaderboardTable.astro');
+        const cells = async (props: object) => [...(await container.renderToString(Table, {
+            props: { season: 2025, category: 'passing', metric: 'sacked', rows: passers, ...props },
+            request: new Request('https://gameonpaper.com/year/2025/players/passing'),
+            locals: { ...locals('cfb'), preview: true },
+        })).matchAll(/<td class="text-right(?: text-nowrap)?" colspan="1">([^<]*)<\/td>/g)].map((m) => m[1]).sort();
+        const best = (r: Row) => {
+            const ahead = passers.filter((x) => x.sacked_rank < r.sacked_rank).length;
+            return passers.filter((x) => x.sacked_rank === r.sacked_rank).length > 1 ? `T-${ahead + 1}` : String(r.sacked_rank);
+        };
+        expect(await cells({})).toEqual(passers.map(best).sort());
+        const some = passers.filter((_, i) => i % 3 === 0);
+        expect(await cells({ rows: some, tiePool: passers })).toEqual(some.map(best).sort());
+        const { playerNeighborLists } = await import('../src/utils/neighbors');
+        const tied: Row[] = passers.map((r) => ({ ...r, EPAplay_rank: r.sacked_rank, EPAplay: -r.sacked_rank }));
+        const row = tied.find((r) => counts(passers, 'sacked_rank').get(r.sacked_rank)! > 2)!;
+        const rank = (lg: 'cfb' | 'nfl') => playerNeighborLists(tied, `${row.player_id}:${row.team_id}`, 'passing', { ...locals(lg) }, 2025)
+            .find((l) => l.metric === 'EPAplay')!.rows.find((r) => r.self)!.rank;
+        expect(rank('cfb')).toBe(best(row));
+        expect(rank('nfl')).toBe(formatRank(row.sacked_rank));
     }, 60_000);
 
     test('college coach board (mbb 2024-25 by Win%): as served (averaged) and on min ranks, every tie reads T-<best place>', async () => {

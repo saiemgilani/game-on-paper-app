@@ -41,7 +41,7 @@ export interface SeasonTeamData {
     neighborLists: NeighborList[];
     /**
      * The rank ties (formatRank's `ties`) of `teamSummaries[0]`, by `_rank` column, from the every-team read the nearby-rank
-     * lists make (TEAM_NEIGHBOR_METRICS; a column outside it, or no such read, has none). The two reads are cached apart, so
+     * lists make (none without it). The two reads are cached apart, so
      * only the columns whose value and rank are the same in both: one refreshed before the other says nothing of its ties.
      */
     summaryTies?: RankTies;
@@ -195,14 +195,17 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // read (one KV entry) serves both when both flags are on.
     const rankNeighbors = isFeatureEnabled('rank-neighbors', Astro.locals);
     // The Schedule panel's ratings and ranks are the same read's net_adj_epa columns.
+    // College also reads the Five Factors' ranks there, for their ties; the NFL marks none, so its request is unchanged.
+    const seasonColumns = league === 'cfb' && isFeatureEnabled('five-factors', Astro.locals)
+        ? [...new Set([...TEAM_NEIGHBOR_METRICS, ...fiveFactorColumns(turnoverLuckGated(league, Number(year), Astro.locals))])] : TEAM_NEIGHBOR_METRICS;
     const neighborRows = rankNeighbors || gameSetOn || projScheduleOn || treeOn
-        ? await retrieveTeamSummaries({ season: Number(year), columns: TEAM_NEIGHBOR_METRICS, league, withGames: projScheduleOn && league === 'nfl' })
+        ? await retrieveTeamSummaries({ season: Number(year), columns: seasonColumns, league, withGames: projScheduleOn && league === 'nfl' })
         : [];
     const neighborLists = teamNeighborLists(rankNeighbors ? neighborRows : [], id, league, Number(year));
     // the same read's ties, for the summary row's ranks (Five Factors)
     const seasonRows = neighborRows.filter((r) => Number(r.season) === Number(year));
-    const summaryTies = tiesOfRow(teamSummaries[0], seasonRows.find((r) => String(r.team_id) === id), TEAM_NEIGHBOR_METRICS,
-        rankTies(seasonRows, TEAM_NEIGHBOR_METRICS.map((m) => `${m}_rank`), league));
+    const summaryTies = tiesOfRow(teamSummaries[0], seasonRows.find((r) => String(r.team_id) === id), seasonColumns,
+        rankTies(seasonRows, seasonColumns.map((m) => `${m}_rank`), league));
     const splits = await seasonSplits;
     const gameSet = gameSetOn && splits ? gameSetTable(splits, seasonTeams(neighborRows), id, gameSetOf(Astro.url.searchParams.get('games'), league), league) : null;
     // A failed season read drops the panel, and a failed membership read (no

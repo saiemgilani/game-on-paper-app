@@ -2659,7 +2659,7 @@ averaged, so `x.5` or, for an odd-sized tie, a whole number), and `<metric>_rank
 ties of 3 to 9 teams averaged to a whole rank), `explosive_off` 4 (Rice / Illinois 71st, Tulsa / Clemson 87th), the rest none.
 
 **Used by:** `test/rankTies.test.ts` (formatRank's `ties`, the nearby-rank lists and the team season board) and
-`test/rankTies.loader.test.ts` (the team-season page's `rankTies`).
+`test/rankTies.loader.test.ts` (the team-season page's `summaryTies`).
 
 **To regenerate:** download the asset (`gh release download espn_cfb_team_summaries --repo
 sportsdataverse/sportsdataverse-data -p cfb_team_summaries_2025.parquet`), select the columns above and add

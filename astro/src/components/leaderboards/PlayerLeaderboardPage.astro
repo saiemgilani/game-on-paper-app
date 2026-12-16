@@ -87,6 +87,8 @@ const CLASS_READ = 5000;
  *  players"; the page has already marked the response uncacheable */
 const classProblem = !playerClass ? undefined : classRead!.ids === null ? "unavailable" : classRead!.ids.size === 0 ? "missing" : undefined;
 let rows: SDVPlayerSummary[] | undefined;
+/** a class board's read before the class filter, every qualifier: what its rank ties are read from (PlayerLeaderboardTable) */
+let tiePool: SDVPlayerSummary[] | undefined;
 let weekRows: WeekRow[] = [];
 let sacksUnavailable = false;
 if (week !== undefined) {
@@ -100,6 +102,7 @@ if (week !== undefined) {
     // nothing to read: the board says why below
 } else if (playerClass) {
     const reads = await Promise.all((isFiltered(filter) ? filterQueries(filter, season) : [{}]).map((q) => retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, CLASS_READ, season, league, pin, { ...q, ...qualifiers })));
+    if (!isFiltered(filter)) tiePool = reads[0];
     const keep = keepRow(filter, season);
     const isClass = inClass(classRead!.ids!, "player_id");
     rows = mergeBoard(reads, (p) => keep(p) && isClass(p as unknown as Record<string, unknown>), sortBy, ranked, 150, (p) => `${p.player_id}-${p.team_id}`);
@@ -266,5 +269,5 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
     {classProblem ? <div class="container"><p class="text-muted" id="lb-class-unavailable">{classProblem === "missing" ? `There is no class listing for ${season} yet, so this board cannot be filtered by class. ` : "The class lists are temporarily unavailable, so this board cannot be filtered by class right now. Please try again shortly. "}<a href={classUrl("")}>Show every class</a>.</p></div>
     : week !== undefined
         ? <WeeklyLeaderboardTable season={season} week={week} category={weekCategory} metric={metric} rows={weekRows} {...(filterName ? { filterName } : {})} />
-        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} {...tableV2} />}
+        : <PlayerLeaderboardTable season={season} category={category} metric={metric} rows={rows} tiePool={tiePool} {...(filterName ? { filterName } : {})} {...(consistency ? { consistency: true } : {})} {...tableV2} />}
 </GenericPage>

@@ -16,7 +16,7 @@ const fixture = (league: string) =>
 const rows: Record<string, any[]> = { cfb: fixture('cfb'), nfl: fixture('nfl') };
 
 // `override`, when set, is the whole row list the API returns (`[]` = no row for the team)
-const feed: { override: any[] | null; calls: any[] } = { override: null, calls: [] };
+const feed: { override: any[] | null; pool: any[]; calls: any[] } = { override: null, pool: [], calls: [] }; // pool: the every-team read
 
 // No live Data API (test/helpers/networkGuard.ts): the reads left unmocked, the /v1/meta
 // ingest stamp among them, get an empty answer and stay on their unversioned keys.
@@ -35,6 +35,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrievePlayerSummaries: async () => [],
     retrieveTeamSummaries: async (req: any) => {
         feed.calls.push(req);
+        if (req.team_id === undefined && feed.pool.length) return feed.pool;
         return feed.override ?? rows[req.league].filter((r) => r.team_id === req.team_id);
     },
     // the season team page's other panels: no rows, so they stay out of the way (a failed read's answers)
@@ -52,6 +53,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
     feed.override = null;
+    feed.pool = [];
     feed.calls = [];
 });
 
@@ -182,10 +184,14 @@ describe.each([['cfb', '333'], ['nfl', '12']] as const)('%s season team page, go
 });
 
 describe('cfb season team page, Five Factors edge cases', () => {
-    test('a tied rank prints the site\'s T- form', async () => {
+    test('a tied rank prints the site\'s T- form where the every-team read proves it, and never the floor of an x.5 alone', async () => {
         // Auburn's turnovers_off_rank is 13.5 in the fixture: averaged ties
-        const cells = tds(panelOf(await render('cfb', '2', true)));
-        expect(cells[at('Turnovers') + 2].text).toBe('0.82 #T-13');
+        const giveaways = async () => tds(panelOf(await render('cfb', '2', true)))[at('Turnovers') + 2].text;
+        expect(await giveaways()).toBe('0.82 #13');
+        // the column around it: twelve better (only their ranks matter), then the pair at 13-14
+        const auburn = rows.cfb.find((t) => String(t.team_id) === '2')!;
+        feed.pool = [...Array.from({ length: 12 }, (_, i) => ({ season: auburn.season, team_id: -i - 1, turnovers_off_rank: i + 1 })), auburn, { ...auburn, team_id: -13 }];
+        expect(await giveaways()).toBe('0.82 #T-13');
     }, 60_000);
 
     test('a good rank is green and a poor one purple', async () => {

@@ -13,7 +13,7 @@ import { isFeatureEnabled } from "../../utils/features";
 import { keepPreviewSurface } from "../../utils/preview";
 import { adminParams } from "../../utils/adminView";
 import { CONFERENCE_LINES, isNotRanked, LADDER_METRICS, LADDER_METRIC_KEYS, MIN_RANKED_RULE, MIN_RANKED_TEAMS, type ConferenceSeason, type LadderMetric, type LadderTeamRow } from "../../utils/conferenceLadder";
-import { cleanField, formatRank, generateColorRampValue, rankTies, generateMarginalString, ordinal } from "../../utils/misc";
+import { cleanField, formatRank, generateColorRampValue, generateMarginalString, ordinal } from "../../utils/misc";
 
 interface Props {
     conference: string
@@ -51,10 +51,6 @@ const place = (h: HubSeason, m: LadderMetric) => (h.ranks[m] ? `${ordinal(h.rank
 const thin = current ? LADDER_METRIC_KEYS.filter((m) => isNotRanked(current, m)) : [];
 const thinTeams = current && thin.length ? Math.min(...thin.map((m) => current.counts[m])) : null;
 const shade = (row: LadderTeamRow, m: LadderMetric) => generateColorRampValue(row[`${m}_rank`], scale, true) ?? '';
-// the national ranks' ties, over every FBS team of the season (the ladder's read), not only this conference's
-const ties = view && season !== null
-    ? rankTies(view.rows.filter((r) => Number(r.season) === season), LADDER_METRIC_KEYS.map((m) => `${m}_rank`), 'cfb')
-    : {};
 const teamHref = (row: LadderTeamRow) => `/year/${row.season}/team/${row.team_id}`;
 // sized by ESPN's combiner, as the scoreboard rows do (GameCompactRow): 20px at 2x. Up to 40 full 500px PNGs made the
 // phone's LCP 9 s on the first evidence run. DarkModeLogos' CSS still swaps in the dark and override logos.
@@ -133,7 +129,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                             {teams.map((r) => (
                                 <tr>
                                     <td class="text-left"><a href={teamHref(r)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" src={logo(r)} alt="" />{cleanField(r, "pos_team")}</a></td>
-                                    {LADDER_METRIC_KEYS.map((m) => <td class={`numeral text-center text-nowrap ${shade(r, m)}`}>{value(r[m])} <span class="text-small" style="opacity: 50%">#{formatRank(r[`${m}_rank`], ties[`${m}_rank`])}</span></td>)}
+                                    {LADDER_METRIC_KEYS.map((m) => <td class={`numeral text-center text-nowrap ${shade(r, m)}`}>{value(r[m])} <span class="text-small" style="opacity: 50%">#{formatRank(r[`${m}_rank`])}</span></td>)}
                                 </tr>
                             ))}
                         </tbody>
@@ -155,7 +151,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                                 <tr>
                                     <td class="numeral text-center">{i + 1}</td>
                                     <td class="text-left"><a href={teamHref(r)}><img class={`img-fluid team-logo-${r.team_id} me-2`} width="20" height="20" src={logo(r)} alt="" />{cleanField(r, "pos_team")}</a></td>
-                                    <td class={`numeral text-center text-nowrap ${shade(r, 'adj_def_epa')}`}>{value(r.adj_def_epa)} <span class="text-small" style="opacity: 50%">#{formatRank(r.adj_def_epa_rank, ties.adj_def_epa_rank)}</span></td>
+                                    <td class={`numeral text-center text-nowrap ${shade(r, 'adj_def_epa')}`}>{value(r.adj_def_epa)} <span class="text-small" style="opacity: 50%">#{formatRank(r.adj_def_epa_rank)}</span></td>
                                 </tr>
                             ))}
                         </tbody>

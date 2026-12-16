@@ -45,6 +45,8 @@ describe('loadSeasonTeam summaryTies', () => {
         const data: any = await loadSeasonTeam(fakeAstro(), 'cfb');
         // one every-team read (no team_id), the one the lists already made: no new request
         expect(calls.filter((c) => !c.team_id)).toHaveLength(1);
+        expect(calls.find((c) => !c.team_id).columns).toEqual(expect.arrayContaining(['explosive_off', 'turnovers_off', 'havoc_def'])); // Five Factors' too
+        expect([...data.summaryTies.turnovers_off_rank.keys()]).toContain(18); // Rice's own, T-18
         expect([...data.summaryTies.explosive_off_rank.keys()]).toEqual([71, 87]);
         expect(data.summaryTies.net_adj_epa_rank.size).toBe(0);
         const explosive = data.neighborLists.find((l: any) => l.metric === 'explosive_off');
@@ -57,7 +59,6 @@ describe('loadSeasonTeam summaryTies', () => {
             pool = rows.map((r) => (r.pos_team === 'Rice' ? { ...r, explosive_off_rank: 70 } : r));
             const stale: any = await loadSeasonTeam(fakeAstro(), 'cfb');
             expect(stale.summaryTies.explosive_off_rank).toBeUndefined();
-            expect(stale.summaryTies.turnovers_off_rank).toBeUndefined(); // not a column of the every-team read's lists
             expect(stale.summaryTies.net_adj_epa_rank.size).toBe(0); // the columns that agree keep theirs
             pool = [];
             const failed: any = await loadSeasonTeam(fakeAstro(), 'cfb');

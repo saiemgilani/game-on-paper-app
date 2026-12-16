@@ -2,12 +2,12 @@
 import type { SDVTeamSummary } from '../../resources/sdv';
 import { fiveFactorsFor, turnoverLuckGated } from '../../utils/fiveFactors';
 import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
-import { formatMetricValue, formatRank, generateColorRampValue, numberOrNull, type RankTies } from '../../utils/misc';
+import { formatMetricValue, formatRank, generateColorRampValue, numberOrNull, type RankTies, type Ties } from '../../utils/misc';
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
 
 interface Props {
     summary: SDVTeamSummary | null
-    /** the summary's rank ties by `_rank` column, where the page read every team; a column without one prints its rank alone */
+    /** the summary's rank ties by `_rank` column, where the page read every team. A college rank whose column has none is plain, an x.5 too */
     rankTies?: RankTies
 }
 
@@ -17,6 +17,8 @@ const factors = fiveFactorsFor(turnoverLuckGated(Astro.locals.league ?? DEFAULT_
 // the rank colour ramp scales to the season's team count, as in TeamCard
 const teamCount = teamCountOf(summary, Astro.locals.league ?? DEFAULT_LEAGUE);
 const row = (summary ?? {}) as Record<string, unknown>;
+// a college column the page's every-team read does not prove marks nothing; the NFL prints its ranks as before (formatRank)
+const noTies: Ties | undefined = Astro.locals.league === 'nfl' ? undefined : new Map();
 // a missing value carries no rank and no shading, even if a rank came with it
 const rankOf = (k: string) => (numberOrNull(row[k]) === null ? null : numberOrNull(row[`${k}_rank`]));
 ---
@@ -41,7 +43,7 @@ const rankOf = (k: string) => (numberOrNull(row[k]) === null ? null : numberOrNu
                     <td class:list={["numeral", "text-center", generateColorRampValue(rankOf(k), teamCount, true)]}>
                         {formatMetricValue(row[k], f.format, k === f.margin)}
                         {rankOf(k) !== null && (
-                            <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(rankOf(k), rankTies?.[`${k}_rank`])}</span>
+                            <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(rankOf(k), rankTies?.[`${k}_rank`] ?? noTies)}</span>
                         )}
                     </td>
                 ))}
