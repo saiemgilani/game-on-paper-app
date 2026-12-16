@@ -24,6 +24,7 @@ import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
 import { CHAMPIONS_FLAG, isChampionsPath } from './utils/champions';
 import { FORM_FLAG, isFormPath } from './utils/form';
+import { RANKINGS_FLAG } from './utils/rankings';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './utils/bballSeasonSearch';
 import { BBALL_ALL_TIME_FLAG, bballAllTimeLeague } from './utils/bballAllTime';
 import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
@@ -246,6 +247,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (isFormPath(effectivePath) && !isFeatureEnabled(FORM_FLAG, context.locals)) {
     previewRewrite = '/404';
   }
+  // GoP Power Rankings (/nfl/rankings, S10): same gate. College's /rankings is public; its flagged views read the flag in the page.
+  if (/^\/nfl\/rankings\/?$/.test(effectivePath) && !isFeatureEnabled(RANKINGS_FLAG, context.locals)) {
+    previewRewrite = '/404';
+  }
   // Basketball Season Search (/<league>/search/seasons, ACC-2026-0360): its own flag, inside the league's.
   if (bballSeasonSearchLeague(effectivePath) && !isFeatureEnabled(BBALL_SEASON_SEARCH_FLAG, context.locals)) {
     previewRewrite = '/404';
@@ -325,7 +330,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
         // 'plus-teasers': a board people search for renders its teaser (first rows + the Plus card) at its own URL, a 200
         // a crawler can rank, instead of the redirect; still no-store (withPreviewCacheGuard), and it remembers the page too
         // the Usage board teases its default view only: another season or sort goes there (utils/plus.ts usageTeaserDefault)
-        const teaser = plusTeaserPage(effectivePath, context.locals);
+        const teaser = plusTeaserPage(effectivePath, context.locals, url.searchParams);
         const teaserHome = teaser ? usageTeaserDefault(effectivePath, url.searchParams) : null;
         if (teaser && !teaserHome) {
           context.locals.plusTeaser = true;

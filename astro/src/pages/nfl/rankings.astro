@@ -1,0 +1,16 @@
+---
+import PowerRankingsPage from "../../components/rankings/PowerRankingsPage.astro";
+import { preparePowerRankings } from "../../routes/rankings";
+
+// /nfl/rankings: GoP Power Rankings, the NFL's twin of /rankings ('rankings-analytics'; middleware 404s it while the flag is off)
+Astro.locals.league = 'nfl';
+const r = await preparePowerRankings(Astro);
+if ('notFound' in r) {
+    return Astro.rewrite("/404");
+}
+if ('redirect' in r) {
+    return Astro.redirect(r.redirect);
+}
+---
+
+<PowerRankingsPage {...r} />

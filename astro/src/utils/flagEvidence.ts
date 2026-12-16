@@ -598,6 +598,11 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: ['/year/2026/form', '/year/2026/form?view=improved&window=300-prev', '/nfl/year/2026/form', '/nfl/year/2026/form?unit=play&view=coldest'],
         reads: ['cfb/rolling_windows', 'cfb/team_summaries', 'nfl/rolling_windows', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [865],
     },
+    'rankings-analytics': {
+        // Plus views: while 'gop-plus' and 'plus-teasers' are in preview, a preview viewer without Plus (the job) gets the teasers
+        leagues: ['cfb', 'nfl'], routes: ['/rankings', '/rankings?view=movement&poll=ap&season=2026', '/rankings?view=gop&poll=cfp&season=2026', '/nfl/rankings'],
+        reads: ['cfb/poll_analytics', 'cfb/poll_week_summary', 'cfb/ratings_weekly', 'nfl/ratings_weekly'], gates: ['owner-decision'], prs: [0],
+    },
     'champions': {
         leagues: ['cfb', 'nfl'], routes: ['/history/champions', '/nfl/history/champions'],
         reads: ['cfb/schedule', 'nfl/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [860],
