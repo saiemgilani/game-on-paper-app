@@ -128,6 +128,17 @@ describe('the charts', () => {
         // counted from the conference's first bowl, December 13
         expect(m.teams.find((t) => t.name === 'Indiana')!.games.slice(-3).map((g) => label.get(g.x))).toEqual(['P4', 'P5', 'P6']);
     });
+    test('a postseason week runs Tuesday to Monday: a Monday bowl ends one, a Tuesday bowl opens the next', async () => {
+        const m = await build('cfb', 'sun-belt', 'off');
+        const label = new Map(m.weeks.map((w) => [w.x, w.label]));
+        const bowl = (name: string) => {
+            const { game_date } = raw('cfb', name).find((r) => r.season_type === 3)!;
+            return [game_date, new Date(game_date).getUTCDay(), label.get(m.teams.find((t) => t.name === name)!.games.at(-1)!.x)];
+        };
+        expect(['Troy', 'Southern Miss', 'App State', 'Coastal Carolina'].map(bowl)).toEqual([
+            ['2025-12-16', 2, 'P1'], ['2025-12-23', 2, 'P2'], ['2025-12-29', 1, 'P2'], ['2025-12-30', 2, 'P3'],
+        ]);
+    });
     test('two games in one week sit half a step apart, in date order', async () => {
         const twice = raw('cfb', 'Kansas State').filter((r) => r.week === 1 && r.season_type === 2);
         expect(twice.map((r) => r.game_date)).toEqual(['2025-08-23', '2025-08-30']);
@@ -249,6 +260,15 @@ describe('the loader', () => {
         const none = fakeAstro('/charts/league?season=2025&conference=sec');
         expect(await prepareMultiples(none.astro, 'cfb')).toMatchObject({ conference: { name: 'SEC' }, charts: { weeks: [], median: [] } });
         expect([none.cache, none.astro.response.status]).toEqual([[false], 200]);
+    });
+    test('without the team colors the page still renders, and is not kept', async () => {
+        for (const fail of [async () => ({}), async () => { throw new Error('500'); }]) {
+            colorReads.mockImplementation(fail);
+            const { astro, cache, headers } = fakeAstro('/charts/league?season=2025&conference=sec');
+            const r = await prepareMultiples(astro, 'cfb') as any;
+            expect([r.charts.teams.length, r.colors]).toEqual([16, {}]);
+            expect([cache, astro.response.status, headers.get('Cache-Control')]).toEqual([[false], 200, 'no-store']);
+        }
     });
     test.each(BOTH)("%s: a season whose metrics are not out goes to the current one, keeping the view, /preview and an admin's overrides", async (lg) => {
         released.year = 2025;

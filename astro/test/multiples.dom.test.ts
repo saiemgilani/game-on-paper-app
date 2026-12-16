@@ -21,12 +21,14 @@ const props = {
     median: [{ x: 1, y: 0.1, teams: 4 }],
     teams: ['Alabama', 'Auburn', 'LSU'].map((name, i) => ({ id: String(i), name, logo: `/${i}.png`, colors: colors(`#00000${i}`), games: [{ x: 1, y: 0.2 + i / 10, label: `Week 1 vs Team ${i}, W 7-0` }, { x: 1.5, y: 0.3, label: 'Week 1 at Other, L 0-7' }] })),
 };
-let flip: () => void;
-const scheme = { matches: false, addEventListener: (_: string, f: () => void) => (flip = f), removeEventListener() {} };
+const listeners = new Set<() => void>();
+const flip = () => listeners.forEach((f) => f());
+const scheme = { matches: false, addEventListener: (_: string, f: () => void) => listeners.add(f), removeEventListener: (_: string, f: () => void) => listeners.delete(f) };
 
 beforeEach(() => {
     charts.length = 0;
     scheme.matches = false;
+    listeners.clear();
     window.matchMedia = (() => scheme) as any;
     // jsdom has no <dialog> methods
     HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -78,6 +80,28 @@ test('the theme flipping redraws every chart in its other color; no median means
     flushSync();
     expect(charts.at(-1)!.config.data.datasets).toHaveLength(1);
     expect(target.querySelector('dialog')!.textContent).toContain('No median: no week had three of these teams playing.');
+    // gone with the island: no chart and no theme listener outlives it
+    expect(listeners.size).toBe(1);
+    unmount(app);
+    expect(listeners.size).toBe(0);
+    expect(charts.every((c) => c.destroyed)).toBe(true);
+});
+
+test('a press on the backdrop closes the sheet; a press inside it does not', () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    const app = mount(LeagueMultiples, { target, props });
+    flushSync();
+    const dialog = target.querySelector('dialog')!;
+    target.querySelector<HTMLButtonElement>('#multiples-grid button')!.click();
+    flushSync();
+    dialog.querySelector('.modal-body')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    flushSync();
+    expect(dialog.open).toBe(true);
+    // the dialog has no padding, so a press that lands on the element itself is on its backdrop
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    flushSync();
+    expect(dialog.open).toBe(false);
+    expect(dialog.querySelector('canvas')).toBeNull();
     unmount(app);
 });
 
