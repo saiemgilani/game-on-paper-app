@@ -240,6 +240,7 @@ describe('rendered', () => {
         const html = await card({ data: twoForOneCard(FIX.nba.season, NETS) });
         expect(text(html)).not.toMatch(/value of|worth|should go/i);
         expect(text(html)).toContain('describes what happened, not what going 2-for-1 causes');
+        expect(text(html)).toContain('an early turnover or foul before a shot are in neither count, which makes going look somewhat better than it was');
         const id = html.match(/popovertarget="([^"]+)"/)![1];
         expect(html).toContain(`<div id="${id}" popover`);
         // the range's meaning is in the tap definition, not only in a hover title
@@ -307,6 +308,8 @@ describe('rendered', () => {
             for (const r of rows) expect(r).toContain(' Went 2-for-1');
             // what the mark means, in text once above the plays: a title never shows on a phone
             expect(html.match(/id="two-for-one-key"/g)).toHaveLength(1);
+            // the key and the badge both name the window: a shot with 27 seconds left alone is nearly every shot
+            expect(html.match(/33 to 46 seconds left/g)).toHaveLength(3);
             expect(await render(g)).not.toContain('2-for-1');
             expect(await render({ ...g, twoForOnePlays: new Set<string>() })).not.toContain('2-for-1');
         });
