@@ -39,11 +39,11 @@ for (let i = 0; i < matrix.rows.length; i += 2) groups.push(matrix.rows.slice(i,
                 {pair.map((row, i) => (
                     <tr>
                         {i === 0 && <th class="text-start align-middle fw-normal" scope="rowgroup" rowspan={pair.length}>{row.label}</th>}
-                        <td class="text-center">
+                        <th class="text-center fw-normal" scope="row">
                             <a href={leaguePath(league, `/year/${season}/team/${row.teamId}`)}>
                                 <img class={`img-fluid team-logo-${row.teamId}`} width="22px" src={teamLogoUrl(league, row.teamId, false)} alt={byId.get(row.teamId) ? cleanAbbreviation(byId.get(row.teamId)) : `ESPN team id ${row.teamId}`} />
                             </a>
-                        </td>
+                        </th>
                         {row.cells.map((cell) => <td class:list={['numeral text-center', cell.shade]}>{cell.text}</td>)}
                     </tr>
                 ))}

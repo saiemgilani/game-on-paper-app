@@ -113,6 +113,8 @@ describe('the game page', () => {
         expect(matrix.querySelectorAll('thead th')).toHaveLength(8);
         expect(matrix.querySelectorAll('tbody tr')).toHaveLength(16);
         expect(matrix.querySelectorAll('td.numeral')).toHaveLength(16 * 7);
+        // each number's row names its team: the metric heads the pair, the logo's team the row
+        expect(matrix.querySelectorAll('tbody th[scope="row"] img[alt]')).toHaveLength(16);
         for (const td of matrix.querySelectorAll('td')) expect(td.getAttribute('style')).toBeNull();
         expect(matrix.querySelector('img')!.getAttribute('src')).toContain(`teamlogos/${logos}/`);
     });
@@ -120,7 +122,10 @@ describe('the game page', () => {
     test('flag off, or no quarter windows: no select and no matrix', async () => {
         for (const dom of [await page('cfb', { 'quarter-heat-matrix': false }), await page('cfb', {}, (g) => { g.advBoxScoreSpans = {}; })]) {
             const html = dom.serialize();
-            expect(html).toContain('id="team-stats-panel"');
+            // the heading is main's: no row, no empty control column (Astro.slots.has is true for a slot that renders nothing)
+            const heading = dom.window.document.querySelector('#team-stats-panel .panel-heading')!;
+            expect(heading.className).toBe('panel-heading');
+            expect([...heading.children].map((e) => e.className)).toEqual(['panel-title']);
             for (const gone of ['period-matrix', 'team-stats-view', 'quarter-heat-matrix']) expect(html).not.toContain(gone);
         }
     });

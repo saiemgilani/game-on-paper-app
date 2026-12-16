@@ -496,7 +496,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
             <GamePhoneLayout on={phoneLayout} spans={phoneSpans} players={playerSpans !== null}>
             <div class="row mb-3">
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
-                    <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
+                    <Panel id="team-stats" title="Team Stats" show={true} controls={showMatrix} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
                         {showMatrix && (
                             <Fragment slot="panel-controls">
                                 <label class="visually-hidden" for={VIEW_SELECT_ID}>View</label>
