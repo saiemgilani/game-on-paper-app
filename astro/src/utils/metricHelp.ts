@@ -31,6 +31,7 @@ export const BASKETBALL_METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     [/^(lead_pct|avg_margin|avg_wp|(opp_)?runs|drought)$/, 'Game flow'],
     [/^(stop_pct|kills|double_kills)$/, 'Stops and kills'],
     [/^(off_|def_)?poss$/, 'Possessions (Poss)'],
+    [/^two_for_one$/, 'Two-for-one (2-for-1)'],
 ];
 /**
  * The key to look up for a column of a basketball `board` at `basis`, where the column's key alone names the wrong

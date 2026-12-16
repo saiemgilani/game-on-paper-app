@@ -2681,3 +2681,17 @@ their `_rank`s and each `<metric>_n` the table publishes; `league_averages_team`
 reconcile with the rows they summarize (EPA/play offense over 32 and 136 teams, EPA/DB over the 34 qualified passers).
 **Used by:** `test/leaderboardsV2.render.test.ts`. **To regenerate:** the same reads with an `SDV_AUTH_TOKEN`; a later
 season's rows change the counts the test reads off the file, never a hand-typed number.
+
+## `two-for-one.json.gz`
+BB-G62's 2-for-1 card and play mark ('bball-two-for-one'): real possessions with sportsdataverse-py's `add_two_for_one_flags`
+columns, from the released `nba_stats_possessions` and `wnba_stats_possessions` files (rebuilt 2026-12-11, read 2026-12-16), nothing
+edited. Per league (`nba`, `wnba`):
+- `season`: every 2026 regular-season went or held possession outside garbage time (3,344 NBA, 852 WNBA), the columns of
+  `resources/twoForOne.ts` `SEASON_SELECT`. The NBA's rows are the served ones, row for row: `/v1/nba_stats/possessions?season=2026&game_id__like=002%&two_for_one__ne=other&is_garbage_time=false`.
+  `wnba_stats.possessions` did not have the columns yet, so the WNBA's are the file's in the same shape.
+- `oracle`: `two_for_one_summary` on the whole season's log, by team and for the league (1,000 replicates, seed 0).
+- `game`: the flagged possessions and the `schedule_crosswalk` row of `nba/game_401766458_api.json` (2024-25) and
+  `wnba/game_401736289_api.json` (2025).
+
+**Used by:** `test/twoForOne.test.ts`. **To regenerate:** the same filters over a newer release and `two_for_one_summary` on it; the
+rendered cells the test types by hand change with the rows.

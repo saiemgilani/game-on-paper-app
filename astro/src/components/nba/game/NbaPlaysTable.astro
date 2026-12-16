@@ -8,6 +8,7 @@ import { fmtPct } from '../../../nba/format';
 import { periodLong } from '../../../basketball/periods';
 import { isFeatureEnabled } from '../../../utils/features';
 import NbaPlaysControls from './NbaPlaysControls.astro';
+import TwoForOneMark from './TwoForOneMark.astro';
 
 interface Props { game: NbaGame }
 const { game } = Astro.props;
@@ -27,7 +28,7 @@ const controls = isFeatureEnabled('bball-pbp-controls', Astro.locals);
             <thead><tr><th scope="col">Clock</th><th scope="col" class="text-end">Score ({away}-{home})</th><th scope="col">Play</th><th scope="col" class="text-end">{home} WP</th></tr></thead>
             <tbody>
                 {game.plays.filter((p) => p.period === q).map((p) => (
-                    <tr class:list={[{ 'nba-scoring-play fw-bold': p.scoringPlay }]}><td>{p.clock}</td><td class="text-end">{p.awayScore}-{p.homeScore}</td><td>{p.text}</td><td class="text-end">{dash(p.homeWinProb, (v) => fmtPct(v, 0))}</td></tr>
+                    <tr class:list={[{ 'nba-scoring-play fw-bold': p.scoringPlay }]}><td>{p.clock}</td><td class="text-end">{p.awayScore}-{p.homeScore}</td><td>{p.text}{game.twoForOnePlays?.has(p.id) && <TwoForOneMark />}</td><td class="text-end">{dash(p.homeWinProb, (v) => fmtPct(v, 0))}</td></tr>
                 ))}
             </tbody>
         </table>

@@ -286,6 +286,16 @@
             "term": "True shooting percentage (TS%)",
             "definition": "PTS / (2 &times; (FGA + 0.44 &times; FTA)): scoring efficiency counting twos, threes and free throws together.",
             "source": "https://www.basketball-reference.com/about/glossary.html"
+        },
+        {
+            "term": "Two-for-one (2-for-1)",
+            "definition": "Shooting early near the end of a period to get the ball back for the last shot: two possessions to the opponent's one. A possession counts when the team gets the ball with 33 to 46 seconds left. It went 2-for-1 if its first shot left 27 or more seconds, and held if it ended with 24 or fewer; an early turnover or foul trip is neither. Go rate is went over went plus held. Net points are the points scored minus allowed from that possession to the end of the period, with went and held compared at the same second on the clock. They describe what happened: teams choose when to go.",
+            "source": "",
+            "flag": "bball-two-for-one",
+            "leagues": [
+                "nba",
+                "wnba"
+            ]
         }
     ],
     "U": [
