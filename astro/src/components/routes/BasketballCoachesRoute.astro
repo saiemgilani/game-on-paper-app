@@ -47,8 +47,8 @@ const breadcrumbs: PageBreadcrumb[] = [
 
 const { qualified, partial } = splitBballCoachRows(rows, sortColumn);
 const shade = (row: CoachRow, key: string) => generateColorRampValue(numericValue(row, `${key}_pct`), 100) ?? '';
-// the producer rank's ties over the board's rows: an averaged rank (x.5) marks itself, a min-method one does not
-const sortTies = tiedRanks(rows.map((row) => numericValue(row, `${sortColumn.key}_rank`)));
+// the producer rank's ties over the board's rows (tiedRanks)
+const sortTies = tiedRanks(rows.map((row) => numericValue(row, `${sortColumn.key}_rank`)), league);
 const rank = (row: CoachRow) => { const r = numericValue(row, `${sortColumn.key}_rank`); return r === null ? '—' : formatRank(r, sortTies); };
 const arrow = sortColumn.lowerIsBetter ? 'up' : 'down';
 const record = (row: CoachRow) => `${numericValue(row, 'wins') ?? '—'}-${numericValue(row, 'losses') ?? '—'}`;
@@ -149,7 +149,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                         </tr>
                                     )}
                                     <tr class={ranked ? undefined : 'coach-partial'}>
-                                        <td class:list={['text-right', !ranked && 'text-muted']}>{ranked ? rank(row) : '—'}</td>
+                                        <td class:list={['text-right', !ranked && 'text-muted', sortTies.has(numericValue(row, `${sortColumn.key}_rank`)!) && 'text-nowrap']}>{ranked ? rank(row) : '—'}</td>
                                         <td class="text-left text-nowrap"><strong>{row.coach ?? 'N/A'}</strong></td>
                                         {careers ? (
                                             <Fragment>

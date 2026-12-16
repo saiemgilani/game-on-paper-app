@@ -79,8 +79,8 @@ export function teamNeighborLists(rows: any[], teamId: string | number, league: 
         const [mult, p10, fixed] = SDV_TEAM_METRIC_FORMATTING_VALUES[category]?.[key] ?? TEAM_METRIC_FORMAT_FALLBACK[key] ?? [1, 2, 2];
         const pct = SDV_TEAM_PERCENT_COLUMNS.includes(key);
         const shade = metricShade(rows, key);
-        // the producer rank's ties over every row: a min-method rank does not mark its own
-        const ties = tiedRanks(rows.map((r) => r?.[`${key}_rank`]));
+        // the producer rank's ties over every row (tiedRanks)
+        const ties = tiedRanks(rows.map((r) => r?.[`${key}_rank`]), league);
         return {
             metric: key,
             title: generateTeamMetricTitle(key),
@@ -123,7 +123,7 @@ export function playerNeighborLists(rows: any[], selfKey: string, category: Play
     locals: { league?: League; preview?: boolean; flagOverrides?: Record<string, boolean> }, season: number): NeighborList[] {
     return PLAYER_NEIGHBOR_METRICS[category].map((key) => {
         const shade = metricShade(rows, key);
-        const ties = tiedRanks(rows.map((r) => r?.[`${key}_rank`]));
+        const ties = tiedRanks(rows.map((r) => r?.[`${key}_rank`]), locals.league);
         return {
             metric: key,
             title: SDV_PLAYER_METRIC_CATEGORIES[category][key].title,

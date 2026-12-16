@@ -53,7 +53,7 @@ const has = (p: any, k: string) => retrieveValue(p, k) != null && retrieveValue(
 content = siteRanked ? content.filter((p) => has(p, poolMetric) && has(p, `${poolMetric}_rank`)) : rankedTeamRows(content, metric);
 // over the whole pool, before a conference filter, like the producer's FBS rank. A tie shares the best place plus .5,
 // which formatRank prints as T-n. Not an average rank (rankCfbFourthDowns'), which puts an odd-sized tie on its middle
-// place as a plain number: Wins are whole numbers, so ties are everywhere, and they should read as ties
+// place, a plain number on the NFL's boards: Wins are whole numbers, so ties are everywhere, and they should read as ties
 const siteRanks = new Map<number | string, number>();
 if (siteRanked) {
     const better = arrowDirection == "up" ? (x: number, v: number) => x < v : (x: number, v: number) => x > v;
@@ -69,7 +69,7 @@ if (siteRanked) {
 const rankPool = content.length;
 // the producer's rank ties, read over the same whole pool before the filter: a rank shared with a team the filter hides
 // is still a tie. A site-ranked column marks its own ties (siteRanks' .5)
-const metricTies = siteRanked ? undefined : tiedRanks(content.map((p) => retrieveValue(p, metric + '_rank')));
+const metricTies = siteRanked ? undefined : tiedRanks(content.map((p) => retrieveValue(p, metric + '_rank')), Astro.locals.league);
 if (filter && isFiltered(filter)) {
     content = content.filter(keepRow(filter, season));
 }
@@ -178,7 +178,7 @@ function generateMetricRow(team: any): string {
     // which already scrolls inside .table-responsive, scrolls a little further, with the sorted metric's copy still beside it.
     return `
     <tr>
-        <td class="text-right" colspan="1">${rankStr}</td>
+        <td class="text-right${metricTies?.size ? ' text-nowrap' : ''}" colspan="1">${rankStr}</td>
         <td class="text-left text-nowrap" colspan="1">
             <a href="${leaguePath(Astro.locals.league, `/year/${season}/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20px" src="${teamLogoUrl(Astro.locals.league, team.team_id, false)}" alt="ESPN team id ${team.team_id} ${cleanField(team, "pos_team")}" title="${cleanField(team, "pos_team")}"/><span class="visually-hidden">${cleanField(team, "pos_team")}</span><strong>${cleanField(team, "pos_team")}</strong></a>
         </td>

@@ -45,7 +45,7 @@ describe('loadSeasonTeam rankTies', () => {
         const data: any = await loadSeasonTeam(fakeAstro(), 'cfb');
         // one every-team read (no team_id), the one the lists already made: no new request
         expect(calls.filter((c) => !c.team_id)).toHaveLength(1);
-        expect([...data.rankTies.explosive_off_rank].sort((a: number, b: number) => a - b)).toEqual([71, 87]);
+        expect([...data.rankTies.explosive_off_rank.keys()]).toEqual([71, 87]);
         expect(data.rankTies.net_adj_epa_rank.size).toBe(0);
         const explosive = data.neighborLists.find((l: any) => l.metric === 'explosive_off');
         expect(explosive.rows.find((r: any) => r.self).rank).toBe('T-71');

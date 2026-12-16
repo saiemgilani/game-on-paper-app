@@ -1315,33 +1315,42 @@ export function generateMarginalString(input: number | undefined | null, power10
     }
 }
 
+/** A rank column's ties: each shared rank -> the best place its entries hold, the number "T-" prints. */
+export type Ties = ReadonlyMap<number, number>;
+
 /**
- * The ranks two or more entries of one rank column share: the ties a `min`-method rank leaves unmarked. Since
- * cfbfastR-cfb-data #219 the college team summaries rank ties by `min` (two teams tied for sixth are both 6, the
- * next is 8), so a single 6 cannot say it is shared; the column can. Missing and non-numeric entries are skipped.
+ * The ties of one rank column, read from the ranks it holds more than once: a single rank cannot say it is shared.
+ * Missing and non-numeric entries are skipped. Two producer conventions:
+ * - `min` (the college team summaries since cfbfastR-cfb-data #219): two teams tied for sixth are both 6, the next is 8;
+ * - averaged (the basketball tables, the site's averageRanks boards, the college releases until their reprocess), told by
+ *   any x.5 in the column: places 8-10 are all 9 and places 8-11 all 9.5, and both read "T-8".
  *
- * A shared rank counts only where the column proves it is the tie's best place: exactly r - 1 entries rank better than r,
- * and the next rank leaves room for every entry at r. So a marker is never wrong, and these stay unmarked, as before:
- * - an averaged column's odd tie, which sits on its MIDDLE place (three teams at 6-8 are all 7). The basketball tables,
- *   the NFL's, the site's averageRanks boards and the college releases until their reprocess average their ties;
- * - a tie in an incomplete pool (a filtered or capped read) that is missing anyone ranked better;
- * - copies of one row (1, 2, 2, 3).
+ * A tie counts only where the column proves its place, so a marker is never wrong: exactly `place - 1` entries rank better
+ * and, for `min`, the next rank leaves room for every entry of the tie. A filtered or capped read that is missing someone
+ * ranked better, copies of one row (1, 2, 2, 3) and an averaged column with no x.5 stay unmarked. The NFL's columns (also
+ * averaged) give no ties: its pages print a rank as they always have (owner 2026-12-15: "CFB and basketball").
  */
-export function tiedRanks(ranks: Iterable<unknown>): Set<number> {
+export function tiedRanks(ranks: Iterable<unknown>, league: League | undefined): Map<number, number> {
+    const tied = new Map<number, number>();
+    if (league === 'nfl') return tied;
     const sorted = [...ranks].map(numberOrNull).filter((n) => n !== null).toSorted((a, b) => a - b);
-    const tied = new Set<number>();
+    const averaged = sorted.some((n) => !Number.isInteger(n));
     for (let start = 0, end = 0; start < sorted.length; start = end) {
         while (end < sorted.length && sorted[end] === sorted[start]) end++;
-        const roomAfter = end === sorted.length || sorted[end] > end;
-        if (end - start > 1 && sorted[start] === start + 1 && roomAfter) tied.add(sorted[start]);
+        const size = end - start;
+        const place = start + 1;
+        const proven = averaged
+            ? sorted[start] === place + (size - 1) / 2
+            : sorted[start] === place && (end === sorted.length || sorted[end] > end);
+        if (size > 1 && proven) tied.set(sorted[start], place);
     }
     return tied;
 }
 
 /** Per rank column, the column's tiedRanks over `rows`: what a view hands formatRank as `ties`. */
-export type RankTies = Record<string, ReadonlySet<number>>;
-export function rankTies(rows: readonly object[], columns: readonly string[]): RankTies {
-    return Object.fromEntries(columns.map((c) => [c, tiedRanks(rows.map((r) => (r as Record<string, unknown> | null)?.[c]))]));
+export type RankTies = Record<string, Ties>;
+export function rankTies(rows: readonly object[], columns: readonly string[], league: League | undefined): RankTies {
+    return Object.fromEntries(columns.map((c) => [c, tiedRanks(rows.map((r) => (r as Record<string, unknown> | null)?.[c]), league)]));
 }
 
 /**
@@ -1358,17 +1367,19 @@ export function tiesOfRow(row: object | null | undefined, poolRow: object | null
 }
 
 /**
- * A rank as a page prints it: "6", or "T-6" for a tie. A producer that averages ties marks the rank itself (6.5 reads
- * "T-6"; the basketball tables still do). One that ranks ties by `min` (the college team summaries since
- * cfbfastR-cfb-data #219) does not, so a view that has the rank's whole column passes its `ties` (tiedRanks) and a
- * rank in it reads "T-". Without `ties`, or with an averaged column's (empty) set, the result is as before.
+ * A rank as a page prints it: "6", or "T-6" for a tie. A view that has the rank's whole column passes its `ties`
+ * (tiedRanks), and a rank in it reads "T-<best place>". A rank not in it, or a view with only one row, prints as before:
+ * an averaged x.5 still marks itself (6.5 reads "T-6"), any other rank is plain.
  */
-export function formatRank(rank: number | undefined | null, ties?: ReadonlySet<number> | null) {
+export function formatRank(rank: number | undefined | null, ties?: Ties | null) {
     if (!rank && rank != 0) {
         return "N/A"
     }
 
-    let tied = String(rank)?.includes(".5") || (ties?.has(Number(rank)) ?? false)
+    const place = ties?.get(Number(rank));
+    if (place !== undefined) return `T-${place}`;
+
+    let tied = String(rank)?.includes(".5") || false
     let rankString = ""
     if (rank && tied) {
         rankString = `T-${roundNumber(Math.floor(rank), 2, 0)}`;

@@ -205,7 +205,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const neighborLists = teamNeighborLists(rankNeighbors ? neighborRows : [], id, league, Number(year));
     // the same read's ties, over this season's rows only
     const seasonRows = neighborRows.filter((r) => Number(r.season) === Number(year));
-    const rankTies = columnRankTies(seasonRows, TEAM_NEIGHBOR_METRICS.map((m) => `${m}_rank`));
+    const rankTies = columnRankTies(seasonRows, TEAM_NEIGHBOR_METRICS.map((m) => `${m}_rank`), league);
     const summaryTies = tiesOfRow(teamSummaries[0], seasonRows.find((r) => String(r.team_id) === id), TEAM_NEIGHBOR_METRICS, rankTies);
     const splits = await seasonSplits;
     const gameSet = gameSetOn && splits ? gameSetTable(splits, seasonTeams(neighborRows), id, gameSetOf(Astro.url.searchParams.get('games'), league), league) : null;

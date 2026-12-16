@@ -53,7 +53,7 @@ const thinTeams = current && thin.length ? Math.min(...thin.map((m) => current.c
 const shade = (row: LadderTeamRow, m: LadderMetric) => generateColorRampValue(row[`${m}_rank`], scale, true) ?? '';
 // the national ranks' ties, over every FBS team of the season (the ladder's read), not only this conference's
 const ties = view && season !== null
-    ? rankTies(view.rows.filter((r) => Number(r.season) === season), LADDER_METRIC_KEYS.map((m) => `${m}_rank`))
+    ? rankTies(view.rows.filter((r) => Number(r.season) === season), LADDER_METRIC_KEYS.map((m) => `${m}_rank`), 'cfb')
     : {};
 const teamHref = (row: LadderTeamRow) => `/year/${row.season}/team/${row.team_id}`;
 // sized by ESPN's combiner, as the scoreboard rows do (GameCompactRow): 20px at 2x. Up to 40 full 500px PNGs made the
