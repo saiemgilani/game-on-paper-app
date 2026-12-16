@@ -147,7 +147,20 @@ export function isFootballPlayerPath(path: string): boolean {
     return /^(\/nfl)?\/players\/\d+\/?$/.test(path);
 }
 
-/** Whether the player page's Passing Direction panel shows this viewer its header and the Plus card instead of the splits. */
+/**
+ * The college Matchup Builder, where the projected wins under Model Ratings ('pregame-models', S18) are a Plus part like the
+ * player page's panel above (ESPN's FPI beside them is free). The middleware reads the entitlement here while the flag is
+ * live; cacheKey.ts rendersForPlus as above.
+ * Not the game pages, which have the same part before kickoff. The path does not say whether a game is final, so a match would
+ * render every final afresh for a subscriber in place of its year-long copy, and buy nothing: cfb.recruiting_proj ends at
+ * 2025, so no game still to play has projected wins. TODO once it has rows for a season with games to play: until
+ * these pages read the entitlement, a subscriber's pregame page is the shared copy, with the Plus card where the wins belong.
+ */
+export function isMatchupBuilderPath(path: string): boolean {
+    return /^\/game\/matchup\/?$/.test(path);
+}
+
+/** Whether a Plus section of a free football page (Passing Direction, the matchup view's projected wins) shows this viewer its header and the Plus card instead of its numbers. */
 export function passDirectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined): boolean {
     return isPlusLaunched(locals) && !hasPlusView(locals);
 }

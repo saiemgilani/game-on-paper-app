@@ -22,6 +22,7 @@ import { nflverseTeamAbbr } from '../utils/teams';
 import { SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN, type SeasonUsageRow } from '../utils/seasonTargetTree';
 import { USAGE_COLUMNS, USAGE_MIN_OPPORTUNITIES, type UsageRow } from '../utils/usageBoard';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
+import { FPI_WEEK_COLUMNS, type FpiWeek } from '../utils/pregameModels';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
@@ -1745,6 +1746,30 @@ export async function retrieveTeamTalent({ season, team_ids }: { season: number,
         return null;
     }
 }
+
+const PREGAME_MODELS_LIMIT = 100; // a team-season is at most 18 weekly snapshots, and one projection
+const PREGAME_MODELS_TIMEOUT_MS = 5_000; // extra tables: a stalled read gives up its table instead of holding the page
+
+/** One team-season of a 'pregame-models' table: `[]` without rows; null when the read fails or fills its limit (the API cuts there and still answers `next: null`). */
+async function readTeamSeason<T>(table: string, select: string, { season, team_id }: { season: number, team_id: string | number }): Promise<T[] | null> {
+    try {
+        const content = await requestSDV(table, new URLSearchParams({ season: String(season), team_id: String(team_id), select, limit: String(PREGAME_MODELS_LIMIT) }), undefined, 60 * 60 * 24, true, leagueSource('cfb'), true, PREGAME_MODELS_TIMEOUT_MS);
+        if (!Array.isArray(content?.data) || content.next || content.data.length >= PREGAME_MODELS_LIMIT) throw new Error(`no whole team-season in the answer (${content?.data?.length} rows)`);
+        return content.data as T[];
+    } catch (err) {
+        console.error(`ERROR while loading cfb ${table} (${season} ${team_id}): ${err}`);
+        return null;
+    }
+}
+
+/** cfb.fpi_weekly: every weekly FPI snapshot of one team-season ('pregame-models'). Which one a page may show is utils/pregameModels.ts pickSnapshot's. */
+export const retrieveFpiWeekly = (q: { season: number, team_id: string | number }) => readTeamSeason<FpiWeek>('fpi_weekly', FPI_WEEK_COLUMNS.join(','), q);
+
+/**
+ * cfb.recruiting_proj: the season's projected win total ('pregame-models'), a ridge fit on earlier seasons only from what is
+ * known in the preseason: talent composite, blue-chip ratio, returning production and prior wins. 2016 on.
+ */
+export const retrieveRecruitingProjection = (q: { season: number, team_id: string | number }) => readTeamSeason<{ pred_wins: number | null }>('recruiting_proj', 'team_id,pred_wins', q);
 
 /** Each team's off_pace shrunk toward its previous season's (`prior`), as cfb_predict_games does; raw without one. */
 export function blendedPaces(rows: SDVCfbRating[], prior: SDVCfbRating[]): Map<string, number> {
