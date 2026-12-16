@@ -14,7 +14,7 @@ export default async (page, base) => {
   const rows = await matrix.locator('tbody tr').count();
   if (rows < 12) throw new Error(`the matrix has ${rows} rows`);
   await page.waitForTimeout(2500);
-  await matrix.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }));
+  await matrix.locator('.table-responsive').evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }));
   await page.waitForTimeout(2000);
   await view.selectOption('tables');
   if ((await matrix.isVisible()) || !(await overall.evaluate((el) => !el.hidden))) throw new Error('Tables did not come back');

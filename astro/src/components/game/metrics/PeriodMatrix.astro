@@ -25,9 +25,9 @@ const byId = new Map(teams.map((t) => [String(t.id), t]));
 const groups: (typeof matrix.rows)[] = [];
 for (let i = 0; i < matrix.rows.length; i += 2) groups.push(matrix.rows.slice(i, i + 2));
 ---
-<div id="period-matrix" class="table-responsive" data-flag="quarter-heat-matrix" hidden>
-    <table class="table table-sm">
-        <caption class="text-muted text-small">Each cell is shaded by the team's margin over its opponent in that period: green ahead, purple behind, darkest at the row's widest margin.</caption>
+<div id="period-matrix" data-flag="quarter-heat-matrix" hidden>
+    <div class="table-responsive">
+    <table class="table table-sm" aria-describedby="period-matrix-note">
         <thead>
             <tr>
                 <th class="box-heading" colspan="2">By Period</th>
@@ -41,7 +41,7 @@ for (let i = 0; i < matrix.rows.length; i += 2) groups.push(matrix.rows.slice(i,
                         {i === 0 && <th class="text-start align-middle fw-normal" scope="rowgroup" rowspan={pair.length}>{row.label}</th>}
                         <th class="text-center fw-normal" scope="row">
                             <a href={leaguePath(league, `/year/${season}/team/${row.teamId}`)}>
-                                <img class={`img-fluid team-logo-${row.teamId}`} width="22px" src={teamLogoUrl(league, row.teamId, false)} alt={byId.get(row.teamId) ? cleanAbbreviation(byId.get(row.teamId)) : `ESPN team id ${row.teamId}`} />
+                                <img class={`team-logo-${row.teamId}`} width="22" src={teamLogoUrl(league, row.teamId, false)} alt={byId.get(row.teamId) ? cleanAbbreviation(byId.get(row.teamId)) : `ESPN team id ${row.teamId}`} />
                             </a>
                         </th>
                         {row.cells.map((cell) => <td class:list={['numeral text-center', cell.shade]}>{cell.text}</td>)}
@@ -50,6 +50,9 @@ for (let i = 0; i < matrix.rows.length; i += 2) groups.push(matrix.rows.slice(i,
             </tbody>
         ))}
     </table>
+    </div>
+    {/* outside the scroller: a caption is as wide as the table, so a phone would cut it off */}
+    <p id="period-matrix-note" class="text-muted text-small">Each cell is shaded by the team's margin over its opponent in that period: green ahead, purple behind, darkest at the row's widest margin.</p>
 </div>
 <script>
     import { wirePeriodMatrixView } from '../../../utils/periodMatrixView';

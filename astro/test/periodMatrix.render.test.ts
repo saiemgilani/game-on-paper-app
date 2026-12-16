@@ -113,6 +113,11 @@ describe('the game page', () => {
         expect(matrix.querySelectorAll('thead th')).toHaveLength(8);
         expect(matrix.querySelectorAll('tbody tr')).toHaveLength(16);
         expect(matrix.querySelectorAll('td.numeral')).toHaveLength(16 * 7);
+        // no max-width: 100% on the logos: in a table wider than a phone it squeezes their column to nothing
+        expect(matrix.querySelectorAll('tbody img:not(.img-fluid)[width="22"]')).toHaveLength(16);
+        // the note sits outside the sideways scroller, so a phone shows all of it
+        expect(matrix.querySelector('.table-responsive > table')!.getAttribute('aria-describedby')).toBe('period-matrix-note');
+        expect(matrix.querySelector(':scope > #period-matrix-note')).not.toBeNull();
         // each number's row names its team: the metric heads the pair, the logo's team the row
         expect(matrix.querySelectorAll('tbody th[scope="row"] img[alt]')).toHaveLength(16);
         for (const td of matrix.querySelectorAll('td')) expect(td.getAttribute('style')).toBeNull();
