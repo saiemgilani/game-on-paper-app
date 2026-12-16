@@ -51,8 +51,9 @@ vi.mock('../src/resources/espn', async (orig) => ({
 
 import { loadGameRoute } from '../src/routes/game';
 import { prepareMatchup } from '../src/routes/matchup';
-import { isCfbMatchupPath } from '../src/utils/plus';
-import { pickSnapshot, snapshotDate, type FpiWeek } from '../src/utils/pregameModels';
+import { isPerViewerRender } from '../src/middleware';
+import { isMatchupBuilderPath } from '../src/utils/plus';
+import { pickSnapshot, snapshotDate, snapshotTime, type FpiWeek } from '../src/utils/pregameModels';
 
 const weeks = (season: number, team: number) => DATA.fpi_weekly.filter((r) => r.season === season && r.team_id === team);
 const games = (r: FpiWeek | null) => r && (r as Row).numwins + (r as Row).numlosses;
@@ -86,6 +87,24 @@ describe('which FPI snapshot a page may show', () => {
         // 2026 Army, bowl on December 28
         const a = pickSnapshot(weeks(2026, 349), { kickoff: '2026-12-28T19:00:00.000Z', seasonType: 3, week: 1 })!;
         expect([a.week, a.fpi, a.rank, snapshotDate(a)]).toEqual([15, -3.054, 79, 'Dec 7, 2026']);
+    });
+
+    test('a snapshot stamped at the kickoff itself is not from before it', () => {
+        const row = weeks(2026, 26).find((r) => r.week === 3)!; // stamped 2026-09-14T08:00Z, its run key earlier
+        const at = (kickoff: string) => pickSnapshot([row], { kickoff, seasonType: 2, week: 3 });
+        expect(at('2026-09-14T08:00:00Z')).toBeNull();
+        expect(at('2026-09-14T08:00:01Z')).toBe(row);
+    });
+
+    test('a run key is never read as earlier than its run: past the hour counts as the next one', () => {
+        const row = { ...weeks(2026, 26)[0], last_updated: '2000-01-01T00:00Z' };
+        const time = (key: number) => new Date(snapshotTime({ ...row, run_date_time_key: key })).toISOString();
+        expect(time(20251207040000)).toBe('2025-12-07T09:00:00.000Z'); // 4 am Eastern, and it is that row's last_updated
+        expect(time(20260926040068)).toBe('2026-09-26T10:00:00.000Z'); // "0068" is no clock time
+        expect(time(20260926045959)).toBe('2026-09-26T10:00:00.000Z');
+        expect(time(20251231230001)).toBe('2026-01-01T05:00:00.000Z');
+        // a kickoff inside that hour does not take the run
+        expect(pickSnapshot([{ ...row, season_type: 2, week: 3, run_date_time_key: 20261207040008 }], { kickoff: '2026-12-07T09:30Z', seasonType: 2, week: 15 })).toBeNull();
     });
 
     test('never one from a later week, and none before the first', () => {
@@ -197,14 +216,26 @@ describe.each([
 
 describe('the college pregame page', () => {
     test('one read of each table per team, bounded, for the game\'s season; FPI is credited; the page keeps its own cache policy', async () => {
+        const bounds = new Map<AbortSignal, number>(), timeout = AbortSignal.timeout.bind(AbortSignal);
+        const spy = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => { const signal = timeout(ms); bounds.set(signal, ms); return signal; });
         const { html, cached } = await game();
+        spy.mockRestore();
+        expect(api.signals.map((s) => bounds.get(s as AbortSignal))).toEqual([5000, 5000, 5000, 5000]); // ms
         expect(html).toContain('href="https://www.espn.com/college-football/fpi"');
         expect(api.reads.map((u) => `${u.pathname.split('/').pop()} ${u.searchParams.get('season')} ${u.searchParams.get('team_id')}`).sort())
             .toEqual(['fpi_weekly 2026 2509', 'fpi_weekly 2026 26', 'recruiting_proj 2026 2509', 'recruiting_proj 2026 26']);
-        for (const s of api.signals) expect(s).toBeInstanceOf(AbortSignal);
         expect(cached).toHaveLength(1);
         expect(cached[0].maxAge).toBeGreaterThan(5 * 60);
     }, 60_000);
+
+    test('ranks shade green for good and purple for bad, as the matchup rows do', async () => {
+        const shade = (html: string, rank: string) => html.match(new RegExp(`<td class="([^"]*)"[^>]*>${rank}</td>`))![1].match(/hulk-bg-level-\d/)?.[0] ?? null;
+        const mid = (await game()).html, top = (await game({}, 'cfb', GAME_2025)).html;
+        expect([shade(top, '#6'), shade(mid, '#38'), shade(mid, '#70')]).toEqual(['hulk-bg-level-9', 'hulk-bg-level-7', null]);
+        api.body.fpi_weekly = { data: [{ ...weeks(2026, 26)[0], rank: 130 }], next: null };
+        at('2026-09-16T12:00:00Z');
+        expect(shade((await game()).html, '#130')).toBe('hulk-bg-level-0');
+    }, 120_000);
 
     test('the signed-out page is cached on the same policy with the section as without it', async () => {
         const free = { 'gop-plus': true };
@@ -306,7 +337,9 @@ describe('the Matchup Builder', () => {
     }, 120_000);
 });
 
-test('the pages whose entitlement is read: college game pages and the builder', () => {
-    for (const p of ['/game/401858458', '/game/401858458/', '/game/matchup']) expect(isCfbMatchupPath(p), p).toBe(true);
-    for (const p of ['/nfl/game/401872933', '/nfl/game/matchup', '/game/401858458/spans.json', '/game', '/nba/game/1']) expect(isCfbMatchupPath(p), p).toBe(false);
+test('the entitlement is read on the builder alone: a subscriber keeps the shared, offline-kept copy of a game page', () => {
+    for (const p of ['/game/matchup', '/game/matchup/']) expect(isMatchupBuilderPath(p), p).toBe(true);
+    for (const p of ['/game/401856682', '/game/401858458/', '/nfl/game/matchup', '/game/matchup/1', '/game']) expect(isMatchupBuilderPath(p), p).toBe(false);
+    // no entitlement on the request, so nothing makes the render per viewer (middleware.ts; utils/pwa.ts markOfflineFinal)
+    expect(isPerViewerRender({ locals: {} }, new URL('https://gameonpaper.com/game/401856682'))).toBe(false);
 });

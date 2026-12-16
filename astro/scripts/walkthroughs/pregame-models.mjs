@@ -11,7 +11,9 @@ export default async (page, base) => {
     await page.waitForTimeout(2500);
     return section;
   };
-  await open('/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333');
+  // 2025 has projected wins: the table, or the Plus card for a reader without Plus once 'gop-plus' is on
+  const both = await open('/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333');
+  if ((await both.locator('#projected-wins, #plus-teaser').count()) !== 1) throw new Error('expected the projected wins or the Plus card in their place');
   const two = await open('/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194');
   if ((await two.locator('#fpi-ratings thead th.numeral').allTextContents()).join() !== '2019,2026') throw new Error('expected a season over each team');
   // pregame only until it kicks off (2026-12-31); after that, name a game still to play

@@ -544,8 +544,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares
     // whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). FPI is ESPN's number and free to everyone
     // (owner 2026-12-16); the projected wins are ours and Plus once 'gop-plus' is on: a reader without Plus gets the Plus card
-    // in their place, where the season has them (routes/pregameModels.ts readProjectedWins), and the middleware reads the
-    // entitlement on these pages. The NFL is unchanged. Off: no table and no read.
+    // in their place, where the season has them (routes/pregameModels.ts readProjectedWins). The NFL is unchanged. Off: no table
+    // and no read.
+    // The entitlement is read on the builder only (utils/plus.ts isMatchupBuilderPath). Before cfb.recruiting_proj publishes a
+    // season with games to play (2026 or later), the pregame page needs the same without taking finals off their year-long
+    // cache; until then a subscriber there would get the shared copy, with the Plus card.
     // Promotion: the page a signed-out reader gets is public and cached as today, FPI included. Turned on with or after
     // 'gop-plus', there is nothing to purge. Turned on before it, the pages cached until then carry the projected wins free
     // (the builder's for a day, a pregame page's for 6 hours), so purge PAGE_CACHE_TAG once 'gop-plus' is on.

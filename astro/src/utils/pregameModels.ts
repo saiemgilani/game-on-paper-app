@@ -15,7 +15,8 @@ export interface FpiWeek {
     rank: number | null
     /** when ESPN last computed the row */
     last_updated: string | null
-    /** ESPN's run key, YYYYMMDDhhmmss in Eastern time: the games the rating has seen run up to here */
+    /** ESPN's run key, YYYYMMDDhh in Eastern time and four more digits: the games the rating has seen run up to here. The four
+     *  are 0000 through 2025; in 2026 some are no clock time (0068), so they say only that the run is past the hour */
     run_date_time_key: number | null
     /** computed after a later week's snapshot: nearly always the week-1 slot, which ESPN overwrites in December */
     snapshot_out_of_sequence: boolean | null
@@ -39,10 +40,11 @@ export interface ProjectedWins { home: number | null, away: number | null }
  */
 export interface PregameModels { seasons: { home: string, away: string }, fpi: FpiRatings | 'failed' | null, wins: ProjectedWins | 'locked' | null, failed: boolean }
 
-/** The run key's hour as an instant. Read as UTC-5 all year, so in daylight time it is an hour late, never early. */
+/** The run key as an instant that is never before the run: its hour, or the next one when the last four digits are not 0000.
+ *  Read as UTC-5 all year, so in daylight time it is an hour later still. */
 function runTime(key: number | null): number {
-    const m = /^(\d{4})(\d{2})(\d{2})(\d{2})\d{4}$/.exec(String(key ?? ''));
-    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] + 5) : NaN;
+    const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{4})$/.exec(String(key ?? ''));
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] + 5 + (m[5] === '0000' ? 0 : 1)) : NaN;
 }
 
 /**

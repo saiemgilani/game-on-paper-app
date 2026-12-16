@@ -1374,35 +1374,41 @@ describe("the football player page's Passing Direction panel (S2, owner 2026-12-
 });
 
 describe("the college matchup view's projected wins (S18, 'pregame-models': ESPN's FPI beside them is free)", () => {
-    const PAGES = ['/game/401874396', '/game/matchup'];
-    test('once gop-plus is on and the flag is live, the middleware reads a signed-in visitor\'s entitlement on those pages only', async () => {
+    const BUILDER = '/game/matchup';
+    // a final, and a 2026 game still to play, which has no projected wins: a subscriber gets the copy everyone shares
+    const GAMES = ['/game/401856682', '/game/401874396'];
+    test('once gop-plus is on and the flag is live, the middleware reads a subscriber\'s entitlement on the builder, not on game pages', async () => {
         const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['pregame-models']];
         FLAGS['gop-plus'] = 'on';
         FLAGS['pregame-models'] = 'on';
         try {
-            for (const p of PAGES) {
-                const fan = await run(p, { email: 'fan@example.com' });
-                expect(fan.locals.plus, p).toMatchObject({ email: 'fan@example.com' });
-                expect(fan.res.status, p).toBe(200);
-                expect(fan.res.headers.get('Cache-Control'), p).toBe('no-store');
-                // never a redirect: the free page, FPI and the Plus card, and still cacheable
-                for (const email of ['lapsed@example.com', undefined]) {
-                    const free = await run(p, { email });
-                    expect(free.locals.plus ?? null, p).toBeNull();
-                    expect(free.res.status, p).toBe(200);
-                    expect(free.res.headers.get('Cache-Control'), p).toBeNull();
-                }
+            const fan = await run(BUILDER, { email: 'fan@example.com' });
+            expect(fan.locals.plus).toMatchObject({ email: 'fan@example.com' });
+            expect(fan.res.status).toBe(200);
+            expect(fan.res.headers.get('Cache-Control')).toBe('no-store');
+            // never a redirect: the free page, FPI and the Plus card, and still cacheable
+            for (const email of ['lapsed@example.com', undefined]) {
+                const free = await run(BUILDER, { email });
+                expect(free.locals.plus ?? null).toBeNull();
+                expect(free.res.status).toBe(200);
+                expect(free.res.headers.get('Cache-Control')).toBeNull();
+            }
+            for (const p of GAMES) {
+                const { locals, res } = await run(p, { email: 'fan@example.com' });
+                expect(locals.plus, p).toBeUndefined();
+                expect(res.status, p).toBe(200);
+                expect(res.headers.get('Cache-Control'), p).toBeNull();
             }
             expect((await run('/team/61', { email: 'fan@example.com' })).locals.plus, 'another page').toBeUndefined();
             FLAGS['pregame-models'] = 'off';
-            expect((await run(PAGES[0], { email: 'fan@example.com' })).locals.plus, 'flag off: no read').toBeUndefined();
+            expect((await run(BUILDER, { email: 'fan@example.com' })).locals.plus, 'flag off: no read').toBeUndefined();
             FLAGS['pregame-models'] = 'on';
             FLAGS['gop-plus'] = 'preview';
-            expect((await run(PAGES[0], { email: 'fan@example.com' })).locals.plus, 'Plus not launched: no read').toBeUndefined();
+            expect((await run(BUILDER, { email: 'fan@example.com' })).locals.plus, 'Plus not launched: no read').toBeUndefined();
         } finally { FLAGS['gop-plus'] = plusState; FLAGS['pregame-models'] = flag; }
     });
 
-    test('a Plus reader\'s page skips the shared cache only once the flag is public', async () => {
+    test('a subscriber\'s builder skips the shared cache once the flag is public; a final and a 2026 pregame page never do', async () => {
         const { rendersForPlus } = await import('../src/utils/cacheKey');
         const { plusViewer } = await import('../src/resources/pro');
         const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
@@ -1410,15 +1416,13 @@ describe("the college matchup view's projected wins (S18, 'pregame-models': ESPN
         const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['pregame-models']];
         FLAGS['gop-plus'] = 'on';
         try {
-            for (const p of PAGES) {
-                FLAGS['pregame-models'] = 'preview';
-                expect(await rendersForPlus(await req(p, 'fan@example.com'), isPlus), 'flag in preview').toBe(false);
-                FLAGS['pregame-models'] = 'on';
-                expect(await rendersForPlus(await req(p, 'fan@example.com'), isPlus)).toBe(true);
-                expect(await rendersForPlus(await req(p, 'lapsed@example.com'), isPlus)).toBe(false);
-                expect(await rendersForPlus(await req(p), isPlus)).toBe(false);
-            }
-            expect(await rendersForPlus(await req('/nfl/game/401872933', 'fan@example.com'), isPlus)).toBe(false);
+            FLAGS['pregame-models'] = 'preview';
+            expect(await rendersForPlus(await req(BUILDER, 'fan@example.com'), isPlus), 'flag in preview').toBe(false);
+            FLAGS['pregame-models'] = 'on';
+            expect(await rendersForPlus(await req(BUILDER, 'fan@example.com'), isPlus)).toBe(true);
+            expect(await rendersForPlus(await req(BUILDER, 'lapsed@example.com'), isPlus)).toBe(false);
+            expect(await rendersForPlus(await req(BUILDER), isPlus)).toBe(false);
+            for (const p of [...GAMES, '/nfl/game/matchup']) expect(await rendersForPlus(await req(p, 'fan@example.com'), isPlus), p).toBe(false);
         } finally { FLAGS['gop-plus'] = plusState; FLAGS['pregame-models'] = flag; }
     });
 });
