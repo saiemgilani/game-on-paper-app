@@ -2,8 +2,8 @@
     import Chart from 'chart.js/auto';
     import { LEAGUES, leagueFromLocation, leaguePath, teamLogoUrl } from '../../utils/league';
     import { type ChartConfiguration, type ChartItem } from 'chart.js';
-    import { chartGridLines, reconfigureChart } from '../../resources/chart';
-    import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS, SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../../utils/constants';
+    import { chartGridLines, chartTeamLogo, reconfigureChart } from '../../resources/chart';
+    import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../../utils/constants';
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
     import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
@@ -202,12 +202,7 @@
         const logos = new Map<string, HTMLImageElement>();
         const logoFor = (teamId: string | number) => {
             const key = String(teamId);
-            if (!logos.has(key)) {
-                const img = new Image(logoSize, logoSize);
-                img.src = isDarkMode && key in SPECIAL_IMAGES_DARK ? SPECIAL_IMAGES_DARK[key]
-                    : key in SPECIAL_IMAGES ? SPECIAL_IMAGES[key] : teamLogoUrl(league, key, isDarkMode);
-                logos.set(key, img);
-            }
+            if (!logos.has(key)) logos.set(key, chartTeamLogo(league, key, isDarkMode, logoSize));
             return logos.get(key)!;
         };
         const dotRadius = viewport === 'xs' || viewport === 'sm' ? 4 : 5;
@@ -273,17 +268,7 @@
                             return { x: t.x, y: t.y }
                         }),
                         pointRadius: imageSize / 2,
-                        pointStyle: chartedPoints.map((t: any) => {
-                            const img = new Image(imageSize, imageSize)
-                            if (isDarkMode && Object.keys(SPECIAL_IMAGES_DARK).includes(String(t.team_id))) {
-                                img.src = SPECIAL_IMAGES_DARK[t.team_id];
-                            } else if (Object.keys(SPECIAL_IMAGES).includes(String(t.team_id))) {
-                                img.src = SPECIAL_IMAGES[t.team_id];
-                            } else {
-                                img.src = teamLogoUrl(leagueFromLocation(), t.team_id, isDarkMode)
-                            }
-                            return img
-                        }),
+                        pointStyle: chartedPoints.map((t: any) => chartTeamLogo(leagueFromLocation(), t.team_id, isDarkMode, imageSize)),
                         showLine: false,
                         fill: false,
                     },

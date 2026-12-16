@@ -105,6 +105,7 @@ class FootballField {
             let fieldHeight = this.fieldHeight;
 
             const logo = new Image();
+            logo.crossOrigin = 'anonymous'; // CORS-clean, so Chrome can copy the canvas (resources/chart.ts chartTeamLogo)
             logo.src = url;
             logo.onload = function () {
                 var imgSize = (50 / 300) * fieldHeight; // get the context

@@ -1,5 +1,20 @@
 import {LineController, type UpdateMode, Chart, type Plugin} from "chart.js";
 import { color } from "chart.js/helpers";
+import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from "../utils/constants";
+import { teamLogoUrl, type League } from "../utils/league";
+
+/**
+ * A team's logo as a chart's point mark, loaded CORS-clean (ESPN's logo CDN is CORS-open). One cross-origin image drawn
+ * without CORS taints the whole canvas: it can't be exported as a PNG, and newer Chrome (seen in 159, not in 149) grays
+ * out the right-click "Copy image" and "Save image as" on it.
+ */
+export function chartTeamLogo(league: League, teamId: string | number, dark: boolean, size: number): HTMLImageElement {
+    const key = String(teamId);
+    const img = new Image(size, size);
+    img.crossOrigin = 'anonymous'; // before src: a late set does not apply to the load
+    img.src = (dark ? SPECIAL_IMAGES_DARK[key] : undefined) ?? SPECIAL_IMAGES[key] ?? teamLogoUrl(league, key, dark);
+    return img;
+}
 
 // The grid-line colour every Chart.js axis on the site shares: the theme's text colour (`ink`, the
 // canvas's computed `color`), faded. 0.3 on white reads as a grid line; 0.2 on the dark background keeps

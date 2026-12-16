@@ -41,7 +41,7 @@ function toGroup(
         name,
         // the dropdown uses ESPN's short form, the standard the chart builder set
         shortName: preferFullName ? name : (c.shortName ?? c.abbreviation ?? name),
-        rows: sortStandings(entries.map((e) => parseStandingsEntry(e, league)), league),
+        rows: sortStandings(entries.map((e) => ({ ...parseStandingsEntry(e, league), season: c.standings?.season })), league),
     };
 }
 
@@ -100,6 +100,8 @@ export interface StandingsRow {
     pointDifferential: string
     streak: string
     seed: number
+    /** the season ESPN's table is for (it opens on the last one until the next starts) */
+    season?: number
 }
 
 /**

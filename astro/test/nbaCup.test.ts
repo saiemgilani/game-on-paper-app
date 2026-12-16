@@ -191,6 +191,8 @@ describe('NbaCupRoute', () => {
         // Detroit (stats 1610612765) is ESPN 8: its logo, its stats-id team page and its dark logo by abbreviation
         expect(html).toContain('src="https://a.espncdn.com/i/teamlogos/nba/500/det.png"');
         expect(html).toContain('href="/nba/team/1610612765"');
+        // a past Cup links that season's team page
+        expect(await render(params({ pick: { ...params().pick, season: 2026 } }))).toContain('href="/nba/team/1610612765?season=2026"');
         expect(html).toContain('nba/500-dark/det.png');
         expect(html).not.toMatch(/nba\/500-dark\/\d+\.png/);
         expect(html).not.toMatch(/hulk-bg-level-[0-5]\b/); // probabilities are green only
