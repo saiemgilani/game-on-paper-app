@@ -1101,6 +1101,20 @@ table ranks FCS teams too, which the team list drops; `as_of_date` is the season
 
 **Used by:** `test/form.test.ts`, which sorts its expected orders from these rows itself. **To regenerate:** the same reads
 with an `SDV_AUTH_TOKEN`; a republish can move the few names and values the page tests spell out (Malik Willis, Joe Burrow).
+## `league-multiples-2025.json.gz`
+The league small multiples' own reads (S11, `resources/multiples.ts`), both leagues' 2025 season: `{ cfb, nfl }`, each
+`{ splits, teams, colors }`: every team-game of `team_opponent_splits` (1,912 college rows, 544 NFL), the season's teams
+(136 FBS, 32 NFL) and those teams' colors.
+
+**Provenance (2026-12-16 03:43 UTC):** captured from the live Data API with the page's queries, rows as served:
+`/v1/<league>/team_opponent_splits?season=2025&select=season_type,week,game_id,team_id,opponent_id,is_home,neutral_site,points_for,points_against,epa_per_play,game_date&limit=5000`
+(college adds `opponent`), `/v1/<league>/team_summaries?season=2025&select=team_id,pos_team,conference&limit=400` (the NFL
+adds `division`) and `/v1/<league>/team_info?select=team_id,color,alt_color&limit=2000`, its rows cut to the season's teams.
+What they show: college's week 1 holds two games for a team that also played in late August, every college postseason game
+is week 1 of `season_type` 3, and the NFL has regular-season rows only.
+
+**Used by:** `test/multiples.test.ts`, which works out its expected values from these rows itself. **To regenerate:** the
+same reads with an `SDV_AUTH_TOKEN`; a republish can move the few values the tests spell out.
 ## `champions-cfb.json.gz`, `champions-nfl.json.gz`
 The champions pages' own reads (S13, `resources/champions.ts`): college `{ schedule }`, the 1,063 `cfb.schedule` postseason
 rows (`season_type_id` 3) of 2004 through 2026, every division (FBS bowls and the CFP; the FCS, Division II and III
