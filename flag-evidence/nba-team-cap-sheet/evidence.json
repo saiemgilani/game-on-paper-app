@@ -1,8 +1,8 @@
 {
  "flag": "nba-team-cap-sheet",
- "generated_at": "2026-12-16T08:22:15.090Z",
+ "generated_at": "2026-12-16T11:21:15.438Z",
  "base": "https://gameonpaper.com",
- "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
+ "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
  "summary": "A private-beta NBA team cap sheet (ACC-0375) at /nba/team/<id>/cap: salaries by season, cap lines, the totals band, the depth chart and the picks that moved, from the private gop_team_cap.json (sportsdataverse/nba-cap-data, release nba_cap_sheets) read server-side with NBA_CAP_DATA_TOKEN and kept 6 h in memory (resources/nbaCap.ts). Gated in middleware (utils/nbaCap.ts isNbaTeamCapPath): anyone without the flag gets the site's 404. A Plus reader (or an admin) gets the sheet, a preview viewer without Plus the Plus card; fields the file lists in admin_only_fields are removed server-side for everyone but an admin. Every render is no-store. Stays preview (owner D5).",
  "manifest": {
@@ -71,7 +71,7 @@
      "cls": null,
      "lcp_ms": null,
      "runs": 0,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0,
      "status": "fail",
      "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
     }
@@ -88,8 +88,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
+    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
    }
   },
   "E6": {
@@ -100,7 +100,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T08:22:15.090Z"
+   "generated_at": "2026-12-16T11:21:15.438Z"
   },
   "E5": {
    "status": "n/a",

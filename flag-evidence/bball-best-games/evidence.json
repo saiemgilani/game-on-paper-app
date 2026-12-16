@@ -1,8 +1,8 @@
 {
  "flag": "bball-best-games",
- "generated_at": "2026-12-16T08:22:15.090Z",
+ "generated_at": "2026-12-16T11:21:15.438Z",
  "base": "https://gameonpaper.com",
- "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
+ "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
  "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
  "manifest": {
@@ -144,24 +144,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/best-games: CLS 0.000, LCP 3931 ms; /mbb/best-games: CLS 0.000, LCP 2722 ms",
    "routes": [
     {
      "route": "/nba/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2453.6757,
+     "lcp_ms": 3931.0872000000004,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0.003915185480029879,
+     "status": "warn"
     },
     {
      "route": "/mbb/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2217.2965000000004,
+     "lcp_ms": 2722.1229999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -186,8 +186,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
+    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
    }
   },
   "E6": {
@@ -202,11 +202,11 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T08:22:15.090Z"
+   "generated_at": "2026-12-16T11:21:15.438Z"
   },
   "E5": {
    "status": "n/a",
-   "complete": false,
+   "complete": true,
    "shots": [
     {
      "route": "/nba/best-games",
@@ -224,7 +224,7 @@
      "route": "/nba/best-games",
      "surface": "public",
      "device": "mobile",
-     "path": null
+     "path": "shots/nba-best-games/public-mobile.jpg"
     },
     {
      "route": "/nba/best-games",
@@ -259,6 +259,6 @@
    ]
   }
  },
- "automated_state": "incomplete",
- "verdict_digest": "3abc01c08de9b38eff715e49ad1d4f7d792ab6e3945342cb80584a3cf63345e2"
+ "automated_state": "passing",
+ "verdict_digest": "9360dac1c388f541ab7fb45fbb3218333bdd15537907617d30868eb2fe83879c"
 }

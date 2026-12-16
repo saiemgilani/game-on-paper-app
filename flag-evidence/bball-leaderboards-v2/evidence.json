@@ -1,8 +1,8 @@
 {
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-16T08:22:15.090Z",
+ "generated_at": "2026-12-16T11:21:15.438Z",
  "base": "https://gameonpaper.com",
- "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
+ "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
  "summary": "The basketball leaderboards (BB-G8): /<league>/leaderboards inside each league's flag, with the Impact, Teams and Lineups boards; basis, qualified and Values/Percentiles selects; the NBA Impact board's Season vs Current view adds current_impact (BB-D39). sdv-db's player_impact / ncaa_rapm, team_season_rates, team_strength, team_season_flow and lineup_seasons: every value, rank and percentile is the producer's. Off: the page is the site's 404, and no other page links to it.",
  "manifest": {
@@ -281,8 +281,8 @@
    "routes": [
     {
      "route": "/nba/leaderboards?season=2027",
-     "cls": 0.004938085831057104,
-     "lcp_ms": 2316.392,
+     "cls": 0.0060768105307760336,
+     "lcp_ms": 2167.4244000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -290,7 +290,7 @@
     {
      "route": "/mbb/leaderboards?season=2027",
      "cls": 0.00001278580154512398,
-     "lcp_ms": 2477.4380999999994,
+     "lcp_ms": 2477.0956999999994,
      "runs": 3,
      "cls_observed": 0.0000081098288966486,
      "status": "pass"
@@ -334,8 +334,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
+    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
    }
   },
   "E6": {
@@ -348,7 +348,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T08:22:15.090Z"
+   "generated_at": "2026-12-16T11:21:15.438Z"
   },
   "E5": {
    "status": "n/a",

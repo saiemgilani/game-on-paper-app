@@ -1,8 +1,8 @@
 {
  "flag": "gop-plus",
- "generated_at": "2026-12-16T08:22:15.090Z",
+ "generated_at": "2026-12-16T11:21:15.438Z",
  "base": "https://gameonpaper.com",
- "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
+ "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
  "summary": "Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing, the game header's \"Download CSV\" line, and \"My teams\" on the CFB and NFL scoreboards (localStorage, synced to KV for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login; every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off, /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players): no entitlement goes to the Plus card on /pricing, and those pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100% (required): cached free pages pick up the Plus entry points (the CSV line, \"My teams\", the builder's Plus marker), and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374), and the changelog gains the basketball Plus note (ContentPage.astro plusBasketball; also purge after a basketball league or part flag changes). Rolling back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in preview closes to the public.",
  "manifest": {
@@ -139,12 +139,12 @@
    ]
   },
   "E3": {
-   "reason": "/pricing: CLS 0.058, LCP 2634 ms; /year/2025/teams/deserved-wins: CLS 0.000, LCP 3322 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing); /all-time/players/passing: CLS 0.000, LCP 2722 ms",
+   "reason": "/pricing: CLS 0.058, LCP 2610 ms; /year/2025/teams/deserved-wins: CLS 0.000, LCP 3334 ms; /search/seasons: not measured: needs an entitlement the job does not hold (redirected to /pricing); /all-time/players/passing: CLS 0.000, LCP 2878 ms",
    "routes": [
     {
      "route": "/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2633.7092,
+     "lcp_ms": 2609.6390499999998,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -152,7 +152,7 @@
     {
      "route": "/year/2025/teams/deserved-wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 3322.0665,
+     "lcp_ms": 3333.6990000000005,
      "runs": 3,
      "cls_observed": 0.00001457825434151213,
      "status": "warn"
@@ -167,16 +167,16 @@
     {
      "route": "/all-time/players/passing",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 2721.5751999999998,
+     "lcp_ms": 2878.4076999999997,
      "runs": 3,
-     "cls_observed": 0.00037502053104153095,
+     "cls_observed": 0.00000842299139731812,
      "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "25 tests turn it on",
+   "reason": "26 tests turn it on",
    "covering": [
     "astro/test/basketballCompare.test.ts",
     "astro/test/bracketology.test.ts",
@@ -196,6 +196,7 @@
     "astro/test/pregameModels.test.ts",
     "astro/test/proPanelsCache.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/rankingsAnalytics.test.ts",
     "astro/test/scoreboardFullNames.render.test.ts",
     "astro/test/sitemapAllTimeOn.test.ts",
     "astro/test/sitemapBballAllTime.test.ts",
@@ -226,6 +227,7 @@
     "astro/test/pregameModels.test.ts",
     "astro/test/proPanelsCache.test.ts",
     "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/rankingsAnalytics.test.ts",
     "astro/test/scoreboardFullNames.render.test.ts",
     "astro/test/sitemapAllTimeOn.test.ts",
     "astro/test/sitemapBballAllTime.test.ts",
@@ -236,8 +238,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
+    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
    }
   },
   "E6": {
@@ -262,7 +264,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T08:22:15.090Z"
+   "generated_at": "2026-12-16T11:21:15.438Z"
   },
   "E5": {
    "status": "n/a",

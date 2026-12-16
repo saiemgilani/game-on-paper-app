@@ -1,8 +1,8 @@
 {
  "flag": "pregame-talent",
- "generated_at": "2026-12-16T08:22:15.090Z",
+ "generated_at": "2026-12-16T11:21:15.438Z",
  "base": "https://gameonpaper.com",
- "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
+ "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
  "summary": "Talent in pregame (S16, owner 2026-12-15): a college game's pregame page adds a Roster Talent table to the matchup view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season). A team with no row shows a dash; no row for either team, or a failed read, renders no table. The NFL pregame and the matchup builder are unchanged. Off: no table and no read.",
  "manifest": {
@@ -80,20 +80,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401874396: CLS 0.000, LCP 2568 ms; /game/401874432: CLS 0.000, LCP 2570 ms",
+   "reason": "/game/401874432: CLS 0.000, LCP 2728 ms",
    "routes": [
     {
      "route": "/game/401874396",
      "cls": 0,
-     "lcp_ms": 2568.41935,
+     "lcp_ms": 2496.0430000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/game/401874432",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2569.97805,
+     "lcp_ms": 2727.6501000000007,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -111,8 +111,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
+    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T08:22:15.090Z"
+   "generated_at": "2026-12-16T11:21:15.438Z"
   },
   "E5": {
    "status": "n/a",

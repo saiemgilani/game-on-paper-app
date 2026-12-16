@@ -1,8 +1,8 @@
 {
  "flag": "web-push",
- "generated_at": "2026-12-16T08:22:15.090Z",
+ "generated_at": "2026-12-16T11:21:15.438Z",
  "base": "https://gameonpaper.com",
- "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
+ "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
  "summary": "Final-score alerts (NM-0385 Phase 1): a bell beside Share and Watch on a football game that has not finished asks for notifications and follows the game, and the cron pushes the final score once it is in. Needs 'pwa' on too (the push arrives through its service worker). Off until the owner sets it up, in steps: no bell, a 503 from /api/push and no sends while the secrets VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are unset (scripts/vapid-keys.mjs makes the pair); with them set a viewer can follow a game, and nothing is sent until WEB_PUSH_SEND is \"1\", the go-live switch (utils/webPush.ts pushSendingOn). VAPID_SUBJECT (a mailto: or https: contact for the push services) is optional. A follow is a KV key in ESPN_API_CACHE (push:watch:*), deleted once its push is accepted or its subscription is gone, and expiring two days after kickoff.",
  "manifest": {
@@ -62,12 +62,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2793 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2739 ms",
    "routes": [
     {
      "route": "/game/401856682",
      "cls": 0,
-     "lcp_ms": 2793.3670250000005,
+     "lcp_ms": 2738.651999999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -87,8 +87,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
+    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
    }
   },
   "E6": {
@@ -99,7 +99,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T08:22:15.090Z"
+   "generated_at": "2026-12-16T11:21:15.438Z"
   },
   "E5": {
    "status": "n/a",

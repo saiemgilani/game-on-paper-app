@@ -1,8 +1,8 @@
 {
  "flag": "pregame-models",
- "generated_at": "2026-12-16T08:22:15.090Z",
+ "generated_at": "2026-12-16T11:21:15.438Z",
  "base": "https://gameonpaper.com",
- "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
+ "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
  "summary": "Model ratings in the college matchup view (S18, owner 2026-12-15): a game's pregame page and the Matchup Builder add each team's ESPN FPI with its rank and the day it is from, and its preseason projected wins in the seasons that have them. The Data API's cfb.fpi_weekly and cfb.recruiting_proj (2016 to 2025), one read of each per team-season (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). FPI is ESPN's number and free to everyone (owner 2026-12-16); the projected wins are ours and Plus once 'gop-plus' is on: a reader without Plus gets the Plus card in their place, where the season has them (routes/pregameModels.ts readProjectedWins). The NFL is unchanged. Off: no table and no read. The entitlement is read on the builder only (utils/plus.ts isMatchupBuilderPath). Before cfb.recruiting_proj publishes a season with games to play (2026 or later), the pregame page needs the same without taking finals off their year-long cache; until then a subscriber there would get the shared copy, with the Plus card. Promotion: the page a signed-out reader gets is public and cached as today, FPI included. Turned on with or after 'gop-plus', there is nothing to purge. Turned on before it, the pages cached until then carry the projected wins free (the builder's for a day, a pregame page's for 6 hours), so purge PAGE_CACHE_TAG once 'gop-plus' is on.",
  "manifest": {
@@ -106,28 +106,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401874396: CLS 0.000, LCP 2568 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 3021 ms; /game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194: CLS 0.000, LCP 2725 ms",
+   "reason": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 3026 ms; /game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194: CLS 0.000, LCP 2732 ms",
    "routes": [
     {
      "route": "/game/401874396",
      "cls": 0,
-     "lcp_ms": 2568.41935,
+     "lcp_ms": 2496.0430000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3020.836073647386,
+     "lcp_ms": 3026.207500000001,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.0003227095699652541,
      "status": "warn"
     },
     {
      "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2724.9265000000005,
+     "lcp_ms": 2732.365849999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -149,8 +149,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
+    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
    }
   },
   "E6": {
@@ -161,7 +161,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T08:22:15.090Z"
+   "generated_at": "2026-12-16T11:21:15.438Z"
   },
   "E5": {
    "status": "n/a",
