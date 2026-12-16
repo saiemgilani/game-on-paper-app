@@ -41,6 +41,8 @@ describe('formatRank', () => {
         // ties with no entry for the rank changes nothing; neither does a missing one
         expect(formatRank(6, new Map([[7, 6]]))).toBe('6');
         expect(formatRank(6, null)).toBe('6');
+        // the column in hand does not prove an x.5's place (four at 8-11 are 9.5; a filter or cap hid one): no marker
+        expect(formatRank(9.5, tiedRanks([1, 2, 9.5, 9.5, 12], 'cfb'))).toBe('9');
         expect(formatRank(null, new Map([[6, 6]]))).toBe('N/A');
     });
 
@@ -70,8 +72,8 @@ describe('formatRank', () => {
 
     test('the same rows as released (average method) print exactly what their min ranks do: the reprocess changes no label', () => {
         for (const m of ['turnovers_off', 'explosive_off']) {
-            const released = tiedRanks(cfb.map((r) => r[`${m}_rank_released`]), 'cfb');
-            const min = tiedRanks(cfb.map((r) => r[`${m}_rank`]), 'cfb');
+            const released = tiedRanks(cfb.map((r) => r[`${m}_rank_released`]), 'cfb')!;
+            const min = tiedRanks(cfb.map((r) => r[`${m}_rank`]), 'cfb')!;
             expect(released.size).toBe(min.size);
             for (const r of cfb) expect(formatRank(r[`${m}_rank_released`], released), `${r.pos_team} ${m}`).toBe(formatRank(r[`${m}_rank`], min));
         }
@@ -101,27 +103,27 @@ describe('formatRank', () => {
 
 describe('tiedRanks / rankTies', () => {
     test('skips missing and non-numeric entries, keeps numeric strings', () => {
-        expect([...tiedRanks([1, null, undefined, 'NA', '', 1, '3', 3, 5], 'cfb')]).toEqual([[1, 1], [3, 3]]);
-        expect(tiedRanks([null, null, 'NA', 'NA'], 'cfb').size).toBe(0);
+        expect([...tiedRanks([1, null, undefined, 'NA', '', 1, '3', 3, 5], 'cfb')!]).toEqual([[1, 1], [3, 3]]);
+        expect(tiedRanks([null, null, 'NA', 'NA'], 'cfb')!.size).toBe(0);
     });
     test('both conventions print the best place; what the column cannot prove stays unmarked', () => {
-        expect([...tiedRanks([1, 3, 3, 3, 5.5, 5.5], 'mbb')]).toEqual([[3, 2], [5.5, 5]]); // averaged
-        expect([...tiedRanks([1, 3.5, 3.5, 3.5, 3.5], 'mbb')]).toEqual([[3.5, 2]]); // places 2-5: not 3.5's floor
-        expect(tiedRanks([1, 3, 3, 3, 5], 'cfb').size).toBe(0); // averaged, its only tie odd-sized: no x.5 to tell it by
-        expect(tiedRanks([1, 4, 4], 'cfb').size).toBe(0); // the pool misses whoever is 2 and 3
-        expect(tiedRanks([1, 2, 4, 4, 4], 'cfb').size).toBe(0); // min with 3rd missing: never "T-3"
-        expect(tiedRanks([1, 2, 2, 3], 'cfb').size).toBe(0); // one row twice, not a tie: a min rank would go on at 4
-        expect([...tiedRanks([1, 2, 2], 'cfb')]).toEqual([[2, 2]]); // capped inside or right after the tie: still proven
-        expect(tiedRanks([1, 2, 2, 4], 'nfl').size).toBe(0); // not the NFL
+        expect([...tiedRanks([1, 3, 3, 3, 5.5, 5.5], 'mbb')!]).toEqual([[3, 2], [5.5, 5]]); // averaged
+        expect([...tiedRanks([1, 3.5, 3.5, 3.5, 3.5], 'mbb')!]).toEqual([[3.5, 2]]); // places 2-5: not 3.5's floor
+        expect(tiedRanks([1, 3, 3, 3, 5], 'cfb')!.size).toBe(0); // averaged, its only tie odd-sized: no x.5 to tell it by
+        expect(tiedRanks([1, 4, 4], 'cfb')!.size).toBe(0); // the pool misses whoever is 2 and 3
+        expect(tiedRanks([1, 2, 4, 4, 4], 'cfb')!.size).toBe(0); // min with 3rd missing: never "T-3"
+        expect(tiedRanks([1, 2, 2, 3], 'cfb')!.size).toBe(0); // one row twice, not a tie: a min rank would go on at 4
+        expect([...tiedRanks([1, 2, 2], 'cfb')!]).toEqual([[2, 2]]); // capped inside or right after the tie: still proven
+        expect(tiedRanks([1, 2, 2, 4], 'nfl')).toBeUndefined(); // not the NFL
     });
     test('never a wrong marker: every conference and every cap of the CFB 2025 rows, min and averaged', () => {
         let marked = 0;
         for (const col of ['turnovers_off', 'explosive_off', 'success_off', 'net_adj_epa'].flatMap((m) => [`${m}_rank`, `${m}_rank_released`])) {
-            const full = tiedRanks(cfb.map((r) => r[col]), 'cfb');
+            const full = tiedRanks(cfb.map((r) => r[col]), 'cfb')!;
             const byRank = cfb.filter((r) => r[col] != null).toSorted((a, b) => a[col] - b[col]);
             const subsets = [...new Set(cfb.map((r) => r.conference))].map((c) => cfb.filter((r) => r.conference === c))
                 .concat(byRank.map((_, i) => byRank.slice(0, i + 1)), byRank.map((_, i) => byRank.toSpliced(i, 1)));
-            for (const s of subsets) for (const [v, place] of tiedRanks(s.map((r) => r[col]), 'cfb')) {
+            for (const s of subsets) for (const [v, place] of tiedRanks(s.map((r) => r[col]), 'cfb')!) {
                 expect(full.get(v), `${col} ${v}`).toBe(place);
                 marked++;
             }
@@ -143,8 +145,8 @@ describe('tiedRanks / rankTies', () => {
     });
     test('one per column', () => {
         const t = rankTies(cfb, ['explosive_off_rank', 'net_adj_epa_rank'], 'cfb');
-        expect([...t.explosive_off_rank.keys()]).toEqual([71, 87]); // Rice / Illinois, Tulsa / Clemson
-        expect(t.net_adj_epa_rank.size).toBe(0);
+        expect([...t.explosive_off_rank!.keys()]).toEqual([71, 87]); // Rice / Illinois, Tulsa / Clemson
+        expect(t.net_adj_epa_rank!.size).toBe(0);
     });
 });
 
@@ -164,6 +166,15 @@ describe('callers', () => {
         const tr = html.split('<tr').find((t) => t.includes(`>${name}<`) && /<td class="text-right(?: text-nowrap)?" colspan="1">/.test(t));
         return tr?.match(/<td class="text-right(?: text-nowrap)?" colspan="1">([^<]*)<\/td>/)?.[1];
     };
+    test('Five Factors (CFB team page): the summary row prints the tie its nearby-rank list does; without ties, the plain min rank', async () => {
+        const { default: FiveFactors } = await import('../src/components/team/FiveFactorsTable.astro');
+        const rice = team('Rice');
+        const ties = tiesOfRow(rice, rice, ['explosive_off'], rankTies(cfb, ['explosive_off_rank'], 'cfb'));
+        const render = (t?: typeof ties) => container.renderToString(FiveFactors, { props: { summary: rice as any, rankTies: t }, locals: locals('cfb') });
+        expect(await render(ties)).toContain('#T-71<');
+        expect(await render()).toContain('#71<');
+    }, 60_000);
+
     test('team season board (turnover-luck, Giveaways/G): the min ranks read T- over the whole pool, a filtered board too', async () => {
         const { default: Table } = await import('../src/components/leaderboards/TeamLeaderboardTable.astro');
         const render = (conference?: string) => container.renderToString(Table, {
@@ -188,7 +199,7 @@ describe('callers', () => {
         const v2 = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-v2-2025.json.gz', import.meta.url))).toString());
         const passers: Row[] = v2.nfl.passing_qualified;
         for (const rows of [v2.nfl.team_summaries as Row[], passers]) {
-            for (const col of Object.keys(rows[0]).filter((c) => c.endsWith('_rank'))) expect(tiedRanks(rows.map((r) => r[col]), 'nfl').size, col).toBe(0);
+            for (const col of Object.keys(rows[0]).filter((c) => c.endsWith('_rank'))) expect(tiedRanks(rows.map((r) => r[col]), 'nfl'), col).toBeUndefined();
         }
         // sacks hold an odd tie averaged to a whole rank: on the board it stays the plain rank, and an x.5 keeps its T-
         const { default: Table } = await import('../src/components/leaderboards/PlayerLeaderboardTable.astro');

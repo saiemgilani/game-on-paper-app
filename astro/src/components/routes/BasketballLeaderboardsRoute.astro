@@ -82,7 +82,7 @@ const fmt = (c: Col, v: number | null): string => {
     }
 };
 // per producer column, its rank's ties over every row the board read, before a class, conference or qualified filter
-const tiesBySrc = new Map<string, Ties>();
+const tiesBySrc = new Map<string, Ties | undefined>();
 const tiesOf = (src: string | null) => {
     if (src == null || !pool) return undefined;
     if (!tiesBySrc.has(src)) tiesBySrc.set(src, tiedRanks(pool.map((r) => r[`${src}_rank`]), league));

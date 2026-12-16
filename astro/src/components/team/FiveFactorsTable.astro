@@ -2,14 +2,16 @@
 import type { SDVTeamSummary } from '../../resources/sdv';
 import { fiveFactorsFor, turnoverLuckGated } from '../../utils/fiveFactors';
 import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
-import { formatMetricValue, formatRank, generateColorRampValue, numberOrNull } from '../../utils/misc';
+import { formatMetricValue, formatRank, generateColorRampValue, numberOrNull, type RankTies } from '../../utils/misc';
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
 
 interface Props {
     summary: SDVTeamSummary | null
+    /** the summary's rank ties by `_rank` column, where the page read every team; a column without one prints its rank alone */
+    rankTies?: RankTies
 }
 
-const { summary } = Astro.props;
+const { summary, rankTies } = Astro.props;
 // the Expected and Luck turnover rows are the Turnover Luck Plus board's while it is gated (utils/fiveFactors.ts)
 const factors = fiveFactorsFor(turnoverLuckGated(Astro.locals.league ?? DEFAULT_LEAGUE, Number(summary?.season), Astro.locals));
 // the rank colour ramp scales to the season's team count, as in TeamCard
@@ -39,7 +41,7 @@ const rankOf = (k: string) => (numberOrNull(row[k]) === null ? null : numberOrNu
                     <td class:list={["numeral", "text-center", generateColorRampValue(rankOf(k), teamCount, true)]}>
                         {formatMetricValue(row[k], f.format, k === f.margin)}
                         {rankOf(k) !== null && (
-                            <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(rankOf(k))}</span>
+                            <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(rankOf(k), rankTies?.[`${k}_rank`])}</span>
                         )}
                     </td>
                 ))}

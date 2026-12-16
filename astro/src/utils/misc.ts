@@ -1327,12 +1327,14 @@ export type Ties = ReadonlyMap<number, number>;
  *
  * A tie counts only where the column proves its place, so a marker is never wrong: exactly `place - 1` entries rank better
  * and, for `min`, the next rank leaves room for every entry of the tie. A filtered or capped read that is missing someone
- * ranked better, copies of one row (1, 2, 2, 3) and an averaged column with no x.5 stay unmarked. The NFL's columns (also
- * averaged) give no ties: its pages print a rank as they always have (owner 2026-12-15: "CFB and basketball").
+ * ranked better and an averaged column with no x.5 stay unmarked. Rows must be one per ranked entry: copies of a row are
+ * caught where the next rank follows at once (1, 2, 2, 3), not at the column's end.
+ *
+ * undefined for the NFL, whose pages print a rank as they always have (owner 2026-12-15: "CFB and basketball").
  */
-export function tiedRanks(ranks: Iterable<unknown>, league: League | undefined): Map<number, number> {
+export function tiedRanks(ranks: Iterable<unknown>, league: League | undefined): Ties | undefined {
+    if (league === 'nfl') return undefined;
     const tied = new Map<number, number>();
-    if (league === 'nfl') return tied;
     const sorted = [...ranks].map(numberOrNull).filter((n) => n !== null).toSorted((a, b) => a - b);
     const averaged = sorted.some((n) => !Number.isInteger(n));
     for (let start = 0, end = 0; start < sorted.length; start = end) {
@@ -1348,7 +1350,7 @@ export function tiedRanks(ranks: Iterable<unknown>, league: League | undefined):
 }
 
 /** Per rank column, the column's tiedRanks over `rows`: what a view hands formatRank as `ties`. */
-export type RankTies = Record<string, Ties>;
+export type RankTies = Record<string, Ties | undefined>;
 export function rankTies(rows: readonly object[], columns: readonly string[], league: League | undefined): RankTies {
     return Object.fromEntries(columns.map((c) => [c, tiedRanks(rows.map((r) => (r as Record<string, unknown> | null)?.[c]), league)]));
 }
@@ -1368,8 +1370,9 @@ export function tiesOfRow(row: object | null | undefined, poolRow: object | null
 
 /**
  * A rank as a page prints it: "6", or "T-6" for a tie. A view that has the rank's whole column passes its `ties`
- * (tiedRanks), and a rank in it reads "T-<best place>". A rank not in it, or a view with only one row, prints as before:
- * an averaged x.5 still marks itself (6.5 reads "T-6"), any other rank is plain.
+ * (tiedRanks): a rank in it reads "T-<best place>" and one the column does not prove is plain, an x.5 too (four entries
+ * at places 8-11 are all 9.5, so its floor can be the wrong place). Without `ties` (a view with only one row, and the
+ * NFL) an averaged x.5 marks itself, as before: 6.5 reads "T-6".
  */
 export function formatRank(rank: number | undefined | null, ties?: Ties | null) {
     if (!rank && rank != 0) {
@@ -1379,7 +1382,7 @@ export function formatRank(rank: number | undefined | null, ties?: Ties | null) 
     const place = ties?.get(Number(rank));
     if (place !== undefined) return `T-${place}`;
 
-    let tied = String(rank)?.includes(".5") || false
+    let tied = !ties && (String(rank)?.includes(".5") || false)
     let rankString = ""
     if (rank && tied) {
         rankString = `T-${roundNumber(Math.floor(rank), 2, 0)}`;

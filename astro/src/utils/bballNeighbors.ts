@@ -40,8 +40,8 @@ export function bballTeamNeighborLists(rows: RankRow[], teamId: number, league: 
     const college = !PRO_LEAGUES.includes(league);
     return TEAM.map(([key, title, fmt]) => {
         const shade = UNSHADED.has(key) ? () => null : metricShade(known, key);
-        // the producer rank's ties over the season's teams (tiedRanks)
-        const ties = tiedRanks(known.map((r) => r[`${key}_rank`]), league);
+        // the producer rank's ties over every row read (tiedRanks)
+        const ties = tiedRanks(rows.map((r) => r[`${key}_rank`]), league);
         return {
             metric: key,
             title: key === 'pace' && college ? 'Tempo' : title,

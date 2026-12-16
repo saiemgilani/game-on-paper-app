@@ -149,7 +149,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                         </tr>
                                     )}
                                     <tr class={ranked ? undefined : 'coach-partial'}>
-                                        <td class:list={['text-right', !ranked && 'text-muted', sortTies.has(numericValue(row, `${sortColumn.key}_rank`)!) && 'text-nowrap']}>{ranked ? rank(row) : '—'}</td>
+                                        <td class:list={['text-right', !ranked && 'text-muted', sortTies?.has(numericValue(row, `${sortColumn.key}_rank`)!) && 'text-nowrap']}>{ranked ? rank(row) : '—'}</td>
                                         <td class="text-left text-nowrap"><strong>{row.coach ?? 'N/A'}</strong></td>
                                         {careers ? (
                                             <Fragment>

@@ -1,4 +1,4 @@
-// The CFB team-season page's rank ties (routes/seasonTeam.ts `rankTies`): built from the every-team read the nearby-rank
+// The CFB team-season page's rank ties (routes/seasonTeam.ts `summaryTies`): built from the every-team read the nearby-rank
 // lists already make, on the real 2025 rows with the post-#219 min ranks (fixtures/cfb-team-summaries-2025-min-ranks.json).
 import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
@@ -38,19 +38,17 @@ const fakeAstro = () => ({
     url: new URL(`https://gameonpaper.com/year/2025/team/${RICE.team_id}`), cache: { set: () => {} },
 }) as any;
 
-describe('loadSeasonTeam rankTies', () => {
+describe('loadSeasonTeam summaryTies', () => {
     test("the every-team read's ties reach the page: Off Explosive Rate's 71st (Rice, Illinois) and 87th (Tulsa, Clemson)", async () => {
         const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
         calls.length = 0;
         const data: any = await loadSeasonTeam(fakeAstro(), 'cfb');
         // one every-team read (no team_id), the one the lists already made: no new request
         expect(calls.filter((c) => !c.team_id)).toHaveLength(1);
-        expect([...data.rankTies.explosive_off_rank.keys()]).toEqual([71, 87]);
-        expect(data.rankTies.net_adj_epa_rank.size).toBe(0);
+        expect([...data.summaryTies.explosive_off_rank.keys()]).toEqual([71, 87]);
+        expect(data.summaryTies.net_adj_epa_rank.size).toBe(0);
         const explosive = data.neighborLists.find((l: any) => l.metric === 'explosive_off');
         expect(explosive.rows.find((r: any) => r.self).rank).toBe('T-71');
-        // the summary row (its own read) agrees with the pool's Rice row, so its ranks take the same ties
-        expect(data.summaryTies.explosive_off_rank).toBe(data.rankTies.explosive_off_rank);
     }, 60_000);
 
     test('the every-team read is older than the summary row, or failed: the summary ranks take no tie from it', async () => {
@@ -60,7 +58,7 @@ describe('loadSeasonTeam rankTies', () => {
             const stale: any = await loadSeasonTeam(fakeAstro(), 'cfb');
             expect(stale.summaryTies.explosive_off_rank).toBeUndefined();
             expect(stale.summaryTies.turnovers_off_rank).toBeUndefined(); // not a column of the every-team read's lists
-            expect(stale.summaryTies.net_adj_epa_rank).toBe(stale.rankTies.net_adj_epa_rank);
+            expect(stale.summaryTies.net_adj_epa_rank.size).toBe(0); // the columns that agree keep theirs
             pool = [];
             const failed: any = await loadSeasonTeam(fakeAstro(), 'cfb');
             expect(failed.summaryTies).toEqual({});
