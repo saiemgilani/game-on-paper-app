@@ -53,7 +53,7 @@ const muted = data !== null && ROWS.some((r) => small(data.team, r) || small(dat
       </tbody>
     </table>
   </div>
-  <p class="small text-muted mb-0" id="two-for-one-note">{muted && `Gray: fewer than ${MIN_SAMPLE} possessions. `}Score, lineups and opponent all shape the choice, so the net points gap describes what happened, not what going 2-for-1 causes. Possessions that ended in an early turnover or foul before a shot are in neither count, which makes going look somewhat better than it was: over the {EARLY_ENDS.span} seasons, the {LEAGUES[league].shortName} gap is {generateMarginalString(EARLY_ENDS.now, 2, 2)}, and {generateMarginalString(EARLY_ENDS.counted, 2, 2)} if they count as going.</p>
+  <p class="small text-muted mb-0" id="two-for-one-note">{muted && `Gray: fewer than ${MIN_SAMPLE} possessions. `}Score, lineups and opponent all shape the choice, so the net points gap describes what happened, not what going 2-for-1 causes. Possessions that ended in an early turnover or foul before a shot are in neither count. Over the {EARLY_ENDS.span} seasons, the {LEAGUES[league].shortName} gap is {generateMarginalString(EARLY_ENDS.now, 2, 2)}, and {generateMarginalString(EARLY_ENDS.counted, 2, 2)} if they all count as going.</p>
   <Fragment set:html={metricHelpPopovers(['two_for_one'], 'basketball', league)} />
   </Fragment>)}
 </section>
