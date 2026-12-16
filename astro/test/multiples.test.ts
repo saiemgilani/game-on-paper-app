@@ -60,7 +60,7 @@ function serve() {
 }
 const build = async (lg: MultiplesLeague, slug: string, metric: MultiplesMetric, edit: (rows: SplitRow[]) => SplitRow[] = (r) => r) => {
     const { splits, teams } = await retrieveMultiples(lg, 2025);
-    return buildMultiples(edit(splits), teams, pickConference(seasonConferences(lg, teams), slug).conference!, metric);
+    return buildMultiples(edit(splits), teams, pickConference(seasonConferences(lg, teams), slug).conference!, metric, lg);
 };
 const byDate = (a: Ids<SplitRow>, b: Ids<SplitRow>) => Date.parse(a.game_date) - Date.parse(b.game_date);
 /** a team's raw rows, in date order */
@@ -146,6 +146,15 @@ describe('the charts', () => {
         expect(games.slice(0, 3).map((g) => g.x)).toEqual([1, 1.5, 2]);
         expect(games.slice(0, 2).map((g) => g.y)).toEqual(twice.map((r) => r4(r.epa_per_play!)));
     });
+    test("an NFL playoff row is not drawn: that page is the regular season's", async () => {
+        const before = await build('nfl', 'nfc-south', 'off');
+        // the table has no such row today, so this one is made from a real one
+        expect(FX.nfl.splits.every((r) => r.season_type === 2)).toBe(true);
+        const id = String(raw('nfl', 'CAR')[0].team_id);
+        const after = await build('nfl', 'nfc-south', 'off', (rows) => [...rows, { ...rows.find((r) => r.team_id === id)!, season_type: 3, week: 1, game_id: '1', game_date: '2026-01-10' }]);
+        expect(after).toEqual(before);
+        expect(after.weeks.at(-1)!.label).toBe('18');
+    });
     test('the all-star and spring season types are no part of it', async () => {
         const alabama = (rows: SplitRow[]) => rows.find((r) => r.team_id === '333')!;
         const extra = await build('cfb', 'sec', 'off', (rows) => [...rows, { ...alabama(rows), season_type: 4, week: 1 }, { ...alabama(rows), season_type: 5, week: 5 }]);
@@ -165,10 +174,13 @@ describe('the charts', () => {
         expect(await at('nfl', 'nfc-south', 'off', 18)).toEqual({ x: 18, y: -0.0835, teams: 4 });
         const allowed = south.map((r) => other('nfl', r).epa_per_play!).toSorted((a, b) => a - b);
         expect(await at('nfl', 'nfc-south', 'def', 18)).toEqual({ x: 18, y: r4((allowed[1] + allowed[2]) / 2), teams: 4 });
-        // Big 12 week 1: three teams played twice, so 19 values from 16 teams
-        expect((await at('cfb', 'big-12', 'off', 1))).toEqual({ x: 1, y: 0.19, teams: 16 });
-        // the SEC title game is two teams, and FBS Independents are two all season: no median
-        expect(await at('cfb', 'sec', 'off', 15)).toBeUndefined();
+        // Big 12 week 1: three of the 16 teams played twice and count once, at their mean (all 19 games' median is 0.19)
+        expect((await at('cfb', 'big-12', 'off', 1))).toEqual({ x: 1, y: 0.17, teams: 16 });
+        // every week has its place: the SEC title game is two teams, a null where the line breaks, and so are P2 and P4
+        const sec = await build('cfb', 'sec', 'off');
+        expect(sec.median.map((p) => p.x)).toEqual(sec.weeks.map((w) => w.x));
+        expect(sec.median.filter((p) => p.y === null).map((p) => [sec.weeks[p.x - 1].label, p.teams])).toEqual([['15', 2], ['P2', 2], ['P4', 1]]);
+        // FBS Independents are two teams all season: no week has a median, so there is none at all
         expect((await build('cfb', 'fbs-independents', 'off')).median).toEqual([]);
         // one team twice and another once is three values and two teams: none either
         const two = new Set([2306, 239].map(String));
@@ -330,7 +342,8 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(intro(page)).toMatch(/bottom to top\. Zero is the line to compare with: above it, a team gained more EPA\/play than it allowed\. Select a team to enlarge it\. Data/);
         const net = tableRows(page);
         expect(net.map((r) => r[0])).toEqual(['Team', 'ATL', 'CAR', 'NO', 'TB']);
-        for (const c of net.slice(1).flatMap((r) => r.slice(1))) expect(c).toMatch(/^([+-]\d\.\d\d|—)$/);
+        // Carolina's 17 games, each the row's EPA/play minus its opponent's, around its week 14 bye
+        expect(net[2].slice(1)).toEqual(['-0.41', '-0.14', '+0.37', '-0.42', '+0.08', '-0.01', '+0.20', '-0.70', '+0.03', '-0.58', '-0.02', '-0.19', '+0.12', '—', '+0.01', '+0.03', '-0.43', '-0.03']);
     });
     test('two games in one week share a cell', async () => {
         const row = tableRows(await render('cfb', '?season=2025&conference=big-12')).find((r) => r[0] === 'Kansas State')!;

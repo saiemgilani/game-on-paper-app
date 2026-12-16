@@ -50,7 +50,7 @@ export async function prepareMultiples(Astro: AstroGlobal, league: MultiplesLeag
         const conferences = seasonConferences(league, teams);
         const { conference, known } = pickConference(conferences, asked);
         if (!conference) throw new Error(`no ${league} conferences for ${season}`);
-        const charts = buildMultiples(splits, teams, conference, metric);
+        const charts = buildMultiples(splits, teams, conference, metric, league);
         // not kept: an empty season, the stand-in for a made-up conference, and a page whose colors read failed, which
         // would hold every team in one blue for hours
         if (known && charts.weeks.length > 0 && Object.keys(colors).length > 0) setCache(Astro, MULTIPLES_CACHE);

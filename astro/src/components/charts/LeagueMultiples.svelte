@@ -53,7 +53,8 @@
             data: {
                 datasets: [
                     { label: team.name, data: games, borderColor: color.line, backgroundColor: color.line, borderWidth: 2, pointRadius: large ? 4 : 2 },
-                    ...(large && median.length > 0 ? [{ label: medianTitle, data: medianLine, borderColor: color.median, backgroundColor: color.median, borderWidth: 2, borderDash: [5, 5], pointRadius: 2 }] : []),
+                    ...(large && median.length > 0 ? [{ label: medianTitle, // a week without a median is a null, where the line breaks (Chart.js draws one so; its Point type has no null)
+                        data: medianLine as { x: number, y: number }[], spanGaps: false, borderColor: color.median, backgroundColor: color.median, borderWidth: 2, borderDash: [5, 5], pointRadius: 2 }] : []),
                 ],
             },
             options: {
