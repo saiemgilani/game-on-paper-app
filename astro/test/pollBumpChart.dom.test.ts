@@ -23,10 +23,14 @@ const props = {
         { name: 'Army', abbr: 'ARMY', ranks: [null, 25, null] },
     ],
 };
-let flip: () => void;
-const scheme = { matches: false, addEventListener: (_: string, f: () => void) => (flip = f), removeEventListener() {} };
+const listeners: [string, () => void][] = [];
+const scheme = {
+    matches: false,
+    addEventListener: (type: string, f: () => void) => { listeners.push([type, f]); },
+    removeEventListener: (type: string, f: () => void) => { const i = listeners.findIndex(([t, g]) => t === type && g === f); if (i >= 0) listeners.splice(i, 1); },
+};
 beforeEach(() => {
-    charts.length = 0;
+    charts.length = listeners.length = 0;
     scheme.matches = false;
     window.matchMedia = (() => scheme) as any;
 });
@@ -46,6 +50,8 @@ test('a line a team, broken where it was unranked, on an axis with No. 1 at the 
     expect(axis.ticks.map((t) => t.value)).toEqual([1, 5, 10, 15, 20, 25]);
     const { title, label } = options.plugins.tooltip.callbacks;
     expect([title([{ dataIndex: 0 }]), title([]), label({ dataset: { label: 'Utah' }, parsed: { y: 2 } })]).toEqual(['Preseason', '', 'Utah: No. 2']);
+    // the tooltip lists that week's teams best rank first, whatever order the lines are in
+    expect([12, 1, 4].map((r) => ({ parsed: { y: r } })).sort(options.plugins.tooltip.itemSort).map((i) => i.parsed.y)).toEqual([1, 4, 12]);
     unmount(app);
     expect(charts[0].destroyed).toBe(true);
 });
@@ -64,12 +70,15 @@ test("each team's short name sits after its last ranked week; two tied there do 
     unmount(app);
 });
 
-test('the theme flipping redraws it in the other palette', () => {
+test('the theme flipping redraws it in the other palette, until it unmounts', () => {
     const app = draw();
+    expect(listeners.map(([type]) => type)).toEqual(['change']);
     scheme.matches = true;
-    flip();
+    listeners[0][1]();
     flushSync();
     expect(charts.map((c) => c.destroyed)).toEqual([true, false]);
     expect(charts[1].config.data.datasets[0].borderColor).not.toBe(charts[0].config.data.datasets[0].borderColor);
     unmount(app);
+    flushSync();
+    expect(listeners).toEqual([]);
 });
