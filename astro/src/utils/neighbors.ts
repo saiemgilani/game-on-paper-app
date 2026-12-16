@@ -9,7 +9,7 @@
  * than compared by its source type. A traded player has one row per team, so
  * a player key is `player:team`.
  */
-import { cleanField, formatRank, generateCategoryForMetric, generateColorRampValue, generateMarginalString, generateTeamMetricTitle, numberOrNull, roundNumber } from './misc';
+import { cleanField, formatRank, generateCategoryForMetric, tiedRanks, generateColorRampValue, generateMarginalString, generateTeamMetricTitle, numberOrNull, roundNumber } from './misc';
 import { SDV_PLAYER_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_PERCENT_COLUMNS } from './constants';
 import { formatPlayerMetric, PLAYER_NAME_FIELD, playerHref, type PlayerCategory, type SeasonRow } from './players';
 import { leaguePath, type League } from './league';
@@ -79,6 +79,8 @@ export function teamNeighborLists(rows: any[], teamId: string | number, league: 
         const [mult, p10, fixed] = SDV_TEAM_METRIC_FORMATTING_VALUES[category]?.[key] ?? TEAM_METRIC_FORMAT_FALLBACK[key] ?? [1, 2, 2];
         const pct = SDV_TEAM_PERCENT_COLUMNS.includes(key);
         const shade = metricShade(rows, key);
+        // the producer rank's ties over every row (tiedRanks)
+        const ties = tiedRanks(rows.map((r) => r?.[`${key}_rank`]), league);
         return {
             metric: key,
             title: generateTeamMetricTitle(key),
@@ -87,7 +89,7 @@ export function teamNeighborLists(rows: any[], teamId: string | number, league: 
                 const valString = category === 'differential' ? generateMarginalString(value, p10, fixed) : roundNumber(value, p10, fixed);
                 return {
                     key: n.key,
-                    rank: formatRank(n.rank),
+                    rank: formatRank(n.rank, ties),
                     label: cleanField(n.row, 'pos_team'),
                     href: leaguePath(league, `/year/${season}/team/${n.row.team_id}`),
                     teamId: String(n.row.team_id),
@@ -121,13 +123,14 @@ export function playerNeighborLists(rows: any[], selfKey: string, category: Play
     locals: { league?: League; preview?: boolean; flagOverrides?: Record<string, boolean> }, season: number): NeighborList[] {
     return PLAYER_NEIGHBOR_METRICS[category].map((key) => {
         const shade = metricShade(rows, key);
+        const ties = tiedRanks(rows.map((r) => r?.[`${key}_rank`]), locals.league);
         return {
             metric: key,
             title: SDV_PLAYER_METRIC_CATEGORIES[category][key].title,
             rows: neighborWindow(rows, playerKey, selfKey, key).map((n) => ({
                 // the highlight key is the PLAYER, so a traded player lights up whichever team row a list holds
                 key: String(n.row.player_id),
-                rank: formatRank(n.rank),
+                rank: formatRank(n.rank, ties),
                 label: cleanField(n.row, PLAYER_NAME_FIELD[category]),
                 href: playerHref(n.row.player_id, locals, season),
                 teamId: String(n.row.team_id),

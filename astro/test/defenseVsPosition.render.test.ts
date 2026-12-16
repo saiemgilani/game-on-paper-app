@@ -105,9 +105,9 @@ for (const season of [2025, 2026]) {
                     expect(pcts[i], `${key} row ${i}`).toBeLessThanOrEqual(pcts[i - 1]);
                     expect(values[i], `${key} row ${i}`).toBeGreaterThanOrEqual(values[i - 1]);
                 }
-                // the Rk column: one more than the defenses with a higher _pct, ties at their average rank (T-)
+                // the Rk column: one more than the defenses with a higher _pct, a tie at its best place (T-)
                 const ranks = parseTable(desktopView(await board(season, key))).rows.filter((c) => c.length === KEYS.length + 2).map((c) => c[0].trim());
-                ranks.forEach((r, i) => expect(r, `${key} row ${i}`).toBe(formatRank(1 + pcts.filter((p) => p > pcts[i]).length + (pcts.filter((p) => p === pcts[i]).length - 1) / 2)));
+                ranks.forEach((r, i) => expect(r, `${key} row ${i}`).toBe(`${pcts.filter((p) => p === pcts[i]).length > 1 ? 'T-' : ''}${1 + pcts.filter((p) => p > pcts[i]).length}`));
                 expect(ranks[0]).toMatch(/^(T-)?1$/);
             }, 60_000);
         }

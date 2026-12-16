@@ -11,7 +11,7 @@ import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BasketballCoachesParams } from '../../routes/basketball/coaches';
 import { formatCoachValue, formatSeasonSpan, numericValue, type CoachRow } from '../../utils/coaches';
 import { BBALL_COACH_BOARDS, BBALL_COACH_BOARD_SLUGS, BBALL_COACH_UNCREDITED, DEFAULT_BBALL_COACH_BOARD, bballCoachBoard, bballCoachFlag, bballCoachSort, bballCoachSourcing, splitBballCoachRows } from '../../utils/bballCoaches';
-import { formatRank, generateColorRampValue } from '../../utils/misc';
+import { formatRank, generateColorRampValue, tiedRanks } from '../../utils/misc';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { teamHrefFromEspn, withParams } from '../../nba/links';
@@ -47,7 +47,9 @@ const breadcrumbs: PageBreadcrumb[] = [
 
 const { qualified, partial } = splitBballCoachRows(rows, sortColumn);
 const shade = (row: CoachRow, key: string) => generateColorRampValue(numericValue(row, `${key}_pct`), 100) ?? '';
-const rank = (row: CoachRow) => { const r = numericValue(row, `${sortColumn.key}_rank`); return r === null ? '—' : formatRank(r); };
+// the producer rank's ties over the board's rows (tiedRanks)
+const sortTies = tiedRanks(rows.map((row) => numericValue(row, `${sortColumn.key}_rank`)), league);
+const rank = (row: CoachRow) => { const r = numericValue(row, `${sortColumn.key}_rank`); return r === null ? '—' : formatRank(r, sortTies); };
 const arrow = sortColumn.lowerIsBetter ? 'up' : 'down';
 const record = (row: CoachRow) => `${numericValue(row, 'wins') ?? '—'}-${numericValue(row, 'losses') ?? '—'}`;
 // the season's ESPN team (logo, team page) through the league's module: stats.nba.com ids for the pros, ESPN ids for college
@@ -147,7 +149,7 @@ const cutoff = careers ? 'one full season of games' : "half the most games any t
                                         </tr>
                                     )}
                                     <tr class={ranked ? undefined : 'coach-partial'}>
-                                        <td class:list={['text-right', !ranked && 'text-muted']}>{ranked ? rank(row) : '—'}</td>
+                                        <td class:list={['text-right', !ranked && 'text-muted', sortTies?.has(numericValue(row, `${sortColumn.key}_rank`)!) && 'text-nowrap']}>{ranked ? rank(row) : '—'}</td>
                                         <td class="text-left text-nowrap"><strong>{row.coach ?? 'N/A'}</strong></td>
                                         {careers ? (
                                             <Fragment>

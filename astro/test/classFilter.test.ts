@@ -164,6 +164,7 @@ describe('MBB / WBB boards', () => {
         expect(all.data.rows!.map((r) => r.player).sort()).toEqual(['AMIR.JENKINS', 'DJ.THOMAS', 'NICHOLAS.RANDALL', 'TRENT.BURNS']);
         const q = await board('?season=2026&class=fr');
         expect(q.data.rows!.map((r) => r.player).sort()).toEqual(['AMIR.JENKINS', 'DJ.THOMAS']);
+        expect(q.data.pool).toHaveLength(FX.mbbImpact2026.length); // rank ties are read before the filters
         expect(q.data.read).toBe(FX.mbbImpact2026.length); // the "no rows yet" count is the read, before the class filter
     });
 
