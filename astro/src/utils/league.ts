@@ -381,6 +381,12 @@ export function leaguePath(league: League | undefined, path: string): string {
     return prefix + path;
 }
 
+/** A football team's page for a season a standings page shows; its all-seasons page when the league has no pages for that season. */
+export function footballTeamHref(league: League, teamId: string | number, season?: number): string {
+    const listed = season != null && LEAGUES[league].seasons.includes(season);
+    return leaguePath(league, listed ? `/year/${season}/team/${teamId}` : `/team/${teamId}`);
+}
+
 /** Client-side (Svelte) league detection; SSR code reads Astro.locals.league instead. */
 export function leagueFromLocation(): League {
     if (typeof window === 'undefined') return DEFAULT_LEAGUE;

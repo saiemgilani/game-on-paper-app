@@ -15,7 +15,7 @@ import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
 import { generateMarginalString, roundNumber } from '../../utils/misc';
 import { leaguePath, teamLogoUrl } from '../../utils/league';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
-import { teamHrefFromEspn, withParams } from '../../nba/links';
+import { standingsTeamHref, withParams } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: NbaCupParams }
@@ -44,7 +44,7 @@ const espnOf = new Map(sims.map((r) => [r.team_id, BASKETBALL.nba.teams.inSeason
 const key = (t: CupTeam) => String(espnOf.get(t.sim.team_id)?.espn_id ?? t.sim.team_id);
 const names: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), espnOf.get(t.sim.team_id)?.name ?? String(t.sim.team_id)]));
 const abbrs: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), espnOf.get(t.sim.team_id)?.tricode ?? names[key(t)]]));
-const href = (espnId: string | number) => teamHrefFromEspn({ id: espnId }, 'nba', pick.season);
+const href = (espnId: string | number) => standingsTeamHref({ id: espnId }, 'nba', pick.season);
 const logo = (espnId: string) => teamLogoUrl('nba', espnId, false, pick.season);
 
 const prob = (p: number | null | undefined) => (p == null ? '—' : pct(p));

@@ -34,4 +34,14 @@ describe('StandingsTable', () => {
         expect(html).toContain('<span class="d-sm-none">uga</span>');
         expect(html).toContain('<span class="d-sm-none">ALA</span>');
     });
+
+    test("a team links its page for the season ESPN's table is for, its all-seasons page when the site has none for it", async () => {
+        const [sec] = await loadStandings('cfb');
+        const render = async (rows: typeof sec.rows) =>
+            (await AstroContainer.create()).renderToString(StandingsTable, { props: { league: 'cfb', sections: [{ rows }] } });
+        const html = await render(sec.rows);
+        expect(html).toContain('href="/year/2026/team/61"');
+        expect(html).not.toContain('href="/team/');
+        expect(await render(sec.rows.map((r) => ({ ...r, season: 1999 })))).toContain('href="/team/61"');
+    });
 });

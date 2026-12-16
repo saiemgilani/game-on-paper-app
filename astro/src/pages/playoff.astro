@@ -8,7 +8,7 @@ import { BOARD_SIZE, type Board } from '../utils/bestDeserving';
 import { retrievePlayoffProjection } from '../resources/playoff';
 import { buildBracket, oddsShade, pct } from '../utils/playoff';
 import { isFeatureEnabled } from '../utils/features';
-import { teamLogoUrl } from '../utils/league';
+import { footballTeamHref, teamLogoUrl } from '../utils/league';
 import { CURRENT_YEAR } from '../utils/constants';
 import { cleanTextForTeam, roundNumber } from '../utils/misc';
 import { teamAbbr } from '../utils/teams';
@@ -71,6 +71,7 @@ const CONTENDER_FLOOR = 0.05;
 const contenders = (projection?.teams ?? []).filter((t) => t.playoff > CONTENDER_FLOOR);
 const belowFloor = (projection?.teams.length ?? 0) - contenders.length;
 const teamIds = (projection?.teams ?? []).map((t) => t.team_id);
+const href = (id: string) => footballTeamHref('cfb', id, CURRENT_YEAR);
 const record = (r: [number, number]) => `${r[0]}-${r[1]}`;
 // 'cfb-best-deserving': the Best x Most Deserving board, ringing the committee's field (the projection's before it ranks)
 const board = bestDeserving as Board;
@@ -123,7 +124,7 @@ const subtitle = projection?.official
                 )}
                 <div class="row g-4">
                     <div class="col-lg-9 col-12">
-                        <PlayoffBracket rounds={v.bracket.rounds} champion={v.bracket.champion} names={names} abbrs={abbrs} label={v.label} field={v.fieldName} />
+                        <PlayoffBracket rounds={v.bracket.rounds} champion={v.bracket.champion} names={names} abbrs={abbrs} href={href} label={v.label} field={v.fieldName} />
                     </div>
                     <div class="col-lg-3 col-12">
                         <table class="table table-sm align-middle mb-3">
@@ -138,7 +139,7 @@ const subtitle = projection?.official
                                         <tr>
                                             <td class="text-center fw-bold numeral">{s.seed}</td>
                                             <td class="text-left text-nowrap">
-                                                <a href={`/team/${t.team_id}`}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a>
+                                                <a href={href(t.team_id)}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a>
                                                 {s.auto && <span class="small text-body-secondary fw-bold ms-1" title="Automatic bid">AQ</span>}
                                             </td>
                                             {v.rank && <td class="text-center text-muted numeral">{v.rank.get(t.team_id) ?? '—'}</td>}
@@ -154,7 +155,7 @@ const subtitle = projection?.official
                             <tbody>
                                 {v.lastOut.map((t) => (
                                     <tr>
-                                        <td class="text-left text-nowrap"><a href={`/team/${t.team_id}`}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a></td>
+                                        <td class="text-left text-nowrap"><a href={href(t.team_id)}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a></td>
                                         <td class="text-center text-muted">{record(t.record)}</td>
                                         <td class:list={["text-center", "numeral", oddsShade(t.playoff)]}>{pct(t.playoff)}</td>
                                     </tr>
@@ -193,7 +194,7 @@ const subtitle = projection?.official
                         <tbody>
                             {contenders.map((t) => (
                                 <tr>
-                                    <td class="text-left text-nowrap"><a href={`/team/${t.team_id}`}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a></td>
+                                    <td class="text-left text-nowrap"><a href={href(t.team_id)}><img class={`team-logo-${t.team_id} me-1`} width="18" height="18" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><span class="d-md-none">{abbrs[t.team_id]}</span><span class="d-none d-md-inline">{names[t.team_id]}</span></a></td>
                                     <td class="text-left text-muted small d-none d-md-table-cell">{t.conference}</td>
                                     <td class="text-center">{record(t.record)}</td>
                                     <td class="text-center text-muted d-none d-md-table-cell">{roundNumber(t.wins, 1, 1)}-{roundNumber(t.losses, 1, 1)}</td>

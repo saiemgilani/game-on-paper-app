@@ -18,7 +18,7 @@ import {
 } from '../../utils/nflPlayoffPicture';
 import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
 import { cleanAbbreviation, cleanName, roundNumber } from '../../utils/misc';
-import { leaguePath, teamLogoUrl } from '../../utils/league';
+import { footballTeamHref, leaguePath, teamLogoUrl } from '../../utils/league';
 import { retrieveAllTeams } from '../../utils/teams';
 import { withParams } from '../../nba/links';
 import { assetUrl } from '../../utils/assetUrl';
@@ -53,7 +53,7 @@ const key = (t: NflTeam) => String(t.sim.team_id);
 // through the site's team-string helpers, like every other team label
 const names: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), cleanName(index.get(key(t))) || t.sim.team]));
 const abbrs: Record<string, string> = Object.fromEntries(teams.map((t) => [key(t), cleanAbbreviation({ team_id: t.sim.team_id, abbreviation: t.sim.team })]));
-const href = (id: string) => lp(`/team/${id}`);
+const href = (id: string) => footballTeamHref('nfl', id, pick.season);
 const logo = (id: string) => teamLogoUrl('nfl', id, false, pick.season);
 
 const prob = (p: number | null | undefined) => (p == null ? '—' : pct(p));
