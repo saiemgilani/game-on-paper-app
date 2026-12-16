@@ -14,7 +14,7 @@ import { fiveFactorColumns, turnoverLuckGated } from '../utils/fiveFactors';
 import { gameSetOf, gameSetTable, seasonTeams, type GameSetTable, type GameSplits } from '../utils/gameSet';
 import type { League } from '../utils/league';
 import { TEAM_NEIGHBOR_METRICS, teamNeighborLists, type NeighborList } from '../utils/neighbors';
-import { rankTies as columnRankTies, type RankTies } from '../utils/misc';
+import { rankTies as columnRankTies, tiesOfRow, type RankTies } from '../utils/misc';
 import { teamSplitColumns } from '../utils/teamSplits';
 import { LEADER_HEADSHOT_FIRST_SEASON, leaderEspnIds, topByPlays } from '../utils/players';
 import type { LedgerRow } from '../utils/scheduleEffect';
@@ -44,6 +44,11 @@ export interface SeasonTeamData {
      * (TEAM_NEIGHBOR_METRICS' `_rank`s); {} when that read was not made. A column outside it has no tie set.
      */
     rankTies?: RankTies;
+    /**
+     * rankTies for the ranks printed from `teamSummaries[0]`, a read cached apart from the every-team one: only the columns
+     * whose value and rank are the same in both. One read refreshed before the other says nothing about the other's ties.
+     */
+    summaryTies?: RankTies;
     /** 'vs-opponent' only: null with the flag off (no read) or when either read failed */
     opponentSplits: GameSplits | null;
     /** the team's team_tendencies row; read only with 'team-splits' on */
@@ -199,7 +204,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         : [];
     const neighborLists = teamNeighborLists(rankNeighbors ? neighborRows : [], id, league, Number(year));
     // the same read's ties, over this season's rows only
-    const rankTies = columnRankTies(neighborRows.filter((r) => Number(r.season) === Number(year)), TEAM_NEIGHBOR_METRICS.map((m) => `${m}_rank`));
+    const seasonRows = neighborRows.filter((r) => Number(r.season) === Number(year));
+    const rankTies = columnRankTies(seasonRows, TEAM_NEIGHBOR_METRICS.map((m) => `${m}_rank`));
+    const summaryTies = tiesOfRow(teamSummaries[0], seasonRows.find((r) => String(r.team_id) === id), TEAM_NEIGHBOR_METRICS, rankTies);
     const splits = await seasonSplits;
     const gameSet = gameSetOn && splits ? gameSetTable(splits, seasonTeams(neighborRows), id, gameSetOf(Astro.url.searchParams.get('games'), league), league) : null;
     // A failed season read drops the panel, and a failed membership read (no
@@ -236,5 +243,5 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
             try { Astro.cache?.set({ maxAge: projectionTtl(projSchedule.remaining, Date.now()), tags: ['season'] }); } catch { /* as above */ }
         }
     }
-    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, rankTies, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree };
+    return { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds: leaders.ids, opponentSplits, teamTendency, seasonTendencies, neighborLists, rankTies, summaryTies, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree };
 }

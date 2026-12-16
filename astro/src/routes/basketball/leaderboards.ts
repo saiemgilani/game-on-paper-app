@@ -26,6 +26,8 @@ export interface LeaderboardsParams {
     spec: BoardSpec;
     /** the rows shown, in order; null when the read failed */
     rows: BoardRow[] | null;
+    /** every row read, before the class, conference and qualified filters: what a rank's ties are read from; null when the read failed */
+    pool: BoardRow[] | null;
     /** rows read, before the class and qualified filters */
     read: number;
     /** the read hit BOARD_CAP: the caption says the board is the most-used rows */
@@ -142,6 +144,7 @@ export async function prepareLeaderboards(Astro: AstroGlobal, league: Basketball
     return {
         league, season, seasons, current, controls, spec,
         rows: rows ? sortRows(kept, sortCol, controls.basis, controls.view) : null,
+        pool,
         read: read.length,
         capped: controls.board !== 'teams' && read.length >= cap,
         pctAvailable: hasPercentiles(read, spec, controls.basis),

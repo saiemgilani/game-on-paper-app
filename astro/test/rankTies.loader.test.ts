@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 const rows: Record<string, any>[] = JSON.parse(readFileSync(new URL('./fixtures/cfb-team-summaries-2025-min-ranks.json', import.meta.url), 'utf8'));
 const calls: any[] = [];
+let pool = rows; // the every-team read's answer
 // No live Data API (test/helpers/networkGuard.ts): the reads left unmocked get an empty answer.
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -14,7 +15,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveTeamSummaries: async (req: any) => {
         calls.push(req);
-        return req.team_id ? rows.filter((r) => String(r.team_id) === String(req.team_id)) : rows;
+        return req.team_id ? rows.filter((r) => String(r.team_id) === String(req.team_id)) : pool;
     },
     retrieveTeamSeasonInformation: async () => null,
     retrievePlayerSummaries: async () => [],
@@ -48,5 +49,23 @@ describe('loadSeasonTeam rankTies', () => {
         expect(data.rankTies.net_adj_epa_rank.size).toBe(0);
         const explosive = data.neighborLists.find((l: any) => l.metric === 'explosive_off');
         expect(explosive.rows.find((r: any) => r.self).rank).toBe('T-71');
+        // the summary row (its own read) agrees with the pool's Rice row, so its ranks take the same ties
+        expect(data.summaryTies.explosive_off_rank).toBe(data.rankTies.explosive_off_rank);
+    }, 60_000);
+
+    test('the every-team read is older than the summary row, or failed: the summary ranks take no tie from it', async () => {
+        const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+        try {
+            pool = rows.map((r) => (r.pos_team === 'Rice' ? { ...r, explosive_off_rank: 70 } : r));
+            const stale: any = await loadSeasonTeam(fakeAstro(), 'cfb');
+            expect(stale.summaryTies.explosive_off_rank).toBeUndefined();
+            expect(stale.summaryTies.turnovers_off_rank).toBeUndefined(); // not a column of the every-team read's lists
+            expect(stale.summaryTies.net_adj_epa_rank).toBe(stale.rankTies.net_adj_epa_rank);
+            pool = [];
+            const failed: any = await loadSeasonTeam(fakeAstro(), 'cfb');
+            expect(failed.summaryTies).toEqual({});
+        } finally {
+            pool = rows;
+        }
     }, 60_000);
 });

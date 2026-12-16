@@ -44,13 +44,10 @@ import { ratingsShelfRows } from "../../utils/ratingsShelf";
 // Route component: routes/seasonTeam.ts (per-league page) checked the params,
 // read ESPN + the season tables and made the not-found decision; this renders.
 type Props = SeasonTeamData;
-const { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds, opponentSplits, teamTendency, seasonTendencies, neighborLists, rankTies, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree } = Astro.props;
+const { league, year, id, team, teamSeason, teamSummaries, passers, rushers, receivers, leaderEspnIds, opponentSplits, teamTendency, seasonTendencies, neighborLists, rankTies, summaryTies, gameSet, ledger, passPlays, breakdowns, specialTeams, ratingWeeks, projSchedule, targetTree } = Astro.props;
 
 // 'cfb-ratings-shelf': the summary row the TeamCard already reads, so no request changes; no rating, no panel
 const ratingRows = league === 'cfb' && isFeatureEnabled('cfb-ratings-shelf', Astro.locals) ? ratingsShelfRows(teamSummaries[0], Number(year)) : [];
-// the season's rank ties (formatRank) for the summary row's ranks, only when that row is this season's (the ties are
-// this season's every-team read)
-const summaryTies = Number(teamSummaries[0]?.season) === Number(year) ? rankTies : undefined;
 
 const teamData = teamSummaries.map((t:any) => {
     t.color = team.color

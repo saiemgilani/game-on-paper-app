@@ -9,7 +9,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { formatRank, rankTies, tiedRanks } from '../src/utils/misc';
+import { formatRank, rankTies, tiedRanks, tiesOfRow } from '../src/utils/misc';
 import { teamNeighborLists } from '../src/utils/neighbors';
 import type { CoachRow } from '../src/utils/coaches';
 import { locals } from './helpers/tables';
@@ -99,10 +99,40 @@ describe('formatRank', () => {
 
 describe('tiedRanks / rankTies', () => {
     test('skips missing and non-numeric entries, keeps numeric strings', () => {
-        expect([...tiedRanks([3, null, undefined, 'NA', '', 3, '4', 4, 5])].sort((a, b) => a - b)).toEqual([3, 4]);
+        expect([...tiedRanks([1, null, undefined, 'NA', '', 1, '3', 3, 5])].sort((a, b) => a - b)).toEqual([1, 3]);
         expect(tiedRanks([null, null, 'NA', 'NA']).size).toBe(0);
-        // any fractional rank: an averaged column, whose whole-number repeats are odd ties' middle places
-        expect(tiedRanks([1, 3, 3, 3, 5.5, 5.5]).size).toBe(0);
+    });
+    test('only a rank its column proves is the best place: averaged odd ties, gaps above and copied rows stay unmarked', () => {
+        expect(tiedRanks([1, 3, 3, 3, 5.5, 5.5]).size).toBe(0); // averaged
+        expect(tiedRanks([1, 3, 3, 3, 5]).size).toBe(0); // averaged, its only tie odd-sized: no x.5 to tell it by
+        expect(tiedRanks([1, 4, 4]).size).toBe(0); // the pool misses whoever is 2 and 3
+        expect(tiedRanks([1, 2, 2, 3]).size).toBe(0); // one row twice, not a tie: a min rank would go on at 4
+        expect([...tiedRanks([1, 2, 2])]).toEqual([2]); // capped inside or right after the tie: still proven
+    });
+    test('never a wrong marker: every conference and every cap of the CFB 2025 rows, min and averaged', () => {
+        for (const m of ['turnovers_off', 'explosive_off', 'success_off', 'net_adj_epa']) {
+            const full = tiedRanks(cfb.map((r) => r[`${m}_rank`]));
+            const byRank = cfb.filter((r) => r[`${m}_rank`] != null).toSorted((a, b) => a[`${m}_rank`] - b[`${m}_rank`]);
+            const subsets = [...new Set(cfb.map((r) => r.conference))].map((c) => cfb.filter((r) => r.conference === c))
+                .concat(byRank.map((_, i) => byRank.slice(0, i + 1)));
+            for (const s of subsets) {
+                for (const v of tiedRanks(s.map((r) => r[`${m}_rank`]))) expect(full.has(v), `${m} ${v}`).toBe(true);
+                expect(tiedRanks(s.map((r) => r[`${m}_rank_released`])).size).toBe(0);
+            }
+        }
+    });
+    test("tiesOfRow: a separately cached row takes the pool's ties only where its value and rank are the pool's", () => {
+        const ties = rankTies(cfb, ['explosive_off_rank', 'turnovers_off_rank']);
+        const metrics = ['explosive_off', 'turnovers_off'];
+        const rice = team('Rice');
+        expect(tiesOfRow({ ...rice }, rice, metrics, ties)).toEqual(ties);
+        // the row refreshed first: its rank moved onto a place the older pool has tied (Tulsa / Clemson's 87th)
+        expect(Object.keys(tiesOfRow({ ...rice, explosive_off_rank: 87 }, rice, metrics, ties))).toEqual(['turnovers_off_rank']);
+        // same rank, another value: two generations of the column
+        expect(Object.keys(tiesOfRow({ ...rice, explosive_off: rice.explosive_off + 0.01 }, rice, metrics, ties))).toEqual(['turnovers_off_rank']);
+        expect(tiesOfRow({ ...rice, season: 2024 }, rice, metrics, ties)).toEqual({});
+        expect(tiesOfRow(rice, undefined, metrics, ties)).toEqual({});
+        expect(tiesOfRow(undefined, rice, metrics, ties)).toEqual({});
     });
     test('one set per column', () => {
         const t = rankTies(cfb, ['explosive_off_rank', 'net_adj_epa_rank']);
@@ -144,6 +174,27 @@ describe('callers', () => {
         const b1g = await render('Big Ten');
         expect(rankCell(b1g, 'Penn State')).toBe('T-6');
         expect(b1g).not.toContain('>Army<');
+    }, 60_000);
+
+    // the NFL's ranks average their ties (real 2025 rows): the shared tables print them exactly as before
+    test('NFL boards: no column gives a tie set, so a rank reads as it always has', async () => {
+        const v2 = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/leaderboards-v2-2025.json.gz', import.meta.url))).toString());
+        const passers: Row[] = v2.nfl.passing_qualified;
+        for (const rows of [v2.nfl.team_summaries as Row[], passers]) {
+            for (const col of Object.keys(rows[0]).filter((c) => c.endsWith('_rank'))) expect(tiedRanks(rows.map((r) => r[col])).size, col).toBe(0);
+        }
+        // interceptions hold odd ties averaged to a whole rank; on the board they stay unmarked, its x.5 ranks keep T-
+        const { default: Table } = await import('../src/components/leaderboards/PlayerLeaderboardTable.astro');
+        const html = await container.renderToString(Table, {
+            props: { season: 2025, category: 'passing', metric: 'sacked', rows: passers },
+            request: new Request('https://gameonpaper.com/nfl/year/2025/players/passing'),
+            locals: { ...locals('nfl'), preview: true },
+        });
+        const n = counts(passers, 'sacked_rank');
+        const odd = [...n.entries()].find(([v, k]) => k > 1 && v % 1 === 0)![0];
+        const half = [...n.keys()].find((v) => v % 1 === 0.5)!;
+        expect(html).toContain(`T-${Math.floor(half)}<`);
+        expect(html).not.toContain(`T-${odd}<`);
     }, 60_000);
 
     test('college coach board (mbb 2024-25 by Win%): as served (averaged) every rank as before; the same rows on min ranks mark every tie', async () => {

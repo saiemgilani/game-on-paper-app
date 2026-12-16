@@ -1320,21 +1320,20 @@ export function generateMarginalString(input: number | undefined | null, power10
  * cfbfastR-cfb-data #219 the college team summaries rank ties by `min` (two teams tied for sixth are both 6, the
  * next is 8), so a single 6 cannot say it is shared; the column can. Missing and non-numeric entries are skipped.
  *
- * A column holding any fractional rank averages its ties (the basketball tables, the site's averageRanks boards, the
- * college releases until their reprocess): an even tie marks itself (6.5), and an odd one sits on its MIDDLE place
- * (three teams at 6-8 are all 7), which "T-7" would misstate as the tie's best place. Such a column gets the empty set,
- * so it prints exactly as before. (An averaged column whose only ties are odd-sized has no fractional rank to tell it
- * by; it reads "T-" on the middle place.)
+ * A shared rank counts only where the column proves it is the tie's best place: exactly r - 1 entries rank better than r,
+ * and the next rank leaves room for every entry at r. So a marker is never wrong, and these stay unmarked, as before:
+ * - an averaged column's odd tie, which sits on its MIDDLE place (three teams at 6-8 are all 7). The basketball tables,
+ *   the NFL's, the site's averageRanks boards and the college releases until their reprocess average their ties;
+ * - a tie in an incomplete pool (a filtered or capped read) that is missing anyone ranked better;
+ * - copies of one row (1, 2, 2, 3).
  */
 export function tiedRanks(ranks: Iterable<unknown>): Set<number> {
-    const seen = new Set<number>();
+    const sorted = [...ranks].map(numberOrNull).filter((n) => n !== null).toSorted((a, b) => a - b);
     const tied = new Set<number>();
-    for (const r of ranks) {
-        const n = numberOrNull(r);
-        if (n === null) continue;
-        if (!Number.isInteger(n)) return new Set();
-        if (seen.has(n)) tied.add(n);
-        else seen.add(n);
+    for (let start = 0, end = 0; start < sorted.length; start = end) {
+        while (end < sorted.length && sorted[end] === sorted[start]) end++;
+        const roomAfter = end === sorted.length || sorted[end] > end;
+        if (end - start > 1 && sorted[start] === start + 1 && roomAfter) tied.add(sorted[start]);
     }
     return tied;
 }
@@ -1343,6 +1342,19 @@ export function tiedRanks(ranks: Iterable<unknown>): Set<number> {
 export type RankTies = Record<string, ReadonlySet<number>>;
 export function rankTies(rows: readonly object[], columns: readonly string[]): RankTies {
     return Object.fromEntries(columns.map((c) => [c, tiedRanks(rows.map((r) => (r as Record<string, unknown> | null)?.[c]))]));
+}
+
+/**
+ * `ties` for the ranks of `row`, when `row` and the pool `ties` was read from are two separately cached reads: only the
+ * metrics whose value and rank agree with `poolRow`, the same entry in the pool. A different season, or no pool row: none.
+ */
+export function tiesOfRow(row: object | null | undefined, poolRow: object | null | undefined, metrics: readonly string[], ties: RankTies): RankTies {
+    const a = row as Record<string, unknown> | null | undefined;
+    const b = poolRow as Record<string, unknown> | null | undefined;
+    if (!a || !b) return {};
+    const same = (k: string) => numberOrNull(a[k]) !== null && numberOrNull(a[k]) === numberOrNull(b[k]);
+    if (!same('season')) return {};
+    return Object.fromEntries(metrics.filter((m) => same(m) && same(`${m}_rank`)).map((m) => [`${m}_rank`, ties[`${m}_rank`]]));
 }
 
 /**
