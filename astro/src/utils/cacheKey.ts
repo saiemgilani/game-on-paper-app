@@ -47,6 +47,8 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'season_view',
     // the Form page's metric (the league charts' too, routes/league.ts), window and who is shown (utils/form.ts; `unit` and `view` are above)
     'metric', 'window', 'active',
+    // the teams the rankings' Movement chart draws (routes/rankings.ts; `view`, `poll`, `season` and `week` are above)
+    'show',
     // basketball team and player splits
     'situation', 'games', 'onoff', 'wowy', 'side', 'tiers', 'trend',
     // the football team-season page's Passing Direction side select (components/team/PassDirectionTable.astro)

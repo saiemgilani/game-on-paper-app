@@ -532,6 +532,19 @@ export const FLAGS: Record<string, FeatureState> = {
     // page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are
     // the site's 404. On promotion: purge both paths, whose public 404s are cached.
     'league-multiples': 'preview',
+    // Rankings analytics (S10, owner 2026-12-15): /rankings gains a view select. Movement draws a poll's teams by week, five
+    // places at a time, and lists who came in and dropped out; Volatility lists how much each week's poll moved; GoP vs Polls
+    // sets the AP, Coaches or CFP committee ranking beside GoP's own ratings through the week before. /nfl/rankings is GoP
+    // Power Rankings, every NFL team by week with its move. Every rank is the producer's (cfb.poll_analytics,
+    // cfb.poll_week_summary, both leagues' ratings_weekly; utils/rankings.ts). The new views and the NFL page are Plus pages
+    // while 'gop-plus' is on (utils/plus.ts isPlusRankingsView), with a teaser under 'plus-teasers'. The poll ranks stay free
+    // (owner 2026-12-16): the poll table gains season and week selects that reach every poll week those views show, and they
+    // link to it.
+    // /nfl/rankings is gated in middleware. The NFL menu and the sitemap list it only once the flag is public, so preview
+    // renders keep main's bytes. Off: /rankings is main's page byte for byte with no new read, whatever ?view= says, and
+    // /nfl/rankings is the site's 404. On promotion: purge the 'rankings' tag (the cached page has no select) and
+    // /nfl/rankings, whose public 404 is cached.
+    'rankings-analytics': 'preview',
     // Talent in pregame (S16, owner 2026-12-15): a college game's pregame page adds a Roster Talent table to the matchup
     // view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's
     // cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season).

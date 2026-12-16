@@ -166,6 +166,8 @@ function buildEntries(): SitemapEntry[] {
         if (FLAGS['form'] === 'on') out.push({ loc: lp(`/year/${METRIC_YEAR}/form`), lastmod: today, changefreq: 'daily', priority: '0.6' });
         // the league small multiples (S11) once their flag is public
         if (FLAGS['league-multiples'] === 'on') out.push({ loc: lp('/charts/league'), lastmod: today, changefreq: 'weekly', priority: '0.5' });
+        // the NFL's GoP Power Rankings (S10) once their flag is public, and while a crawler gets the page (college's /rankings is above)
+        if (league === 'nfl' && FLAGS['rankings-analytics'] === 'on' && !plusRedirects()) out.push({ loc: lp('/rankings'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         for (const team of retrieveAllTeams(league)) {
             out.push({
                 loc: lp(`/team/${team.team_id}`),

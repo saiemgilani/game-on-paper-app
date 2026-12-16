@@ -104,9 +104,11 @@ const bball = football ? null : (() => {
                                 </Fragment>
                             )}
                             <h6 class="dropdown-header">Standings</h6>
-                            {/* Rankings is not lp()-wrapped and is cfb-only: the AP and
-                                Coaches polls have no NFL equivalent. Standings has a twin. */}
+                            {/* The polls are cfb-only: AP and Coaches have no NFL equivalent. The NFL's twin is GoP's own Power
+                                Rankings ('rankings-analytics', S10), listed only once the flag is public, so preview renders
+                                stay main's bytes; in preview the page is reached by URL. */}
                             {league === 'cfb' && (<li><a class="dropdown-item" href="/rankings">Top 25 Rankings</a></li>)}
+                            {league === 'nfl' && isFeaturePublic("rankings-analytics", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/rankings"), Astro.url.search)} id="nav-power-rankings">GoP Power Rankings{pm("/rankings")}</a></li>)}
                             <li><a class="dropdown-item" href={lp("/standings")}>{league === 'nfl' ? 'Division Standings' : 'Conference Standings'}</a></li>
                             {league === 'nfl' && isFeatureEnabled("nfl-playoff-picture", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/playoff-picture"), Astro.url.search)}>Playoff Picture</a></li>)}
                             {/* 'football-best-games' (ACC-2026-0363): listed only once the flag is public, so preview renders stay main's bytes
