@@ -1,8 +1,8 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-15T12:25:00.658Z",
+ "generated_at": "2026-12-16T00:55:16.143Z",
  "base": "https://gameonpaper.com",
- "commit": "367c895b71fa4ed8324cded788691080a9b00444",
+ "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -68,7 +68,7 @@
      "read": "mbb/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:07:16.070369+00:00",
+     "ingested_at": "2026-12-15T15:04:50.032028+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -76,7 +76,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T05:39:08.964498+00:00",
+     "ingested_at": "2026-12-15T15:04:15.442879+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -84,7 +84,7 @@
      "read": "mbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T07:01:36.807893+00:00",
+     "ingested_at": "2026-12-15T17:12:29.813958+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -92,7 +92,7 @@
      "read": "mbb/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T07:01:33.700594+00:00",
+     "ingested_at": "2026-12-15T17:12:26.634509+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -100,7 +100,7 @@
      "read": "mbb/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T07:01:34.355038+00:00",
+     "ingested_at": "2026-12-15T17:12:27.264577+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -108,7 +108,7 @@
      "read": "mbb/shot_rows",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T08:51:22.936589+00:00",
+     "ingested_at": "2026-12-15T18:30:46.180140+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -116,7 +116,7 @@
      "read": "mbb/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T08:53:21.815613+00:00",
+     "ingested_at": "2026-12-15T18:32:25.024459+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -124,7 +124,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T08:52:57.085707+00:00",
+     "ingested_at": "2026-12-15T18:32:04.428764+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -132,7 +132,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T08:53:41.883326+00:00",
+     "ingested_at": "2026-12-15T18:32:41.224915+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -140,7 +140,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T08:51:48.060411+00:00",
+     "ingested_at": "2026-12-15T18:31:11.385279+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -148,7 +148,7 @@
      "read": "mbb/shot_coverage",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T08:51:24.889781+00:00",
+     "ingested_at": "2026-12-15T18:30:47.929249+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -172,33 +172,24 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80; /mbb @ desktop: 2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/mbb",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "2 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/130183.png&h=80&w=80",
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/2096.png&h=80&w=80"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/teams",
@@ -219,21 +210,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/mbb: CLS 0.000, LCP 2578 ms",
    "routes": [
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2314.9148999999998,
+     "lcp_ms": 2578.1527499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2324.7148,
+     "lcp_ms": 2304.1827000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -464,8 +455,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
+    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
    }
   },
   "E6": {
@@ -478,7 +469,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T12:25:00.658Z"
+   "generated_at": "2026-12-16T00:55:16.143Z"
   },
   "E5": {
    "status": "n/a",
@@ -535,6 +526,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "251a6da5ffc62faf35997a8d9d37853eda0bcd527323773ad619d5346a661bff"
+ "automated_state": "passing",
+ "verdict_digest": "e359afb76f3a470a5bcf7512b48a3d0ee75bbe4cd65e4473765617e4dd25ee33"
 }

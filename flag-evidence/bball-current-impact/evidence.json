@@ -1,8 +1,8 @@
 {
  "flag": "bball-current-impact",
- "generated_at": "2026-12-15T12:25:00.658Z",
+ "generated_at": "2026-12-16T00:55:16.143Z",
  "base": "https://gameonpaper.com",
- "commit": "367c895b71fa4ed8324cded788691080a9b00444",
+ "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
  "method": "production-preview",
  "summary": "Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption. NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.",
  "manifest": {
@@ -38,7 +38,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T15:07:55.763286+00:00",
+     "ingested_at": "2026-12-15T15:05:34.449246+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -81,12 +81,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2519 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2783 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2518.8739999999993,
+     "lcp_ms": 2782.926500000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -110,8 +110,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
+    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T12:25:00.658Z"
+   "generated_at": "2026-12-16T00:55:16.143Z"
   },
   "E5": {
    "status": "n/a",

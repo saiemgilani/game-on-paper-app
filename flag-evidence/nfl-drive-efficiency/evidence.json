@@ -1,8 +1,8 @@
 {
  "flag": "nfl-drive-efficiency",
- "generated_at": "2026-12-15T12:25:00.658Z",
+ "generated_at": "2026-12-16T00:55:16.143Z",
  "base": "https://gameonpaper.com",
- "commit": "367c895b71fa4ed8324cded788691080a9b00444",
+ "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -34,7 +34,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T15:13:48.994070+00:00",
+     "ingested_at": "2026-12-15T15:11:18.831094+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -42,7 +42,7 @@
      "read": "nfl/team_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T15:13:49.535757+00:00",
+     "ingested_at": "2026-12-15T15:11:19.525182+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -89,20 +89,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 3351 ms",
+   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 3632 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 3177 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/drive-efficiency",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2454.7122999999992,
+     "lcp_ms": 3632.3828,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2015/teams/drive-efficiency",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3351.47775,
+     "lcp_ms": 3177.2862999999998,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -122,8 +122,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
+    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
    }
   },
   "E6": {
@@ -134,7 +134,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T12:25:00.658Z"
+   "generated_at": "2026-12-16T00:55:16.143Z"
   },
   "E5": {
    "status": "n/a",

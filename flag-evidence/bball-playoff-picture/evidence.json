@@ -1,8 +1,8 @@
 {
  "flag": "bball-playoff-picture",
- "generated_at": "2026-12-15T12:25:00.658Z",
+ "generated_at": "2026-12-16T00:55:16.143Z",
  "base": "https://gameonpaper.com",
- "commit": "367c895b71fa4ed8324cded788691080a9b00444",
+ "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
  "method": "production-preview",
  "summary": "Pro standings and playoff picture (BB-G23): /nba/standings and /wnba/standings and their Header entry, inside each league's flag. sdv-db's daily pro season snapshots (season_sims, season_standings, lottery_odds): the official standings with playoff / play-in / lottery odds, the seed distribution (with each team's top-6 / playoff change since the Monday snapshot), the NBA's divisions, the first round on the CFP page's bracket component and the draft lottery. Off: the pages are the site's 404 and the Header is today's.",
  "manifest": {
@@ -38,7 +38,7 @@
      "read": "nba_stats/season_sims",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T16:00:29.012963+00:00",
+     "ingested_at": "2026-12-15T16:00:35.970435+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -46,7 +46,7 @@
      "read": "nba_stats/season_standings",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T16:00:10.002481+00:00",
+     "ingested_at": "2026-12-15T16:00:19.155235+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "nba_stats/lottery_odds",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-14T16:00:09.210448+00:00",
+     "ingested_at": "2026-12-15T16:00:18.390679+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "wnba_stats/season_sims",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T16:02:02.985292+00:00",
+     "ingested_at": "2026-12-15T16:02:17.188940+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -70,7 +70,7 @@
      "read": "wnba_stats/season_standings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T16:01:57.855686+00:00",
+     "ingested_at": "2026-12-15T16:02:12.196102+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -78,7 +78,7 @@
      "read": "wnba_stats/lottery_odds",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T16:01:57.804621+00:00",
+     "ingested_at": "2026-12-15T16:02:12.152610+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -124,21 +124,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/standings: CLS 0.000, LCP 2878 ms",
    "routes": [
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2318.6357999999996,
+     "lcp_ms": 2878.2812,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0.0003227095699652541,
+     "status": "warn"
     },
     {
      "route": "/wnba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2323.948000000001,
+     "lcp_ms": 2324.7250000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -166,8 +166,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
+    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
    }
   },
   "E6": {
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T12:25:00.658Z"
+   "generated_at": "2026-12-16T00:55:16.143Z"
   },
   "E5": {
    "status": "n/a",
@@ -239,5 +239,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "539a26a1b2821f732b9ed32eec3a22f4a86997ba4b2779fab50ffa5eac995eef"
+ "verdict_digest": "edbb9795e7f70a86f5868ffae92cffaa63d81fa61fbb25fe6788eb1a9a4503db"
 }

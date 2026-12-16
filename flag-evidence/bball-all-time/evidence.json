@@ -1,8 +1,8 @@
 {
  "flag": "bball-all-time",
- "generated_at": "2026-12-15T12:25:00.658Z",
+ "generated_at": "2026-12-16T00:55:16.143Z",
  "base": "https://gameonpaper.com",
- "commit": "367c895b71fa4ed8324cded788691080a9b00444",
+ "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0395): all-time player boards for basketball (/nba|wnba|mbb|wbb/all-time/players/<category>, inside each league's flag), football's all-time boards over the Data API's {lg}.player_career_box: the top 100 careers by points, rebounds, assists, games, minutes, or a per-game or per-36 rate (careers of 500+ minutes), with a Leaderboards entry in the Header. A Plus board once 'gop-plus' is on, teased like football's ('plus-teasers'). Off: the paths are the site's 404, nothing is read and the Header is today's.",
  "manifest": {
@@ -37,7 +37,7 @@
      "read": "nba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-15T01:15:41.011378+00:00",
+     "ingested_at": "2026-12-15T16:02:00.063960+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -45,7 +45,7 @@
      "read": "wnba/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-15T01:16:02.134199+00:00",
+     "ingested_at": "2026-12-15T16:03:23.478478+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -53,7 +53,7 @@
      "read": "mbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-14T16:07:17.238907+00:00",
+     "ingested_at": "2026-12-15T16:07:32.851317+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -61,7 +61,7 @@
      "read": "wbb/player_career_box",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-14T16:11:02.787030+00:00",
+     "ingested_at": "2026-12-15T16:12:10.559738+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -139,13 +139,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "status": "warn",
+   "reason": "/wnba/all-time/players/reb: CLS 0.000, LCP 3350 ms; /mbb/all-time/players/ast_pg: CLS 0.000, LCP 3479 ms",
    "routes": [
     {
      "route": "/nba/all-time/players/pts",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2315.8843000000006,
+     "lcp_ms": 2178.45585,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -153,23 +153,23 @@
     {
      "route": "/wnba/all-time/players/reb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2334.9451,
+     "lcp_ms": 3349.9918,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     },
     {
      "route": "/mbb/all-time/players/ast_pg",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2325.4244000000003,
+     "lcp_ms": 3478.7996499999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wbb/all-time/players/pts_per36",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2312.0881,
+     "lcp_ms": 2475.32485,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -207,8 +207,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
+    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T12:25:00.658Z"
+   "generated_at": "2026-12-16T00:55:16.143Z"
   },
   "E5": {
    "status": "n/a",
@@ -325,5 +325,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "fcf4591f86e79ba44b300dd936dbeb2f3321e6c0aee2c306d573e0361f88c37d"
+ "verdict_digest": "3079dff468872c973558e3493b0bb07d9bc7481da91f4f6ebc98ea57826e3032"
 }

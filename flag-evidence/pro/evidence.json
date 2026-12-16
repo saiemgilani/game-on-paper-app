@@ -1,8 +1,8 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-15T12:25:00.658Z",
+ "generated_at": "2026-12-16T00:55:16.143Z",
  "base": "https://gameonpaper.com",
- "commit": "367c895b71fa4ed8324cded788691080a9b00444",
+ "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -36,7 +36,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/pricing @ mobile: 12 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/pricing",
@@ -44,9 +44,13 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN"
+      "12 console errors: %c%d font-size:0;color:transparent NaN"
      ],
      "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
       "%c%d font-size:0;color:transparent NaN",
       "%c%d font-size:0;color:transparent NaN",
       "%c%o font-size:0;color:transparent {}",
@@ -63,9 +67,13 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN"
+      "12 console errors: %c%d font-size:0;color:transparent NaN"
      ],
      "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
       "%c%d font-size:0;color:transparent NaN",
       "%c%d font-size:0;color:transparent NaN",
       "%c%o font-size:0;color:transparent {}",
@@ -80,12 +88,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/pricing: CLS 0.058, LCP 2322 ms",
+   "reason": "/pricing: CLS 0.058, LCP 2315 ms",
    "routes": [
     {
      "route": "/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2322.3179999999993,
+     "lcp_ms": 2315.1119999999996,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -94,7 +102,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "20 tests turn it on",
+   "reason": "21 tests turn it on",
    "covering": [
     "astro/test/account.test.ts",
     "astro/test/accountBilling.test.ts",
@@ -104,6 +112,7 @@
     "astro/test/adminChangelog.test.ts",
     "astro/test/billing.test.ts",
     "astro/test/entitlements.test.ts",
+    "astro/test/feedbackButton.render.test.ts",
     "astro/test/impactPlus.test.ts",
     "astro/test/journey.test.ts",
     "astro/test/mailCaps.test.ts",
@@ -128,6 +137,7 @@
     "astro/test/billing.test.ts",
     "astro/test/dailyDigest.test.ts",
     "astro/test/entitlements.test.ts",
+    "astro/test/feedbackButton.render.test.ts",
     "astro/test/impactPlus.test.ts",
     "astro/test/journey.test.ts",
     "astro/test/localStoreFixtures.test.ts",
@@ -145,8 +155,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
+    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
    }
   },
   "E6": {
@@ -161,12 +171,13 @@
     711,
     713,
     778,
-    853
+    853,
+    856
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T12:25:00.658Z"
+   "generated_at": "2026-12-16T00:55:16.143Z"
   },
   "E5": {
    "status": "n/a",
@@ -200,5 +211,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "617648e17dae62bcc6512671c473659a470e85a208b3b49d3824faa70112f7d6"
+ "verdict_digest": "160609fe53e713b74b6b18ba98b78f63e5a11b5cab03ce71268fc0a7946d76fa"
 }

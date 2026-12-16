@@ -1,8 +1,8 @@
 {
  "flag": "football-best-games",
- "generated_at": "2026-12-15T12:25:00.658Z",
+ "generated_at": "2026-12-16T00:55:16.143Z",
  "base": "https://gameonpaper.com",
- "commit": "367c895b71fa4ed8324cded788691080a9b00444",
+ "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
  "method": "production-preview",
  "summary": "The football Best Games boards (ACC-2026-0363): /best-games (college) and /nfl/best-games, the basketball board's layout (BB-G29) on sdv-db's cfb/nfl game_excitement (sdv-py cfb_game_excitement / nfl_game_excitement: Game on Paper's GEI, lead changes and biggest WP swing, ranked within the season, 2004 / 2002 on), and on each final game page the lead changes, biggest swing and season rank beside the WP chart's GEI. The league menus list the boards only once the flag is public (the CFB and NFL byte-identity captures); in preview they are reached by URL. Off: both pages are the site's 404 and the game pages' WP line is today's. On promotion: the football finals cached in the last 52 weeks keep today's line, and public visitors' 404s at both board paths are cached, so purge (purge-game-cache, tags=game-completed) and the two board paths, then smoke both boards and a final. A final's season rank waits for the season's postseason (utils/footballGei.ts rankSettlesAt, February 20); the route holds such a page only until then, so the season's turn needs no purge.",
  "manifest": {
@@ -38,7 +38,7 @@
      "read": "cfb/game_excitement",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T09:20:05.665144+00:00",
+     "ingested_at": "2026-12-15T19:28:47.038451+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "nfl/game_excitement",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T21:02:02.811151+00:00",
+     "ingested_at": "2026-12-15T21:02:30.512215+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T21:01:54.682972+00:00",
+     "ingested_at": "2026-12-15T21:02:23.114211+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -141,28 +141,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401760426: CLS 0.000, LCP 2911 ms; /nfl/game/401772834: CLS 0.000, LCP 2759 ms",
+   "reason": "/best-games: CLS 0.000, LCP 3788 ms; /nfl/best-games: CLS 0.000, LCP 3186 ms; /game/401760426: CLS 0.000, LCP 2603 ms; /nfl/game/401772834: CLS 0.000, LCP 2827 ms",
    "routes": [
     {
      "route": "/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2308.1082749999996,
+     "lcp_ms": 3787.693752273069,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nfl/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2314.3888500000003,
+     "lcp_ms": 3186.2783,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/game/401760426",
      "cls": 0,
-     "lcp_ms": 2910.84065,
+     "lcp_ms": 2602.90135,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -170,7 +170,7 @@
     {
      "route": "/nfl/game/401772834",
      "cls": 0,
-     "lcp_ms": 2758.9599999999996,
+     "lcp_ms": 2827.2455250000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -194,8 +194,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
+    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
    }
   },
   "E6": {
@@ -206,7 +206,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T12:25:00.658Z"
+   "generated_at": "2026-12-16T00:55:16.143Z"
   },
   "E5": {
    "status": "n/a",

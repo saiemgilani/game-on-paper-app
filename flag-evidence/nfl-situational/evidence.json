@@ -1,8 +1,8 @@
 {
  "flag": "nfl-situational",
- "generated_at": "2026-12-15T12:25:00.658Z",
+ "generated_at": "2026-12-16T00:55:16.143Z",
  "base": "https://gameonpaper.com",
- "commit": "367c895b71fa4ed8324cded788691080a9b00444",
+ "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -33,7 +33,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T15:13:48.994070+00:00",
+     "ingested_at": "2026-12-15T15:11:18.831094+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -80,22 +80,22 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/situational: CLS 0.000, LCP 3652 ms; /nfl/year/2021/teams/situational: CLS 0.000, LCP 3650 ms",
+   "reason": "/nfl/year/2025/teams/situational: CLS 0.000, LCP 3283 ms; /nfl/year/2021/teams/situational: CLS 0.000, LCP 3476 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/situational",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 3651.8998999999994,
+     "cls": 0,
+     "lcp_ms": 3282.6940000000004,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2021/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3650.0542500000006,
+     "lcp_ms": 3475.5688737397777,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     }
    ]
@@ -117,8 +117,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "367c895b71fa4ed8324cded788691080a9b00444",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49512458778"
+    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
    }
   },
   "E6": {
@@ -129,7 +129,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-15T12:25:00.658Z"
+   "generated_at": "2026-12-16T00:55:16.143Z"
   },
   "E5": {
    "status": "n/a",
