@@ -32,23 +32,24 @@ export function wirePeriodMatrixView(doc: Document, win: Window & typeof globalT
         doc.dispatchEvent(new win.Event('gop:team-stats-view')); // GamePhoneBlock.astro: the panel is a tabpanel only while its tabs show
     };
     select.addEventListener('change', () => show(select.value));
-    const fromHash = () => {
-        if (win.location.hash !== MATRIX_HASH) return;
-        show('matrix');
-        matrix.scrollIntoView?.();
-    };
-    fromHash();
-    // capture phase: before the section picker's own scroll (NavScroller.astro) and an anchor's default jump, as
-    // GamePhoneBlock.astro's tabs do
+    /** Shows the view a `#id` is in, and returns its element; nothing for an id outside the panel's body. */
     const reveal = (href: string | null | undefined): HTMLElement | undefined => {
+        if (href === MATRIX_HASH) {
+            show('matrix');
+            return matrix;
+        }
         if (matrix.hidden || !href?.startsWith('#') || href.length < 2) return;
         const target = doc.getElementById(href.slice(1));
-        if (!target || target === matrix || target === body || !body.contains(target)) return;
+        if (!target || matrix.contains(target) || target === body || !body.contains(target)) return;
         show('tables');
         return target;
     };
-    // the browser already tried to scroll to the hidden target (an edited address, Back), so scroll again
-    win.addEventListener('hashchange', () => { fromHash(); reveal(win.location.hash)?.scrollIntoView?.(); });
+    // the browser already tried to scroll to the hidden target (the page's own address, an edited one, Back), so scroll again
+    const fromHash = () => reveal(win.location.hash)?.scrollIntoView?.();
+    fromHash();
+    win.addEventListener('hashchange', fromHash);
+    // capture phase: before the section picker's own scroll (NavScroller.astro) and an anchor's default jump, as
+    // GamePhoneBlock.astro's tabs do. A link to the hash already in the address fires no hashchange, so this covers it
     doc.addEventListener('change', (e) => {
         const t = e.target as HTMLSelectElement;
         if (t.id === 'game-section-picker') reveal(t.value);

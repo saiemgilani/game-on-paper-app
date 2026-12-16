@@ -129,7 +129,8 @@ describe('the game page', () => {
         expect(matrix.querySelector('.table-responsive > table')!.getAttribute('aria-describedby')).toBe('period-matrix-note');
         expect(matrix.querySelector(':scope > #period-matrix-note')).not.toBeNull();
         // each number's row names its team: the metric heads the pair, the logo's team the row
-        expect(matrix.querySelectorAll('tbody th[scope="row"] img[alt]')).toHaveLength(16);
+        const names = [...matrix.querySelectorAll('tbody th[scope="row"] img')].map((i) => i.getAttribute('alt'));
+        expect(names).toEqual(Array.from({ length: 8 }, () => league === 'cfb' ? ['CMU', 'OKST'] : ['CLE', 'JAX']).flat());
         // the shades reach the cells
         const shown = [...matrix.querySelector('tbody tr')!.querySelectorAll('td.numeral')].map((td) => td.className.match(/hulk-bg-level-\d/)?.[0] ?? null);
         const g: any = loadGzJson(FIXTURES[league]);
@@ -191,6 +192,9 @@ describe('the View select', () => {
         expect(matrix.hidden).toBe(false);
         jump('#decision-summary-panel');
         expect(matrix.hidden).toBe(true);
+        // a link to the matrix opens it, also when the address already has its hash (no hashchange then)
+        jump('#period-matrix');
+        expect(matrix.hidden).toBe(false);
         // the phone section picker
         pick('matrix');
         const picker = document.createElement('select');
