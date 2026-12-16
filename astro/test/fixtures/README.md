@@ -82,6 +82,14 @@ summary counts).
 
 **To regenerate:** same calls; keep the four play ids.
 
+## `cfb-team-talent-2026.json.gz`
+Every 2026 row of `cfb.team_talent` (312 teams, every division) in the Data API's `{ data, next }` shape, cut to the
+three columns `retrieveTeamTalent` selects: `team_id`, `talent_composite`, `blue_chip_ratio`.
+
+**Provenance (2026-12-16):** `GET data.sportsdataverse.org/v1/cfb/team_talent?season=2026&limit=1000`, values unedited.
+
+**Used by:** `test/preGamePage.render.test.ts` ('pregame-talent').
+
 ## `pregame-401872933-nfl.json.gz`, `pregame-401858458-cfb.json.gz`
 The two ESPN payloads a *scheduled* game page reads, per league, in one object:
 `{ playbyplay, summary }`.

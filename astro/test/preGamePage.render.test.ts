@@ -56,12 +56,18 @@ const playerRow = (table: string, teamId: string) => ({
     TEPA: 30, EPAplay: 0.25, plays: 120, yards: 900, comppct: 0.66, passing_td: 8, rushing_td: 6,
 });
 
+// 'pregame-talent': the body the team_talent read answers (null: no rows, as every other unmocked table), or its failure
+type TalentRow = { team_id: number, talent_composite: number, blue_chip_ratio: number };
+const talent = vi.hoisted(() => ({ body: null as { data: unknown[], next: string | null } | null, fails: false, signals: [] as unknown[] }));
+const TALENT_2026 = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-team-talent-2026.json.gz', import.meta.url))).toString()) as { data: TalentRow[], next: null };
+
 const fetched: string[] = [];
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
-    wrappedFetch: async (url: string) => {
+    wrappedFetch: async (url: string, init?: RequestInit) => {
         const u = String(url);
         fetched.push(u);
+        if (u.includes('/team_talent?')) talent.signals.push(init?.signal);
         const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
         const summary = u.match(/football\/(college-football|nfl)\/summary\?event=(\d+)/);
         if (summary) {
@@ -76,6 +82,8 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
             const teamId = params.get('team_id');
             if (table === 'team_summaries' && teamId) return json({ data: [summaryRow(teamId, (params.get('select') ?? '').split(','))] });
             if (['passing', 'rushing', 'receiving'].includes(table) && teamId) return json({ data: [playerRow(table, teamId)] });
+            if (table === 'team_talent' && talent.fails) return new Response('{"detail":"no"}', { status: 400 });
+            if (table === 'team_talent' && talent.body) return json(talent.body);
             // the matchup-history read: both sides pinned, one orientation per call
             const [homeId, awayId] = [params.get('home_id'), params.get('away_id')];
             if (league === 'nfl' && homeId && awayId) {
@@ -327,4 +335,71 @@ describe('PreGamePage: championship-gold-contrast on a title game', () => {
         expect(html).not.toContain('championship.css');
         expect(body(html)).toBe('<body>');
     }, 60_000);
+});
+
+
+// 'pregame-talent' (S16): the Roster Talent table, from a real 2026 read of cfb.team_talent. Purdue (2509) is away at UCLA (26).
+describe('PreGamePage: pregame-talent', () => {
+    const at = async (state: Partial<typeof talent>, flagOverrides: Record<string, boolean> = {}, league: 'cfb' | 'nfl' = 'cfb') => {
+        fetched.length = 0;
+        Object.assign(talent, state);
+        try { return await render(league, flagOverrides); } finally { talent.body = null; talent.fails = false; }
+    };
+    const reads = () => fetched.filter((u) => u.includes('/team_talent?'));
+    /** the table's rows as their cells' text, or null without the table */
+    const rows = (html: string) => {
+        const block = html.match(/<div data-flag="pregame-talent">[\s\S]*?<\/table>/)?.[0];
+        return block ? [...block.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => c[1].trim())) : null;
+    };
+    const withRows = (edit: (r: TalentRow) => TalentRow | null) => ({ body: { data: TALENT_2026.data.map((r) => edit({ ...r })).filter((r) => r !== null), next: null } });
+
+    test("flag on: both teams' values and ranks, away first, from one read of the game's season", async () => {
+        const html = await at({ body: TALENT_2026 });
+        expect(rows(html)).toEqual([
+            ['#66', '799.8', 'Talent Composite', '811.0', '#61'],
+            ['#63', '5.4%', 'Blue-Chip Ratio', '8.2%', '#54'],
+        ]);
+        expect(reads()).toHaveLength(1);
+        // bounded: a stalled read times out and the page goes without the table
+        expect(talent.signals.at(-1)).toBeInstanceOf(AbortSignal);
+        expect(new URL(reads()[0]).searchParams.get('season')).toBe('2026');
+        expect(html).toContain("2026 ranks, among all divisions' teams.");
+    }, 60_000);
+
+    test('a value other teams share prints a tied rank, counted from the teams above it', async () => {
+        // the 12 real teams at composite 0 sit under 300 others (the table's dense rank says 278)
+        const html = await at(withRows((r) => r.team_id === 2509 ? { ...r, talent_composite: 0, blue_chip_ratio: 0 } : r));
+        const above = (key: 'talent_composite' | 'blue_chip_ratio') => TALENT_2026.data.filter((r) => r.team_id !== 2509 && r[key] > 0).length;
+        expect(above('talent_composite')).toBe(299);
+        expect(rows(html)!.map((r) => r.slice(0, 2))).toEqual([['T-#300', '0.0'], [`T-#${above('blue_chip_ratio') + 1}`, '0.0%']]);
+    }, 60_000);
+
+    test('a team with no row shows dashes; neither team: no table', async () => {
+        const one = rows(await at(withRows((r) => r.team_id === 2509 ? null : r)))!;
+        expect(one.map((r) => r.slice(0, 2))).toEqual([['—', '—'], ['—', '—']]);
+        expect(one[0].slice(3)).toEqual(['811.0', '#61']);
+        const none = await at(withRows((r) => [26, 2509].includes(r.team_id) ? null : r));
+        expect(rows(none)).toBeNull();
+        expect(none).toContain('</html>');
+    }, 120_000);
+
+    test('a failed read, or one that fills its limit, renders the page without the table', async () => {
+        // the API cuts at the limit and still answers next: null
+        const full = Array.from({ length: 1000 }, (_, i) => TALENT_2026.data[i] ?? { ...TALENT_2026.data[0], team_id: 900_000 + i });
+        for (const state of [{ fails: true }, { body: { data: full, next: null } }, { body: { ...TALENT_2026, next: 'more' } }]) {
+            const html = await at(state);
+            expect(reads().length).toBeGreaterThan(0);
+            expect(rows(html)).toBeNull();
+            expect(html).toContain('</html>');
+        }
+    }, 120_000);
+
+    test('flag off, or an NFL game: no table and no read', async () => {
+        for (const [flags, league] of [[{ 'pregame-talent': false }, 'cfb'], [{}, 'nfl']] as const) {
+            const html = await at({ body: TALENT_2026 }, flags, league); // inside the loop: each render clears the reads
+            expect(html).not.toContain('Roster Talent');
+            expect(html).not.toContain('pregame-talent');
+            expect(reads()).toHaveLength(0);
+        }
+    }, 120_000);
 });
