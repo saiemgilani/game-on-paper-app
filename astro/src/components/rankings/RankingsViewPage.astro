@@ -2,8 +2,8 @@
 /**
  * The analytic views of /rankings ('rankings-analytics', S10): Movement, Volatility and GoP vs Polls, in place of the poll
  * table. Every control is a plain <select> whose options are URLs, as on the Form page and the coach boards; the Movement
- * chart is the one island. A reader without Plus gets each view's first rows and the Plus card, as on the Plus boards
- * (middleware's Plus gate sets locals.plusTeaser), and nothing past the cut reaches the page.
+ * chart is the one island. A reader without Plus gets each view's first rows, never more than half of them, and the Plus
+ * card (middleware's Plus gate sets locals.plusTeaser), and nothing past the cut reaches the page.
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import DarkModeLogos from "../DarkModeLogos.astro";
@@ -12,13 +12,12 @@ import PlusTeaser from "../plus/PlusTeaser.astro";
 import { here, type RankingsParams } from "../../routes/rankings";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { assetUrl } from "../../utils/assetUrl";
-import { METRIC_YEAR } from "../../utils/constants";
 import { teamLogoUrl } from "../../utils/league";
 import { roundNumber } from "../../utils/misc";
 import { FLIPPED_NOTE } from "../../utils/multiples";
-import { PLUS_TEASER_ROWS, plusMark, teaserCutsBoard } from "../../utils/plus";
+import { PLUS_TEASER_ROWS, plusMark } from "../../utils/plus";
 import {
-    POLLS, POLL_DEPTH, RANKINGS_VIEWS, SHOW_GROUPS, missingWeeks, places, pollTeam, pollWeekName, pollWeekTick, rankingsHref, weekSlug, isSelection,
+    POLLS, POLL_DEPTH, RANKINGS_VIEWS, SHOW_GROUPS, VOLATILITY_TEASER_ROWS, missingWeeks, places, pollTeam, pollWeekName, pollWeekTick, rankingsHref, teaserRows, weekSlug, isSelection,
     type CompareRow, type Poll, type PollWeek, type RankingsState, type RankingsView,
 } from "../../utils/rankings";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
@@ -30,10 +29,10 @@ const name = POLLS[poll].name;
 const movement = data?.view === 'movement' ? data : null;
 const volatility = data?.view === 'volatility' ? data : null;
 const gop = data?.view === 'gop' ? data : null;
-// the teaser is the view's first rows (the chart's first lines), counted on what the view would show
-const teaser = Astro.locals.plusTeaser === true
-    && teaserCutsBoard((movement?.series ?? volatility?.summaries ?? gop?.comparison.ranked ?? []).length);
-const cut = <T,>(rows: readonly T[]): readonly T[] => (teaser ? rows.slice(0, PLUS_TEASER_ROWS) : rows);
+// the teaser is the view's first rows (the chart's first lines), with the card however few the view has; a view with no
+// rows at all (an empty season, a failed read) has nothing to sell
+const teaser = Astro.locals.plusTeaser === true && Boolean(movement ?? volatility ?? gop);
+const cut = <T,>(rows: readonly T[]): readonly T[] => (teaser ? rows.slice(0, teaserRows(rows.length, volatility ? VOLATILITY_TEASER_ROWS : PLUS_TEASER_ROWS)) : rows);
 
 const lines = (movement && teaser ? cut(movement.series) : movement?.lines ?? []).map((s) => ({ ...pollTeam(s.team_id), id: s.team_id, ranks: s.points.map(([, rank]) => rank) }));
 // a teaser draws the first group whatever the URL asks, so that is the one its select names
@@ -49,9 +48,6 @@ const entries: (CompareRow | null)[] = [...ranked, ...(unranked.length > 0 ? [nu
 const teamIds = [...new Set([...changes.flatMap((c) => [...c.entered, ...c.exited]), ...ranked, ...unranked].map((t) => t.team_id))];
 
 const at = (patch: Partial<RankingsState>) => rankingsHref({ view, poll, season, show, week: gop ? weekSlug(gop.week) : undefined, ...patch });
-// the current season's poll is today's table, with records and moves; a week on show keeps its week
-const pollHref = season === METRIC_YEAR && !gop ? rankingsHref({ view: 'poll', poll }) : at({ view: 'poll' });
-const viewHref = (v: RankingsView) => (v === 'poll' ? pollHref : at({ view: v }));
 // every poll week named here links to its whole table, which is free
 const tableHref = (w: PollWeek, p: Poll = w.poll) => here(Astro, rankingsHref({ view: 'poll', poll: p, season, week: weekSlug(w) }));
 const onShow = latest ?? gop?.week;
@@ -83,7 +79,7 @@ const unrated = ranked.some((r) => r.gop === null);
         <h1 class="fs-3 m-0 mb-2">{h1}</h1>
         <div class="d-flex flex-wrap gap-2 mb-2" id="rankings-controls">
             <select id="rankings-view" class="form-select w-auto" aria-label="View" onchange={SELECT_NAV}>
-                {(Object.keys(RANKINGS_VIEWS) as RankingsView[]).map((v) => <option value={viewHref(v)} selected={v === view}>{RANKINGS_VIEWS[v]}{plusMark(viewHref(v), Astro.locals)}</option>)}
+                {(Object.keys(RANKINGS_VIEWS) as RankingsView[]).map((v) => <option value={at({ view: v })} selected={v === view}>{RANKINGS_VIEWS[v]}{plusMark(at({ view: v }), Astro.locals)}</option>)}
             </select>
             <select id="rankings-poll" class="form-select w-auto" aria-label="Poll" onchange={SELECT_NAV}>
                 {/* one poll's team or week may not be in another, so only a group of places carries over */}
@@ -169,7 +165,8 @@ const unrated = ranked.some((r) => r.gop === null);
         {volatility && (
             <Fragment>
                 <p class="text-muted text-small mb-2">Chaos adds up the places every team moved from one poll to the next. Volatility is the standard deviation of those moves. An unranked team counts as No. {POLL_DEPTH + 1}.{poll === 'cfp' && committee}</p>
-                <div class="row">
+                {/* a season's only poll week so far leaves a teaser the card alone */}
+                {summaries.length > 0 && <div class="row">
                     <div class="col-lg-8 col-12">
                         <table class="table table-sm text-center" id="rankings-volatility">
                             <thead>
@@ -192,7 +189,7 @@ const unrated = ranked.some((r) => r.gop === null);
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </div>}
             </Fragment>
         )}
         {gop && (

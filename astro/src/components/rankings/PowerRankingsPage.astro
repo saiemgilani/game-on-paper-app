@@ -10,8 +10,8 @@ import type { PowerRankingsParams } from "../../routes/rankings";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { LEAGUES, teamLogoUrl } from "../../utils/league";
 import { generateColorRampValue, generateMarginalString } from "../../utils/misc";
-import { PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
-import { nflWeekName, places } from "../../utils/rankings";
+import { PLUS_TEASER_ROWS } from "../../utils/plus";
+import { nflWeekName, places, teaserRows } from "../../utils/rankings";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import { retrieveAllTeams, teamAbbr } from "../../utils/teams";
 
@@ -19,9 +19,9 @@ type Props = PowerRankingsParams;
 const { season, seasons, weeks, week, rows } = Astro.props;
 const href = (y: number, w?: number) => `/nfl/rankings?season=${y}${w === undefined ? '' : `&week=${w}`}`;
 
-// 'plus-teasers': a reader without Plus gets the first rows and the Plus card, as on the Plus boards
-const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(rows?.length ?? 0);
-const shown = teaser ? rows!.slice(0, PLUS_TEASER_ROWS) : rows ?? [];
+// 'plus-teasers': a reader without Plus gets the first rows, never more than half of them, and the Plus card
+const teaser = Astro.locals.plusTeaser === true && (rows?.length ?? 0) > 0;
+const shown = teaser ? rows!.slice(0, teaserRows(rows!.length, PLUS_TEASER_ROWS)) : rows ?? [];
 const names = new Map(retrieveAllTeams('nfl').map((t) => [String(t.team_id), t.name]));
 const shade = (rank: number) => generateColorRampValue(rank, LEAGUES.nfl.teamCount, true) ?? '';
 const weekName = (w: number) => nflWeekName(w, season);

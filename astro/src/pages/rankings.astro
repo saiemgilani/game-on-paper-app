@@ -40,7 +40,10 @@ const teamPath = (id: string | number) => footballTeamHref('cfb', id, poll?.seas
 // A failed fetch must NOT cache the unavailable page for that hour.
 if (r) {
     // the view has set its own policy (routes/rankings.ts)
-} else if (poll && (!picker || Object.keys(picker.weeks).length > 0)) {
+} else if (poll && picker && Object.keys(picker.weeks).length === 0) {
+    // ESPN's table is good and only its week list is missing: kept a minute, so an outage does not slow every visit
+    Astro.cache?.set({ maxAge: 60, swr: 60, tags: ["rankings"] });
+} else if (poll) {
     Astro.cache?.set({ maxAge: 3600, swr: 7200, tags: ["rankings"] });
 } else {
     Astro.cache?.set(false);
@@ -100,7 +103,7 @@ const shownSeason = poll?.season?.year ?? season ?? METRIC_YEAR;
                         ))}
                     </select>
                 )}
-                {picker && <PollSeasonSelects poll={shown} season={shownSeason} seasons={picker.seasons} weeks={shownSeason === METRIC_YEAR ? picker.weeks[shown] ?? [] : []} />}
+                {picker && <PollSeasonSelects onToday poll={shown} season={shownSeason} seasons={picker.seasons} weeks={shownSeason === METRIC_YEAR ? picker.weeks[shown] ?? [] : []} />}
             </div>
         </div>
         {!poll && (

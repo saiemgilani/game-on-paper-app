@@ -1,7 +1,6 @@
 ---
 /** The free poll table's season and week selects ('rankings-analytics', S10), on today's table and on any other week's. */
 import { SELECT_NAV } from "../../utils/adminView";
-import { METRIC_YEAR } from "../../utils/constants";
 import { pollWeekName, rankingsHref, weekSlug, type Poll, type PollWeek } from "../../utils/rankings";
 
 interface Props {
@@ -9,20 +8,26 @@ interface Props {
     season: number;
     seasons: number[];
     weeks: PollWeek[];
-    /** undefined on today's table */
     week?: PollWeek;
+    /** ESPN's current table, the page without a season or week */
+    onToday?: boolean;
 }
-const { poll, season, seasons, weeks, week } = Astro.props;
+const { poll, season, seasons, weeks, week, onToday = false } = Astro.props;
+// today's table can be ESPN's of a season the Data API does not have yet
 const years = seasons.includes(season) ? seasons : [season, ...seasons];
+const today = rankingsHref({ view: 'poll', poll });
 const href = (w: PollWeek) => rankingsHref({ view: 'poll', poll, season, week: weekSlug(w) });
 ---
 
 <select id="rankings-season" class="form-select w-auto" aria-label="Season" onchange={SELECT_NAV}>
+    {/* today's table names its own season and calls its week "Current"; any other page gets back to it here, where no season
+        is claimed for it: ESPN opens a season weeks before the Data API's metrics do */}
+    {!onToday && <option value={today}>Current</option>}
     {years.map((y) => <option value={rankingsHref({ view: 'poll', poll, season: y })} selected={y === season}>{y}</option>)}
 </select>
 {weeks.length > 0 && (
     <select id="rankings-week" class="form-select w-auto" aria-label="Week" onchange={SELECT_NAV}>
-        {season === METRIC_YEAR && <option value={rankingsHref({ view: 'poll', poll })} selected={!week}>Current</option>}
+        {onToday && <option value={today} selected>Current</option>}
         {weeks.toReversed().map((w) => <option value={href(w)} selected={week !== undefined && weekSlug(w) === weekSlug(week)}>{pollWeekName(w)}</option>)}
     </select>
 )}

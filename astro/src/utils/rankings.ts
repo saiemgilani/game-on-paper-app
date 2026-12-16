@@ -184,6 +184,14 @@ export function compareWeeks(rows: readonly PollRow[], ratings: readonly CfbRati
     return weeks.filter((w) => !isFinal(w)).map((w) => ({ ...w, through: isSelection(w) ? last : w.week - 1 })).filter((w) => rated.has(w.through));
 }
 
+/**
+ * The rows a rankings teaser shows a reader without Plus, the NFL page's included: at most `most`, and never more than half
+ * of what the view has. A view can have few rows (Volatility has one a week, and the committee's 2020 season was five), and
+ * the analysis is Plus (owner 2026-12-16), so unlike the boards' rule (utils/plus.ts teaserCutsBoard) none is shown whole.
+ */
+export const teaserRows = (rows: number, most: number): number => Math.min(most, Math.floor(rows / 2));
+export const VOLATILITY_TEASER_ROWS = 3;
+
 /** How far down GoP's ranking a team the poll left out is still listed: as deep as the poll itself goes. */
 export const POLL_DEPTH = 25;
 export interface CompareRow {

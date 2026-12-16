@@ -137,13 +137,16 @@ async function preparePollTable(Astro: AstroGlobal, season: number, seasons: num
 
 /**
  * The seasons and weeks today's poll table can go back to; null with the flag off, when nothing is read. The table is ESPN's
- * and never waits long for them: without them (`weeks` empty) it still renders, and the page is not kept.
+ * and never waits long for them: without them (`weeks` empty) it still renders, and the page keeps it a minute. A read past
+ * the deadline finishes after the response, so the next render finds it in KV.
  */
 export async function pollPicker(Astro: AstroGlobal): Promise<null | { seasons: number[]; weeks: WeeksByPoll }> {
     if (!isFeatureEnabled(RANKINGS_FLAG, Astro.locals)) return null;
     const seasons = seasonsOf('cfb');
+    const read = retrievePolls(METRIC_YEAR);
+    (Astro.locals as any).cfContext?.waitUntil?.(read.catch(() => {}));
     try {
-        return { seasons, weeks: weeksByPoll(await withDeadline(retrievePolls(METRIC_YEAR), 3000, 'the poll weeks')) };
+        return { seasons, weeks: weeksByPoll(await withDeadline(read, 3000, 'the poll weeks')) };
     } catch (e) {
         console.error(`ERROR while reading the ${METRIC_YEAR} poll weeks: ${e}`);
         return { seasons, weeks: {} };
