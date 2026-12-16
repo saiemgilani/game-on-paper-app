@@ -140,21 +140,36 @@ describe('the charts', () => {
         const extra = await build('cfb', 'sec', 'off', (rows) => [...rows, { ...alabama(rows), season_type: 4, week: 1 }, { ...alabama(rows), season_type: 5, week: 5 }]);
         expect(extra).toEqual(await build('cfb', 'sec', 'off'));
     });
-    test('the median is of the games that week, from three up', async () => {
+    test("the median is of the conference's teams that week, from three teams up", async () => {
         expect([median([3, 1, 2]), median([4, 1, 3, 2]), median([5])]).toEqual([2, 2.5, 5]);
+        const at = async (lg: MultiplesLeague, slug: string, metric: MultiplesMetric, x: number) => (await build(lg, slug, metric)).median.find((p) => p.x === x);
+        // SEC week 8: 16 teams in 8 games, the two in the middle at 0.05 and 0.07
         const ids = new Set(FX.cfb.teams.filter((t) => t.conference === 'SEC').map((t) => t.team_id));
-        const m = await build('cfb', 'sec', 'off');
-        for (const w of [1, 5, 13]) {
-            const v = FX.cfb.splits.filter((r) => ids.has(r.team_id) && r.season_type === 2 && r.week === w).map((r) => r.epa_per_play!).toSorted((a, b) => a - b);
-            const mid = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
-            expect(m.median.find((p) => p.x === w), `week ${w}`).toEqual({ x: w, y: r4(mid), games: v.length });
-        }
-        // the title game is the conference's only one in week 15: two teams' values, so no median
-        expect(m.teams.flatMap((t) => t.games).filter((g) => g.x === 15)).toHaveLength(2);
-        expect(m.median.some((p) => p.x === 15)).toBe(false);
+        const week8 = FX.cfb.splits.filter((r) => ids.has(r.team_id) && r.season_type === 2 && r.week === 8);
+        expect([week8.length, new Set(week8.map((r) => r.game_id)).size]).toEqual([16, 8]);
+        expect(await at('cfb', 'sec', 'off', 8)).toEqual({ x: 8, y: 0.06, teams: 16 });
+        // a division's last week: four teams in two games keep their median, and the defense has its own
+        const south = raw('nfl', 'CAR').concat(raw('nfl', 'TB'), raw('nfl', 'ATL'), raw('nfl', 'NO')).filter((r) => r.week === 18);
+        expect(new Set(south.map((r) => r.game_id)).size).toBe(2);
+        expect(await at('nfl', 'nfc-south', 'off', 18)).toEqual({ x: 18, y: -0.0835, teams: 4 });
+        const allowed = south.map((r) => other('nfl', r).epa_per_play!).toSorted((a, b) => a - b);
+        expect(await at('nfl', 'nfc-south', 'def', 18)).toEqual({ x: 18, y: r4((allowed[1] + allowed[2]) / 2), teams: 4 });
+        // Big 12 week 1: three teams played twice, so 19 values from 16 teams
+        expect((await at('cfb', 'big-12', 'off', 1))).toEqual({ x: 1, y: 0.19, teams: 16 });
+        // the SEC title game is two teams, and FBS Independents are two all season: no median
+        expect(await at('cfb', 'sec', 'off', 15)).toBeUndefined();
         expect((await build('cfb', 'fbs-independents', 'off')).median).toEqual([]);
-        // an NFL division in a bye week has three games, and keeps its median
-        expect((await build('nfl', 'nfc-south', 'off')).median.some((p) => p.games === 3)).toBe(true);
+        // one team twice and another once is three values and two teams: none either
+        const two = new Set([2306, 239].map(String));
+        const pair = await build('cfb', 'big-12', 'off', (rows) => rows.filter((r) => two.has(r.team_id)));
+        expect(pair.teams.flatMap((t) => t.games).filter((g) => Math.floor(g.x) === 1)).toHaveLength(3);
+        expect(pair.median).toEqual([]);
+    });
+    test('the net view has no median, which is zero by construction inside a conference; offense and defense have one', async () => {
+        for (const [lg, slug] of [['cfb', 'sec'], ['nfl', 'afc']] as const) {
+            expect((await build(lg, slug, 'margin')).median, slug).toEqual([]);
+            for (const metric of ['off', 'def'] as const) expect((await build(lg, slug, metric)).median.length, `${slug} ${metric}`).toBeGreaterThan(10);
+        }
     });
     test('a game without both sides has no defense or net point, and never a zero', async () => {
         const gone = raw('nfl', 'CAR')[0];
@@ -271,7 +286,7 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(html).toContain('aria-label="Enlarge georgia"');
         expect(html.match(/<astro-island[^>]*LeagueMultiples/g)).toHaveLength(1);
         expect(html).toContain('img.team-logo-333 {'); // DarkModeLogos' dark-mode rule
-        expect(text(html.split('id="multiples-scale">')[1].split('</p>')[0])).toBe('Every chart runs from -0.50 to 0.75 EPA/play. Select a team to compare it with the median. Data shown is from every game, FCS opponents and the postseason (P) included.');
+        expect(text(html.split('id="multiples-scale">')[1].split('</p>')[0])).toBe('Every chart runs from -0.50 to 0.75 EPA/play, bottom to top. Select a team to compare it with the median of these teams. Data shown is from every game, FCS opponents and the postseason (P) included.');
         const rows = tableRows(html);
         expect(rows).toHaveLength(18); // the head, 16 teams, the median
         expect(new Set(rows.map((r) => r.length))).toEqual(new Set([20]));
@@ -284,13 +299,17 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(links).toContain('/nfl/charts/league?season=2025&conference=afc&metric=def');
         expect(links).toContain('/nfl/charts/league?season=2025&conference=nfc-south&metric=margin');
     });
-    test('the NFL: a division by abbreviation, its own logos; defense says lower is better, net is signed', async () => {
+    test('the NFL: a division by abbreviation, its own logos; defense says its axis is flipped, net is signed, has no median and says what zero means', async () => {
         const def = await render('nfl', '?season=2025&conference=nfc-south&metric=def');
         expect([...def.matchAll(/aria-label="Enlarge (\w+)"/g)].map((m) => m[1])).toEqual(['ATL', 'CAR', 'NO', 'TB']);
         expect(def).toContain('teamlogos/nfl/500/car.png');
-        expect(def).toContain('EPA/play, lower is better.');
-        expect(def).toContain('Data shown is from regular season games only.');
-        const net = tableRows(await render('nfl', '?season=2025&conference=nfc-south&metric=margin'));
+        const intro = (html: string) => text(html.split('id="multiples-scale">')[1].split('</p>')[0]).replace(/&#39;/g, "'");
+        expect(intro(def)).toBe("Every chart runs from 0.50 to -0.50 EPA/play, bottom to top. NOTE: y-axis is flipped to ensure 'good' performances are towards the top and 'bad' performances are towards the bottom. Select a team to compare it with the median of these teams. Data shown is from regular season games only.");
+        expect(tableRows(def).at(-1)![0]).toBe('Median');
+        const page = await render('nfl', '?season=2025&conference=nfc-south&metric=margin');
+        expect(intro(page)).toMatch(/bottom to top\. Zero is the line to compare with: above it, a team gained more EPA\/play than it allowed\. Select a team to enlarge it\. Data/);
+        const net = tableRows(page);
+        expect(net.map((r) => r[0])).toEqual(['Team', 'ATL', 'CAR', 'NO', 'TB']);
         for (const c of net.slice(1).flatMap((r) => r.slice(1))) expect(c).toMatch(/^([+-]\d\.\d\d|—)$/);
     });
     test('two games in one week share a cell', async () => {

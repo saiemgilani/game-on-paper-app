@@ -521,7 +521,7 @@ export const FLAGS: Record<string, FeatureState> = {
     'form': 'preview',
     // League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference
     // (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges
-    // one against the conference median. Every value is the producer's (team_opponent_splits, the defense being the
+    // one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the
     // opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the
     // page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are
     // the site's 404. On promotion: purge both paths, whose public 404s are cached.

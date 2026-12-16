@@ -12,7 +12,7 @@ import { assetUrl } from "../../utils/assetUrl";
 import { METRIC_YEAR } from "../../utils/constants";
 import { LEAGUES, leaguePath, teamLogoUrl } from "../../utils/league";
 import { STANDARD_THEME_COLOR, formatMetricValue, generateTeamMetricTitle, pickGameColors } from "../../utils/misc";
-import { MULTIPLES_METRICS, multiplesHref, type MultiplesMetric } from "../../utils/multiples";
+import { FLIPPED_NOTE, MULTIPLES_METRICS, multiplesHref, type MultiplesMetric } from "../../utils/multiples";
 
 type Props = MultiplesParams;
 const { league, season, metric, conferences, conference, asked, charts, colors } = Astro.props;
@@ -30,6 +30,9 @@ const breadcrumbs: PageBreadcrumb[] = [
     { title: "League", url: pageUrl, active: true },
 ];
 const fmt = (v: number) => formatMetricValue(v, 'num2', metric === 'margin');
+const { min, max } = charts?.scale ?? { min: 0, max: 0 };
+// a defense's axis is flipped (LeagueMultiples.svelte)
+const [low, high] = metric === 'def' ? [max, min] : [min, max];
 // one color decision per theme: the team's line must read on the page and stand apart from the median's theme blue
 const teams = charts?.teams.map((t) => {
     const { light, dark } = pickGameColors(colors[t.id], { color: STANDARD_THEME_COLOR });
@@ -44,7 +47,7 @@ const teams = charts?.teams.map((t) => {
     <div class="container" data-flag="league-multiples">
         <h1 class="fs-3 m-0">{h1}</h1>
         {charts && charts.weeks.length > 0 && (
-            <p class="m-0 mb-2 text-muted text-small" id="multiples-scale">Every chart runs from {fmt(charts.scale.min)} to {fmt(charts.scale.max)} EPA/play{metric === 'def' && ', lower is better'}. Select a team to compare it with the median. {league === 'cfb' ? 'Data shown is from every game, FCS opponents and the postseason (P) included.' : 'Data shown is from regular season games only.'}</p>
+            <p class="m-0 mb-2 text-muted text-small" id="multiples-scale">Every chart runs from {fmt(low)} to {fmt(high)} EPA/play, bottom to top. {metric === 'def' && `${FLIPPED_NOTE} `}{metric === 'margin' && 'Zero is the line to compare with: above it, a team gained more EPA/play than it allowed. '}{charts.median.length > 0 ? 'Select a team to compare it with the median of these teams.' : 'Select a team to enlarge it.'} {league === 'cfb' ? 'Data shown is from every game, FCS opponents and the postseason (P) included.' : 'Data shown is from regular season games only.'}</p>
         )}
         <div class="d-flex flex-wrap gap-2 mb-3" id="multiples-controls">
             <select id="multiples-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
@@ -62,7 +65,7 @@ const teams = charts?.teams.map((t) => {
         {charts === null && <p class="text-muted" id="multiples-unavailable">The charts are temporarily unavailable. Please try again shortly.</p>}
         {charts !== null && charts.weeks.length === 0 && <p class="text-muted" id="multiples-empty">No games yet this season.</p>}
         {charts !== null && charts.weeks.length > 0 && (
-            <LeagueMultiples client:idle teams={teams} weeks={charts.weeks} median={charts.median} scale={charts.scale} title={metricTitle(metric)} conference={conference!.name} signed={metric === 'margin'} />
+            <LeagueMultiples client:idle teams={teams} weeks={charts.weeks} median={charts.median} scale={charts.scale} title={metricTitle(metric)} conference={conference!.name} metric={metric} />
         )}
     </div>
 </GenericPage>

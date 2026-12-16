@@ -1,18 +1,20 @@
 <script lang="ts">
     // League small multiples (S11, 'league-multiples'): one island draws every team's small chart on one shared pair of
-    // axes, and a press enlarges one against the conference median, in a native <dialog> as the Feedback sheet is.
+    // axes, and a press enlarges one against the median of the conference's teams, in a native <dialog> as the Feedback sheet is.
     import { flushSync } from 'svelte';
     import Chart from 'chart.js/auto';
     import { chartGridLines } from '../../resources/chart';
     import { formatMetricValue } from '../../utils/misc';
-    import type { Multiples, MultiplesTeam } from '../../utils/multiples';
+    import { FLIPPED_NOTE, type Multiples, type MultiplesMetric, type MultiplesTeam } from '../../utils/multiples';
 
     type Colors = Record<'light' | 'dark', { line: string, median: string }>;
     type Team = MultiplesTeam & { logo: string, colors: Colors };
-    type Props = Pick<Multiples, 'weeks' | 'median' | 'scale'> & { teams: Team[], title: string, conference: string, signed: boolean };
-    const { teams, weeks, median, scale, title, conference, signed }: Props = $props();
+    type Props = Pick<Multiples, 'weeks' | 'median' | 'scale'> & { teams: Team[], title: string, conference: string, metric: MultiplesMetric };
+    const { teams, weeks, median, scale, title, conference, metric }: Props = $props();
 
-    const fmt = (v: unknown) => formatMetricValue(v, 'num2', signed);
+    const fmt = (v: unknown) => formatMetricValue(v, 'num2', metric === 'margin');
+    // less allowed is better, so a defense's axis is flipped, as on the site's other charts (TrendsChart, ChartBuilder)
+    const flipped = $derived(metric === 'def');
     const medianTitle = $derived(`${conference} median`);
     const labels = $derived(new Map(weeks.map((w) => [w.x, w.label])));
     const medians = $derived(new Map(median.map((m) => [m.x, m.y])));
@@ -69,6 +71,7 @@
                         border: { color: ink },
                     },
                     y: {
+                        reverse: flipped,
                         min: scale.min,
                         max: scale.max,
                         afterBuildTicks: (axis) => { if (!large) axis.ticks = [...new Set([scale.min, 0, scale.max])].map((value) => ({ value })); },
@@ -83,7 +86,7 @@
                     tooltip: {
                         callbacks: {
                             title: () => '',
-                            label: (item) => (item.datasetIndex === 0 ? `${team.games[item.dataIndex].label}: ${fmt(item.parsed.y)}` : `${medianTitle}: ${fmt(item.parsed.y)} (${median[item.dataIndex].games} games)`),
+                            label: (item) => (item.datasetIndex === 0 ? `${team.games[item.dataIndex].label}: ${fmt(item.parsed.y)}` : `${medianTitle}: ${fmt(item.parsed.y)} (${median[item.dataIndex].teams} teams)`),
                         },
                     },
                 },
@@ -135,14 +138,16 @@
         </div>
         <div class="modal-body">
             <div class="position-relative large-chart"><canvas {@attach draw(picked, true)} aria-hidden="true"></canvas></div>
-            {#if median.length === 0}<p class="text-muted text-small m-0">No median: fewer than three games in every week.</p>{/if}
+            {#if flipped}<p class="text-muted text-small m-0">{FLIPPED_NOTE}</p>{/if}
+            {#if metric === 'margin'}<p class="text-muted text-small m-0">Zero is the line to compare with: above it, the team gained more EPA/play than it allowed.</p>
+            {:else if median.length === 0}<p class="text-muted text-small m-0">No median: no week had three of these teams playing.</p>{/if}
             <div class="visually-hidden">
                 <table>
                     <caption>{title} by game</caption>
-                    <thead><tr><th scope="col">Game</th><th scope="col">{title}</th><th scope="col">{medianTitle}</th></tr></thead>
+                    <thead><tr><th scope="col">Game</th><th scope="col">{title}</th>{#if median.length > 0}<th scope="col">{medianTitle}</th>{/if}</tr></thead>
                     <tbody>
                         {#each picked.games as g (g.x)}
-                        <tr><th scope="row">{g.label}</th><td>{fmt(g.y)}</td><td>{fmt(medians.get(Math.floor(g.x)))}</td></tr>
+                        <tr><th scope="row">{g.label}</th><td>{fmt(g.y)}</td>{#if median.length > 0}<td>{fmt(medians.get(Math.floor(g.x)))}</td>{/if}</tr>
                         {/each}
                     </tbody>
                 </table>

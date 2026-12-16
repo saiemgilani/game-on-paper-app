@@ -1,5 +1,5 @@
 // League small multiples (S11, 'league-multiples'): the SEC's 16 charts, one enlarged against the median by keyboard, the
-// net view, then an NFL division. Each select is a link. The evidence build forces every 'preview' flag on.
+// flipped defense axis, the net view, then an NFL division. Each select is a link. The evidence build forces every 'preview' flag on.
 export default async (page, base) => {
   const charts = page.locator('#multiples-grid button');
   const pick = async (id, label, url) => {
@@ -18,6 +18,8 @@ export default async (page, base) => {
   await page.goto(base + '/charts/league?season=2025&conference=sec', { waitUntil: 'networkidle', timeout: 90_000 });
   if ((await charts.count()) !== 16) throw new Error('expected 16 SEC charts');
   await page.waitForTimeout(1500);
+  await enlarge(0);
+  await pick('#multiples-metric', 'Def EPA/Play', /metric=def/);
   await enlarge(0);
   await pick('#multiples-metric', 'Net EPA/Play', /metric=margin/);
   await pick('#multiples-conference', 'Big Ten', /conference=big-ten/);

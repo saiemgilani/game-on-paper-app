@@ -2,7 +2,7 @@
  * League small multiples (S11, 'league-multiples'): every team in a conference as its own EPA/play-by-game line, on one
  * shared pair of axes. Each value is the producer's (`{league}.team_opponent_splits`, resources/multiples.ts: one row per
  * team per game, its offense); the defense is the opponent's row of the same game. This picks the view from the URL,
- * places each game on the week axis and takes the conference median of each week. Kept free of the Data API client so the
+ * places each game on the week axis and takes the median of the conference's teams each week. Kept free of the Data API client so the
  * middleware can import the path gate.
  */
 import { conferenceOptions, conferenceSlug, type ConferenceOption } from './conferenceFilter';
@@ -71,18 +71,22 @@ export interface MultiplesGame {
     label: string;
 }
 export interface MultiplesTeam { id: string; name: string; games: MultiplesGame[] }
-export interface MultiplesMedian { x: number; y: number; games: number }
+/** A week's median, and how many of the conference's teams played in it. */
+export interface MultiplesMedian { x: number; y: number; teams: number }
 export interface Multiples {
     teams: MultiplesTeam[];
     /** every place on the shared axis: the regular season's weeks, then the postseason's as P1, P2, ... */
     weeks: { x: number; label: string }[];
+    /** none in the net view: a game inside the conference is one team's plus and the other's equal minus, so it is zero by construction */
     median: MultiplesMedian[];
     /** the one y scale of every chart on the page */
     scale: { min: number; max: number };
 }
 
-/** Fewer games than this in a week and there is no median: it would be one or two teams' own lines. */
-export const MEDIAN_MIN_GAMES = 3;
+/** Fewer teams than this in a week and there is no median: it would be one or two teams' own lines. */
+export const MEDIAN_MIN_TEAMS = 3;
+/** On a defensive metric, the note the site's other charts draw when they flip an axis (TrendsChart, ChartBuilder), word for word. */
+export const FLIPPED_NOTE = "NOTE: y-axis is flipped to ensure 'good' performances are towards the top and 'bad' performances are towards the bottom.";
 /** the y scale's bounds are whole multiples of this */
 const SCALE_STEP = 0.25;
 
@@ -103,7 +107,7 @@ function score(r: SplitRow): string {
     return us === null || them === null ? '' : `, ${us > them ? 'W' : us < them ? 'L' : 'T'} ${us}-${them}`;
 }
 
-/** The conference's charts: its teams by name, the axis they share and the median of each week's games. */
+/** The conference's charts: its teams by name, the axis they share and the median of its teams each week. */
 export function buildMultiples(splits: readonly SplitRow[], teams: readonly SeasonTeam[], conference: ConferenceOption, metric: MultiplesMetric): Multiples {
     const members = teams.filter((t) => t[conference.column ?? 'conference'] === conference.name);
     const names = new Map(teams.map((t) => [t.team_id, t.pos_team]));
@@ -134,7 +138,8 @@ export function buildMultiples(splits: readonly SplitRow[], teams: readonly Seas
         const when = r.season_type === 2 ? `Week ${r.week}` : 'Postseason';
         return `${when} ${r.neutral_site || r.is_home ? 'vs' : 'at'} ${opponent}${score(r)}`;
     };
-    const bySlot = new Map<number, number[]>();
+    // a week's values by team: a team that played twice in it has both in the median, and counts once
+    const bySlot = new Map<number, { team: string; y: number }[]>();
     const charts = members.map((t) => {
         const own = rows.filter((r) => r.team_id === t.team_id).sort((a, b) => Date.parse(a.game_date) - Date.parse(b.game_date));
         const inSlot = Map.groupBy(own, slotOf);
@@ -142,7 +147,7 @@ export function buildMultiples(splits: readonly SplitRow[], teams: readonly Seas
             const y = value(r);
             if (y === null) return [];
             const slot = slotOf(r), same = inSlot.get(slot)!;
-            bySlot.set(slot, [...(bySlot.get(slot) ?? []), y]);
+            bySlot.set(slot, [...(bySlot.get(slot) ?? []), { team: t.team_id, y }]);
             return [{ x: slot + same.indexOf(r) / same.length, y: round4(y), label: label(r) }];
         });
         // by place, not date: a game moved to a later date keeps its week, and a line never doubles back
@@ -153,8 +158,9 @@ export function buildMultiples(splits: readonly SplitRow[], teams: readonly Seas
     return {
         teams: charts,
         weeks,
-        median: [...bySlot].filter(([, v]) => v.length >= MEDIAN_MIN_GAMES).sort(([a], [b]) => a - b)
-            .map(([x, v]) => ({ x, y: round4(median(v)), games: v.length })),
+        median: metric === 'margin' ? [] : [...bySlot].sort(([a], [b]) => a - b)
+            .map(([x, v]) => ({ x, y: round4(median(v.map((g) => g.y))), teams: new Set(v.map((g) => g.team)).size }))
+            .filter((m) => m.teams >= MEDIAN_MIN_TEAMS),
         scale: { min: Math.floor(Math.min(...all) / SCALE_STEP) * SCALE_STEP, max: Math.ceil(Math.max(...all) / SCALE_STEP) * SCALE_STEP },
     };
 }
