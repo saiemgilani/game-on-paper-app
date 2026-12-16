@@ -219,6 +219,7 @@ describe('rendered', () => {
     });
     test('the Storm beside the WNBA average', async () => {
         const html = await page('wnba', STORM);
+        expect(text(html)).toContain('over the 2016 to 2026 seasons, the WNBA gap is +0.56, and +0.44 if they count as going.');
         expect(text(html.split('id="two-for-one-table"')[1].split('</thead>')[0])).toContain('WNBA Avg');
         expect(cells(html)).toMatchObject({ went: ['34', '28.3'], held: ['24', '25.5'], 'go-rate': ['58.6%', '52.6%'] });
     });
@@ -240,7 +241,7 @@ describe('rendered', () => {
         const html = await card({ data: twoForOneCard(FIX.nba.season, NETS) });
         expect(text(html)).not.toMatch(/value of|worth|should go/i);
         expect(text(html)).toContain('describes what happened, not what going 2-for-1 causes');
-        expect(text(html)).toContain('an early turnover or foul before a shot are in neither count, which makes going look somewhat better than it was');
+        expect(text(html)).toContain('an early turnover or foul before a shot are in neither count, which makes going look somewhat better than it was: over the 2015-16 to 2025-26 seasons, the NBA gap is +0.52, and +0.42 if they count as going.');
         const id = html.match(/popovertarget="([^"]+)"/)![1];
         expect(html).toContain(`<div id="${id}" popover`);
         // the range's meaning is in the tap definition, not only in a hover title

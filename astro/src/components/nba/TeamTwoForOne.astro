@@ -19,6 +19,12 @@ const dash = '—';
 const pct = (v: number | null) => (v === null ? dash : fmtPct(v));
 const net = (v: number | null) => (v === null ? dash : generateMarginalString(v, 1, 1));
 const range = (l: TwoForOneLine) => (l.net === null || l.netMargin === null ? dash : `${net(l.net - l.netMargin)} to ${net(l.net + l.netMargin)}`);
+// The league's gap over eleven regular seasons: as the card counts, and with possessions that ended in an early turnover or
+// foul counted as going (owner 2026-12-16: show both). From sportsdataverse-py tools/models/nba_two_for_one_early_ends.csv.
+const EARLY_ENDS = {
+    nba: { span: '2015-16 to 2025-26', now: 0.52, counted: 0.42 },
+    wnba: { span: '2016 to 2026', now: 0.56, counted: 0.44 },
+}[league as 'nba' | 'wnba'];
 // `n`: the possessions behind the cell (the smaller side of a comparison)
 const ROWS: { key: string; label: string; hover: string; sub?: true; cell: (l: TwoForOneLine) => string; n: (l: TwoForOneLine) => number }[] = [
     { key: 'go-rate', label: 'Go rate', hover: 'Went 2-for-1, as a share of went plus held', cell: (l) => pct(l.goRate), n: (l) => l.went + l.held },
@@ -47,7 +53,7 @@ const muted = data !== null && ROWS.some((r) => small(data.team, r) || small(dat
       </tbody>
     </table>
   </div>
-  <p class="small text-muted mb-0" id="two-for-one-note">{muted && `Gray: fewer than ${MIN_SAMPLE} possessions. `}Score, lineups and opponent all shape the choice, so the net points gap describes what happened, not what going 2-for-1 causes. Possessions that ended in an early turnover or foul before a shot are in neither count, which makes going look somewhat better than it was.</p>
+  <p class="small text-muted mb-0" id="two-for-one-note">{muted && `Gray: fewer than ${MIN_SAMPLE} possessions. `}Score, lineups and opponent all shape the choice, so the net points gap describes what happened, not what going 2-for-1 causes. Possessions that ended in an early turnover or foul before a shot are in neither count, which makes going look somewhat better than it was: over the {EARLY_ENDS.span} seasons, the {LEAGUES[league].shortName} gap is {generateMarginalString(EARLY_ENDS.now, 2, 2)}, and {generateMarginalString(EARLY_ENDS.counted, 2, 2)} if they count as going.</p>
   <Fragment set:html={metricHelpPopovers(['two_for_one'], 'basketball', league)} />
   </Fragment>)}
 </section>
