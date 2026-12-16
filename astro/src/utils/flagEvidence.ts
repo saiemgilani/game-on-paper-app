@@ -617,7 +617,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'pregame-models': {
         leagues: ['cfb'], routes: ['/game/401874396', '/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333', '/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194'],
-        reads: ['cfb/fpi_weekly', 'cfb/recruiting_proj'], gates: ['owner-decision'], prs: [870],
+        reads: ['cfb/fpi_weekly', 'cfb/recruiting_proj'], gates: ['owner-decision'], prs: [869],
         todo: 'the sample game is a 2026 bowl, pregame only until it kicks off (2026-12-31): swap in a scheduled game after. '
             + 'cfb.recruiting_proj has no 2026 rows yet, so a 2026 team has no projected wins. After the gop-plus flip, check the 2025 matchup signed out: FPI, then the Plus card in place of the projected wins',
     },
