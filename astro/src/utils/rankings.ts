@@ -61,9 +61,8 @@ export function pickPoll(available: readonly Poll[], asked: string | null): { po
 }
 
 /** One poll's place in a season: ESPN's week w is the poll released entering week w, so it has seen the games through w-1. */
-export interface PollWeek { season_type: number; week: number }
+export interface PollWeek { poll: Poll; season_type: number; week: number }
 export interface PollRow extends PollWeek {
-    poll: Poll;
     team_id: string;
     /** null: ranked the poll before and not this one (`exited`) */
     rank: number | null;
@@ -72,7 +71,6 @@ export interface PollRow extends PollWeek {
     exited: boolean;
 }
 export interface PollSummary extends PollWeek {
-    poll: Poll;
     /** both null in a poll's first week: nothing to move from */
     volatility: number | null;
     chaos: number | null;
@@ -81,21 +79,35 @@ export interface PollSummary extends PollWeek {
 }
 
 const order = (w: PollWeek) => w.season_type * 100 + w.week;
-export const isFinal = (w: PollWeek) => w.season_type === 3;
+/**
+ * ESPN files one ranking a season under the postseason (season_type 3, week 1). For AP and Coaches it is the final poll,
+ * after the last bowl. The committee never ranks after the bowls: its row there is the Selection ranking that set them
+ * (2014 and 2020 have one; other seasons file it as the last regular week).
+ */
+export const isFinal = (w: PollWeek) => w.season_type === 3 && w.poll !== "cfp";
+export const isSelection = (w: PollWeek) => w.season_type === 3 && w.poll === "cfp";
 
-/** "Week 5", "Preseason" (ESPN's week 1 poll comes out before any game) or "Final" (after the postseason). */
-export const pollWeekName = (w: PollWeek): string => (isFinal(w) ? "Final" : w.week === 1 ? "Preseason" : `Week ${w.week}`);
+/** The committee's postseason row only repeats its week before (2014): the same ranking filed twice, so it is not a week of its own. */
+export function withoutRepeatedSelection(rows: PollRow[]): PollRow[] {
+    const repeated = rows.filter(isSelection).every((r) => r.rank !== null && r.rank === r.prev_rank);
+    return repeated ? rows.filter((r) => !isSelection(r)) : rows;
+}
+/** The same on the week summaries, where a repeat is a week nobody moved. */
+export const withoutRepeatedSummary = (rows: PollSummary[]): PollSummary[] => rows.filter((r) => !isSelection(r) || r.chaos !== 0);
+
+/** "Week 5", "Preseason" (ESPN's week 1 poll comes out before any game), "Final" or "Selection". */
+export const pollWeekName = (w: PollWeek): string => (isFinal(w) ? "Final" : isSelection(w) ? "Selection" : w.week === 1 ? "Preseason" : `Week ${w.week}`);
 /** The same on a chart's axis or a table's head. */
-export const pollWeekTick = (w: PollWeek): string => (isFinal(w) ? "Final" : w.week === 1 ? "Pre" : String(w.week));
+export const pollWeekTick = (w: PollWeek): string => (w.season_type === 3 ? pollWeekName(w) : w.week === 1 ? "Pre" : String(w.week));
 
-/** The weeks these rows cover, in order. */
+/** The weeks one poll's rows cover, in order. */
 export function pollWeeks(rows: readonly PollWeek[]): PollWeek[] {
-    return [...new Map(rows.map((r) => [order(r), { season_type: r.season_type, week: r.week }])).values()].sort((a, b) => order(a) - order(b));
+    return [...new Map(rows.map((r) => [order(r), { poll: r.poll, season_type: r.season_type, week: r.week }])).values()].sort((a, b) => order(a) - order(b));
 }
 
 /** Regular-season weeks with no poll between two that have one (the 2004 AP poll's week 2), which the axis steps over. */
 export function missingWeeks(weeks: readonly PollWeek[]): number[] {
-    const regular = weeks.filter((w) => !isFinal(w)).map((w) => w.week);
+    const regular = weeks.filter((w) => w.season_type === 2).map((w) => w.week);
     return Array.from({ length: Math.max(0, (regular.at(-1) ?? 0) - (regular[0] ?? 0)) }, (_, i) => regular[0] + i).filter((w) => !regular.includes(w));
 }
 
@@ -145,12 +157,19 @@ export interface CfbRating { team_id: string; through_week: number; net_rank: nu
  * The weeks one poll can be compared with the ratings, in order: week w's poll came out before week w's games, so it goes
  * with the ratings through week w-1. The rows say so: of the ranked AP teams that lost in week w, 78 of 79 (2025) and 76 of
  * 80 (2026) fell in week w+1's poll, against 27 of 69 and 25 of 83 in week w's own. The final poll has seen the postseason,
- * which no weekly rating counts, and the preseason poll has no games before it: neither is compared.
+ * which no weekly rating counts, and the preseason poll has no games before it: neither is compared. The committee's
+ * Selection ranking comes after its last regular week's games and before the bowls, so it goes with the ratings through
+ * that week (2020: through Week 16, the conference title games).
  */
-export function compareWeeks(rows: readonly PollRow[], ratings: readonly CfbRating[], poll: Poll): number[] {
+export interface CompareWeek extends PollWeek { through: number }
+export function compareWeeks(rows: readonly PollRow[], ratings: readonly CfbRating[], poll: Poll): CompareWeek[] {
     const rated = new Set(ratings.map((r) => r.through_week));
-    return pollWeeks(rows.filter((r) => r.poll === poll)).filter((w) => !isFinal(w) && rated.has(w.week - 1)).map((w) => w.week);
+    const weeks = pollWeeks(rows.filter((r) => r.poll === poll));
+    const last = weeks.findLast((w) => w.season_type === 2)?.week ?? 0;
+    return weeks.filter((w) => !isFinal(w)).map((w) => ({ ...w, through: isSelection(w) ? last : w.week - 1 })).filter((w) => rated.has(w.through));
 }
+/** The week in a URL: `?week=9`, `?week=selection`. */
+export const weekSlug = (w: PollWeek): string => (isSelection(w) ? "selection" : String(w.week));
 
 /** How far down GoP's ranking a team the poll left out is still listed: as deep as the poll itself goes. */
 export const POLL_DEPTH = 25;
@@ -170,19 +189,20 @@ export interface Comparison {
     ranked: CompareRow[];
     /** GoP's top 25 the poll leaves out, GoP's order */
     unranked: CompareRow[];
-    /** the other polls that came out that week, in POLLS order */
+    /** the other polls that came out that week, in POLLS order; none beside Selection, since AP and Coaches next rank after the bowls */
     others: Poll[];
     /** teams the ratings rank, and the fewest and most games behind a rating in these rows */
     rated: number;
     games: [number, number] | null;
 }
-export function comparePoll(rows: readonly PollRow[], ratings: readonly CfbRating[], poll: Poll, week: number): Comparison {
-    const now = rows.filter((r) => r.season_type === 2 && r.week === week && r.rank !== null);
+export function comparePoll(rows: readonly PollRow[], ratings: readonly CfbRating[], at: CompareWeek): Comparison {
+    const { poll } = at;
+    const now = rows.filter((r) => order(r) === order(at) && !isFinal(r) && r.rank !== null);
     const ranks = (p: Poll) => new Map(now.filter((r) => r.poll === p).map((r) => [r.team_id, r.rank!]));
     const own = ranks(poll);
     const others = POLL_KEYS.filter((p) => p !== poll && now.some((r) => r.poll === p));
     const otherRanks = others.map((p) => [p, ranks(p)] as const);
-    const through = ratings.filter((r) => r.through_week === week - 1);
+    const through = ratings.filter((r) => r.through_week === at.through);
     const gop = new Map(through.map((r) => [r.team_id, r]));
     const row = (team_id: string): CompareRow => {
         const rank = own.get(team_id) ?? null, g = gop.get(team_id)?.net_rank ?? null;
@@ -217,8 +237,8 @@ export function places(n: number | null): { label: string; class: string } {
 }
 
 /** A week in the URL that the page has, else the latest (`known` says which); undefined with no week at all. */
-export function pickWeek(weeks: readonly number[], asked: string | null): { week?: number; known: boolean } {
-    const found = weeks.find((w) => String(w) === asked);
+export function pickWeek<T>(weeks: readonly T[], asked: string | null, slug: (w: T) => string = String): { week?: T; known: boolean } {
+    const found = weeks.find((w) => slug(w) === asked);
     return { week: found ?? weeks.at(-1), known: !asked || found !== undefined };
 }
 
@@ -228,12 +248,12 @@ export const pollTeam = (id: string): { name: string; abbr: string } => {
     return { name: cleanTextForTeam(name, id), abbr: cleanTextForTeam(teamAbbr("cfb", id, name), id) };
 };
 
-export interface RankingsState { view: RankingsView; poll: Poll; season?: number; show?: string; week?: number }
+export interface RankingsState { view: RankingsView; poll: Poll; season?: number; show?: string; week?: string }
 /** A view's URL. The poll table is ESPN's current one, so it keeps today's URL and takes no season. */
 export function rankingsHref({ view, poll, season = METRIC_YEAR, show, week }: RankingsState): string {
     if (view === "poll") return `/rankings?poll=${poll}`;
     const q = new URLSearchParams({ view, poll, season: String(season) });
     if (view === "movement" && show) q.set("show", show);
-    if (view === "gop" && week !== undefined) q.set("week", String(week));
+    if (view === "gop" && week !== undefined) q.set("week", week);
     return `/rankings?${q}`;
 }

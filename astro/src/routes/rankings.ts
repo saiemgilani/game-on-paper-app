@@ -12,7 +12,7 @@ import { LEAGUES } from '../utils/league';
 import { keepPreviewSurface } from '../utils/preview';
 import {
     POLL_KEYS, RANKINGS_FLAG, bumpSeries, comparePoll, compareWeeks, isFinal, parseRankingsView, pickPoll, pickSeries, pickWeek, pollChanges, pollWeeks,
-    powerRankings, rankingsHref, ratingWeeks, type BumpSeries, type Comparison, type Poll, type PollChange, type PollSummary, type PollWeek, type PowerRow, type RankingsView,
+    powerRankings, rankingsHref, ratingWeeks, weekSlug, type BumpSeries, type CompareWeek, type Comparison, type Poll, type PollChange, type PollSummary, type PollWeek, type PowerRow, type RankingsView,
 } from '../utils/rankings';
 import { setCache, uncacheable } from './basketball/cache';
 
@@ -24,7 +24,7 @@ export type RankingsData =
     | { view: 'movement'; weeks: PollWeek[]; series: BumpSeries[]; show: string; lines: BumpSeries[]; changes: PollChange[] }
     | { view: 'volatility'; summaries: PollSummary[] }
     /** `final`: the season has a final poll, which is never compared (utils/rankings.ts compareWeeks) */
-    | { view: 'gop'; weeks: number[]; week: number; comparison: Comparison; final: boolean }
+    | { view: 'gop'; weeks: CompareWeek[]; week: CompareWeek; comparison: Comparison; final: boolean }
     | { view: 'empty' };
 export interface RankingsParams {
     view: Exclude<RankingsView, 'poll'>;
@@ -86,9 +86,9 @@ export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notF
             data = { view, summaries: summaries.filter((s) => s.poll === poll).sort((a, b) => b.season_type - a.season_type || b.week - a.week) };
         } else if (poll && view === 'gop') {
             const weeks = compareWeeks(rows, ratings, poll);
-            const picked = pickWeek(weeks, query.get('week'));
+            const picked = pickWeek(weeks, query.get('week'), weekSlug);
             exact &&= picked.known;
-            if (picked.week !== undefined) data = { view, weeks, week: picked.week, comparison: comparePoll(rows, ratings, poll, picked.week), final: own.some(isFinal) };
+            if (picked.week) data = { view, weeks, week: picked.week, comparison: comparePoll(rows, ratings, picked.week), final: own.some(isFinal) };
         }
         // neither an empty season nor the stand-in for a poll, week or team it does not have is kept
         if (exact && data.view !== 'empty') setCache(Astro, RANKINGS_CACHE);

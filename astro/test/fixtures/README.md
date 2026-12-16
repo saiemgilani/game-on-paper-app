@@ -2718,8 +2718,10 @@ season's rows change the counts the test reads off the file, never a hand-typed 
 ## `rankings-analytics.json.gz`
 Rankings analytics ('rankings-analytics', roadmap S10): the pages' own reads (resources/rankings.ts columns, `limit=5000`)
 from the Data API, read 2026-12-16, nothing edited. `cfb.poll_analytics` 2025 (1,043 rows: AP and Coaches weeks 2 to 16 and
-the final poll, the CFP committee weeks 11 to 16) and 2004 (876 rows, whose AP poll has no week 2); `cfb.poll_week_summary`
-2025 (38 rows); `cfb.ratings_weekly` 2025 (2,132 rows, through weeks 1 to 16); `nfl.ratings_weekly` 2025 (672 rows, 32 teams at
+the final poll, the CFP committee weeks 11 to 16), 2004 (876 rows, whose AP poll has no week 2), and 2014 and 2020 (1,135 and
+1,030 rows), the two seasons with a committee ranking under `season_type` 3: 2014's repeats its week 16, 2020's is the
+Selection order; `cfb.poll_week_summary` 2025, 2014 and 2020 (38, 42 and 37 rows); `cfb.ratings_weekly` 2025, 2014 and 2020
+(2,132, 1,986 and 1,475 rows, through week 16 at the latest); `nfl.ratings_weekly` 2025 (672 rows, 32 teams at
 `as_of_week` 2 to 22, teams by nflverse abbreviation). `espn` is ESPN's
 `site.api.espn.com/apis/site/v2/sports/football/college-football/rankings` the same day (2026 week 15), cut to the fields
 `/rankings` reads. Week w's poll comes out before week w's games: of the ranked AP teams that lost in week w, 78 of 79 (2025)

@@ -5,7 +5,7 @@
  * from a season without rows.
  */
 import { leagueSource } from '../utils/league';
-import type { CfbRating, NflRating, PollRow, PollSummary } from '../utils/rankings';
+import { withoutRepeatedSelection, withoutRepeatedSummary, type CfbRating, type NflRating, type PollRow, type PollSummary } from '../utils/rankings';
 import { nflTeamIdByAbbr } from '../utils/teams';
 import { withDeadline } from './footballBestGames';
 import { ttlOf } from './form';
@@ -32,8 +32,9 @@ async function season<T>(league: 'cfb' | 'nfl', table: string, year: number, sel
 type Raw<T> = Omit<T, 'team_id'> & { team_id: string | number };
 /** The season's AP, Coaches and committee rankings, a row per ranked team and one for each team that just dropped out. */
 export const retrievePolls = async (year: number): Promise<PollRow[]> =>
-    (await season<Raw<PollRow>>('cfb', 'poll_analytics', year, POLL_COLUMNS)).map((r) => ({ ...r, team_id: String(r.team_id) }));
-export const retrievePollSummaries = (year: number): Promise<PollSummary[]> => season<PollSummary>('cfb', 'poll_week_summary', year, SUMMARY_COLUMNS);
+    withoutRepeatedSelection((await season<Raw<PollRow>>('cfb', 'poll_analytics', year, POLL_COLUMNS)).map((r) => ({ ...r, team_id: String(r.team_id) })));
+export const retrievePollSummaries = async (year: number): Promise<PollSummary[]> =>
+    withoutRepeatedSummary(await season<PollSummary>('cfb', 'poll_week_summary', year, SUMMARY_COLUMNS));
 export const retrieveCfbRatingsByWeek = async (year: number): Promise<CfbRating[]> =>
     (await season<Raw<CfbRating>>('cfb', 'ratings_weekly', year, CFB_RATING_COLUMNS)).map((r) => ({ ...r, team_id: String(r.team_id) }));
 /** The NFL table names a team by nflverse abbreviation ("LA", "WAS"); the site's links and logos are keyed by ESPN id. */

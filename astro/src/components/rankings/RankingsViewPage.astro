@@ -17,7 +17,7 @@ import { roundNumber } from "../../utils/misc";
 import { FLIPPED_NOTE } from "../../utils/multiples";
 import { PLUS_TEASER_ROWS, plusMark, teaserCutsBoard } from "../../utils/plus";
 import {
-    POLLS, POLL_DEPTH, RANKINGS_VIEWS, SHOW_GROUPS, missingWeeks, places, pollTeam, pollWeekName, pollWeekTick, rankingsHref,
+    POLLS, POLL_DEPTH, RANKINGS_VIEWS, SHOW_GROUPS, missingWeeks, places, pollTeam, pollWeekName, pollWeekTick, rankingsHref, weekSlug, isSelection,
     type CompareRow, type RankingsState, type RankingsView,
 } from "../../utils/rankings";
 import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
@@ -35,17 +35,19 @@ const teaser = Astro.locals.plusTeaser === true
 const cut = <T,>(rows: readonly T[]): readonly T[] => (teaser ? rows.slice(0, PLUS_TEASER_ROWS) : rows);
 
 const lines = (movement && teaser ? cut(movement.series) : movement?.lines ?? []).map((s) => ({ ...pollTeam(s.team_id), id: s.team_id, ranks: s.points.map(([, rank]) => rank) }));
+// a teaser draws the first group whatever the URL asks, so that is the one its select names
+const show = movement && teaser ? SHOW_GROUPS[0] : movement?.show;
 const changes = teaser ? [] : movement?.changes ?? [];
 const latest = movement?.weeks.at(-1);
 const missing = movement ? missingWeeks(movement.weeks) : [];
-const teamOptions = movement?.series.map((s) => ({ id: s.team_id, name: pollTeam(s.team_id).name })).sort((a, b) => a.name.localeCompare(b.name)) ?? [];
+const teamOptions = teaser ? [] : movement?.series.map((s) => ({ id: s.team_id, name: pollTeam(s.team_id).name })).sort((a, b) => a.name.localeCompare(b.name)) ?? [];
 const summaries = cut(volatility?.summaries ?? []);
 const ranked = cut(gop?.comparison.ranked ?? []);
 const unranked = teaser ? [] : gop?.comparison.unranked ?? [];
 const entries: (CompareRow | null)[] = [...ranked, ...(unranked.length > 0 ? [null] : []), ...unranked];
 const teamIds = [...new Set([...changes.flatMap((c) => [...c.entered, ...c.exited]), ...ranked, ...unranked].map((t) => t.team_id))];
 
-const at = (patch: Partial<RankingsState>) => rankingsHref({ view, poll, season, show: movement?.show, week: gop?.week, ...patch });
+const at = (patch: Partial<RankingsState>) => rankingsHref({ view, poll, season, show, week: gop ? weekSlug(gop.week) : undefined, ...patch });
 const h1 = view === 'gop' ? `${season} GoP Ratings vs the ${name}` : `${season} ${name} ${RANKINGS_VIEWS[view]}`;
 const copy = {
     movement: { description: `Every team's week-by-week place in the ${season} ${name}, and who came in and dropped out each week.`, variables: ["poll rank", "teams entering the poll", "teams dropping out"], rest: `every team's ${season} movement` },
@@ -78,24 +80,26 @@ const unrated = ranked.some((r) => r.gop === null);
             </select>
             <select id="rankings-poll" class="form-select w-auto" aria-label="Poll" onchange={SELECT_NAV}>
                 {/* one poll's team or week may not be in another, so only a group of places carries over */}
-                {polls.map((p) => <option value={at({ poll: p, show: SHOW_GROUPS.find((g) => g === movement?.show), week: undefined })} selected={p === poll}>{POLLS[p].name}</option>)}
+                {polls.map((p) => <option value={at({ poll: p, show: SHOW_GROUPS.find((g) => g === show), week: undefined })} selected={p === poll}>{POLLS[p].name}</option>)}
             </select>
             <select id="rankings-season" class="form-select w-auto" aria-label="Season" onchange={SELECT_NAV}>
                 {seasons.map((y) => <option value={rankingsHref({ view, poll, season: y })} selected={y === season}>{y}</option>)}
             </select>
             {movement && latest && (
                 <select id="rankings-show" class="form-select w-auto" aria-label="Teams" onchange={SELECT_NAV} disabled={teaser}>
-                    <optgroup label={`${pollWeekName(latest)} poll`}>
-                        {SHOW_GROUPS.map((g) => <option value={at({ show: g })} selected={g === movement.show}>Nos. {g.replace('-', ' to ')}</option>)}
+                    <optgroup label={`${pollWeekName(latest)} ${poll === 'cfp' ? 'ranking' : 'poll'}`}>
+                        {(teaser ? SHOW_GROUPS.slice(0, 1) : SHOW_GROUPS).map((g) => <option value={at({ show: g })} selected={g === show}>Nos. {g.replace('-', ' to ')}</option>)}
                     </optgroup>
-                    <optgroup label="One team">
-                        {teamOptions.map((t) => <option value={at({ show: t.id })} selected={t.id === movement.show}>{t.name}</option>)}
-                    </optgroup>
+                    {teamOptions.length > 0 && (
+                        <optgroup label="One team">
+                            {teamOptions.map((t) => <option value={at({ show: t.id })} selected={t.id === show}>{t.name}</option>)}
+                        </optgroup>
+                    )}
                 </select>
             )}
             {gop && (
                 <select id="rankings-week" class="form-select w-auto" aria-label="Week" onchange={SELECT_NAV}>
-                    {gop.weeks.toReversed().map((w) => <option value={at({ week: w })} selected={w === gop.week}>Week {w}</option>)}
+                    {gop.weeks.toReversed().map((w) => <option value={at({ week: weekSlug(w) })} selected={w === gop.week}>{pollWeekName(w)}</option>)}
                 </select>
             )}
         </div>
@@ -185,7 +189,7 @@ const unrated = ranked.some((r) => r.gop === null);
         )}
         {gop && (
             <Fragment>
-                <p class="text-muted text-small mb-2" id="rankings-alignment">The Week {gop.week} polls came out before that week's games, so they are set against GoP ratings through Week {gop.week - 1}: opponent-adjusted net EPA/play, from FBS vs FBS games only{gamesNote(gop.comparison.games)}.{unrated && ' A team with no such game yet has a dash.'}{(poll === 'cfp' || gop.comparison.others.includes('cfp')) && " The CFP committee usually ranks later in the week than the AP and Coaches polls."}{gop.final && " The final poll counts the postseason, which these ratings do not, so it is left out."}</p>
+                <p class="text-muted text-small mb-2" id="rankings-alignment">{isSelection(gop.week) ? `The committee's Selection ranking came out after the Week ${gop.week.through} games and before the bowls, so it is` : `The ${pollWeekName(gop.week)} polls came out before that week's games, so they are`} set against GoP ratings through Week {gop.week.through}: opponent-adjusted net EPA/play, from FBS vs FBS games only{gamesNote(gop.comparison.games)}.{unrated && ' A team with no such game yet has a dash.'}{!isSelection(gop.week) && (poll === 'cfp' || gop.comparison.others.includes('cfp')) && " The CFP committee usually ranks later in the week than the AP and Coaches polls."}{gop.final && " The final poll counts the postseason, which these ratings do not, so it is left out."}</p>
                 <div class="row">
                     <div class="col-lg-8 col-12">
                         <table class="table table-sm text-center align-middle" id="rankings-gop">
@@ -193,7 +197,7 @@ const unrated = ranked.some((r) => r.gop === null);
                                 <tr>
                                     <th>{POLLS[poll].short}</th>
                                     <th class="text-start">Team</th>
-                                    <th><abbr title={`Game on Paper's rank among ${gop.comparison.rated} FBS teams through Week ${gop.week - 1}`}>GoP</abbr></th>
+                                    <th><abbr title={`Game on Paper's rank among ${gop.comparison.rated} FBS teams through Week ${gop.week.through}`}>GoP</abbr></th>
                                     <th><abbr title={`Places GoP has the team above (▲) or below (▼) the ${name}`}>Diff</abbr></th>
                                     {gop.comparison.others.map((p) => <th>{POLLS[p].short}</th>)}
                                 </tr>
