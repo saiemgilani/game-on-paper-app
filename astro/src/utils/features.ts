@@ -538,6 +538,21 @@ export const FLAGS: Record<string, FeatureState> = {
     // A team with no row shows a dash; no row for either team, or a failed read, renders no table. The NFL pregame and
     // the matchup builder are unchanged. Off: no table and no read.
     'pregame-talent': 'preview',
+    // Model ratings in the college matchup view (S18, owner 2026-12-15): a game's pregame page and the Matchup Builder add
+    // each team's ESPN FPI with its rank and the day it is from, and its preseason projected wins in the seasons that have
+    // them. The Data API's cfb.fpi_weekly and cfb.recruiting_proj (2016 to 2025), one read of each per team-season
+    // (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares
+    // whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). FPI is ESPN's number and free to everyone
+    // (owner 2026-12-16); the projected wins are ours and Plus once 'gop-plus' is on: a reader without Plus gets the Plus card
+    // in their place, where the season has them (routes/pregameModels.ts readProjectedWins). The NFL is unchanged. Off: no table
+    // and no read.
+    // The entitlement is read on the builder only (utils/plus.ts isMatchupBuilderPath). Before cfb.recruiting_proj publishes a
+    // season with games to play (2026 or later), the pregame page needs the same without taking finals off their year-long
+    // cache; until then a subscriber there would get the shared copy, with the Plus card.
+    // Promotion: the page a signed-out reader gets is public and cached as today, FPI included. Turned on with or after
+    // 'gop-plus', there is nothing to purge. Turned on before it, the pages cached until then carry the projected wins free
+    // (the builder's for a day, a pregame page's for 6 hours), so purge PAGE_CACHE_TAG once 'gop-plus' is on.
+    'pregame-models': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows

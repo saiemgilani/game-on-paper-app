@@ -1373,6 +1373,60 @@ describe("the football player page's Passing Direction panel (S2, owner 2026-12-
     });
 });
 
+describe("the college matchup view's projected wins (S18, 'pregame-models': ESPN's FPI beside them is free)", () => {
+    const BUILDER = '/game/matchup';
+    // a final, and a 2026 game still to play, which has no projected wins: a subscriber gets the copy everyone shares
+    const GAMES = ['/game/401856682', '/game/401874396'];
+    test('once gop-plus is on and the flag is live, the middleware reads a subscriber\'s entitlement on the builder, not on game pages', async () => {
+        const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['pregame-models']];
+        FLAGS['gop-plus'] = 'on';
+        FLAGS['pregame-models'] = 'on';
+        try {
+            const fan = await run(BUILDER, { email: 'fan@example.com' });
+            expect(fan.locals.plus).toMatchObject({ email: 'fan@example.com' });
+            expect(fan.res.status).toBe(200);
+            expect(fan.res.headers.get('Cache-Control')).toBe('no-store');
+            // never a redirect: the free page, FPI and the Plus card, and still cacheable
+            for (const email of ['lapsed@example.com', undefined]) {
+                const free = await run(BUILDER, { email });
+                expect(free.locals.plus ?? null).toBeNull();
+                expect(free.res.status).toBe(200);
+                expect(free.res.headers.get('Cache-Control')).toBeNull();
+            }
+            for (const p of GAMES) {
+                const { locals, res } = await run(p, { email: 'fan@example.com' });
+                expect(locals.plus, p).toBeUndefined();
+                expect(res.status, p).toBe(200);
+                expect(res.headers.get('Cache-Control'), p).toBeNull();
+            }
+            expect((await run('/team/61', { email: 'fan@example.com' })).locals.plus, 'another page').toBeUndefined();
+            FLAGS['pregame-models'] = 'off';
+            expect((await run(BUILDER, { email: 'fan@example.com' })).locals.plus, 'flag off: no read').toBeUndefined();
+            FLAGS['pregame-models'] = 'on';
+            FLAGS['gop-plus'] = 'preview';
+            expect((await run(BUILDER, { email: 'fan@example.com' })).locals.plus, 'Plus not launched: no read').toBeUndefined();
+        } finally { FLAGS['gop-plus'] = plusState; FLAGS['pregame-models'] = flag; }
+    });
+
+    test('a subscriber\'s builder skips the shared cache once the flag is public; a final and a 2026 pregame page never do', async () => {
+        const { rendersForPlus } = await import('../src/utils/cacheKey');
+        const { plusViewer } = await import('../src/resources/pro');
+        const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
+        const req = async (path: string, email?: string) => new Request(`https://gameonpaper.com${path}`, { headers: email ? { cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` } : {} });
+        const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['pregame-models']];
+        FLAGS['gop-plus'] = 'on';
+        try {
+            FLAGS['pregame-models'] = 'preview';
+            expect(await rendersForPlus(await req(BUILDER, 'fan@example.com'), isPlus), 'flag in preview').toBe(false);
+            FLAGS['pregame-models'] = 'on';
+            expect(await rendersForPlus(await req(BUILDER, 'fan@example.com'), isPlus)).toBe(true);
+            expect(await rendersForPlus(await req(BUILDER, 'lapsed@example.com'), isPlus)).toBe(false);
+            expect(await rendersForPlus(await req(BUILDER), isPlus)).toBe(false);
+            for (const p of [...GAMES, '/nfl/game/matchup']) expect(await rendersForPlus(await req(p, 'fan@example.com'), isPlus), p).toBe(false);
+        } finally { FLAGS['gop-plus'] = plusState; FLAGS['pregame-models'] = flag; }
+    });
+});
+
 // NM-0071 (before 'gop-plus' turns on): the gate remembers the page a reader without Plus was sent away from, and the
 // sign-in that follows lands back on it instead of /plus.
 describe('return-to after sign-in', () => {

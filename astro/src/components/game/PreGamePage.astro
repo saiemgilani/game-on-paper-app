@@ -21,15 +21,18 @@ import GameEssentials from './GameEssentials.astro';
 import PlayersToWatch from './PlayersToWatch.astro';
 import RecentForm from './RecentForm.astro';
 import { isFeatureEnabled } from '../../utils/features';
+import type { PregameModels } from '../../utils/pregameModels';
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props {
     id: string | number
     espnGame: ESPNPlayByPlayResponse
     league?: League
+    /** 'pregame-models', read by routes/game.ts */
+    models?: PregameModels
 }
 
-const { id, espnGame } = Astro.props;
+const { id, espnGame, models } = Astro.props;
 const league: League = Astro.props.league ?? Astro.locals.league ?? 'cfb';
 const espnPath = LEAGUES[league].espnPath;
 
@@ -243,7 +246,7 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 
                 </div>
             )
         }
-        <MatchupView awayTeamSeason={awayTeamSeason} homeTeamSeason={homeTeamSeason} awayTeamSummary={awaySummary} homeTeamSummary={homeSummary} matchupHistory={matchupHistory} colors={gameColors} talent={talent} />
+        <MatchupView awayTeamSeason={awayTeamSeason} homeTeamSeason={homeTeamSeason} awayTeamSummary={awaySummary} homeTeamSummary={homeSummary} matchupHistory={matchupHistory} colors={gameColors} talent={talent} models={models} />
         <Footer />
     </body>
 </html>

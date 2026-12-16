@@ -15,7 +15,7 @@ import type { MatchupParams } from "../../routes/matchup";
 // Route component: the page (per league) made the 404/cache decisions in
 // routes/matchup.ts and hands the parameters down; this reads and renders.
 type Props = MatchupParams;
-const { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site = 'neutral', ratings } = Astro.props;
+const { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site = 'neutral', ratings, models } = Astro.props;
 // CFBE-2: the site selector, home field and the projected score. Off: `site` is ignored and the page is unchanged.
 const v2 = league === 'cfb' && isFeatureEnabled('cfb-matchup-builder-v2', Astro.locals);
 
@@ -134,7 +134,7 @@ const canDisplayMatchupView = (awaySeason && homeSeason && awayTeamId && homeTea
     }
     {
         canDisplayMatchupView && (
-            <MatchupView awayTeamSeason={awayTeam} homeTeamSeason={homeTeam} awayTeamSummary={awayTeamSummary} homeTeamSummary={homeTeamSummary} matchupHistory={matchupHistory} />
+            <MatchupView awayTeamSeason={awayTeam} homeTeamSeason={homeTeam} awayTeamSummary={awayTeamSummary} homeTeamSummary={homeTeamSummary} matchupHistory={matchupHistory} models={models} />
         )
     }
 </GenericPage>
