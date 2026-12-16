@@ -1703,32 +1703,39 @@ export async function retrieveCfbRatings(season: number): Promise<SDVCfbRating[]
 
 /**
  * One team-season of cfb.team_talent ('pregame-talent'): the talent composite (the last four recruiting classes weighted
- * by stars, sdv-py cfb_roster_talent) with the table's own dense rank, and the blue-chip ratio (the share of four- and
- * five-star recruits in those classes), which the table does not rank: `blue_chip_rank` is 1 + the season's teams with a
- * higher ratio, and `blue_chip_tied` says another team shares it (two thirds of the table sit at 0).
+ * by stars, sdv-py cfb_roster_talent) and the blue-chip ratio (the share of four- and five-star recruits in those
+ * classes). Each rank is 1 + the season's teams above, and `_tied` says another team shares the value (two thirds of the
+ * table have a ratio of 0). The table's own talent_rank is a dense rank, which counts distinct values, so it is not read.
  */
-export interface SDVTeamTalent { team_id: number, talent_composite: number | null, talent_rank: number | null, blue_chip_ratio: number | null, blue_chip_rank: number | null, blue_chip_tied: boolean }
+export interface SDVTeamTalent {
+    team_id: number
+    talent_composite: number | null, talent_composite_rank: number | null, talent_composite_tied: boolean
+    blue_chip_ratio: number | null, blue_chip_ratio_rank: number | null, blue_chip_ratio_tied: boolean
+}
+const TEAM_TALENT_LIMIT = 1000;
 
 /**
  * cfb.team_talent for the given teams in one season, keyed by team id; a team with no row is absent. The whole season is
- * read (about 320 rows, every division) so every game that season shares one cached read and the blue-chip ratio can be
- * ranked. Null when the read fails or comes back cut short.
+ * read (about 320 rows, every division) so every game that season shares one cached read and both columns can be ranked.
+ * Null when the read fails or fills its limit (the API cuts there and still answers `next: null`).
  */
 export async function retrieveTeamTalent({ season, team_ids }: { season: number, team_ids: (string | number)[] }): Promise<Record<string, SDVTeamTalent> | null> {
     try {
-        const content = await requestSDV('team_talent', new URLSearchParams({ season: String(season), select: 'team_id,talent_composite,talent_rank,blue_chip_ratio', limit: '1000' }), undefined, 60 * 60 * 24, true, leagueSource('cfb'), true);
-        if (!Array.isArray(content?.data) || content.next) return null;
-        const rows = content.data as Omit<SDVTeamTalent, 'blue_chip_rank' | 'blue_chip_tied'>[];
-        const ratios = rows.map((r) => r.blue_chip_ratio).filter((v): v is number => typeof v === 'number');
+        const content = await requestSDV('team_talent', new URLSearchParams({ season: String(season), select: 'team_id,talent_composite,blue_chip_ratio', limit: String(TEAM_TALENT_LIMIT) }), undefined, 60 * 60 * 24, true, leagueSource('cfb'), true);
+        if (!Array.isArray(content?.data) || content.next || content.data.length >= TEAM_TALENT_LIMIT) return null;
+        const rows = content.data as { team_id: number, talent_composite: number | null, blue_chip_ratio: number | null }[];
+        const ranked = (key: 'talent_composite' | 'blue_chip_ratio', value: number | null) => typeof value === 'number'
+            ? { rank: 1 + rows.filter((r) => typeof r[key] === 'number' && r[key]! > value).length, tied: rows.filter((r) => r[key] === value).length > 1 }
+            : { rank: null, tied: false };
         const wanted = new Set(team_ids.map(String));
         const out: Record<string, SDVTeamTalent> = {};
         for (const r of rows) {
             if (!wanted.has(String(r.team_id))) continue;
-            const ratio = r.blue_chip_ratio;
+            const composite = ranked('talent_composite', r.talent_composite), ratio = ranked('blue_chip_ratio', r.blue_chip_ratio);
             out[String(r.team_id)] = {
-                ...r,
-                blue_chip_rank: typeof ratio === 'number' ? 1 + ratios.filter((v) => v > ratio).length : null,
-                blue_chip_tied: typeof ratio === 'number' && ratios.filter((v) => v === ratio).length > 1,
+                team_id: r.team_id,
+                talent_composite: r.talent_composite, talent_composite_rank: composite.rank, talent_composite_tied: composite.tied,
+                blue_chip_ratio: r.blue_chip_ratio, blue_chip_ratio_rank: ratio.rank, blue_chip_ratio_tied: ratio.tied,
             };
         }
         return out;

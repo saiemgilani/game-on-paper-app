@@ -92,9 +92,9 @@ function produceMatchupRow(title: string, awayBreakdown: any, homeBreakdown: any
 // a Roster Talent row: the matchup rows' cells; a missing value is a dash. Its ranks are over every division's teams, so
 // the ramp keeps the FBS scale of the rows around it (a rank past it takes the last level). A tied rank is passed as the
 // half rank produceRankHtml prints as "T-#"
-function produceTalentRow(title: string, value: (t: SDVTeamTalent) => number | null, rank: (t: SDVTeamTalent) => number | null, print: (v: number) => string): string {
+function produceTalentRow(title: string, key: 'talent_composite' | 'blue_chip_ratio', print: (v: number) => string): string {
     const cells = (t: SDVTeamTalent | null | undefined) => {
-        const v = t ? value(t) : null, r = t ? rank(t) : null;
+        const v = t?.[key] ?? null, rank = t?.[`${key}_rank`] ?? null, r = rank === null ? null : rank + (t![`${key}_tied`] ? 0.5 : 0);
         return [
             v === null || r === null ? `<td class="text-center" style="width: 10% !important;">—</td>` : produceRankHtml(null, r, "", "width: 10% !important;"),
             `<td class="text-center" style="width: 20% !important;">${v === null ? "—" : print(v)}</td>`,
@@ -334,13 +334,13 @@ const matchupData = [
             {
                 talent && (
                     <div data-flag="pregame-talent">
-                        <div class="h3 text-center">Roster Talent</div>
+                        <div class="h3 text-center"><Fragment set:html={produceTeamLogoLink(awayTeamSeason?.team, "h3", false, "35px", league)} /> vs <Fragment set:html={produceTeamLogoLink(homeTeamSeason?.team, "h3", false, "35px", league)} /> Roster Talent</div>
                         <div class="table-responsive">
                             <table class="table table-sm table-responsive">
                                 <caption class="text-muted text-small">{talent.season} ranks, among all divisions' teams.</caption>
                                 <tbody>
-                                    <Fragment set:html={produceTalentRow("Talent Composite", (t) => t.talent_composite, (t) => t.talent_rank, (v) => roundNumber(v, 2, 1))} />
-                                    <Fragment set:html={produceTalentRow("Blue-Chip Ratio", (t) => t.blue_chip_ratio, (t) => t.blue_chip_rank === null ? null : t.blue_chip_rank + (t.blue_chip_tied ? 0.5 : 0), (v) => `${roundNumber(v * 100, 2, 1)}%`)} />
+                                    <Fragment set:html={produceTalentRow("Talent Composite", "talent_composite", (v) => roundNumber(v, 2, 1))} />
+                                    <Fragment set:html={produceTalentRow("Blue-Chip Ratio", "blue_chip_ratio", (v) => `${roundNumber(v * 100, 2, 1)}%`)} />
                                 </tbody>
                             </table>
                         </div>

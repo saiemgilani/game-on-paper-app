@@ -84,7 +84,7 @@ summary counts).
 
 ## `cfb-team-talent-2026.json.gz`
 Every 2026 row of `cfb.team_talent` (312 teams, every division) in the Data API's `{ data, next }` shape, cut to the
-four columns `retrieveTeamTalent` selects: `team_id`, `talent_composite`, `talent_rank`, `blue_chip_ratio`.
+three columns `retrieveTeamTalent` selects: `team_id`, `talent_composite`, `blue_chip_ratio`.
 
 **Provenance (2026-12-16):** `GET data.sportsdataverse.org/v1/cfb/team_talent?season=2026&limit=1000`, values unedited.
 

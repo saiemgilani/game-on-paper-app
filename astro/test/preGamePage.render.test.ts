@@ -57,7 +57,7 @@ const playerRow = (table: string, teamId: string) => ({
 });
 
 // 'pregame-talent': the body the team_talent read answers (null: no rows, as every other unmocked table), or its failure
-type TalentRow = { team_id: number, talent_composite: number, talent_rank: number, blue_chip_ratio: number };
+type TalentRow = { team_id: number, talent_composite: number, blue_chip_ratio: number };
 const talent = vi.hoisted(() => ({ body: null as { data: unknown[], next: string | null } | null, fails: false }));
 const TALENT_2026 = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/cfb-team-talent-2026.json.gz', import.meta.url))).toString()) as { data: TalentRow[], next: null };
 
@@ -363,10 +363,12 @@ describe('PreGamePage: pregame-talent', () => {
         expect(html).toContain("2026 ranks, among all divisions' teams.");
     }, 60_000);
 
-    test('a blue-chip ratio other teams share prints a tied rank', async () => {
-        const html = await at(withRows((r) => r.team_id === 2509 ? { ...r, blue_chip_ratio: 0 } : r));
-        const above = TALENT_2026.data.filter((r) => r.team_id !== 2509 && r.blue_chip_ratio > 0).length;
-        expect(rows(html)![1].slice(0, 2)).toEqual([`T-#${above + 1}`, '0.0%']);
+    test('a value other teams share prints a tied rank, counted from the teams above it', async () => {
+        // the 12 real teams at composite 0 sit under 300 others (the table's dense rank says 278)
+        const html = await at(withRows((r) => r.team_id === 2509 ? { ...r, talent_composite: 0, blue_chip_ratio: 0 } : r));
+        const above = (key: 'talent_composite' | 'blue_chip_ratio') => TALENT_2026.data.filter((r) => r.team_id !== 2509 && r[key] > 0).length;
+        expect(above('talent_composite')).toBe(299);
+        expect(rows(html)!.map((r) => r.slice(0, 2))).toEqual([['T-#300', '0.0'], [`T-#${above('blue_chip_ratio') + 1}`, '0.0%']]);
     }, 60_000);
 
     test('a team with no row shows dashes; neither team: no table', async () => {
@@ -378,8 +380,10 @@ describe('PreGamePage: pregame-talent', () => {
         expect(none).toContain('</html>');
     }, 120_000);
 
-    test('a failed or cut-short read renders the page without the table', async () => {
-        for (const state of [{ fails: true }, { body: { ...TALENT_2026, next: 'cursor' } }]) {
+    test('a failed read, or one that fills its limit, renders the page without the table', async () => {
+        // the API cuts at the limit and still answers next: null
+        const full = Array.from({ length: 1000 }, (_, i) => TALENT_2026.data[i] ?? { ...TALENT_2026.data[0], team_id: 900_000 + i });
+        for (const state of [{ fails: true }, { body: { data: full, next: null } }]) {
             const html = await at(state);
             expect(reads().length).toBeGreaterThan(0);
             expect(rows(html)).toBeNull();
