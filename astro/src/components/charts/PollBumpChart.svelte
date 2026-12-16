@@ -11,6 +11,8 @@
     const { lines, weeks, poll }: { lines: Line[], weeks: { tick: string, name: string }[], poll: string } = $props();
 
     const DEPTH = 25;
+    /** from a line's last point to its team's short name */
+    const LABEL_GAP = 8;
 
     // redraw when the OS theme flips, as the site's other themed charts do (OpponentBarChart, ConferenceLadderChart)
     let dark = $state(typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -28,6 +30,7 @@
         const ink = style.color;
         const family = style.fontFamily;
         const font = { family };
+        const labelFont = `bold 12px ${family}`;
         const palette = dark ? LADDER_COLORS.dark : LADDER_COLORS.light;
         const color = (i: number) => palette[i % palette.length];
         const chart = new Chart(canvas, {
@@ -54,8 +57,16 @@
                 maintainAspectRatio: false,
                 animation: false,
                 interaction: { mode: 'index', intersect: false },
-                // room for the team's short name after its last point
-                layout: { padding: { right: 44 } },
+                // room for the widest short name after a last point, as wide as the viewer's own font draws it
+                layout: {
+                    padding: ({ chart: { ctx } }) => {
+                        ctx.save();
+                        ctx.font = labelFont;
+                        const widest = Math.max(0, ...lines.map((l) => ctx.measureText(l.abbr).width));
+                        ctx.restore();
+                        return { right: LABEL_GAP + Math.ceil(widest) + 2 };
+                    },
+                },
                 scales: {
                     x: { ticks: { color: ink, font, maxRotation: 0, autoSkip: true, autoSkipPadding: 6 }, title: { display: true, text: 'Week', color: ink, font }, grid: { display: false }, border: { color: ink } },
                     y: {
@@ -85,7 +96,7 @@
                 afterDatasetsDraw: (c) => {
                     const { ctx } = c;
                     ctx.save();
-                    ctx.font = `bold 12px ${family}`;
+                    ctx.font = labelFont;
                     ctx.textBaseline = 'middle';
                     // two teams tied for a place end on one point: the second name goes below, where the place after a tie is empty
                     const taken = new Map<string, number>();
@@ -96,7 +107,7 @@
                         const key = `${at}:${l.ranks[at]}`, below = taken.get(key) ?? 0;
                         taken.set(key, below + 1);
                         ctx.fillStyle = color(i);
-                        ctx.fillText(l.abbr, x + 8, y + below * 13);
+                        ctx.fillText(l.abbr, x + LABEL_GAP, y + below * 13);
                     });
                     ctx.restore();
                 },
