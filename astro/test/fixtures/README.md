@@ -2617,3 +2617,22 @@ and `/v1/<league>/usage_players?season=2025&player_id=<espn id>` (the target and
 Ahmad Hardy (Missouri RB, ESPN 5197065) and Danny Scudero (San Jose State WR, ESPN 5152815, no rushing row) for the
 college page, Christian McCaffrey (ESPN 3117251) for the NFL. The expected cells in `test/playerProfile.render.test.ts`
 were read off these files by hand, apart from the code.
+
+## `cfb-team-summaries-2025-min-ranks.json`
+Every 2025 row (136 teams) of the release asset `cfb_team_summaries_2025.parquet` (sportsdataverse-data release
+`espn_cfb_team_summaries`, uploaded 2026-12-15T03:33Z), sorted by `team_id`: `team_id`, `pos_team`, `season`,
+`conference`, `fbs_class` and seven metrics (`net_adj_epa`, `explosive_off`, `turnovers_off`, `EPAplay_off`,
+`success_off`, `EPAplay_def`, `success_def`), each with two ranks: `<metric>_rank_released`, the asset's rank (ties
+averaged, so `x.5` or, for an odd-sized tie, a whole number), and `<metric>_rank`, the rank cfbfastR-cfb-data #219 (merged
+2026-12-15) publishes from the CFB reprocess on: ties at the best place (`min`). The reprocess has not run yet, so
+`<metric>_rank` is that PR's own equation applied to the released column, `released.rank("min")` (its
+`test_rank_ties_take_the_min_rank`); no other edits. `turnovers_off` holds 116 tied cells (70 at `x.5`, 46 in odd-sized
+ties of 3 to 9 teams averaged to a whole rank), `explosive_off` 4 (Rice / Illinois 71st, Tulsa / Clemson 87th), the rest none.
+
+**Used by:** `test/rankTies.test.ts` (formatRank's `ties`, the nearby-rank lists and the team season board) and
+`test/rankTies.loader.test.ts` (the team-season page's `rankTies`).
+
+**To regenerate:** download the asset (`gh release download espn_cfb_team_summaries --repo
+sportsdataverse/sportsdataverse-data -p cfb_team_summaries_2025.parquet`), select the columns above and add
+`pl.col(f"{m}_rank").rank("min")` beside each released rank. Once the reprocess publishes the min ranks, the asset's own
+`_rank` replaces the derived one and `_rank_released` can go.

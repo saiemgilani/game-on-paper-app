@@ -4,7 +4,7 @@ import { DEFAULT_LEAGUE, teamLogoUrl, teamCountOf } from '../../utils/league';
 import { leaguePath } from '../../utils/league'
 import type { SDVTeamSeasonInformation, SDVTeamSummary } from '../../resources/sdv'
 import { SESSION_FAVORITES_DEFAULT } from '../../utils/constants'
-import { cleanLocation, generateColorRampValue, getNumberWithOrdinal, isTeamFavorite, roundNumber, formatRank, generateMarginalString } from '../../utils/misc'
+import { cleanLocation, generateColorRampValue, getNumberWithOrdinal, isTeamFavorite, roundNumber, formatRank, generateMarginalString, type RankTies } from '../../utils/misc'
 
 interface Props {
     team: ESPNTeam
@@ -12,9 +12,11 @@ interface Props {
     teamSeason: SDVTeamSeasonInformation
     summary?: SDVTeamSummary | null
     hideNavigation: boolean
+    /** the season's rank ties by `_rank` column (formatRank's `ties`), where the page read every team; a column without one prints its rank alone */
+    rankTies?: RankTies
 }
 
-const { team, season, teamSeason, summary, hideNavigation } = Astro.props;
+const { team, season, teamSeason, summary, hideNavigation, rankTies } = Astro.props;
 
 const league = Astro.locals.league ?? DEFAULT_LEAGUE;
 // the rank colour ramp scales to the season's team count: on a 134-team scale
@@ -58,8 +60,8 @@ const profileSeason = summary?.season ?? season;
                 <tbody>
                     <tr>
                         <td class="numeral text-center" style="width: 33%">{overall}{conf}</td>
-                        <td style="width: 33%" class={`numeral text-center ${generateColorRampValue(summary?.net_adj_epa_rank, teamCount, true)}`}>{generateMarginalString(summary?.net_adj_epa, 2, 2)} <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.net_adj_epa_rank)}</span></td>
-                        <td style="width: 33%" class={`numeral text-center ${generateColorRampValue(summary?.EPAplay_margin_rank, teamCount, true)}`}>{generateMarginalString(summary?.EPAplay_margin, 2, 2)} <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.EPAplay_margin_rank)}</span></td>
+                        <td style="width: 33%" class={`numeral text-center ${generateColorRampValue(summary?.net_adj_epa_rank, teamCount, true)}`}>{generateMarginalString(summary?.net_adj_epa, 2, 2)} <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.net_adj_epa_rank, rankTies?.net_adj_epa_rank)}</span></td>
+                        <td style="width: 33%" class={`numeral text-center ${generateColorRampValue(summary?.EPAplay_margin_rank, teamCount, true)}`}>{generateMarginalString(summary?.EPAplay_margin, 2, 2)} <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.EPAplay_margin_rank, rankTies?.EPAplay_margin_rank)}</span></td>
                     </tr>
                 </tbody>
             </table>
@@ -79,9 +81,9 @@ const profileSeason = summary?.season ?? season;
                 </thead>
                 <tbody>
                     <tr>
-                        <td class={`numeral text-center ${generateColorRampValue(summary?.yardsplay_margin_rank, teamCount, true)}`} style="width: 33%">{generateMarginalString(summary?.yardsplay_margin, 2, 2)} <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.yardsplay_margin_rank)}</span></td>
-                        <td class={`numeral text-center ${generateColorRampValue(summary?.available_yards_pct_margin_rank, teamCount, true)}`} style="width: 33%">{generateMarginalString((summary?.available_yards_pct_margin || summary?.available_yards_pct_margin == 0) ? (100 * summary?.available_yards_pct_margin) : null, 2, 1)}% <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.available_yards_pct_margin_rank)}</span></td>
-                        <td class={`numeral text-center ${generateColorRampValue(summary?.success_margin_rank, teamCount, true)}`} style="width: 33%">{generateMarginalString((summary?.success_margin || summary?.success_margin == 0) ? 100 * summary?.success_margin : null, 2, 1)}% <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.success_margin_rank)}</span></td>
+                        <td class={`numeral text-center ${generateColorRampValue(summary?.yardsplay_margin_rank, teamCount, true)}`} style="width: 33%">{generateMarginalString(summary?.yardsplay_margin, 2, 2)} <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.yardsplay_margin_rank, rankTies?.yardsplay_margin_rank)}</span></td>
+                        <td class={`numeral text-center ${generateColorRampValue(summary?.available_yards_pct_margin_rank, teamCount, true)}`} style="width: 33%">{generateMarginalString((summary?.available_yards_pct_margin || summary?.available_yards_pct_margin == 0) ? (100 * summary?.available_yards_pct_margin) : null, 2, 1)}% <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.available_yards_pct_margin_rank, rankTies?.available_yards_pct_margin_rank)}</span></td>
+                        <td class={`numeral text-center ${generateColorRampValue(summary?.success_margin_rank, teamCount, true)}`} style="width: 33%">{generateMarginalString((summary?.success_margin || summary?.success_margin == 0) ? 100 * summary?.success_margin : null, 2, 1)}% <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(summary?.success_margin_rank, rankTies?.success_margin_rank)}</span></td>
                     </tr>
                 </tbody>
             </table>

@@ -17,7 +17,7 @@ import { IMPACT_FLOOR, LINEUP_FLOOR, POE_FLOOR, BOARD_CAP } from '../../resource
 import { fmtDate, fmtDec, fmtInt, fmtPct, fmtPts } from '../../nba/format';
 import { playerHref, seasonQuery, teamHrefFromEspn, withParams } from '../../nba/links';
 import { dotLabels } from '../../nba/scatterMetrics';
-import { formatRank, generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { formatRank, generateColorRampValue, generateMarginalString, tiedRanks } from '../../utils/misc';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, PRO_LEAGUES, leaguePath } from '../../utils/league';
 import { isFeatureEnabled } from '../../utils/features';
@@ -81,11 +81,18 @@ const fmt = (c: Col, v: number | null): string => {
         case 'ppts': return fmtPts(v);
     }
 };
+// per producer column, its rank's ties over the board's rows: an averaged rank (x.5) marks itself, a min-method one does not
+const tiesBySrc = new Map<string, Set<number>>();
+const tiesOf = (src: string | null) => {
+    if (src == null || !rows) return undefined;
+    if (!tiesBySrc.has(src)) tiesBySrc.set(src, tiedRanks(rows.map((r) => (r as Record<string, unknown>)[`${src}_rank`])));
+    return tiesBySrc.get(src);
+};
 const cell = (r: Record<string, unknown>, c: Col) => {
     const x = cellOf(r, c, basis);
     const v = shown(r, c, basis, view); // the number sortRows orders by (spec §4.3)
     const cls = c.noShade ? null : generateColorRampValue(x.pct, 100);
-    const hint = x.rank == null ? undefined : `Rank ${formatRank(x.rank)}${x.pct == null ? '' : `, percentile ${fmtDec(x.pct, 0)}`}`;
+    const hint = x.rank == null ? undefined : `Rank ${formatRank(x.rank, tiesOf(x.src))}${x.pct == null ? '' : `, percentile ${fmtDec(x.pct, 0)}`}`;
     return { text: fmt(c, v), cls, hint };
 };
 

@@ -9,7 +9,7 @@ import { fmtDec, fmtPct } from '../nba/format';
 import { teamHref } from '../nba/links';
 import type { RankRow, TEAM_RANKED } from '../resources/bballNeighbors';
 import { PRO_LEAGUES, type BasketballLeague } from './league';
-import { formatRank, generateMarginalString } from './misc';
+import { formatRank, generateMarginalString, tiedRanks } from './misc';
 import { metricShade, neighborWindow, type NeighborList } from './neighbors';
 
 type Spec<K extends string> = readonly [key: K, title: string, fmt: (v: number) => string];
@@ -40,13 +40,15 @@ export function bballTeamNeighborLists(rows: RankRow[], teamId: number, league: 
     const college = !PRO_LEAGUES.includes(league);
     return TEAM.map(([key, title, fmt]) => {
         const shade = UNSHADED.has(key) ? () => null : metricShade(known, key);
+        // the producer rank's ties over the season's teams: an averaged rank (x.5) marks itself, a min-method one does not
+        const ties = tiedRanks(known.map((r) => r[`${key}_rank`]));
         return {
             metric: key,
             title: key === 'pace' && college ? 'Tempo' : title,
             rows: neighborWindow(known, (r) => String(r.team_id), teamId, key).map((n) => {
                 const t = teams.inSeason(Number(n.row.team_id), season)!;
                 // the key is the id the page links by; the logo goes by ESPN's id (DarkModeLogos, teamLogoUrl)
-                return { key: n.key, rank: formatRank(n.rank), label: t.name, href: teamHref(t.team_id, q, league), teamId: String(t.espn_id), team: null, value: fmt(n.value), shade: shade(n.rank), self: n.self };
+                return { key: n.key, rank: formatRank(n.rank, ties), label: t.name, href: teamHref(t.team_id, q, league), teamId: String(t.espn_id), team: null, value: fmt(n.value), shade: shade(n.rank), self: n.self };
             }),
         };
     }).filter((l) => l.rows.length > 0);

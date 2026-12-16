@@ -2,7 +2,7 @@
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../../resources/sdv';
 import { teamLogoUrl, leaguePath } from '../../utils/league';
 import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT, teamBoardColumns } from '../../utils/constants';
-import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, generateMarginalString, modifyMetricForCategory } from '../../utils/misc';
+import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, tiedRanks, generateMarginalString, modifyMetricForCategory } from '../../utils/misc';
 import { siteRankedColumns } from '../../routes/leaderboards';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -44,8 +44,8 @@ let content: SDVTeamSummary[] = rows ?? await retrieveTeamSummaries({ season, ca
 const has = (p: any, k: string) => retrieveValue(p, k) != null && retrieveValue(p, k) != "NA";
 content = siteRanked ? content.filter((p) => has(p, poolMetric) && has(p, `${poolMetric}_rank`)) : rankedTeamRows(content, metric);
 // over the whole pool, before a conference filter, like the producer's FBS rank. A tie shares the best place plus .5,
-// which formatRank prints as T-n. Not the producers' average rank (rankCfbFourthDowns too), which prints an odd-sized
-// tie as a plain number: Wins are whole numbers, so ties are everywhere, and they should read as ties
+// which formatRank prints as T-n. Not an average rank (rankCfbFourthDowns'), which puts an odd-sized tie on its middle
+// place as a plain number: Wins are whole numbers, so ties are everywhere, and they should read as ties
 const siteRanks = new Map<number | string, number>();
 if (siteRanked) {
     const better = arrowDirection == "up" ? (x: number, v: number) => x < v : (x: number, v: number) => x > v;
@@ -59,6 +59,9 @@ if (siteRanked) {
 }
 // the shading ramps a team's FBS rank over every ranked team, so a filtered board keeps the full count
 const rankPool = content.length;
+// the producer's rank ties, read over the same whole pool before the filter: a rank shared with a team the filter hides
+// is still a tie. A site-ranked column marks its own ties (siteRanks' .5)
+const metricTies = siteRanked ? undefined : tiedRanks(content.map((p) => retrieveValue(p, metric + '_rank')));
 if (filter && isFiltered(filter)) {
     content = content.filter(keepRow(filter, season));
 }
@@ -125,7 +128,7 @@ function generateMetricCell(team: any, category: string, m: string, visibility =
 
 function generateMetricRow(team: any): string {
     const colContent = Object.entries(columns).map(([k, _]) => generateMetricCell(team, category, k, phoneSorted && k == metric ? DESKTOP_ONLY : "")).join("")
-    let rankStr = formatRank(siteRanked ? siteRanks.get(team.team_id) : parseFloat(retrieveValue(team, metric + '_rank')))
+    let rankStr = formatRank(siteRanked ? siteRanks.get(team.team_id) : parseFloat(retrieveValue(team, metric + '_rank')), metricTies)
     if ((rankStr == "N/A" && metric == 'net_adj_epa') || (metric == "net_adj_epa" && retrieveValue(team, metric) == "N/A")) {
         const why = Astro.locals.league === 'nfl' ? 'enough games' : 'an FBS opponent';
         rankStr = `<abbr title='This team may not have played ${why} yet. This value and their rank will be updated when they do.'>${rankStr}</abbr>`;

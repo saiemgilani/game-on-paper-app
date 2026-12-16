@@ -1,0 +1,176 @@
+// Rank ties from the column (formatRank's `ties`): since cfbfastR-cfb-data #219 the college team summaries rank ties by
+// `min` (1, 2, 2, 4), so a tied rank no longer carries the averaged x.5 that formatRank read a tie from; a view with the
+// rank's whole column passes its tie set. The basketball tables still average (x.5), which must keep reading "T-".
+// Real rows only: fixtures/cfb-team-summaries-2025-min-ranks.json (fixtures/README.md) and the 2024-25 college coach
+// tables (bball-college-coaches-2025.json.gz).
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test } from 'vitest';
+import { formatRank, rankTies, tiedRanks } from '../src/utils/misc';
+import { teamNeighborLists } from '../src/utils/neighbors';
+import type { CoachRow } from '../src/utils/coaches';
+import { locals } from './helpers/tables';
+
+type Row = Record<string, any>;
+const cfb: Row[] = JSON.parse(readFileSync(new URL('./fixtures/cfb-team-summaries-2025-min-ranks.json', import.meta.url), 'utf8'));
+const team = (name: string) => cfb.find((r) => r.pos_team === name)!;
+type LeagueFixture = { season: number; seasons: CoachRow[]; careers: CoachRow[] };
+const college: { mbb: LeagueFixture; wbb: LeagueFixture } = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/bball-college-coaches-2025.json.gz', import.meta.url))).toString());
+
+/** How many rows of `rows` share each value of `col`. */
+const counts = (rows: Row[], col: string) => {
+    const c = new Map<number, number>();
+    for (const r of rows) if (typeof r[col] === 'number') c.set(r[col], (c.get(r[col]) ?? 0) + 1);
+    return c;
+};
+
+let container: AstroContainer;
+beforeAll(async () => {
+    container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+});
+
+describe('formatRank', () => {
+    test('without ties: as before (an averaged x.5 is a tie, a whole rank is not)', () => {
+        expect(formatRank(6)).toBe('6');
+        expect(formatRank(12.5)).toBe('T-12');
+        expect(formatRank(1)).toBe('1');
+        for (const v of [null, undefined, 0, Number.NaN]) expect(formatRank(v as number | null | undefined)).toBe('N/A');
+        // a tie set with no entry for the rank changes nothing; neither does a missing one
+        expect(formatRank(6, new Set([7]))).toBe('6');
+        expect(formatRank(6, null)).toBe('6');
+        expect(formatRank(null, new Set([6]))).toBe('N/A');
+    });
+
+    test('CFB 2025 min ranks (post-#219): a rank its column shares reads T-, every other plain', () => {
+        for (const col of ['turnovers_off_rank', 'explosive_off_rank']) {
+            const ties = tiedRanks(cfb.map((r) => r[col]));
+            const n = counts(cfb, col);
+            for (const r of cfb) {
+                if (r[col] == null) continue;
+                const want = n.get(r[col])! > 1 ? `T-${r[col]}` : String(r[col]);
+                expect(formatRank(r[col], ties), `${r.pos_team} ${col}`).toBe(want);
+            }
+        }
+        // the bug: Memphis and UTSA share 12th in giveaways (released 12.5, "T-12"); the min rank alone prints "12"
+        expect(team('Memphis').turnovers_off_rank_released).toBe(12.5);
+        expect(team('Memphis').turnovers_off_rank).toBe(12);
+        expect(formatRank(team('Memphis').turnovers_off_rank)).toBe('12');
+        const ties = tiedRanks(cfb.map((r) => r.turnovers_off_rank));
+        expect(formatRank(team('Memphis').turnovers_off_rank, ties)).toBe('T-12');
+        expect(formatRank(team('UTSA').turnovers_off_rank, ties)).toBe('T-12');
+        // a three-way tie the average method left whole (7), so it never read as one: Penn State, Utah State, Army
+        for (const name of ['Penn State', 'Utah State', 'Army']) {
+            expect(team(name).turnovers_off_rank_released).toBe(7);
+            expect(formatRank(team(name).turnovers_off_rank, ties)).toBe('T-6');
+        }
+    });
+
+    test('the same rows as released (average method): the column gives no set, so every cell prints as before', () => {
+        const ties = tiedRanks(cfb.map((r) => r.turnovers_off_rank_released));
+        expect(ties.size).toBe(0);
+        const tiedGroups = [...counts(cfb, 'turnovers_off_rank').values()].filter((k) => k > 1);
+        // 116 tied cells: 70 at x.5 (even-sized ties) and 46 in odd-sized ties (3 to 9 teams) averaged to a whole rank
+        expect(cfb.filter((r) => r.turnovers_off_rank_released % 1 === 0.5)).toHaveLength(70);
+        expect(tiedGroups.reduce((a, b) => a + b, 0)).toBe(116);
+        for (const r of cfb) {
+            const v = r.turnovers_off_rank_released;
+            expect(formatRank(v, ties)).toBe(formatRank(v));
+            if (v % 1 === 0.5) expect(formatRank(v, ties)).toBe(`T-${Math.floor(v)}`);
+        }
+        // Penn State / Utah State / Army: places 6-8 averaged to 7; "T-7" would misstate the tie's place, so it stays "7"
+        expect(formatRank(team('Penn State').turnovers_off_rank_released, ties)).toBe('7');
+    });
+
+    test('basketball (the 2024-25 college coach tables, still averaged): every cell prints as before', () => {
+        for (const lg of ['mbb', 'wbb'] as const) {
+            const rows = college[lg].seasons as Row[];
+            const half = rows.filter((r) => typeof r.win_pct_rank === 'number' && r.win_pct_rank % 1 === 0.5);
+            expect(half.length).toBeGreaterThan(0);
+            const ties = tiedRanks(rows.map((r) => r.win_pct_rank));
+            expect(ties.size).toBe(0);
+            for (const r of rows) expect(formatRank(r.win_pct_rank, ties)).toBe(formatRank(r.win_pct_rank));
+            for (const r of half) expect(formatRank(r.win_pct_rank, ties)).toBe(`T-${Math.floor(r.win_pct_rank)}`);
+        }
+    });
+});
+
+describe('tiedRanks / rankTies', () => {
+    test('skips missing and non-numeric entries, keeps numeric strings', () => {
+        expect([...tiedRanks([3, null, undefined, 'NA', '', 3, '4', 4, 5])].sort((a, b) => a - b)).toEqual([3, 4]);
+        expect(tiedRanks([null, null, 'NA', 'NA']).size).toBe(0);
+        // any fractional rank: an averaged column, whose whole-number repeats are odd ties' middle places
+        expect(tiedRanks([1, 3, 3, 3, 5.5, 5.5]).size).toBe(0);
+    });
+    test('one set per column', () => {
+        const t = rankTies(cfb, ['explosive_off_rank', 'net_adj_epa_rank']);
+        expect([...t.explosive_off_rank].sort((a, b) => a - b)).toEqual([71, 87]); // Rice / Illinois, Tulsa / Clemson
+        expect(t.net_adj_epa_rank.size).toBe(0);
+    });
+});
+
+describe('callers', () => {
+    test('nearby-rank lists (CFB team page): Rice and Illinois share 71st in Off Explosive Rate', () => {
+        const lists = teamNeighborLists(cfb, team('Rice').team_id, 'cfb', 2025);
+        const explosive = lists.find((l) => l.metric === 'explosive_off')!;
+        const rank = (name: string) => explosive.rows.find((r) => r.label === name)?.rank;
+        expect(rank('Rice')).toBe('T-71');
+        expect(rank('Illinois')).toBe('T-71');
+        expect(explosive.rows.filter((r) => r.rank === '70' || r.rank === '72').length).toBeGreaterThan(0);
+        // net rating has no tie in 2025: no T- anywhere in its list
+        expect(lists.find((l) => l.metric === 'net_adj_epa')!.rows.every((r) => !r.rank.startsWith('T-'))).toBe(true);
+    });
+
+    const rankCell = (html: string, name: string) => {
+        const tr = html.split('<tr').find((t) => t.includes(`>${name}<`) && t.includes('<td class="text-right" colspan="1">'));
+        return tr?.match(/<td class="text-right" colspan="1">([^<]*)<\/td>/)?.[1];
+    };
+    test('team season board (turnover-luck, Giveaways/G): the min ranks read T- over the whole pool, a filtered board too', async () => {
+        const { default: Table } = await import('../src/components/leaderboards/TeamLeaderboardTable.astro');
+        const render = (conference?: string) => container.renderToString(Table, {
+            props: { season: 2025, category: 'turnover-luck', metric: 'turnovers_off', rows: cfb, ...(conference ? { filter: { conference: { name: conference } }, filterName: conference } : {}) },
+            request: new Request('https://gameonpaper.com/year/2025/teams/turnover-luck'),
+            locals: { ...locals('cfb'), preview: true },
+        });
+        const html = await render();
+        expect(rankCell(html, 'Memphis')).toBe('T-12');
+        expect(rankCell(html, 'UTSA')).toBe('T-12');
+        expect(rankCell(html, 'Penn State')).toBe('T-6');
+        const lone = cfb.find((r) => counts(cfb, 'turnovers_off_rank').get(r.turnovers_off_rank) === 1)!;
+        expect(rankCell(html, lone.pos_team)).toBe(String(lone.turnovers_off_rank));
+        // the Big Ten board: Penn State's partners (Utah State, Army) are filtered out, the tie stays
+        const b1g = await render('Big Ten');
+        expect(rankCell(b1g, 'Penn State')).toBe('T-6');
+        expect(b1g).not.toContain('>Army<');
+    }, 60_000);
+
+    test('college coach board (mbb 2024-25 by Win%): as served (averaged) every rank as before; the same rows on min ranks mark every tie', async () => {
+        const { default: BasketballCoachesRoute } = await import('../src/components/routes/BasketballCoachesRoute.astro');
+        const render = async (rows: CoachRow[]) => {
+            const html = await container.renderToString(BasketballCoachesRoute, {
+                props: { data: { league: 'mbb', seasons: [2026, 2025], season: 2025, board: 'ratings', sort: 'win_pct', rows } as any },
+                locals: { league: 'mbb', preview: true } as App.Locals,
+            });
+            return html.slice(html.indexOf('<tbody'));
+        };
+        const served = college.mbb.seasons as Row[];
+        const n = counts(served, 'win_pct_rank');
+        // a two-way tie (x.5, best place its floor) and a three-way one averaged to its middle place
+        const half = served.find((r) => typeof r.win_pct_rank === 'number' && r.win_pct_rank % 1 === 0.5 && n.get(r.win_pct_rank) === 2)!;
+        const odd = [...n.entries()].find(([v, k]) => k === 3 && v % 1 === 0)![0];
+        const cells = (html: string, text: string) => (html.match(new RegExp(`class="text-right">${text}</td>`, 'g')) ?? []).length;
+        const asServed = await render(served as CoachRow[]);
+        expect(cells(asServed, `T-${Math.floor(half.win_pct_rank)}`)).toBe(2);
+        // the odd tie: unmarked before, and still (never "T-<middle place>")
+        expect(cells(asServed, String(odd))).toBe(3);
+        expect(cells(asServed, `T-${odd}`)).toBe(0);
+        // the same coaches ranked by min (1 + how many rank ahead): the two ties above read T- at their best place
+        const ranked = served.map((r) => r.win_pct_rank).filter((v): v is number => typeof v === 'number');
+        const min = served.map((r) => ({ ...r, win_pct_rank: typeof r.win_pct_rank === 'number' ? 1 + ranked.filter((x) => x < r.win_pct_rank).length : r.win_pct_rank }));
+        const onMin = await render(min as CoachRow[]);
+        expect(cells(onMin, `T-${odd - 1}`)).toBe(3);
+        expect(cells(onMin, `T-${Math.floor(half.win_pct_rank)}`)).toBe(2);
+    }, 60_000);
+});

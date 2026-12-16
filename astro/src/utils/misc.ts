@@ -1315,12 +1315,48 @@ export function generateMarginalString(input: number | undefined | null, power10
     }
 }
 
-export function formatRank(rank: number | undefined | null) {
+/**
+ * The ranks two or more entries of one rank column share: the ties a `min`-method rank leaves unmarked. Since
+ * cfbfastR-cfb-data #219 the college team summaries rank ties by `min` (two teams tied for sixth are both 6, the
+ * next is 8), so a single 6 cannot say it is shared; the column can. Missing and non-numeric entries are skipped.
+ *
+ * A column holding any fractional rank averages its ties (the basketball tables, the site's averageRanks boards, the
+ * college releases until their reprocess): an even tie marks itself (6.5), and an odd one sits on its MIDDLE place
+ * (three teams at 6-8 are all 7), which "T-7" would misstate as the tie's best place. Such a column gets the empty set,
+ * so it prints exactly as before. (An averaged column whose only ties are odd-sized has no fractional rank to tell it
+ * by; it reads "T-" on the middle place.)
+ */
+export function tiedRanks(ranks: Iterable<unknown>): Set<number> {
+    const seen = new Set<number>();
+    const tied = new Set<number>();
+    for (const r of ranks) {
+        const n = numberOrNull(r);
+        if (n === null) continue;
+        if (!Number.isInteger(n)) return new Set();
+        if (seen.has(n)) tied.add(n);
+        else seen.add(n);
+    }
+    return tied;
+}
+
+/** Per rank column, the column's tiedRanks over `rows`: what a view hands formatRank as `ties`. */
+export type RankTies = Record<string, ReadonlySet<number>>;
+export function rankTies(rows: readonly object[], columns: readonly string[]): RankTies {
+    return Object.fromEntries(columns.map((c) => [c, tiedRanks(rows.map((r) => (r as Record<string, unknown> | null)?.[c]))]));
+}
+
+/**
+ * A rank as a page prints it: "6", or "T-6" for a tie. A producer that averages ties marks the rank itself (6.5 reads
+ * "T-6"; the basketball tables still do). One that ranks ties by `min` (the college team summaries since
+ * cfbfastR-cfb-data #219) does not, so a view that has the rank's whole column passes its `ties` (tiedRanks) and a
+ * rank in it reads "T-". Without `ties`, or with an averaged column's (empty) set, the result is as before.
+ */
+export function formatRank(rank: number | undefined | null, ties?: ReadonlySet<number> | null) {
     if (!rank && rank != 0) {
         return "N/A"
     }
 
-    let tied = String(rank)?.includes(".5") || false
+    let tied = String(rank)?.includes(".5") || (ties?.has(Number(rank)) ?? false)
     let rankString = ""
     if (rank && tied) {
         rankString = `T-${roundNumber(Math.floor(rank), 2, 0)}`;

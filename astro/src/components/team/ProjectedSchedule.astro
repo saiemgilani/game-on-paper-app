@@ -6,7 +6,7 @@
 import GenericPanel from '../../layouts/panel/GenericPanel.astro';
 import { NFL_PREGAME_PREDICTION, SDV_RATINGS_PREDICTION_CONFIG } from '../../resources/sdv';
 import { leaguePath, type League } from '../../utils/league';
-import { formatRank, generateMarginalString, roundNumber } from '../../utils/misc';
+import { formatRank, generateMarginalString, roundNumber, type RankTies } from '../../utils/misc';
 import { adjustedNote } from '../../utils/methodNotes';
 import { scheduleSummary, type ProjectedSchedule, type Site } from '../../utils/projectedSchedule';
 
@@ -14,9 +14,11 @@ interface Props {
     team: string
     schedule: ProjectedSchedule
     league?: League
+    /** the season's rank ties by `_rank` column (the read the opponents' ratings come from): an opponent's rank is its net_adj_epa_rank */
+    rankTies?: RankTies
 }
 
-const { team, schedule: s, league = 'cfb' } = Astro.props;
+const { team, schedule: s, league = 'cfb', rankTies } = Astro.props;
 const nfl = league === 'nfl';
 const c = SDV_RATINGS_PREDICTION_CONFIG.cfb!;
 const n = NFL_PREGAME_PREDICTION;
@@ -71,7 +73,7 @@ const pct = (p: number) => (p > 0.995 ? '>99%' : p < 0.005 ? '<1%' : `${roundNum
                             <tr>
                                 <td class="numeral">{wk(r)}</td>
                                 <td><a href={gameHref(r.gameId)}>{site(r.site)} {r.opponent}</a>{r.site === 'neutral' && <span class="text-muted"> (N)</span>}</td>
-                                <td class="text-end numeral text-nowrap">{r.opp ? <Fragment>{generateMarginalString(r.opp.net, 2, 2)}{r.opp.rank != null && <Fragment>{' '}<span class="text-small" style="opacity: 50%">#{formatRank(r.opp.rank)}</span></Fragment>}</Fragment> : '—'}</td>
+                                <td class="text-end numeral text-nowrap">{r.opp ? <Fragment>{generateMarginalString(r.opp.net, 2, 2)}{r.opp.rank != null && <Fragment>{' '}<span class="text-small" style="opacity: 50%">#{formatRank(r.opp.rank, rankTies?.net_adj_epa_rank)}</span></Fragment>}</Fragment> : '—'}</td>
                                 <td class="text-end numeral text-nowrap">{r.margin == null ? '—' : generateMarginalString(r.margin, 2, 1)}</td>
                                 <td class="text-end numeral text-nowrap">{r.p == null ? '—' : pct(r.p)}</td>
                                 {!nfl && <td class="text-end numeral text-nowrap">{r.score ? `${roundNumber(r.score.team, 1, 1)}-${roundNumber(r.score.opp, 1, 1)}` : '—'}</td>}

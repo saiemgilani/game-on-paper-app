@@ -13,6 +13,8 @@ export interface RatingRow {
     value: number;
     /** the producer's rank, 1 best; null when it published none */
     rank: number | null;
+    /** the `_rank` column `rank` is from: the key of its tie set (formatRank's `ties`) */
+    rankColumn: string;
     /** one line on what the number is */
     basis: string;
 }
@@ -29,6 +31,7 @@ export function ratingsShelfRows(summary: SDVTeamSummary | null | undefined, sea
         label: 'Net Adj EPA/Play',
         value: net,
         rank: numberOrNull(summary.net_adj_epa_rank),
+        rankColumn: 'net_adj_epa_rank',
         basis: 'Offense minus defense per play, accounting for quality of opponent, home-field advantage and garbage time; FBS vs FBS games only.',
     }];
 }

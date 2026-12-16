@@ -1,5 +1,5 @@
 ---
-import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank } from '../../utils/misc';
+import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank, tiedRanks } from '../../utils/misc';
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
@@ -118,7 +118,10 @@ if (category == "passing") {
 // Their text is a data-sizer attribute drawn by CSS, not a text node, so nothing is repeated for readers, crawlers or
 // anything that reads the markup.
 // ponytail: longest by characters approximates widest; the top 3 per column cover wide letters and digits.
-const rankText = (p: any, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1));
+// the producer's rank ties over every row read (a filtered board reads only the filter's rows, so a tie with a player
+// outside it reads as a plain rank)
+const metricTies = !allTime && isMetricRanked ? tiedRanks(read.map((p: any) => retrieveValue(p, metric + `_rank`))) : undefined;
+const rankText = (p: any, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`)), metricTies) : (i + 1));
 const metricText = (p: any, m: string) => formatPlayerMetric(category, m, retrieveValue(p, m), "", group);
 const longest = (texts: string[], n = 1) => [...new Set(texts)].toSorted((a, b) => b.length - a.length).slice(0, n);
 const sizerNames = longest(content.map((p) => String(cleanField(p, nameField) ?? "")), 3);
