@@ -82,7 +82,7 @@ export interface FormState {
     windowN: number;
     basis: FormBasis;
     view: FormView;
-    /** ?active=: only those who played in the last 14 days (1), everyone (0), or the page's default (absent; activeByDefault) */
+    /** ?active=: only those who played in the last activeDays (1), everyone (0), or the page's default (absent; activeByDefault) */
     active: boolean | null;
 }
 
@@ -117,20 +117,28 @@ export function formHref(league: FormLeague, season: number, s: FormState): stri
 }
 
 const DAY = 86_400_000;
-export const ACTIVE_DAYS = 14;
 
-/** Rows whose last play is within 14 days of the data's newest one: drops injured, benched and departed players. */
-export function activeRows(rows: FormRow[]): FormRow[] {
-    // a date that does not parse is NaN, which is never <= 14 days
-    return rows.filter((r) => Date.parse(r.as_of_date) - Date.parse(r.last_event_date) <= ACTIVE_DAYS * DAY);
+/**
+ * How many days back "played lately" reaches: the filter (activeRows), its label and the page's default (activeByDefault)
+ * all read it here. 14, except in the college postseason, when the data's newest play (`asOf`) is in December or January:
+ * 35, since a team can wait over four weeks between its last game and its bowl. No rows (no `asOf`) is 14.
+ */
+export function activeDays(league: FormLeague, asOf: string | undefined): number {
+    return league === 'cfb' && ['12', '01'].includes(asOf?.slice(5, 7) ?? '') ? 35 : 14;
+}
+
+/** Rows whose last play is within activeDays of the data's newest one. It drops anyone who has not played lately, whatever the reason. */
+export function activeRows(league: FormLeague, rows: FormRow[]): FormRow[] {
+    // a date that does not parse is NaN, which is never within the window
+    return rows.filter((r) => Date.parse(r.as_of_date) - Date.parse(r.last_event_date) <= activeDays(league, r.as_of_date) * DAY);
 }
 
 /**
- * Whether the page opens on activeRows: only while the season is being played (its newest play is under 14 days old).
- * Once it is over, the last two weeks hold the title game's teams and nobody else (4 of 230 college passers in 2025).
+ * Whether the page opens on activeRows: only while the season is being played (its newest play is within activeDays of
+ * `now`). Once it is over, the filter would keep only the teams that went deepest into the postseason.
  */
-export function activeByDefault(rows: FormRow[], now: number): boolean {
-    return rows.length > 0 && now - Date.parse(rows[0].as_of_date) <= ACTIVE_DAYS * DAY;
+export function activeByDefault(league: FormLeague, rows: FormRow[], now: number): boolean {
+    return rows.length > 0 && now - Date.parse(rows[0].as_of_date) <= activeDays(league, rows[0].as_of_date) * DAY;
 }
 
 /** `pos`: the row's place in the whole ordering, a tie sharing its first place plus .5, which formatRank prints as T-n. */
@@ -173,8 +181,11 @@ export function formatDelta(metric: FormMetric, delta: unknown): string {
 
 /**
  * The Change cell's class: gray when the change is under one standard error of the difference between two separate
- * windows of n events, sd * sqrt(2/n); else the site's good and bad, green up and purple down. Against the career the
- * other side is n events or more, so its standard error is at most this one.
+ * windows of n events, sd * sqrt(2/n); else the site's good and bad, green up and purple down.
+ * That is exact for the previous window only. On the other two bases it is an upper bound on the standard error, so a
+ * gray change there may still be real: the career side holds n events or more, and the last n events before the season
+ * are also in the last window until n have been played this season (the rows do not say how many have), so the two
+ * share plays that cancel out of the change.
  */
 export function deltaClass(metric: FormMetric, delta: unknown, windowN: number, unit: FormUnit, league: FormLeague): string {
     const d = numberOrNull(delta);

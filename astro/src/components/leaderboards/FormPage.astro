@@ -11,7 +11,7 @@ import type { FormParams } from "../../routes/form";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { METRIC_YEAR } from "../../utils/constants";
 import {
-    ACTIVE_DAYS, FORM_BASES, FORM_METRICS, FORM_UNITS, FORM_VIEWS, activeRows, deltaArrow, deltaClass, formHref, formRows,
+    FORM_BASES, FORM_METRICS, FORM_UNITS, FORM_VIEWS, activeDays, activeRows, deltaArrow, deltaClass, formHref, formRows,
     formatDelta, formatValue, windowFor, type FormBasis, type FormMetric, type FormState, type FormUnit, type FormView,
 } from "../../utils/form";
 import { LEAGUES, leaguePath, teamLogoUrl } from "../../utils/league";
@@ -29,12 +29,15 @@ const basis = FORM_BASES[state.basis];
 const isTeam = unit.entity === 'team';
 const noun = isTeam ? 'plays' : unit.label.toLowerCase();
 
-const { top, bottom } = formRows(activeOnly ? activeRows(rows ?? []) : rows ?? [], state.view, state.basis);
+const { top, bottom } = formRows(activeOnly ? activeRows(league, rows ?? []) : rows ?? [], state.view, state.basis);
 const entries = [...top, ...(bottom.length > 0 ? [null] : []), ...bottom];
 const teamIds = [...new Set([...top, ...bottom].map((e) => e.r.team_id))];
 // the producer ranks the change on the previous window only, and on Most Improved the order already says it
 const showChangeRank = state.basis === 'prev' && state.view !== 'improved';
 const columns = 5 + (isTeam ? 0 : 1) + (showChangeRank ? 1 : 0);
+// utils/form.ts deltaClass: on this basis the two windows share plays until the season is N of them old
+const changeHover = `Last ${windowN} minus ${basis.label(windowN)}. Gray: within one standard error, so it may be noise`
+    + (state.basis === 'season' ? `. The cutoff is an upper bound here: with fewer than ${windowN} ${noun} this season, the two share plays` : '');
 const DESKTOP_ONLY = 'd-none d-md-table-cell';
 
 const pageUrl = leaguePath(league, `/year/${season}/form`);
@@ -82,7 +85,7 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
                         )))}
                     </select>
                     <select id="form-active" class="form-select form-select-md w-auto" aria-label="Who is shown" onchange={SELECT_NAV}>
-                        <option value={at({ active: true })} selected={activeOnly}>Played in Last {ACTIVE_DAYS} Days</option>
+                        <option value={at({ active: true })} selected={activeOnly}>Played in Last {activeDays(league, rows?.[0]?.as_of_date)} Days</option>
                         <option value={at({ active: false })} selected={!activeOnly}>Everyone</option>
                     </select>
                 </div>
@@ -102,7 +105,7 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
                                 {!isTeam && <th class="text-left">Team</th>}
                                 <th class="text-center"><abbr title={`${metric.label} over the last ${windowN} ${noun}`}>Last {windowN}</abbr></th>
                                 <th class={`text-center ${DESKTOP_ONLY}`}><abbr title={`${metric.label}: ${basis.hover(windowN, noun).toLowerCase()}`}>{basis.label(windowN)}</abbr></th>
-                                <th class="text-center"><abbr title={`Last ${windowN} minus ${basis.label(windowN)}. Gray: within one standard error, so it may be noise`}>Change</abbr></th>
+                                <th class="text-center"><abbr title={changeHover}>Change</abbr></th>
                                 {showChangeRank && <th class={`text-center ${DESKTOP_ONLY}`}><abbr title={`Rank of the change among every ${isTeam ? 'offense' : 'player'} with two full windows${league === 'cfb' ? ', FCS included' : ''}`}>Change Rk</abbr></th>}
                             </tr>
                         </thead>

@@ -13,8 +13,10 @@ export const FORM_COLUMNS = 'entity_id,entity_name,team_id,cur,prev,season_start
     + 'delta_prev_rank,last_event_date,as_of_date';
 /** Past the largest view (1,002 rows, college receivers' last 30 targets, 2026). */
 export const FORM_LIMIT = 5000;
-const TTL = 3 * 60 * 60;
-const TEAMS_TTL = 3 * 24 * 60 * 60;
+/** An empty answer is kept in KV for a minute, so one bad moment of the API does not stick. */
+export const ttlOf = (ttl: number) => (c: { data?: unknown[] }) => (c?.data?.length ? ttl : 60);
+const TTL = ttlOf(3 * 60 * 60);
+const TEAMS_TTL = ttlOf(3 * 24 * 60 * 60);
 const TIMEOUT_MS = 8000;
 const DEADLINE_MS = 10_000;
 
@@ -35,7 +37,8 @@ export async function retrieveFormRows(league: FormLeague, season: number, { uni
     // the API cuts a read at `limit` without saying so (`next` stays null)
     if (rows.length >= FORM_LIMIT) throw new Error(`rolling_windows reached the ${FORM_LIMIT}-row limit: the read is truncated`);
     const names = new Map(teams.map((t) => [String(t.team_id), t.pos_team ?? '']));
-    if (rows.length > 0 && names.size === 0) throw new Error(`no ${league} teams for ${season}`);
+    // every season the site serves has teams, so none is an outage, whatever the windows answered
+    if (names.size === 0) throw new Error(`no ${league} teams for ${season}`);
     return rows.flatMap((r) => {
         const team_id = String(r.team_id);
         return names.has(team_id) ? [{ ...r, entity_id: String(r.entity_id), team_id, team: names.get(team_id)! }] : [];

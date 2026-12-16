@@ -7,8 +7,10 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveFormRows } from '../resources/form';
 import { METRIC_YEAR } from '../utils/constants';
+import { carryAdminParams } from '../utils/adminView';
 import { activeByDefault, parseFormState, type FormLeague, type FormRow, type FormState } from '../utils/form';
 import { LEAGUES, leaguePath } from '../utils/league';
+import { keepPreviewSurface } from '../utils/preview';
 import { setCache, uncacheable } from './basketball/cache';
 
 export interface FormParams {
@@ -17,7 +19,7 @@ export interface FormParams {
     state: FormState;
     /** null: the read failed, and the page says so */
     rows: FormRow[] | null;
-    /** state.active, or the season's default */
+    /** state.active, or the season's default (utils/form.ts activeByDefault) */
     activeOnly: boolean;
 }
 export type FormPrep = { redirect: string } | { notFound: true } | FormParams;
@@ -25,9 +27,14 @@ export type FormPrep = { redirect: string } | { notFound: true } | FormParams;
 /** 'season' is a tag the ingest purge clears (utils/pagePurge.ts). */
 export const FORM_CACHE = { maxAge: 60 * 60, swr: 6 * 60 * 60, tags: ['season'] };
 
+/** The current page, with `search`: on the /preview surface when the request is, and with an admin's overrides (pages/conference/[slug].astro). */
+const toCurrent = (Astro: AstroGlobal, league: FormLeague, search = '') => ({
+    redirect: keepPreviewSurface(carryAdminParams(leaguePath(league, `/year/${METRIC_YEAR}/form`) + search, Astro.url.search), Astro.originPathname ?? Astro.url.pathname),
+});
+
 export function prepareFormIndex(Astro: AstroGlobal, league: FormLeague): { redirect: string } {
     Astro.locals.league = league;
-    return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/form`) };
+    return toCurrent(Astro, league);
 }
 
 export async function prepareForm(Astro: AstroGlobal, league: FormLeague): Promise<FormPrep> {
@@ -36,15 +43,20 @@ export async function prepareForm(Astro: AstroGlobal, league: FormLeague): Promi
     const season = Number(year);
     if (!/^\d{4}$/.test(year) || !LEAGUES[league].seasons.includes(season)) return { notFound: true };
     // as the season boards: a season opens once its metrics are released
-    if (season > METRIC_YEAR) return { redirect: leaguePath(league, `/year/${METRIC_YEAR}/form`) + Astro.url.search };
+    if (season > METRIC_YEAR) return toCurrent(Astro, league, Astro.url.search);
     const state = parseFormState(Astro.url.searchParams);
     let rows: FormRow[] | null = null;
     try {
         rows = await retrieveFormRows(league, season, state);
-        setCache(Astro, FORM_CACHE);
+        // an empty answer is never kept, as the Usage board's (routes/leaderboards.ts prepareUsageRead)
+        if (rows.length > 0) setCache(Astro, FORM_CACHE);
+        else uncacheable(Astro);
     } catch (e) {
         console.error(`ERROR while reading the ${league} ${season} form page: ${e}`);
         uncacheable(Astro);
+        // an outage is a 503 monitoring can see; the page still renders its controls
+        Astro.response.status = 503;
+        Astro.response.headers.set('Retry-After', '60');
     }
-    return { league, season, state, rows, activeOnly: state.active ?? activeByDefault(rows ?? [], Date.now()) };
+    return { league, season, state, rows, activeOnly: state.active ?? activeByDefault(league, rows ?? [], Date.now()) };
 }

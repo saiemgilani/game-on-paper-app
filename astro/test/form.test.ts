@@ -12,6 +12,12 @@ import type { FormLeague, FormRow, FormState } from '../src/utils/form';
 import { withoutRoot } from './helpers/astroRoot';
 
 const reads = vi.fn();
+// the weeks between a season's kickoff and its metrics' release (METRIC_YEAR a year behind), when the year pages redirect
+const released = vi.hoisted(() => ({ year: undefined as number | undefined }));
+vi.mock('../src/utils/constants', async (orig) => {
+    const real = await orig<typeof import('../src/utils/constants')>();
+    return Object.defineProperty({ ...real }, 'METRIC_YEAR', { enumerable: true, get: () => released.year ?? real.METRIC_YEAR });
+});
 // no live Data API (helpers/networkGuard.ts): every read the mock below leaves gets an empty answer
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -21,8 +27,8 @@ vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import(
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => (k === 'ADMIN_PASS' ? 'test-secret' : 'test') }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
-const { PLAY_SD, activeByDefault, activeRows, deltaArrow, deltaClass, formHref, formRows, formatDelta, formatValue, isFormPath, parseFormState } = await import('../src/utils/form');
-const { FORM_COLUMNS, retrieveFormRows } = await import('../src/resources/form');
+const { PLAY_SD, activeByDefault, activeDays, activeRows, deltaArrow, deltaClass, formHref, formRows, formatDelta, formatValue, isFormPath, parseFormState } = await import('../src/utils/form');
+const { FORM_COLUMNS, retrieveFormRows, ttlOf } = await import('../src/resources/form');
 const { FORM_CACHE, prepareForm, prepareFormIndex } = await import('../src/routes/form');
 const { CACHE_KEY_PARAMS } = await import('../src/utils/cacheKey');
 const { METRIC_YEAR } = await import('../src/utils/constants');
@@ -41,13 +47,13 @@ const BOTH = ['cfb', 'nfl'] as const;
 /** the day after college's title game, while the capture's season was still being played, and a day long after it */
 const IN_SEASON = Date.UTC(2026, 0, 20);
 const OFFSEASON = Date.UTC(2026, 5, 1);
-const DAYS14 = 14 * 86_400_000;
+const DAY = 86_400_000;
 const idle = (r: Raw | FormRow) => Date.parse(r.as_of_date) - Date.parse(r.last_event_date);
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(OFFSEASON); serve(); });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+afterEach(() => { released.year = undefined; vi.useRealTimers(); vi.restoreAllMocks(); });
 
 function serve() {
     reads.mockReset();
@@ -124,16 +130,32 @@ describe('the order', () => {
             expect(e.pos, e.r.entity_name).toBe(values.filter((v) => v > e.r.cur!).length + 1 + (same > 1 ? 0.5 : 0));
         }
     });
-    test('activeRows: last played within 14 days of the newest play; the page opens on it only in season', async () => {
-        const rows = await rowsOf('cfb', 'dropback', 'epa', 100);
-        const kept = activeRows(rows);
+    test('14 days, and 35 in the college postseason alone', () => {
+        for (const d of ['2025-12-06', '2025-12-27', '2026-01-19']) expect([activeDays('cfb', d), activeDays('nfl', d)], d).toEqual([35, 14]);
+        for (const d of ['2025-08-30', '2025-11-29', '2026-02-08', undefined]) expect([activeDays('cfb', d), activeDays('nfl', d)], d).toEqual([14, 14]);
+    });
+    test.each([['cfb', 35], ['nfl', 14]] as const)('%s: activeRows and the default both go by %i days', async (lg, days) => {
+        // the NFL's capture ends in February; a day in January would be college's 35
+        const rows = (await rowsOf(lg, 'dropback', 'epa', 100)).map((r) => (lg === 'nfl' ? { ...r, as_of_date: '2026-01-25' } : r));
+        const kept = activeRows(lg, rows);
         expect(kept.length).toBeGreaterThan(0);
-        expect(kept.every((r) => idle(r) <= DAYS14)).toBe(true);
-        expect(rows.filter((r) => !kept.includes(r)).every((r) => idle(r) > DAYS14)).toBe(true);
-        expect(activeRows([{ ...kept[0], last_event_date: 'soon' }])).toEqual([]);
-        expect(activeByDefault(rows, IN_SEASON)).toBe(true);
-        expect(activeByDefault(rows, OFFSEASON)).toBe(false);
-        expect(activeByDefault([], IN_SEASON)).toBe(false);
+        expect(kept.every((r) => idle(r) <= days * DAY)).toBe(true);
+        expect(rows.filter((r) => !kept.includes(r)).every((r) => idle(r) > days * DAY)).toBe(true);
+        expect(rows.some((r) => idle(r) > 14 * DAY && idle(r) <= 35 * DAY)).toBe(true); // the rows the two lengths disagree on
+        expect(activeRows(lg, [{ ...kept[0], last_event_date: 'soon' }])).toEqual([]);
+        const newest = Date.parse(rows[0].as_of_date);
+        expect([0, days, days + 1].map((n) => activeByDefault(lg, rows, newest + n * DAY))).toEqual([true, true, false]);
+        expect(activeByDefault(lg, [], newest)).toBe(false);
+    });
+    test('a team waiting on its bowl stays listed: last game December 6, plays through December 27', async () => {
+        // the five FBS teams that played on 2025-12-06 and next after the 27th (cfb.schedule): Georgia, Duke, Ohio State, Indiana, Texas Tech
+        const waiting = ['61', '150', '194', '84', '2641'];
+        const rows = (await rowsOf('cfb', 'play', 'epa', 150))
+            .filter((r) => waiting.includes(r.entity_id) || r.last_event_date <= '2025-12-27')
+            .map((r) => ({ ...r, as_of_date: '2025-12-27', ...(waiting.includes(r.entity_id) ? { last_event_date: '2025-12-06' } : {}) }));
+        const kept = activeRows('cfb', rows).map((r) => r.entity_id);
+        expect(kept).toEqual(expect.arrayContaining(waiting));
+        expect(rows.filter((r) => !kept.includes(r.entity_id)).map((r) => r.last_event_date)).toEqual(['2025-11-18']); // 39 days
     });
 });
 
@@ -192,8 +214,17 @@ describe('the reads', () => {
         await expect(rowsOf('nfl', 'dropback', 'epa', 100)).rejects.toThrow('5000-row limit');
         reads.mockImplementation(async (_s, table) => (table === 'team_summaries' ? [] : FX.nfl.dropback_100_epa));
         await expect(rowsOf('nfl', 'dropback', 'epa', 100)).rejects.toThrow('no nfl teams for 2025');
+        // both empty is an outage too; no windows under a real team list is a season without rows
         reads.mockImplementation(async () => []);
+        await expect(rowsOf('nfl', 'dropback', 'epa', 100)).rejects.toThrow('no nfl teams for 2025');
+        reads.mockImplementation(async (_s, table) => (table === 'team_summaries' ? FX.nfl.teams : []));
         expect(await rowsOf('nfl', 'dropback', 'epa', 100)).toEqual([]);
+    });
+    test('KV keeps an empty answer of either table for a minute, rows for hours', async () => {
+        await rowsOf('nfl', 'dropback', 'epa', 100);
+        const ttl = Object.fromEntries(reads.mock.calls.map((c) => [c[1], [c[3]({ data: [{}] }), c[3]({ data: [] }), c[3]({})]]));
+        expect(ttl).toEqual({ rolling_windows: [10_800, 60, 60], team_summaries: [259_200, 60, 60] });
+        expect(ttlOf(5)({ data: [{}] })).toBe(5);
     });
 });
 
@@ -201,7 +232,7 @@ function fakeAstro(path: string, year?: string) {
     const cache: unknown[] = [];
     const headers = new Headers();
     return {
-        astro: { params: year === undefined ? {} : { year }, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any,
+        astro: { params: year === undefined ? {} : { year }, url: new URL(`https://gameonpaper.com${path}`), locals: {} as any, cache: { set: (v: unknown) => cache.push(v) }, response: { headers, status: 200 } } as any,
         cache, headers,
     };
 }
@@ -224,18 +255,48 @@ describe('the loader', () => {
         expect(await prepareForm(fakeAstro('/year/2025/form', '2025').astro, 'cfb')).toMatchObject({ activeOnly: true });
         expect(await prepareForm(fakeAstro('/year/2025/form?active=0', '2025').astro, 'cfb')).toMatchObject({ activeOnly: false });
     });
-    test('a failed read: no rows, uncacheable', async () => {
+    test('an answer without rows is a 200 nobody keeps', async () => {
+        const { astro, cache, headers } = fakeAstro('/year/2025/form?unit=target', '2025'); // not in the capture
+        expect(await prepareForm(astro, 'cfb')).toMatchObject({ rows: [], activeOnly: false });
+        expect(cache).toEqual([false]);
+        expect([astro.response.status, headers.get('Cache-Control')]).toEqual([200, 'no-store']);
+    });
+    test('a failed read: no rows, a 503, uncacheable', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         reads.mockRejectedValue(new Error('503'));
         const { astro, cache, headers } = fakeAstro('/year/2025/form', '2025');
         expect(await prepareForm(astro, 'cfb')).toMatchObject({ rows: null, activeOnly: false });
         expect(cache).toEqual([false]);
-        expect(headers.get('Cache-Control')).toBe('no-store');
+        expect([astro.response.status, headers.get('Cache-Control'), headers.get('Retry-After')]).toEqual([503, 'no-store', '60']);
     });
     test('/form goes to the season the boards open on', () => {
         expect(prepareFormIndex(fakeAstro('/form').astro, 'cfb')).toEqual({ redirect: `/year/${METRIC_YEAR}/form` });
         expect(prepareFormIndex(fakeAstro('/nfl/form').astro, 'nfl')).toEqual({ redirect: `/nfl/year/${METRIC_YEAR}/form` });
     });
+    test.each(BOTH)("%s redirects keep the /preview surface and an admin's overrides, and a season's keeps its view", async (lg) => {
+        const p = lg === 'nfl' ? '/nfl' : '';
+        const FILES = {
+            cfb: [() => import('../src/pages/form.astro'), () => import('../src/pages/year/[year]/form.astro')],
+            nfl: [() => import('../src/pages/nfl/form.astro'), () => import('../src/pages/nfl/year/[year]/form.astro')],
+        }[lg];
+        const go = async (file: number, path: string) => {
+            const res = await container.renderToResponse((await FILES[file]()).default, { params: file ? { year: '2026' } : {}, request: new Request(`https://gameonpaper.com${path}`), locals: { preview: true } as any });
+            expect(res.status, path).toBe(302);
+            return res.headers.get('Location');
+        };
+        const over = 'admin_view=preview&flags=form%3Aon';
+        released.year = 2025; // 2026 has kicked off, its metrics are not out
+        expect(await go(0, `${p}/form`)).toBe(`${p}/year/2025/form`);
+        expect(await go(0, `/preview${p}/form`)).toBe(`/preview${p}/year/2025/form`);
+        expect(await go(0, `${p}/form?flags=form:on&admin_view=preview`)).toBe(`${p}/year/2025/form?${over}`);
+        expect(await go(1, `${p}/year/2026/form?view=coldest`)).toBe(`${p}/year/2025/form?view=coldest`);
+        expect(await go(1, `/preview${p}/year/2026/form?view=coldest&${over}`)).toBe(`/preview${p}/year/2025/form?view=coldest&${over}`);
+        // behind the middleware's rewrite the page's own URL has lost /preview: only originPathname still says it
+        const rewritten = (path: string, year?: string) => { const { astro } = fakeAstro(path, year); astro.originPathname = `/preview${path}`; return astro; };
+        expect(prepareFormIndex(rewritten(`${p}/form`), lg)).toEqual({ redirect: `/preview${p}/year/2025/form` });
+        expect(await prepareForm(rewritten(`${p}/year/2026/form`, '2026'), lg)).toEqual({ redirect: `/preview${p}/year/2025/form` });
+        expect(reads).not.toHaveBeenCalled();
+    }, 60_000);
 });
 
 describe('the page', { timeout: 60_000 }, () => {
@@ -310,16 +371,34 @@ describe('the page', { timeout: 60_000 }, () => {
         reads.mockImplementation(async (_s, table) => (table === 'team_summaries' ? FX.cfb.teams : [uga]));
         expect(await render('cfb', '?unit=play')).toContain('<strong>georgia</strong>');
     });
-    test('who is shown: an idle high performer is on Everyone, not on the last 14 days', async () => {
+    test('who is shown: an idle high performer is on Everyone, not among those who played lately; the label says how lately', async () => {
         const star = listed('cfb', 'dropback_100_epa').toSorted((a, b) => b.cur! - a.cur!)[0];
-        expect(idle(star)).toBeGreaterThan(DAYS14);
+        expect(idle(star)).toBeGreaterThan(35 * DAY);
         expect(await render('cfb')).toContain(`data-entity="${star.entity_id}"`); // the season is over: everyone
         const active = await render('cfb', '?active=1');
         expect(active).not.toContain(`data-entity="${star.entity_id}"`);
-        expect(bodyRows(active)).toHaveLength(listed('cfb', 'dropback_100_epa').filter((r) => idle(r) <= DAYS14).length);
+        expect(bodyRows(active)).toHaveLength(listed('cfb', 'dropback_100_epa').filter((r) => idle(r) <= 35 * DAY).slice(0, 25).length);
+        expect(active).toContain('>Played in Last 35 Days</option>');
+        expect(await render('nfl')).toContain('>Played in Last 14 Days</option>');
         // another season opens on its own default, a view in this one keeps the choice
         expect(options(active)).toContain('/year/2024/form?unit=dropback&metric=epa&window=100-prev&view=hottest');
         expect(options(active)).toContain('/year/2025/form?unit=dropback&metric=epa&window=100-prev&view=coldest&active=1');
+    });
+    test('the Change hover calls its cutoff an upper bound on Entering Season, where the two windows can share plays', async () => {
+        const hover = async (window: string) => head(await render('nfl', `?window=${window}`)).match(/title="(Last [^"]*)"/)![1];
+        expect(await hover('100-prev')).toBe('Last 100 minus Previous 100. Gray: within one standard error, so it may be noise');
+        expect(await hover('100-season')).toBe('Last 100 minus Entering Season. Gray: within one standard error, so it may be noise. The cutoff is an upper bound here: with fewer than 100 dropbacks this season, the two share plays');
+    });
+    test('a failed read is a 503 page with its controls', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        reads.mockRejectedValue(new Error('503'));
+        for (const lg of BOTH) {
+            const res = await container.renderToResponse((await PAGES[lg]()).default, { params: { year: '2025' }, request: new Request('https://gameonpaper.com/year/2025/form'), locals: { preview: true } as any });
+            expect([res.status, res.headers.get('Cache-Control')], lg).toEqual([503, 'no-store']);
+            const html = await res.text();
+            expect(html).toContain('id="form-unavailable"');
+            expect(html.match(/<select/g)).toHaveLength(6);
+        }
     });
     test('no rows and a failed read say so, under the same controls', async () => {
         const empty = await render('cfb', '?unit=target'); // not in the capture: an empty answer
