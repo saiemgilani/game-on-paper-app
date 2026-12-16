@@ -1,0 +1,61 @@
+---
+/**
+ * G1 ('quarter-heat-matrix'): the Team Stats panel's "By period" view. Every window at once: one row per team per
+ * metric (utils/constants.ts PERIOD_MATRIX_ROWS), one column per window (Q1-Q4, OT when played, both halves, the
+ * game), each cell shaded green to purple by the team's margin over its opponent in that window (utils/periodMatrix.ts).
+ *
+ * Plain Astro, rendered hidden beside the Team Stats island and shown by the panel's View select
+ * (utils/periodMatrixView.ts), so the island's markup and props are untouched. GamePage.astro renders it only with the
+ * flag on and only when the payload has quarter windows; the server holds every window, lean HTML or not.
+ */
+import { teamLogoUrl, leaguePath, type League } from '../../../utils/league';
+import { cleanAbbreviation } from '../../../utils/misc';
+import type { PeriodMatrix } from '../../../utils/periodMatrix';
+
+interface Props {
+    matrix: PeriodMatrix;
+    league: League;
+    season: number;
+    /** the game's two teams, away first (ESPN competitor `team` objects) */
+    teams: { id: string | number; abbreviation?: string }[];
+}
+const { matrix, league, season, teams } = Astro.props;
+const byId = new Map(teams.map((t) => [String(t.id), t]));
+// two rows per metric, away then home: each pair is one <tbody>
+const groups: (typeof matrix.rows)[] = [];
+for (let i = 0; i < matrix.rows.length; i += 2) groups.push(matrix.rows.slice(i, i + 2));
+---
+<div id="period-matrix" data-flag="quarter-heat-matrix" hidden>
+    <div class="table-responsive">
+    <table class="table table-sm" aria-describedby="period-matrix-note">
+        <thead>
+            <tr>
+                <th class="box-heading" colspan="2">By Period</th>
+                {matrix.columns.map((c) => <th class="text-center text-nowrap" scope="col">{c.label}</th>)}
+            </tr>
+        </thead>
+        {groups.map((pair) => (
+            <tbody>
+                {pair.map((row, i) => (
+                    <tr>
+                        {i === 0 && <th class="text-start align-middle fw-normal" scope="rowgroup" rowspan={pair.length}>{row.label}</th>}
+                        <th class="text-center fw-normal" scope="row">
+                            <a href={leaguePath(league, `/year/${season}/team/${row.teamId}`)}>
+                                <img class={`team-logo-${row.teamId}`} width="22" src={teamLogoUrl(league, row.teamId, false)} alt={byId.get(row.teamId) ? cleanAbbreviation(byId.get(row.teamId)) : `ESPN team id ${row.teamId}`} />
+                            </a>
+                        </th>
+                        {row.cells.map((cell) => <td class:list={['numeral text-center', cell.shade]}>{cell.text}</td>)}
+                    </tr>
+                ))}
+            </tbody>
+        ))}
+    </table>
+    </div>
+    {/* outside the scroller: a caption is as wide as the table, so a phone would cut it off */}
+    <p id="period-matrix-note" class="text-muted text-small">Each cell is shaded by the team's margin over its opponent in that period: green ahead, purple behind, darkest at the row's widest margin.</p>
+</div>
+<script>
+    import { wirePeriodMatrixView } from '../../../utils/periodMatrixView';
+
+    wirePeriodMatrixView(document, window);
+</script>

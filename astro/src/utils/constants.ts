@@ -1653,3 +1653,28 @@ export const NATIONAL_TRENDS_METRICS: { group: 'Passing' | 'Rushing' | 'Other' |
     { group: 'Other', key: 'red_zone_success', label: 'Red Zone SR%', title: 'Red Zone SR%' },
     { group: 'Other', key: 'GEI', label: 'Game Excitement Index (GEI)', title: 'Game Excitement Index (GEI)' },
 ];
+
+/**
+ * G1 ('quarter-heat-matrix'): the Team Stats "By period" matrix's rows, in display order (utils/periodMatrix.ts).
+ * `teamKey` is the row's owner: `def_pos_team` for the defense's own havoc (higher is better for the defense).
+ * `lowerIsBetter` flips the margin's sign. `format` is how a cell prints: 'rate' a 0-1 rate as a whole percentage,
+ * 'decimal' two places. A row whose key no window's rows carry is left out of the matrix, never zero-filled.
+ */
+export interface PeriodMatrixRowSpec {
+    key: string;
+    section: 'team' | 'situational' | 'drives' | 'defensive';
+    teamKey: 'pos_team' | 'def_pos_team';
+    label: string;
+    format: 'rate' | 'decimal';
+    lowerIsBetter?: boolean;
+}
+export const PERIOD_MATRIX_ROWS: PeriodMatrixRowSpec[] = [
+    { key: 'team.EPA_per_play', section: 'team', teamKey: 'pos_team', label: 'EPA/Play', format: 'decimal' },
+    { key: 'situational.EPA_success_rate', section: 'situational', teamKey: 'pos_team', label: 'Success Rate', format: 'rate' },
+    { key: 'team.EPA_explosive_rate', section: 'team', teamKey: 'pos_team', label: 'Explosive Rate', format: 'rate' },
+    { key: 'team.yards_per_play', section: 'team', teamKey: 'pos_team', label: 'Yards/Play', format: 'decimal' },
+    { key: 'team.EPA_passing_per_play', section: 'team', teamKey: 'pos_team', label: 'Pass EPA/Play', format: 'decimal' },
+    { key: 'team.EPA_rushing_per_play', section: 'team', teamKey: 'pos_team', label: 'Rush EPA/Play', format: 'decimal' },
+    { key: 'defensive.havoc_total_rate', section: 'defensive', teamKey: 'def_pos_team', label: 'Havoc Rate', format: 'rate' },
+    { key: 'drives.avg_start_ep', section: 'drives', teamKey: 'pos_team', label: 'Drive Start EP', format: 'decimal' },
+];

@@ -171,7 +171,8 @@ const bar = spans.length > 0;
         const tabpanel = root.querySelector<HTMLElement>('#team-stats');
         const syncPanel = () => {
             if (!tabpanel || !root.querySelector('[data-gp-tab]')) return;
-            if (phone.matches) {
+            // not while 'quarter-heat-matrix' shows By period: the strip is hidden, and no tab names that table
+            if (phone.matches && !root.querySelector('.gp-tabs[hidden]')) {
                 tabpanel.setAttribute('role', 'tabpanel');
                 tabpanel.setAttribute('aria-labelledby', `gp-tab-${root.dataset.tab}`);
             } else {
@@ -181,6 +182,7 @@ const bar = spans.length > 0;
         };
         syncPanel();
         phone.addEventListener('change', syncPanel);
+        document.addEventListener('gop:team-stats-view', syncPanel); // utils/periodMatrixView.ts
         const selectTab = (tab: string) => {
             root.dataset.tab = tab;
             press('gpTab', tab);
