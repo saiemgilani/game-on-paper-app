@@ -43,7 +43,7 @@ export interface GameRouteData {
     headerFallback: boolean;
     /** the source the game was processed from (an admin's ?source= or the game's pin behind 'source-switch'); none: the default */
     source?: string;
-    /** 'pregame-models': the pregame page's Model Ratings; none: no table */
+    /** 'pregame-models': the pregame page's Model Ratings; none: not read */
     pregameModels?: PregameModels;
 }
 
@@ -78,7 +78,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     let game: ProcessedGame | null = null;
     let headerFallback = false;
     let renderSource: string | undefined;
-    let modelsRead: Promise<PregameModels | undefined> | undefined;
+    let modelsRead: Promise<PregameModels> | undefined;
     try {
         const guarded = await retrieveGamePageGuarded(id, league);
         // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
@@ -217,7 +217,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // no plays yet: 6 h at most, as basketball's (owner, 2026-12-05): PreGamePage renders through failed Data API
             // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
             const models = isPregame(comp0, game) ? await modelsRead : undefined;
-            const holds = [olderCopyAge, models && 'failed' in models ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
+            const holds = [olderCopyAge, models?.failed ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept

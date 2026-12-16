@@ -356,7 +356,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     || (isFootballPlayerPath(effectivePath) && isFlagLive('player-pass-direction', context.locals))
     || (isCfbMatchupPath(effectivePath) && isFlagLive(PREGAME_MODELS_FLAG, context.locals)))) {
     // The basketball depth layer is a section gate on free pages (utils/features.ts BBALL_PLUS_FLAGS), and so is the football
-    // player page's Passing Direction panel and the college matchup view's Model Ratings (utils/plus.ts
+    // player page's Passing Direction panel and the college matchup view's projected wins (utils/plus.ts
     // passDirectionLocked): a signed-in visitor's entitlement is read so
     // the sections render for Plus; anyone else gets the free page, never a redirect.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.

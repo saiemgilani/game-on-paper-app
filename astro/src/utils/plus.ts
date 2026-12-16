@@ -137,15 +137,15 @@ export function isFootballPlayerPath(path: string): boolean {
 }
 
 /**
- * A college football pregame page or the Matchup Builder (/game/<id>, /game/matchup), where the Model Ratings table
- * ('pregame-models', S18) is a Plus section like the player page's panel above: a game page of any state, since the path does
+ * A college football pregame page or the Matchup Builder (/game/<id>, /game/matchup), where the projected wins under Model
+ * Ratings ('pregame-models', S18) are a Plus part like the player page's panel above (ESPN's FPI beside them is free): a game page of any state, since the path does
  * not say which it is. The middleware reads the entitlement here while the flag is live; cacheKey.ts rendersForPlus as above.
  */
 export function isCfbMatchupPath(path: string): boolean {
     return /^\/game\/(\d+|matchup)\/?$/.test(path);
 }
 
-/** Whether a Plus section of a free football page (Passing Direction, Model Ratings) shows this viewer its header and the Plus card instead of its numbers. */
+/** Whether a Plus section of a free football page (Passing Direction, the matchup view's projected wins) shows this viewer its header and the Plus card instead of its numbers. */
 export function passDirectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined): boolean {
     return isPlusLaunched(locals) && !hasPlusView(locals);
 }

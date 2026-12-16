@@ -27,10 +27,17 @@ export const FPI_WEEK_COLUMNS = ['season_type', 'week', 'fpi', 'rank', 'last_upd
 /** The game a pregame page is for: only a snapshot from before it may be shown. */
 export interface GameMoment { kickoff: string, seasonType: number, week: number }
 
-/** One side of the table. `fpi` null: no snapshot (an FCS team, or none before the game). `wins` null: no projection. */
-export interface ModelSide { season: number, fpi: { value: number, rank: number | null, date: string } | null, wins: number | null }
-/** What the matchup view gets. `locked`: a reader without Plus, told only which rows there are. `failed`: a read failed. */
-export type PregameModels = { home: ModelSide, away: ModelSide } | { locked: true, fpi: boolean, wins: boolean } | { failed: true };
+/** One team's FPI as the page shows it. */
+export interface FpiRating { value: number, rank: number | null, date: string }
+/** Null for a team with no snapshot: an FCS team, or none from before the game. */
+export interface FpiRatings { home: FpiRating | null, away: FpiRating | null }
+/** Null for a team-season with no projection. */
+export interface ProjectedWins { home: number | null, away: number | null }
+/**
+ * What the matchup view gets: two halves that stand alone. `fpi` is ESPN's and free; `wins` is ours and a Plus number, so
+ * a reader without Plus has 'locked' in its place. Null: nothing to show. `failed`: a read failed, so the page is held briefly.
+ */
+export interface PregameModels { seasons: { home: string, away: string }, fpi: FpiRatings | 'failed' | null, wins: ProjectedWins | 'locked' | null, failed: boolean }
 
 /** The run key's hour as an instant. Read as UTC-5 all year, so in daylight time it is an hour late, never early. */
 function runTime(key: number | null): number {
@@ -73,7 +80,7 @@ export function snapshotDate(r: FpiWeek): string {
     return new Date(t).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-export function modelSide(season: number, weeks: FpiWeek[], projections: { pred_wins: number | null }[], game?: GameMoment): ModelSide {
-    const s = pickSnapshot(weeks, game), wins = projections[0]?.pred_wins;
-    return { season, fpi: s ? { value: s.fpi!, rank: s.rank, date: snapshotDate(s) } : null, wins: typeof wins === 'number' ? wins : null };
+export function fpiRating(weeks: FpiWeek[], game?: GameMoment): FpiRating | null {
+    const s = pickSnapshot(weeks, game);
+    return s && { value: s.fpi!, rank: s.rank, date: snapshotDate(s) };
 }

@@ -133,7 +133,8 @@ export function skipsCache(request: Request): boolean {
  * cached free page anonymous visitors get, which is the same page: nothing else on a basketball page reads the cookie.
  * The football player page joins once 'player-pass-direction' is 'on': its Passing Direction panel is a Plus section
  * (utils/plus.ts isFootballPlayerPath, passDirectionLocked), so a Plus viewer's player page skips the cache the same way.
- * So do the college game pages and the Matchup Builder once 'pregame-models' is 'on' (isCfbMatchupPath).
+ * So do the college game pages and the Matchup Builder once 'pregame-models' is 'on' (isCfbMatchupPath): their
+ * projected wins are the Plus part, and the copy everyone else shares has ESPN's FPI and the Plus card in their place.
  * `isPlus` is the entitlement check (worker.ts: resources/pro.ts plusViewer, never rejecting), asked only for a GET or
  * HEAD with cookies on a basketball path; it reads KV only for a valid gop_pro cookie (proSession verifies it first).
  * No leak either way: Site caches only renders the middleware made without Plus (withPreviewCacheGuard marks a Plus

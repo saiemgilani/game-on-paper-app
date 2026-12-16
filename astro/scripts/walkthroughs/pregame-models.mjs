@@ -1,6 +1,6 @@
 // S18 ('pregame-models'): the Matchup Builder's Model Ratings for two 2025 teams, then for two seasons (2019 LSU against 2026
 // Ohio State, each with its own FPI day), then a scheduled 2026 bowl's pregame page. The evidence build forces every
-// 'preview' flag on except 'gop-plus', so the table renders.
+// 'preview' flag on except 'gop-plus', so both tables render.
 export default async (page, base) => {
   const open = async (path) => {
     await page.goto(base + path, { waitUntil: 'networkidle', timeout: 90_000 });
@@ -13,7 +13,7 @@ export default async (page, base) => {
   };
   await open('/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333');
   const two = await open('/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194');
-  if ((await two.locator('thead th.numeral').allTextContents()).join() !== '2019,2026') throw new Error('expected a season over each team');
+  if ((await two.locator('#fpi-ratings thead th.numeral').allTextContents()).join() !== '2019,2026') throw new Error('expected a season over each team');
   // pregame only until it kicks off (2026-12-31); after that, name a game still to play
   await open('/game/401874396');
 };

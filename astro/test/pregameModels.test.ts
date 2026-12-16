@@ -12,7 +12,9 @@ type Row = FpiWeek & { season: number, team_id: number, numwins: number, numloss
 const DATA = gz('cfb-pregame-models.json.gz') as { fpi_weekly: Row[], recruiting_proj: { season: number, team_id: number, pred_wins: number }[] };
 const CFB = gz('pregame-401858458-cfb.json.gz'), NFL = gz('pregame-401872933-nfl.json.gz'); // PUR @ UCLA, 2026 week 3; CAR @ ATL
 
-const api = vi.hoisted(() => ({ fails: [] as string[], body: {} as Record<string, unknown>, reads: [] as URL[], signals: [] as unknown[] }));
+const GAME_2026 = '401858458', GAME_2025 = '401777351';
+
+const api = vi.hoisted(() => ({ fails: [] as string[], missing: [] as string[], body: {} as Record<string, unknown>, reads: [] as URL[], signals: [] as unknown[] }));
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string, init?: RequestInit) => {
@@ -26,7 +28,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
             if (api.fails.includes(table)) return new Response('{"detail":"no"}', { status: 500 });
             if (api.body[table]) return json(api.body[table]);
             const q = u.searchParams, cols = q.get('select')!.split(',');
-            const rows = (DATA[table] as Record<string, any>[]).filter((r) => String(r.season) === q.get('season') && String(r.team_id) === q.get('team_id'));
+            const rows = (DATA[table] as Record<string, any>[]).filter((r) => String(r.season) === q.get('season') && String(r.team_id) === q.get('team_id') && !api.missing.includes(String(r.team_id)));
             return json({ data: rows.map((r) => Object.fromEntries(cols.map((c) => [c, r[c]]))), next: null });
         }
         return json({ data: [] });
@@ -34,12 +36,21 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 vi.mock('../src/resources/espn', async (orig) => ({
     ...(await orig<typeof import('../src/resources/espn')>()),
-    retrieveGamePageGuarded: async (_id: string, league: string) => ({ page: structuredClone((league === 'nfl' ? NFL : CFB).playbyplay), regressed: false, reason: null }),
+    retrieveGamePageGuarded: async (id: string, league: string) => {
+        const page = structuredClone((league === 'nfl' ? NFL : CFB).playbyplay);
+        if (id === GAME_2025) {
+            // the 2025 SEC championship (401777351), before it was played: the captured page with that game's ids, season and kickoff
+            const header = page.gamepackageJSON.header, [home, away] = header.competitions[0].competitors;
+            Object.assign(header, { season: { year: 2025, type: 2 }, week: 15 });
+            header.competitions[0].date = '2025-12-06T21:00Z';
+            [home.team.id, away.team.id] = ['333', '61'];
+        }
+        return { page, regressed: false, reason: null };
+    },
 }));
 
 import { loadGameRoute } from '../src/routes/game';
 import { prepareMatchup } from '../src/routes/matchup';
-import { FLAGS } from '../src/utils/features';
 import { isCfbMatchupPath } from '../src/utils/plus';
 import { pickSnapshot, snapshotDate, type FpiWeek } from '../src/utils/pregameModels';
 
@@ -104,51 +115,90 @@ describe('which FPI snapshot a page may show', () => {
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+const at = (when: string) => vi.setSystemTime(new Date(when));
 beforeEach(() => {
-    Object.assign(api, { fails: [], body: {}, reads: [], signals: [] });
+    Object.assign(api, { fails: [], missing: [], body: {}, reads: [], signals: [] });
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-16T12:00:00Z') });
 });
 afterEach(() => vi.useRealTimers());
 
+type Viewer = { flagOverrides?: Record<string, boolean>, plus?: unknown, adminPlus?: boolean, adminAuthed?: boolean };
+const localsFor = (league: string, { flagOverrides, ...rest }: Viewer) => ({ league, preview: false, flagOverrides: { 'pregame-models': true, ...flagOverrides }, ...rest }) as any;
 const astro = (url: string, locals: Record<string, unknown>, params = {}) => {
     const headers = new Headers(), cached: any[] = [];
     return { cached, headers, ctx: { params, locals, url: new URL(`https://gameonpaper.com${url}`), response: { headers }, cache: { set: (c: unknown) => cached.push(c) } } as any };
 };
-/** the page as the route prepares and renders it, for a viewer whose other preview flags are off */
-async function game(locals: Record<string, unknown> = {}, league: 'cfb' | 'nfl' = 'cfb') {
-    const id = league === 'nfl' ? '401872933' : '401858458', path = `${league === 'nfl' ? '/nfl' : ''}/game/${id}`;
-    const all = { league, preview: false, flagOverrides: { 'pregame-models': true, ...(locals.flagOverrides as object) }, ...Object.fromEntries(Object.entries(locals).filter(([k]) => k !== 'flagOverrides')) };
-    const { ctx, cached, headers } = astro(path, all, { id });
-    const data = await loadGameRoute(ctx, league);
+/** the page as the route prepares and renders it, for a viewer whose other preview flags are off; `data` is all the route hands the template */
+async function game(viewer: Viewer = {}, league: 'cfb' | 'nfl' = 'cfb', id = league === 'nfl' ? '401872933' : GAME_2026) {
+    const locals = localsFor(league, viewer), path = `${league === 'nfl' ? '/nfl' : ''}/game/${id}`;
+    if (id === GAME_2025) at('2025-12-03T12:00:00Z');
+    const { ctx, cached, headers } = astro(path, locals, { id });
+    const data = await loadGameRoute(ctx, league) as any;
     const { default: GameRoute } = await import('../src/components/routes/GameRoute.astro');
-    const html = await container.renderToString(GameRoute, { props: data as any, request: new Request(`https://gameonpaper.com${path}`), locals: all as any });
-    return { html, cached, headers };
+    const html = await container.renderToString(GameRoute, { props: data, request: new Request(`https://gameonpaper.com${path}`), locals });
+    return { html, cached, headers, data };
 }
-async function builder(query: string, locals: Record<string, unknown> = {}, league: 'cfb' | 'nfl' = 'cfb') {
-    const all = { league, preview: false, flagOverrides: { 'pregame-models': true, ...(locals.flagOverrides as object) }, ...Object.fromEntries(Object.entries(locals).filter(([k]) => k !== 'flagOverrides')) };
-    const { ctx, cached, headers } = astro(`/game/matchup?${query}`, all);
-    const props = await prepareMatchup(ctx, league);
+async function builder(query: string, viewer: Viewer = {}, league: 'cfb' | 'nfl' = 'cfb') {
+    const locals = localsFor(league, viewer), { ctx, cached, headers } = astro(`/game/matchup?${query}`, locals);
+    const data = await prepareMatchup(ctx, league) as any;
     const { default: MatchupRoute } = await import('../src/components/routes/MatchupRoute.astro');
-    const html = await container.renderToString(MatchupRoute, { props: props as any, request: new Request(ctx.url), locals: all as any });
-    return { html, cached, headers };
+    const html = await container.renderToString(MatchupRoute, { props: data, request: new Request(ctx.url), locals });
+    return { html, cached, headers, data };
 }
-/** the section's table as its cells' text, or null without one */
-const table = (html: string) => {
-    const t = html.match(/<table[^>]*id="model-ratings"[\s\S]*?<\/table>/)?.[0];
+/** one table's cells' text by row, or null without it */
+const table = (html: string, id: 'fpi-ratings' | 'projected-wins') => {
+    const t = html.match(new RegExp(`<table[^>]*id="${id}"[\\s\\S]*?</table>`))?.[0];
     return t ? [...t.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) => c[1].replace(/<[^>]+>/g, '').trim())) : null;
 };
+const fpi = (html: string) => table(html, 'fpi-ratings'), wins = (html: string) => table(html, 'projected-wins');
+const CARD = /See preseason projected wins for this matchup with Game on Paper Plus\./;
+const PAIR_2025 = 'awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333', PAIR_2026 = 'awaySeason=2026&awayTeamId=2509&homeSeason=2026&homeTeamId=26';
+const TWO_SEASONS = 'awaySeason=2019&awayTeamId=99&homeSeason=2025&homeTeamId=61';
+
+// who sees what: ESPN's FPI is free to everyone, our projected wins are Plus's once it has launched (owner 2026-12-16)
+describe.each([
+    ['signed out, Plus launched', { flagOverrides: { 'gop-plus': true } }, false],
+    ['an admin as the public (?admin_view=live), Plus launched', { flagOverrides: { 'gop-plus': true }, adminAuthed: true, adminPlus: false }, false],
+    ['a Plus reader', { flagOverrides: { 'gop-plus': true }, plus: { email: 'fan@example.com' } }, true],
+    ['an admin', { flagOverrides: { 'gop-plus': true }, adminAuthed: true, adminPlus: true }, true],
+    ['signed out, Plus not launched', { flagOverrides: { 'gop-plus': false } }, true],
+] as [string, Viewer, boolean][])('%s', (_name, viewer, seesWins) => {
+    test.each([
+        ['the 2025 pregame page', () => game(viewer, 'cfb', GAME_2025), [['#8', '20.8', 'FPI', '21.5', '#6'], ['Nov 30, 2025', 'FPI as of', 'Nov 30, 2025']]],
+        ['the 2025 builder', () => builder(PAIR_2025, viewer), [['#7', '21.4', 'FPI', '19.0', '#10'], ['Jan 20, 2026', 'FPI as of', 'Jan 20, 2026']]],
+    ] as const)('%s: the whole FPI table, and the projected wins or the Plus card', async (_page, load, rows) => {
+        const { html, data } = await load();
+        expect(fpi(html)).toEqual(rows);
+        if (seesWins) {
+            expect(wins(html)).toEqual([['9.9', 'Preseason Projected Wins', '8.9']]);
+            expect(html).not.toContain('id="plus-teaser"');
+            return;
+        }
+        expect(wins(html)).toBeNull();
+        expect(html).toMatch(CARD);
+        expect(html.indexOf('id="fpi-ratings"')).toBeLessThan(html.indexOf('id="plus-teaser"'));
+        expect(html.match(/id="plus-teaser"/g)).toHaveLength(1);
+        // the number is in nothing this reader is sent or the template is handed: 9.88340295200765 and 8.8889547102502
+        expect((data.pregameModels ?? data.models).wins).toBe('locked');
+        for (const sent of [html, JSON.stringify(data)]) expect(sent).not.toMatch(/9\.88|8\.88|pred_wins|\b9\.9\b|\b8\.9\b/);
+    }, 60_000);
+
+    test.each([
+        ['the 2026 pregame page', () => game(viewer), [['#70', '-0.4', 'FPI', '7.0', '#38'], ['Sep 14, 2026', 'FPI as of', 'Sep 14, 2026']]],
+        ['the 2026 builder', () => builder(PAIR_2026, viewer), null],
+    ] as const)('%s: FPI, and no projection, card or mention of one', async (_page, load, rows) => {
+        const { html } = await load();
+        if (rows) expect(fpi(html)).toEqual(rows);
+        else expect(fpi(html)![1]).toEqual(['Dec 7, 2026', 'FPI as of', 'Dec 7, 2026']);
+        expect(wins(html)).toBeNull();
+        expect(html).not.toMatch(/id="plus-teaser"|rojected wins|Projected Wins/);
+    }, 60_000);
+});
 
 describe('the college pregame page', () => {
-    test('both teams\' FPI from before the kickoff, its rank and its day, away first; 2026 has no projected wins, so no row', async () => {
+    test('one read of each table per team, bounded, for the game\'s season; FPI is credited; the page keeps its own cache policy', async () => {
         const { html, cached } = await game();
-        expect(table(html)).toEqual([
-            ['#70', '-0.4', 'FPI', '7.0', '#38'],
-            ['Sep 14, 2026', 'FPI as of', 'Sep 14, 2026'],
-        ]);
-        expect(html).not.toContain('rojected wins');
-        expect(html).not.toContain('Projected Wins');
         expect(html).toContain('href="https://www.espn.com/college-football/fpi"');
-        // one read of each table per team, each a single team-season with a bound on the wait
         expect(api.reads.map((u) => `${u.pathname.split('/').pop()} ${u.searchParams.get('season')} ${u.searchParams.get('team_id')}`).sort())
             .toEqual(['fpi_weekly 2026 2509', 'fpi_weekly 2026 26', 'recruiting_proj 2026 2509', 'recruiting_proj 2026 26']);
         for (const s of api.signals) expect(s).toBeInstanceOf(AbortSignal);
@@ -156,33 +206,58 @@ describe('the college pregame page', () => {
         expect(cached[0].maxAge).toBeGreaterThan(5 * 60);
     }, 60_000);
 
-    test('a season with projections shows them, a team without one a dash', async () => {
-        api.body.recruiting_proj = { data: [{ team_id: 1, pred_wins: 8.25 }], next: null };
-        expect(table((await game()).html)!.at(-1)).toEqual(['', '8.3', 'Preseason Projected Wins', '8.3', '']);
+    test('the signed-out page is cached on the same policy with the section as without it', async () => {
+        const free = { 'gop-plus': true };
+        const on = await game({ flagOverrides: free }), off = await game({ flagOverrides: { ...free, 'pregame-models': false } });
+        expect(on.html).toContain('id="fpi-ratings"');
+        expect(on.cached).toEqual(off.cached);
+        expect(on.headers.get('Cache-Control')).toBeNull();
     }, 60_000);
 
-    test('a failed, cut-short or paged read says so, with no number, and holds the page 5 minutes', async () => {
-        const full = Array.from({ length: 100 }, () => weeks(2026, 26)[0]);
-        for (const state of [{ fails: ['fpi_weekly'] }, { fails: ['recruiting_proj'] }, { body: { fpi_weekly: { data: full, next: null } } }, { body: { fpi_weekly: { data: weeks(2026, 26), next: 'more' } } }]) {
+    test('a team with no row in either table shows dashes beside the other\'s numbers', async () => {
+        api.missing = ['61'];
+        const { html } = await game({}, 'cfb', GAME_2025);
+        expect(fpi(html)).toEqual([['—', '—', 'FPI', '21.5', '#6'], ['—', 'FPI as of', 'Nov 30, 2025']]);
+        expect(wins(html)).toEqual([['—', 'Preseason Projected Wins', '8.9']]);
+    }, 60_000);
+
+    test('a failed, cut-short or paged FPI read says so and leaves the projected wins up; held 5 minutes', async () => {
+        const row = weeks(2025, 61)[1], full = Array.from({ length: 100 }, () => row);
+        for (const state of [{ fails: ['fpi_weekly'] }, { body: { fpi_weekly: { data: full, next: null } } }, { body: { fpi_weekly: { data: [row], next: 'more' } } }]) {
             Object.assign(api, { fails: [], body: {} }, state);
-            const { html, cached } = await game();
-            expect(table(html), JSON.stringify(state).slice(0, 60)).toBeNull();
-            expect(html).toContain('Model ratings are unavailable right now.');
-            expect(html).toContain('</html>');
+            const { html, cached } = await game({}, 'cfb', GAME_2025);
+            expect(fpi(html)).toBeNull();
+            expect(html).toContain('FPI is unavailable right now.');
+            expect(wins(html)).toEqual([['9.9', 'Preseason Projected Wins', '8.9']]);
             expect(cached.map((c) => c.maxAge)).toEqual([5 * 60]);
         }
     }, 120_000);
 
-    test('two teams with no row in either table: no section, and the page keeps its own policy', async () => {
+    test('a failed projection read leaves FPI up, and drops the wins and the card; held 5 minutes', async () => {
+        for (const viewer of [{}, { flagOverrides: { 'gop-plus': true } }]) {
+            api.fails = ['recruiting_proj'];
+            const { html, cached } = await game(viewer, 'cfb', GAME_2025);
+            expect(fpi(html)![0]).toEqual(['#8', '20.8', 'FPI', '21.5', '#6']);
+            expect(wins(html)).toBeNull();
+            expect(html).not.toMatch(/id="plus-teaser"|unavailable right now/);
+            expect(cached.map((c) => c.maxAge)).toEqual([5 * 60]);
+        }
+    }, 120_000);
+
+    test('two teams with no row in either table: no section; a failure behind it still shortens the hold', async () => {
         api.body = { fpi_weekly: { data: [], next: null }, recruiting_proj: { data: [], next: null } };
-        const { html, cached } = await game();
-        expect(html).not.toContain('Model Ratings');
-        expect(cached[0].maxAge).toBeGreaterThan(5 * 60);
+        const none = await game();
+        expect(none.html).not.toContain('Model Ratings');
+        expect(none.cached[0].maxAge).toBeGreaterThan(5 * 60);
+        api.fails = ['recruiting_proj'];
+        const failed = await game();
+        expect(failed.html).not.toContain('Model Ratings');
+        expect(failed.cached.map((c) => c.maxAge)).toEqual([5 * 60]);
     }, 60_000);
 
     test('flag off, or an NFL game: no section and no read', async () => {
-        for (const [locals, league] of [[{ flagOverrides: { 'pregame-models': false } }, 'cfb'], [{}, 'nfl']] as const) {
-            const { html } = await game(locals, league);
+        for (const [viewer, league] of [[{ flagOverrides: { 'pregame-models': false } }, 'cfb'], [{}, 'nfl']] as const) {
+            const { html } = await game(viewer, league);
             expect(html).toContain('</html>');
             expect(html).not.toContain('Model Ratings');
             expect(html).not.toContain('pregame-models');
@@ -193,76 +268,45 @@ describe('the college pregame page', () => {
 
 describe('the Matchup Builder', () => {
     test('two team-seasons of different years: each its season\'s newest FPI and its own projection, under its year', async () => {
-        const { html, cached } = await builder('awaySeason=2019&awayTeamId=99&homeSeason=2025&homeTeamId=61');
-        expect(table(html)).toEqual([
+        const { html, cached } = await builder(TWO_SEASONS);
+        expect(fpi(html)).toEqual([
             ['2019', '', '2025'],
             ['#3', '30.3', 'FPI', '21.4', '#7'],
             ['Jan 14, 2020', 'FPI as of', 'Jan 20, 2026'],
-            ['', '9.1', 'Preseason Projected Wins', '9.9', ''],
         ]);
+        expect(wins(html)).toEqual([['2019', '', '2025'], ['9.1', 'Preseason Projected Wins', '9.9']]);
         expect(html).toContain('Projected wins are from recruiting, returning production and past wins.');
         expect(cached).toHaveLength(1);
     }, 60_000);
 
-    test('a 2026 team beside a 2025 one: a dash for the projection it lacks, and no year row for two of one season', async () => {
-        const mixed = table((await builder('awaySeason=2025&awayTeamId=333&homeSeason=2026&homeTeamId=26')).html)!;
-        expect(mixed.at(-1)).toEqual(['', expect.stringMatching(/^\d+\.\d$/), 'Preseason Projected Wins', '—', '']);
-        const same = table((await builder('awaySeason=2026&awayTeamId=2509&homeSeason=2026&homeTeamId=26')).html)!;
-        expect(same.map((r) => r.length === 5 ? r[2] : r[1])).toEqual(['FPI', 'FPI as of']);
+    test('a 2026 team beside a 2025 one: a dash for the projection it lacks, and still one to unlock', async () => {
+        const mixed = 'awaySeason=2025&awayTeamId=333&homeSeason=2026&homeTeamId=26';
+        expect(wins((await builder(mixed)).html)).toEqual([['2025', '', '2026'], ['8.9', 'Preseason Projected Wins', '—']]);
+        expect((await builder(mixed, { flagOverrides: { 'gop-plus': true } })).html).toMatch(CARD);
     }, 120_000);
 
-    test('a failed read keeps the page, says so and is never cached', async () => {
-        api.fails = ['fpi_weekly'];
-        const { html, cached, headers } = await builder('awaySeason=2019&awayTeamId=99&homeSeason=2025&homeTeamId=61');
-        expect(html).toContain('Model ratings are unavailable right now.');
-        expect(html).toContain('<h1>Matchup Builder</h1>');
-        expect(cached.at(-1)).toBe(false);
-        expect(headers.get('Cache-Control')).toBe('no-store');
+    test('either read failing keeps the page and the other half, and the page is never cached', async () => {
+        for (const [table_, shown, hidden] of [['fpi_weekly', wins, fpi], ['recruiting_proj', fpi, wins]] as const) {
+            api.fails = [table_];
+            const { html, cached, headers } = await builder(TWO_SEASONS);
+            expect(html).toContain('<h1>Matchup Builder</h1>');
+            expect(shown(html), table_).not.toBeNull();
+            expect(hidden(html), table_).toBeNull();
+            expect(cached.at(-1)).toBe(false);
+            expect(headers.get('Cache-Control')).toBe('no-store');
+        }
     }, 60_000);
 
     test('a made-up team or season is no read; the NFL builder and flag off read nothing', async () => {
         await prepareMatchup(astro('/game/matchup?awaySeason=1e3&awayTeamId=x%26y&homeSeason=2025&homeTeamId=-2', { flagOverrides: { 'pregame-models': true } }).ctx, 'cfb');
-        for (const [locals, league] of [[{ flagOverrides: { 'pregame-models': false } }, 'cfb'], [{}, 'nfl']] as const) {
-            expect((await builder('awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2', locals, league)).html).not.toContain('pregame-models');
+        for (const [viewer, league] of [[{ flagOverrides: { 'pregame-models': false } }, 'cfb'], [{}, 'nfl']] as const) {
+            expect((await builder('awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2', viewer, league)).html).not.toContain('pregame-models');
         }
         expect(api.reads).toHaveLength(0);
     }, 120_000);
 });
 
-describe('a Plus section once gop-plus has launched', () => {
-    const launched = { flagOverrides: { 'gop-plus': true } };
-    const query = 'awaySeason=2019&awayTeamId=99&homeSeason=2025&homeTeamId=61';
-
-    test('a reader without Plus gets the heading and the Plus card, and no number anywhere in the page', async () => {
-        const b = (await builder(query, launched)).html, g = (await game(launched)).html;
-        for (const html of [b, g]) {
-            expect(html).toContain('Model Ratings');
-            expect(html).toContain('id="plus-teaser"');
-            expect(table(html)).toBeNull();
-            expect(html).not.toMatch(/FPI as of|fpi_weekly|30\.3|21\.4|Jan 14, 2020|Sep 14, 2026/);
-        }
-        expect(b).toMatch(/See ESPN(&#39;|')s FPI and preseason projected wins for this matchup with Game on Paper Plus\./);
-        expect(g).toMatch(/See ESPN(&#39;|')s FPI for this matchup with Game on Paper Plus\./); // 2026: no projection to sell
-    }, 120_000);
-
-    test('nothing is sold where there is nothing: no rows, or a failed read', async () => {
-        api.fails = ['fpi_weekly'];
-        expect((await game(launched)).html).not.toContain('plus-teaser');
-        Object.assign(api, { fails: [], body: { fpi_weekly: { data: [], next: null } } });
-        expect((await game(launched)).html).not.toContain('plus-teaser');
-    }, 120_000);
-
-    test('a Plus reader, and an admin outside ?admin_view=live, read the table', async () => {
-        for (const who of [{ plus: { email: 'fan@example.com' } }, { adminPlus: true }]) {
-            const { html } = await builder(query, { ...launched, ...who });
-            expect(table(html)![1]).toEqual(['#3', '30.3', 'FPI', '21.4', '#7']);
-            expect(html).not.toContain('plus-teaser');
-        }
-    }, 120_000);
-
-    test('the pages whose entitlement is read: college game pages and the builder', () => {
-        for (const p of ['/game/401858458', '/game/401858458/', '/game/matchup']) expect(isCfbMatchupPath(p), p).toBe(true);
-        for (const p of ['/nfl/game/401872933', '/nfl/game/matchup', '/game/401858458/spans.json', '/game', '/nba/game/1']) expect(isCfbMatchupPath(p), p).toBe(false);
-        expect(FLAGS['pregame-models']).toBe('preview');
-    });
+test('the pages whose entitlement is read: college game pages and the builder', () => {
+    for (const p of ['/game/401858458', '/game/401858458/', '/game/matchup']) expect(isCfbMatchupPath(p), p).toBe(true);
+    for (const p of ['/nfl/game/401872933', '/nfl/game/matchup', '/game/401858458/spans.json', '/game', '/nba/game/1']) expect(isCfbMatchupPath(p), p).toBe(false);
 });

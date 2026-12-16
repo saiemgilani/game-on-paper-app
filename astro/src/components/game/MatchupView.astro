@@ -6,8 +6,9 @@ import MatchupRadarChart from '../charts/MatchupRadarChart.svelte';
 import FallbackSpinner from '../FallbackSpinner.astro';
 import MatchupHistoryTable from './MatchupHistoryTable.astro';
 import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
-import type { ModelSide, PregameModels } from '../../utils/pregameModels';
-import PlusTeaser from '../plus/PlusTeaser.astro';
+import type { PregameModels } from '../../utils/pregameModels';
+import FpiRatings from './FpiRatings.astro';
+import ProjectedWins from './ProjectedWins.astro';
 
 interface Props {
     homeTeamSeason: SDVTeamSeasonInformation | null
@@ -19,7 +20,7 @@ interface Props {
     colors?: ThemedGameColors
     /** 'pregame-talent': each team's talent composite and blue-chip ratio for the game's season (null: the team has no row). Absent: no table. */
     talent?: { season: number, home: SDVTeamTalent | null, away: SDVTeamTalent | null }
-    /** 'pregame-models': each team's FPI snapshot and preseason projected wins (routes/pregameModels.ts). Absent: no table. */
+    /** 'pregame-models': each team's FPI, free, and preseason projected wins, Plus (routes/pregameModels.ts). Absent: neither. */
     models?: PregameModels
 }
 
@@ -106,21 +107,6 @@ function produceTalentRow(title: string, key: 'talent_composite' | 'blue_chip_ra
     };
     const [awayRank, awayValue] = cells(talent?.away), [homeRank, homeValue] = cells(talent?.home);
     return `<tr>${awayRank}${awayValue}<td class="text-center" style="width: 40% !important;">${title}</td>${homeValue}${homeRank}</tr>`;
-}
-
-// 'pregame-models': the rows a team has numbers for, and the note under them. A row neither team has is left out (no
-// projected wins exist for 2026); a team without its number in a row that shows is a dash. FPI's rank is ESPN's own.
-const sides = models && 'home' in models ? { home: models.home, away: models.away } : null;
-const modelRows = models && !('failed' in models) ? {
-    fpi: 'locked' in models ? models.fpi : !!(models.home.fpi || models.away.fpi),
-    wins: 'locked' in models ? models.wins : models.home.wins !== null || models.away.wins !== null,
-} : null;
-function produceModelRow(title: string, cells: (s: ModelSide) => { value: string | null, rank?: number | null }): string {
-    const [a, h] = [cells(sides!.away), cells(sides!.home)];
-    const rank = (c: typeof a) => typeof c.rank === 'number' ? produceRankHtml(null, c.rank, "numeral", "width: 10% !important;")
-        : `<td class="text-center" style="width: 10% !important;">${c.rank === null ? "—" : ""}</td>`;
-    const value = (c: typeof a) => `<td class="numeral text-center" style="width: 20% !important;">${c.value ?? "—"}</td>`;
-    return `<tr>${rank(a)}${value(a)}<td class="text-center" style="width: 40% !important;">${title}</td>${value(h)}${rank(h)}</tr>`;
 }
 
 function produceTeamSector(team?: SDVTeam | null, breakdown?: SDVTeamSummary) {
@@ -367,43 +353,11 @@ const matchupData = [
                 )
             }
             {
-                models && (modelRows || 'failed' in models) && (
+                models && (models.fpi || models.wins) && (
                     <div class="mb-3" data-flag="pregame-models">
                         <div class="h3 text-center"><Fragment set:html={produceTeamLogoLink(awayTeamSeason?.team, "h3", false, "35px", league)} /> vs <Fragment set:html={produceTeamLogoLink(homeTeamSeason?.team, "h3", false, "35px", league)} /> Model Ratings</div>
-                        {'failed' in models && <p class="m-0 text-center text-muted text-small">Model ratings are unavailable right now.</p>}
-                        {'locked' in models && <PlusTeaser inPanel rest={`${[...(models.fpi ? ["ESPN's FPI"] : []), ...(models.wins ? ["preseason projected wins"] : [])].join(" and ")} for this matchup`} />}
-                        {sides && modelRows && (
-                            <Fragment>
-                                <div class="table-responsive">
-                                    <table class="table table-sm table-responsive mb-1" id="model-ratings">
-                                        {sides.away.season !== sides.home.season && (
-                                            <thead>
-                                                <tr>
-                                                    <th class="numeral text-center" colspan="2">{sides.away.season}</th>
-                                                    <th colspan="1"></th>
-                                                    <th class="numeral text-center" colspan="2">{sides.home.season}</th>
-                                                </tr>
-                                            </thead>
-                                        )}
-                                        <tbody>
-                                            {modelRows.fpi && (
-                                                <Fragment>
-                                                    <Fragment set:html={produceModelRow(`<abbr title="Football Power Index: expected point margin against an average team on a neutral field">FPI</abbr>`, (s) => ({ value: s.fpi && roundNumber(s.fpi.value, 2, 1), rank: s.fpi?.rank ?? null }))} />
-                                                    <tr>
-                                                        <td class="text-center text-nowrap" colspan="2">{sides.away.fpi?.date ?? "—"}</td>
-                                                        <td class="text-center">FPI as of</td>
-                                                        <td class="text-center text-nowrap" colspan="2">{sides.home.fpi?.date ?? "—"}</td>
-                                                    </tr>
-                                                </Fragment>
-                                            )}
-                                            {modelRows.wins && <Fragment set:html={produceModelRow("Preseason Projected Wins", (s) => ({ value: s.wins === null ? null : roundNumber(s.wins, 2, 1) }))} />}
-                                        </tbody>
-                                    </table>
-                                </div>
-                                {modelRows.fpi && <p class="m-0 text-muted text-small">FPI and its rank among FBS teams are from <a href="https://www.espn.com/college-football/fpi">ESPN</a>.</p>}
-                                {modelRows.wins && <p class="m-0 text-muted text-small">Projected wins are from recruiting, returning production and past wins.</p>}
-                            </Fragment>
-                        )}
+                        {models.fpi && <FpiRatings fpi={models.fpi} seasons={models.seasons} />}
+                        {models.wins && <ProjectedWins wins={models.wins} seasons={models.seasons} />}
                     </div>
                 )
             }

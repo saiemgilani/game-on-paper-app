@@ -24,7 +24,7 @@ export interface MatchupParams {
     /** 'cfb-matchup-builder-v2' only: cfb.ratings by season for the point total; null when a read failed or came back
      *  cut short (the page says the score is unavailable), absent when the flag is off or there is no matchup to show */
     ratings?: Record<number, SDVCfbRating[]> | null;
-    /** 'pregame-models': each team-season's newest FPI snapshot and its projected wins; absent: no table */
+    /** 'pregame-models': each team-season's newest FPI snapshot and its projected wins; absent: not read */
     models?: PregameModels;
 }
 
@@ -74,7 +74,7 @@ export async function prepareMatchup(Astro: AstroGlobal, league: League): Promis
     }
     if (modelsRead) {
         params.models = await modelsRead;
-        if (params.models && 'failed' in params.models) {
+        if (params.models.failed) {
             Astro.cache.set(false);
             Astro.response.headers.set("Cache-Control", "no-store");
         }

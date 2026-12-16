@@ -1373,7 +1373,7 @@ describe("the football player page's Passing Direction panel (S2, owner 2026-12-
     });
 });
 
-describe("the college matchup view's Model Ratings (S18, 'pregame-models')", () => {
+describe("the college matchup view's projected wins (S18, 'pregame-models': ESPN's FPI beside them is free)", () => {
     const PAGES = ['/game/401874396', '/game/matchup'];
     test('once gop-plus is on and the flag is live, the middleware reads a signed-in visitor\'s entitlement on those pages only', async () => {
         const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['pregame-models']];
@@ -1385,7 +1385,7 @@ describe("the college matchup view's Model Ratings (S18, 'pregame-models')", () 
                 expect(fan.locals.plus, p).toMatchObject({ email: 'fan@example.com' });
                 expect(fan.res.status, p).toBe(200);
                 expect(fan.res.headers.get('Cache-Control'), p).toBe('no-store');
-                // never a redirect: the free page, with the section's heading and the Plus card, and still cacheable
+                // never a redirect: the free page, FPI and the Plus card, and still cacheable
                 for (const email of ['lapsed@example.com', undefined]) {
                     const free = await run(p, { email });
                     expect(free.locals.plus ?? null, p).toBeNull();
