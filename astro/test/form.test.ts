@@ -27,7 +27,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import(
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => (k === 'ADMIN_PASS' ? 'test-secret' : 'test') }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
-const { PLAY_SD, activeByDefault, activeDays, activeRows, deltaArrow, deltaClass, formHref, formRows, formatDelta, formatValue, isFormPath, parseFormState } = await import('../src/utils/form');
+const { PLAY_SD, SUCCESS_SD, activeByDefault, activeDays, activeRows, deltaArrow, deltaClass, formHref, formRows, formSearch, formatDelta, formatValue, isFormPath, parseFormState } = await import('../src/utils/form');
 const { FORM_COLUMNS, retrieveFormRows, ttlOf } = await import('../src/resources/form');
 const { FORM_CACHE, prepareForm, prepareFormIndex } = await import('../src/routes/form');
 const { CACHE_KEY_PARAMS } = await import('../src/utils/cacheKey');
@@ -91,6 +91,15 @@ describe('the view in the URL', () => {
     });
 });
 
+describe('the view a redirect keeps', () => {
+    test("formSearch: the page's own parameters as its selects write them, nothing else, and nothing for the default view", () => {
+        expect(formSearch(q('view=improved'))).toBe('?unit=dropback&metric=epa&window=100-prev&view=improved');
+        const all = '?unit=carry&metric=success_rate&window=50-career&view=coldest&active=0';
+        expect(formSearch(q(`${all.slice(1)}&utm_source=x&sort=cur`))).toBe(all);
+        for (const s of ['', 'utm_source=x', 'view=bogus&unit=toString&active=2', 'view=hottest']) expect(formSearch(q(s)), s).toBe('');
+    });
+});
+
 describe('the order', () => {
     test.each(BOTH)('%s hottest and coldest: by the last window, 25 rows, places from 1', async (lg) => {
         const rows = await rowsOf(lg, 'dropback', 'epa', 100);
@@ -121,6 +130,12 @@ describe('the order', () => {
         expect(formRows(falling, 'improved', 'prev').top).toEqual([]);
         expect(formRows(falling, 'improved', 'prev').bottom).toHaveLength(4);
     });
+    test('a short mixed list: rises above the divider, drops below it, an unchanged row in neither', async () => {
+        const rows = (await rowsOf('nfl', 'dropback', 'epa', 100)).slice(0, 5).map((r, i) => ({ ...r, delta_prev: [0.3, 0.1, 0, -0.1, -0.3][i] }));
+        const { top, bottom } = formRows(rows, 'improved', 'prev');
+        expect(top.map((e) => e.r.delta_prev)).toEqual([0.3, 0.1]);
+        expect(bottom.map((e) => e.r.delta_prev)).toEqual([-0.1, -0.3]);
+    });
     test('a tie shares its first place, as T-n: success over 50 carries takes few values', async () => {
         const { top } = formRows(await rowsOf('nfl', 'carry', 'success_rate', 50), 'hottest', 'prev');
         const values = listed('nfl', 'carry_50_success_rate').map((r) => r.cur!);
@@ -130,13 +145,15 @@ describe('the order', () => {
             expect(e.pos, e.r.entity_name).toBe(values.filter((v) => v > e.r.cur!).length + 1 + (same > 1 ? 0.5 : 0));
         }
     });
-    test('14 days, and 35 in the college postseason alone', () => {
-        for (const d of ['2025-12-06', '2025-12-27', '2026-01-19']) expect([activeDays('cfb', d), activeDays('nfl', d)], d).toEqual([35, 14]);
-        for (const d of ['2025-08-30', '2025-11-29', '2026-02-08', undefined]) expect([activeDays('cfb', d), activeDays('nfl', d)], d).toEqual([14, 14]);
+    test("14 days, and 35 in each league's own postseason", () => {
+        const days = (d: string) => [activeDays('cfb', d), activeDays('nfl', d)];
+        for (const d of ['2025-08-30', '2025-11-29']) expect(days(d), d).toEqual([14, 14]);
+        for (const d of ['2025-12-06', '2025-12-27']) expect(days(d), d).toEqual([35, 14]);
+        for (const d of ['2026-01-04', '2026-01-19', '2026-01-25']) expect(days(d), d).toEqual([35, 35]);
+        expect(days('2026-02-08')).toEqual([14, 35]);
     });
-    test.each([['cfb', 35], ['nfl', 14]] as const)('%s: activeRows and the default both go by %i days', async (lg, days) => {
-        // the NFL's capture ends in February; a day in January would be college's 35
-        const rows = (await rowsOf(lg, 'dropback', 'epa', 100)).map((r) => (lg === 'nfl' ? { ...r, as_of_date: '2026-01-25' } : r));
+    test.each([['cfb', 35, null], ['nfl', 35, null], ['nfl', 14, '2025-12-28']] as const)('%s: activeRows and the default both go by %i days (newest play %s)', async (lg, days, asOf) => {
+        const rows = (await rowsOf(lg, 'dropback', 'epa', 100)).map((r) => (asOf ? { ...r, as_of_date: asOf } : r));
         const kept = activeRows(lg, rows);
         expect(kept.length).toBeGreaterThan(0);
         expect(kept.every((r) => idle(r) <= days * DAY)).toBe(true);
@@ -146,6 +163,24 @@ describe('the order', () => {
         const newest = Date.parse(rows[0].as_of_date);
         expect([0, days, days + 1].map((n) => activeByDefault(lg, rows, newest + n * DAY))).toEqual([true, true, false]);
         expect(activeByDefault(lg, [], newest)).toBe(false);
+    });
+    test('the NFL around the Super Bowl: the page opens on those who played lately, and that is the league, not four teams', async () => {
+        const plays = await rowsOf('nfl', 'play', 'epa', 150);
+        const passers = await rowsOf('nfl', 'dropback', 'epa', 100);
+        // two days after it: every offense but Tampa Bay's, whose season ended on Saturday, January 3 (36 days)
+        expect(plays[0].as_of_date).toBe('2026-02-08');
+        expect(activeByDefault('nfl', plays, Date.UTC(2026, 1, 10))).toBe(true);
+        const kept = activeRows('nfl', plays);
+        expect(plays.filter((r) => !kept.includes(r)).map((r) => [r.entity_name, r.last_event_date])).toEqual([['Tampa Bay Buccaneers', '2026-01-03']]);
+        expect(kept).toHaveLength(31);
+        expect(plays.filter((r) => idle(r) <= 14 * DAY)).toHaveLength(4); // what 14 days left
+        expect(passers.filter((r) => idle(r) <= 14 * DAY)).toHaveLength(4);
+        expect(activeRows('nfl', passers)).toHaveLength(listed('nfl', 'dropback_100_epa').filter((r) => idle(r) <= 35 * DAY).length);
+        expect(activeRows('nfl', passers)).toHaveLength(39); // of 70
+        // Super Bowl Sunday, before that game loads: the newest play is the conference championships', January 25
+        const before = plays.map((r) => ({ ...r, as_of_date: '2026-01-25', last_event_date: r.last_event_date > '2026-01-25' ? '2026-01-25' : r.last_event_date }));
+        expect(activeByDefault('nfl', before, Date.UTC(2026, 1, 8, 23))).toBe(true);
+        expect(activeRows('nfl', before)).toHaveLength(32);
     });
     test('a team waiting on its bowl stays listed: last game December 6, plays through December 27', async () => {
         // the five FBS teams that played on 2025-12-06 and next after the 27th (cfb.schedule): Georgia, Duke, Ohio State, Indiana, Texas Tech
@@ -182,7 +217,19 @@ describe('the labels', () => {
         expect(deltaClass('success_rate', 0.09, 50, 'carry', 'nfl')).toBe('text-muted');
         expect(deltaClass('success_rate', 0.11, 50, 'carry', 'nfl')).toBe('hulk-text-green');
         expect(deltaClass('epa', null, 100, 'dropback', 'cfb')).toBe('text-muted');
-        expect(PLAY_SD.cfb.carry).toBeLessThan(PLAY_SD.cfb.dropback);
+    });
+    test('every noise constant, as measured on the 2025 play-by-play', () => {
+        const measured = {
+            cfb: { dropback: 1.68, carry: 1.18, target: 1.51, play: 1.46 },
+            nfl: { dropback: 1.60, carry: 1.00, target: 1.56, play: 1.39 },
+        };
+        expect(PLAY_SD).toEqual(measured);
+        expect(SUCCESS_SD).toBe(0.5);
+        for (const lg of BOTH) for (const [unit, sd] of Object.entries(measured[lg]) as [FormState['unit'], number][]) {
+            const cutoff = sd * Math.sqrt(2 / 50);
+            expect(deltaClass('epa', cutoff - 0.001, 50, unit, lg), `${lg} ${unit}`).toBe('text-muted');
+            expect(deltaClass('epa', cutoff + 0.001, 50, unit, lg), `${lg} ${unit}`).toBe('hulk-text-green');
+        }
     });
 });
 
@@ -273,7 +320,7 @@ describe('the loader', () => {
         expect(prepareFormIndex(fakeAstro('/form').astro, 'cfb')).toEqual({ redirect: `/year/${METRIC_YEAR}/form` });
         expect(prepareFormIndex(fakeAstro('/nfl/form').astro, 'nfl')).toEqual({ redirect: `/nfl/year/${METRIC_YEAR}/form` });
     });
-    test.each(BOTH)("%s redirects keep the /preview surface and an admin's overrides, and a season's keeps its view", async (lg) => {
+    test.each(BOTH)("%s redirects keep the view, the /preview surface and an admin's overrides, and drop any other parameter", async (lg) => {
         const p = lg === 'nfl' ? '/nfl' : '';
         const FILES = {
             cfb: [() => import('../src/pages/form.astro'), () => import('../src/pages/year/[year]/form.astro')],
@@ -289,8 +336,12 @@ describe('the loader', () => {
         expect(await go(0, `${p}/form`)).toBe(`${p}/year/2025/form`);
         expect(await go(0, `/preview${p}/form`)).toBe(`/preview${p}/year/2025/form`);
         expect(await go(0, `${p}/form?flags=form:on&admin_view=preview`)).toBe(`${p}/year/2025/form?${over}`);
-        expect(await go(1, `${p}/year/2026/form?view=coldest`)).toBe(`${p}/year/2025/form?view=coldest`);
-        expect(await go(1, `/preview${p}/year/2026/form?view=coldest&${over}`)).toBe(`/preview${p}/year/2025/form?view=coldest&${over}`);
+        const improved = 'unit=dropback&metric=epa&window=100-prev&view=improved';
+        expect(await go(0, `${p}/form?view=improved&utm_source=x`)).toBe(`${p}/year/2025/form?${improved}`);
+        expect(await go(0, `/preview${p}/form?view=improved&${over}`)).toBe(`/preview${p}/year/2025/form?${improved}&${over}`);
+        expect(await go(0, `${p}/form?utm_source=x`)).toBe(`${p}/year/2025/form`);
+        expect(await go(1, `${p}/year/2026/form?view=improved&x=1`)).toBe(`${p}/year/2025/form?${improved}`);
+        expect(await go(1, `/preview${p}/year/2026/form?view=improved&${over}`)).toBe(`/preview${p}/year/2025/form?${improved}&${over}`);
         // behind the middleware's rewrite the page's own URL has lost /preview: only originPathname still says it
         const rewritten = (path: string, year?: string) => { const { astro } = fakeAstro(path, year); astro.originPathname = `/preview${path}`; return astro; };
         expect(prepareFormIndex(rewritten(`${p}/form`), lg)).toEqual({ redirect: `/preview${p}/year/2025/form` });
@@ -379,15 +430,18 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(active).not.toContain(`data-entity="${star.entity_id}"`);
         expect(bodyRows(active)).toHaveLength(listed('cfb', 'dropback_100_epa').filter((r) => idle(r) <= 35 * DAY).slice(0, 25).length);
         expect(active).toContain('>Played in Last 35 Days</option>');
+        expect(await render('nfl')).toContain('>Played in Last 35 Days</option>'); // the newest play is the Super Bowl's
+        reads.mockImplementation(async (_s, table) => (table === 'team_summaries' ? FX.nfl.teams : FX.nfl.dropback_100_epa.map((r) => ({ ...r, as_of_date: '2025-11-30' }))));
         expect(await render('nfl')).toContain('>Played in Last 14 Days</option>');
         // another season opens on its own default, a view in this one keeps the choice
         expect(options(active)).toContain('/year/2024/form?unit=dropback&metric=epa&window=100-prev&view=hottest');
         expect(options(active)).toContain('/year/2025/form?unit=dropback&metric=epa&window=100-prev&view=coldest&active=1');
     });
-    test('the Change hover calls its cutoff an upper bound on Entering Season, where the two windows can share plays', async () => {
+    test('the Change hover: color can still be chance, and the cutoff is an upper bound on Entering Season and Career', async () => {
         const hover = async (window: string) => head(await render('nfl', `?window=${window}`)).match(/title="(Last [^"]*)"/)![1];
-        expect(await hover('100-prev')).toBe('Last 100 minus Previous 100. Gray: within one standard error, so it may be noise');
-        expect(await hover('100-season')).toBe('Last 100 minus Entering Season. Gray: within one standard error, so it may be noise. The cutoff is an upper bound here: with fewer than 100 dropbacks this season, the two share plays');
+        expect(await hover('100-prev')).toBe('Last 100 minus Previous 100. Gray: within one standard error, so it may be noise. A colored change can still be chance');
+        expect(await hover('100-season')).toBe('Last 100 minus Entering Season. Gray: within one standard error, so it may be noise. A colored change can still be chance. The cutoff is an upper bound here: with fewer than 100 dropbacks this season, the two share plays');
+        expect(await hover('100-career')).toBe('Last 100 minus Career. Gray: within one standard error, so it may be noise. A colored change can still be chance. The cutoff is an upper bound here: the career side holds 100 dropbacks or more');
     });
     test('a failed read is a 503 page with its controls', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -404,11 +458,13 @@ describe('the page', { timeout: 60_000 }, () => {
         const empty = await render('cfb', '?unit=target'); // not in the capture: an empty answer
         expect(empty).toContain('id="form-empty"');
         expect(empty).not.toContain('id="form-table"');
+        expect(empty).toContain('>Played Lately</option>'); // no newest play, so no number of days to name
         vi.spyOn(console, 'error').mockImplementation(() => {});
         reads.mockRejectedValue(new Error('503'));
         const down = await render('nfl');
         expect(down).toContain('id="form-unavailable"');
         expect(down).not.toContain('id="form-empty"');
+        expect(down).toContain('>Played Lately</option>');
         expect(down.match(/<select/g)).toHaveLength(6);
     });
 });

@@ -116,15 +116,26 @@ export function formHref(league: FormLeague, season: number, s: FormState): stri
     return leaguePath(league, `/year/${season}/form?${q}`);
 }
 
+/** The query of a view the URL asked for, as formHref writes it; '' for the default view. Only what parseFormState accepts survives. */
+export function formSearch(q: URLSearchParams): string {
+    const query = (s: FormState) => new URL(formHref('cfb', 0, s), 'https://gameonpaper.com').search;
+    const asked = query(parseFormState(q));
+    return asked === query(parseFormState(new URLSearchParams())) ? '' : asked;
+}
+
 const DAY = 86_400_000;
+
+/** The months of each league's postseason, by the data's newest play: the bowls and playoff, and the NFL's through the Super Bowl. */
+const POSTSEASON_MONTHS: Record<FormLeague, readonly string[]> = { cfb: ['12', '01'], nfl: ['01', '02'] };
 
 /**
  * How many days back "played lately" reaches: the filter (activeRows), its label and the page's default (activeByDefault)
- * all read it here. 14, except in the college postseason, when the data's newest play (`asOf`) is in December or January:
- * 35, since a team can wait over four weeks between its last game and its bowl. No rows (no `asOf`) is 14.
+ * all read it here. 14, and 35 once the data's newest play (`asOf`) is in the league's postseason: a college team can wait
+ * over four weeks for its bowl, the Super Bowl comes two weeks after the game before it, and most teams are done by then,
+ * so 14 days would leave the last few standing (4 of 32 offenses after the 2025 Super Bowl).
  */
-export function activeDays(league: FormLeague, asOf: string | undefined): number {
-    return league === 'cfb' && ['12', '01'].includes(asOf?.slice(5, 7) ?? '') ? 35 : 14;
+export function activeDays(league: FormLeague, asOf: string): number {
+    return POSTSEASON_MONTHS[league].includes(asOf.slice(5, 7)) ? 35 : 14;
 }
 
 /** Rows whose last play is within activeDays of the data's newest one. It drops anyone who has not played lately, whatever the reason. */
@@ -134,8 +145,8 @@ export function activeRows(league: FormLeague, rows: FormRow[]): FormRow[] {
 }
 
 /**
- * Whether the page opens on activeRows: only while the season is being played (its newest play is within activeDays of
- * `now`). Once it is over, the filter would keep only the teams that went deepest into the postseason.
+ * Whether the page opens on activeRows: while the data's newest play is within activeDays of `now`, so through the season
+ * and the 35 days after its last game. From then on nobody has played lately, and the page opens on everyone.
  */
 export function activeByDefault(league: FormLeague, rows: FormRow[], now: number): boolean {
     return rows.length > 0 && now - Date.parse(rows[0].as_of_date) <= activeDays(league, rows[0].as_of_date) * DAY;

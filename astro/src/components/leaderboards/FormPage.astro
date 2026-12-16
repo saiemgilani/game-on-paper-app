@@ -35,9 +35,13 @@ const teamIds = [...new Set([...top, ...bottom].map((e) => e.r.team_id))];
 // the producer ranks the change on the previous window only, and on Most Improved the order already says it
 const showChangeRank = state.basis === 'prev' && state.view !== 'improved';
 const columns = 5 + (isTeam ? 0 : 1) + (showChangeRank ? 1 : 0);
-// utils/form.ts deltaClass: on this basis the two windows share plays until the season is N of them old
-const changeHover = `Last ${windowN} minus ${basis.label(windowN)}. Gray: within one standard error, so it may be noise`
-    + (state.basis === 'season' ? `. The cutoff is an upper bound here: with fewer than ${windowN} ${noun} this season, the two share plays` : '');
+// utils/form.ts deltaClass: the cutoff is exact for the previous window, an upper bound on the other two bases
+const upperBound = {
+    prev: '',
+    season: `. The cutoff is an upper bound here: with fewer than ${windowN} ${noun} this season, the two share plays`,
+    career: `. The cutoff is an upper bound here: the career side holds ${windowN} ${noun} or more`,
+}[state.basis];
+const changeHover = `Last ${windowN} minus ${basis.label(windowN)}. Gray: within one standard error, so it may be noise. A colored change can still be chance${upperBound}`;
 const DESKTOP_ONLY = 'd-none d-md-table-cell';
 
 const pageUrl = leaguePath(league, `/year/${season}/form`);
@@ -47,7 +51,8 @@ const seasons = cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b
 const h1 = `${season} ${cfg.shortName} Form: ${FORM_VIEWS[state.view]}`;
 const title = `${season} ${cfg.name} Form: Hottest, Coldest and Most Improved`;
 const description = `${season} ${cfg.name} players and offenses ranked by EPA per play and success rate over their last dropbacks, carries, targets or plays.`;
-const through = rows?.[0] && new Date(rows[0].as_of_date).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
+const asOf = rows?.[0]?.as_of_date;
+const through = asOf && new Date(asOf).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
 const breadcrumbs: PageBreadcrumb[] = [
     { title: "Seasons", active: false },
     { title: `${season}`, url: leaguePath(league, `/year/${season}`), active: false },
@@ -85,7 +90,7 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
                         )))}
                     </select>
                     <select id="form-active" class="form-select form-select-md w-auto" aria-label="Who is shown" onchange={SELECT_NAV}>
-                        <option value={at({ active: true })} selected={activeOnly}>Played in Last {activeDays(league, rows?.[0]?.as_of_date)} Days</option>
+                        <option value={at({ active: true })} selected={activeOnly}>{asOf ? `Played in Last ${activeDays(league, asOf)} Days` : 'Played Lately'}</option>
                         <option value={at({ active: false })} selected={!activeOnly}>Everyone</option>
                     </select>
                 </div>
