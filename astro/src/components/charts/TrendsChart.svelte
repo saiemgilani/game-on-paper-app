@@ -1,8 +1,8 @@
 <script lang="ts">
 import Chart from 'chart.js/auto';
-import { leagueFromLocation, teamLogoUrl } from '../../utils/league';
-import { SDV_TEAM_PERCENT_COLUMNS, SPECIAL_IMAGES, EVENT_KEY_TRENDS_METRIC_CHANGED, SPECIAL_IMAGES_DARK } from "../../utils/constants";
-import { chartGridColor, chartGridLines, reconfigureChart, type ValueDistribution, type ValuePercentile } from "../../resources/chart";
+import { leagueFromLocation } from '../../utils/league';
+import { SDV_TEAM_PERCENT_COLUMNS, EVENT_KEY_TRENDS_METRIC_CHANGED } from "../../utils/constants";
+import { chartGridColor, chartGridLines, chartTeamLogo, reconfigureChart, type ValueDistribution, type ValuePercentile } from "../../resources/chart";
 import { retrieveValue, getCurrentViewport, roundNumber, waitForElement, STANDARD_THEME_HOVER_RGBA, STANDARD_THEME_BACKGROUND_RGBA, STANDARD_THEME_COLOR, getImageSizeForViewport, formatNumberForMetric, getAxisTitleSizeForViewport, getTitleSizeForViewport, generateTeamMetricTitle, shouldInvertSortForMetric, cleanField } from "../../utils/misc";
 import type { SDVTeamSummary } from "../../resources/sdv";
 import type { ChartConfiguration, ChartData, ChartDataset, ChartItem } from "chart.js";
@@ -89,16 +89,7 @@ function buildTeamChartData(teams: SDVTeamSummary[], color: string | null, perce
         let teamNameRaw = teams.map(p => p.pos_team)[0]
         const teamId = teams.map(p => p.team_id)[0]
         const teamName = cleanField({ team_id: teamId, team_name: teamNameRaw}, "team_name");
-        let img = new Image(imageSize, imageSize)
-        // CORS-clean, so the chart's canvas can still be exported as a PNG ('print-export'); ESPN's logo CDN is CORS-open
-        img.crossOrigin = 'anonymous'
-        if (isDarkMode && Object.keys(SPECIAL_IMAGES_DARK).includes(String(teamId))) {
-            img.src = SPECIAL_IMAGES_DARK[teamId];
-        } else if (Object.keys(SPECIAL_IMAGES).includes(String(teamId))) {
-            img.src = SPECIAL_IMAGES[teamId];
-        } else {
-            img.src = teamLogoUrl(leagueFromLocation(), teamId, isDarkMode)
-        }
+        const img = chartTeamLogo(leagueFromLocation(), teamId, isDarkMode, imageSize)
         // a logo that fails to load would make Chart.js draw a broken image (drawImage throws): plain points instead
         img.onerror = () => {
             for (const ds of datasets as any[]) {

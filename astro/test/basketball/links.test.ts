@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { gameHref, playerHref, scoreboardDayHref, teamHref, teamHrefFromEspn } from '../../src/nba/links';
+import { gameHref, playerHref, scoreboardDayHref, standingsTeamHref, teamHref, teamHrefFromEspn } from '../../src/nba/links';
 import { darkLogoCss, parseDateParam, scoreboardBackHref } from '../../src/nba/scoreboard';
 import { BASKETBALL } from '../../src/basketball/config';
 import { basketballPath } from '../../src/nba/hrefs';
-import { BASKETBALL_LEAGUES, leaguePath } from '../../src/utils/league';
+import { BASKETBALL_LEAGUES, LEAGUES, leaguePath } from '../../src/utils/league';
 
 describe('league-aware links (NBA values unchanged)', () => {
     test('the island-safe basketballPath is leaguePath for every basketball league', () => {
@@ -18,6 +18,12 @@ describe('league-aware links (NBA values unchanged)', () => {
         expect(teamHrefFromEspn({ id: '17' }, 'nba')).toBe('/nba/team/1610612751');
         expect(teamHrefFromEspn({ id: '999' }, 'nba')).toBeNull();
         expect(gameHref('nba', 401766458)).toBe('/nba/game/401766458');
+    });
+    test("a standings page links the season it shows; a season the league does not list keeps the team page", () => {
+        expect(standingsTeamHref({ id: '17' }, 'nba', 2026)).toBe('/nba/team/1610612751?season=2026');
+        expect(standingsTeamHref({ id: '17' }, 'nba', LEAGUES.nba.seasons.at(-1)!)).toBe('/nba/team/1610612751');
+        expect(standingsTeamHref({ id: '17' }, 'nba', 1960)).toBe('/nba/team/1610612751');
+        expect(standingsTeamHref({ id: '999' }, 'nba', 2026)).toBeNull();
     });
     test('scoreboardDayHref equals the NBA scoreboardBackHref on the days #318 pinned', () => {
         for (const d of ['2026-10-22T01:00:00Z', '2025-04-15T23:30Z', '1990-01-01T00:00Z', null]) {

@@ -598,6 +598,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: ['/year/2026/form', '/year/2026/form?view=improved&window=300-prev', '/nfl/year/2026/form', '/nfl/year/2026/form?unit=play&view=coldest'],
         reads: ['cfb/rolling_windows', 'cfb/team_summaries', 'nfl/rolling_windows', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [865],
     },
+    'league-multiples': {
+        leagues: ['cfb', 'nfl'], routes: ['/charts/league?season=2025&conference=sec', '/charts/league?metric=margin&conference=big-ten', '/nfl/charts/league?season=2025&conference=nfc-south', '/nfl/charts/league?metric=def'],
+        reads: ['cfb/team_opponent_splits', 'cfb/team_summaries', 'cfb/team_info', 'nfl/team_opponent_splits', 'nfl/team_summaries', 'nfl/team_info'], gates: ['owner-decision'], prs: [867],
+    },
     'rankings-analytics': {
         // Plus views: while 'gop-plus' and 'plus-teasers' are in preview, a preview viewer without Plus (the job) gets the teasers
         leagues: ['cfb', 'nfl'], routes: ['/rankings', '/rankings?view=movement&poll=ap&season=2026', '/rankings?view=gop&poll=cfp&season=2026', '/nfl/rankings'],

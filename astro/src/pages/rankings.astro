@@ -9,6 +9,7 @@ import { isFeatureEnabled } from '../utils/features';
 import { plusMark } from '../utils/plus';
 import { RANKINGS_FLAG, RANKINGS_VIEWS, fbsPolls, movement, othersLine, rankingsHref, type Poll, type RankingsView } from '../utils/rankings';
 import { cleanLocation } from '../utils/misc';
+import { footballTeamHref } from '../utils/league';
 
 // 'rankings-analytics' (S10): ?view=movement, volatility or gop renders its own page from the Data API; null is this page
 const r = await prepareRankings(Astro);
@@ -28,6 +29,8 @@ const season = data?.latestSeason?.year;
 const POLL_SLUGS: Record<string, string> = { "21": "cfp", "1": "ap", "2": "coaches" };
 const requested = Astro.url.searchParams.get("poll");
 const poll = polls.find((p) => POLL_SLUGS[String(p.id)] === requested) ?? polls[0];
+// the poll's own season: the feed can still carry last year's final ranking
+const teamPath = (id: string | number) => footballTeamHref('cfb', id, poll?.season?.year);
 
 // polls move weekly; an hour of cache keeps poll day fresh without hammering.
 // A failed fetch must NOT cache the unavailable page for that hour.
@@ -52,7 +55,7 @@ const itemList = poll ? {
         '@type': 'ListItem',
         position: r.current,
         name: `${r.team.location ?? ''} ${r.team.nickname ?? ''}`.trim(),
-        url: new URL(`/team/${r.team.id}`, 'https://gameonpaper.com').href,
+        url: new URL(teamPath(r.team.id), 'https://gameonpaper.com').href,
     })),
 } : null;
 
@@ -116,7 +119,7 @@ const viewHref = (view: RankingsView) => rankingsHref({ view, poll: (poll ? POLL
                                         <tr>
                                             <td class="fw-bold">{r.current}</td>
                                             <td>
-                                                <a href={`/team/${r.team.id}`}><img class={`img-fluid team-logo-${r.team.id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/ncaa/500/${r.team.id}.png`} alt={`ESPN team id ${r.team.id} ${cleanLocation(r.team)}`} title={r.team.location} /><span class="visually-hidden">{cleanLocation(r.team)}</span><strong>{cleanLocation(r.team)}</strong></a>
+                                                <a href={teamPath(r.team.id)}><img class={`img-fluid team-logo-${r.team.id} me-2`} width="20px" src={`https://a.espncdn.com/i/teamlogos/ncaa/500/${r.team.id}.png`} alt={`ESPN team id ${r.team.id} ${cleanLocation(r.team)}`} title={r.team.location} /><span class="visually-hidden">{cleanLocation(r.team)}</span><strong>{cleanLocation(r.team)}</strong></a>
                                                 {r.firstPlaceVotes ? <span class="text-muted small"> ({r.firstPlaceVotes})</span> : null}
                                             </td>
                                             <td class="text-center text-muted">{r.recordSummary ?? ""}</td>

@@ -301,9 +301,9 @@ describe('PlayoffPictureRoute', () => {
         expect(html).toContain('NBA Standings and Playoff Picture, 2025-26');
         expect(html).toContain('As of February 13, 2026: games before that day count. 10,000 simulated seasons.');
         for (const t of ['Eastern Conference', 'Western Conference', 'Playoff spots (1-6)', 'Play-in (7-10)', 'Outside the field', 'Play-In', 'Top 6']) expect(html).toContain(t);
-        // Detroit (stats 1610612765) is ESPN 8: its logo and its stats-id team page
+        // Detroit (stats 1610612765) is ESPN 8: its logo and its stats-id team page for the season shown
         expect(html).toContain('src="https://a.espncdn.com/i/teamlogos/nba/500/det.png"');
-        expect(html).toContain('href="/nba/team/1610612765"');
+        expect(html).toContain('href="/nba/team/1610612765?season=2026"');
         expect(html).toContain('>Detroit Pistons<');
         // its dark logo by ESPN's abbreviation: nba/500-dark/<id>.png is a 404 for every team
         expect(html).toContain("img.team-logo-8 {\n        content: url('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500-dark/det.png&h=120&w=120')");
@@ -368,7 +368,7 @@ describe('PlayoffPictureRoute', () => {
         expect(cells.filter((c) => c === missing)).toHaveLength(2); // the team left out of the reference, both columns
         expect(cells.filter((c) => c !== missing && !/^([+-]\d+\.\d|0\.0)$/.test(c))).toEqual([]);
         // Philadelphia's row: -9.5 playoff points
-        const phiRow = html.split('href="/nba/team/1610612755"')[1].split('</tr>')[0];
+        const phiRow = html.split('href="/nba/team/1610612755?season=2026"')[1].split('</tr>')[0];
         expect(cellsOf(`<td>${phiRow}`).slice(-15 - 2, -15)).toEqual([expect.stringMatching(/^-\d+\.\d$/), '-9.5']);
         expect(withoutRoot(html)).not.toContain('NaN');
         const none = await render({ ...base, data: { ...base.data!, sims: now } });

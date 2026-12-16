@@ -44,7 +44,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     'week',
     // the coach Situations board's opt-out of its early-season fallback to the last season (routes/leaderboards.ts)
     'season_view',
-    // the Form page's metric, window and who is shown (utils/form.ts; `unit` and `view` are above)
+    // the Form page's metric (the league charts' too, routes/league.ts), window and who is shown (utils/form.ts; `unit` and `view` are above)
     'metric', 'window', 'active',
     // the teams the rankings' Movement chart draws (routes/rankings.ts; `view`, `poll`, `season` and `week` are above)
     'show',

@@ -237,6 +237,3 @@ export function rankingsHref({ view, poll, season = METRIC_YEAR, show, week }: R
     if (view === "gop" && week !== undefined) q.set("week", String(week));
     return `/rankings?${q}`;
 }
-
-/** The note the site's other charts draw when they flip an axis (TrendsChart, ChartBuilder), word for word. */
-export const FLIPPED_NOTE = "NOTE: y-axis is flipped to ensure 'good' performances are towards the top and 'bad' performances are towards the bottom.";

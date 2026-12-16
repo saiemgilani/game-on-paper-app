@@ -24,6 +24,7 @@ import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
 import { CHAMPIONS_FLAG, isChampionsPath } from './utils/champions';
 import { FORM_FLAG, isFormPath } from './utils/form';
+import { MULTIPLES_FLAG, isMultiplesPath } from './utils/multiples';
 import { RANKINGS_FLAG } from './utils/rankings';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './utils/bballSeasonSearch';
 import { BBALL_ALL_TIME_FLAG, bballAllTimeLeague } from './utils/bballAllTime';
@@ -245,6 +246,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   // The Form page (/year/<y>/form, /form and the /nfl twins, S1): same gate.
   if (isFormPath(effectivePath) && !isFeatureEnabled(FORM_FLAG, context.locals)) {
+    previewRewrite = '/404';
+  }
+  // The league small multiples (/charts/league and the /nfl twin, S11): same gate.
+  if (isMultiplesPath(effectivePath) && !isFeatureEnabled(MULTIPLES_FLAG, context.locals)) {
     previewRewrite = '/404';
   }
   // GoP Power Rankings (/nfl/rankings, S10): same gate. College's /rankings is public; its flagged views read the flag in the page.

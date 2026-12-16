@@ -519,6 +519,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap
     // carries it only once the flag is public, so preview renders keep main's bytes. Off: every path is the site's 404.
     'form': 'preview',
+    // League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference
+    // (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges
+    // one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the
+    // opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the
+    // page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are
+    // the site's 404. On promotion: purge both paths, whose public 404s are cached.
+    'league-multiples': 'preview',
     // Rankings analytics (S10, owner 2026-12-15): /rankings gains a view select. Movement draws a poll's teams by week, five
     // places at a time, and lists who came in and dropped out; Volatility lists how much each week's poll moved; GoP vs Polls
     // sets the AP, Coaches or CFP committee ranking beside GoP's own ratings through the week before. /nfl/rankings is GoP

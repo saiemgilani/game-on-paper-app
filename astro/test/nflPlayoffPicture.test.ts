@@ -209,6 +209,9 @@ describe('the page', () => {
         const html = await render(params(view));
         expect(html).toContain('data-flag="nfl-playoff-picture"');
         expect(html).toContain('NFL Playoff Picture, 2025');
+        // every team links its page for the season shown, never the all-seasons page
+        expect(html).toContain('href="/nfl/year/2025/team/7"');
+        expect(html).not.toContain('href="/nfl/team/');
         for (const t of view === 'bracket' ? ['DEN', 'HOU', 'CHI'] : ['DEN', 'NYJ', 'LA', 'NYG']) expect(html).toMatch(new RegExp(`>${t}<`));
     });
     test('standings: the seed groups head the AFC table', async () => {

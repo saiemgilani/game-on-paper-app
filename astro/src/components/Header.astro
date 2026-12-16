@@ -123,6 +123,9 @@ const bball = football ? null : (() => {
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" href={lp("/charts/trends")}>Trends</a></li>
                             <li><a class="dropdown-item" href={lp("/charts/builder")}>Builder</a></li>
+                            {/* 'league-multiples' (S11): listed only once the flag is public, so preview renders stay main's bytes; in
+                                preview the page is reached by URL */}
+                            {isFeaturePublic("league-multiples", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/charts/league"), Astro.url.search)} id="nav-league-charts">League</a></li>)}
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
