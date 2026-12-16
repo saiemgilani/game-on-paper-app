@@ -58,10 +58,20 @@ describe('periodMatrix on real payloads', () => {
                 expect(la + lb).toBe(9);
                 expect(la > 5).toBe(cell.value! > other.value!);
             });
-            // the row's widest margin takes the end of the ramp
+            // the row's widest margin, over every window, takes the end of the ramp
             expect(Math.max(...a.cells.concat(b.cells).map((c) => level(c.shade) ?? 0)), a.key).toBe(9);
         }
         expect(shaded).toBeGreaterThan(20);
+    });
+
+    test('each cell is scaled by the row\'s widest margin, not its own window\'s: CMU EPA/play, worked out by hand', () => {
+        // margins over OKST: -0.33 0.40 0.03 0.68 0.06 0.38 0.21, widest 0.68 (Q4)
+        const row = periodMatrix(spansOf('cfb'), CFB).rows[0];
+        expect(row.cells.map((c) => level(c.shade))).toEqual([2, 8, null, 9, null, 8, 7]);
+        // the widest can be a half or the game too
+        const box = (a: number) => ({ team: [{ pos_team: 1, EPA_per_play: a }, { pos_team: 2, EPA_per_play: 0 }] });
+        const spec = { key: 'team.EPA_per_play', section: 'team', teamKey: 'pos_team', label: 'x', format: 'decimal' } as const;
+        expect(periodMatrix({ q1: box(0.2), all: box(1) }, [1, 2], [spec]).rows[0].cells.map((c) => level(c.shade))).toEqual([6, 9]);
     });
 
     test('overtime sits before the halves; equal, missing and lower-is-better cells', () => {
@@ -120,6 +130,10 @@ describe('the game page', () => {
         expect(matrix.querySelector(':scope > #period-matrix-note')).not.toBeNull();
         // each number's row names its team: the metric heads the pair, the logo's team the row
         expect(matrix.querySelectorAll('tbody th[scope="row"] img[alt]')).toHaveLength(16);
+        // the shades reach the cells
+        const shown = [...matrix.querySelector('tbody tr')!.querySelectorAll('td.numeral')].map((td) => td.className.match(/hulk-bg-level-\d/)?.[0] ?? null);
+        const g: any = loadGzJson(FIXTURES[league]);
+        expect(shown).toEqual(periodMatrix({ ...g.advBoxScoreSpans, all: g.advBoxScore }, league === 'cfb' ? CFB : NFL).rows[0].cells.map((c) => c.shade));
         for (const td of matrix.querySelectorAll('td')) expect(td.getAttribute('style')).toBeNull();
         expect(matrix.querySelector('img')!.getAttribute('src')).toContain(`teamlogos/${logos}/`);
     });
@@ -149,9 +163,12 @@ describe('the View select', () => {
         return { dom, document, select, matrix, others, pick };
     };
     test('By period hides the rest of the panel; Tables puts back exactly what it hid', async () => {
-        const { matrix, others, pick } = await wired();
+        const { document, matrix, others, pick } = await wired();
+        // one sibling hidden already, by something else: it stays hidden
+        const own = document.createElement('div'); own.hidden = true; matrix.parentElement!.append(own);
         const before = others().map((e) => e.hidden);
         expect(before).toContain(false);
+        expect(before).toContain(true);
         pick('matrix');
         expect(matrix.hidden).toBe(false);
         expect(others().every((e) => e.hidden)).toBe(true);
@@ -174,5 +191,34 @@ describe('the View select', () => {
         expect(matrix.hidden).toBe(false);
         jump('#decision-summary-panel');
         expect(matrix.hidden).toBe(true);
+        // the phone section picker
+        pick('matrix');
+        const picker = document.createElement('select');
+        picker.id = 'game-section-picker';
+        document.getElementById('game-section-picker')?.remove();
+        document.body.append(picker);
+        for (const [to, hidden] of [['#wp-section', false], ['#decision-summary-panel', true]] as const) {
+            picker.innerHTML = `<option value="${to}" selected></option>`;
+            picker.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+            expect(matrix.hidden).toBe(hidden);
+        }
+    });
+    test('a hash set without a click: into the tables and back to the matrix', async () => {
+        const { dom, document, matrix } = await wired('#period-matrix');
+        const scrolled: string[] = [];
+        for (const el of [matrix, document.getElementById('decision-summary-panel')!]) el.scrollIntoView = () => { scrolled.push(el.id); };
+        const go = async (hash: string) => { const done = new Promise((r) => dom.window.addEventListener('hashchange', r, { once: true })); dom.window.location.hash = hash; await done; };
+        await go('#decision-summary-panel');
+        expect(matrix.hidden).toBe(true);
+        await go('#period-matrix');
+        expect(matrix.hidden).toBe(false);
+        expect(scrolled).toEqual(['decision-summary-panel', 'period-matrix']);
+    });
+    test('each switch tells the phone tabs, which are hidden with the tables', async () => {
+        const { document, pick } = await wired();
+        const seen: boolean[] = [];
+        document.addEventListener('gop:team-stats-view', () => seen.push(document.querySelector<HTMLElement>('.gp-tabs')!.hidden));
+        pick('matrix'); pick('tables');
+        expect(seen).toEqual([true, false]);
     });
 });

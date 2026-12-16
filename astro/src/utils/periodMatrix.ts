@@ -7,8 +7,8 @@
  * metric m, team t and window w the margin is d = value(t, w) - value(opponent, w) (sign flipped for a
  * lower-is-better row), scaled by the row's widest |d| across the windows. The better side's class is
  * generateColorRampValue(0.5 + |d| / (2 * maxAbs), 1) and the other side gets its mirror (level 9 - n), so the two
- * cells of a window always read as one margin: green ahead, purple behind, levels 4-5 unshaded. A value missing on
- * either side prints a dash with no shade.
+ * cells of a window always read as one margin: green ahead, purple behind, levels 4-5 unshaded. A missing value prints
+ * a dash, and its window is unshaded on both sides.
  */
 import { PERIOD_MATRIX_ROWS, type PeriodMatrixRowSpec } from './constants';
 import { generateColorRampValue, numberOrNull, offenseYardsPerPlay, roundNumber } from './misc';
