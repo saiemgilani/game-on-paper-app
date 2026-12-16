@@ -8,7 +8,10 @@ import { apiHeaders, wrappedFetch } from "../utils/telemetry"
 import { type League } from "../utils/league"
 import type { EspnPlayerRow, EspnTeamRow } from "../utils/officialBox"
 import { CARD_MAX_AGE, cardState, type CardState, type CardVariant } from "../utils/shareTags"
+import { NoPlaysError, ProcessorError } from "./processorErrors"
 import { liveCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
+
+export { NoPlaysError, ProcessorError }
 
 export interface ProcessedModelInput {
     down: number
@@ -1587,23 +1590,6 @@ export async function retrieveBasketballStatCard(league: League, kind: 'players'
     } catch (e) {
         console.error(`ERROR while fetching share card for ${league} ${kind} ${id}: ${e}`);
         return null;
-    }
-}
-
-/** A processor answer that was not a 2xx (or never arrived): `status` is the HTTP status, 504 for a timeout. */
-export class ProcessorError extends Error {
-    /** `noRetry`: the processor's X-GOP-No-Retry, on a 503 whose cause it has already retried (an ESPN fetch failure) */
-    constructor(public status: number, message: string, public noRetry = false) {
-        super(message);
-        this.name = 'ProcessorError';
-    }
-}
-
-/** The processor's payload had no plays. The caller decides what that means (routes/game.ts: before kickoff, the pregame page). */
-export class NoPlaysError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = 'NoPlaysError';
     }
 }
 

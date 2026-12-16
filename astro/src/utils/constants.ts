@@ -1,6 +1,5 @@
-import { range } from "./misc";
 import { METHOD_NOTES } from "./methodNotes";
-import { footballSeason, METRIC_SEASON_RELEASE } from "./season";
+import { footballSeason, METRIC_SEASON_RELEASE, seasonRange } from "./season";
 
 /**
  * The football season the site opens on, from the build's date (utils/season.ts footballSeason: the season flips on
@@ -20,7 +19,7 @@ export const METRIC_YEAR = footballSeason(BUILD_DATE, METRIC_SEASON_RELEASE);
 /** A season still being played is ranked against its own percentile ladder from this regular-season week on (`percentileSeason`). */
 export const MIN_PERCENTILE_WEEK = 4;
 
-export const AVAILABLE_SEASONS = range(2004, CURRENT_YEAR);
+export const AVAILABLE_SEASONS = seasonRange(2004, CURRENT_YEAR);
 export const ALPHABET = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
 export const MEME_LIST = [61];
 // a coach career names a college team by its school alone (ACC-2026-0381), an older row by its display name

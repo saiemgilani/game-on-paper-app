@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { FLAGS } from '../utils/features'
-import { ProcessorError } from './python' // used only when called: the import cycle is safe
+import { ProcessorError } from './processorErrors'
 
 /**
  * 'live-shared-copy' (F5, ClaudeCowork notes/2026-12-07-api-5x-gop-readiness.md): one processed copy of a live game for

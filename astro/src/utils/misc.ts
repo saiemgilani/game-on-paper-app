@@ -193,16 +193,6 @@ export async function waitForElement(document: HTMLDocument, id: string, delay: 
     return target
 }
 
-// function generateChecksum(game) {
-//     return crypto.createHash('sha256').update(JSON.stringify(game)).digest('hex');
-// }
-
-
-// https://stackoverflow.com/questions/8273047/javascript-function-similar-to-python-range
-export function range(start: number, end: number): number[] {
-    return Array.from(Array(end + 1).keys()).slice(start);
-}
-
 /** "2004 to 2025", a single year, or a placeholder when a table returned nothing (never "undefined"). */
 export function yearRange(seasons: number[]): string {
     const s = [...new Set(seasons)].sort();
