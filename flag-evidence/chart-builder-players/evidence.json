@@ -1,8 +1,8 @@
 {
  "flag": "chart-builder-players",
- "generated_at": "2026-12-16T00:55:16.143Z",
+ "generated_at": "2026-12-16T03:18:55.540Z",
  "base": "https://gameonpaper.com",
- "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+ "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
  "method": "production-preview",
  "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
  "manifest": {
@@ -89,7 +89,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/charts/builder?entity=player&category=passing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no #builder-entity; /nfl/charts/builder?entity=player&category=passing @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN, no #builder-entity",
+   "reason": "/nfl/charts/builder?entity=player&category=passing @ mobile: 12 console errors: %c%d font-size:0;color:transparent NaN, no #builder-entity; /nfl/charts/builder?entity=player&category=passing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN, no #builder-entity",
    "loads": [
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
@@ -117,32 +117,6 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN",
-      "no #builder-entity"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ],
-     "root_retry": {
-      "missing": [
-       "chart-builder-players"
-      ],
-      "first_errors": 4
-     }
-    },
-    {
-     "route": "/nfl/charts/builder?entity=player&category=passing",
-     "device": "desktop",
-     "http": 200,
-     "ok": false,
-     "problems": [
       "12 console errors: %c%d font-size:0;color:transparent NaN",
       "no #builder-entity"
      ],
@@ -164,13 +138,39 @@
       "missing": [
        "chart-builder-players"
       ],
+      "first_errors": 8
+     }
+    },
+    {
+     "route": "/nfl/charts/builder?entity=player&category=passing",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
+      "no #builder-entity"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "chart-builder-players"
+      ],
       "first_errors": 4
      }
     }
    ]
   },
   "E3": {
-   "reason": "/charts/builder?entity=player&category=passing&season=2026: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "reason": "/charts/builder?entity=player&category=passing&season=2026: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/charts/builder?entity=player&category=passing: CLS 0.065, LCP 2345 ms",
    "routes": [
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
@@ -181,31 +181,33 @@
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2350.9426,
+     "cls": 0.06496236423345744,
+     "lcp_ms": 2345.2245500000004,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "3 tests turn it on",
+   "reason": "4 tests turn it on",
    "covering": [
     "astro/test/chartBuilder.render.test.ts",
+    "astro/test/leaderboardsV2.render.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusCard.test.ts"
    ],
    "naming": [
     "astro/test/chartBuilder.render.test.ts",
+    "astro/test/leaderboardsV2.render.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/plusCard.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
+    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
    }
   },
   "E6": {
@@ -214,12 +216,13 @@
     552,
     567,
     721,
-    836
+    836,
+    859
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T00:55:16.143Z"
+   "generated_at": "2026-12-16T03:18:55.540Z"
   },
   "E5": {
    "status": "n/a",
@@ -279,5 +282,5 @@
   }
  },
  "automated_state": "incomplete",
- "verdict_digest": "1a235412774aba671180ea8e496791f5a9fff32fdee25df58180a753ecd2dd23"
+ "verdict_digest": "d6c2f8fa9a904eee43de3e8c30cc4ed3b2ffd57f54db0c61e62a59a8a666da03"
 }

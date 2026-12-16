@@ -1,8 +1,8 @@
 {
  "flag": "bball-season-search",
- "generated_at": "2026-12-16T00:55:16.143Z",
+ "generated_at": "2026-12-16T03:18:55.540Z",
  "base": "https://gameonpaper.com",
- "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+ "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Season Search for basketball (/nba|wnba|mbb|wbb/search/seasons, inside each league's flag), the football stat-threshold form over the Data API's {lg}.player_season_box_rates (points, rebounds, assists, games, minutes; ESPN's season totals: the pros' regular season, every college game), named one team at a time from player_season_stats (the generic route has no __in). A Plus page once 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.",
  "manifest": {
@@ -105,7 +105,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/search/seasons?pts=2000&ast=500 @ mobile: no [data-flag=\"bball-season-search\"]; /nba/search/seasons?pts=2000&ast=500 @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wnba/search/seasons?pts=500 @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wnba/search/seasons?pts=500 @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]",
+   "reason": "/nba/search/seasons?pts=2000&ast=500 @ mobile: no [data-flag=\"bball-season-search\"]; /nba/search/seasons?pts=2000&ast=500 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wnba/search/seasons?pts=500 @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wnba/search/seasons?pts=500 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]",
    "loads": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
@@ -129,6 +129,28 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"bball-season-search\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "bball-season-search"
+      ],
+      "first_errors": 12
+     }
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
       "8 console errors: %c%d font-size:0;color:transparent NaN",
       "no [data-flag=\"bball-season-search\"]"
      ],
@@ -146,64 +168,12 @@
       "missing": [
        "bball-season-search"
       ],
-      "first_errors": 8
-     }
-    },
-    {
-     "route": "/wnba/search/seasons?pts=500",
-     "device": "mobile",
-     "http": 200,
-     "ok": false,
-     "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN",
-      "no [data-flag=\"bball-season-search\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ],
-     "root_retry": {
-      "missing": [
-       "bball-season-search"
-      ],
-      "first_errors": 8
+      "first_errors": 4
      }
     },
     {
      "route": "/wnba/search/seasons?pts=500",
      "device": "desktop",
-     "http": 200,
-     "ok": false,
-     "problems": [
-      "12 console errors: %c%d font-size:0;color:transparent NaN",
-      "no [data-flag=\"bball-season-search\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ],
-     "root_retry": {
-      "missing": [
-       "bball-season-search"
-      ],
-      "first_errors": 8
-     }
-    },
-    {
-     "route": "/wbb/search/seasons?pts=700",
-     "device": "mobile",
      "http": 200,
      "ok": false,
      "problems": [
@@ -225,14 +195,44 @@
     },
     {
      "route": "/wbb/search/seasons?pts=700",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"bball-season-search\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "bball-season-search"
+      ],
+      "first_errors": 12
+     }
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
      "device": "desktop",
      "http": 200,
      "ok": false,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN",
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
       "no [data-flag=\"bball-season-search\"]"
      ],
      "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
       "%c%d font-size:0;color:transparent NaN",
       "%c%d font-size:0;color:transparent NaN",
       "%c%o font-size:0;color:transparent {}",
@@ -249,20 +249,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/wnba/search/seasons?pts=500: CLS 0.065, LCP 2818 ms; /wbb/search/seasons?pts=700: CLS 0.065, LCP 2372 ms",
+   "reason": "/nba/search/seasons?pts=2000&ast=500: CLS 0.065, LCP 2368 ms; /wnba/search/seasons?pts=500: CLS 0.065, LCP 2362 ms; /wbb/search/seasons?pts=700: CLS 0.065, LCP 2359 ms",
    "routes": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2349.44785,
+     "cls": 0.06496236423345744,
+     "lcp_ms": 2368.0302500000003,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wnba/search/seasons?pts=500",
      "cls": 0.06496236423345744,
-     "lcp_ms": 2817.7567500000005,
+     "lcp_ms": 2362.2675,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
      "status": "warn"
@@ -270,7 +270,7 @@
     {
      "route": "/wbb/search/seasons?pts=700",
      "cls": 0.06496236423345744,
-     "lcp_ms": 2371.8122999999996,
+     "lcp_ms": 2358.54525,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
      "status": "warn"
@@ -290,8 +290,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
+    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
    }
   },
   "E6": {
@@ -302,7 +302,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T00:55:16.143Z"
+   "generated_at": "2026-12-16T03:18:55.540Z"
   },
   "E5": {
    "status": "n/a",

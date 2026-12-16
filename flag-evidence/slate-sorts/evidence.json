@@ -1,8 +1,8 @@
 {
  "flag": "slate-sorts",
- "generated_at": "2026-12-16T00:55:16.143Z",
+ "generated_at": "2026-12-16T03:18:55.540Z",
  "base": "https://gameonpaper.com",
- "commit": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
+ "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
  "method": "production-preview",
  "summary": "TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %, live for games in progress; a game-quality index, from current ratings) and a \"red zone now\" row of the games in progress with the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.",
  "manifest": {
@@ -104,7 +104,7 @@
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2385.0810749999996,
+     "lcp_ms": 2310.8713999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,7 +112,7 @@
     {
      "route": "/?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2293.6594854980467,
+     "lcp_ms": 2389.97745,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,7 +120,7 @@
     {
      "route": "/?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2228.7821249999997,
+     "lcp_ms": 2147.2170000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -145,8 +145,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "c6c74d8c822812589ed740990a8ddf5a2d9b34e2",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49687165289"
+    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
    }
   },
   "E6": {
@@ -162,7 +162,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T00:55:16.143Z"
+   "generated_at": "2026-12-16T03:18:55.540Z"
   },
   "E5": {
    "status": "n/a",

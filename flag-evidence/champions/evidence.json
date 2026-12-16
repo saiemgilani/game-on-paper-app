@@ -1,0 +1,203 @@
+{
+ "flag": "champions",
+ "generated_at": "2026-12-16T03:18:55.540Z",
+ "base": "https://gameonpaper.com",
+ "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+ "method": "production-preview",
+ "summary": "Champions history (S13, owner 2026-12-15): /history/champions and /nfl/history/champions list each season's title game and its winner, linked to the game and both team-season pages, from the Data API's schedules (utils/champions.ts): college from cfb.schedule's postseason rows (the CFP championship from 2014; the BCS title game 2004-2013 by its note, with 2004, 2005 and 2007 pinned by game id), the NFL's Super Bowl from nfl.schedule joined to nfl.espn_schedule. Gated in middleware (isChampionsPath). The Seasons menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are the site's 404.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/history/champions",
+   "/nfl/history/champions"
+  ],
+  "reads": [
+   "cfb/schedule",
+   "nfl/schedule",
+   "nfl/espn_schedule"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   860
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-14T15:03:39.467905+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-15T21:00:41.594985+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/espn_schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-15T21:02:23.114211+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/history/champions",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/history/champions",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/history/champions",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/history/champions",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/history/champions",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2135.349,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/history/champions",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2138.4519999999998,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/champions.test.ts"
+   ],
+   "naming": [
+    "astro/test/champions.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    860
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-16T03:18:55.540Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/history/champions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/history-champions/preview-mobile.jpg"
+    },
+    {
+     "route": "/history/champions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/history-champions/preview-desktop.jpg"
+    },
+    {
+     "route": "/history/champions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/history-champions/public-mobile.jpg"
+    },
+    {
+     "route": "/history/champions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/history-champions/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/history/champions",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-history-champions/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/history/champions",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-history-champions/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/history/champions",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-history-champions/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/history/champions",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-history-champions/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "635292e46d0173f5026a841506b0d475af8600bc0921685b1d10463d84cccb22"
+}
