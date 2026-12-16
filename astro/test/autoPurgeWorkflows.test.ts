@@ -26,22 +26,23 @@ const genRun = runOf(genJob, 'CACHE_GENERATION since the last deploy');
 const bash = spawnSync('bash', ['-c', 'command -v jq >/dev/null && command -v base64 >/dev/null && echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
 
 type Job = { name: string; conclusion: string; steps?: { name: string }[] };
-type Run = { id: number; sha: string; conclusion: string; jobs?: Job[] };
+type Run = { id: number; sha: string; conclusion: string; jobs?: Job[]; branch?: string };
 /**
  * Run the step with `gh` answering like the API: `runs` are the earlier completed deploy runs, newest first, each with
- * its jobs' conclusions (none for a run from before the check existed); `files` is python/CACHE_GENERATION at each
- * sha (a sha without one is a 404). `--jq` is applied as gh applies it. Returns the exit status, `bumped` and output.
+ * its jobs' conclusions (none for a run from before the check existed) and its branch (main unless it says otherwise);
+ * `files` is python/CACHE_GENERATION at each sha (a sha without one is a 404). `--jq` is applied as gh applies it.
+ * Returns the exit status, `bumped` and output.
  */
 function decide(runs: Run[] | null, files: Record<string, string>, sha = 'new0000', fail: Record<string, string> = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'gop-gen-'));
     try {
         const put = (name: string, v: unknown) => writeFileSync(join(dir, name), JSON.stringify(v));
-        // the run in progress is listed too: the step must skip it
+        // the run in progress is listed too (stricter than status=completed, which omits it): the step must skip it
         // null: the runs list itself fails
         // listed newest-created first, as the API lists them; started in order unless a run says otherwise
         const started = (r: Run & { started?: number }, i: number) => new Date(Date.UTC(2026, 11, 1) + (r.started ?? 1000 - i) * 60_000).toISOString();
-        if (runs) put('runs.json', { workflow_runs: [{ id: 999, head_sha: sha, conclusion: null, run_started_at: started({ started: 2000 } as never, 0) },
-            ...runs.map((r, i) => ({ id: r.id, head_sha: r.sha, conclusion: r.conclusion, run_started_at: started(r, i) }))] });
+        if (runs) put('runs.json', { workflow_runs: [{ id: 999, head_sha: sha, head_branch: 'main', conclusion: null, run_started_at: started({ started: 2000 } as never, 0) },
+            ...runs.map((r, i) => ({ id: r.id, head_sha: r.sha, head_branch: r.branch ?? 'main', conclusion: r.conclusion, run_started_at: started(r, i) }))] });
         for (const r of runs ?? []) put(`jobs-${r.id}.json`, { jobs: r.jobs ?? [{ name: 'deploy-web', conclusion: r.conclusion }] });
         for (const [ref, msg] of Object.entries(fail)) writeFileSync(join(dir, `gen-${ref}.json.err`), msg);
         // the contents API wraps its base64 at 60 columns
@@ -50,7 +51,7 @@ function decide(runs: Run[] | null, files: Record<string, string>, sha = 'new000
             '#!/usr/bin/env bash',
             'f=""',
             'case "$2" in',
-            // every completed deploy run, whatever its branch: each one deployed production
+            // every completed deploy run, whatever its branch: the step itself keeps main's (only main deploys production)
             '  */actions/workflows/deploy.yml/runs\\?status=completed\\&per_page=100) f=runs.json ;;',
             '  */actions/runs/*/jobs\\?per_page=100) id=${2#*/actions/runs/}; f=jobs-${id%%/*}.json ;;',
             '  */contents/python/CACHE_GENERATION\\?ref=*) f=gen-${2##*ref=}.json ;;',
@@ -170,6 +171,17 @@ describe.runIf(bash)('what the generation step decides (deploy.yml)', { timeout:
         const r = decide([settled(6, 'mid0000'), { ...settled(5, 'old0000', 'success'), started: 5000 } as Run], { old0000: '3\n', mid0000: '4\n', new0000: '4\n' });
         expect(r).toMatchObject({ status: 0, bumped: 'true' });
         expect(r.stdout).toMatch(/^CACHE_GENERATION 3 at old0000$/m);
+    });
+    test('a run from another branch is neither settled nor compared: only main deploys production', () => {
+        // a newer, fully settled run on a branch (workflow_dispatch from a PR branch) with a different value
+        const r = decide([{ ...settled(6, 'br00000'), branch: 'feat/x' }, settled(5, 'old0000')], { old0000: '3\n', br00000: '4\n', new0000: '3\n' });
+        expect(r).toMatchObject({ status: 0, bumped: 'false' });
+        expect(r.stdout).toMatch(/^CACHE_GENERATION 3 at old0000$/m);
+        expect(r.stdout).not.toMatch(/br00000/);
+        // with only branch runs there is no settled main deploy: it purges and warns
+        const only = decide([{ ...settled(5, 'br00000'), branch: 'feat/x' }], { br00000: '3\n', new0000: '3\n' });
+        expect(only).toMatchObject({ status: 0, bumped: 'true' });
+        expect(only.stdout).toMatch(/^::warning::no settled deploy/m);
     });
     test('a runs list it cannot read fails the step and decides nothing', () => {
         const r = decide(null, { new0000: '4\n' });
