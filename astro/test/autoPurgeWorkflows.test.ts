@@ -102,6 +102,14 @@ describe('deploy.yml purges every final game page after a CACHE_GENERATION bump'
         expect(j).toMatch(/\n {4}with:\n {6}tags: game-completed\n/);
         expect(j).toMatch(/\n {4}secrets: inherit/);
     });
+    test('the jobs that ship production run in the main-only environment the main-only scan relies on', () => {
+        // a dispatch from another branch stops at these jobs, so its run shipped nothing and the scan leaves it out
+        for (const name of ['deploy-web', 'deploy-api', 'smoke-api']) expect(job(deploy, name)).toMatch(/\n {4}environment: production\n/);
+        expect(genRun).toMatch(/select\(\.id != \$RUN_ID and \.head_branch == \\"main\\"\)/);
+        // the purges read the same SSH and admin secrets from 'ops'
+        expect(job(purge, 'purge')).toMatch(/\n {4}environment: ops\n/);
+        expect(job(backfill, 'build')).toMatch(/\n {4}environment: ops\n/);
+    });
 });
 
 describe.runIf(bash)('what the generation step decides (deploy.yml)', { timeout: 120_000 }, () => {
@@ -117,6 +125,9 @@ describe.runIf(bash)('what the generation step decides (deploy.yml)', { timeout:
         const r = decide([settled(5, 'old0000')], files);
         expect(r.stderr).toBe('');
         expect(r).toMatchObject({ status: 0, bumped });
+        // compared with the settled run, not purged for want of one
+        expect(r.stdout).toMatch(/^CACHE_GENERATION \S+ at old0000$/m);
+        expect(r.stdout).not.toMatch(/no settled deploy/);
     });
     test('a run that went red elsewhere after its purge succeeded is the baseline: no second purge', () => {
         const r = decide([settled(5, 'red0000', 'success', 'failure'), settled(4, 'old0000')], { old0000: '3\n', red0000: '4\n', new0000: '4\n' });
