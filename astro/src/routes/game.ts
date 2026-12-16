@@ -25,6 +25,8 @@ import { retrieveFirstFinal } from '../resources/sdv';
 import { finalScoreFirst, firstFinalLabel } from '../utils/finalScore';
 import { retrieveGameExcitement } from '../resources/footballBestGames';
 import { rankSettlesAt } from '../utils/footballGei';
+import { PREGAME_MODELS_FLAG, type PregameModels } from '../utils/pregameModels';
+import { readPregameModels } from './pregameModels';
 
 export interface GameRouteData {
     league: League;
@@ -41,6 +43,8 @@ export interface GameRouteData {
     headerFallback: boolean;
     /** the source the game was processed from (an admin's ?source= or the game's pin behind 'source-switch'); none: the default */
     source?: string;
+    /** 'pregame-models': the pregame page's Model Ratings; none: no table */
+    pregameModels?: PregameModels;
 }
 
 export type GameRouteResult = { redirect: string } | GameRouteData;
@@ -74,6 +78,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     let game: ProcessedGame | null = null;
     let headerFallback = false;
     let renderSource: string | undefined;
+    let modelsRead: Promise<PregameModels | undefined> | undefined;
     try {
         const guarded = await retrieveGamePageGuarded(id, league);
         // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
@@ -113,6 +118,13 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
 
         const config = getGameCacheConfig(espnGame.gamepackageJSON.header.competitions[0].date, espnGame.gamepackageJSON.header.competitions[0].status)
         const comp0 = espnGame.gamepackageJSON.header.competitions[0];
+        // 'pregame-models' (S18): read here, beside the processor call and before the cache policy, so a failed read holds the
+        // page 5 minutes. A snapshot from after this kickoff is never shown. Never rejects. Off, or the NFL: no read.
+        if (league === 'cfb' && PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '') && isFeatureEnabled(PREGAME_MODELS_FLAG, Astro.locals)) {
+            const { season, week } = espnGame.gamepackageJSON.header;
+            const [home, away] = comp0.competitors.map((c) => ({ season: season.year, teamId: c.team.id }));
+            modelsRead = readPregameModels(home, away, Astro.locals, { kickoff: comp0.date, seasonType: season.type, week });
+        }
         let noPlaysYet = false;
         if (!game && processable(comp0)) {
             const read = processorRead(comp0);
@@ -204,7 +216,8 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // day, so the preview shows the teams within the hour of ESPN naming them (bowl selections). A pregame page with
             // no plays yet: 6 h at most, as basketball's (owner, 2026-12-05): PreGamePage renders through failed Data API
             // lookups, and its line and weather go stale, so a hollow or old preview must not stand for a day
-            const holds = [olderCopyAge, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
+            const models = isPregame(comp0, game) ? await modelsRead : undefined;
+            const holds = [olderCopyAge, models && 'failed' in models ? 5 * 60 : null, firstFinalFailed ? 5 * 60 : null, firstFinalPending ? 60 * 60 : null, excitementFailed ? 5 * 60 : null, excitementPending ? 60 * 60 : null, rankUnsettled, hasPlaceholderCompetitor(comp0) ? 60 * 60 : null, noPlaysYet ? PREGAME_HOLD : null].filter((n): n is number => n !== null);
             Astro.cache.set(holds.length ? { ...config, maxAge: Math.min(config.maxAge ?? Infinity, ...holds) } : config); // a hold only shortens
             // 'share-card': keep this game's played card in KV, drawn from the game
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
@@ -233,10 +246,13 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     const statusName = espnGame?.gamepackageJSON?.header?.competitions?.[0]?.status?.type?.name;
     // A game with no processed plays before/at kickoff is a pregame state, not a
     // GamePage render (401858212, 2026-09-07: DELAYED with an empty plays payload).
-    const pregameState = PREGAME_STATUSES.includes(statusName ?? "")
-        && (!game || !Array.isArray(game.plays) || game.plays.length === 0);
+    const pregameState = isPregame(espnGame?.gamepackageJSON?.header?.competitions?.[0], game);
     const gameRenderable = !!game && evaluateManifest(GAME_PAGE_MANIFEST, game).requiredMissing.length === 0;
-    return { league, id, espnGame, game, pregameState, gameRenderable, statusName, headerFallback, source: renderSource };
+    return { league, id, espnGame, game, pregameState, gameRenderable, statusName, headerFallback, source: renderSource, ...(pregameState && modelsRead ? { pregameModels: await modelsRead } : {}) };
+}
+
+function isPregame(comp: GameComp | undefined, game: ProcessedGame | null): boolean {
+    return PREGAME_STATUSES.includes(comp?.status?.type?.name ?? '') && (!game || !Array.isArray(game.plays) || game.plays.length === 0);
 }
 
 /** ESPN's statuses for a game not started: with no processed plays, the page is its pregame preview. */
@@ -254,7 +270,7 @@ export function notFoundTtl(comp: GameComp): number {
     return isSettledFinal(comp) ? 10 * 60 : 1;
 }
 
-type GameComp = { date?: string; status?: { type?: { completed?: boolean } } };
+type GameComp = { date?: string; status?: { type?: { name?: string; completed?: boolean } } };
 
 /** The processor call the game page makes for a game ESPN's header describes: its cache TTL, its 404 TTL, and whether
  * it is a settled final (read from the kept copy). One place, so another reader of the same game asks the same way. */

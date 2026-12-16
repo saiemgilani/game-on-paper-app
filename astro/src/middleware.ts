@@ -11,7 +11,7 @@ import {
 } from './utils/preview';
 import { customerKey, hasProPanels, isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isFootballPlayerPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
+import { isBasketballPath, isCfbMatchupPath, isFootballPlayerPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
@@ -25,6 +25,7 @@ import { isStatSearchPath } from './utils/statSearch';
 import { CHAMPIONS_FLAG, isChampionsPath } from './utils/champions';
 import { FORM_FLAG, isFormPath } from './utils/form';
 import { MULTIPLES_FLAG, isMultiplesPath } from './utils/multiples';
+import { PREGAME_MODELS_FLAG } from './utils/pregameModels';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './utils/bballSeasonSearch';
 import { BBALL_ALL_TIME_FLAG, bballAllTimeLeague } from './utils/bballAllTime';
 import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
@@ -352,9 +353,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
       }
     }
   } else if (isPlusLaunched(context.locals) && (isBasketballPath(effectivePath)
-    || (isFootballPlayerPath(effectivePath) && isFlagLive('player-pass-direction', context.locals)))) {
+    || (isFootballPlayerPath(effectivePath) && isFlagLive('player-pass-direction', context.locals))
+    || (isCfbMatchupPath(effectivePath) && isFlagLive(PREGAME_MODELS_FLAG, context.locals)))) {
     // The basketball depth layer is a section gate on free pages (utils/features.ts BBALL_PLUS_FLAGS), and so is the football
-    // player page's Passing Direction panel (utils/plus.ts passDirectionLocked): a signed-in visitor's entitlement is read so
+    // player page's Passing Direction panel and the college matchup view's Model Ratings (utils/plus.ts
+    // passDirectionLocked): a signed-in visitor's entitlement is read so
     // the sections render for Plus; anyone else gets the free page, never a redirect.
     // No cookie, no KV read. A KV failure reads as no entitlement: the free page, as before 'gop-plus'.
     context.locals.plus = await readPlusViewer(context.request.headers.get('cookie'));

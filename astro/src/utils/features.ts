@@ -532,6 +532,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // A team with no row shows a dash; no row for either team, or a failed read, renders no table. The NFL pregame and
     // the matchup builder are unchanged. Off: no table and no read.
     'pregame-talent': 'preview',
+    // Model ratings in the college matchup view (S18, owner 2026-12-15): a game's pregame page and the Matchup Builder add
+    // each team's ESPN FPI with its rank and the day it is from, and its preseason projected wins in the seasons that have
+    // them. The Data API's cfb.fpi_weekly and cfb.recruiting_proj (2016 to 2025), one read of each per team-season
+    // (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares
+    // whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). A Plus section once 'gop-plus' is on: a
+    // reader without Plus gets the heading and the Plus card (utils/plus.ts passDirectionLocked), and the middleware reads
+    // the entitlement on these pages. Promoting this before 'gop-plus' (or with it): the pages cached free carry the numbers,
+    // so purge PAGE_CACHE_TAG once 'gop-plus' is on. The NFL is unchanged. Off: no table and no read.
+    'pregame-models': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows
