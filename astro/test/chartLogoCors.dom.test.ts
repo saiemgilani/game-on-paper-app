@@ -32,6 +32,14 @@ describe('chart logos load CORS-clean', () => {
         const files = dirs.flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.svelte')).map((f) => join(d, f)));
         const made = files.map((f) => [f, readFileSync(f, 'utf8')] as const).filter(([, s]) => s.includes('new Image('));
         expect(made.length).toBeGreaterThan(0);
-        for (const [f, s] of made) expect(s.match(/crossOrigin/g)?.length ?? 0, f).toBe(s.match(/new Image\(/g)!.length);
+        for (const [f, s] of made) {
+            const images = [...s.matchAll(/(\w+)\s*=\s*new Image\(/g)];
+            expect(images.length, `${f}: name every image`).toBe(s.match(/new Image\(/g)!.length);
+            // between making an image and giving it a src, that same image goes CORS
+            for (const m of images) {
+                const before = s.slice(m.index).split(`${m[1]}.src`)[0];
+                expect(before, `${f}: ${m[1]}`).toMatch(new RegExp(`${m[1]}\\.(crossOrigin = |setAttribute\\('crossOrigin',\\s*)'anonymous'`));
+            }
+        }
     });
 });
