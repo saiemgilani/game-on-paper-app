@@ -437,6 +437,21 @@ describe('the pages', { timeout: 60_000 }, () => {
             expect(html).toContain('id="rankings-season"');
             expect(html).not.toContain('id="rankings-week"');
         }
+        // the weeks of the poll on show count, not another's: a first committee ranking ESPN has and the Data API does not yet
+        const early = FX.cfb.poll_analytics[2025].filter((r) => r.poll !== 'cfp');
+        reads.mockImplementation(async () => early);
+        const minute = { maxAge: 60, swr: 60, tags: ['rankings'] };
+        for (const [poll, weeks, policy] of [['cfp', false, minute], ['ap', true, hour], ['coaches', true, hour]] as const) {
+            const html = await render(`/rankings?poll=${poll}`);
+            expect([html.includes('id="rankings-week"'), kept.splice(0)], poll).toEqual([weeks, [policy]]);
+        }
+        // before the committee's first ranking ESPN has no CFP table either: the page is the AP's, whatever was asked for
+        espn.mockResolvedValue({ ...FX.espn, rankings: FX.espn.rankings.filter((p: any) => String(p.id) !== '21') });
+        for (const path of ['/rankings', '/rankings?poll=cfp', '/rankings?poll=ap', '/rankings?poll=coaches']) {
+            expect(await render(path), path).toContain('id="rankings-week"');
+            expect(kept.splice(0), path).toEqual([hour]);
+        }
+        espn.mockResolvedValue(FX.espn);
         // ESPN's season ahead of the Data API's current one: last season's weeks are not this table's
         reads.mockImplementation(async () => FX.cfb.poll_analytics[2025]);
         released.year = METRIC_YEAR - 1;

@@ -36,12 +36,19 @@ const poll = polls.find((p) => POLL_SLUGS[String(p.id)] === requested) ?? polls[
 // the poll's own season: the feed can still carry last year's final ranking
 const teamPath = (id: string | number) => footballTeamHref('cfb', id, poll?.season?.year);
 
+// the poll on show carries over to the selects of 'rankings-analytics'
+const shown = poll ? POLL_SLUGS[String(poll.id)] as Poll : pickPoll(POLL_KEYS, requested).poll!;
+// ESPN can be a season ahead of the Data API's current one, whose weeks are then not this table's
+const shownSeason = poll?.season?.year ?? season ?? METRIC_YEAR;
+const shownWeeks = shownSeason === METRIC_YEAR ? picker?.weeks[shown] ?? [] : [];
+
 // polls move weekly; an hour of cache keeps poll day fresh without hammering.
 // A failed fetch must NOT cache the unavailable page for that hour.
 if (r) {
     // the view has set its own policy (routes/rankings.ts)
-} else if (poll && picker && Object.keys(picker.weeks).length === 0) {
-    // ESPN's table is good and only its week list is missing: kept a minute, so an outage does not slow every visit
+} else if (poll && picker && shownWeeks.length === 0) {
+    // ESPN's table is good and only this poll's weeks are missing (an outage, or a first ranking the Data API does not have
+    // yet): kept a minute, so the week select comes soon and an outage does not slow every visit
     Astro.cache?.set({ maxAge: 60, swr: 60, tags: ["rankings"] });
 } else if (poll) {
     Astro.cache?.set({ maxAge: 3600, swr: 7200, tags: ["rankings"] });
@@ -67,12 +74,9 @@ const itemList = poll ? {
 } : null;
 
 const teamIds = (poll?.ranks ?? []).map((r) => r.team.id);
-// the view, season and week selects, only with the flag on: the poll on show carries over
+// the view, season and week selects, only with the flag on
 const views = picker ? Object.keys(RANKINGS_VIEWS) as RankingsView[] : [];
-const shown = poll ? POLL_SLUGS[String(poll.id)] as Poll : pickPoll(POLL_KEYS, requested).poll!;
 const viewHref = (view: RankingsView) => rankingsHref({ view, poll: shown });
-// ESPN can be a season ahead of the Data API's current one, whose weeks are then not this table's
-const shownSeason = poll?.season?.year ?? season ?? METRIC_YEAR;
 ---
 {r?.view === 'poll' ? <PollWeekPage {...r} /> : r ? <RankingsViewPage {...r} /> : <GenericPage
     title={title}
@@ -103,7 +107,7 @@ const shownSeason = poll?.season?.year ?? season ?? METRIC_YEAR;
                         ))}
                     </select>
                 )}
-                {picker && <PollSeasonSelects onToday poll={shown} season={shownSeason} seasons={picker.seasons} weeks={shownSeason === METRIC_YEAR ? picker.weeks[shown] ?? [] : []} />}
+                {picker && <PollSeasonSelects onToday poll={shown} season={shownSeason} seasons={picker.seasons} weeks={shownWeeks} />}
             </div>
         </div>
         {!poll && (
