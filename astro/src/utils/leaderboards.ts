@@ -160,7 +160,6 @@ export const POE_QUALIFIED_FGA: Record<BasketballLeague, number> = { nba: 300, w
 
 const RATINGS: readonly Col[] = [
     C('games', 'GP', 'Games rated', 'games', 'int', { group: 'Sample' }),
-    C('poss', 'Poss', 'Offensive possessions', 'poss', 'int', { group: 'Sample' }),
     C('off', { pergame: 'Pts', per75: 'Pts', per100: 'ORtg', totals: 'Pts' }, 'Points scored: per game, per 75 possessions, per 100 (ORtg) or the season total', { pergame: 'pts_pg', per75: 'pts_per75', per100: 'off_rtg', totals: 'pts' }, 'dec1', { group: 'Scoring' }),
     C('def', { pergame: 'Opp Pts', per75: 'Opp Pts', per100: 'DRtg', totals: 'Opp Pts' }, 'Points allowed: per game, per 75 possessions, per 100 (DRtg) or the season total', { pergame: 'opp_pts_pg', per75: 'opp_pts_per75', per100: 'def_rtg', totals: 'opp_pts' }, 'dec1', { group: 'Scoring', lowerBetter: true }),
     C('net', { pergame: '+/-', per75: '+/-', per100: 'Net', totals: '+/-' }, 'Point margin: per game, per 75 possessions, per 100 (Net) or the season total', { pergame: 'plus_minus_pg', per75: 'plus_minus_per75', per100: 'net_rtg', totals: 'plus_minus' }, 'signed1', { group: 'Scoring' }),

@@ -301,6 +301,10 @@ describe('the boards', () => {
         expect(data.rows!.length).toBe(FX.mbbLineups.filter((r) => r.net_rtg_rank != null).length);
         expect(html).not.toMatch(/>#\d+/); // every player named
     });
+    test.each(['nba', 'wnba', 'mbb', 'wbb'] as const)('teams, ratings, %s: no possessions column; the lineups board keeps its own', (lg) => {
+        expect(boardSpec('teams', lg, 'ratings').cols.map((c) => c.key)).toEqual(['games', 'off', 'def', 'net', 'pace']);
+        expect(boardSpec('lineups', lg, 'ratings').cols.map((c) => c.key)).toContain('poss');
+    });
     test("teams, strength and flow: #406's and #410's columns", async () => {
         const st = await board('wnba', '?board=teams&group=strength');
         expect(st.data.spec.cols.map((c) => c.key)).toEqual(['games', 'wins', 'adj_off', 'adj_def', 'adj_net', 'sos', 'sov']);
