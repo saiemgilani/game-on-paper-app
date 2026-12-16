@@ -2184,6 +2184,15 @@ The `gameStory` object the processor adds to a final's payload (`python/game_sto
 sportsdataverse-py's game-story fixtures), with sportsdataverse-py's game-story branch installed. **Used by:**
 `test/gameStory.test.ts`.
 
+## `game-story-cfb-partial-302450005.json`
+The story of a real college game with a partial play-by-play, UAB 31, Florida Atlantic 32 (2010, ESPN 302450005):
+its plays stop in the 3rd quarter at 28-26 with UAB ahead, so sportsdataverse-py tells it on the schedule's final with
+`summary.pbp_partial` true (ACC-2026-0304). **Provenance (2026-12-15):** `python/game_story.py`'s `_payload` of
+`cfb_game_story(pbp, schedule=...)` from sportsdataverse-py branch `fix/cfb-game-story-schedule-final`, on that
+branch's `tests/fixtures/game_story/espn_cfb_pbp_partial_games.parquet` (the `espn_cfb_pbp` 2010 release asset) and
+`cfb_schedules_partial_games.parquet` (the `cfb_schedules` 2010 asset). Nothing is edited. **Used by:**
+`test/gameStory.test.ts`, `test/gameStory.render.test.ts`.
+
 ## `game-story-api-{nba-401910042,cfb-401856874}.json`, `game-story-payload-{nba-401910042,cfb-401856874}.json`
 The same two real finals twice, for the 'game-story' Data API read (`resources/gameStory.ts`): `-api-` is one object with
 a key per frame (`summary`, `edges`, `moment`, `periods`, `runs`, `performers`) holding the rows a LOCAL sdv-db Data API

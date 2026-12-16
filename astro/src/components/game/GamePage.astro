@@ -204,7 +204,10 @@ const apiStory = storyOn && !game.provenance ? await retrieveGameStory(leagueSou
 // a story whose teams or final score differ from the header's is not shown (utils/gameStory storyMatchesHeader): the
 // sdv-db one falls back to the processor's, and the processor's to no panel
 const storyHeader = sides[0] && sides[1] ? { homeId: sides[1].team.id, awayId: sides[0].team.id, homeScore: sides[1].score, awayScore: sides[0].score } : null;
-const storyPanel = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyView(game.gameStory, true, storyHeader)) : null;
+const storyShown = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyView(game.gameStory, true, storyHeader)) : null;
+// 'game-story-partial' (preview, ACC-2026-0304): a story told on a partial play-by-play (StoryView.partial, with its
+// note) shows only in preview; elsewhere such a game keeps no panel, as before sportsdataverse-py told it
+const storyPanel = storyShown?.partial && !isFeatureEnabled('game-story-partial', Astro.locals) ? null : storyShown;
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
 // 'nfl-props' (ACC-2026-0367, a Pro panel: features.ts NFL_PRO_FLAGS): each player's closing prop line from sdv-db's
 // nfl.player_props beside this page's box score count. Any failed read (until the table is loaded the read is a 404)

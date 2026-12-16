@@ -99,6 +99,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // API-served basketball page without a row has none). The winner's three largest edges in points, the biggest
     // win-probability swing, each side's largest run and top performer. Off: no panel and no story read.
     'game-story': 'on',
+    // ACC-2026-0304: the game story of a college final whose play-by-play stops before the fourth quarter, which
+    // sportsdataverse-py tells on the schedule's final (summary.pbp_partial; utils/gameStory StoryView.partial) with a
+    // note in the panel that the play-by-play is incomplete. Off (and outside preview): such a game has no panel, as
+    // before. Inside 'game-story'.
+    'game-story-partial': 'preview',
     // Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football:
     // a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/
     // shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI.
