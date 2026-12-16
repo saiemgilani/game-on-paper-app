@@ -38,7 +38,7 @@ export function othersLine(others: ESPNRankEntry[] | undefined): string {
 // ---- 'rankings-analytics' (S10): the analytic views of /rankings and the NFL's GoP Power Rankings ----
 // Every rank, move, volatility and chaos is the producer's (cfb.poll_analytics, cfb.poll_week_summary and each league's
 // ratings_weekly, resources/rankings.ts); this parses the view from the URL, lines the weeks up and orders the rows. Kept
-// free of the Data API client so the middleware can import the Plus gate's half (utils/plus.ts isPlusRankingsPage).
+// free of the Data API client so the middleware can import the Plus gate's half (utils/plus.ts isPlusRankingsView).
 
 export const RANKINGS_FLAG = "rankings-analytics";
 
@@ -69,6 +69,9 @@ export interface PollRow extends PollWeek {
     prev_rank: number | null;
     entered: boolean;
     exited: boolean;
+    /** 0 where the poll has none on record: the committee's never do, nor do the 2004 AP poll's points */
+    points: number | null;
+    first_place_votes: number | null;
 }
 export interface PollSummary extends PollWeek {
     /** both null in a poll's first week: nothing to move from */
@@ -105,6 +108,18 @@ export function pollWeeks(rows: readonly PollWeek[]): PollWeek[] {
     return [...new Map(rows.map((r) => [order(r), { poll: r.poll, season_type: r.season_type, week: r.week }])).values()].sort((a, b) => order(a) - order(b));
 }
 
+/** One poll's ranked teams in one week, in its order: the free table, and every rank the Movement and GoP vs Polls views show. */
+export const pollTable = (rows: readonly PollRow[], at: PollWeek): PollRow[] => rows
+    .filter((r) => r.poll === at.poll && order(r) === order(at) && r.rank !== null).sort((a, b) => a.rank! - b.rank! || a.team_id.localeCompare(b.team_id));
+
+/** Each poll the rows have, with its weeks. */
+export type WeeksByPoll = Partial<Record<Poll, PollWeek[]>>;
+export const weeksByPoll = (rows: readonly PollWeek[]): WeeksByPoll =>
+    Object.fromEntries(POLL_KEYS.map((p) => [p, pollWeeks(rows.filter((r) => r.poll === p))] as const).filter(([, weeks]) => weeks.length > 0));
+
+/** The week in a URL: `?week=9`, `?week=final`, `?week=selection`. The preseason poll is week 1. */
+export const weekSlug = (w: PollWeek): string => (isSelection(w) ? "selection" : isFinal(w) ? "final" : String(w.week));
+
 /** Regular-season weeks with no poll between two that have one (the 2004 AP poll's week 2), which the axis steps over. */
 export function missingWeeks(weeks: readonly PollWeek[]): number[] {
     const regular = weeks.filter((w) => w.season_type === 2).map((w) => w.week);
@@ -116,11 +131,11 @@ export interface BumpSeries { team_id: string; points: [number, number | null][]
 /** One poll's teams, each with a rank in at least one week, by their place in the latest poll, then by their best rank. */
 export function bumpSeries(rows: readonly PollRow[]): BumpSeries[] {
     const weeks = pollWeeks(rows);
-    const at = new Map(rows.map((r) => [`${r.team_id}:${order(r)}`, r.rank]));
+    const tables = weeks.map((w) => new Map(pollTable(rows, w).map((r) => [r.team_id, r.rank])));
     const last = (s: BumpSeries) => s.points.at(-1)![1] ?? Infinity;
     const best = (s: BumpSeries) => Math.min(...s.points.map(([, rank]) => rank ?? Infinity));
-    return [...new Set(rows.filter((r) => r.rank !== null).map((r) => r.team_id))]
-        .map((team_id): BumpSeries => ({ team_id, points: weeks.map((w, i) => [i, at.get(`${team_id}:${order(w)}`) ?? null]) }))
+    return [...new Set(tables.flatMap((t) => [...t.keys()]))]
+        .map((team_id): BumpSeries => ({ team_id, points: tables.map((t, i) => [i, t.get(team_id) ?? null]) }))
         // two unranked teams are Infinity - Infinity, NaN, so `||` goes on to their best ranks
         .sort((a, b) => (last(a) - last(b)) || best(a) - best(b) || a.team_id.localeCompare(b.team_id));
 }
@@ -168,8 +183,6 @@ export function compareWeeks(rows: readonly PollRow[], ratings: readonly CfbRati
     const last = weeks.findLast((w) => w.season_type === 2)?.week ?? 0;
     return weeks.filter((w) => !isFinal(w)).map((w) => ({ ...w, through: isSelection(w) ? last : w.week - 1 })).filter((w) => rated.has(w.through));
 }
-/** The week in a URL: `?week=9`, `?week=selection`. */
-export const weekSlug = (w: PollWeek): string => (isSelection(w) ? "selection" : String(w.week));
 
 /** How far down GoP's ranking a team the poll left out is still listed: as deep as the poll itself goes. */
 export const POLL_DEPTH = 25;
@@ -197,18 +210,18 @@ export interface Comparison {
 }
 export function comparePoll(rows: readonly PollRow[], ratings: readonly CfbRating[], at: CompareWeek): Comparison {
     const { poll } = at;
-    const now = rows.filter((r) => order(r) === order(at) && !isFinal(r) && r.rank !== null);
-    const ranks = (p: Poll) => new Map(now.filter((r) => r.poll === p).map((r) => [r.team_id, r.rank!]));
+    const ranks = (p: Poll) => new Map(pollTable(rows, { ...at, poll: p }).map((r) => [r.team_id, r.rank!]));
     const own = ranks(poll);
-    const others = POLL_KEYS.filter((p) => p !== poll && now.some((r) => r.poll === p));
-    const otherRanks = others.map((p) => [p, ranks(p)] as const);
+    // AP and Coaches file their final polls where the committee files its Selection: never side by side
+    const otherRanks = POLL_KEYS.filter((p) => p !== poll && !isSelection(at)).map((p) => [p, ranks(p)] as const).filter(([, m]) => m.size > 0);
+    const others = otherRanks.map(([p]) => p);
     const through = ratings.filter((r) => r.through_week === at.through);
     const gop = new Map(through.map((r) => [r.team_id, r]));
     const row = (team_id: string): CompareRow => {
         const rank = own.get(team_id) ?? null, g = gop.get(team_id)?.net_rank ?? null;
         return { team_id, rank, gop: g, diff: rank === null || g === null ? null : rank - g, others: Object.fromEntries(otherRanks.map(([p, m]) => [p, m.get(team_id) ?? null])) };
     };
-    const ranked = [...own].sort(([a, x], [b, y]) => x - y || a.localeCompare(b)).map(([id]) => row(id));
+    const ranked = [...own.keys()].map(row);
     const unranked = through.filter((r) => r.net_rank <= POLL_DEPTH && !own.has(r.team_id)).sort((a, b) => a.net_rank - b.net_rank).map((r) => row(r.team_id));
     const games = [...ranked, ...unranked].flatMap((r) => gop.get(r.team_id)?.games ?? []);
     return { ranked, unranked, others, rated: through.length, games: games.length ? [Math.min(...games), Math.max(...games)] : null };
@@ -249,11 +262,11 @@ export const pollTeam = (id: string): { name: string; abbr: string } => {
 };
 
 export interface RankingsState { view: RankingsView; poll: Poll; season?: number; show?: string; week?: string }
-/** A view's URL. The poll table is ESPN's current one, so it keeps today's URL and takes no season. */
-export function rankingsHref({ view, poll, season = METRIC_YEAR, show, week }: RankingsState): string {
-    if (view === "poll") return `/rankings?poll=${poll}`;
-    const q = new URLSearchParams({ view, poll, season: String(season) });
+/** A view's URL. The poll table without a season is ESPN's current one, at the URL it always had. */
+export function rankingsHref({ view, poll, season, show, week }: RankingsState): string {
+    if (view === "poll" && season === undefined) return `/rankings?poll=${poll}`;
+    const q = new URLSearchParams({ ...(view !== "poll" && { view }), poll, season: String(season ?? METRIC_YEAR) });
     if (view === "movement" && show) q.set("show", show);
-    if (view === "gop" && week !== undefined) q.set("week", week);
+    if ((view === "gop" || view === "poll") && week !== undefined) q.set("week", week);
     return `/rankings?${q}`;
 }

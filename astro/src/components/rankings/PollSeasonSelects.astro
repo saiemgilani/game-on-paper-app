@@ -1,0 +1,28 @@
+---
+/** The free poll table's season and week selects ('rankings-analytics', S10), on today's table and on any other week's. */
+import { SELECT_NAV } from "../../utils/adminView";
+import { METRIC_YEAR } from "../../utils/constants";
+import { pollWeekName, rankingsHref, weekSlug, type Poll, type PollWeek } from "../../utils/rankings";
+
+interface Props {
+    poll: Poll;
+    season: number;
+    seasons: number[];
+    weeks: PollWeek[];
+    /** undefined on today's table */
+    week?: PollWeek;
+}
+const { poll, season, seasons, weeks, week } = Astro.props;
+const years = seasons.includes(season) ? seasons : [season, ...seasons];
+const href = (w: PollWeek) => rankingsHref({ view: 'poll', poll, season, week: weekSlug(w) });
+---
+
+<select id="rankings-season" class="form-select w-auto" aria-label="Season" onchange={SELECT_NAV}>
+    {years.map((y) => <option value={rankingsHref({ view: 'poll', poll, season: y })} selected={y === season}>{y}</option>)}
+</select>
+{weeks.length > 0 && (
+    <select id="rankings-week" class="form-select w-auto" aria-label="Week" onchange={SELECT_NAV}>
+        {season === METRIC_YEAR && <option value={rankingsHref({ view: 'poll', poll })} selected={!week}>Current</option>}
+        {weeks.toReversed().map((w) => <option value={href(w)} selected={week !== undefined && weekSlug(w) === weekSlug(week)}>{pollWeekName(w)}</option>)}
+    </select>
+)}

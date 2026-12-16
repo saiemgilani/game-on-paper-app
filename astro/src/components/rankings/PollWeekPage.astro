@@ -1,0 +1,86 @@
+---
+/**
+ * One week's poll table ('rankings-analytics', S10), free for everyone: any season, week and poll the Movement, Volatility
+ * and GoP vs Polls views reach, from the same rows (utils/rankings.ts pollTable). No moves: those are the Plus views'.
+ * No <style> here: /rankings imports this, and a stylesheet would join the page with the flag off too.
+ */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import DarkModeLogos from "../DarkModeLogos.astro";
+import PollSeasonSelects from "./PollSeasonSelects.astro";
+import type { PollTableParams } from "../../routes/rankings";
+import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
+import { footballTeamHref, teamLogoUrl } from "../../utils/league";
+import { plusMark } from "../../utils/plus";
+import { POLLS, RANKINGS_VIEWS, isFinal, isSelection, pollTeam, pollWeekName, rankingsHref, weekSlug, type Poll, type RankingsView } from "../../utils/rankings";
+
+type Props = PollTableParams;
+const { season, seasons, poll, polls, weeks, week, rows } = Astro.props;
+const name = POLLS[poll].name;
+const slug = week && weekSlug(week);
+const h1 = week ? `${season} ${name}: ${pollWeekName(week)}` : `${season} ${name}`;
+const description = `Every team in the ${season} ${name}${week ? `, ${pollWeekName(week)}` : ''}, in order.`;
+
+const teams = (rows ?? []).map((r) => ({ ...r, ...pollTeam(r.team_id), href: footballTeamHref('cfb', r.team_id, season) }));
+const points = teams.some((t) => t.points);
+const votes = teams.some((t) => t.first_place_votes);
+
+// a preseason or final poll is never compared (utils/rankings.ts compareWeeks), so that view opens on its latest week
+const compared = week && (isSelection(week) || (!isFinal(week) && week.week > 1));
+const viewHref = (view: RankingsView) => rankingsHref({ view, poll, season, week: view === 'gop' && !compared ? undefined : slug });
+// another poll keeps the week when it came out that week, else it opens on its latest
+const otherPoll = (p: Poll) => rankingsHref({ view: 'poll', poll: p, season, week: weeks[p]?.some((w) => weekSlug(w) === slug) ? slug : undefined });
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: 'Home', url: '/', active: false },
+    { title: 'Rankings', url: '/rankings', active: false },
+    { title: h1, active: true },
+];
+const itemList = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: h1,
+    numberOfItems: teams.length,
+    itemListElement: teams.map((t) => ({ '@type': 'ListItem', position: t.rank, name: t.name, url: new URL(t.href, 'https://gameonpaper.com').href })),
+};
+---
+
+<GenericPage title={`${h1} | Game on Paper`} subtitle={description} description={description} slug="/rankings" breadcrumbs={breadcrumbs} jsonLd={week ? [itemList] : []} canonicalPath={week ? viewHref('poll') : '/rankings'}>
+    <DarkModeLogos teamIds={teams.map((t) => t.team_id)} />
+    <div class="container my-4" data-flag="rankings-analytics">
+        <h1 class="fs-3 m-0 mb-2">{h1}</h1>
+        <div class="d-flex flex-wrap gap-2 mb-2" id="rankings-controls">
+            <select id="rankings-view" class="form-select w-auto" aria-label="View" onchange={SELECT_NAV}>
+                {(Object.keys(RANKINGS_VIEWS) as RankingsView[]).map((v) => <option value={viewHref(v)} selected={v === 'poll'}>{RANKINGS_VIEWS[v]}{plusMark(viewHref(v), Astro.locals)}</option>)}
+            </select>
+            <select id="rankings-poll" class="form-select w-auto" aria-label="Poll" onchange={SELECT_NAV}>
+                {polls.map((p) => <option value={otherPoll(p)} selected={p === poll}>{POLLS[p].name}</option>)}
+            </select>
+            <PollSeasonSelects poll={poll} season={season} seasons={seasons} weeks={weeks[poll] ?? []} week={week} />
+        </div>
+        {rows === null && <p class="text-muted" id="rankings-unavailable">The rankings are temporarily unavailable. Please try again shortly.</p>}
+        {rows !== null && !week && <p class="text-muted" id="rankings-empty">Nothing to show for {season} yet.</p>}
+        {week && (
+            <div class="row">
+                <div class="col-lg-8 col-12">
+                    <table class="table table-sm align-middle mb-1" id="rankings-poll-table">
+                        <thead>
+                            <tr><th>#</th><th>Team</th>{points && <th class="text-center">Pts</th>}</tr>
+                        </thead>
+                        <tbody>
+                            {teams.map((t) => (
+                                <tr data-team={t.team_id}>
+                                    <td class="fw-bold">{t.rank}</td>
+                                    <td>
+                                        <a href={carryAdminParams(t.href, Astro.url.search)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={teamLogoUrl('cfb', t.team_id, false)} alt="" /><strong>{t.name}</strong></a>
+                                        {t.first_place_votes ? <span class="text-muted small"> ({t.first_place_votes})</span> : null}
+                                    </td>
+                                    {points && <td class="text-center text-muted">{t.points}</td>}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    <p class="small text-muted">{isSelection(week) ? "The committee's last ranking, before the bowls. " : !isFinal(week) && week.week > 1 && "A week's poll comes out before its games. "}{votes && 'First-place votes in parentheses. '}Poll data from ESPN.</p>
+                </div>
+            </div>
+        )}
+    </div>
+</GenericPage>

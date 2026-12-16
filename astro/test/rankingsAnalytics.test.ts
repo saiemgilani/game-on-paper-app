@@ -38,7 +38,7 @@ vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
 const R = await import('../src/utils/rankings');
 const { RANKINGS_LIMIT, retrieveNflRatingsByWeek, retrievePollSummaries, retrievePolls } = await import('../src/resources/rankings');
-const { RANKINGS_CACHE, preparePowerRankings, prepareRankings } = await import('../src/routes/rankings');
+const { RANKINGS_CACHE, pollPicker, preparePowerRankings, prepareRankings } = await import('../src/routes/rankings');
 const { CACHE_KEY_PARAMS, plusGatedForEveryone } = await import('../src/utils/cacheKey');
 const { METRIC_YEAR } = await import('../src/utils/constants');
 const { FLAGS } = await import('../src/utils/features');
@@ -83,6 +83,7 @@ function fakeAstro(path: string, locals: object = ON) {
 describe('the weeks', () => {
     test('a season in order, the final poll last, and what each is called', () => {
         const weeks = R.pollWeeks(ap.toReversed());
+        expect(weeks.map(R.weekSlug)).toEqual(['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', 'final']);
         expect(weeks.map(R.pollWeekTick)).toEqual(['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', 'Final']);
         expect([R.pollWeekName(weeks[0]), R.pollWeekName(weeks[15]), R.pollWeekName({ poll: 'ap', season_type: 2, week: 1 }), R.pollWeekTick({ poll: 'ap', season_type: 2, week: 1 })]).toEqual(['Week 2', 'Final', 'Preseason', 'Pre']);
     });
@@ -245,9 +246,14 @@ describe('the reads', () => {
         expect((await retrievePolls(2025))[0].team_id).toBeTypeOf('string');
         const [src, table, query, , strict] = reads.mock.calls[0];
         expect([src.schema, table, strict]).toEqual(['cfb', 'poll_analytics', true]);
-        expect(query).toEqual({ season: '2025', select: 'season_type,week,poll,team_id,rank,prev_rank,entered,exited', limit: '5000' });
+        expect(query).toEqual({ season: '2025', select: 'season_type,week,poll,team_id,rank,prev_rank,entered,exited,points,first_place_votes', limit: '5000' });
         // a column the rows lack would fail the whole read
         for (const c of query.select.split(',')) expect(c in FX.cfb.poll_analytics[2025][0], c).toBe(true);
+    });
+    test('rows are kept three hours in KV, an answer without any for a minute', async () => {
+        await retrievePolls(2025);
+        const ttl = reads.mock.calls[0][3] as (v: unknown) => number;
+        expect([ttl({ data: [] }), ttl({ data: [{}] })]).toEqual([60, 3 * 60 * 60]);
     });
     test('a read at the limit is a cut one, and an NFL team nobody knows is an error, not a blank row', async () => {
         reads.mockResolvedValue(Array.from({ length: RANKINGS_LIMIT }, () => FX.cfb.poll_analytics[2025][0]));
@@ -258,13 +264,31 @@ describe('the reads', () => {
 });
 
 describe('the loaders', () => {
-    test('flag off, or the poll table: nothing is read and no policy is set', async () => {
-        for (const [path, locals] of [['/rankings?view=movement', {}], ['/rankings?view=gop', { preview: true, flagOverrides: { 'rankings-analytics': false } }], ['/rankings', ON], ['/rankings?view=poll', ON], ['/rankings?view=toString', ON]] as const) {
+    test("flag off, or today's poll table: nothing is read and no policy is set", async () => {
+        for (const [path, locals] of [['/rankings?view=movement', {}], ['/rankings?poll=ap&season=2025&week=9', {}], ['/rankings?view=gop', { preview: true, flagOverrides: { 'rankings-analytics': false } }], ['/rankings', ON], ['/rankings?view=poll', ON], ['/rankings?view=toString', ON]] as const) {
             const { astro, cache } = fakeAstro(path, locals);
             expect(await prepareRankings(astro), path).toBeNull();
             expect(cache, path).toEqual([]);
         }
+        expect(await pollPicker(fakeAstro('/rankings', {}).astro)).toBeNull();
         expect(reads).not.toHaveBeenCalled();
+    });
+    test('the free table of a week: one read, kept as the views are; a season alone is its latest week', async () => {
+        for (const [path, poll, week, first] of [
+            ['poll=ap&season=2025&week=final', 'ap', { season_type: 3, week: 1 }, INDIANA], ['poll=ap&season=2025', 'ap', { season_type: 3, week: 1 }, INDIANA],
+            ['poll=cfp&season=2020&week=selection', 'cfp', { season_type: 3, week: 1 }, ALABAMA], ['view=poll&season=2004&week=1', 'ap', { season_type: 2, week: 1 }, '30'],
+        ] as const) {
+            reads.mockClear();
+            const { astro, cache } = fakeAstro(`/rankings?${path}`);
+            const r: any = await prepareRankings(astro);
+            expect(r, path).toMatchObject({ view: 'poll', poll, week });
+            expect([r.rows.length, r.rows[0].team_id], path).toEqual([25, first]);
+            expect([cache, reads.mock.calls.map((c) => c[1])], path).toEqual([[RANKINGS_CACHE], ['poll_analytics']]);
+        }
+        // a week alone is the current season's
+        reads.mockClear();
+        await prepareRankings(fakeAstro('/rankings?week=9').astro);
+        expect(reads.mock.calls[0][2].season).toBe(String(METRIC_YEAR));
     });
     test("each view reads only its own tables", async () => {
         for (const [view, tables] of [['movement', ['poll_analytics']], ['volatility', ['poll_week_summary']], ['gop', ['poll_analytics', 'ratings_weekly']]] as const) {
@@ -276,17 +300,18 @@ describe('the loaders', () => {
         }
     });
     test('a season the site does not serve is a 404; one whose metrics are not out goes to the current one, /preview and overrides kept', async () => {
-        for (const s of ['2003', '1999', '20x5', '2099']) expect(await prepareRankings(fakeAstro(`/rankings?view=movement&season=${s}`).astro), s).toEqual({ notFound: true });
+        for (const s of ['2003', '1999', '20x5', '2099']) for (const v of ['view=movement&', '']) expect(await prepareRankings(fakeAstro(`/rankings?${v}season=${s}`).astro), s).toEqual({ notFound: true });
         for (const s of ['2001', '2099', 'x']) expect(await preparePowerRankings(fakeAstro(`/nfl/rankings?season=${s}`).astro), s).toEqual({ notFound: true });
         released.year = METRIC_YEAR - 1;
         const { astro } = fakeAstro(`/rankings?view=gop&poll=cfp&season=${METRIC_YEAR}&flags=rankings-analytics:on`);
         astro.originPathname = '/preview/rankings';
         expect(await prepareRankings(astro)).toEqual({ redirect: `/preview/rankings?view=gop&poll=cfp&season=${METRIC_YEAR - 1}&flags=rankings-analytics%3Aon` });
         expect(await preparePowerRankings(fakeAstro(`/nfl/rankings?season=${METRIC_YEAR}`).astro)).toEqual({ redirect: '/nfl/rankings' });
+        expect(await prepareRankings(fakeAstro(`/rankings?poll=cfp&season=${METRIC_YEAR}&week=3`).astro)).toEqual({ redirect: '/rankings?poll=cfp' });
         expect(reads).not.toHaveBeenCalled();
     });
     test('the stand-in for a poll, week or team the season lacks, and an empty season, are never kept', async () => {
-        for (const path of ['view=movement&season=2004&poll=cfp', 'view=movement&season=2025&show=9999999', 'view=gop&season=2025&week=99', 'view=gop&season=2025&poll=cfp&week=5', 'view=movement&season=2010', 'view=volatility&season=2010']) {
+        for (const path of ['view=movement&season=2004&poll=cfp', 'view=movement&season=2025&show=9999999', 'view=gop&season=2025&week=99', 'view=gop&season=2025&poll=cfp&week=5', 'view=movement&season=2010', 'view=volatility&season=2010', 'poll=ap&season=2025&week=99', 'poll=ap&season=2004&week=2', 'poll=cfp&season=2014&week=selection', 'poll=cfp&season=2004', 'poll=nope&season=2025', 'season=2010']) {
             const { astro, cache, headers } = fakeAstro(`/rankings?${path}`);
             expect(await prepareRankings(astro), path).toHaveProperty('view');
             expect([cache, astro.response.status, headers.get('Cache-Control')], path).toEqual([[false], 200, 'no-store']);
@@ -303,10 +328,11 @@ describe('the loaders', () => {
         expect(cache).toEqual([RANKINGS_CACHE]);
     });
     test('every parameter a link writes reaches the cache key', () => {
-        for (const s of [{ view: 'movement', poll: 'cfp', season: 2025, show: '6-10' }, { view: 'gop', poll: 'ap', season: 2025, week: '9' }] as const) {
+        for (const s of [{ view: 'movement', poll: 'cfp', season: 2025, show: '6-10' }, { view: 'gop', poll: 'ap', season: 2025, week: '9' }, { view: 'poll', poll: 'ap', season: 2025, week: 'final' }] as const) {
             for (const k of new URL(R.rankingsHref(s), 'https://x').searchParams.keys()) expect(CACHE_KEY_PARAMS.has(k), k).toBe(true);
         }
-        expect(R.rankingsHref({ view: 'poll', poll: 'cfp', season: 2025, show: '6-10', week: '3' })).toBe('/rankings?poll=cfp');
+        expect(R.rankingsHref({ view: 'poll', poll: 'cfp' })).toBe('/rankings?poll=cfp');
+        expect(R.rankingsHref({ view: 'poll', poll: 'cfp', season: 2025, show: '6-10', week: '12' })).toBe('/rankings?poll=cfp&season=2025&week=12');
         expect(R.rankingsHref({ view: 'movement', poll: 'ap', season: 2025, show: '6-10', week: '3' })).toBe('/rankings?view=movement&poll=ap&season=2025&show=6-10');
     });
 });
@@ -325,20 +351,76 @@ describe('the pages', { timeout: 60_000 }, () => {
     };
     const render = async (path: string, locals?: object) => withoutRoot(await (await respond(path, locals)).text());
 
-    test("flag off: main's page, whatever ?view= says; flag on: the same page plus the view select", async () => {
+    test("flag off: main's page, whatever ?view= says; flag on: the same page plus the selects", async () => {
         const off = await render('/rankings?poll=ap', {});
         expect(await render('/rankings?poll=ap&view=movement&season=1999&show=6-10', {})).toBe(off);
         expect(off).not.toContain('rankings-view');
         expect(off).not.toContain('data-flag="rankings-analytics"');
-        // a preview viewer with the flag overridden off against one with it on: only the select is new
+        expect(await render('/rankings?poll=ap&season=2025&week=9', {})).toBe(off);
+        expect(reads).not.toHaveBeenCalled();
+        // a preview viewer with the flag overridden off against one with it on: only the selects are new
+        reads.mockImplementation(async (_src: unknown, _table: string, query: Record<string, string>) => (query.season === String(METRIC_YEAR) ? FX.cfb.poll_analytics[2025] : []));
         const locals = (on: boolean) => ({ preview: true, flagOverrides: { 'gop-plus': false, 'rankings-analytics': on } });
         const on = await render('/rankings?poll=ap', locals(true));
-        expect(on.replace(/<select id="rankings-view"[\s\S]*?<\/select>/, '').replace(/\s+/g, '')).toBe((await render('/rankings?poll=ap', locals(false))).replace(/\s+/g, ''));
+        expect(on.replace(/<select id="rankings-(view|season|week)"[\s\S]*?<\/select>/g, '').replace(/\s+/g, '')).toBe((await render('/rankings?poll=ap', locals(false))).replace(/\s+/g, ''));
         expect(options(on, 'rankings-view')).toEqual([
             { href: '/rankings?poll=ap', selected: true, text: 'Poll' },
             ...(['movement', 'volatility', 'gop'] as const).map((v) => ({ href: `/rankings?view=${v}&poll=ap&season=${METRIC_YEAR}`, selected: false, text: R.RANKINGS_VIEWS[v] })),
         ]);
-        expect(reads).not.toHaveBeenCalled();
+        expect(options(on, 'rankings-season').map((o) => o.href)).toEqual(Array.from({ length: METRIC_YEAR - 2003 }, (_, i) => `/rankings?poll=ap&season=${METRIC_YEAR - i}`));
+        const weeks = options(on, 'rankings-week');
+        expect(weeks.slice(0, 3)).toEqual([
+            { href: '/rankings?poll=ap', selected: true, text: 'Current' },
+            { href: `/rankings?poll=ap&season=${METRIC_YEAR}&week=final`, selected: false, text: 'Final' },
+            { href: `/rankings?poll=ap&season=${METRIC_YEAR}&week=16`, selected: false, text: 'Week 16' },
+        ]);
+        expect(weeks).toHaveLength(17);
+    });
+    test("today's table never waits on its week list: without one it renders, says nothing of weeks and is not kept", async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        for (const answer of [() => Promise.reject(new Error('503')), async () => []]) {
+            reads.mockImplementation(answer);
+            const res = await respond('/rankings?poll=ap');
+            expect([res.status, res.headers.get('Cache-Control')]).toEqual([200, 'no-store']);
+            const html = await res.text();
+            expect(html).toContain('Others receiving votes');
+            expect(html).toContain('id="rankings-season"');
+            expect(html).not.toContain('id="rankings-week"');
+        }
+        // ESPN's season ahead of the Data API's current one: last season's weeks are not this table's
+        reads.mockImplementation(async () => FX.cfb.poll_analytics[2025]);
+        released.year = METRIC_YEAR - 1;
+        const html = await render('/rankings?poll=ap');
+        expect(options(html, 'rankings-season').slice(0, 2).map((o) => [o.text, o.selected])).toEqual([[String(METRIC_YEAR), true], [String(METRIC_YEAR - 1), false]]);
+        expect(html).not.toContain('id="rankings-week"');
+    });
+
+    test("a week's poll table, free: the raw rows in order, points and first-place votes where the poll has them, no move", async () => {
+        const plus = { preview: true, flagOverrides: { 'gop-plus': true, 'plus-teasers': true } };
+        const html = await render('/rankings?poll=ap&season=2025&week=final', plus);
+        expect(html.match(/<h1/g)).toHaveLength(1);
+        expect(html).toContain('2025 AP Poll: Final</h1>');
+        expect(html.match(/<link[^>]*rel="canonical"[^>]*>/)![0].replace(/&(amp|#38);/g, '&')).toContain('https://gameonpaper.com/rankings?poll=ap&season=2025&week=final"');
+        expect(html).not.toContain('id="plus-teaser"');
+        const rows = bodyRows(html, 'rankings-poll-table').map(cells);
+        expect(rows).toHaveLength(25);
+        const raw = ap.filter((r) => r.season_type === 3 && r.rank !== null).sort((a, b) => a.rank! - b.rank!);
+        expect(rows[0]).toEqual(['1', `Indiana (${raw[0].first_place_votes})`, String(raw[0].points)]);
+        expect(rows.map(([rank, , points]) => [rank, points])).toEqual(raw.map((r) => [String(r.rank), String(r.points)]));
+        expect(text(table(html, 'rankings-poll-table').split('</thead>')[0].split('<thead>')[1].replaceAll('</th>', ' </th>'))).toBe('# Team Pts');
+        expect(jsonLd(html).find((x) => x['@type'] === 'ItemList')).toMatchObject({ numberOfItems: 25, itemListElement: { 0: { position: 1, name: 'Indiana' } } });
+        expect(options(html, 'rankings-view').map((o) => o.href)).toEqual(['/rankings?poll=ap&season=2025&week=final', '/rankings?view=movement&poll=ap&season=2025', '/rankings?view=volatility&poll=ap&season=2025', '/rankings?view=gop&poll=ap&season=2025']);
+        // the other polls keep the week where they have it
+        expect(options(html, 'rankings-poll').map((o) => o.href)).toEqual(['/rankings?poll=ap&season=2025&week=final', '/rankings?poll=coaches&season=2025&week=final', '/rankings?poll=cfp&season=2025']);
+        expect(options(html, 'rankings-week').filter((o) => o.selected)).toEqual([{ href: '/rankings?poll=ap&season=2025&week=final', selected: true, text: 'Final' }]);
+        const cfp = await render('/rankings?poll=cfp&season=2020&week=selection');
+        expect(cfp).toContain('2020 CFP Rankings: Selection</h1>');
+        expect(text(table(cfp, 'rankings-poll-table').split('</thead>')[0].split('<thead>')[1].replaceAll('</th>', ' </th>'))).toBe('# Team');
+        expect(cfp).not.toContain('First-place votes');
+        // the 2004 AP poll has its first-place votes on record and no points
+        const old = await render('/rankings?poll=ap&season=2004&week=1');
+        expect(cells(bodyRows(old, 'rankings-poll-table')[0])).toEqual(['1', 'USC (48)']);
+        expect(old).toContain('First-place votes in parentheses.');
     });
 
     test('Movement: the top five, their numbers as a table, who came in and out, and the flipped-axis note', async () => {
@@ -443,7 +525,7 @@ describe('the pages', { timeout: 60_000 }, () => {
     test('a failed read is a 503 page with its controls; an empty season says so', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         reads.mockRejectedValue(new Error('503'));
-        for (const [path, id, selects] of [['/rankings?view=movement', 'rankings-unavailable', 3], ['/rankings?view=volatility', 'rankings-unavailable', 3], ['/rankings?view=gop', 'rankings-unavailable', 3], ['/nfl/rankings', 'power-unavailable', 1]] as const) {
+        for (const [path, id, selects] of [['/rankings?view=movement', 'rankings-unavailable', 3], ['/rankings?view=volatility', 'rankings-unavailable', 3], ['/rankings?view=gop', 'rankings-unavailable', 3], ['/rankings?poll=ap&season=2025&week=9', 'rankings-unavailable', 3], ['/nfl/rankings', 'power-unavailable', 1]] as const) {
             const res = await respond(path);
             expect([res.status, res.headers.get('Cache-Control'), res.headers.get('Retry-After')], path).toEqual([503, 'no-store', '60']);
             const html = await res.text();
@@ -451,7 +533,7 @@ describe('the pages', { timeout: 60_000 }, () => {
             expect(html.match(/<select/g), path).toHaveLength(selects);
         }
         reads.mockResolvedValue([]);
-        expect(await render('/rankings?view=gop&season=2012')).toContain('id="rankings-empty"');
+        for (const p of ['view=gop&', '']) expect(await render(`/rankings?${p}season=2012`)).toContain('id="rankings-empty"');
         expect(await render('/nfl/rankings?season=2012')).toContain('id="power-empty"');
     });
 
@@ -473,6 +555,9 @@ describe('the pages', { timeout: 60_000 }, () => {
             expect(html, show).not.toContain('Alabama');
             expect(cells(bodyRows(html, 'movement-table')[0]).at(-1), show).toBe('1');
         }
+        // the range of games is counted on the rows past the cut
+        expect(await render('/rankings?view=gop&season=2025')).toContain('10 to 13 a team here');
+        expect(await render('/rankings?view=gop&season=2025', teaser)).not.toContain('a team here');
         const movement = await render('/rankings?view=movement&season=2025', teaser);
         expect(movement).not.toContain('rankings-changes');
         // the island's props too: its five teams and no other
@@ -486,6 +571,75 @@ describe('the pages', { timeout: 60_000 }, () => {
             if (!top.has(s.team_id)) expect(gop, s.team_id).not.toContain(`/team/${s.team_id}"`);
         }
     });
+
+    // the owner's rule (2026-12-16): the analysis is Plus, the poll ranks are free
+    test('every poll rank a Plus view or its teaser prints is in the free table of the week it links to', async () => {
+        const plain = (s: string) => s.replace(/&(amp|#38);/g, '&');
+        const href = (html: string) => plain(html.match(/<a href="(\/rankings\?[^"]*)"/)![1]);
+        const free = new Map<string, Map<string, string>>();
+        const freeTable = async (url: string) => {
+            if (!free.has(url)) {
+                expect(url).toMatch(/^\/rankings\?poll=(ap|coaches|cfp)&season=\d{4}&week=(\d+|final|selection)$/);
+                const { astro, cache } = fakeAstro(url, teaser);
+                expect([isPlusGatedPage('/rankings', teaser, new URL(url, 'https://x').searchParams), await prepareRankings(astro) && cache], url).toEqual([false, [RANKINGS_CACHE]]);
+                const html = await render(url, teaser);
+                expect(html, url).not.toContain('id="plus-teaser"');
+                free.set(url, new Map(bodyRows(html, 'rankings-poll-table').map((r) => [r.match(/data-team="(\d+)"/)![1], cells(r)[0]])));
+            }
+            return free.get(url)!;
+        };
+        const teaser = { preview: true, flagOverrides: { 'gop-plus': true, 'plus-teasers': true } };
+        let checked = 0;
+        const same = async (url: string, team: string, rank: string) => { checked++; expect((await freeTable(url)).get(team) ?? 'NR', `${url} ${team}`).toBe(rank); };
+        for (const season of [2004, 2014, 2020, 2025]) for (const poll of R.POLL_KEYS) {
+            if (season === 2004 && poll === 'cfp') continue;
+            const url = (view: string, more = '') => `/rankings?view=${view}&poll=${poll}&season=${season}${more}`;
+            const weeks = new Set<string>();
+            for (const [locals, shows] of [[ON, R.SHOW_GROUPS], [{ ...teaser, plusTeaser: true }, [R.SHOW_GROUPS[0]]]] as const) {
+                for (const show of shows) {
+                    const html = await render(url('movement', `&show=${show}`), locals);
+                    const heads = table(html, 'movement-table').split('</thead>')[0].split('<th').filter((h) => h.includes('/rankings?')).map(href);
+                    heads.forEach((h) => weeks.add(h));
+                    for (const row of bodyRows(html, 'movement-table')) {
+                        const ranks = cells(row);
+                        expect(ranks).toHaveLength(heads.length);
+                        for (const [i, rank] of ranks.entries()) await same(heads[i], row.match(/data-team="(\d+)"/)![1], rank === '—' ? 'NR' : rank);
+                    }
+                    if (show !== R.SHOW_GROUPS[0] || !html.includes('rankings-changes')) continue;
+                    // newest week first: a team's place before it dropped out is the week before's, the next row down
+                    const changes = bodyRows(html, 'rankings-changes');
+                    for (const [i, row] of changes.entries()) {
+                        const week = href(row), before = changes[i + 1] ? href(changes[i + 1]) : heads[0];
+                        for (const [j, cell] of row.split('<td').slice(2).entries()) {
+                            for (const [, id, place] of cell.matchAll(/\/team\/(\d+)"[\s\S]*?numeral text-muted">(\d+)</g)) {
+                                await same(j === 0 ? week : before, id, place);
+                                await same(j === 0 ? before : week, id, 'NR');
+                            }
+                        }
+                    }
+                }
+                for (const row of bodyRows(await render(url('volatility'), locals), 'rankings-volatility')) weeks.add(href(row));
+                const latest = await render(url('gop'), locals);
+                for (const { href: at } of options(latest, 'rankings-week')) {
+                    const html = await render(at, locals);
+                    const heads = table(html, 'rankings-gop').split('</thead>')[0].split('<th').filter((h) => h.includes('/rankings?')).map(href);
+                    heads.forEach((h) => weeks.add(h));
+                    for (const row of bodyRows(html, 'rankings-gop').filter((r) => r.includes('data-team'))) {
+                        const c = cells(row), id = row.match(/data-team="(\d+)"/)![1];
+                        for (const [i, rank] of [c[0], ...c.slice(4)].entries()) await same(heads[i], id, rank);
+                    }
+                }
+            }
+            // the chart draws one team's line too: every series the team select offers
+            const rows = (await retrievePolls(season)).filter((r) => r.poll === poll);
+            for (const s of R.bumpSeries(rows)) for (const [i, rank] of s.points) await same(R.rankingsHref({ view: 'poll', poll, season, week: R.weekSlug(R.pollWeeks(rows)[i]) }), s.team_id, String(rank ?? 'NR'));
+            // the free table's week select offers exactly the weeks the Plus views name
+            const picks = options(await render(`/rankings?poll=${poll}&season=${season}`), 'rankings-week').map((o) => o.href);
+            expect(new Set(picks), `${season} ${poll}`).toEqual(new Set([...weeks].filter((w) => w.includes(`poll=${poll}&`))));
+        }
+        expect(free.size).toBe(38 + 33 + 41 + 37); // every poll week of the four seasons: the summaries' rows less 2014's repeat
+        expect(checked).toBeGreaterThan(20_000);
+    }, 240_000);
 });
 
 describe("behind 'rankings-analytics'", () => {
@@ -512,7 +666,7 @@ describe("behind 'rankings-analytics'", () => {
     });
     test('Plus pages while gop-plus is on for the viewer: the new views and the NFL page, never the poll table', async () => {
         const on = { flagOverrides: { 'rankings-analytics': true, 'gop-plus': true, 'plus-teasers': true } };
-        for (const [path, query, gated] of [['/rankings', '', false], ['/rankings', 'view=poll', false], ['/rankings', 'view=bogus', false], ['/rankings', 'view=movement', true], ['/rankings/', 'view=volatility', true], ['/rankings', 'view=gop&week=3', true], ['/nfl/rankings', '', true], ['/rankingsx', 'view=gop', false]] as const) {
+        for (const [path, query, gated] of [['/rankings', '', false], ['/rankings', 'view=poll', false], ['/rankings', 'view=bogus', false], ['/rankings', 'poll=ap&season=2025&week=9', false], ['/rankings', 'view=poll&season=2004', false], ['/rankings', 'view=movement', true], ['/rankings/', 'view=volatility', true], ['/rankings', 'view=gop&week=3', true], ['/nfl/rankings', '', true], ['/rankingsx', 'view=gop', false]] as const) {
             expect(isPlusGatedPage(path, on, q(query)), `${path}?${query}`).toBe(gated);
             expect(plusTeaserPage(path, on, q(query)), `${path}?${query}`).toBe(gated);
             expect(isPlusGatedPage(path, {}, q(query)), 'flag off').toBe(false);
@@ -524,13 +678,13 @@ describe("behind 'rankings-analytics'", () => {
             const { res, locals } = await run(p, preview);
             expect([res.status, locals.plusTeaser, res.headers.get('Cache-Control')], p).toEqual([200, true, 'no-store']);
         }
-        expect((await run('/rankings', preview)).locals.plusTeaser).toBeUndefined();
+        for (const p of ['/rankings', '/rankings?poll=cfp&season=2020&week=selection']) expect((await run(p, preview)).locals.plusTeaser, p).toBeUndefined();
         // once both flags are public the gated views skip the shared cache and the free table does not
         const was = { p: FLAGS['gop-plus'] };
         FLAGS['gop-plus'] = 'on'; FLAGS['rankings-analytics'] = 'on';
         try {
             expect(plusGatedForEveryone(new URL('https://x/rankings?view=gop'))).toBe(true);
-            expect(plusGatedForEveryone(new URL('https://x/rankings?poll=ap'))).toBe(false);
+            for (const p of ['poll=ap', 'poll=ap&season=2025&week=9']) expect(plusGatedForEveryone(new URL(`https://x/rankings?${p}`)), p).toBe(false);
         } finally { FLAGS['gop-plus'] = was.p; FLAGS['rankings-analytics'] = 'preview'; }
     });
     test("the NFL menu and the sitemap list the page only once the flag is public", async () => {

@@ -1,9 +1,10 @@
 /**
- * Page-side step of 'rankings-analytics' (S10): the Movement, Volatility and GoP vs Polls views of /rankings and the NFL's
- * GoP Power Rankings at /nfl/rankings. The view, poll, season and week from the URL, the reads and the cache policy run in
- * the page frontmatter while the response headers are open. The middleware 404s /nfl/rankings while the flag is off.
+ * Page-side step of 'rankings-analytics' (S10): the free poll table of any week, the Movement, Volatility and GoP vs Polls
+ * views of /rankings and the NFL's GoP Power Rankings at /nfl/rankings. The view, poll, season and week from the URL,
+ * the reads and the cache policy run in the page frontmatter while the response headers are open. The middleware 404s /nfl/rankings while the flag is off.
  */
 import type { AstroGlobal } from 'astro';
+import { withDeadline } from '../resources/footballBestGames';
 import { retrieveCfbRatingsByWeek, retrieveNflRatingsByWeek, retrievePolls, retrievePollSummaries } from '../resources/rankings';
 import { carryAdminParams } from '../utils/adminView';
 import { METRIC_YEAR } from '../utils/constants';
@@ -11,8 +12,9 @@ import { isFeatureEnabled } from '../utils/features';
 import { LEAGUES } from '../utils/league';
 import { keepPreviewSurface } from '../utils/preview';
 import {
-    POLL_KEYS, RANKINGS_FLAG, bumpSeries, comparePoll, compareWeeks, isFinal, parseRankingsView, pickPoll, pickSeries, pickWeek, pollChanges, pollWeeks,
-    powerRankings, rankingsHref, ratingWeeks, weekSlug, type BumpSeries, type CompareWeek, type Comparison, type Poll, type PollChange, type PollSummary, type PollWeek, type PowerRow, type RankingsView,
+    POLL_KEYS, RANKINGS_FLAG, bumpSeries, comparePoll, compareWeeks, isFinal, parseRankingsView, pickPoll, pickSeries, pickWeek, pollChanges, pollTable, pollWeeks,
+    powerRankings, rankingsHref, ratingWeeks, weekSlug, weeksByPoll,
+    type BumpSeries, type CompareWeek, type Comparison, type Poll, type PollChange, type PollRow, type PollSummary, type PollWeek, type PowerRow, type RankingsView, type WeeksByPoll,
 } from '../utils/rankings';
 import { setCache, uncacheable } from './basketball/cache';
 
@@ -37,6 +39,20 @@ export interface RankingsParams {
     data: RankingsData | null;
 }
 
+/** One week's poll table, free: the owner's rule is that nobody pays to see a poll rank (2026-12-16). */
+export interface PollTableParams {
+    view: 'poll';
+    season: number;
+    seasons: number[];
+    poll: Poll;
+    polls: Poll[];
+    weeks: WeeksByPoll;
+    /** undefined: the season has no poll yet, or the read failed */
+    week?: PollWeek;
+    /** null: the read failed, and the page says so */
+    rows: PollRow[] | null;
+}
+
 const failed = (Astro: AstroGlobal, what: string, e: unknown) => {
     console.error(`ERROR while reading ${what}: ${e}`);
     uncacheable(Astro);
@@ -46,19 +62,19 @@ const failed = (Astro: AstroGlobal, what: string, e: unknown) => {
 };
 const seasonsOf = (league: 'cfb' | 'nfl') => LEAGUES[league].seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a);
 /** A rankings URL on the surface the request is on, with an admin's overrides. */
-const here = (Astro: AstroGlobal, href: string) => keepPreviewSurface(carryAdminParams(href, Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
+export const here = (Astro: AstroGlobal, href: string) => keepPreviewSurface(carryAdminParams(href, Astro.url.search), Astro.originPathname ?? Astro.url.pathname);
 /** The asked season; null when the site has no such season of rankings. */
 function askedSeason(raw: string | null, seasons: readonly number[]): number | null {
     if (!raw) return METRIC_YEAR;
     return /^\d{4}$/.test(raw) && seasons.includes(Number(raw)) ? Number(raw) : null;
 }
 
-/** null: the poll table, which the page renders as it always has, with nothing read here. */
-export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notFound: true } | { redirect: string } | RankingsParams> {
+/** null: today's poll table, which the page renders as it always has. */
+export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notFound: true } | { redirect: string } | RankingsParams | PollTableParams> {
     if (!isFeatureEnabled(RANKINGS_FLAG, Astro.locals)) return null;
     const query = Astro.url.searchParams;
     const view = parseRankingsView(query);
-    if (view === 'poll') return null;
+    if (view === 'poll' && !query.get('season') && !query.get('week')) return null;
     const asked = query.get('poll');
     // the polls table starts where the site's seasons do, in 2004
     const season = askedSeason(query.get('season'), LEAGUES.cfb.seasons);
@@ -67,6 +83,7 @@ export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notF
     // as the season boards: a season opens once its metrics are released
     if (season > METRIC_YEAR) return { redirect: here(Astro, rankingsHref({ view, poll: askedPoll })) };
     const seasons = seasonsOf('cfb');
+    if (view === 'poll') return preparePollTable(Astro, season, seasons, askedPoll);
     try {
         const [rows, ratings, summaries] = await Promise.all([
             view === 'volatility' ? [] : retrievePolls(season),
@@ -97,6 +114,39 @@ export async function prepareRankings(Astro: AstroGlobal): Promise<null | { notF
     } catch (e) {
         failed(Astro, `the ${season} rankings ${view} view`, e);
         return { view, season, seasons, poll: askedPoll, polls: POLL_KEYS, data: null };
+    }
+}
+
+async function preparePollTable(Astro: AstroGlobal, season: number, seasons: number[], askedPoll: Poll): Promise<PollTableParams> {
+    const query = Astro.url.searchParams;
+    try {
+        const all = await retrievePolls(season);
+        const weeks = weeksByPoll(all);
+        const polls = POLL_KEYS.filter((p) => weeks[p]);
+        const { poll, known } = pickPoll(polls, query.get('poll'));
+        const { week, known: exact } = pickWeek(poll ? weeks[poll]! : [], query.get('week'), weekSlug);
+        // as the other views: an empty season and the stand-in for a poll or week it does not have are never kept
+        if (week && known && exact) setCache(Astro, RANKINGS_CACHE);
+        else uncacheable(Astro);
+        return { view: 'poll', season, seasons, poll: poll ?? askedPoll, polls: polls.length ? polls : POLL_KEYS, weeks, week, rows: week ? pollTable(all, week) : [] };
+    } catch (e) {
+        failed(Astro, `the ${season} poll table`, e);
+        return { view: 'poll', season, seasons, poll: askedPoll, polls: POLL_KEYS, weeks: {}, rows: null };
+    }
+}
+
+/**
+ * The seasons and weeks today's poll table can go back to; null with the flag off, when nothing is read. The table is ESPN's
+ * and never waits long for them: without them (`weeks` empty) it still renders, and the page is not kept.
+ */
+export async function pollPicker(Astro: AstroGlobal): Promise<null | { seasons: number[]; weeks: WeeksByPoll }> {
+    if (!isFeatureEnabled(RANKINGS_FLAG, Astro.locals)) return null;
+    const seasons = seasonsOf('cfb');
+    try {
+        return { seasons, weeks: weeksByPoll(await withDeadline(retrievePolls(METRIC_YEAR), 3000, 'the poll weeks')) };
+    } catch (e) {
+        console.error(`ERROR while reading the ${METRIC_YEAR} poll weeks: ${e}`);
+        return { seasons, weeks: {} };
     }
 }
 

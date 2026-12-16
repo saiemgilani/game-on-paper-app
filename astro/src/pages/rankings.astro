@@ -1,17 +1,20 @@
 ---
 import GenericPage from '../layouts/GenericPage.astro';
 import DarkModeLogos from '../components/DarkModeLogos.astro';
+import PollSeasonSelects from '../components/rankings/PollSeasonSelects.astro';
+import PollWeekPage from '../components/rankings/PollWeekPage.astro';
 import RankingsViewPage from '../components/rankings/RankingsViewPage.astro';
 import { retrieveRankings } from '../resources/espn';
-import { prepareRankings } from '../routes/rankings';
+import { pollPicker, prepareRankings } from '../routes/rankings';
 import { SELECT_NAV } from '../utils/adminView';
-import { isFeatureEnabled } from '../utils/features';
+import { METRIC_YEAR } from '../utils/constants';
 import { plusMark } from '../utils/plus';
-import { RANKINGS_FLAG, RANKINGS_VIEWS, fbsPolls, movement, othersLine, rankingsHref, type Poll, type RankingsView } from '../utils/rankings';
+import { POLL_KEYS, RANKINGS_VIEWS, fbsPolls, movement, othersLine, pickPoll, rankingsHref, type Poll, type RankingsView } from '../utils/rankings';
 import { cleanLocation } from '../utils/misc';
 import { footballTeamHref } from '../utils/league';
 
-// 'rankings-analytics' (S10): ?view=movement, volatility or gop renders its own page from the Data API; null is this page
+// 'rankings-analytics' (S10): a past season or week's table and ?view=movement, volatility or gop render their own pages from
+// the Data API; null is this page
 const r = await prepareRankings(Astro);
 if (r && 'notFound' in r) {
     return Astro.rewrite("/404");
@@ -20,7 +23,8 @@ if (r && 'redirect' in r) {
     return Astro.redirect(r.redirect);
 }
 
-const data = r ? null : await retrieveRankings();
+// `picker` is null with the flag off
+const [data, picker] = r ? [null, null] : await Promise.all([retrieveRankings(), pollPicker(Astro)]);
 const polls = fbsPolls(data?.rankings);
 const week = polls[0]?.occurrence?.displayValue ?? "";
 const season = data?.latestSeason?.year;
@@ -36,7 +40,7 @@ const teamPath = (id: string | number) => footballTeamHref('cfb', id, poll?.seas
 // A failed fetch must NOT cache the unavailable page for that hour.
 if (r) {
     // the view has set its own policy (routes/rankings.ts)
-} else if (poll) {
+} else if (poll && (!picker || Object.keys(picker.weeks).length > 0)) {
     Astro.cache?.set({ maxAge: 3600, swr: 7200, tags: ["rankings"] });
 } else {
     Astro.cache?.set(false);
@@ -60,11 +64,14 @@ const itemList = poll ? {
 } : null;
 
 const teamIds = (poll?.ranks ?? []).map((r) => r.team.id);
-// the view select, only with the flag on: the poll on show carries over to the other views
-const views = isFeatureEnabled(RANKINGS_FLAG, Astro.locals) ? Object.keys(RANKINGS_VIEWS) as RankingsView[] : [];
-const viewHref = (view: RankingsView) => rankingsHref({ view, poll: (poll ? POLL_SLUGS[String(poll.id)] : "ap") as Poll });
+// the view, season and week selects, only with the flag on: the poll on show carries over
+const views = picker ? Object.keys(RANKINGS_VIEWS) as RankingsView[] : [];
+const shown = poll ? POLL_SLUGS[String(poll.id)] as Poll : pickPoll(POLL_KEYS, requested).poll!;
+const viewHref = (view: RankingsView) => rankingsHref({ view, poll: shown });
+// ESPN can be a season ahead of the Data API's current one, whose weeks are then not this table's
+const shownSeason = poll?.season?.year ?? season ?? METRIC_YEAR;
 ---
-{r ? <RankingsViewPage {...r} /> : <GenericPage
+{r?.view === 'poll' ? <PollWeekPage {...r} /> : r ? <RankingsViewPage {...r} /> : <GenericPage
     title={title}
     subtitle={subtitle}
     slug="/rankings"
@@ -93,6 +100,7 @@ const viewHref = (view: RankingsView) => rankingsHref({ view, poll: (poll ? POLL
                         ))}
                     </select>
                 )}
+                {picker && <PollSeasonSelects poll={shown} season={shownSeason} seasons={picker.seasons} weeks={shownSeason === METRIC_YEAR ? picker.weeks[shown] ?? [] : []} />}
             </div>
         </div>
         {!poll && (

@@ -1,6 +1,6 @@
 /**
- * The Data API reads behind the analytic views of /rankings and the NFL's GoP Power Rankings ('rankings-analytics', S10): a
- * season of polls (`cfb.poll_analytics`), its week summaries (`cfb.poll_week_summary`) and each league's `ratings_weekly`.
+ * The Data API reads behind the free poll tables and the analytic views of /rankings, and the NFL's GoP Power Rankings
+ * ('rankings-analytics', S10): a season of polls (`cfb.poll_analytics`), its week summaries (`cfb.poll_week_summary`) and each league's `ratings_weekly`.
  * A season at a time, so one KV entry serves every poll, week and team of it. Strict and timed: an outage is told apart
  * from a season without rows.
  */
@@ -15,7 +15,7 @@ const TTL = ttlOf(3 * 60 * 60);
 const TIMEOUT_MS = 8000;
 const DEADLINE_MS = 10_000;
 
-export const POLL_COLUMNS = 'season_type,week,poll,team_id,rank,prev_rank,entered,exited';
+export const POLL_COLUMNS = 'season_type,week,poll,team_id,rank,prev_rank,entered,exited,points,first_place_votes';
 export const SUMMARY_COLUMNS = 'season_type,week,poll,volatility,chaos,entries,exits';
 export const CFB_RATING_COLUMNS = 'team_id,through_week,net_rank,games';
 export const NFL_RATING_COLUMNS = 'team_id,as_of_week,net_rank,off_rank,def_rank,adj_net';
