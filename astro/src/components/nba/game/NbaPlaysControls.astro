@@ -8,6 +8,7 @@ import { cleanAbbreviation } from '../../../utils/misc';
 import { dash } from '../../../nba/data/game';
 import { fmtPct, fmtPts } from '../../../nba/format';
 import { periodLong } from '../../../basketball/periods';
+import TwoForOneMark from './TwoForOneMark.astro';
 import PbpTextRowStyle from '../../game/plays/PbpTextRowStyle.astro';
 import { ORDER_PARAM, isLiveGame, newestFirstFor, playControls, type ControlledPlay } from '../../../basketball/playControls';
 
@@ -75,7 +76,7 @@ const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
                 <tbody role="rowgroup">
                     {rowsOf(q).map((x) => (
                         <tr role="row" class:list={[{ 'nba-scoring-play fw-bold': x.play.scoringPlay }]} data-k={x.kinds.join(' ')} data-team={x.play.teamId == null ? '' : String(x.play.teamId)} data-player={x.play.athleteId == null ? '' : String(x.play.athleteId)} data-big={x.big ? '1' : undefined}>
-                            <td role="cell">{x.play.clock}</td><td role="cell" class="text-end numeral">{x.play.awayScore}-{x.play.homeScore}</td><td role="cell" class="pbp-text">{x.play.text}</td><td role="cell" class="text-end text-nowrap numeral">{points(x)}</td><td role="cell" class="text-end numeral">{dash(x.play.homeWinProb, (v) => fmtPct(v, 0))}</td><td role="cell" class="text-end numeral">{dash(x.wpa, fmtPts)}</td>
+                            <td role="cell">{x.play.clock}</td><td role="cell" class="text-end numeral">{x.play.awayScore}-{x.play.homeScore}</td><td role="cell" class="pbp-text">{x.play.text}{game.twoForOnePlays?.has(x.play.id) && <TwoForOneMark />}</td><td role="cell" class="text-end text-nowrap numeral">{points(x)}</td><td role="cell" class="text-end numeral">{dash(x.play.homeWinProb, (v) => fmtPct(v, 0))}</td><td role="cell" class="text-end numeral">{dash(x.wpa, fmtPts)}</td>
                         </tr>
                     ))}
                 </tbody>

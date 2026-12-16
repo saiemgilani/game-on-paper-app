@@ -133,6 +133,8 @@ export interface NbaGame {
     story?: GameStory
     /** BB-G45 ('bball-wp-lenses'): a Data API final's play_wp variants (routes/basketball/game.ts); absent otherwise */
     wpLenses?: WpLensRow[]
+    /** BB-G62 ('bball-two-for-one'): the ids of a pro final's plays that began a 2-for-1 (utils/twoForOne.ts); absent otherwise */
+    twoForOnePlays?: ReadonlySet<string>
 }
 
 /** How exciting the game was, with no direction: python/nba_game.py passes sdv-py's `game_excitement` through as is. */

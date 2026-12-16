@@ -24,6 +24,8 @@ import { retrieveTeamShotQuality, type ShotQualityRow } from '../../resources/sh
 import { retrieveDepthLadder, type DepthLadderReads, type DepthLadderResult } from '../../resources/depthLadder';
 import { parseTierView, scopeOf, type TierView } from '../../utils/depthLadder';
 import { retrieveSituational } from '../../resources/situational';
+import { hasTwoForOne, retrieveTwoForOneSeason } from '../../resources/twoForOne';
+import { twoForOneCard, type TwoForOneCard } from '../../utils/twoForOne';
 import { retrieveTeamShotZones, type TeamZoneReads } from '../../resources/shotZones';
 import { retrieveGameSetCounts, retrieveTeamLuck, retrieveTeamSeason, type GameSetCountReads, type TeamSeasonReads } from '../../resources/teamSeason';
 import type { GroupRow, TeamGroupRow } from '../../resources/nbaShots';
@@ -99,6 +101,8 @@ export interface BasketballTeamParams {
     depthLadderView?: TierView;
     /** ACC-2026-0067, only with 'bball-team-trend' on too: the trend board; absent when the team has no row or the read failed */
     trend?: TrendView;
+    /** BB-G62, only with 'bball-two-for-one' on, the pros only: the 2-for-1 card; null when its read failed, absent with nothing to show */
+    twoForOne?: TwoForOneCard | null;
 }
 
 export interface TrendView {
@@ -186,7 +190,8 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const neighborsP = nearby ? readTeamNeighbors(league, season, teamId, resolved.q) : undefined;
     // Inside the Game: started with the block's reads; each table settles on its own (resources/insideTheGame.ts)
     const itgP = isFeatureEnabled('bball-inside-the-game', Astro.locals) && hasTeamItg(league, season) ? retrieveTeamItg(league, season, teamId) : undefined;
-    const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder, trend] = await Promise.all([
+    const twoForOneOn = hasTwoForOne(league) && isFeatureEnabled('bball-two-for-one', Astro.locals); // BB-G62
+    const [seasonBlock, lineups, onOff, situations, poe, shotZones, playStyles, depthLadder, trend, twoForOne] = await Promise.all([
         flagged ? readSeasonBlock(league, season, teamId) : undefined,
         lineupsOn ? readLineups(Astro, league, season, teamId, rows) : undefined,
         onOffOn ? readOnOff(Astro, league, season, teamId, rows) : undefined,
@@ -196,9 +201,10 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
         stylesOn ? readTeamPlayStyles(season, teamId) : undefined,
         ladderOn ? readDepthLadder(league, season, teamId, ladderView ? scopeOf(ladderView) : 'league') : undefined,
         trendOn ? readTrend(league, season, teamId, conferences, trendScope) : undefined,
+        twoForOneOn ? readTwoForOne(league, season, teamId) : undefined,
     ]);
     // the block and the tabs are decorative: a failed read renders the rest of the page, never cached
-    if (seasonBlock === null || lineups?.units === null || onOff?.players === null || situations?.reads === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null) uncacheable(Astro);
+    if (seasonBlock === null || lineups?.units === null || onOff?.players === null || situations?.reads === null || poe === null || shotZones === null || playStyles === null || depthLadder === null || depthLadder === 'pending' || trend === null || twoForOne === null) uncacheable(Astro);
     const neighbors = await neighborsP;
     if (neighbors === null) uncacheable(Astro);
     const itg = await itgP;
@@ -216,7 +222,7 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
     const scheduleContext = seasonBlock && seasonBlock.games.length > 0 && isFeatureEnabled('bball-schedule-context', Astro.locals)
         ? await retrieveScheduleContext(league, season, espnIdOf(league, season, teamId)) : undefined;
     if (scheduleContext && (!scheduleContext.lines || !scheduleContext.strength || !scheduleContext.box || !scheduleContext.proj)) uncacheable(Astro);
-    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}) };
+    const block = { ...(itg ? { itg } : {}), ...(flagged ? { seasonBlock, ...(gameSet ? { gameSet } : {}), ...(gameSetCounts !== undefined ? { gameSetCounts } : {}), ...(teamFlow !== undefined ? { teamFlow } : {}), ...(scheduleContext ? { scheduleContext } : {}), ...(trend ? { trend } : {}) } : {}), ...(lineupsOn ? { lineups } : {}), ...(onOffOn ? { onOff } : {}), ...(situationsOn ? { situations } : {}), ...(poeOn ? { poe } : {}), ...(zonesOn ? { shotZones } : {}), ...(stylesOn ? { playStyles } : {}), ...(nearby ? { neighbors } : {}), ...(depthLadder !== undefined && depthLadder !== 'none' && depthLadder !== 'pending' ? { depthLadder, ...(ladderView ? { depthLadderView: ladderView } : {}) } : {}), ...(twoForOne !== undefined ? { twoForOne } : {}) };
     // the picker lists only the franchise's seasons (Golden State: 2025-2026), so no option is a 404; the NBA's: all of them;
     // college: the team's member seasons (R-P11), already filtered from resolved.seasons
     const members = memberSeasonsOf(league, teamId, season, resolved.seasons);
@@ -383,6 +389,17 @@ async function readDepthLadder(league: BasketballLeague, season: number, teamId:
         return await retrieveDepthLadder(league, season, teamId, scope);
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${season} depth ladder for team ${teamId}: ${e}, ${e?.stack}`);
+        return null;
+    }
+}
+
+/** BB-G62's card from the league-season's one read; undefined with no possession to show (a season or league not loaded yet), null when the read failed. */
+async function readTwoForOne(league: BasketballLeague, season: number, teamId: number): Promise<TwoForOneCard | null | undefined> {
+    try {
+        const rows = await retrieveTwoForOneSeason(league, season);
+        return rows === 'pending' ? undefined : twoForOneCard(rows, teamId) ?? undefined;
+    } catch (e: any) {
+        console.error(`ERROR while loading the ${league} ${season} 2-for-1s for team ${teamId}: ${e}, ${e?.stack}`);
         return null;
     }
 }
