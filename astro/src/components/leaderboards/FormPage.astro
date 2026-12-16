@@ -1,0 +1,138 @@
+---
+/**
+ * The Form page (S1, 'form'): /year/<y>/form and its /nfl twin. Built beside the head-coach boards (CoachLeaderboardPage
+ * and CoachLeaderboardTable): every control is a plain <select> whose options are URLs, so no island, over one ranked
+ * table. utils/form.ts picks, orders and labels the producer's rolling windows; nothing is computed here.
+ */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import DarkModeLogos from "../DarkModeLogos.astro";
+import PlayerLink from "../player/PlayerLink.astro";
+import type { FormParams } from "../../routes/form";
+import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
+import { METRIC_YEAR } from "../../utils/constants";
+import {
+    ACTIVE_DAYS, FORM_BASES, FORM_METRICS, FORM_UNITS, FORM_VIEWS, activeRows, deltaArrow, deltaClass, formHref, formRows,
+    formatDelta, formatValue, windowFor, type FormBasis, type FormMetric, type FormState, type FormUnit, type FormView,
+} from "../../utils/form";
+import { LEAGUES, leaguePath, teamLogoUrl } from "../../utils/league";
+import { cleanTextForTeam, formatRank } from "../../utils/misc";
+import { datasetJsonLd } from "../../utils/seo";
+
+type Props = FormParams;
+const { league, season, state, rows, activeOnly } = Astro.props;
+const cfg = LEAGUES[league];
+const { windowN } = state;
+const unit = FORM_UNITS[state.unit];
+const windows: readonly number[] = unit.windows;
+const metric = FORM_METRICS[state.metric];
+const basis = FORM_BASES[state.basis];
+const isTeam = unit.entity === 'team';
+const noun = isTeam ? 'plays' : unit.label.toLowerCase();
+
+const { top, bottom } = formRows(activeOnly ? activeRows(rows ?? []) : rows ?? [], state.view, state.basis);
+const entries = [...top, ...(bottom.length > 0 ? [null] : []), ...bottom];
+const teamIds = [...new Set([...top, ...bottom].map((e) => e.r.team_id))];
+// the producer ranks the change on the previous window only, and on Most Improved the order already says it
+const showChangeRank = state.basis === 'prev' && state.view !== 'improved';
+const columns = 5 + (isTeam ? 0 : 1) + (showChangeRank ? 1 : 0);
+const DESKTOP_ONLY = 'd-none d-md-table-cell';
+
+const pageUrl = leaguePath(league, `/year/${season}/form`);
+const at = (patch: Partial<FormState>) => formHref(league, season, { ...state, ...patch });
+const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T)[];
+const seasons = cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a);
+const h1 = `${season} ${cfg.shortName} Form: ${FORM_VIEWS[state.view]}`;
+const title = `${season} ${cfg.name} Form: Hottest, Coldest and Most Improved`;
+const description = `${season} ${cfg.name} players and offenses ranked by EPA per play and success rate over their last dropbacks, carries, targets or plays.`;
+const through = rows?.[0] && new Date(rows[0].as_of_date).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: "Seasons", active: false },
+    { title: `${season}`, url: leaguePath(league, `/year/${season}`), active: false },
+    { title: "Form", url: pageUrl, active: true },
+];
+const dataset = datasetJsonLd({ name: title, description, url: pageUrl, season, league, variables: keys(FORM_METRICS).map((m) => FORM_METRICS[m].label) });
+// an admin's flag overrides ride along on the links, as SELECT_NAV carries them through the selects
+const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${season}/team/${id}`), Astro.url.search);
+---
+
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]} canonicalPath={pageUrl}>
+    <DarkModeLogos teamIds={teamIds} />
+    <div class="container" data-flag="form">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h1 class="fs-3 m-0">{h1}</h1>
+                <p class="m-0 mb-2 text-muted text-small">{cfg.pool} {isTeam ? 'offenses' : 'players'} with at least {windowN} {noun}{through && `, through ${through}`}. A window can reach back into earlier seasons.</p>
+                <div class="d-flex flex-wrap gap-2" id="form-controls">
+                    <select id="form-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                        {/* each season opens on its own default of who is shown */}
+                        {seasons.map((y) => <option value={formHref(league, y, { ...state, active: null })} selected={y === season}>{y}</option>)}
+                    </select>
+                    <select id="form-view" class="form-select form-select-md w-auto" aria-label="View" onchange={SELECT_NAV}>
+                        {keys(FORM_VIEWS).map((v: FormView) => <option value={at({ view: v })} selected={v === state.view}>{FORM_VIEWS[v]}</option>)}
+                    </select>
+                    <select id="form-unit" class="form-select form-select-md w-auto" aria-label="Plays counted" onchange={SELECT_NAV}>
+                        {keys(FORM_UNITS).map((u: FormUnit) => <option value={at({ unit: u, windowN: windowFor(u, windowN) })} selected={u === state.unit}>{FORM_UNITS[u].label}</option>)}
+                    </select>
+                    <select id="form-metric" class="form-select form-select-md w-auto" aria-label="Metric" onchange={SELECT_NAV}>
+                        {keys(FORM_METRICS).map((m: FormMetric) => <option value={at({ metric: m })} selected={m === state.metric}>{FORM_METRICS[m].label}</option>)}
+                    </select>
+                    <select id="form-window" class="form-select form-select-md w-auto" aria-label="Window" onchange={SELECT_NAV}>
+                        {windows.flatMap((n) => keys(FORM_BASES).map((b: FormBasis) => (
+                            <option value={at({ windowN: n, basis: b })} selected={n === windowN && b === state.basis}>Last {n} vs {FORM_BASES[b].label(n)}</option>
+                        )))}
+                    </select>
+                    <select id="form-active" class="form-select form-select-md w-auto" aria-label="Who is shown" onchange={SELECT_NAV}>
+                        <option value={at({ active: true })} selected={activeOnly}>Played in Last {ACTIVE_DAYS} Days</option>
+                        <option value={at({ active: false })} selected={!activeOnly}>Everyone</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-12">
+                {rows === null && <p class="text-muted" id="form-unavailable">The form numbers are temporarily unavailable. Please try again shortly.</p>}
+                {rows !== null && entries.length === 0 && <p class="text-muted" id="form-empty">No {isTeam ? 'offense' : 'player'} qualifies for this view.</p>}
+                {entries.length > 0 && (
+                <div class="table-responsive">
+                    <table class="table table-sm" id="form-table">
+                        <thead>
+                            <tr>
+                                <th class="text-right">Rk</th>
+                                <th class="text-left">{isTeam ? 'Team' : 'Player'}</th>
+                                {!isTeam && <th class="text-left">Team</th>}
+                                <th class="text-center"><abbr title={`${metric.label} over the last ${windowN} ${noun}`}>Last {windowN}</abbr></th>
+                                <th class={`text-center ${DESKTOP_ONLY}`}><abbr title={`${metric.label}: ${basis.hover(windowN, noun).toLowerCase()}`}>{basis.label(windowN)}</abbr></th>
+                                <th class="text-center"><abbr title={`Last ${windowN} minus ${basis.label(windowN)}. Gray: within one standard error, so it may be noise`}>Change</abbr></th>
+                                {showChangeRank && <th class={`text-center ${DESKTOP_ONLY}`}><abbr title={`Rank of the change among every ${isTeam ? 'offense' : 'player'} with two full windows${league === 'cfb' ? ', FCS included' : ''}`}>Change Rk</abbr></th>}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {entries.map((e) => {
+                                if (e === null) return <tr class="table-secondary form-drops-divider"><td colspan={columns} class="text-muted small">Biggest Drops</td></tr>;
+                                const { r, pos } = e;
+                                const team = cleanTextForTeam(r.team, r.team_id);
+                                const delta = r[basis.delta];
+                                const logo = (alt: string) => <img class={`img-fluid team-logo-${r.team_id}${isTeam ? ' me-2' : ' me-md-2'}`} width="20" height="20" src={teamLogoUrl(league, r.team_id, false)} alt={alt} />;
+                                return (
+                                    <tr data-entity={r.entity_id}>
+                                        <td class="text-right text-nowrap numeral">{formatRank(pos)}</td>
+                                        {/* a player's name may wrap: it is the one column that can give, so a phone needs no sideways scroll */}
+                                        {isTeam
+                                            ? <td class="text-left text-nowrap"><a href={teamHref(r.team_id)}>{logo('')}<strong>{league === 'nfl' ? <Fragment><span class="d-md-none">{team}</span><span class="d-none d-md-inline">{r.entity_name}</span></Fragment> : team}</strong></a></td>
+                                            : <td class="text-left"><PlayerLink id={r.entity_id} season={season}><strong>{cleanTextForTeam(r.entity_name, r.team_id)}</strong></PlayerLink></td>}
+                                        {!isTeam && <td class="text-left text-nowrap"><a href={teamHref(r.team_id)} title={team}>{logo(team)}<span class="d-none d-md-inline">{team}</span></a></td>}
+                                        <td class="text-center numeral">{formatValue(state.metric, r.cur)}</td>
+                                        <td class={`text-center numeral ${DESKTOP_ONLY}`}>{formatValue(state.metric, r[basis.column])}</td>
+                                        <td class={`text-center numeral text-nowrap ${deltaClass(state.metric, delta, windowN, state.unit, league)}`}><span aria-hidden="true">{deltaArrow(delta)}</span> {formatDelta(state.metric, delta)}</td>
+                                        {showChangeRank && <td class={`text-center numeral ${DESKTOP_ONLY}`}>{r.delta_prev_rank ?? '—'}</td>}
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+                )}
+            </div>
+        </div>
+    </div>
+</GenericPage>

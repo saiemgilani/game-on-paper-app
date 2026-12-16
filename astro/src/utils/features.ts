@@ -512,6 +512,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // Gated in middleware (isChampionsPath). The Seasons menu lists the page and the sitemap carries it only once the flag
     // is public, so preview renders keep main's bytes. Off: both paths are the site's 404.
     'champions': 'preview',
+    // The Form page (S1, owner 2026-12-15): /year/<y>/form, /form and the /nfl twins rank players by EPA/play or success
+    // rate over their last 50 to 300 dropbacks, carries or targets, and offenses over their last 150 or 300 plays, as
+    // Hottest, Most Improved (then the biggest drops) or Coldest, against the window before, their form entering the season
+    // or their career. Every value is the producer's (rolling_windows, full windows only); a change within one standard
+    // error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap
+    // carries it only once the flag is public, so preview renders keep main's bytes. Off: every path is the site's 404.
+    'form': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows

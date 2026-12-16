@@ -1,0 +1,15 @@
+---
+import FormPage from "../../../../components/leaderboards/FormPage.astro";
+import { prepareForm } from "../../../../routes/form";
+
+// /nfl/year/<y>/form: the Form page (S1, 'form'; middleware 404s it while the flag is off)
+const r = await prepareForm(Astro, 'nfl');
+if ('notFound' in r) {
+    return Astro.rewrite("/404");
+}
+if ('redirect' in r) {
+    return Astro.redirect(r.redirect);
+}
+---
+
+<FormPage {...r} />
