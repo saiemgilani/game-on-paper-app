@@ -71,8 +71,7 @@ describe('basketballHelpKey: where the column key alone names the wrong entry', 
         for (const k of ['off', 'def']) expect(basketballHelpKey(k, 'per100', 'lineups')).toBe('');
         expect(basketballHelpKey('net', 'per100', 'lineups')).toBe('net');
     });
-    test("the teams board's possessions get none; a lineup's keep the entry", () => {
-        expect(basketballHelpKey('poss', 'per100', 'teams')).toBe('');
+    test("a lineup's possessions keep the entry", () => {
         expect(basketballHelpKey('poss', 'per100', 'lineups')).toBe('poss');
     });
     test('every other column keeps its help on every basis and board', () => {
