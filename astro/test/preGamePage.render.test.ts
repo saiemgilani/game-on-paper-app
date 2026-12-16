@@ -383,7 +383,7 @@ describe('PreGamePage: pregame-talent', () => {
     test('a failed read, or one that fills its limit, renders the page without the table', async () => {
         // the API cuts at the limit and still answers next: null
         const full = Array.from({ length: 1000 }, (_, i) => TALENT_2026.data[i] ?? { ...TALENT_2026.data[0], team_id: 900_000 + i });
-        for (const state of [{ fails: true }, { body: { data: full, next: null } }]) {
+        for (const state of [{ fails: true }, { body: { data: full, next: null } }, { body: { ...TALENT_2026, next: 'more' } }]) {
             const html = await at(state);
             expect(reads().length).toBeGreaterThan(0);
             expect(rows(html)).toBeNull();
