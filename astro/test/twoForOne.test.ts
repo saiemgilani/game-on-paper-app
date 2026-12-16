@@ -247,7 +247,7 @@ describe('rendered', () => {
             const html = await render({ ...g, twoForOnePlays: wentTwoForOnePlays(g, { teams: teams('nba'), rows: FIX.nba.game.rows }) });
             const rows = [...html.matchAll(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*data-flag="bball-two-for-one"[\s\S]*?<\/tr>/g)].map((m) => text(m[0]));
             expect(rows).toHaveLength(2);
-            for (const r of rows) expect(r).toContain('Went 2-for-1');
+            for (const r of rows) expect(r).toContain(' Went 2-for-1');
             expect(await render(g)).not.toContain('2-for-1');
         });
         test('the route: one more read for a final with the flag on, none off; no rows yet is held for the season window', async () => {
