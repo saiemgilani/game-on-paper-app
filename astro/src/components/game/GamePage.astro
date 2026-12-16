@@ -25,6 +25,9 @@ import { retrieveGameStory } from '../../resources/gameStory';
 import Linescore from './metrics/Linescore.astro';
 import QuarterEpa from './metrics/QuarterEpa.astro';
 import { quarterEpa } from '../../utils/quarterEpa';
+import PeriodMatrix from './metrics/PeriodMatrix.astro';
+import { hasPeriods, periodMatrix } from '../../utils/periodMatrix';
+import { VIEW_SELECT_ID } from '../../utils/periodMatrixView';
 import DrivesTable from './drives/DrivesTable.astro';
 import ExpectedPointsChart from '../charts/ExpectedPointsChart.svelte';
 import WinProbabilityChart from '../charts/WinProbabilityChart.svelte';
@@ -237,6 +240,12 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 // counts: a cookieless request is cache-keyed without it (utils/cacheKey.ts), so its render must not depend on it. Not on
 // a render from an older generation's copy either (a failed re-process, resources/python.ts): spans.json answers 409 there.
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
+// 'quarter-heat-matrix' (preview, G1): Team Stats' View select and its "By period" matrix, server-rendered beside the
+// island from every window the payload carries plus the whole game. Off, or a payload with no quarter window: neither.
+const matrix = isFeatureEnabled('quarter-heat-matrix', Astro.locals)
+    ? periodMatrix({ ...(game.advBoxScoreSpans ?? {}), all: game.advBoxScore } as Record<string, any>, [game.teamInfo.away.id, game.teamInfo.home.id])
+    : null;
+const showMatrix = matrix !== null && hasPeriods(matrix);
 // 'game-drive-summary' (preview, G2): a condensed Drive Summary at the top of the Drives panel, one row per team for the
 // whole game, from the payload's driveSummary (Jack 2026-12-13: not in Team Stats). Server-rendered, no island prop.
 // Off, or a payload without the summary (an older copy): no table.
@@ -488,6 +497,16 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
             <div class="row mb-3">
                 <div class="col-md-12 ms-sm-auto col-lg-12 px-md-4">
                     <Panel id="team-stats" title="Team Stats" show={true} hint={isFeatureEnabled('method-notes', Astro.locals) ? METHOD_NOTES.game : undefined}>
+                        {showMatrix && (
+                            <Fragment slot="panel-controls">
+                                <label class="visually-hidden" for={VIEW_SELECT_ID}>View</label>
+                                <select id={VIEW_SELECT_ID} class="form-select form-select-sm" autocomplete="off">
+                                    <option value="tables" selected>Tables</option>
+                                    <option value="matrix">By period</option>
+                                </select>
+                            </Fragment>
+                        )}
+                        {showMatrix && <PeriodMatrix slot="panel-body" matrix={matrix!} league={league} season={game.season.year} teams={[awayTeam, homeTeam]} />}
                         {phoneLayout && <GamePhoneTabs slot="panel-body" />}
                         <SituationalSection client:load slot="panel-body" season={game.season.year} advBoxScoreSpans={leanSpans ? leanSpans.advBoxScoreSpans : teamStatsSpans} league={league} percentiles={leanHtml ? ladderOnly(percentiles) : percentiles} teamIds={[game.teamInfo.away.id, game.teamInfo.home.id]} officialTeam={officialTeam} {...nonGarbageProps} {...phoneProps} {...leanProps}>
                         </SituationalSection>
