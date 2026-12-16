@@ -1,42 +1,50 @@
 # Game on Paper
----
+
+Game on Paper combines live scores, play-by-play, game charts and season
+comparisons. Astro renders the site on Cloudflare Workers, Svelte powers the
+interactive charts and Flask processes games. College football uses the root
+URLs and the NFL uses `/nfl`. The four basketball namespaces follow the current
+[feature flags](astro/src/utils/features.ts).
+
+See the [architecture review and improvement plan](docs/2026-12-16-maintainability.md)
+for request paths, module boundaries and validation results.
 
 ## Prerequisites
 
 Make sure you have the following installed:
 
-- [Node and NPM](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)
+- [Node >= 22.23.4 and npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)
 - [Docker](https://www.docker.com/products/docker-desktop/)
-- [`uv`](https://docs.astral.sh/uv/getting-started/installation/)
+- [`uv`](https://docs.astral.sh/uv/getting-started/installation/) for the Python 3.14 processor tests
 
-You will need to create a `.env` file in the `.astro` folder, following the example of `.env.example`. The credentials and how to acquire them are listed below:
+For local development, copy [astro/.env.example](astro/.env.example) to `astro/.env`
+if you do not already have one. Keep credentials out of version control.
 
-- `SDV_AUTH_TOKEN`: Please reach out to [@akeaswaran](https://github.com/akeaswaran) or [@saiemgilani](https://github.com/saiemgilani) for access to the [Sportsdataverse web platform](https://www.sportsdataverse.org), where you can get a API token.
-- `PYTHON_HTTP_TOKEN`: please leave this as `test-token`. If you do change this, make sure the change is replicated in `./docker-compose.yml`.
-- `PYTHON_HTTP_URL`: please leave this as `http://localhost:8080`.
+- For `SDV_AUTH_TOKEN`, contact [@akeaswaran](https://github.com/akeaswaran) or
+  [@saiemgilani](https://github.com/saiemgilani) for access to the
+  [SportsDataverse web platform](https://www.sportsdataverse.org).
+- Keep `PYTHON_HTTP_TOKEN` in sync with the local value in `docker-compose.yml`.
+- Set `PYTHON_HTTP_URL` to `http://localhost:8080` for the local nginx proxy.
 
 ## Setup
 
-#### Quickstart
+### Quickstart
 
 You can run `scripts/run.sh` from the root of this repository to install all dependencies, build Docker images, and start the servers.
 
-Note: if you use this option, you will have to stop the Docker containers manually (either via the Docker Dashboard or via `docker stop`).
+The containers keep running after the frontend exits. Run `docker compose stop`
+from the repository root to stop them.
 
 ### Web (frontend) Development
 
-The frontend is written using the JS framework [`Astro`](https://astro.build). To setup your environment, `cd` into the repo and run the following commands:
-```sh
-$ cd ./astro
-$ npm install --save
-```
+From the repository root, install the locked dependencies and start the
+development server with hot reload.
 
-This will install all dependencies and setup `astro` as an available command. From there, you can run:
 ```sh
-$ npm run dev
+cd astro
+npm ci
+npm run dev
 ```
-
-to start the development server, which will hot-reload with any changes you make.
 
 More on Astro and its Cloudflare integration: https://docs.astro.build/en/guides/integrations-guide/cloudflare/
 
@@ -48,7 +56,9 @@ Make sure you have Docker installed. Once you do, `cd` into the repo and run the
 $ docker compose pull && docker compose up --build
 ```
 
-This will setup the containers to run under the same constraints as in DigitalOcean.
+This starts the local Flask processor behind nginx. The Docker build resolves
+the current SportsDataverse Python main branch, which can differ from the
+revision in `python/uv.lock`.
 
 You can make sure the API is live by sending a HTTP GET to http://localhost:8080/healthcheck via Postman.
 
@@ -56,6 +66,37 @@ The authenticated `/espn/proxy` relay handles ESPN 403 responses from the
 Cloudflare frontend. Its explicit HTTPS host allowlist includes
 `sports.core.api.espn.com` for CFB and NFL team information; without that host,
 team pages can return 404 even while the API healthcheck succeeds.
+
+## Local checks
+
+Run each block from the repository root. For native Windows Node, put Git
+Bash ahead of the Windows WSL launcher on PATH for the workflow shell tests.
+The dependency check reports static imports between TypeScript source files
+and exits with a nonzero status on a cycle.
+
+```sh
+cd astro
+npm ci
+node scripts/module-graph.mjs
+npm test
+npm run build
+npm run astro -- check
+```
+
+The last command checks types separately from the build. The
+[review](docs/2026-12-16-maintainability.md#verification) records outstanding
+diagnostics. See [design conventions](docs/design-conventions.md) for visual checks.
+
+Run processor tests on Linux or WSL. Host telemetry exercises `fcntl` and
+`/proc`. The test-only token matches the test workflow. With a shared Windows
+checkout, set `UV_PROJECT_ENVIRONMENT` to a separate Linux directory before
+running these commands so the two platforms have independent environments.
+
+```sh
+cd python
+uv sync --locked
+PYTHON_HTTP_TOKEN=test uv run --locked pytest -q
+```
 
 ## Admin observability
 
