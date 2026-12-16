@@ -2729,3 +2729,17 @@ fell in week w+1's poll and 27 of 69 in week w's own, against `cfb/schedule`. `c
 completed FBS vs FBS games through `through_week` on every 2025 and 2026 row.
 **Used by:** `test/rankingsAnalytics.test.ts`. **To regenerate:** the same reads with an `SDV_AUTH_TOKEN`; a finished season's
 rows do not move, the ESPN rankings do.
+
+## `two-for-one.json.gz`
+BB-G62's 2-for-1 card and play mark ('bball-two-for-one'): real possessions with sportsdataverse-py's `add_two_for_one_flags`
+columns, from the released `nba_stats_possessions` and `wnba_stats_possessions` files (rebuilt 2026-12-11, read 2026-12-16), nothing
+edited. Per league (`nba`, `wnba`):
+- `season`: every 2026 regular-season went or held possession, garbage time included (3,705 NBA, 921 WNBA), the columns of
+  `resources/twoForOne.ts` `SEASON_SELECT`. The NBA's rows are the served ones, row for row: `/v1/nba_stats/possessions?season=2026&game_id__like=002%&two_for_one__ne=other`.
+  `wnba_stats.possessions` did not have the columns yet, so the WNBA's are the file's in the same shape.
+- `oracle`: `two_for_one_summary` on the whole season's log, by team and for the league (1,000 replicates, seed 0).
+- `game`: the flagged possessions and the `schedule_crosswalk` row of `nba/game_401766458_api.json` (2024-25) and
+  `wnba/game_401736289_api.json` (2025).
+
+**Used by:** `test/twoForOne.test.ts`. **To regenerate:** the same filters over a newer release and `two_for_one_summary` on it; the
+rendered cells the test types by hand change with the rows.

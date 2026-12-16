@@ -50,6 +50,8 @@ vi.mock('../../src/resources/gameInfo', async (orig) => ({ ...(await orig<typeof
 vi.mock('../../src/resources/playerProps', async (orig) => ({ ...(await orig<typeof import('../../src/resources/playerProps')>()), retrievePlayerProps: async () => [] }));
 // BB-G43's market row ('bball-lines', preview, live or final): no row, never a read
 vi.mock('../../src/resources/gameLines', async (orig) => ({ ...(await orig<typeof import('../../src/resources/gameLines')>()), retrieveGameLine: async () => null }));
+// BB-G62's flagged possessions likewise ('bball-two-for-one', preview): one held possession, so the cache is the final's, never a read
+vi.mock('../../src/resources/twoForOne', async (orig) => ({ ...(await orig<typeof import('../../src/resources/twoForOne')>()), retrieveTwoForOneGame: async () => ({ teams: null, rows: [{ offense_team_id: 1, period: 1, two_for_one: 'held', first_shot_clock: null }] }) }));
 // BB-G45's play_wp variants ('bball-wp-lenses', preview, a final): built, so the cache is the final's, never a read
 vi.mock('../../src/resources/wpLenses', async (orig) => ({ ...(await orig<typeof import('../../src/resources/wpLenses')>()), retrieveWpLenses: async () => [{ n: 1, naive: 0.5, market: null }] }));
 
