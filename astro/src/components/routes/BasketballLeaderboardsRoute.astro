@@ -17,7 +17,7 @@ import { IMPACT_FLOOR, LINEUP_FLOOR, POE_FLOOR, BOARD_CAP } from '../../resource
 import { fmtDate, fmtDec, fmtInt, fmtPct, fmtPts } from '../../nba/format';
 import { playerHref, seasonQuery, teamHrefFromEspn, withParams } from '../../nba/links';
 import { dotLabels } from '../../nba/scatterMetrics';
-import { formatRank, generateColorRampValue, generateMarginalString } from '../../utils/misc';
+import { formatRank, generateColorRampValue, generateMarginalString, tiedRanks, type Ties } from '../../utils/misc';
 import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
 import { LEAGUES, PRO_LEAGUES, leaguePath } from '../../utils/league';
 import { isFeatureEnabled } from '../../utils/features';
@@ -26,7 +26,7 @@ import { basketballHelpKey, metricHelpButton, metricHelpPopovers } from '../../u
 import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: LeaderboardsParams }
-const { league, season, seasons, current, controls, spec, rows, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, conference, conferenceFailed, bpmOnly = false } = Astro.props.data;
+const { league, season, seasons, current, controls, spec, rows, pool, read, capped, pctAvailable, names, boards, asOf, currentFailed, classOffered, playerClass, cap, classMissing, conference, conferenceFailed, bpmOnly = false } = Astro.props.data;
 const { board, group, unit, impact, bases, basis, view, qualified, sort, basisFallback, viewFallback } = controls;
 const vsCurrent = board === 'impact' && impact === 'current';
 // 'bball-metric-help': a "?" beside each column with a glossary entry, its definition in a popover on tap (the column
@@ -81,11 +81,18 @@ const fmt = (c: Col, v: number | null): string => {
         case 'ppts': return fmtPts(v);
     }
 };
+// per producer column, its rank's ties over every row the board read, before a class, conference or qualified filter
+const tiesBySrc = new Map<string, Ties | undefined>();
+const tiesOf = (src: string | null) => {
+    if (src == null || !pool) return undefined;
+    if (!tiesBySrc.has(src)) tiesBySrc.set(src, tiedRanks(pool.map((r) => r[`${src}_rank`]), league));
+    return tiesBySrc.get(src);
+};
 const cell = (r: Record<string, unknown>, c: Col) => {
     const x = cellOf(r, c, basis);
     const v = shown(r, c, basis, view); // the number sortRows orders by (spec §4.3)
     const cls = c.noShade ? null : generateColorRampValue(x.pct, 100);
-    const hint = x.rank == null ? undefined : `Rank ${formatRank(x.rank)}${x.pct == null ? '' : `, percentile ${fmtDec(x.pct, 0)}`}`;
+    const hint = x.rank == null ? undefined : `Rank ${formatRank(x.rank, tiesOf(x.src))}${x.pct == null ? '' : `, percentile ${fmtDec(x.pct, 0)}`}`;
     return { text: fmt(c, v), cls, hint };
 };
 

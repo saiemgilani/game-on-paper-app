@@ -1,5 +1,5 @@
 ---
-import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank, numberOrNull } from '../../utils/misc';
+import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank, tiedRanks, numberOrNull } from '../../utils/misc';
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
@@ -23,6 +23,8 @@ type Props = { category: string; metric: string } & (
         consistency?: boolean
         /** 'leaderboards-v2' (set by the page): the league's averages for the average row and the muting, and the
          *  non-qualifiers All Players lists under the divider (empty for Qualified) */
+        /** the unfiltered read `rows` was cut from, when the page has it: rank ties are read from it, not from `rows` */
+        tiePool?: SDVPlayerSummary[];
         v2?: { averages: LeagueAverageIndex; partial: SDVPlayerSummary[]; partialNote: string; boardRows: number } }
     /** the all-time board (S17): always passes its rows, which span seasons, so Rk is the position,
      *  a Season column joins, and links open each row's own season */
@@ -38,6 +40,7 @@ const season = props.season;
 const filterName = props.allTime ? undefined : props.filterName;
 const consistency = props.allTime ? false : props.consistency === true;
 const v2 = props.allTime ? undefined : props.v2;
+const tiePool = props.allTime ? undefined : props.tiePool;
 const average = (m: string) => (v2 ? leagueAverageFor(v2.averages, category, m) : undefined);
 const { sortBy, ranked: isMetricRanked, filters: qualifiers } = playerBoardSort(category, metric, consistency);
 
@@ -137,7 +140,10 @@ if (category == "passing") {
 // Their text is a data-sizer attribute drawn by CSS, not a text node, so nothing is repeated for readers, crawlers or
 // anything that reads the markup.
 // ponytail: longest by characters approximates widest; the top 3 per column cover wide letters and digits.
-const rankText = (p: any, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`))) : (i + 1));
+// the producer's rank ties over every row read (a class board's before the class filter). A conference board reads only
+// its own rows and every board stops at its cap: a tie those rows cannot prove (tiedRanks) reads as a plain rank
+const metricTies = !allTime && isMetricRanked ? tiedRanks((tiePool ?? read).map((p: any) => retrieveValue(p, metric + `_rank`)), Astro.locals.league) : undefined;
+const rankText = (p: any, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`)), metricTies) : (i + 1));
 const metricText = (p: any, m: string) => formatPlayerMetric(category, m, retrieveValue(p, m), "", group);
 // v2: the rows All Players adds count toward the widths too
 const sized = [...content, ...partial];
@@ -205,7 +211,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                         {
                             content.map((p, i) => (
                                 <tr>
-                                    <td class={`text-right${allTime ? " numeral" : ""}`} colspan="1">{rankText(p, i)}</td>
+                                    <td class={`text-right${allTime ? " numeral" : ""}${metricTies?.size ? " text-nowrap" : ""}`} colspan="1">{rankText(p, i)}</td>
                                     <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                     {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY)} />}
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}
