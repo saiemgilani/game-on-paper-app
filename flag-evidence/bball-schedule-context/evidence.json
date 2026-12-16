@@ -1,8 +1,8 @@
 {
  "flag": "bball-schedule-context",
- "generated_at": "2026-12-16T03:18:55.540Z",
+ "generated_at": "2026-12-16T05:41:46.375Z",
  "base": "https://gameonpaper.com",
- "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+ "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
  "method": "production-preview",
  "summary": "BB-G53: schedule context and rotation on /<league>/team/[id], inside 'bball-team-season'. The schedule gains each game's rest (back-to-back, third in four nights), road-trip position, opponent strength (team_strength) and closing line with the ATS result (game_lines, where lines exist), plus the ATS and back-to-back records; a Rotation section adds a minutes strip (players x games, starts marked) from player_box. Off: none of the three reads and the page unchanged.",
  "manifest": {
@@ -182,7 +182,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -236,7 +236,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     }
@@ -244,20 +244,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2898 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2652 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2893 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2609 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0,
-     "lcp_ms": 2897.778,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2893.0292016140806,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2652.4945000000002,
+     "cls": 0,
+     "lcp_ms": 2609.0346,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -275,8 +275,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
+    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
    }
   },
   "E6": {
@@ -289,7 +289,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T03:18:55.540Z"
+   "generated_at": "2026-12-16T05:41:46.375Z"
   },
   "E5": {
    "status": "n/a",

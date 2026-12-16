@@ -1,0 +1,328 @@
+{
+ "flag": "league-multiples",
+ "generated_at": "2026-12-16T05:41:46.375Z",
+ "base": "https://gameonpaper.com",
+ "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+ "method": "production-preview",
+ "summary": "League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are the site's 404. On promotion: purge both paths, whose public 404s are cached.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/charts/league?season=2025&conference=sec",
+   "/charts/league?metric=margin&conference=big-ten",
+   "/nfl/charts/league?season=2025&conference=nfc-south",
+   "/nfl/charts/league?metric=def"
+  ],
+  "reads": [
+   "cfb/team_opponent_splits",
+   "cfb/team_summaries",
+   "cfb/team_info",
+   "nfl/team_opponent_splits",
+   "nfl/team_summaries",
+   "nfl/team_info"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   867
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "cfb/team_opponent_splits",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-14T21:52:40.748934+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-15T15:02:11.415464+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T15:02:09.753394+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "nfl/team_opponent_splits",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-15T15:11:17.685285+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-15T15:11:18.831094+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_info",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-15T21:02:22.758562+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/charts/league?season=2025&conference=sec",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/charts/league?season=2025&conference=sec",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/charts/league?metric=margin&conference=big-ten",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/charts/league?metric=margin&conference=big-ten",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/charts/league?season=2025&conference=nfc-south",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/charts/league?season=2025&conference=nfc-south",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/charts/league?metric=def",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/charts/league?metric=def",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/charts/league?season=2025&conference=sec: CLS 0.053, LCP 3632 ms; /charts/league?metric=margin&conference=big-ten: CLS 0.030, LCP 3031 ms; /nfl/charts/league?season=2025&conference=nfc-south: CLS 0.033, LCP 3629 ms; /nfl/charts/league?metric=def: CLS 0.031, LCP 3784 ms",
+   "routes": [
+    {
+     "route": "/charts/league?season=2025&conference=sec",
+     "cls": 0.05310402065153493,
+     "lcp_ms": 3632.3696859636816,
+     "runs": 3,
+     "cls_observed": 0.04909314619030259,
+     "status": "warn"
+    },
+    {
+     "route": "/charts/league?metric=margin&conference=big-ten",
+     "cls": 0.03000896425160124,
+     "lcp_ms": 3031.02905,
+     "runs": 3,
+     "cls_observed": 0.027743742653279727,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/charts/league?season=2025&conference=nfc-south",
+     "cls": 0.03261073152745162,
+     "lcp_ms": 3629.4634499999997,
+     "runs": 3,
+     "cls_observed": 0.03234338707345828,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/charts/league?metric=def",
+     "cls": 0.03078276325452946,
+     "lcp_ms": 3783.5738678003427,
+     "runs": 3,
+     "cls_observed": 0.0284560109634232,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/multiples.test.ts"
+   ],
+   "naming": [
+    "astro/test/multiples.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    867
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-16T05:41:46.375Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/charts/league?season=2025&conference=sec",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/charts-league_season_2025_conference_sec/preview-mobile.jpg"
+    },
+    {
+     "route": "/charts/league?season=2025&conference=sec",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/charts-league_season_2025_conference_sec/preview-desktop.jpg"
+    },
+    {
+     "route": "/charts/league?season=2025&conference=sec",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/charts-league_season_2025_conference_sec/public-mobile.jpg"
+    },
+    {
+     "route": "/charts/league?season=2025&conference=sec",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/charts-league_season_2025_conference_sec/public-desktop.jpg"
+    },
+    {
+     "route": "/charts/league?metric=margin&conference=big-ten",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/charts-league_metric_margin_conference_big-ten/preview-mobile.jpg"
+    },
+    {
+     "route": "/charts/league?metric=margin&conference=big-ten",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/charts-league_metric_margin_conference_big-ten/preview-desktop.jpg"
+    },
+    {
+     "route": "/charts/league?metric=margin&conference=big-ten",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/charts-league_metric_margin_conference_big-ten/public-mobile.jpg"
+    },
+    {
+     "route": "/charts/league?metric=margin&conference=big-ten",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/charts-league_metric_margin_conference_big-ten/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/league?season=2025&conference=nfc-south",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-charts-league_season_2025_conference_nfc-south/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/league?season=2025&conference=nfc-south",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-charts-league_season_2025_conference_nfc-south/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/league?season=2025&conference=nfc-south",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-charts-league_season_2025_conference_nfc-south/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/league?season=2025&conference=nfc-south",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-charts-league_season_2025_conference_nfc-south/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/league?metric=def",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-charts-league_metric_def/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/league?metric=def",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-charts-league_metric_def/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/league?metric=def",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-charts-league_metric_def/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/league?metric=def",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-charts-league_metric_def/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "68c52362f9d6b8b7a672416317ebb0c7edfed4f37fa62079e3af1799776e4eba"
+}

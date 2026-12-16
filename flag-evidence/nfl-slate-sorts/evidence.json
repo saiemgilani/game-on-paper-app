@@ -1,8 +1,8 @@
 {
  "flag": "nfl-slate-sorts",
- "generated_at": "2026-12-16T03:18:55.540Z",
+ "generated_at": "2026-12-16T05:41:46.375Z",
  "base": "https://gameonpaper.com",
- "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+ "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
  "method": "production-preview",
  "summary": "ACC-2026-0361: the NFL scoreboard's sort row and \"red zone now\" strip (the college 'slate-sorts': live first, closest projected margin, closest win %, game quality) from the NFL pregame projection on this season's ratings. Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's.",
  "manifest": {
@@ -104,7 +104,7 @@
     {
      "route": "/nfl",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2137.7769,
+     "lcp_ms": 2036.2928,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -112,7 +112,7 @@
     {
      "route": "/nfl?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2286.89655,
+     "lcp_ms": 2139.2439999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,7 +120,7 @@
     {
      "route": "/nfl?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2139.0186000000003,
+     "lcp_ms": 2329.4129,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -138,8 +138,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
+    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
    }
   },
   "E6": {
@@ -150,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T03:18:55.540Z"
+   "generated_at": "2026-12-16T05:41:46.375Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "plus-gold-logo",
- "generated_at": "2026-12-16T03:18:55.540Z",
+ "generated_at": "2026-12-16T05:41:46.375Z",
  "base": "https://gameonpaper.com",
- "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+ "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
  "method": "production-preview",
  "summary": "The gold GP+ shield (Jack's pick, S3 of the gold-badge mockups, 2026-12-13) as the Header logo, on every page, for a browser signed into Plus. A render for a Plus viewer draws it outright; any other render, which may be cached for everyone, draws the blue shield and a few bytes of inline script that swap in the gold one before the first paint when the browser holds the Plus hint (localStorage gop:plus, kept current by Plus renders, /account and sign-out: utils/plusLogo.ts). A Pro tier counts (it includes Plus). The server-drawn shield and the hint it keeps need 'gop-plus' on for the request too: without it every viewer gets the same page (the swap script). Off: the Header is byte for byte today's. Promoting it changes every page's Header: after that deploy, purge with tags=league-flip, or cached pages keep the blue shield with no swap until they expire.",
  "manifest": {
@@ -84,7 +84,7 @@
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2310.8713999999995,
+     "lcp_ms": 2155.34,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -171,8 +171,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
+    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
    }
   },
   "E6": {
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T03:18:55.540Z"
+   "generated_at": "2026-12-16T05:41:46.375Z"
   },
   "E5": {
    "status": "n/a",

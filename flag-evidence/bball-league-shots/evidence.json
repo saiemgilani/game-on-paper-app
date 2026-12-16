@@ -1,8 +1,8 @@
 {
  "flag": "bball-league-shots",
- "generated_at": "2026-12-16T03:18:55.540Z",
+ "generated_at": "2026-12-16T05:41:46.375Z",
  "base": "https://gameonpaper.com",
- "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+ "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
  "method": "production-preview",
  "summary": "League shot charts (BB-G16): /<league>/shots for the NBA, WNBA, MBB and WBB, every team's square chart as small multiples, coloured against sdv-db's exact league squares (shot_league_context kind='square', #191). College shows one conference at a time. Linked from /<league>/teams (no Header entry). Off: the page is the site's 404 and the teams index has no link.",
  "manifest": {
@@ -168,21 +168,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/nba/shots: CLS 0.036, LCP 2606 ms",
    "routes": [
     {
      "route": "/nba/shots",
      "cls": 0.03550262617246123,
-     "lcp_ms": 2317.2452000000008,
+     "lcp_ms": 2605.8030000000003,
      "runs": 3,
      "cls_observed": 0.038373790868786214,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/shots",
      "cls": 0.02056702249084127,
-     "lcp_ms": 2321.5048,
+     "lcp_ms": 2499.8226999999993,
      "runs": 3,
      "cls_observed": 0.02276318644500233,
      "status": "pass"
@@ -216,8 +216,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
+    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
    }
   },
   "E6": {
@@ -230,7 +230,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T03:18:55.540Z"
+   "generated_at": "2026-12-16T05:41:46.375Z"
   },
   "E5": {
    "status": "n/a",
@@ -288,5 +288,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
+ "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
 }

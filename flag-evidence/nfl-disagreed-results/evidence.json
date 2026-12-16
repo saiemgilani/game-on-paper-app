@@ -1,8 +1,8 @@
 {
  "flag": "nfl-disagreed-results",
- "generated_at": "2026-12-16T03:18:55.540Z",
+ "generated_at": "2026-12-16T05:41:46.375Z",
  "base": "https://gameonpaper.com",
- "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+ "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -100,7 +100,7 @@
     {
      "route": "/nfl/year/2025/type/2/week/10",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2308.2567000000004,
+     "lcp_ms": 2137.6809999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -108,7 +108,7 @@
     {
      "route": "/nfl/year/2024/type/3/week/1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2162.09415,
+     "lcp_ms": 2308.9445000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -126,8 +126,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
+    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
    }
   },
   "E6": {
@@ -138,7 +138,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T03:18:55.540Z"
+   "generated_at": "2026-12-16T05:41:46.375Z"
   },
   "E5": {
    "status": "n/a",

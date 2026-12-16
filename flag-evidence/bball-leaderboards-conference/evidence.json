@@ -1,8 +1,8 @@
 {
  "flag": "bball-leaderboards-conference",
- "generated_at": "2026-12-16T03:18:55.540Z",
+ "generated_at": "2026-12-16T05:41:46.375Z",
  "base": "https://gameonpaper.com",
- "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+ "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
  "method": "production-preview",
  "summary": "ACC-2026-0389, inside 'bball-leaderboards-v2': a conference select on the college boards (/mbb/leaderboards and /wbb/leaderboards, every board), the scatter's conference list (basketball/dashboards.ts). `?conference=<slug>` keeps that conference's teams' rows: the ESPN team id the Teams, WAR, Shot Making and Lineups rows carry, and for the Impact board each player's team from the season's ncaa_player_crosswalk. A chosen conference reads up to 10,000 rows (CLASS_CAP) instead of the 500 most used, and the caption names the cap; ranks, percentiles and shading stay the producer's among every D-I row, and the page says so. Off: no read and the boards are today's, byte for byte.",
  "manifest": {
@@ -146,24 +146,24 @@
    "routes": [
     {
      "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
-     "cls": 0.00001278580154512398,
-     "lcp_ms": 1973.1653000000001,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2326.38795,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000009135706054014267,
      "status": "pass"
     },
     {
      "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
      "cls": 0.00001278580154512398,
-     "lcp_ms": 2161.7024999999994,
+     "lcp_ms": 2305.8960999999995,
      "runs": 3,
-     "cls_observed": 0.000006878776307809797,
+     "cls_observed": 0.000009135706054014267,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2026&conference=sec",
      "cls": 0.0000124991243804351,
-     "lcp_ms": 2313.2677,
+     "lcp_ms": 2311.2119999999995,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
+    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
    }
   },
   "E6": {
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T03:18:55.540Z"
+   "generated_at": "2026-12-16T05:41:46.375Z"
   },
   "E5": {
    "status": "n/a",

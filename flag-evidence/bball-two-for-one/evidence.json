@@ -1,0 +1,241 @@
+{
+ "flag": "bball-two-for-one",
+ "generated_at": "2026-12-16T05:41:46.375Z",
+ "base": "https://gameonpaper.com",
+ "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+ "method": "production-preview",
+ "summary": "BB-G62 (ACC-2026-0354): 2-for-1s, NBA and WNBA. On /<league>/team/[id], a card beside the league average: how often the team shoots early to get the ball back when it gets it with 33 to 46 seconds left in a period, how often it does get it back, and the net points gap between going and holding at the same second on the clock. On /<league>/game/[id] for a final, a mark on the shot that began each one. Read from the stats possession log (sdv-db's possessions, sdv-py BB-D44); a season whose log has no 2-for-1 columns yet shows neither. Off: no read, and both pages are unchanged.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba"
+  ],
+  "routes": [
+   "/nba/team/1610612751?season=2026#two-for-one",
+   "/nba/game/401810492#plays"
+  ],
+  "reads": [
+   "nba_stats/possessions",
+   "wnba_stats/possessions",
+   "nba/schedule_crosswalk",
+   "wnba/schedule_crosswalk"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   868
+  ],
+  "todo": "set prs to the PR number once it opens; the WNBA shows nothing until sdv-db reloads wnba_stats.possessions with the 2-for-1 columns: then add /wnba/team/1611661328?season=2026 and /wnba/game/401856929"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/possessions",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-15T15:06:37.080375+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/possessions",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T04:27:15.503546+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-15T15:05:45.756007+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-07T15:19:40.022158+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/nba/team/1610612751?season=2026#two-for-one",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612751?season=2026#two-for-one",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/game/401810492#plays",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/game/401810492#plays",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/team/1610612751?season=2026#two-for-one: CLS 0.000, LCP 3041 ms; /nba/game/401810492#plays: CLS 0.000, LCP 4940 ms",
+   "routes": [
+    {
+     "route": "/nba/team/1610612751?season=2026#two-for-one",
+     "cls": 0,
+     "lcp_ms": 3041.4503999999997,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/game/401810492#plays",
+     "cls": 0,
+     "lcp_ms": 4940.106800000001,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/twoForOne.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/twoForOne.test.ts",
+    "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    868
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-16T05:41:46.375Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612751?season=2026#two-for-one",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2026_two-for-one/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2026#two-for-one",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2026_two-for-one/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2026#two-for-one",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612751_season_2026_two-for-one/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612751?season=2026#two-for-one",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612751_season_2026_two-for-one/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401810492#plays",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401810492-plays/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401810492#plays",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401810492-plays/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401810492#plays",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401810492-plays/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401810492#plays",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401810492-plays/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "bc6eeb7eab819b01150b48c2a9d81e083a593d2b6b0ef8289d0b45473b443fae"
+}

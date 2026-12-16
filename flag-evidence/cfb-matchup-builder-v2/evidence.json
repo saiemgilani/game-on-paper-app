@@ -1,8 +1,8 @@
 {
  "flag": "cfb-matchup-builder-v2",
- "generated_at": "2026-12-16T03:18:55.540Z",
+ "generated_at": "2026-12-16T05:41:46.375Z",
  "base": "https://gameonpaper.com",
- "commit": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
+ "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
  "method": "production-preview",
  "summary": "CFBE-2 (ACC-2026-0296), Matchup Builder v2, CFB only: a site selector (neutral, at the home team, at the away team), the margin and win probability with home field on a home site, a projected score for each team from the margin plus sdv-py's point total (resources/sdv.ts calculatePredictedTotal, on cfb.ratings' full-season ratings and tempo), expected plays a side, each team's games behind its rating, and a method caption. The ratings are read in the route step (routes/matchup.ts readMatchupRatings); a failed or cut-short read shows \"unavailable\" and turns the page no-store. Off: the builder renders byte for byte as before (test/matchupBuilderV2.byteIdentity.test.ts), no cfb.ratings read, and a site in the URL changes nothing.",
  "manifest": {
@@ -93,12 +93,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390: CLS 0.000, LCP 2733 ms; /game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home: CLS 0.000, LCP 2881 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away: CLS 0.000, LCP 3042 ms",
+   "reason": "/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390: CLS 0.000, LCP 2737 ms; /game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home: CLS 0.000, LCP 2878 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away: CLS 0.000, LCP 3044 ms",
    "routes": [
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2732.7682854980467,
+     "lcp_ms": 2736.9144499999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -106,7 +106,7 @@
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2881.1939,
+     "lcp_ms": 2878.264900000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -114,7 +114,7 @@
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3041.909685498047,
+     "lcp_ms": 3043.752950000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -135,8 +135,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "d6ed436de8198c420e33a895d30f827ea9bd6f7a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49707918156"
+    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
    }
   },
   "E6": {
@@ -147,7 +147,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T03:18:55.540Z"
+   "generated_at": "2026-12-16T05:41:46.375Z"
   },
   "E5": {
    "status": "n/a",
