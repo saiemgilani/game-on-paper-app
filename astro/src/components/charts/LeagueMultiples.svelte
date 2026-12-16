@@ -45,12 +45,15 @@
         const ink = style.color;
         const font = { family: style.fontFamily, ...(large ? {} : { size: 10 }) };
         const color = dark ? team.colors.dark : team.colors.light;
+        // plain copies: Astro's client hands the props over as $state proxies, and Chart.js redefines the methods of an array it
+        // is given, which a proxy refuses (test/multiplesClient.dom.test.ts)
+        const games = $state.snapshot(team.games), medianLine = $state.snapshot(median);
         const chart = new Chart(canvas, {
             type: 'line',
             data: {
                 datasets: [
-                    { label: team.name, data: team.games, borderColor: color.line, backgroundColor: color.line, borderWidth: 2, pointRadius: large ? 4 : 2 },
-                    ...(large && median.length > 0 ? [{ label: medianTitle, data: median, borderColor: color.median, backgroundColor: color.median, borderWidth: 2, borderDash: [5, 5], pointRadius: 2 }] : []),
+                    { label: team.name, data: games, borderColor: color.line, backgroundColor: color.line, borderWidth: 2, pointRadius: large ? 4 : 2 },
+                    ...(large && median.length > 0 ? [{ label: medianTitle, data: medianLine, borderColor: color.median, backgroundColor: color.median, borderWidth: 2, borderDash: [5, 5], pointRadius: 2 }] : []),
                 ],
             },
             options: {
@@ -86,7 +89,7 @@
                     tooltip: {
                         callbacks: {
                             title: () => '',
-                            label: (item) => (item.datasetIndex === 0 ? `${team.games[item.dataIndex].label}: ${fmt(item.parsed.y)}` : `${medianTitle}: ${fmt(item.parsed.y)} (${median[item.dataIndex].teams} teams)`),
+                            label: (item) => (item.datasetIndex === 0 ? `${games[item.dataIndex].label}: ${fmt(item.parsed.y)}` : `${medianTitle}: ${fmt(item.parsed.y)} (${medianLine[item.dataIndex].teams} teams)`),
                         },
                     },
                 },
