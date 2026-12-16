@@ -2,7 +2,7 @@
 import { DateTime } from 'luxon';
 import { retrieveGameSummary, type ESPNPlayByPlayResponse } from '../../resources/espn';
 import type { SDVTeamSeasonInformation, SDVTeamSummary } from '../../resources/sdv';
-import { retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory } from '../../resources/sdv';
+import { retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, retrieveTeamTalent } from '../../resources/sdv';
 import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { CURRENT_YEAR, METRIC_YEAR } from '../../utils/constants';
 import { cleanLocation, isChampionshipEvent, pickGameColors, pickNflGameColors } from '../../utils/misc';
@@ -52,6 +52,10 @@ const header = espnGame.gamepackageJSON.header;
 // summary endpoint only; started here, awaited after the SDV fetches so an
 // ESPN retry/relay episode overlaps them instead of stacking onto page latency
 const gameSummaryPromise = retrieveGameSummary(id, league);
+// 'pregame-talent' (preview): college only, the game's own season; started here beside the summary. Off (or the NFL): no read.
+const teamTalentPromise = (league === 'cfb' && isFeatureEnabled('pregame-talent', Astro.locals))
+    ? retrieveTeamTalent({ season: header.season.year, team_ids: [homeTeam.id, awayTeam.id] })
+    : null;
 
 // Canonical is /game/<id>, the served path; /cfb/game/<id> is Disallowed in
 // robots.txt, so the old value told Google the authoritative URL was one it may not crawl.
@@ -132,6 +136,10 @@ try {
 }
 
 const gameSummary = await gameSummaryPromise;
+const teamTalent = teamTalentPromise ? await teamTalentPromise : null;
+const talent = teamTalent && (teamTalent[String(homeTeam.id)] || teamTalent[String(awayTeam.id)])
+    ? { season: gameSeason, home: teamTalent[String(homeTeam.id)] ?? null, away: teamTalent[String(awayTeam.id)] ?? null }
+    : undefined;
 const venue = gameSummary?.gameInfo?.venue ?? null;
 const gameSpec = {
     id, hasScore: false,
@@ -235,7 +243,7 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 
                 </div>
             )
         }
-        <MatchupView awayTeamSeason={awayTeamSeason} homeTeamSeason={homeTeamSeason} awayTeamSummary={awaySummary} homeTeamSummary={homeSummary} matchupHistory={matchupHistory} colors={gameColors} />
+        <MatchupView awayTeamSeason={awayTeamSeason} homeTeamSeason={homeTeamSeason} awayTeamSummary={awaySummary} homeTeamSummary={homeSummary} matchupHistory={matchupHistory} colors={gameColors} talent={talent} />
         <Footer />
     </body>
 </html>

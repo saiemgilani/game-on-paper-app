@@ -1701,6 +1701,43 @@ export async function retrieveCfbRatings(season: number): Promise<SDVCfbRating[]
     }
 }
 
+/**
+ * One team-season of cfb.team_talent ('pregame-talent'): the talent composite (the last four recruiting classes weighted
+ * by stars, sdv-py cfb_roster_talent) with the table's own dense rank, and the blue-chip ratio (the share of four- and
+ * five-star recruits in those classes), which the table does not rank: `blue_chip_rank` is 1 + the season's teams with a
+ * higher ratio, and `blue_chip_tied` says another team shares it (two thirds of the table sit at 0).
+ */
+export interface SDVTeamTalent { team_id: number, talent_composite: number | null, talent_rank: number | null, blue_chip_ratio: number | null, blue_chip_rank: number | null, blue_chip_tied: boolean }
+
+/**
+ * cfb.team_talent for the given teams in one season, keyed by team id; a team with no row is absent. The whole season is
+ * read (about 320 rows, every division) so every game that season shares one cached read and the blue-chip ratio can be
+ * ranked. Null when the read fails or comes back cut short.
+ */
+export async function retrieveTeamTalent({ season, team_ids }: { season: number, team_ids: (string | number)[] }): Promise<Record<string, SDVTeamTalent> | null> {
+    try {
+        const content = await requestSDV('team_talent', new URLSearchParams({ season: String(season), select: 'team_id,talent_composite,talent_rank,blue_chip_ratio', limit: '1000' }), undefined, 60 * 60 * 24, true, leagueSource('cfb'), true);
+        if (!Array.isArray(content?.data) || content.next) return null;
+        const rows = content.data as Omit<SDVTeamTalent, 'blue_chip_rank' | 'blue_chip_tied'>[];
+        const ratios = rows.map((r) => r.blue_chip_ratio).filter((v): v is number => typeof v === 'number');
+        const wanted = new Set(team_ids.map(String));
+        const out: Record<string, SDVTeamTalent> = {};
+        for (const r of rows) {
+            if (!wanted.has(String(r.team_id))) continue;
+            const ratio = r.blue_chip_ratio;
+            out[String(r.team_id)] = {
+                ...r,
+                blue_chip_rank: typeof ratio === 'number' ? 1 + ratios.filter((v) => v > ratio).length : null,
+                blue_chip_tied: typeof ratio === 'number' && ratios.filter((v) => v === ratio).length > 1,
+            };
+        }
+        return out;
+    } catch (err) {
+        console.error(`ERROR while loading cfb team talent ${season}: ${err}`);
+        return null;
+    }
+}
+
 /** Each team's off_pace shrunk toward its previous season's (`prior`), as cfb_predict_games does; raw without one. */
 export function blendedPaces(rows: SDVCfbRating[], prior: SDVCfbRating[]): Map<string, number> {
     const before = new Map(prior.map((r) => [String(r.team_id), r.off_pace]));

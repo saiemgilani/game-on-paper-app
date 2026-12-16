@@ -512,6 +512,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // Gated in middleware (isChampionsPath). The Seasons menu lists the page and the sitemap carries it only once the flag
     // is public, so preview renders keep main's bytes. Off: both paths are the site's 404.
     'champions': 'preview',
+    // Talent in pregame (S16, owner 2026-12-15): a college game's pregame page adds a Roster Talent table to the matchup
+    // view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's
+    // cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season).
+    // A team with no row shows a dash; no row for either team, or a failed read, renders no table. The NFL pregame and
+    // the matchup builder are unchanged. Off: no table and no read.
+    'pregame-talent': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows

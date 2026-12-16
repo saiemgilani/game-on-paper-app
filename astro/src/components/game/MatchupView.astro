@@ -1,5 +1,5 @@
 ---
-import type { SDVGame, SDVTeam, SDVTeamSeasonInformation, SDVTeamSummary } from '../../resources/sdv';
+import type { SDVGame, SDVTeam, SDVTeamSeasonInformation, SDVTeamSummary, SDVTeamTalent } from '../../resources/sdv';
 import { formatYardline, roundNumber, generateColorRampValue, generateMarginalString, produceTeamLogoLink, pickGameColors, pickNflGameColors, type ThemedGameColors } from '../../utils/misc';
 import { isFeatureEnabled } from '../../utils/features';
 import MatchupRadarChart from '../charts/MatchupRadarChart.svelte';
@@ -15,9 +15,11 @@ interface Props {
     matchupHistory: SDVGame[]
     /** the game page's colour decision; the matchup page makes its own from team_info */
     colors?: ThemedGameColors
+    /** 'pregame-talent': each team's talent composite and blue-chip ratio for the game's season (null: the team has no row). Absent: no table. */
+    talent?: { season: number, home: SDVTeamTalent | null, away: SDVTeamTalent | null }
 }
 
-const { homeTeamSeason, awayTeamSeason, homeTeamSummary, awayTeamSummary, matchupHistory } = Astro.props;
+const { homeTeamSeason, awayTeamSeason, homeTeamSummary, awayTeamSummary, matchupHistory, talent } = Astro.props;
 
 const league = Astro.locals.league ?? DEFAULT_LEAGUE;
 const colors = Astro.props.colors ?? (isFeatureEnabled('game-colours', Astro.locals) ? (league === 'nfl' && isFeatureEnabled('nfl-team-colors', Astro.locals) ? pickNflGameColors : pickGameColors)(homeTeamSeason?.team, awayTeamSeason?.team) : undefined);
@@ -85,6 +87,21 @@ function produceMatchupRow(title: string, awayBreakdown: any, homeBreakdown: any
         ${produceRankHtml(homeBreakdown, homeRank, "", "width: 10% !important;")}
     </tr>
     `
+}
+
+// a Roster Talent row: the matchup rows' cells; a missing value is a dash. Its ranks are over every division's teams, so
+// the ramp keeps the FBS scale of the rows around it (a rank past it takes the last level). A tied rank is passed as the
+// half rank produceRankHtml prints as "T-#"
+function produceTalentRow(title: string, value: (t: SDVTeamTalent) => number | null, rank: (t: SDVTeamTalent) => number | null, print: (v: number) => string): string {
+    const cells = (t: SDVTeamTalent | null | undefined) => {
+        const v = t ? value(t) : null, r = t ? rank(t) : null;
+        return [
+            v === null || r === null ? `<td class="text-center" style="width: 10% !important;">—</td>` : produceRankHtml(null, r, "", "width: 10% !important;"),
+            `<td class="text-center" style="width: 20% !important;">${v === null ? "—" : print(v)}</td>`,
+        ];
+    };
+    const [awayRank, awayValue] = cells(talent?.away), [homeRank, homeValue] = cells(talent?.home);
+    return `<tr>${awayRank}${awayValue}<td class="text-center" style="width: 40% !important;">${title}</td>${homeValue}${homeRank}</tr>`;
 }
 
 function produceTeamSector(team?: SDVTeam | null, breakdown?: SDVTeamSummary) {
@@ -314,6 +331,22 @@ const matchupData = [
                 </table>
             </div>
             
+            {
+                talent && (
+                    <div data-flag="pregame-talent">
+                        <div class="h3 text-center">Roster Talent</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-responsive">
+                                <caption class="text-muted text-small">{talent.season} ranks, among all divisions' teams.</caption>
+                                <tbody>
+                                    <Fragment set:html={produceTalentRow("Talent Composite", (t) => t.talent_composite, (t) => t.talent_rank, (v) => roundNumber(v, 2, 1))} />
+                                    <Fragment set:html={produceTalentRow("Blue-Chip Ratio", (t) => t.blue_chip_ratio, (t) => t.blue_chip_rank === null ? null : t.blue_chip_rank + (t.blue_chip_tied ? 0.5 : 0), (v) => `${roundNumber(v * 100, 2, 1)}%`)} />
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                )
+            }
             {
                 matchupHistory && matchupHistory.length > 0 && (
                     <MatchupHistoryTable games={matchupHistory} />
