@@ -315,7 +315,7 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
     'bball-two-for-one': {
         leagues: PRO, routes: ['/nba/team/1610612751?season=2026#two-for-one', '/nba/game/401810492#plays'], // the game: four marked plays
-        reads: [...stats(['possessions'], PRO), ...games(['schedule_crosswalk'], PRO)], gates: ['owner-decision'], prs: [0],
+        reads: [...stats(['possessions'], PRO), ...games(['schedule_crosswalk'], PRO)], gates: ['owner-decision'], prs: [868],
         todo: 'set prs to the PR number once it opens; the WNBA shows nothing until sdv-db reloads wnba_stats.possessions with the 2-for-1 columns: then add /wnba/team/1611661328?season=2026 and /wnba/game/401856929',
     },
     'bball-shot-profile': {
