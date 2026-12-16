@@ -1,0 +1,14 @@
+---
+// src/pages/history/champions.astro: college football's champions (S13, 'champions'; middleware 404s it while the flag is off).
+import ChampionsPage from '../../components/history/ChampionsPage.astro';
+import { loadChampions } from '../../routes/champions';
+import { unavailable } from '../../routes/basketball/cache';
+
+// the read and the cache policy run here, while the response headers are open
+const r = await loadChampions(Astro, 'cfb');
+if ('unavailable' in r) {
+    return unavailable('cfb', 'The champions list is temporarily unavailable. Please try again shortly.');
+}
+---
+
+<ChampionsPage data={r} />

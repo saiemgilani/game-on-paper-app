@@ -1,8 +1,9 @@
 ---
-import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank, tiedRanks } from '../../utils/misc';
+import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank, tiedRanks, numberOrNull } from '../../utils/misc';
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
+import { isBelowAverage, leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
 import { allTimeMetrics, playerMetricsFor, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -19,7 +20,10 @@ type Props = { category: string; metric: string } & (
         /** a filtered board's conference or Power / Group label (ACC-2026-0092): its rows are the filter's, and Rk stays the FBS rank */
         filterName?: string
         /** TFD-5g ('leaderboard-consistency', set by the page): the consistency columns join */
-        consistency?: boolean }
+        consistency?: boolean
+        /** 'leaderboards-v2' (set by the page): the league's averages for the average row and the muting, and the
+         *  non-qualifiers All Players lists under the divider (empty for Qualified) */
+        v2?: { averages: LeagueAverageIndex; partial: SDVPlayerSummary[]; partialNote: string; boardRows: number } }
     /** the all-time board (S17): always passes its rows, which span seasons, so Rk is the position,
      *  a Season column joins, and links open each row's own season */
     | { allTime: true; season?: undefined; rows: SDVPlayerSummary[];
@@ -33,11 +37,16 @@ const allTime = props.allTime === true;
 const season = props.season;
 const filterName = props.allTime ? undefined : props.filterName;
 const consistency = props.allTime ? false : props.consistency === true;
+const v2 = props.allTime ? undefined : props.v2;
+const average = (m: string) => (v2 ? leagueAverageFor(v2.averages, category, m) : undefined);
 const { sortBy, ranked: isMetricRanked, filters: qualifiers } = playerBoardSort(category, metric, consistency);
 
 const read: SDVPlayerSummary[] = props.allTime ? props.rows
     : props.rows ?? await retrievePlayerSummaries(props.season, category as SummaryType, null, sortBy, isMetricRanked, 150, props.season, Astro.locals.league, undefined, qualifiers);
 let content = rankedPlayerRows(read, metric, isMetricRanked);
+// v2 All Players: never under a board whose ranked rows fill the read (a qualifier past it would be missing above the
+// divider; the read is ordered by rank, unranked rows last), nor under an empty one (a failed qualifier read)
+const partial = v2 && content.length > 0 && content.length < v2.boardRows ? v2.partial : [];
 
 // every row read has no value for the sorted metric (a rate the producer withholds for the whole season, or a
 // consistency column under 3 games), so the board would be an empty table: it says why instead
@@ -71,7 +80,7 @@ const phoneSorted = Object.hasOwn(columns, metric); // own keys only: ?sort=cons
 const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 
-function generateMetricCell(player: any, c: string, m: string, visibility = ""): string {
+function generateMetricCell(player: any, c: string, m: string, visibility = "", unranked = false): string {
     const valString = formatPlayerMetric(c, m, retrieveValue(player, m), "", group);
     // a value the producer did not publish is a blank, unshaded cell, never NaN: a consistency column is null under 3
     // games (early in a season, every row), as its glossary entry says, and some seasons' receiving rows carry no
@@ -86,7 +95,11 @@ function generateMetricCell(player: any, c: string, m: string, visibility = ""):
     // a row with a rank but no published percentile keeps the old rank-over-rows-shown ramp; a
     // filtered board shows fewer rows than its FBS ranks run over, so there it is left unshaded
     const rank = retrieveValue(player, m + '_rank');
-    const shade = pct !== null ? generateColorRampValue(pct, 100)
+    // v2: a rate under the league mean is muted and left unshaded (muted grey is unreadable on the ramp's purples), as
+    // is every cell of a row All Players lists under the divider
+    const muted = unranked || (columns[m]?.rate === true && isBelowAverage(retrieveValue(player, m), average(m), false));
+    const shade = muted ? "text-muted"
+        : pct !== null ? generateColorRampValue(pct, 100)
         : filterName ? null
         : generateColorRampValue(rank == "NA" ? null : parseFloat(rank), rampPool, true);
     return `
@@ -94,11 +107,17 @@ function generateMetricCell(player: any, c: string, m: string, visibility = ""):
     `
 }
 
-function generateMetricRow(player: any): string {
-    return Object.entries(columns).map(([k, _]) => generateMetricCell(player, category, k, phoneSorted && k == metric ? DESKTOP_ONLY : "")).join("")
+function generateMetricRow(player: any, unranked = false): string {
+    return Object.entries(columns).map(([k, _]) => generateMetricCell(player, category, k, phoneSorted && k == metric ? DESKTOP_ONLY : "", unranked)).join("")
 }
 
-const allTeamIds = content.map(p => p.team_id);
+// v2: the first row, the league mean of each column over the season's qualifiers (the producer's league_averages)
+const averageRow = v2 !== undefined && Object.keys(columns).some((m) => numberOrNull(average(m)?.mean) !== null);
+const averageCell = (m: string, visibility = "") => `<td class="text-center${visibility ? ` ${visibility}` : ""}" colspan="1">${formatPlayerMetric(category, m, average(m)?.mean, "-", group)}</td>`;
+const averageN = average(metric)?.n ?? Object.keys(columns).map((m) => average(m)?.n).find((x) => x != null);
+const averageTitle = averageN != null ? `The mean of the ${averageN} qualified ${pool} players` : `The mean of the qualified ${pool} players`;
+
+const allTeamIds = [...content, ...partial].map(p => p.team_id);
 
 let nameField = "name";
 if (category == "passing") {
@@ -118,17 +137,19 @@ if (category == "passing") {
 // Their text is a data-sizer attribute drawn by CSS, not a text node, so nothing is repeated for readers, crawlers or
 // anything that reads the markup.
 // ponytail: longest by characters approximates widest; the top 3 per column cover wide letters and digits.
-// the producer's rank ties over every row read (a filtered board reads only the filter's rows, so a tie with a player
-// outside it reads as a plain rank)
+// the producer's rank ties over every row read. A filtered board reads only the filter's rows and every board stops at
+// its cap: a tie those rows cannot prove (tiedRanks) reads as a plain rank
 const metricTies = !allTime && isMetricRanked ? tiedRanks(read.map((p: any) => retrieveValue(p, metric + `_rank`))) : undefined;
 const rankText = (p: any, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`)), metricTies) : (i + 1));
 const metricText = (p: any, m: string) => formatPlayerMetric(category, m, retrieveValue(p, m), "", group);
+// v2: the rows All Players adds count toward the widths too
+const sized = [...content, ...partial];
 const longest = (texts: string[], n = 1) => [...new Set(texts)].toSorted((a, b) => b.length - a.length).slice(0, n);
-const sizerNames = longest(content.map((p) => String(cleanField(p, nameField) ?? "")), 3);
-const sizerSchools = longest(content.map((p) => String(cleanField(p, "pos_team") ?? "")), 3);
+const sizerNames = longest(sized.map((p) => String(cleanField(p, nameField) ?? "")), 3);
+const sizerSchools = longest(sized.map((p) => String(cleanField(p, "pos_team") ?? "")), 3);
 const sizerRanks = longest(content.map(rankText), 3);
 const sizerSeasons = longest(content.map((p) => String(p.season ?? "")), 3);
-const sizerMetric = (m: string, k: number) => longest(content.map((p) => metricText(p, m)), 3)[k] ?? "";
+const sizerMetric = (m: string, k: number) => longest(sized.map((p) => metricText(p, m)), 3)[k] ?? "";
 const sizers = content.length > 1 ? [0, 1, 2].map((k) => ({ k, name: sizerNames[k] ?? "", school: sizerSchools[k] ?? "" })) : [];
 // the row logos' stand-in: a blank image with their class and width, so it takes the same width in every browser
 // (Firefox lets an img-fluid image shrink in a table cell; an inline-block would not)
@@ -136,7 +157,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
 
 ---
 <DarkModeLogos teamIds={allTeamIds} />
-<div class="container">
+<div class="container" data-flag={v2 ? "leaderboards-v2" : undefined}>
     <div class="row mb-3">
         <div class="col-12">
             <div class="table-responsive">
@@ -174,6 +195,16 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                 </tr>
                             ))
                         }
+                        {averageRow && (
+                            <tr class="table-secondary leaderboard-average">
+                                <td class="text-right" colspan="1"></td>
+                                <td class="text-left text-nowrap" colspan="1"><abbr title={averageTitle}>{pool} Avg</abbr></td>
+                                {phoneSorted && <Fragment set:html={averageCell(metric, PHONE_ONLY)} />}
+                                <td class="text-left" colspan="1"></td>
+                                <td class="text-center" colspan="1"></td>
+                                <Fragment set:html={Object.keys(columns).map((m) => averageCell(m, phoneSorted && m == metric ? DESKTOP_ONLY : "")).join("")} />
+                            </tr>
+                        )}
                         {
                             content.map((p, i) => (
                                 <tr>
@@ -187,6 +218,22 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                 </tr>
                             ))
                         }
+                        {/* v2 All Players: the non-qualifiers, unranked and unshaded, under the coach boards' divider */}
+                        {partial.length > 0 && (
+                            <tr class="table-secondary leaderboard-partial-divider">
+                                <td colspan={4 + (phoneSorted ? 1 : 0) + Object.keys(columns).length} class="text-muted small">{v2?.partialNote}</td>
+                            </tr>
+                        )}
+                        {partial.map((p) => (
+                            <tr class="leaderboard-partial">
+                                <td class="text-right text-muted" colspan="1">—</td>
+                                <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
+                                {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY, true)} />}
+                                <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
+                                <Fragment set:html={generateMetricCell(p, category, "games", "", true)} />
+                                <Fragment set:html={generateMetricRow(p, true)} />
+                            </tr>
+                        ))}
                     </tbody>
                 </table>
             </div>

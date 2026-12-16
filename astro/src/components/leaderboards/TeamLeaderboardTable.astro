@@ -1,8 +1,9 @@
 ---
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../../resources/sdv';
-import { teamLogoUrl, leaguePath } from '../../utils/league';
+import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT, teamBoardColumns } from '../../utils/constants';
-import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, tiedRanks, generateMarginalString, modifyMetricForCategory } from '../../utils/misc';
+import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, tiedRanks, generateMarginalString, modifyMetricForCategory, numberOrNull, groupCount } from '../../utils/misc';
+import { isBelowAverage, leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
 import { siteRankedColumns } from '../../routes/leaderboards';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -22,9 +23,16 @@ interface Props {
     filterName?: string
     /** 'plus-teasers': only the board's first `limit` rows reach the page (sorted and shaded as on the full board) */
     limit?: number
+    /** 'leaderboards-v2' (the page sets it on the boards it reads from team_summaries): the league's averages for the
+     *  average row and the muting, and `sample`, the producer's `<metric>_n` column the read carries for the Plays column */
+    v2?: { averages: LeagueAverageIndex; sample?: string }
 }
 
-const { season, category, metric, rows, filter, filterName, limit } = Astro.props;
+const { season, category, metric, rows, filter, filterName, limit, v2 } = Astro.props;
+const pool = LEAGUES[Astro.locals.league ?? 'cfb'].pool;
+// v2: muting compares a value with the league mean, which says better or worse only on the efficiency boards
+const MUTED_CATEGORIES = ['offensive', 'defensive', 'differential'];
+const average = (m: string) => (v2 ? leagueAverageFor(v2.averages, 'team_summaries', m) : undefined);
 // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
 const columns = teamBoardColumns(category, Astro.locals.league) ?? {};
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
@@ -118,13 +126,43 @@ function generateMetricCell(team: any, category: string, m: string, visibility =
     // paper_index_wins for the season (resources/sdv.ts retrieveDeservedWins), and the college page never works it out from luck_wins (the NFL
     // publishes no paper_index_wins, so retrieveDeservedWins derives the NFL's as deserved_wins + luck_wins)
     if ((category == "position-defense" || category == "drive-efficiency" || category == "deserved-wins" || category == "fourth-downs") && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
-    const value = parseFloat(retrieveValue(team, m)) * multiplier;
-    let valString = category == "differential" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);
-    valString += ((SDV_TEAM_PERCENT_COLUMNS.includes(m)) ? "%" : "");
+    const valString = formatValue(m, retrieveValue(team, m), multiplier, power10, fixed);
+    // v2: a value on the worse side of the league mean is muted and left unshaded (Bootstrap's muted grey is unreadable
+    // on the ramp's purples); a column with no better side (SDV_TEAM_STYLE_COLUMNS) is never muted
+    const muted = MUTED_CATEGORIES.includes(category) && !SDV_TEAM_STYLE_COLUMNS.includes(m)
+        && isBelowAverage(retrieveValue(team, m), average(m), shouldInvertSortForMetric(category, m));
+    const shade = muted ? 'text-muted' : SDV_TEAM_STYLE_COLUMNS.includes(m) ? '' : generateColorRampValue(parseFloat(rank), rankPool, true);
     return `
-    <td class="text-center ${SDV_TEAM_STYLE_COLUMNS.includes(m) ? '' : generateColorRampValue(parseFloat(rank), rankPool, true)}${visibility ? ` ${visibility}` : ''}" colspan="1">${valString}</td>
+    <td class="text-center ${shade}${visibility ? ` ${visibility}` : ''}" colspan="1">${valString}</td>
     `
 }
+
+function formatValue(m: string, raw: unknown, multiplier: number, power10: number, fixed: number): string {
+    const value = parseFloat(raw as string) * multiplier;
+    const valString = category == "differential" ? generateMarginalString(value, power10, fixed) : roundNumber(value, power10, fixed);
+    return valString + ((SDV_TEAM_PERCENT_COLUMNS.includes(m)) ? "%" : "");
+}
+
+// v2: the first row, the league mean of each column (the producer's league_averages); "-" where it publishes none
+function generateAverageRow(): string {
+    const cell = (m: string, visibility = "") => {
+        const mean = numberOrNull(average(m)?.mean);
+        const [multiplier, power10, fixed] = SDV_TEAM_METRIC_FORMATTING_VALUES[category][m] || [1, 2, 2];
+        return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">${mean === null ? '-' : formatValue(m, mean, multiplier, power10, fixed)}</td>`;
+    };
+    const n = average(metric)?.n ?? Object.keys(columns).map((m) => average(m)?.n).find((x) => x != null);
+    const title = n != null ? `The mean of the ${n} ${pool} teams` : `The mean of the ${pool} teams`;
+    return `
+    <tr class="table-secondary leaderboard-average">
+        <td class="text-right" colspan="1"></td>
+        <td class="text-left text-nowrap" colspan="1"><abbr title="${title}">${pool} Avg</abbr></td>
+        ${phoneSorted ? cell(metric, PHONE_ONLY) : ''}
+        ${v2?.sample ? '<td class="text-center" colspan="1"></td>' : ''}
+        ${Object.keys(columns).map((m) => cell(m, phoneSorted && m == metric ? DESKTOP_ONLY : "")).join("")}
+    </tr>`;
+}
+const averageRow = v2 !== undefined && Object.keys(columns).some((m) => numberOrNull(average(m)?.mean) !== null);
+const group = isFeatureEnabled('football-count-grouping', Astro.locals);
 
 function generateMetricRow(team: any): string {
     const colContent = Object.entries(columns).map(([k, _]) => generateMetricCell(team, category, k, phoneSorted && k == metric ? DESKTOP_ONLY : "")).join("")
@@ -144,7 +182,7 @@ function generateMetricRow(team: any): string {
         <td class="text-left text-nowrap" colspan="1">
             <a href="${leaguePath(Astro.locals.league, `/year/${season}/team/${team.team_id}`)}"><img class="img-fluid team-logo-${team.team_id} me-2" width="20px" src="${teamLogoUrl(Astro.locals.league, team.team_id, false)}" alt="ESPN team id ${team.team_id} ${cleanField(team, "pos_team")}" title="${cleanField(team, "pos_team")}"/><span class="visually-hidden">${cleanField(team, "pos_team")}</span><strong>${cleanField(team, "pos_team")}</strong></a>
         </td>
-        ${phoneSorted ? generateMetricCell(team, category, metric, PHONE_ONLY) : ''}
+        ${phoneSorted ? generateMetricCell(team, category, metric, PHONE_ONLY) : ''}${v2?.sample ? `<td class="text-center" colspan="1">${numberOrNull(retrieveValue(team, v2.sample)) === null ? '-' : groupCount(retrieveValue(team, v2.sample), group)}</td>` : ''}
         ${colContent}
     </tr>`;
 }
@@ -154,18 +192,20 @@ const allTeamIds = content.map((c) => c.team_id);
 
 ---
 <DarkModeLogos teamIds={allTeamIds} />
-<div class="container" data-flag={siteRanked ? 'deserved-wins-sort' : undefined}>
+<div class="container" data-flag={siteRanked ? 'deserved-wins-sort' : v2 ? 'leaderboards-v2' : undefined}>
     <div class="row mb-3">
         <div class="col-12">
             <div class="table-responsive">
                 <table class="table table-sm table-responsive">
                     <thead>
-                        <th class="text-right" colspan="1">{filterName ? <abbr title="Rank among all FBS teams, kept when the board is filtered">FBS Rk</abbr> : "Rk"}</th>
+                        <th class="text-right" colspan="1">{filterName ? <abbr title={`Rank among all ${pool} teams, kept when the board is filtered`}>{pool} Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Team</th>
                         {phoneSorted && <Fragment set:html={generateMetricHead(metric, columns[metric], PHONE_ONLY)} />}
+                        {v2?.sample && <th class="text-center" colspan="1"><abbr title="The plays behind the sorted column's value">Plays</abbr></th>}
                         <Fragment set:html={Object.entries(columns).map(([k, v]) => generateMetricHead(k, v, phoneSorted && k == metric ? DESKTOP_ONLY : "")).join("")} />
                     </thead>
                     <tbody>
+                        {averageRow && <Fragment set:html={generateAverageRow()} />}
                         {
                             content.map((t) => <Fragment set:html={generateMetricRow(t)} />)
                         }

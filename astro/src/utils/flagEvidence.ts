@@ -379,6 +379,13 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     },
 
     // ---- basketball game page ----
+    'game-story-partial': {
+        // no read of its own: 'game-story' reads the game_story_* tables; this only lets a partial story through
+        leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024'], reads: [], requires: ['game-story'],
+        sources: ['sdv-db cfb.game_story_summary.pbp_partial (else the football fallback in utils/gameStory storyView)'],
+        selector: '[data-story-partial]', prs: [858],
+        todo: 'no partial story is in sdv-db until the CFB game-story rebuild of 2007-13 and 2024 (42 games), which rides the CFB reprocess; then re-capture the Data API snapshot so pbp_partial is served',
+    },
     'bball-gei': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_excitement']), sources: ['processor: game_excitement in the /<league>/<id>/process payload (a game not yet ingested)'],
         prs: [470],
@@ -563,6 +570,14 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         reads: ['nfl/team_summaries', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
         gates: ['owner-decision'], prs: [760],
     },
+    'leaderboards-v2': {
+        leagues: ['cfb', 'nfl'],
+        routes: ['/year/2025/teams/offensive', '/nfl/year/2025/teams/offensive?conference=afc', '/nfl/year/2025/players/passing?sort=EPAplay&qualified=all', '/year/2025/players/receiving?sort=EPAplay'],
+        // the averages, the Plays column's `<metric>_n` and the All Players read of the unranked rows
+        reads: ['cfb/league_averages', 'nfl/league_averages', 'cfb/team_summaries', 'nfl/team_summaries', 'cfb/passing', 'cfb/rushing', 'cfb/receiving', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
+        gates: ['owner-decision'], prs: [859],
+        todo: 'sdv-db publishes no `<metric>_n` for the opponent-adjusted ratings or the margins, so the Plays column shows only on the other offensive and defensive sorts',
+    },
     'nfl-ngs': {
         // the season board is free; a week's board is a Plus page while 'gop-plus' is on
         leagues: ['nfl'], routes: ['/nfl/year/2025/ngs/passing', '/nfl/year/2025/ngs/receiving', '/nfl/year/2019/ngs/rushing'],
@@ -578,6 +593,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
     'football-best-games': {
         leagues: ['cfb', 'nfl'], routes: ['/best-games', '/nfl/best-games', '/game/401760426', '/nfl/game/401772834'],
         reads: ['cfb/game_excitement', 'cfb/schedule', 'nfl/game_excitement', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [814],
+    },
+    'champions': {
+        leagues: ['cfb', 'nfl'], routes: ['/history/champions', '/nfl/history/champions'],
+        reads: ['cfb/schedule', 'nfl/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [860],
     },
     'nfl-situational': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],

@@ -1,10 +1,14 @@
 ---
 import PrintExport from "../PrintExport.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { indexLeagueAverages, leaderboardLevel } from "../../utils/leagueAverages";
+import { boardChartAxes, builderUrl } from "../../utils/chartBuilder";
+import { keepPreviewSurface } from "../../utils/preview";
+import { SELECT_NAV } from "../../utils/adminView";
 import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, SITUATIONAL, TURNOVER_LUCK, flaggedTeamCategories, siteRankedColumns, type TeamBoardRead } from "../../routes/leaderboards";
 import { paperIndexSpanNote } from "../../utils/paperIndexSpan";
-import { teamCategoryFirstSeason } from "../../utils/constants";
+import { teamBoardColumns, teamCategoryFirstSeason } from "../../utils/constants";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
@@ -17,7 +21,7 @@ import PlusTeaser from "../plus/PlusTeaser.astro";
 import { isFeatureEnabled } from "../../utils/features";
 import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { rankedTeamRows } from "../../utils/boardRows";
-import { conferenceOptions, keepRow, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
+import { conferenceOptions, filterSearch, keepRow, parseBoardFilter, tierLabel, type BoardFilter } from "../../utils/conferenceFilter";
 
 interface Props {
     season: number
@@ -57,12 +61,36 @@ const pin = board ? board.pin : sdvPin(await sdvIngestStamp(league, dvpBoard ? '
 // ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
 // FBS team, each with its conference in this season, so the filter and its options come from the rows.
 const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
+// 'leaderboards-v2', on the boards read from team_summaries (the drive, deserved-wins, position-defense and college
+// fourth-down boards read other tables, which league_averages does not describe): the average row and muting, the
+// Plays column, Chart This, and the NFL's All NFL / AFC / NFC / division select. The page reads the rows then.
+const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && !board && !dvpBoard && !driveBoard && !luckBoard && !fourthBoard;
+const nflFilterOn = v2 && league === 'nfl';
+// the producer's sample behind the sorted column, `<metric>_n`: published for every offensive and defensive column but
+// the opponent-adjusted ratings, and for no margin (test/leaderboardsV2.render.test.ts checks the real rows). A column the
+// read asks for that does not exist fails the whole read, so the Plays column is only where it is published, and only
+// for one of the board's own columns (never ?sort=<anything>)
+const sample = v2 && ['offensive', 'defensive'].includes(category) && Object.hasOwn(teamBoardColumns(category, league) ?? {}, metric)
+    && !metric.startsWith('adj_') ? `${metric}_n` : undefined;
+const extra = sample ? { extraColumns: [sample] } : {};
 // a failed board read renders the board empty; the page has already marked itself uncacheable
-const rows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined, league)
+const firstRows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseVsPosition(season, pin ?? undefined, league)
     : driveBoard ? await retrieveDriveEfficiency(season, pin ?? undefined, league)
     : luckBoard ? await retrieveDeservedWins(season, pin ?? undefined, league)
     : fourthBoard ? await retrieveCfbFourthDowns(season, pin ?? undefined)
-    : pin || filterOn ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : undefined;
+    : pin || filterOn || v2 ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}), ...extra }) : undefined;
+// v2: a `<metric>_n` the producer no longer publishes fails the whole read (a 400, which also clears the pin); the board
+// reads again without it, and has no Plays column. The retry decides the pin. Any empty first read is retried, so a board
+// with no rows yet reads twice (one cached KV miss more) and a stalled read waits twice
+const sampleLost = sample !== undefined && firstRows?.length === 0;
+if (sampleLost && pin) pin.held = true;
+const rows = sampleLost ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : firstRows;
+// a failed read (or a thrown one) is no averages: the board renders without its average row or muting
+const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
+const chartAxes = v2 ? boardChartAxes(category, metric, league) : null;
+const chartPath = chartAxes ? builderUrl(league, { season, x: chartAxes[0], y: chartAxes[1] }) : null;
+// flag off: no prop, so the table's markup is today's
+const tableV2 = averages ? { v2: { averages, ...(sample && !sampleLost ? { sample } : {}) } } : {};
 // the season's fit span as the producer labels it (utils/paperIndexSpan.ts, shared with the week pages' TFD-7 section)
 // no rows read is no label: a failed read says nothing about the season
 const spanNote = luckBoard && rows?.length ? paperIndexSpanNote(rows.find((r) => r.paper_index_span)?.paper_index_span, season, league) : undefined;
@@ -72,9 +100,15 @@ const firstSeason = teamCategoryFirstSeason(category, league) ?? AVAILABLE_SEASO
 // luck_z is not on a normal scale below about 8 games (cfbfastR-cfb-data #138): say so when any team is under it
 const fewGames = luckBoard && (rows ?? []).some((r: any) => r.paper_index_games_n != null && r.paper_index_games_n < 8);
 const stamp = pin?.held ? freshnessStamp(pin.version) : null;
-const conferences = filterOn ? conferenceOptions(rows ?? []) : [];
-const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences) : {};
-const filterName = filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
+// the NFL's (v2): AFC and NFC, then the eight divisions, from the rows' own conference and division that season, no tier
+const conferences = filterOn ? conferenceOptions(rows ?? []) : nflFilterOn ? [...conferenceOptions(rows ?? []), ...conferenceOptions(rows ?? [], 'division')] : [];
+const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, conferences) : nflFilterOn ? parseBoardFilter(Astro.url.searchParams, conferences, false) : {};
+// "No ranked teams in the AFC East." on the NFL
+const filterName = nflFilterOn ? (filter.conference ? `the ${filter.conference.name}` : undefined)
+    : filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
+// the NFL select's links: this board, its sort kept, under another filter (the metric dropdown keeps `&conference=` through keepSearch)
+const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterSearch(slug)}`);
+const nflSearch = nflFilterOn ? filterSearch(filter.conference?.slug) : "";
 const dropdownFilter = filterOn ? {
     conferences,
     conference: filter.conference?.slug ?? '',
@@ -160,7 +194,28 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})} />
+                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})} {...(nflSearch ? { keepSearch: nflSearch } : {})} />
+                {nflFilterOn && (
+                    <form class="mb-0 mb-sm-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">
+                        <div class="row">
+                            <div class="col-auto mb-3 mb-sm-0">
+                                <select id="lb-nfl-filter" class="form-select form-select-md" aria-label="Conference or division" onchange={SELECT_NAV}>
+                                    <option value={nflFilterUrl()} selected={!filter.conference}>All NFL</option>
+                                    {[["Conference", conferences.filter((c) => !c.column)], ["Division", conferences.filter((c) => c.column)]].map(([label, options]) => (options as typeof conferences).length > 0 && (
+                                        <optgroup label={label as string}>
+                                            {(options as typeof conferences).map((c) => (<option value={nflFilterUrl(c.slug)} selected={c.slug === filter.conference?.slug}>{c.name}</option>))}
+                                        </optgroup>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                )}
+                {chartPath && (
+                    <div class="mb-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">
+                        <a class="btn btn-sm btn-outline-secondary" id="lb-chart-this" href={keepPreviewSurface(chartPath, Astro.originPathname ?? Astro.url.pathname)}>Chart This{plusMark(chartPath, Astro.locals)}</a>
+                    </div>
+                )}
             </div>
         </div>
     </div>
@@ -168,8 +223,8 @@ const breadcrumbs: PageBreadcrumb[] = [
         // the college boards on NFL slugs: the flag root wraps the table too, so the flagged part is the whole board
         <div data-flag={collegeFlag}>
             {fourthBoard && rows?.length === 0 && <p class="text-danger">The fourth-down board could not be loaded. Try again in a minute.</p>}
-            <TeamLeaderboardTable season={season} category={category} metric={metric} rows={teaserRows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />
+            <TeamLeaderboardTable season={season} category={category} metric={metric} rows={teaserRows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} {...tableV2} />
         </div>
-    ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={teaserRows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} />}
+    ) : <TeamLeaderboardTable season={season} category={category} metric={metric} rows={teaserRows} {...(filterName ? { filter, filterName } : {})} {...teaserLimit} {...tableV2} />}
     {teaserShown && <PlusTeaser rest={`the rest of the ${season} rankings`} />}
 </GenericPage>

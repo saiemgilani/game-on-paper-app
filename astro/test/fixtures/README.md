@@ -1080,6 +1080,26 @@ NFL's finals from `nfl.schedule`, gives the same games and values cell for cell 
 
 **To regenerate:** re-read the URLs above (Bearer key) and gzip `{ game_excitement, schedule }` per league. The tests pin
 the counts, the top games (college 401760426, GEI 8.60; NFL 401772834, GEI 8.73) and the postseason counts.
+## `champions-cfb.json.gz`, `champions-nfl.json.gz`
+The champions pages' own reads (S13, `resources/champions.ts`): college `{ schedule }`, the 1,063 `cfb.schedule` postseason
+rows (`season_type_id` 3) of 2004 through 2026, every division (FBS bowls and the CFP; the FCS, Division II and III
+playoffs; 2026's bowls, most not yet played); the NFL `{ schedule, espn_schedule }`, nflverse's 24 Super Bowl rows of 2002-2025
+(`nfl.schedule`, `game_type` SB) and ESPN's 276 postseason rows of 2002-2025 (`nfl.espn_schedule`).
+
+**Provenance (2026-12-15 22:07 UTC):** captured from the live Data API with the pages' queries:
+`/v1/cfb/schedule?season_type_id=3&season__gte=2004&select=game_id,season,completed,home_id,home_team,home_abbreviation,home_points,away_id,away_team,away_abbreviation,away_points,notes,playoff_competition,playoff_round&limit=50000`,
+`/v1/nfl/schedule?game_type=SB&season__gte=2002&select=season,game_id,game_type,espn,home_team,away_team,home_score,away_score&limit=50000`
+and `/v1/nfl/espn_schedule?season_type_id=3&season__gte=2002&select=game_id,season,completed,home_id,home_team,home_abbreviation,home_points,away_id,away_team,away_abbreviation,away_points,nflverse_game_id&limit=50000`.
+No hand edits (each answer's `data`, gzipped). What they show: the `playoff_*` columns are filled for the CFP only (2014 on);
+the BCS title game's note names it in 2006 and 2008-2013 ("FEDEX BCS NATIONAL CHAMPIONSHIP GAME"), not in 2004 ("ORANGE
+BOWL"), 2005 ("The Rose Bowl Game presented by Citi") or 2007 (no note), which `utils/champions.ts` pins by game id. Every
+nflverse Super Bowl's `espn` id is an `espn_schedule` row with the same nflverse id and score.
+
+**Used by:** `test/champions.test.ts`, which checks the picks against the historical record (each season's champion,
+written down apart from the code).
+
+**To regenerate:** re-read the three URLs above (Bearer key) and gzip `{ schedule }` and `{ schedule, espn_schedule }`.
+A new season adds one title game to each league; update the record in the test.
 ## `nba-cup-2027.json.gz`
 The NBA Cup snapshot of 2026-11-03 (2026-27, five days into Group Play), as sdv-db's `nba_stats.cup_sims` and
 `cup_standings` routes serve it (BB-D30, sdv-db #188): `{snapshot, sims, standings}`, 30 rows each. `sims` is sdv-db's
@@ -2184,6 +2204,15 @@ The `gameStory` object the processor adds to a final's payload (`python/game_sto
 sportsdataverse-py's game-story fixtures), with sportsdataverse-py's game-story branch installed. **Used by:**
 `test/gameStory.test.ts`.
 
+## `game-story-cfb-partial-302450005.json`
+The story of a real college game with a partial play-by-play, UAB 31, Florida Atlantic 32 (2010, ESPN 302450005):
+its plays stop in the 3rd quarter at 28-26 with UAB ahead, so sportsdataverse-py tells it on the schedule's final with
+`summary.pbp_partial` true (ACC-2026-0304). **Provenance (2026-12-15):** `python/game_story.py`'s `_payload` of
+`cfb_game_story(pbp, schedule=...)` from sportsdataverse-py branch `fix/cfb-game-story-schedule-final`, on that
+branch's `tests/fixtures/game_story/espn_cfb_pbp_partial_games.parquet` (the `espn_cfb_pbp` 2010 release asset) and
+`cfb_schedules_partial_games.parquet` (the `cfb_schedules` 2010 asset). Nothing is edited. **Used by:**
+`test/gameStory.test.ts`, `test/gameStory.render.test.ts`.
+
 ## `game-story-api-{nba-401910042,cfb-401856874}.json`, `game-story-payload-{nba-401910042,cfb-401856874}.json`
 The same two real finals twice, for the 'game-story' Data API read (`resources/gameStory.ts`): `-api-` is one object with
 a key per frame (`summary`, `edges`, `moment`, `periods`, `runs`, `performers`) holding the rows a LOCAL sdv-db Data API
@@ -2636,3 +2665,17 @@ ties of 3 to 9 teams averaged to a whole rank), `explosive_off` 4 (Rice / Illino
 sportsdataverse/sportsdataverse-data -p cfb_team_summaries_2025.parquet`), select the columns above and add
 `pl.col(f"{m}_rank").rank("min")` beside each released rank. Once the reprocess publishes the min ranks, the asset's own
 `_rank` replaces the derived one and `_rank_released` can go.
+
+## `leaderboards-v2-2025.json.gz`
+Leaderboards v2 ('leaderboards-v2', roadmap S5 + S5.7): real 2025 rows from the Data API, read 2026-12-15, nothing
+edited. Per league (`nfl`, `cfb`): `team_summaries` is every team's row (32 NFL, 136 FBS) with `select=` the base columns
+(`pos_team,team_id,season,conference,division,fbs_class`), every offensive, defensive and differential board column,
+their `_rank`s and each `<metric>_n` the table publishes; `league_averages_team` is
+`league_averages?season=2025&entity=team&category=team_summaries&limit=5000` (every level). NFL only:
+`passing_qualified` is `passing?season=2025&EPAplay_rank__isnull=false&order=EPAplay_rank&limit=150` (34 rows, full rows),
+`passing_unqualified` is `passing?season=2025&EPAplay_rank__isnull=true&order=-dropbacks&limit=100` (66 rows) and
+`league_averages_passing` and `league_averages_receiving` are `league_averages?season=2025&entity=player&category=<passing|receiving>&limit=5000`
+(196 qualified receivers: more than a board holds). The F1 means
+reconcile with the rows they summarize (EPA/play offense over 32 and 136 teams, EPA/DB over the 34 qualified passers).
+**Used by:** `test/leaderboardsV2.render.test.ts`. **To regenerate:** the same reads with an `SDV_AUTH_TOKEN`; a later
+season's rows change the counts the test reads off the file, never a hand-typed number.

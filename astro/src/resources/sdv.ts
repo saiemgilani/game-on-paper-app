@@ -1139,8 +1139,9 @@ export interface SDVTeamSummaryRequest {
     pin?: SdvPin // a stamped render's pin; see requestSDV
     withGames?: boolean // also read valid_games: only 'nfl-pregame-projection' and the team page's 'nfl-projected-schedule' ask, so flag-off reads are unchanged
     timeoutMs?: number // a board read's bound (TEAM_BOARD_TIMEOUT_MS); unset, the read waits as it always has
+    extraColumns?: string[] // 'leaderboards-v2': columns selected as they are, with no _rank twin (the producer's <metric>_n)
 }
-export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, maxLookback, league = 'cfb', pin, withGames = false, timeoutMs }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
+export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, maxLookback, league = 'cfb', pin, withGames = false, timeoutMs, extraColumns = [] }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
     if (!season && !category && !team_id) {
         console.error(`failed to retreive remote league data, must provide 'year' AND/OR 'type'`)
@@ -1186,7 +1187,7 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
     const category_columns: string[] = metric_columns.concat(metric_columns.map(m => `${m}_rank`))
 
     // withGames: the games behind a rating set the NFL projection's slope (NFL_PREGAME_PREDICTION)
-    payload["select"] = (["pos_team", "team_id", "season", "conference", "division", "fbs_class"].concat(week ? ["week"] : []).concat(withGames ? ["valid_games"] : []).concat([...new Set(category_columns)])).join(",");
+    payload["select"] = (["pos_team", "team_id", "season", "conference", "division", "fbs_class"].concat(week ? ["week"] : []).concat(withGames ? ["valid_games"] : []).concat([...new Set(category_columns)]).concat(extraColumns)).join(",");
     payload["limit"] = 150;
 
     try {        
@@ -1207,7 +1208,7 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
         } else if ((season >= SDV_MAX_LOOKBACK_YEAR) && ((season - 1) < (maxLookback || SDV_MAX_LOOKBACK_YEAR))) {
             return [];
         } else {
-            return await retrieveTeamSummaries({ season: (season - 1), category, week, team_id, columns, maxLookback, league, pin, withGames, timeoutMs });
+            return await retrieveTeamSummaries({ season: (season - 1), category, week, team_id, columns, maxLookback, league, pin, withGames, timeoutMs, extraColumns });
         }
     }
 }

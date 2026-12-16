@@ -44,3 +44,43 @@ describe('leagueAverageFor', () => {
         expect(leagueAverageFor(fbs, 'passing', 'nope')).toBeUndefined();
     });
 });
+
+describe('leaderboards-v2 helpers', () => {
+    test('leaderboardLevel: FBS for college, the league for the NFL', async () => {
+        const { leaderboardLevel } = await import('../src/utils/leagueAverages');
+        expect(leaderboardLevel('cfb')).toBe('fbs');
+        expect(leaderboardLevel('nfl')).toBe('nfl');
+    });
+
+    test('isBelowAverage follows polarity and never mutes a missing value or a missing mean', async () => {
+        const { isBelowAverage } = await import('../src/utils/leagueAverages');
+        const avg = ROWS[0] as any; // mean 0.15
+        expect(isBelowAverage(0.14, avg, false)).toBe(true);
+        expect(isBelowAverage(0.16, avg, false)).toBe(false);
+        expect(isBelowAverage(0.15, avg, false)).toBe(false);
+        expect(isBelowAverage(0.16, avg, true)).toBe(true);
+        expect(isBelowAverage('0.14', avg, false)).toBe(true);
+        expect(isBelowAverage(null, avg, false)).toBe(false);
+        expect(isBelowAverage('NA', avg, false)).toBe(false);
+        expect(isBelowAverage(0.1, undefined, false)).toBe(false);
+        expect(isBelowAverage(0.1, { ...avg, mean: null }, false)).toBe(false);
+    });
+});
+
+describe('retrieveTeamSummaries extraColumns (leaderboards-v2)', () => {
+    const select = () => new URL(seen.find((u) => u.includes('/team_summaries'))!).searchParams.get('select')!.split(',');
+    test('ride in the select as they are, with no _rank twin', async () => {
+        body = { count: 0, data: [] };
+        const { retrieveTeamSummaries } = await import('../src/resources/sdv');
+        await retrieveTeamSummaries({ season: 2025, category: 'offensive', league: 'nfl', extraColumns: ['EPAplay_off_n'] });
+        expect(select()).toContain('EPAplay_off_n');
+        expect(select()).not.toContain('EPAplay_off_n_rank');
+        expect(select()).toContain('EPAplay_off_rank');
+    });
+    test('none asked: no _n column in the select', async () => {
+        body = { count: 0, data: [] };
+        const { retrieveTeamSummaries } = await import('../src/resources/sdv');
+        await retrieveTeamSummaries({ season: 2024, category: 'offensive', league: 'nfl' });
+        expect(select().some((c) => c.endsWith('_n'))).toBe(false);
+    });
+});

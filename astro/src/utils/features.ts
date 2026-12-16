@@ -99,6 +99,11 @@ export const FLAGS: Record<string, FeatureState> = {
     // API-served basketball page without a row has none). The winner's three largest edges in points, the biggest
     // win-probability swing, each side's largest run and top performer. Off: no panel and no story read.
     'game-story': 'on',
+    // ACC-2026-0304: the game story of a college final whose play-by-play stops before the fourth quarter, which
+    // sportsdataverse-py tells on the schedule's final (summary.pbp_partial; utils/gameStory StoryView.partial) with a
+    // note in the panel that the play-by-play is incomplete. Off (and outside preview): such a game has no panel, as
+    // before. Inside 'game-story'.
+    'game-story-partial': 'preview',
     // Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football:
     // a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/
     // shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI.
@@ -500,6 +505,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // boards and a final. A final's season rank waits for the season's postseason (utils/footballGei.ts rankSettlesAt,
     // February 20); the route holds such a page only until then, so the season's turn needs no purge.
     'football-best-games': 'preview',
+    // Champions history (S13, owner 2026-12-15): /history/champions and /nfl/history/champions list each season's title
+    // game and its winner, linked to the game and both team-season pages, from the Data API's schedules (utils/champions.ts):
+    // college from cfb.schedule's postseason rows (the CFP championship from 2014; the BCS title game 2004-2013 by its note,
+    // with 2004, 2005 and 2007 pinned by game id), the NFL's Super Bowl from nfl.schedule joined to nfl.espn_schedule.
+    // Gated in middleware (isChampionsPath). The Seasons menu lists the page and the sitemap carries it only once the flag
+    // is public, so preview renders keep main's bytes. Off: both paths are the site's 404.
+    'champions': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
     // (utils/plus.ts PLUS_TEAM_BOARDS), and the season team page's Five Factors table drops its Expected and Luck rows
@@ -751,6 +763,15 @@ export const FLAGS: Record<string, FeatureState> = {
     // filters the rows' `division` column), each row's conference and division in that season. Off: the parameter is not
     // read on the NFL and the boards and their reads are today's.
     'nfl-leaderboard-division-filter': 'preview',
+    // Leaderboards v2 (roadmap S5 + S5.7, owner 2026-12-15) on the football season boards, both leagues. The team boards
+    // read from team_summaries open with an "FBS Avg" / "NFL Avg" row (the producer's league_averages mean); on the
+    // offensive, defensive and net boards a value on the worse side of it is muted and left unshaded; a Plays column
+    // carries the producer's sample behind the sorted column where it publishes one (`<metric>_n`). The player season
+    // boards get the average row, muted rate cells and a Qualified / All Players select (?qualified=all lists the
+    // non-qualifiers by volume under a divider, unranked). "Chart This" opens the chart builder on the sorted metric
+    // (offense vs defense from a team board; Players mode from a player board, with 'chart-builder-players'), and the NFL
+    // team boards get the All NFL / AFC / NFC / division select. Off: none of it is read or rendered.
+    'leaderboards-v2': 'preview',
     // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
     // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a

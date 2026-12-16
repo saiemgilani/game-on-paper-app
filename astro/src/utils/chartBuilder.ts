@@ -4,7 +4,7 @@
  */
 import { ALL_TIME_MIN_SAMPLE, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from './constants';
 import { leaguePath, type League } from './league';
-import { contrastRatio, GAME_COLOR_MIN_CONTRAST, generateCategoryForMetric, generateSubCategoryForMetric, generateTeamMetricTitle, groupCount, metricHasBetterSide, roundNumber, shouldInvertSortForMetric } from './misc';
+import { contrastRatio, GAME_COLOR_MIN_CONTRAST, generateCategoryForMetric, generateSubCategoryForMetric, generateTeamMetricTitle, groupCount, metricHasBetterSide, modifyMetricForCategory, roundNumber, shouldInvertSortForMetric } from './misc';
 import { isEspnAthleteId, isGsisId, PLAYER_CATEGORIES, playerPath, type PlayerCategory } from './players';
 import { PREVIEW_PATH_PREFIX } from './preview';
 import { METRICS, resolveMetric } from '../resources/metricRegistry';
@@ -186,6 +186,27 @@ export function builderUrl(league: League, s: { season: string | number; x: stri
     if (s.hl?.trim()) q.set('hl', s.hl.trim());
     if (s.mode === 'dots') q.set('mode', 'dots');
     return leaguePath(league, `/charts/builder?${q}`);
+}
+
+/**
+ * 'leaderboards-v2' Chart This on a team board: the sorted metric's offense and defense (x and y) for the offensive,
+ * defensive and net boards (EPA/play's pair from EPAplay_def, EPAplay_margin or EPAplay_off; Adj EPA/play's from
+ * net_adj_epa), when the builder plots both; null for any other board.
+ */
+export function boardChartAxes(category: string, metric: string, league: League): [string, string] | null {
+    if (!['offensive', 'defensive', 'differential'].includes(category)) return null;
+    const x = modifyMetricForCategory('offensive', metric, league);
+    const y = modifyMetricForCategory('defensive', metric, league);
+    return builderTeamAxis(x, '') === x && builderTeamAxis(y, '') === y ? [x, y] : null;
+}
+
+/** Chart This on a player board: the sorted metric against the category's other headline axis, when the builder plots it. */
+export function playerBoardChartAxes(category: string, metric: string): [string, string] | null {
+    if (!(PLAYER_CATEGORIES as readonly string[]).includes(category)) return null;
+    const c = category as PlayerCategory;
+    if (!Object.hasOwn(PLAYER_AXES[c], metric)) return null;
+    const [dx, dy] = PLAYER_DEFAULT_AXES[c];
+    return [metric, metric === dy ? dx : dy];
 }
 
 /**
