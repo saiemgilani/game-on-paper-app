@@ -1,0 +1,71 @@
+---
+/**
+ * League small multiples (S11, 'league-multiples'): /charts/league and its /nfl twin. Every control is a plain <select>
+ * whose options are URLs, as on the Form page and the coach boards; one island draws every chart.
+ */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import DarkModeLogos from "../DarkModeLogos.astro";
+import LeagueMultiples from "../charts/LeagueMultiples.svelte";
+import type { MultiplesParams } from "../../routes/league";
+import { SELECT_NAV } from "../../utils/adminView";
+import { assetUrl } from "../../utils/assetUrl";
+import { METRIC_YEAR } from "../../utils/constants";
+import { LEAGUES, leaguePath, teamLogoUrl } from "../../utils/league";
+import { STANDARD_THEME_COLOR, formatMetricValue, generateTeamMetricTitle, pickGameColors } from "../../utils/misc";
+import { FLIPPED_NOTE, MULTIPLES_METRICS, multiplesHref, type MultiplesMetric } from "../../utils/multiples";
+
+type Props = MultiplesParams;
+const { league, season, metric, conferences, conference, asked, charts, colors } = Astro.props;
+const cfg = LEAGUES[league];
+const slug = conference?.slug ?? asked;
+const metricTitle = (m: MultiplesMetric) => generateTeamMetricTitle(`EPAplay_${m}`);
+const at = (patch: { season?: number; conference?: string; metric?: MultiplesMetric }) => multiplesHref(league, { season, conference: slug, metric, ...patch });
+
+const pageUrl = leaguePath(league, "/charts/league");
+const seasons = cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a);
+const h1 = `${season} ${conference?.name ?? cfg.shortName} ${metricTitle(metric)} by Week`;
+const description = `Every ${cfg.name} team's EPA per play by week, ${season}: one small chart per team in a conference, on one scale.`;
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: "Charts", active: false },
+    { title: "League", url: pageUrl, active: true },
+];
+const fmt = (v: number) => formatMetricValue(v, 'num2', metric === 'margin');
+const { min, max } = charts?.scale ?? { min: 0, max: 0 };
+// a defense's axis is flipped (LeagueMultiples.svelte)
+const [low, high] = metric === 'def' ? [max, min] : [min, max];
+// one color decision per theme: the team's line must read on the page and stand apart from the median's theme blue
+const teams = charts?.teams.map((t) => {
+    const { light, dark } = pickGameColors(colors[t.id], { color: STANDARD_THEME_COLOR });
+    return { ...t, logo: teamLogoUrl(league, t.id, false), colors: { light: { line: light.home, median: light.away }, dark: { line: dark.home, median: dark.away } } };
+}) ?? [];
+---
+
+<GenericPage title={`${h1} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} canonicalPath={pageUrl}>
+    {/* the numbers table keeps its team column in view */}
+    <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+    <DarkModeLogos teamIds={teams.map((t) => t.id)} />
+    <div class="container" data-flag="league-multiples">
+        <h1 class="fs-3 m-0">{h1}</h1>
+        {charts && charts.weeks.length > 0 && (
+            <p class="m-0 mb-2 text-muted text-small" id="multiples-scale">Every chart runs from {fmt(low)} to {fmt(high)} EPA/play, bottom to top. {metric === 'def' && `${FLIPPED_NOTE} `}{metric === 'margin' && 'Zero is the line to compare with: above it, a team gained more EPA/play than it allowed. '}{charts.median.length > 0 ? 'Select a team to compare it with the median of these teams.' : 'Select a team to enlarge it.'} {league === 'cfb' ? 'Data shown is from every game, FCS opponents and the postseason (P) included.' : 'Data shown is from regular season games only.'}</p>
+        )}
+        <div class="d-flex flex-wrap gap-2 mb-3" id="multiples-controls">
+            <select id="multiples-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((y) => <option value={at({ season: y })} selected={y === season}>{y}</option>)}
+            </select>
+            {conferences.length > 0 && (
+                <select id="multiples-conference" class="form-select form-select-md w-auto" aria-label="Conference" onchange={SELECT_NAV}>
+                    {conferences.map((c) => <option value={at({ conference: c.slug })} selected={c.slug === slug}>{c.name}</option>)}
+                </select>
+            )}
+            <select id="multiples-metric" class="form-select form-select-md w-auto" aria-label="Metric" onchange={SELECT_NAV}>
+                {MULTIPLES_METRICS.map((m) => <option value={at({ metric: m })} selected={m === metric}>{metricTitle(m)}</option>)}
+            </select>
+        </div>
+        {charts === null && <p class="text-muted" id="multiples-unavailable">The charts are temporarily unavailable. Please try again shortly.</p>}
+        {charts !== null && charts.weeks.length === 0 && <p class="text-muted" id="multiples-empty">No games yet this season.</p>}
+        {charts !== null && charts.weeks.length > 0 && (
+            <LeagueMultiples client:idle teams={teams} weeks={charts.weeks} median={charts.median} scale={charts.scale} title={metricTitle(metric)} conference={conference!.name} metric={metric} />
+        )}
+    </div>
+</GenericPage>

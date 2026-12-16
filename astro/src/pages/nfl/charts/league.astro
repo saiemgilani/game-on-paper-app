@@ -1,0 +1,15 @@
+---
+import LeagueMultiplesRoute from "../../../components/routes/LeagueMultiplesRoute.astro";
+import { prepareMultiples } from "../../../routes/league";
+
+// /nfl/charts/league: a conference's teams as small EPA/play charts (S11, 'league-multiples'; middleware 404s it while the flag is off)
+const r = await prepareMultiples(Astro, 'nfl');
+if ('notFound' in r) {
+    return Astro.rewrite("/404");
+}
+if ('redirect' in r) {
+    return Astro.redirect(r.redirect);
+}
+---
+
+<LeagueMultiplesRoute {...r} />

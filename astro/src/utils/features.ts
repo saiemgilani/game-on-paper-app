@@ -519,6 +519,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap
     // carries it only once the flag is public, so preview renders keep main's bytes. Off: every path is the site's 404.
     'form': 'preview',
+    // League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference
+    // (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges
+    // one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the
+    // opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the
+    // page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are
+    // the site's 404. On promotion: purge both paths, whose public 404s are cached.
+    'league-multiples': 'preview',
     // Talent in pregame (S16, owner 2026-12-15): a college game's pregame page adds a Roster Talent table to the matchup
     // view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's
     // cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season).
