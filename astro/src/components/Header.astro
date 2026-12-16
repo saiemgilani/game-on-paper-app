@@ -95,6 +95,14 @@ const bball = football ? null : (() => {
                                     <li><a class="dropdown-item" href={lp(`/coaches/pace`)}>Careers</a></li>
                                 </Fragment>
                             )}
+                            {/* 'form' (S1): listed only once the flag is public, so preview renders stay main's bytes; in preview the
+                                page is reached by URL */}
+                            {isFeaturePublic("form", Astro.locals) && (
+                                <Fragment>
+                                    <h6 class="dropdown-header">Form</h6>
+                                    <li><a class="dropdown-item" href={carryAdminParams(lp(`/year/${METRIC_YEAR}/form`), Astro.url.search)} id="nav-form">Hottest &amp; Coldest</a></li>
+                                </Fragment>
+                            )}
                             <h6 class="dropdown-header">Standings</h6>
                             {/* Rankings is not lp()-wrapped and is cfb-only: the AP and
                                 Coaches polls have no NFL equivalent. Standings has a twin. */}

@@ -23,6 +23,7 @@ import { isCoachBoardPath } from './utils/coaches';
 import { isAllTimePath, isPlayerPath } from './utils/players';
 import { isStatSearchPath } from './utils/statSearch';
 import { CHAMPIONS_FLAG, isChampionsPath } from './utils/champions';
+import { FORM_FLAG, isFormPath } from './utils/form';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './utils/bballSeasonSearch';
 import { BBALL_ALL_TIME_FLAG, bballAllTimeLeague } from './utils/bballAllTime';
 import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
@@ -239,6 +240,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   // The champions pages (/history/champions and the /nfl twin, S13): same gate.
   if (isChampionsPath(effectivePath) && !isFeatureEnabled(CHAMPIONS_FLAG, context.locals)) {
+    previewRewrite = '/404';
+  }
+  // The Form page (/year/<y>/form, /form and the /nfl twins, S1): same gate.
+  if (isFormPath(effectivePath) && !isFeatureEnabled(FORM_FLAG, context.locals)) {
     previewRewrite = '/404';
   }
   // Basketball Season Search (/<league>/search/seasons, ACC-2026-0360): its own flag, inside the league's.

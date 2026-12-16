@@ -512,6 +512,13 @@ export const FLAGS: Record<string, FeatureState> = {
     // Gated in middleware (isChampionsPath). The Seasons menu lists the page and the sitemap carries it only once the flag
     // is public, so preview renders keep main's bytes. Off: both paths are the site's 404.
     'champions': 'preview',
+    // The Form page (S1, owner 2026-12-15): /year/<y>/form, /form and the /nfl twins rank players by EPA/play or success
+    // rate over their last 50 to 300 dropbacks, carries or targets, and offenses over their last 150 or 300 plays, as
+    // Hottest, Most Improved (then the biggest drops) or Coldest, against the window before, their form entering the season
+    // or their career. Every value is the producer's (rolling_windows, full windows only); a change within one standard
+    // error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap
+    // carries it only once the flag is public, so preview renders keep main's bytes. Off: every path is the site's 404.
+    'form': 'preview',
     // Talent in pregame (S16, owner 2026-12-15): a college game's pregame page adds a Roster Talent table to the matchup
     // view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's
     // cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season).

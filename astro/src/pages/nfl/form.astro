@@ -1,0 +1,9 @@
+---
+import { prepareFormIndex } from "../../routes/form";
+
+// /nfl/form: the current season's Form page (S1, 'form'; middleware 404s it while the flag is off)
+const r = prepareFormIndex(Astro, 'nfl');
+if ('redirect' in r) {
+    return Astro.redirect(r.redirect);
+}
+---
