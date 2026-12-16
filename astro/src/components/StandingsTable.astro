@@ -1,6 +1,6 @@
 ---
 import { cleanField } from '../utils/misc';
-import { leaguePath, teamLogoUrl, type League } from '../utils/league';
+import { footballTeamHref, teamLogoUrl, type League } from '../utils/league';
 import type { StandingsRow } from '../utils/standings';
 
 interface Props {
@@ -12,7 +12,6 @@ interface Props {
 }
 
 const { league, sections } = Astro.props;
-const lp = (p: string) => leaguePath(league, p);
 const grouped = sections.some((s) => s.name);
 ---
 <div class="table-responsive">
@@ -37,7 +36,7 @@ const grouped = sections.some((s) => s.name);
                     {s.rows.map((r) => (
                         <tr>
                             <td>
-                                <a href={lp(`/team/${r.teamId}`)}><img class={`img-fluid team-logo-${r.teamId} me-2`} width="20px" src={r.logo ?? teamLogoUrl(league, r.teamId, false)} alt={`ESPN team id ${r.teamId} ${cleanField(r, "name")}`} title={r.name} /><span class="visually-hidden">{cleanField(r, "name")}</span><strong><span class="d-none d-sm-inline">{cleanField(r, "name")}</span><span class="d-sm-none">{cleanField(r, "abbreviation") || cleanField(r, "name")}</span></strong></a>
+                                <a href={footballTeamHref(league, r.teamId, r.season)}><img class={`img-fluid team-logo-${r.teamId} me-2`} width="20px" src={r.logo ?? teamLogoUrl(league, r.teamId, false)} alt={`ESPN team id ${r.teamId} ${cleanField(r, "name")}`} title={r.name} /><span class="visually-hidden">{cleanField(r, "name")}</span><strong><span class="d-none d-sm-inline">{cleanField(r, "name")}</span><span class="d-sm-none">{cleanField(r, "abbreviation") || cleanField(r, "name")}</span></strong></a>
                             </td>
                             <td class="text-center">{r.conference || "—"}</td>
                             <td class="text-center">{r.overall}</td>

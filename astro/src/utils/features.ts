@@ -300,6 +300,12 @@ export const FLAGS: Record<string, FeatureState> = {
     // median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section.
     // Off: no read, no section.
     'bball-depth-ladder': 'preview',
+    // BB-G62 (ACC-2026-0354): 2-for-1s, NBA and WNBA. On /<league>/team/[id], a card beside the league average: how often the
+    // team shoots early to get the ball back when it gets it with 33 to 46 seconds left in a period, how often it does get it
+    // back, and the net points gap between going and holding at the same second on the clock. On /<league>/game/[id] for a
+    // final, a mark on the shot that began each one. Read from the stats possession log (sdv-db's possessions, sdv-py BB-D44);
+    // a season whose log has no 2-for-1 columns yet shows neither. Off: no read, and both pages are unchanged.
+    'bball-two-for-one': 'preview',
     // BB-G14: the game-set filter (?games=all|home|away|close|clutch|conference|playoffs|wins|losses|last5|last10|last20) on
     // /<league>/team/[id], inside 'bball-team-season' (All / Home / Away / Close / Clutch are that block's producer split
     // rows; Wins / Losses / last N / college Conference games sum the team's team_game_possessions rows, read

@@ -844,7 +844,7 @@ export interface ESPNConferenceStandings {
     abbreviation?: string
     /** A conference with divisions (every NFL one; the CFB Sun Belt) nests them here and carries no entries itself. */
     children?: ESPNConferenceStandings[]
-    standings?: { entries?: ESPNStandingsEntry[] }
+    standings?: { entries?: ESPNStandingsEntry[], season?: number }
 }
 
 // One group's standings by ESPN group id; null on any failure so a single

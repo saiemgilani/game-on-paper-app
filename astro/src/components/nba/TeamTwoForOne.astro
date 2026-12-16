@@ -1,0 +1,59 @@
+---
+// src/components/nba/TeamTwoForOne.astro
+// BB-G62, behind 'bball-two-for-one': the team page's 2-for-1 card, one row per measure with the team beside the league
+// average, as the depth ladder sets its tiers beside the league median. The numbers are utils/twoForOne.ts's over the
+// possession log; a rate on fewer than MIN_SAMPLE possessions is muted and the note says so. Nothing is shaded: there is no
+// percentile to shade by. The "?" opens the glossary entry on a tap (utils/metricHelp.ts). `data` null: a failed read.
+import { LATE_MARGIN_MAX, MIN_SAMPLE, type TwoForOneCard, type TwoForOneLine } from '../../utils/twoForOne';
+import { fmtDec, fmtInt, fmtPct } from '../../nba/format';
+import { generateMarginalString } from '../../utils/misc';
+import { metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
+import { basketball, seasonLabelFor } from '../../basketball/config';
+import { LEAGUES } from '../../utils/league';
+
+interface Props { data: TwoForOneCard | null; season: number; teamName: string; tricode: string }
+const { data, season, teamName, tricode } = Astro.props;
+const league = basketball(Astro.locals.league).league;
+const label = seasonLabelFor(league, season);
+const dash = '—';
+const pct = (v: number | null) => (v === null ? dash : fmtPct(v));
+const net = (v: number | null) => (v === null ? dash : generateMarginalString(v, 1, 1));
+const range = (l: TwoForOneLine) => (l.net === null || l.netMargin === null ? dash : `${net(l.net - l.netMargin)} to ${net(l.net + l.netMargin)}`);
+// The league's gap over eleven regular seasons: as the card counts, and with possessions that ended in an early turnover or
+// foul counted as going (owner 2026-12-16: show both). From sportsdataverse-py tools/models/nba_two_for_one_early_ends.csv.
+const EARLY_ENDS = {
+    nba: { span: '2015-16 to 2025-26', now: 0.52, counted: 0.42 },
+    wnba: { span: '2016 to 2026', now: 0.56, counted: 0.44 },
+}[league as 'nba' | 'wnba'];
+// `n`: the possessions behind the cell (the smaller side of a comparison)
+const ROWS: { key: string; label: string; hover: string; sub?: true; cell: (l: TwoForOneLine) => string; n: (l: TwoForOneLine) => number }[] = [
+    { key: 'go-rate', label: 'Go rate', hover: 'Went 2-for-1, as a share of went plus held', cell: (l) => pct(l.goRate), n: (l) => l.went + l.held },
+    { key: 'extra-went', label: 'Got the ball back: went', hover: 'Share of 2-for-1 tries after which the team had another possession before the period ended', cell: (l) => pct(l.extraWent), n: (l) => l.went },
+    { key: 'extra-held', label: 'Got the ball back: held', hover: 'Share of holds after which the team had another possession before the period ended', cell: (l) => pct(l.extraHeld), n: (l) => l.held },
+    { key: 'net', label: 'Net points: went minus held', hover: 'Points scored minus allowed from the possession to the end of the period, went minus held, compared at the same second on the clock', cell: (l) => net(l.net), n: (l) => Math.min(l.went, l.held) },
+    { key: 'net-range', label: '90% range', hover: 'The margin of error on the gap, from how much it moves when single games are left out', sub: true, cell: range, n: (l) => Math.min(l.went, l.held) },
+];
+const small = (l: TwoForOneLine, r: (typeof ROWS)[number]) => r.n(l) < MIN_SAMPLE;
+const muted = data !== null && ROWS.some((r) => small(data.team, r) || small(data.league, r));
+---
+<section id="two-for-one" aria-label="2-for-1s" class="mb-4" data-flag="bball-two-for-one">
+  <h2 class="h5">2-for-1s<Fragment set:html={metricHelpButton('two_for_one', false, 'basketball', league)} /></h2>
+  {data === null ? (<p class="text-muted" id="two-for-one-unavailable">The {label} 2-for-1 numbers are temporarily unavailable.</p>) : (<Fragment>
+  <p class="small text-muted mb-2">With 33 to 46 seconds left in a quarter or overtime, a team can shoot early to get the ball back for the last shot (go 2-for-1), or hold.</p>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-1 w-auto" id="two-for-one-table">
+      <caption class="small text-muted">{teamName}, {label} regular season. Left out: garbage time, and 4th quarters and overtimes with a margin over {LATE_MARGIN_MAX}.</caption>
+      <thead><tr><th scope="col"><span class="visually-hidden">Measure</span></th><th scope="col" class="text-center">{tricode}</th><th scope="col" class="text-center"><abbr title={`Every ${LEAGUES[league].shortName} team's possessions together; the counts are per team`}>{LEAGUES[league].shortName} Avg</abbr></th></tr></thead>
+      <tbody>
+        <tr data-row="went"><th scope="row" class="fw-normal"><abbr title="Possessions with a first shot at 27 or more seconds left">Went 2-for-1</abbr></th><td class="numeral text-center">{fmtInt(data.team.went)}</td><td class="numeral text-center">{fmtDec(data.league.went / data.teams, 1)}</td></tr>
+        <tr data-row="held"><th scope="row" class="fw-normal"><abbr title="Possessions with no early shot that ended at 24 or fewer seconds left">Held</abbr></th><td class="numeral text-center">{fmtInt(data.team.held)}</td><td class="numeral text-center">{fmtDec(data.league.held / data.teams, 1)}</td></tr>
+        {ROWS.map((r) => (
+          <tr data-row={r.key}><th scope="row" class="fw-normal">{r.sub && (<Fragment>&emsp;&emsp;</Fragment>)}<abbr title={r.hover}>{r.label}</abbr></th>{[data.team, data.league].map((l) => (<td class:list={['numeral', 'text-center', small(l, r) && 'text-muted']} data-small={small(l, r) ? '1' : undefined}>{r.cell(l)}{small(l, r) && (<span class="visually-hidden"> (small sample)</span>)}</td>))}</tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="small text-muted mb-0" id="two-for-one-note">{muted && `Gray: fewer than ${MIN_SAMPLE} possessions. `}Score, lineups and opponent all shape the choice, so the net points gap describes what happened, not what going 2-for-1 causes. Possessions that ended in an early turnover or foul before a shot are in neither count, which makes going look somewhat better than it was: over the {EARLY_ENDS.span} seasons, the {LEAGUES[league].shortName} gap is {generateMarginalString(EARLY_ENDS.now, 2, 2)}, and {generateMarginalString(EARLY_ENDS.counted, 2, 2)} if they count as going.</p>
+  <Fragment set:html={metricHelpPopovers(['two_for_one'], 'basketball', league)} />
+  </Fragment>)}
+</section>

@@ -31,6 +31,7 @@ export const BASKETBALL_METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
     [/^(lead_pct|avg_margin|avg_wp|(opp_)?runs|drought)$/, 'Game flow'],
     [/^(stop_pct|kills|double_kills)$/, 'Stops and kills'],
     [/^(off_|def_)?poss$/, 'Possessions (Poss)'],
+    [/^two_for_one$/, 'Two-for-one (2-for-1)'],
 ];
 /**
  * The key to look up for a column of a basketball `board` at `basis`, where the column's key alone names the wrong
@@ -38,7 +39,6 @@ export const BASKETBALL_METRIC_GLOSSARY_TERMS: [RegExp, string][] = [
  * - off, def and net are ORtg, DRtg and Net only per 100 possessions; on the other bases they are points, points
  *   allowed and the margin, which those entries do not define;
  * - the Impact board's WAR is the Impact panel's estimate (the Impact ratings entry), not the Value block's WAR;
- * - the Possessions entry counts a player's or a lineup's possessions, not the teams board's;
  * - ORtg and DRtg are a team's, from box-score possessions; a lineup's are over its play-by-play possessions (Net's
  *   entry covers lineups).
  */
@@ -46,7 +46,6 @@ export function basketballHelpKey(key: string, basis: string, board: string): st
     if (basis !== 'per100' && /^(off|def|net)$/.test(key)) return '';
     if (board === 'lineups' && /^(off|def)$/.test(key)) return '';
     if (board === 'impact' && key === 'war') return 'impact_war';
-    if (board === 'teams' && key === 'poss') return '';
     return key;
 }
 const PATTERNS: Record<GlossarySport, [RegExp, string][]> = { football: METRIC_GLOSSARY_TERMS, basketball: BASKETBALL_METRIC_GLOSSARY_TERMS };

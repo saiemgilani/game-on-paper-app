@@ -25,6 +25,16 @@ export function teamHrefFromEspn(t: { id?: unknown } | null | undefined, league:
 }
 
 /**
+ * teamHrefFromEspn for a standings page (the playoff picture, the Cup): the team's page for the season shown, the NBA's
+ * too. A season the league does not list keeps the season-less link.
+ */
+export function standingsTeamHref(t: { id?: unknown } | null | undefined, league: BasketballLeague, season: number): string | null {
+    const href = teamHrefFromEspn(t, league, season);
+    const seasons = LEAGUES[league].seasons;
+    return href && league === 'nba' && seasons.includes(season) ? `${href}${seasonQuery(season, seasons[seasons.length - 1])}` : href;
+}
+
+/**
  * D48 (R8, rulings R-P2/R-P3): a college team page is a 404 for a season's non-member, so a game links only a member's page.
  * A shot-dashboard season (from shotFirstSeason, not the current one) links that season's page when the team was a member
  * (memberSeasons; a departed program resolves through inSeason). The current season, no season, or a season before the
