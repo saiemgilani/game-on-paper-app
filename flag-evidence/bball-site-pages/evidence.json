@@ -1,8 +1,8 @@
 {
  "flag": "bball-site-pages",
- "generated_at": "2026-12-16T05:41:46.375Z",
+ "generated_at": "2026-12-16T08:22:15.090Z",
  "base": "https://gameonpaper.com",
- "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+ "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
  "method": "production-preview",
  "summary": "The basketball leagues' copies of the pages the site shares (/nba/glossary, /wnba/about, /mbb/pricing, /wbb/data-sources, /nba/changelog; utils/sitePages.ts, pages/[league]/): the Header, Footer and Plus links keep a basketball reader under their league's header, as the NFL's copies do. Off: the copies are the site's 404 and the links go to the college pages, as before (ACC-2026-0390).",
  "manifest": {
@@ -112,7 +112,7 @@
     {
      "route": "/nba/glossary",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2158.56405,
+     "lcp_ms": 2356.4080000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,7 +120,7 @@
     {
      "route": "/wnba/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2005.51785,
+     "lcp_ms": 2164.06095,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -128,7 +128,7 @@
     {
      "route": "/mbb/changelog",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2015.1679000000001,
+     "lcp_ms": 2311.2149500000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -136,7 +136,7 @@
     {
      "route": "/wbb/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 1820.661,
+     "lcp_ms": 2178.424,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -160,8 +160,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
+    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
    }
   },
   "E6": {
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T05:41:46.375Z"
+   "generated_at": "2026-12-16T08:22:15.090Z"
   },
   "E5": {
    "status": "n/a",

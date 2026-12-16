@@ -1,8 +1,8 @@
 {
  "flag": "league-multiples",
- "generated_at": "2026-12-16T05:41:46.375Z",
+ "generated_at": "2026-12-16T08:22:15.090Z",
  "base": "https://gameonpaper.com",
- "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+ "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
  "method": "production-preview",
  "summary": "League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are the site's 404. On promotion: purge both paths, whose public 404s are cached.",
  "manifest": {
@@ -159,36 +159,36 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/charts/league?season=2025&conference=sec: CLS 0.053, LCP 3632 ms; /charts/league?metric=margin&conference=big-ten: CLS 0.030, LCP 3031 ms; /nfl/charts/league?season=2025&conference=nfc-south: CLS 0.033, LCP 3629 ms; /nfl/charts/league?metric=def: CLS 0.031, LCP 3784 ms",
+   "reason": "/charts/league?season=2025&conference=sec: CLS 0.053, LCP 3021 ms; /nfl/charts/league?metric=def: CLS 0.031, LCP 3773 ms",
    "routes": [
     {
      "route": "/charts/league?season=2025&conference=sec",
      "cls": 0.05310402065153493,
-     "lcp_ms": 3632.3696859636816,
+     "lcp_ms": 3020.8961003782274,
      "runs": 3,
      "cls_observed": 0.04909314619030259,
      "status": "warn"
     },
     {
      "route": "/charts/league?metric=margin&conference=big-ten",
-     "cls": 0.03000896425160124,
-     "lcp_ms": 3031.02905,
+     "cls": 0.03001257638387632,
+     "lcp_ms": 2367.3432000000003,
      "runs": 3,
      "cls_observed": 0.027743742653279727,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/charts/league?season=2025&conference=nfc-south",
      "cls": 0.03261073152745162,
-     "lcp_ms": 3629.4634499999997,
+     "lcp_ms": 2227.8531000000003,
      "runs": 3,
      "cls_observed": 0.03234338707345828,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/charts/league?metric=def",
      "cls": 0.03078276325452946,
-     "lcp_ms": 3783.5738678003427,
+     "lcp_ms": 3772.691270943432,
      "runs": 3,
      "cls_observed": 0.0284560109634232,
      "status": "warn"
@@ -206,8 +206,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
+    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
    }
   },
   "E6": {
@@ -218,7 +218,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T05:41:46.375Z"
+   "generated_at": "2026-12-16T08:22:15.090Z"
   },
   "E5": {
    "status": "n/a",

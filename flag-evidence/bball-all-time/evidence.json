@@ -1,8 +1,8 @@
 {
  "flag": "bball-all-time",
- "generated_at": "2026-12-16T05:41:46.375Z",
+ "generated_at": "2026-12-16T08:22:15.090Z",
  "base": "https://gameonpaper.com",
- "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+ "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0395): all-time player boards for basketball (/nba|wnba|mbb|wbb/all-time/players/<category>, inside each league's flag), football's all-time boards over the Data API's {lg}.player_career_box: the top 100 careers by points, rebounds, assists, games, minutes, or a per-game or per-36 rate (careers of 500+ minutes), with a Leaderboards entry in the Header. A Plus board once 'gop-plus' is on, teased like football's ('plus-teasers'). Off: the paths are the site's 404, nothing is read and the Header is today's.",
  "manifest": {
@@ -139,21 +139,21 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/wnba/all-time/players/reb: CLS 0.000, LCP 2634 ms; /mbb/all-time/players/ast_pg: CLS 0.000, LCP 4084 ms; /wbb/all-time/players/pts_per36: CLS 0.000, LCP 2881 ms",
+   "status": "warn",
+   "reason": "/nba/all-time/players/pts: CLS 0.000, LCP 3770 ms; /wnba/all-time/players/reb: CLS 0.000, LCP 2874 ms; /mbb/all-time/players/ast_pg: CLS 0.000, LCP 3919 ms; /wbb/all-time/players/pts_per36: CLS 0.000, LCP 2873 ms",
    "routes": [
     {
      "route": "/nba/all-time/players/pts",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2158.9465499999997,
+     "lcp_ms": 3770.2851500000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wnba/all-time/players/reb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2634.3610000000003,
+     "lcp_ms": 2874.352941000361,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -161,15 +161,15 @@
     {
      "route": "/mbb/all-time/players/ast_pg",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4084.2097999999996,
+     "lcp_ms": 3919.2463500000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "warn"
     },
     {
      "route": "/wbb/all-time/players/pts_per36",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2881.3851000000004,
+     "lcp_ms": 2872.9171499999993,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -207,8 +207,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
+    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T05:41:46.375Z"
+   "generated_at": "2026-12-16T08:22:15.090Z"
   },
   "E5": {
    "status": "n/a",
@@ -324,6 +324,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "a087b475d0231638dfad0438025bf2c65260e4eaf834bce0e97565f72836ef83"
+ "automated_state": "passing",
+ "verdict_digest": "3079dff468872c973558e3493b0bb07d9bc7481da91f4f6ebc98ea57826e3032"
 }

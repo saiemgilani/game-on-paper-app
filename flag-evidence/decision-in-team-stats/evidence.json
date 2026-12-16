@@ -1,8 +1,8 @@
 {
  "flag": "decision-in-team-stats",
- "generated_at": "2026-12-16T05:41:46.375Z",
+ "generated_at": "2026-12-16T08:22:15.090Z",
  "base": "https://gameonpaper.com",
- "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+ "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
  "method": "production-preview",
  "summary": "G26 (ACC-2026-0358): the Fourth Down Decisions table moves into the Team Stats panel, after the island's last table (Turnovers): in the phone layout's Drives tab right under it, on desktop across the panel's foot (GamePage.astro, DecisionSummary.astro `embedded`). A sibling of the island, never a slot in it, so the island's markup never changes. Its own panel goes; it keeps the #decision-summary-panel anchor (a phone jump to it switches tabs, GamePhoneBlock.astro) and says the rows are the full game (Team Stats has a span picker). Both leagues. Off: the panel as before, byte-for-byte.",
  "manifest": {
@@ -69,12 +69,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401869546: CLS 0.000, LCP 2834 ms; /nfl/game/401873108: CLS 0.000, LCP 2762 ms",
+   "reason": "/game/401869546: CLS 0.000, LCP 2630 ms; /nfl/game/401873108: CLS 0.000, LCP 2744 ms",
    "routes": [
     {
      "route": "/game/401869546",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2834.4585750000006,
+     "cls": 0,
+     "lcp_ms": 2629.935,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -82,7 +82,7 @@
     {
      "route": "/nfl/game/401873108",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2761.710600000001,
+     "lcp_ms": 2744.2390000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -104,8 +104,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
+    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
    }
   },
   "E6": {
@@ -116,7 +116,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T05:41:46.375Z"
+   "generated_at": "2026-12-16T08:22:15.090Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "game-drive-filters",
- "generated_at": "2026-12-16T05:41:46.375Z",
+ "generated_at": "2026-12-16T08:22:15.090Z",
  "base": "https://gameonpaper.com",
- "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+ "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
  "method": "production-preview",
  "summary": "G23 (ACC-2026-0152): the game page's Drives section gets a filter and sort bar (components/game/drives/ DriveFilterBar.astro, utils/driveFilters.ts): offense, period (a quarter, a half or overtime) and result (the shading guide's scoring and turnover groups, then each result the game has); sort by success rate, total EPA or EPA/play, best first, or game order. A page script hides and reorders the row pairs; no request. Both leagues. Off: no bar and the rows carry no data attributes, so the section is byte-for-byte today's.",
  "manifest": {
@@ -31,7 +31,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean",
+   "reason": "4 loads clean (1 loads showed the root only on a second load: /nfl/game/401873108 @ mobile)",
    "loads": [
     {
      "route": "/game/401869533",
@@ -55,7 +55,13 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": []
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "game-drive-filters"
+      ],
+      "first_errors": 0
+     }
     },
     {
      "route": "/nfl/game/401873108",
@@ -69,12 +75,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401869533: CLS 0.000, LCP 3020 ms; /nfl/game/401873108: CLS 0.000, LCP 2762 ms",
+   "reason": "/game/401869533: CLS 0.000, LCP 2753 ms; /nfl/game/401873108: CLS 0.000, LCP 2744 ms",
    "routes": [
     {
      "route": "/game/401869533",
      "cls": 0,
-     "lcp_ms": 3019.9760000000006,
+     "lcp_ms": 2753.3560500000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -82,7 +88,7 @@
     {
      "route": "/nfl/game/401873108",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2761.710600000001,
+     "lcp_ms": 2744.2390000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,8 +108,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
+    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
    }
   },
   "E6": {
@@ -114,7 +120,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T05:41:46.375Z"
+   "generated_at": "2026-12-16T08:22:15.090Z"
   },
   "E5": {
    "status": "n/a",

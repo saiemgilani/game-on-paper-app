@@ -1,8 +1,8 @@
 {
  "flag": "plus-teasers",
- "generated_at": "2026-12-16T05:41:46.375Z",
+ "generated_at": "2026-12-16T08:22:15.090Z",
  "base": "https://gameonpaper.com",
- "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+ "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
  "method": "production-preview",
  "summary": "SEO for the Plus-gated boards (owner, 2026-12-11: plan option B): once 'gop-plus' is on, a reader without Plus on a Plus team board, an all-time board or a Usage board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place of the rest (utils/plus.ts plusTeaserPage, components/plus/PlusTeaser.astro), marked isAccessibleForFree: false, instead of the 302 to /pricing#plus, and the sitemap keeps those URLs. Off: the 302 as before, and nothing renders differently. It changes nothing while 'gop-plus' is off.",
  "manifest": {
@@ -93,12 +93,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/turnover-luck: CLS 0.000, LCP 3032 ms; /nfl/year/2025/teams/situational: CLS 0.000, LCP 2764 ms",
+   "reason": "/year/2025/teams/turnover-luck: CLS 0.000, LCP 3040 ms; /all-time/players/passing: CLS 0.000, LCP 2722 ms; /nfl/year/2025/teams/situational: CLS 0.000, LCP 3322 ms",
    "routes": [
     {
      "route": "/year/2025/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3031.7160500000005,
+     "lcp_ms": 3039.8925,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -106,15 +106,15 @@
     {
      "route": "/all-time/players/passing",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 2459.2222500000003,
+     "lcp_ms": 2721.5751999999998,
      "runs": 3,
-     "cls_observed": 0.00000842299139731812,
-     "status": "pass"
+     "cls_observed": 0.00037502053104153095,
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2025/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2764.4562712656743,
+     "lcp_ms": 3322.1312000000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -142,8 +142,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
+    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
    }
   },
   "E6": {
@@ -156,7 +156,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T05:41:46.375Z"
+   "generated_at": "2026-12-16T08:22:15.090Z"
   },
   "E5": {
    "status": "n/a",

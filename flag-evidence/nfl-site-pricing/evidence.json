@@ -1,8 +1,8 @@
 {
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-16T05:41:46.375Z",
+ "generated_at": "2026-12-16T08:22:15.090Z",
  "base": "https://gameonpaper.com",
- "commit": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
+ "commit": "09a48dce733460de527d29bfde6054e3817ee2f5",
  "method": "production-preview",
  "summary": "The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.",
  "manifest": {
@@ -32,8 +32,8 @@
    "releases": []
   },
   "E2": {
-   "status": "pass",
-   "reason": "2 loads clean",
+   "status": "fail",
+   "reason": "/nfl/pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/nfl/pricing",
@@ -47,20 +47,31 @@
      "route": "/nfl/pricing",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/pricing: CLS 0.058, LCP 2611 ms",
+   "reason": "/nfl/pricing: CLS 0.058, LCP 2460 ms",
    "routes": [
     {
      "route": "/nfl/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2610.724,
+     "lcp_ms": 2459.6056000000003,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -82,8 +93,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "10984f7fcdd47a97b5d9db99e97e37dae6568078",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49723852481"
+    "sha": "09a48dce733460de527d29bfde6054e3817ee2f5",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49751763374"
    }
   },
   "E6": {
@@ -94,7 +105,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T05:41:46.375Z"
+   "generated_at": "2026-12-16T08:22:15.090Z"
   },
   "E5": {
    "status": "n/a",
@@ -127,6 +138,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "fd13c1422963f5b7456d9f1eba96b14222cddf7309c2497ba4b2b8aaf91e48b4"
+ "automated_state": "failing",
+ "verdict_digest": "1578cade24a3888c107b321eb0c645160d3c32fa3d95c09236a9410c53defe61"
 }
