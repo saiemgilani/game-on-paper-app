@@ -18,7 +18,7 @@ const FIX = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/two-for-one.j
 const NETS = 1610612751;
 const STORM = 1611661328;
 
-const api = vi.hoisted(() => ({ mode: 'ok' as 'ok' | 'down' | 'no-columns' | 'empty', calls: [] as [string, string, Record<string, string>][] }));
+const api = vi.hoisted(() => ({ mode: 'ok' as 'ok' | 'down' | 'no-columns' | 'bad-query' | 'empty' | 'capped', calls: [] as [string, string, Record<string, string>][] }));
 vi.mock('../src/resources/sdv', async (orig) => {
     const real = await orig<typeof import('../src/resources/sdv')>();
     return {
@@ -29,7 +29,9 @@ vi.mock('../src/resources/sdv', async (orig) => {
             if (table === 'schedule_crosswalk') return [FIX[lg].game.crosswalk];
             if (table !== 'possessions') throw new Error(`unmocked read ${table}`);
             if (api.mode === 'down') throw new Error('fetch failed');
-            if (api.mode === 'no-columns') throw new real.SDVRequestError(400, table, "unknown select column(s) ['two_for_one']"); // the WNBA's table on 2026-12-15
+            if (api.mode === 'no-columns') throw new real.SDVRequestError(400, table, `{"detail":"unknown select column(s) ['two_for_one', 'first_shot_clock', 'margin_at_change']"}`); // the WNBA's table on 2026-12-15
+            if (api.mode === 'bad-query') throw new real.SDVRequestError(400, table, `{"detail":"unknown select column(s) ['gameid']"}`);
+            if (api.mode === 'capped') return Array.from({ length: Number(q.limit) }, () => FIX[lg].season[0]);
             if (api.mode === 'empty') return [];
             return q.game_id ? FIX[lg].game.rows : FIX[lg].season;
         },
@@ -51,20 +53,26 @@ vi.mock('../src/resources/nbaShots', async (orig) => {
         retrieveTeamShots: async (_s: number, teamId: number, lg: string) => (lg === 'wnba' ? seaShots(2026) : nbaShots.filter((s) => s.team_id === teamId).map(lite)),
     };
 });
-const schedule = vi.hoisted(() => ({ rows: null as any }));
+const schedule = vi.hoisted(() => ({ rows: null as any, live: null as any }));
 vi.mock('../src/resources/nbaGames', async (orig) => ({
     ...(await orig<typeof import('../src/resources/nbaGames')>()),
-    retrieveNbaSchedule: async () => schedule.rows.schedule[0], retrieveNbaGameRows: async () => schedule.rows,
+    retrieveNbaSchedule: async () => (schedule.live ? null : schedule.rows.schedule[0]), retrieveNbaGameRows: async () => schedule.rows,
+    retrieveNbaProcessedGame: async () => schedule.live,
+}));
+// a game in progress as ESPN's page says it, for the live case alone
+vi.mock('../src/resources/espn', async (orig) => ({
+    ...(await orig<typeof import('../src/resources/espn')>()),
+    retrieveGamePageGuarded: async () => ({ page: { gameId: 401766458, gamepackageJSON: { header: { competitions: [{ date: '2025-04-15T23:30Z', status: { type: { name: 'STATUS_IN_PROGRESS', completed: false } }, competitors: [] }] } } }, regressed: false }),
 }));
 
 import NbaPlaysTable from '../src/components/nba/game/NbaPlaysTable.astro';
 import TeamTwoForOne from '../src/components/nba/TeamTwoForOne.astro';
-import { fromDataApi, type NbaGame } from '../src/resources/nbaGame';
+import { fromDataApi, type NbaGame, type NbaPlay } from '../src/resources/nbaGame';
 import { hasTwoForOne, retrieveTwoForOneGame, retrieveTwoForOneSeason, SEASON_LIMIT } from '../src/resources/twoForOne';
 import { prepareBasketballGame } from '../src/routes/basketball/game';
 import { prepareBasketballTeam } from '../src/routes/basketball/team';
 import { FLAGS } from '../src/utils/features';
-import { MIN_SAMPLE, twoForOneCard, wentTwoForOnePlays, type GameFlaggedRow, type SeasonChoiceRow } from '../src/utils/twoForOne';
+import { isChoice, MIN_SAMPLE, twoForOneCard, wentTwoForOnePlays, type GameFlaggedRow, type SeasonChoiceRow } from '../src/utils/twoForOne';
 import { bballOnly } from './helpers/flags';
 
 const GAME = { nba: fix('nba/game_401766458_api.json'), wnba: fix('wnba/game_401736289_api.json') };
@@ -83,7 +91,7 @@ const cells = (html: string) => Object.fromEntries([...html.matchAll(/<tr data-r
 
 beforeAll(() => { vi.stubGlobal('fetch', () => { throw new Error('unmocked network read'); }); });
 afterAll(() => { vi.unstubAllGlobals(); });
-beforeEach(() => { api.mode = 'ok'; api.calls.length = 0; });
+beforeEach(() => { api.mode = 'ok'; api.calls.length = 0; schedule.live = null; });
 
 describe("the card's numbers are sdv-py's two_for_one_summary", () => {
     test.each(['nba', 'wnba'] as const)('%s 2026: every team and the league', (lg) => {
@@ -105,7 +113,7 @@ describe("the card's numbers are sdv-py's two_for_one_summary", () => {
         for (const lg of ['nba', 'wnba'] as const) {
             const { season, oracle } = FIX[lg];
             const half = (o: { net_diff_lo: number; net_diff_hi: number }) => (o.net_diff_hi - o.net_diff_lo) / 2;
-            for (const o of oracle.teams) {
+            for (const o of oracle.teams.filter((t) => Math.min(t.n_went, t.n_held) >= MIN_SAMPLE)) {
                 const r = twoForOneCard(season, o.offense_team_id)!.team.netMargin! / half(o);
                 expect(r, `${lg} ${o.offense_team_id}`).toBeGreaterThan(0.85);
                 expect(r, `${lg} ${o.offense_team_id}`).toBeLessThan(1.45);
@@ -113,13 +121,21 @@ describe("the card's numbers are sdv-py's two_for_one_summary", () => {
             expect(Math.abs(twoForOneCard(season, oracle.teams[0].offense_team_id)!.league.netMargin! / half(oracle.league) - 1)).toBeLessThan(0.1);
         }
     });
-    test('a 4th quarter or overtime past a 10-point margin is left out, and so is one with no margin', () => {
-        const late = FIX.nba.season.find((r) => r.period === 4 && r.margin_at_change === 10)!;
+    test('a small sample has no range: a few games can agree to the decimal', () => {
+        // the Bulls over the season's first 200 games: nine went, five held, and no game moves the gap
+        const early = twoForOneCard(FIX.nba.season.filter((r) => r.game_id <= '0022500200'), 1610612741)!.team;
+        expect([early.went, early.held, early.net]).toEqual([9, 5, 6]);
+        expect(early.netMargin).toBeNull();
+    });
+    test('garbage time is left out, and so is a 4th quarter or overtime past a 10-point margin or with none', () => {
+        const late = FIX.nba.season.find((r) => r.period === 4 && r.margin_at_change === 10 && !r.is_garbage_time)!;
         const only = (r: Partial<SeasonChoiceRow>) => twoForOneCard([{ ...late, ...r }], late.offense_team_id);
         expect(only({})).not.toBeNull();
         expect(only({ margin_at_change: -11 })).toBeNull();
         expect(only({ margin_at_change: null })).toBeNull();
         expect(only({ margin_at_change: 30, period: 3 })).not.toBeNull();
+        expect(only({ is_garbage_time: true })).toBeNull();
+        expect(only({ is_garbage_time: null })).toBeNull();
     });
     test('no possession: no card; one choice only: no gap to show', () => {
         expect(twoForOneCard(FIX.nba.season, 1)).toBeNull();
@@ -133,7 +149,7 @@ describe('the reads', () => {
     test("the season: the league's regular-season went and held possessions, one read whatever the team", async () => {
         await retrieveTwoForOneSeason('nba', 2026);
         await retrieveTwoForOneSeason('wnba', 2026);
-        const q = { season: '2026', two_for_one__ne: 'other', is_garbage_time: 'false', select: 'game_id,offense_team_id,period,two_for_one,change_clock,extra_possession,sequence_net,margin_at_change', limit: String(SEASON_LIMIT) };
+        const q = { season: '2026', two_for_one__ne: 'other', select: 'game_id,offense_team_id,period,two_for_one,change_clock,extra_possession,sequence_net,margin_at_change,is_garbage_time', limit: String(SEASON_LIMIT) };
         expect(api.calls).toEqual([['nba_stats', 'possessions', { ...q, game_id__like: '002%' }], ['wnba_stats', 'possessions', { ...q, game_id__like: '102%' }]]);
     });
     test('the pros only; a table without the columns is pending, any other failure throws', async () => {
@@ -143,6 +159,14 @@ describe('the reads', () => {
         expect((await retrieveTwoForOneGame('wnba', 2025, '401736289')).rows).toEqual([]);
         api.mode = 'down';
         await expect(retrieveTwoForOneSeason('nba', 2026)).rejects.toThrow('fetch failed');
+        api.mode = 'bad-query'; // a 400 about anything but the 2-for-1 columns is our query's fault, not "not loaded"
+        await expect(retrieveTwoForOneSeason('nba', 2026)).rejects.toThrow('gameid');
+        await expect(retrieveTwoForOneGame('nba', 2025, '401766458')).rejects.toThrow('gameid');
+    });
+    test('a read that fills its cap is a failed read, never a short one', async () => {
+        api.mode = 'capped';
+        await expect(retrieveTwoForOneSeason('nba', 2026)).rejects.toThrow('at the 10000 cap');
+        await expect(retrieveTwoForOneGame('nba', 2025, '401766458')).rejects.toThrow('at the 100 cap');
     });
 });
 
@@ -200,6 +224,7 @@ describe('rendered', () => {
     });
     test('a rate under the sample is muted, said in text and explained in the note', async () => {
         const few = FIX.nba.season.filter((r) => r.offense_team_id !== NETS || r.game_id < '0022500330');
+        const rangeCell = (h: string) => cells(h)['net-range'];
         const data = twoForOneCard(few, NETS)!;
         expect(data.team.went).toBeGreaterThanOrEqual(MIN_SAMPLE);
         expect(data.team.held).toBeLessThan(MIN_SAMPLE);
@@ -207,6 +232,7 @@ describe('rendered', () => {
         const small = [...html.matchAll(/<tr data-row="([^"]+)"[^>]*>([\s\S]*?)<\/tr>/g)].filter((m) => m[2].includes('data-small="1"')).map((m) => m[1]);
         expect(small).toEqual(['extra-held', 'net', 'net-range']);
         expect(html.match(/text-muted" data-small="1"/g)).toHaveLength(3);
+        expect(rangeCell(html)[0]).toBe('— (small sample)');
         expect(html.match(/\(small sample\)/g)).toHaveLength(3);
         expect(html).toContain(`Gray: fewer than ${MIN_SAMPLE} possessions.`);
     });
@@ -216,6 +242,8 @@ describe('rendered', () => {
         expect(text(html)).toContain('describes what happened, not what going 2-for-1 causes');
         const id = html.match(/popovertarget="([^"]+)"/)![1];
         expect(html).toContain(`<div id="${id}" popover`);
+        // the range's meaning is in the tap definition, not only in a hover title
+        expect(html.split(`<div id="${id}" popover`)[1]).toContain("The 90% range is that gap's margin of error");
     });
     test('a failed read says so; off, no section and no link', async () => {
         expect(await card({ data: null })).toContain('The 2025-26 2-for-1 numbers are temporarily unavailable.');
@@ -241,6 +269,35 @@ describe('rendered', () => {
             expect(wentTwoForOnePlays(g, { teams: null, rows }).size).toBe(0);
             expect(wentTwoForOnePlays(g, { teams: teams('nba'), rows: went('nba').map((r) => ({ ...r, first_shot_clock: r.first_shot_clock! + 2 })) }).size).toBe(0);
         });
+        test("the card's rule: a went possession in garbage time, or late past 10 points, is not marked", () => {
+            for (const lg of ['nba', 'wnba'] as const) {
+                const marks = (over: Partial<GameFlaggedRow>) => wentTwoForOnePlays(game(lg), { teams: teams(lg), rows: went(lg).map((r) => ({ ...r, ...over })) }).size;
+                expect(marks({ is_garbage_time: true }), lg).toBe(0);
+                expect(went(lg).every(isChoice), lg).toBe(true);
+            }
+            const ot = FIX.wnba.game.rows.find((r) => r.two_for_one === 'went' && r.period === 5)!;
+            const marked = (margin_at_change: number | null) => wentTwoForOnePlays(game('wnba'), { teams: teams('wnba'), rows: [{ ...ot, margin_at_change }] }).size;
+            expect([marked(10), marked(-11), marked(null)]).toEqual([1, 0, 0]);
+        });
+        test('only a field goal try is marked: a rebound or free throw at the clock is not', () => {
+            const g = game('nba');
+            const home = Number(g.home.team.id);
+            const fg = (p: NbaPlay) => p.shootingPlay && !/free throw/i.test(p.typeText ?? '');
+            // real plays of the home team with no field goal try of theirs within two seconds
+            const alone = g.plays.filter((p) => p.teamId === home && !fg(p) && p.period < 4 && !g.plays.some((x) => x.teamId === home && x.period === p.period && fg(x) && Math.abs(seconds(x.clock) - seconds(p.clock)) < 2));
+            expect(alone.some((p) => /rebound/i.test(p.typeText ?? ''))).toBe(true);
+            expect(alone.some((p) => /free throw/i.test(p.typeText ?? ''))).toBe(true);
+            const rows = alone.map((p) => ({ ...went('nba')[0], offense_team_id: teams('nba').home, period: p.period, first_shot_clock: seconds(p.clock) }));
+            expect(wentTwoForOnePlays(g, { teams: teams('nba'), rows }).size).toBe(0);
+        });
+        test('of two tries at the same clock (a putback) the first is marked', () => {
+            const g = game('nba');
+            const reads = { teams: teams('nba'), rows: went('nba').slice(0, 1) };
+            const [first] = wentTwoForOnePlays(g, reads);
+            const i = g.plays.findIndex((p) => p.id === first);
+            const plays = [...g.plays.slice(0, i + 1), { ...g.plays[i], id: 'putback' }, ...g.plays.slice(i + 1)];
+            expect([...wentTwoForOnePlays({ ...g, plays }, reads)]).toEqual([first]);
+        });
         test.each([['the plain table', false], ['the filtered table', true]] as const)('%s: the mark sits on those plays alone, with its label', async (_, controls) => {
             const g = game('nba');
             const render = (x: NbaGame) => container.renderToString(NbaPlaysTable, { props: { game: x }, locals: { league: 'nba', flagOverrides: { 'bball-pbp-controls': controls } } as unknown as App.Locals });
@@ -248,7 +305,10 @@ describe('rendered', () => {
             const rows = [...html.matchAll(/<tr[^>]*>(?:(?!<\/tr>)[\s\S])*data-flag="bball-two-for-one"[\s\S]*?<\/tr>/g)].map((m) => text(m[0]));
             expect(rows).toHaveLength(2);
             for (const r of rows) expect(r).toContain(' Went 2-for-1');
+            // what the mark means, in text once above the plays: a title never shows on a phone
+            expect(html.match(/id="two-for-one-key"/g)).toHaveLength(1);
             expect(await render(g)).not.toContain('2-for-1');
+            expect(await render({ ...g, twoForOnePlays: new Set<string>() })).not.toContain('2-for-1');
         });
         test('the route: one more read for a final with the flag on, none off; no rows yet is held for the season window', async () => {
             const run = async (lg: Lg, on = true) => {
@@ -262,7 +322,7 @@ describe('rendered', () => {
             expect(api.calls).toEqual([]);
             const YEAR = 60 * 60 * 24 * 7 * 52;
             expect(await run('nba')).toMatchObject({ hold: { maxAge: YEAR } });
-            expect(possessionReads()).toEqual([['nba_stats', 'possessions', { season: '2025', game_id: '0052400101', two_for_one__isnull: 'false', select: 'offense_team_id,period,two_for_one,first_shot_clock', limit: '100' }]]);
+            expect(possessionReads()).toEqual([['nba_stats', 'possessions', { season: '2025', game_id: '0052400101', two_for_one__isnull: 'false', select: 'offense_team_id,period,two_for_one,first_shot_clock,margin_at_change,is_garbage_time', limit: '100' }]]);
             expect((await run('wnba')).marks?.size).toBe(2);
             api.mode = 'no-columns';
             const none = await run('wnba');
@@ -270,6 +330,15 @@ describe('rendered', () => {
             expect(none.hold).toMatchObject({ maxAge: 6 * 60 * 60 });
             api.mode = 'down';
             expect(await run('nba')).toMatchObject({ marks: undefined, hold: false });
+        });
+        test('the route, a live game: no read and no marks, though the log would flag it', async () => {
+            const live = fix('nba/game_401766458_processor.json');
+            schedule.live = { ...live, status: { ...live.status, completed: false, name: 'STATUS_IN_PROGRESS' } };
+            const r = ok(await prepareBasketballGame(fakeAstro('/nba/game/401766458', '401766458').astro, 'nba')) as { game: NbaGame };
+            expect(r.game.status.completed).toBe(false);
+            expect(r.game.plays.length).toBeGreaterThan(400);
+            expect(r.game.twoForOnePlays).toBeUndefined();
+            expect(api.calls).toEqual([]);
         });
     });
 });

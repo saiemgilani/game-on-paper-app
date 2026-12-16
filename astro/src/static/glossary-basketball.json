@@ -289,7 +289,7 @@
         },
         {
             "term": "Two-for-one (2-for-1)",
-            "definition": "Shooting early near the end of a period to get the ball back for the last shot. It counts when a team gets the ball with 33 to 46 seconds left: went if its first shot leaves 27 or more seconds, held if the possession ends with 24 or fewer, neither after an early turnover or foul trip. Net points run from that possession to the end of the period, comparing went and held at the same second on the clock.",
+            "definition": "Shooting early near the end of a period to get the ball back for the last shot. It counts when a team gets the ball with 33 to 46 seconds left: went if its first shot leaves 27 or more seconds, held if the possession ends with 24 or fewer, neither after an early turnover or foul trip. Net points run from that possession to the end of the period, comparing went and held at the same second on the clock. The 90% range is that gap's margin of error: when it runs from below zero to above it, the gap could be luck.",
             "source": "",
             "flag": "bball-two-for-one",
             "leagues": [
