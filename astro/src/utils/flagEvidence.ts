@@ -602,6 +602,10 @@ export const FLAG_EVIDENCE: Record<string, FlagEvidence> = {
         leagues: ['cfb', 'nfl'], routes: ['/history/champions', '/nfl/history/champions'],
         reads: ['cfb/schedule', 'nfl/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [860],
     },
+    'pregame-talent': {
+        leagues: ['cfb'], routes: ['/game/401874396', '/game/401874432'], reads: ['cfb/team_talent'], gates: ['owner-decision'], prs: [863],
+        todo: 'the sample routes are 2026 bowl games, pregame only until they kick off (2026-12-31, 2027-01-02): swap in a scheduled game after',
+    },
     'nfl-situational': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],
         gates: ['owner-decision'], prs: [723],
