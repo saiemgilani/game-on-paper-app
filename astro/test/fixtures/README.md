@@ -1080,6 +1080,26 @@ NFL's finals from `nfl.schedule`, gives the same games and values cell for cell 
 
 **To regenerate:** re-read the URLs above (Bearer key) and gzip `{ game_excitement, schedule }` per league. The tests pin
 the counts, the top games (college 401760426, GEI 8.60; NFL 401772834, GEI 8.73) and the postseason counts.
+## `champions-cfb.json.gz`, `champions-nfl.json.gz`
+The champions pages' own reads (S13, `resources/champions.ts`): college `{ schedule }`, the 1,063 `cfb.schedule` postseason
+rows (`season_type_id` 3) of 2004 through 2026, every division (FBS bowls and the CFP; the FCS, Division II and III
+playoffs; 2026's bowls, most not yet played); the NFL `{ schedule, espn_schedule }`, nflverse's 24 Super Bowl rows of 2002-2025
+(`nfl.schedule`, `game_type` SB) and ESPN's 276 postseason rows of 2002-2025 (`nfl.espn_schedule`).
+
+**Provenance (2026-12-15 22:07 UTC):** captured from the live Data API with the pages' queries:
+`/v1/cfb/schedule?season_type_id=3&season__gte=2004&select=game_id,season,completed,home_id,home_team,home_abbreviation,home_points,away_id,away_team,away_abbreviation,away_points,notes,playoff_competition,playoff_round&limit=50000`,
+`/v1/nfl/schedule?game_type=SB&season__gte=2002&select=season,game_id,game_type,espn,home_team,away_team,home_score,away_score&limit=50000`
+and `/v1/nfl/espn_schedule?season_type_id=3&season__gte=2002&select=game_id,season,completed,home_id,home_team,home_abbreviation,home_points,away_id,away_team,away_abbreviation,away_points,nflverse_game_id&limit=50000`.
+No hand edits (each answer's `data`, gzipped). What they show: the `playoff_*` columns are filled for the CFP only (2014 on);
+the BCS title game's note names it in 2006 and 2008-2013 ("FEDEX BCS NATIONAL CHAMPIONSHIP GAME"), not in 2004 ("ORANGE
+BOWL"), 2005 ("The Rose Bowl Game presented by Citi") or 2007 (no note), which `utils/champions.ts` pins by game id. Every
+nflverse Super Bowl's `espn` id is an `espn_schedule` row with the same nflverse id and score.
+
+**Used by:** `test/champions.test.ts`, which checks the picks against the historical record (each season's champion,
+written down apart from the code).
+
+**To regenerate:** re-read the three URLs above (Bearer key) and gzip `{ schedule }` and `{ schedule, espn_schedule }`.
+A new season adds one title game to each league; update the record in the test.
 ## `nba-cup-2027.json.gz`
 The NBA Cup snapshot of 2026-11-03 (2026-27, five days into Group Play), as sdv-db's `nba_stats.cup_sims` and
 `cup_standings` routes serve it (BB-D30, sdv-db #188): `{snapshot, sims, standings}`, 30 rows each. `sims` is sdv-db's

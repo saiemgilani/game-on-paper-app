@@ -160,6 +160,8 @@ function buildEntries(): SitemapEntry[] {
         if (FLAGS['all-time-leaderboards'] === 'on' && !plusRedirects()) {
             for (const c of PLAYER_LEADERBOARD_CATEGORIES) out.push({ loc: lp(`/all-time/players/${c}`), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         }
+        // the champions page (S13) once its flag is public; a gated route 404s
+        if (FLAGS['champions'] === 'on') out.push({ loc: lp('/history/champions'), lastmod: today, changefreq: 'monthly', priority: '0.5' });
         for (const team of retrieveAllTeams(league)) {
             out.push({
                 loc: lp(`/team/${team.team_id}`),
