@@ -1080,6 +1080,19 @@ NFL's finals from `nfl.schedule`, gives the same games and values cell for cell 
 
 **To regenerate:** re-read the URLs above (Bearer key) and gzip `{ game_excitement, schedule }` per league. The tests pin
 the counts, the top games (college 401760426, GEI 8.60; NFL 401772834, GEI 8.73) and the postseason counts.
+## `rolling-windows-2025.json.gz`
+The Form page's own reads (S1, `resources/form.ts`), both leagues' 2025 season: `{ cfb, nfl }`, each with three views of
+`rolling_windows` (`dropback_100_epa`, `carry_50_success_rate`, `play_150_epa`: 265 / 682 / 234 college rows, 70 / 162 / 32
+NFL) and `teams`, the season's team list (136 FBS, 32 NFL).
+
+**Provenance (2026-12-16 02:39 UTC):** captured from the live Data API with the page's queries, no hand edits:
+`/v1/<league>/rolling_windows?season=2025&metric=<epa|success_rate>&window_unit=<dropback|carry|play>&window_n=<100|50|150>&entity_type=<player|team>&qualified=true&select=entity_id,entity_name,team_id,cur,prev,season_start,career_baseline,delta_prev,delta_season,delta_career,delta_prev_rank,last_event_date,as_of_date&limit=5000`
+and `/v1/<league>/team_summaries?season=2025&select=team_id,pos_team&limit=400`. What they show: `qualified` is a full
+window (`n` = `window_n` on every such row and on no other); `team_id` is a number in cfb and a string in nfl; the college
+table ranks FCS teams too, which the team list drops; `as_of_date` is the season's last game (2026-01-19, 2026-02-08).
+
+**Used by:** `test/form.test.ts`, which sorts its expected orders from these rows itself. **To regenerate:** the same reads
+with an `SDV_AUTH_TOKEN`; a republish can move the few names and values the page tests spell out (Malik Willis, Joe Burrow).
 ## `champions-cfb.json.gz`, `champions-nfl.json.gz`
 The champions pages' own reads (S13, `resources/champions.ts`): college `{ schedule }`, the 1,063 `cfb.schedule` postseason
 rows (`season_type_id` 3) of 2004 through 2026, every division (FBS bowls and the CFP; the FCS, Division II and III
