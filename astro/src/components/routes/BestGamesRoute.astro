@@ -107,7 +107,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
                   <a href={href(g.gameId)}>
                     {[g.away, g.home].map((t, j) => (
                       <Fragment>
-                        {j === 1 && (<span class="text-muted mx-1">@</span>)}
+                        {j === 1 && (<span class="mx-1">@</span>)}
                         <img class={`team-logo-${t.id} me-1`} width="18" height="18" src={logo(t.id)} alt="" loading="lazy" />
                         <span class="d-md-none">{t.abbr}</span><span class="d-none d-md-inline">{t.name}</span>
                         <span class:list={['numeral', 'ms-1', won(g, t) && 'fw-bold']}>{t.score ?? '—'}</span>

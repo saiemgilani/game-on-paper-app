@@ -210,6 +210,14 @@ describe('the template', () => {
         expect(withoutRoot(html)).not.toContain('NaN');
         expect(withoutRoot(html)).not.toContain('undefined');
     });
+    test('both teams and the "@" between them read as one link: nothing inside it is muted', async () => {
+        const links = (await page('/wnba/best-games?season=2025')).match(/<a href="\/wnba\/game\/\d+">.*?<\/a>/gs) ?? [];
+        expect(links).toHaveLength(BOARD_SIZE);
+        for (const link of links) {
+            expect(link).toContain('<span class="mx-1">@</span>');
+            expect(link).not.toContain('text-muted');
+        }
+    });
     test("the fallback label and the filters' state", async () => {
         const html = await page('/wnba/best-games');
         expect(html).toContain('id="best-games-fallback">The 2026 season has no completed games yet. These are 2025\'s best games.');
