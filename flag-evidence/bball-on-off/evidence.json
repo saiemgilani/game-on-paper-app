@@ -1,6 +1,6 @@
 {
  "flag": "bball-on-off",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -44,7 +44,7 @@
      "read": "nba_stats/player_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:00:53.165656+00:00",
+     "ingested_at": "2026-12-16T16:01:21.134934+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +52,7 @@
      "read": "nba_stats/player_wowy",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:00:53.393228+00:00",
+     "ingested_at": "2026-12-16T16:01:21.342899+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -60,7 +60,7 @@
      "read": "wnba_stats/player_on_off",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:28.509123+00:00",
+     "ingested_at": "2026-12-16T16:04:02.465959+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -68,7 +68,7 @@
      "read": "wnba_stats/player_wowy",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:28.648425+00:00",
+     "ingested_at": "2026-12-16T16:04:02.639430+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -76,7 +76,7 @@
      "read": "mbb/player_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:05:17.060090+00:00",
+     "ingested_at": "2026-12-16T16:07:38.240316+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -84,7 +84,7 @@
      "read": "mbb/player_wowy",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:05:18.100241+00:00",
+     "ingested_at": "2026-12-16T16:07:39.321856+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -92,7 +92,7 @@
      "read": "wbb/player_on_off",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:09:52.666436+00:00",
+     "ingested_at": "2026-12-16T16:12:13.612605+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -100,7 +100,7 @@
      "read": "wbb/player_wowy",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:09:53.495529+00:00",
+     "ingested_at": "2026-12-16T16:12:14.398182+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -108,7 +108,7 @@
      "read": "nba_stats/player_bio",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T15:06:23.796365+00:00",
+     "ingested_at": "2026-12-16T15:30:01.046908+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -125,7 +125,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612750?season=2027",
@@ -165,7 +165,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -187,23 +187,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 3019 ms",
+   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 2888 ms; /mbb/team/150?season=2027: CLS 0.000, LCP 2507 ms",
    "routes": [
     {
      "route": "/nba/team/1610612750?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3018.9992821565284,
+     "cls": 0,
+     "lcp_ms": 2887.5199999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2470.161000000001,
+     "cls": 0,
+     "lcp_ms": 2507.1178,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -246,7 +246,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

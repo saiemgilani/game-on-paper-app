@@ -1,6 +1,6 @@
 {
  "flag": "admin-accounts",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -100,7 +100,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

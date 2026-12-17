@@ -1,6 +1,6 @@
 {
  "flag": "deserved-wins-sort",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -68,20 +68,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/deserved-wins?sort=deserved_wins: CLS 0.000, LCP 2873 ms; /year/2025/teams/deserved-wins?sort=paper_index_wins: CLS 0.000, LCP 2746 ms",
+   "reason": "/year/2025/teams/deserved-wins?sort=paper_index_wins: CLS 0.000, LCP 2738 ms",
    "routes": [
     {
      "route": "/year/2025/teams/deserved-wins?sort=deserved_wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 2872.685,
+     "lcp_ms": 2445.4465,
      "runs": 3,
      "cls_observed": 0.000014988605204458398,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/year/2025/teams/deserved-wins?sort=paper_index_wins",
-     "cls": 0.0000209847684552259,
-     "lcp_ms": 2746.3029999999994,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2737.9033499999996,
      "runs": 3,
      "cls_observed": 0.000014988605204458398,
      "status": "warn"
@@ -113,7 +113,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

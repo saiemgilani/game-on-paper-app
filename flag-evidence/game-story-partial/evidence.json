@@ -1,6 +1,6 @@
 {
  "flag": "game-story-partial",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -81,12 +81,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/302450005: CLS 0.000, LCP 2673 ms; /game/272580024: CLS 0.000, LCP 2563 ms",
+   "reason": "/game/302450005: CLS 0.000, LCP 2828 ms",
    "routes": [
     {
      "route": "/game/302450005",
      "cls": 0,
-     "lcp_ms": 2672.6179249999996,
+     "lcp_ms": 2828.1867749999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -94,10 +94,10 @@
     {
      "route": "/game/272580024",
      "cls": 0,
-     "lcp_ms": 2563.2729999999997,
+     "lcp_ms": 2497.21055,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -120,7 +120,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

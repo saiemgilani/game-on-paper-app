@@ -1,6 +1,6 @@
 {
  "flag": "game-finder",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -94,7 +94,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/games/find @ mobile: no [data-flag=\"game-finder\"]; /nfl/games/find @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ desktop: no [data-flag=\"game-finder\"]; /mbb/games/find @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /mbb/games/find @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]",
+   "reason": "/nfl/games/find @ mobile: 12 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nfl/games/find @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /mbb/games/find @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /mbb/games/find @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]",
    "loads": [
     {
      "route": "/games/find",
@@ -122,14 +122,28 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "12 console errors: %c%d font-size:0;color:transparent NaN",
       "no [data-flag=\"game-finder\"]"
      ],
-     "errors": [],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
      "root_retry": {
       "missing": [
        "game-finder"
       ],
-      "first_errors": 0
+      "first_errors": 8
      }
     },
     {
@@ -151,7 +165,7 @@
       "missing": [
        "game-finder"
       ],
-      "first_errors": 4
+      "first_errors": 8
      }
     },
     {
@@ -173,7 +187,7 @@
       "missing": [
        "game-finder"
       ],
-      "first_errors": 0
+      "first_errors": 8
      }
     },
     {
@@ -182,14 +196,28 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "12 console errors: %c%d font-size:0;color:transparent NaN",
       "no [data-flag=\"game-finder\"]"
      ],
-     "errors": [],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
      "root_retry": {
       "missing": [
        "game-finder"
       ],
-      "first_errors": 4
+      "first_errors": 12
      }
     },
     {
@@ -247,7 +275,7 @@
    ]
   },
   "E3": {
-   "reason": "/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/games/find: CLS 0.000, LCP 2659 ms; /nba/games/find: CLS 0.000, LCP 2780 ms; /mbb/games/find: CLS 0.000, LCP 2662 ms",
+   "reason": "/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/games/find: CLS 0.000, LCP 2745 ms; /nba/games/find: CLS 0.000, LCP 2559 ms; /mbb/games/find: CLS 0.063, LCP 2576 ms",
    "routes": [
     {
      "route": "/games/find",
@@ -259,23 +287,23 @@
     {
      "route": "/nfl/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2659.1286499999997,
+     "lcp_ms": 2744.87725,
      "runs": 3,
-     "cls_observed": 0.06286564421629896,
+     "cls_observed": 0.06296972215359044,
      "status": "warn"
     },
     {
      "route": "/nba/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2779.9877500000002,
+     "lcp_ms": 2559.4242999999997,
      "runs": 3,
-     "cls_observed": 0.06296715206134357,
+     "cls_observed": 0.06296972215359044,
      "status": "warn"
     },
     {
      "route": "/mbb/games/find",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2662.3907000000004,
+     "cls": 0.06318267239506889,
+     "lcp_ms": 2575.9735499999997,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
      "status": "warn"
@@ -337,7 +365,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

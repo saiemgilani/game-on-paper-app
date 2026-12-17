@@ -1,6 +1,6 @@
 {
  "flag": "nfl-disagreed-results",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -32,7 +32,7 @@
      "read": "nfl/paper_index_games",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T15:10:57.822583+00:00",
+     "ingested_at": "2026-12-17T02:01:05.463621+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -100,7 +100,7 @@
     {
      "route": "/nfl/year/2025/type/2/week/10",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2352.7802999999994,
+     "lcp_ms": 2452.6723,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -108,7 +108,7 @@
     {
      "route": "/nfl/year/2024/type/3/week/1",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2425.602,
+     "lcp_ms": 2320.71405,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -138,7 +138,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

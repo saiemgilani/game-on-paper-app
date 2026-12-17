@@ -1,6 +1,6 @@
 {
  "flag": "football-best-games",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -38,7 +38,7 @@
      "read": "cfb/game_excitement",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T19:28:47.038451+00:00",
+     "ingested_at": "2026-12-16T17:31:07.784781+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -46,7 +46,7 @@
      "read": "cfb/schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-14T15:03:39.467905+00:00",
+     "ingested_at": "2026-12-16T15:12:45.985187+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +54,7 @@
      "read": "nfl/game_excitement",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T21:02:30.512215+00:00",
+     "ingested_at": "2026-12-17T02:01:36.759578+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "nfl/espn_schedule",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T21:02:23.114211+00:00",
+     "ingested_at": "2026-12-17T02:01:28.987842+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -141,12 +141,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/best-games: CLS 0.000, LCP 3110 ms; /nfl/best-games: CLS 0.000, LCP 3887 ms; /game/401760426: CLS 0.000, LCP 2765 ms; /nfl/game/401772834: CLS 0.000, LCP 2625 ms",
+   "reason": "/best-games: CLS 0.000, LCP 3413 ms; /game/401760426: CLS 0.000, LCP 2836 ms; /nfl/game/401772834: CLS 0.000, LCP 2919 ms",
    "routes": [
     {
      "route": "/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3110.08875,
+     "lcp_ms": 3412.8445111881338,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -154,15 +154,15 @@
     {
      "route": "/nfl/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3886.676225,
+     "lcp_ms": 2314.7786000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/game/401760426",
-     "cls": 0,
-     "lcp_ms": 2765.2962749999997,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2835.8079,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -170,7 +170,7 @@
     {
      "route": "/nfl/game/401772834",
      "cls": 0,
-     "lcp_ms": 2624.6020000000008,
+     "lcp_ms": 2918.5575000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -206,7 +206,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

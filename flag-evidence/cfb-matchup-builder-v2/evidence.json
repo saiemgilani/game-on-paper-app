@@ -1,6 +1,6 @@
 {
  "flag": "cfb-matchup-builder-v2",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -30,7 +30,7 @@
      "read": "cfb/ratings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T15:01:59.478503+00:00",
+     "ingested_at": "2026-12-16T15:10:25.810535+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -93,12 +93,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390: CLS 0.000, LCP 2730 ms; /game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home: CLS 0.000, LCP 2875 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away: CLS 0.000, LCP 2866 ms",
+   "reason": "/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390: CLS 0.000, LCP 2737 ms; /game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home: CLS 0.000, LCP 2887 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away: CLS 0.000, LCP 3039 ms",
    "routes": [
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2729.6374499999997,
+     "lcp_ms": 2737.201,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -106,7 +106,7 @@
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2875.2580000000007,
+     "lcp_ms": 2886.57875,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -114,7 +114,7 @@
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2866.0562,
+     "lcp_ms": 3039.1476500000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -147,7 +147,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

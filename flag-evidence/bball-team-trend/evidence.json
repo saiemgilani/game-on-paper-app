@@ -1,6 +1,6 @@
 {
  "flag": "bball-team-trend",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -43,7 +43,7 @@
      "read": "nba_stats/team_luck",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:00:17.960548+00:00",
+     "ingested_at": "2026-12-16T16:00:16.496351+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -51,7 +51,7 @@
      "read": "wnba_stats/team_luck",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:12.024721+00:00",
+     "ingested_at": "2026-12-16T16:03:31.509038+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -59,7 +59,7 @@
      "read": "mbb/team_luck",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:03:44.741158+00:00",
+     "ingested_at": "2026-12-16T16:05:47.455871+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -67,7 +67,7 @@
      "read": "wbb/team_luck",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:08:09.501309+00:00",
+     "ingested_at": "2026-12-16T16:10:45.090820+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -76,7 +76,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x9, not counted)",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
@@ -88,7 +88,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -158,7 +158,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     }
@@ -166,28 +166,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 2732 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2506 ms",
+   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 2883 ms; /mbb/team/150?season=2027#trend: CLS 0.000, LCP 2507 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2605 ms",
    "routes": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
-     "cls": 0,
-     "lcp_ms": 2731.998,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2883.3295,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027#trend",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2470.161000000001,
+     "cls": 0,
+     "lcp_ms": 2507.1178,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
-     "cls": 0,
-     "lcp_ms": 2505.85315,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2605.1219999999994,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

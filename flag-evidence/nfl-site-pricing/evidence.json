@@ -1,6 +1,6 @@
 {
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -33,19 +33,11 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/nfl/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN; /nfl/pricing @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/nfl/pricing",
      "device": "mobile",
-     "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
-    },
-    {
-     "route": "/nfl/pricing",
-     "device": "desktop",
      "http": 200,
      "ok": false,
      "problems": [
@@ -61,17 +53,40 @@
       "%c%o font-size:0;color:transparent {}",
       "%c%o font-size:0;color:transparent {}"
      ]
+    },
+    {
+     "route": "/nfl/pricing",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "12 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/pricing: CLS 0.058, LCP 2609 ms",
+   "reason": "/nfl/pricing: CLS 0.058, LCP 2473 ms",
    "routes": [
     {
      "route": "/nfl/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2609.3161000000005,
+     "lcp_ms": 2473.2180000000008,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -105,7 +120,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

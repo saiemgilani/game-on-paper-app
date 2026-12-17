@@ -1,6 +1,6 @@
 {
  "flag": "nfl-player-war",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -80,22 +80,22 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nfl/players/3139477?season=2025: CLS 0.000, LCP 6323 ms; /nfl/players/16800?season=2024: CLS 0.004, LCP 7001 ms",
+   "reason": "/nfl/players/3139477?season=2025: CLS 0.000, LCP 6338 ms; /nfl/players/16800?season=2024: CLS 0.003, LCP 7316 ms",
    "routes": [
     {
      "route": "/nfl/players/3139477?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6322.69665,
+     "lcp_ms": 6337.6034,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
     },
     {
      "route": "/nfl/players/16800?season=2024",
-     "cls": 0.003811777108142524,
-     "lcp_ms": 7000.701000000001,
+     "cls": 0.002690944646964741,
+     "lcp_ms": 7316.1149000000005,
      "runs": 3,
-     "cls_observed": 0.0035681699893028015,
+     "cls_observed": 0.0029057310748881685,
      "status": "fail"
     }
    ]
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

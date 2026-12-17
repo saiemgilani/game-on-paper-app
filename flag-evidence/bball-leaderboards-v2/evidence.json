@@ -1,6 +1,6 @@
 {
  "flag": "bball-leaderboards-v2",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -54,7 +54,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T15:05:34.449246+00:00",
+     "ingested_at": "2026-12-16T15:27:47.971768+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -94,7 +94,7 @@
      "read": "nba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:00:16.967124+00:00",
+     "ingested_at": "2026-12-16T16:00:11.843141+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -102,7 +102,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:00:17.557472+00:00",
+     "ingested_at": "2026-12-16T16:00:16.108915+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +110,7 @@
      "read": "nba_stats/team_season_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:00:48.794288+00:00",
+     "ingested_at": "2026-12-16T16:01:12.900696+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -118,7 +118,7 @@
      "read": "nba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:00:42.964584+00:00",
+     "ingested_at": "2026-12-16T16:00:58.761224+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -126,7 +126,7 @@
      "read": "wnba_stats/team_season_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:11.323619+00:00",
+     "ingested_at": "2026-12-16T16:03:30.732475+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -134,7 +134,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:11.742037+00:00",
+     "ingested_at": "2026-12-16T16:03:31.197659+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -142,7 +142,7 @@
      "read": "wnba_stats/team_season_flow",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:25.298463+00:00",
+     "ingested_at": "2026-12-16T16:03:52.659016+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -150,7 +150,7 @@
      "read": "wnba_stats/lineup_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:21.929820+00:00",
+     "ingested_at": "2026-12-16T16:03:42.609691+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -158,7 +158,7 @@
      "read": "mbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:03:36.288773+00:00",
+     "ingested_at": "2026-12-16T16:05:31.812424+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -166,7 +166,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T22:44:04.784029+00:00",
+     "ingested_at": "2026-12-16T22:30:15.761402+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -174,7 +174,7 @@
      "read": "mbb/team_season_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:04:55.918407+00:00",
+     "ingested_at": "2026-12-16T16:07:17.466673+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -182,7 +182,7 @@
      "read": "mbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:04:46.915955+00:00",
+     "ingested_at": "2026-12-16T16:07:07.084903+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -190,7 +190,7 @@
      "read": "wbb/team_season_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:07:55.971036+00:00",
+     "ingested_at": "2026-12-16T16:10:34.156406+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -198,7 +198,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T22:44:54.325786+00:00",
+     "ingested_at": "2026-12-16T22:31:01.697710+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -206,7 +206,7 @@
      "read": "wbb/team_season_flow",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:09:32.904946+00:00",
+     "ingested_at": "2026-12-16T16:11:55.264948+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -214,7 +214,7 @@
      "read": "wbb/lineup_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:09:21.922425+00:00",
+     "ingested_at": "2026-12-16T16:11:46.201473+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -222,7 +222,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T15:32:19.343556+00:00",
+     "ingested_at": "2026-12-16T16:05:42.876501+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -230,7 +230,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T15:52:55.333507+00:00",
+     "ingested_at": "2026-12-16T16:11:36.762330+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -282,7 +282,7 @@
     {
      "route": "/nba/leaderboards?season=2027",
      "cls": 0.0060768105307760336,
-     "lcp_ms": 2167.4244000000003,
+     "lcp_ms": 2155.04085,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -290,7 +290,7 @@
     {
      "route": "/mbb/leaderboards?season=2027",
      "cls": 0.00001278580154512398,
-     "lcp_ms": 2477.0956999999994,
+     "lcp_ms": 2308.2663000000002,
      "runs": 3,
      "cls_observed": 0.0000081098288966486,
      "status": "pass"
@@ -348,7 +348,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

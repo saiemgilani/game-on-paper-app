@@ -1,6 +1,6 @@
 {
  "flag": "plus-gold-logo",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -83,8 +83,8 @@
    "routes": [
     {
      "route": "/",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2246.3250000000003,
+     "cls": 0,
+     "lcp_ms": 2086.1406500000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -183,7 +183,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

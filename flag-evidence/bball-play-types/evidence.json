@@ -1,6 +1,6 @@
 {
  "flag": "bball-play-types",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -35,7 +35,7 @@
      "read": "nba_stats/synergy",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T15:06:45.344803+00:00",
+     "ingested_at": "2026-12-16T15:32:51.964088+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -43,7 +43,7 @@
      "read": "nba_stats/hustle_player",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T15:06:04.007933+00:00",
+     "ingested_at": "2026-12-16T15:29:27.974447+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -51,7 +51,7 @@
      "read": "nba_stats/matchups_rollup",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T15:06:15.667271+00:00",
+     "ingested_at": "2026-12-16T15:29:51.079959+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "nba_stats/matchups",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T15:06:14.926979+00:00",
+     "ingested_at": "2026-12-16T15:29:49.410975+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -130,12 +130,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2790 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2641 ms",
+   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 2642 ms; /nba/players/1629008?season=2026: CLS 0.000, LCP 2674 ms",
    "routes": [
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2789.872,
+     "lcp_ms": 2641.8137500000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -143,7 +143,7 @@
     {
      "route": "/nba/players/1629008?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2641.3709999999996,
+     "lcp_ms": 2674.1120000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -181,7 +181,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

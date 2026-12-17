@@ -1,6 +1,6 @@
 {
  "flag": "prediction-tracker",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -47,7 +47,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T15:02:11.415464+00:00",
+     "ingested_at": "2026-12-16T15:14:05.439901+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T15:11:18.831094+00:00",
+     "ingested_at": "2026-12-17T02:00:17.502440+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "nba/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:01:58.069260+00:00",
+     "ingested_at": "2026-12-16T16:03:21.345208+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -71,7 +71,7 @@
      "read": "wnba/rated_priors",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:03:21.923407+00:00",
+     "ingested_at": "2026-12-16T16:05:10.123755+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -79,7 +79,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:07:16.406948+00:00",
+     "ingested_at": "2026-12-16T16:09:52.673410+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -87,7 +87,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:11:57.479071+00:00",
+     "ingested_at": "2026-12-16T16:14:02.116850+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -95,8 +95,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/mbb/predictions @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/495.png",
+   "status": "pass",
+   "reason": "8 loads clean",
    "loads": [
     {
      "route": "/predictions",
@@ -158,13 +158,9 @@
      "route": "/mbb/predictions",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/495.png"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/495.png"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
@@ -175,7 +171,7 @@
     {
      "route": "/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2231.6946499999995,
+     "lcp_ms": 2316.5662,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -183,7 +179,7 @@
     {
      "route": "/nfl/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2310.85995,
+     "lcp_ms": 2245.1570250000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -191,7 +187,7 @@
     {
      "route": "/nba/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2400.407425,
+     "lcp_ms": 2272.647525,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -199,7 +195,7 @@
     {
      "route": "/mbb/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2423.3889249999997,
+     "lcp_ms": 2314.3954999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -235,7 +231,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",
@@ -340,6 +336,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "29209f5a5df3e24c63f612a9b2570332ae0af113d7fd1db0a008cb90a7af0bbd"
+ "automated_state": "passing",
+ "verdict_digest": "6d7f4b0b8ffba8075afe1a093123f2b97d595da09a61bf8977d4f08a41c38578"
 }

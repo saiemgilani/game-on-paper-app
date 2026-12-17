@@ -1,6 +1,6 @@
 {
  "flag": "bball-game-shooting",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -35,7 +35,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T15:30:21.636213+00:00",
+     "ingested_at": "2026-12-16T16:03:53.650184+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -43,7 +43,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T15:52:49.944480+00:00",
+     "ingested_at": "2026-12-16T16:11:31.523462+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -51,7 +51,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T18:31:11.385279+00:00",
+     "ingested_at": "2026-12-16T16:39:53.256252+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -59,7 +59,7 @@
      "read": "wbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T18:35:06.388016+00:00",
+     "ingested_at": "2026-12-16T16:43:45.912171+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -130,20 +130,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4811 ms; /mbb/game/401920536: CLS 0.000, LCP 3262 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4750 ms; /mbb/game/401920536: CLS 0.000, LCP 2942 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0,
-     "lcp_ms": 4811.4902,
+     "lcp_ms": 4749.8524,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 3261.746,
+     "cls": 0,
+     "lcp_ms": 2942.1838500000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -178,7 +178,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

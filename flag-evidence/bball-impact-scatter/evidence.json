@@ -1,6 +1,6 @@
 {
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -37,7 +37,7 @@
      "read": "nba/player_impact",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T15:05:34.449246+00:00",
+     "ingested_at": "2026-12-16T15:27:47.971768+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -53,7 +53,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:00:17.557472+00:00",
+     "ingested_at": "2026-12-16T16:00:16.108915+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:11.742037+00:00",
+     "ingested_at": "2026-12-16T16:03:31.197659+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -165,7 +165,7 @@
     {
      "route": "/nba/scatter?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2349.5434999999998,
+     "lcp_ms": 2193.6181,
      "runs": 3,
      "cls_observed": 0.004387800112263357,
      "status": "pass"
@@ -173,7 +173,7 @@
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2317.81655,
+     "lcp_ms": 2497.33,
      "runs": 3,
      "cls_observed": 0.0022763930655887543,
      "status": "pass"
@@ -181,7 +181,7 @@
     {
      "route": "/wnba/scatter",
      "cls": 0.006737525470728563,
-     "lcp_ms": 2345.7772000000004,
+     "lcp_ms": 2326.2396000000003,
      "runs": 3,
      "cls_observed": 0.014295171638967265,
      "status": "pass"
@@ -224,7 +224,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",

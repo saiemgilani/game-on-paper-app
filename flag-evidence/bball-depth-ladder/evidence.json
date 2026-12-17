@@ -1,6 +1,6 @@
 {
  "flag": "bball-depth-ladder",
- "generated_at": "2026-12-16T11:21:15.438Z",
+ "generated_at": "2026-12-17T11:11:20.101Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -42,7 +42,7 @@
      "read": "nba_stats/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:01:23.604846+00:00",
+     "ingested_at": "2026-12-16T16:02:41.188414+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "nba_stats/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:01:23.706659+00:00",
+     "ingested_at": "2026-12-16T16:02:41.271864+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "wnba_stats/roster_tiers",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:48.853453+00:00",
+     "ingested_at": "2026-12-16T16:04:33.381967+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -66,7 +66,7 @@
      "read": "wnba_stats/roster_tier_shape",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T16:02:48.935525+00:00",
+     "ingested_at": "2026-12-16T16:04:33.457715+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:05:54.943761+00:00",
+     "ingested_at": "2026-12-16T16:08:22.863428+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:05:55.023999+00:00",
+     "ingested_at": "2026-12-16T16:08:22.957189+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/roster_tiers",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:10:40.154518+00:00",
+     "ingested_at": "2026-12-16T16:12:47.678377+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/roster_tier_shape",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-15T16:10:40.239136+00:00",
+     "ingested_at": "2026-12-16T16:12:47.769201+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -107,7 +107,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2027",
@@ -119,7 +119,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -169,12 +169,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2869 ms; /mbb/team/150?season=2026&tiers=d1: CLS 0.000, LCP 2619 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2732 ms; /mbb/team/150?season=2026&tiers=d1: CLS 0.000, LCP 2613 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2869.4055000000008,
+     "cls": 0,
+     "lcp_ms": 2732.4408,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -182,7 +182,7 @@
     {
      "route": "/mbb/team/150?season=2026&tiers=d1",
      "cls": 0,
-     "lcp_ms": 2618.554800000001,
+     "lcp_ms": 2613.453,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -216,7 +216,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-16T11:21:15.438Z"
+   "generated_at": "2026-12-17T11:11:20.101Z"
   },
   "E5": {
    "status": "n/a",
