@@ -47,14 +47,14 @@ describe('explicit /nfl pages', () => {
         // assets/** answers requests for old content-hashed stylesheets and scripts (utils/assetUrl.ts).
         const leagueless = /^(about|account|admin|api|assets|billing|changelog|glossary|health|methodology|plus|pricing|404|sitemap(-[^/.]+)?|nfl|nba|wnba|mbb|wbb|\[league\])(\/|\.)/;
         // CFB-only, and not the same thing as leagueless: this page IS league
-        // -specific, it just has no NFL counterpart -- the AP and Coaches polls
-        // have no professional equivalent, and the CFP projection has no NFL
-        // version (yet). Standings are NOT in here: the NFL
-        // publishes them per division and /nfl/standings renders them. Game on
+        // -specific, it just has no NFL counterpart -- the CFP projection has
+        // no NFL version (yet). Standings are NOT in here: the NFL
+        // publishes them per division and /nfl/standings renders them. Nor are
+        // the rankings: the NFL has no poll, so /nfl/rankings is GoP's own. Game on
         // Paper Pro (pro/**) and the agents tour (for/**) are college football only.
         // So is the conference ladder
         // (the Power / Group split it ranks within is a college one), and so are the conference hubs it links to.
-        const cfbOnly = /^(rankings\.|playoff\.|conferences\.|conference\/|pro\/|for\/)/;
+        const cfbOnly = /^(playoff\.|conferences\.|conference\/|pro\/|for\/)/;
         const cfb = walk(PAGES).filter((p) => !leagueless.test(p) && !cfbOnly.test(p)).sort();
         // NFL-only: the Next Gen Stats boards ('nfl-ngs'); NGS is the NFL's own player tracking, with no college version.
         // And the playoff picture ('nfl-playoff-picture'): seeds and odds for a seeded bracket. College's playoff.astro
@@ -72,7 +72,7 @@ describe('explicit /nfl pages', () => {
         // routes/*.ts loaders return {redirect}/{notFound} unions; a page that
         // forgets a branch spreads the marker object into the component and
         // ships an "undefined" page as HTTP 200 (seen on /year/2025junk/teams).
-        const loaders = ['leaderboards', 'matchup', 'seasonTeam', 'teamProfile', 'game', 'player', 'compare', 'gameFinder', 'form', 'league']
+        const loaders = ['leaderboards', 'matchup', 'seasonTeam', 'teamProfile', 'game', 'player', 'compare', 'gameFinder', 'form', 'league', 'rankings']
             .map((f) => readFileSync(new URL(`../src/routes/${f}.ts`, import.meta.url)).toString()).join('\n');
         const variants: Record<string, string[]> = {};
         for (const m of loaders.matchAll(/export (?:async )?function (\w+)\([\s\S]*?\n\}/g)) {

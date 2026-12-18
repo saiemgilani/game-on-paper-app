@@ -1,0 +1,50 @@
+---
+/**
+ * 'pregame-models': both teams' ESPN FPI, its rank and the day it is from. ESPN's number, so it is free to every reader
+ * (owner 2026-12-16) and nothing here asks about Plus; our own projection is ProjectedWins.astro.
+ */
+import { generateColorRampValue, roundNumber } from '../../utils/misc';
+import { teamCountOf } from '../../utils/league';
+import type { FpiRating, FpiRatings } from '../../utils/pregameModels';
+
+interface Props { fpi: FpiRatings | 'failed', seasons: { away: string, home: string } }
+const { fpi, seasons } = Astro.props;
+// the rank cell's ramp is the matchup rows' (MatchupView.astro). Two teams with the same FPI share ESPN's rank and print it
+// without the "T-" of the rows around them (2024 LSU and USC, both #17): a page reads its two teams, and knowing that a
+// rank is shared takes the other 130
+const shade = (t: FpiRating | null) => (t?.rank ? generateColorRampValue(t.rank, teamCountOf(null, 'cfb'), true) : null);
+const rank = (t: FpiRating | null) => (t?.rank ? `#${t.rank}` : '—');
+const value = (t: FpiRating | null) => (t ? roundNumber(t.value, 2, 1) : '—');
+---
+{fpi === 'failed' ? <p class="text-center text-muted text-small">FPI is unavailable right now.</p> : (
+    <div class="mb-3">
+        <div class="table-responsive">
+            <table class="table table-sm table-responsive mb-1" id="fpi-ratings">
+                {seasons.away !== seasons.home && (
+                    <thead>
+                        <tr>
+                            <th class="numeral text-center" colspan="2">{seasons.away}</th>
+                            <th colspan="1"></th>
+                            <th class="numeral text-center" colspan="2">{seasons.home}</th>
+                        </tr>
+                    </thead>
+                )}
+                <tbody>
+                    <tr>
+                        <td class:list={['numeral text-center', shade(fpi.away)]} style="width: 10% !important;">{rank(fpi.away)}</td>
+                        <td class="numeral text-center" style="width: 20% !important;">{value(fpi.away)}</td>
+                        <td class="text-center" style="width: 40% !important;"><abbr title="Football Power Index: expected point margin against an average team on a neutral field">FPI</abbr></td>
+                        <td class="numeral text-center" style="width: 20% !important;">{value(fpi.home)}</td>
+                        <td class:list={['numeral text-center', shade(fpi.home)]} style="width: 10% !important;">{rank(fpi.home)}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-center text-nowrap" colspan="2">{fpi.away?.date ?? '—'}</td>
+                        <td class="text-center">FPI as of</td>
+                        <td class="text-center text-nowrap" colspan="2">{fpi.home?.date ?? '—'}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="m-0 text-muted text-small">FPI and its rank among FBS teams are from <a href="https://www.espn.com/college-football/fpi">ESPN</a>.</p>
+    </div>
+)}

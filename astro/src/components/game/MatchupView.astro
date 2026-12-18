@@ -6,6 +6,9 @@ import MatchupRadarChart from '../charts/MatchupRadarChart.svelte';
 import FallbackSpinner from '../FallbackSpinner.astro';
 import MatchupHistoryTable from './MatchupHistoryTable.astro';
 import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
+import type { PregameModels } from '../../utils/pregameModels';
+import FpiRatings from './FpiRatings.astro';
+import ProjectedWins from './ProjectedWins.astro';
 
 interface Props {
     homeTeamSeason: SDVTeamSeasonInformation | null
@@ -17,9 +20,11 @@ interface Props {
     colors?: ThemedGameColors
     /** 'pregame-talent': each team's talent composite and blue-chip ratio for the game's season (null: the team has no row). Absent: no table. */
     talent?: { season: number, home: SDVTeamTalent | null, away: SDVTeamTalent | null }
+    /** 'pregame-models': each team's FPI, free, and preseason projected wins, Plus (routes/pregameModels.ts). Absent: neither. */
+    models?: PregameModels
 }
 
-const { homeTeamSeason, awayTeamSeason, homeTeamSummary, awayTeamSummary, matchupHistory, talent } = Astro.props;
+const { homeTeamSeason, awayTeamSeason, homeTeamSummary, awayTeamSummary, matchupHistory, talent, models } = Astro.props;
 
 const league = Astro.locals.league ?? DEFAULT_LEAGUE;
 const colors = Astro.props.colors ?? (isFeatureEnabled('game-colours', Astro.locals) ? (league === 'nfl' && isFeatureEnabled('nfl-team-colors', Astro.locals) ? pickNflGameColors : pickGameColors)(homeTeamSeason?.team, awayTeamSeason?.team) : undefined);
@@ -344,6 +349,15 @@ const matchupData = [
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                )
+            }
+            {
+                models && (models.fpi || models.wins) && (
+                    <div class="mb-3" data-flag="pregame-models">
+                        <div class="h3 text-center"><Fragment set:html={produceTeamLogoLink(awayTeamSeason?.team, "h3", false, "35px", league)} /> vs <Fragment set:html={produceTeamLogoLink(homeTeamSeason?.team, "h3", false, "35px", league)} /> Model Ratings</div>
+                        {models.fpi && <FpiRatings fpi={models.fpi} seasons={models.seasons} />}
+                        {models.wins && <ProjectedWins wins={models.wins} seasons={models.seasons} />}
                     </div>
                 )
             }

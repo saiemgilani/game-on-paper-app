@@ -1,0 +1,96 @@
+---
+/**
+ * GoP Power Rankings ('rankings-analytics', S10): /nfl/rankings, the NFL twin of /rankings. Every team by the producer's
+ * `net_rank` before a week's first kickoff (utils/rankings.ts powerRankings), with its move from the week before.
+ */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import DarkModeLogos from "../DarkModeLogos.astro";
+import PlusTeaser from "../plus/PlusTeaser.astro";
+import type { PowerRankingsParams } from "../../routes/rankings";
+import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
+import { LEAGUES, teamLogoUrl } from "../../utils/league";
+import { generateColorRampValue, generateMarginalString } from "../../utils/misc";
+import { PLUS_TEASER_ROWS } from "../../utils/plus";
+import { nflWeekName, places, teaserRows } from "../../utils/rankings";
+import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
+import { retrieveAllTeams, teamAbbr } from "../../utils/teams";
+
+type Props = PowerRankingsParams;
+const { season, seasons, weeks, week, rows } = Astro.props;
+const href = (y: number, w?: number) => `/nfl/rankings?season=${y}${w === undefined ? '' : `&week=${w}`}`;
+
+// 'plus-teasers': a reader without Plus gets the first rows, never more than half of them, and the Plus card
+const teaser = Astro.locals.plusTeaser === true && (rows?.length ?? 0) > 0;
+const shown = teaser ? rows!.slice(0, teaserRows(rows!.length, PLUS_TEASER_ROWS)) : rows ?? [];
+const names = new Map(retrieveAllTeams('nfl').map((t) => [String(t.team_id), t.name]));
+const shade = (rank: number) => generateColorRampValue(rank, LEAGUES.nfl.teamCount, true) ?? '';
+const weekName = (w: number) => nflWeekName(w, season);
+// as a sentence says it: "Week 14", "the Wild Card round", "the Super Bowl"
+const said = (w: number) => weekName(w).replace(/^(?!Week)(.*?)$/, (round) => (round === 'Super Bowl' ? `the ${round}` : `the ${round} round`));
+const moveNote = week === undefined ? '' : weeks.includes(week - 1) ? `Move is the change since the ranking before ${said(week - 1)}.` : "This is the season's first ranking, so no team has moved yet.";
+
+const h1 = `${season} GoP Power Rankings`;
+const title = `${season} NFL Power Rankings by EPA per Play`;
+const description = `${season} NFL teams ranked each week by opponent-adjusted net EPA per play, with every team's move from the week before.`;
+const breadcrumbs: PageBreadcrumb[] = [
+    { title: 'Home', url: '/nfl', active: false },
+    { title: 'Power Rankings', url: '/nfl/rankings', active: week === undefined },
+    ...(week === undefined ? [] : [{ title: weekName(week), active: true }]),
+];
+const dataset = datasetJsonLd({ name: h1, description, url: '/nfl/rankings', season, league: 'nfl', variables: ["adjusted net EPA per play", "offensive rank", "defensive rank"] });
+const teamHref = (id: string) => carryAdminParams(`/nfl/year/${season}/team/${id}`, Astro.url.search);
+---
+
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug="/nfl/rankings" breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} canonicalPath="/nfl/rankings">
+    <DarkModeLogos teamIds={shown.map((r) => r.team_id)} />
+    <div class="container my-4" data-flag="rankings-analytics">
+        <h1 class="fs-3 m-0 mb-2">{h1}</h1>
+        <div class="d-flex flex-wrap gap-2 mb-2" id="power-controls">
+            <select id="power-season" class="form-select w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                {seasons.map((y) => <option value={href(y)} selected={y === season}>{y}</option>)}
+            </select>
+            {weeks.length > 0 && (
+                <select id="power-week" class="form-select w-auto" aria-label="Week" onchange={SELECT_NAV}>
+                    {weeks.toReversed().map((w) => <option value={href(season, w)} selected={w === week}>{weekName(w)}</option>)}
+                </select>
+            )}
+        </div>
+        {rows === null && <p class="text-muted" id="power-unavailable">The power rankings are temporarily unavailable. Please try again shortly.</p>}
+        {rows !== null && shown.length === 0 && <p class="text-muted" id="power-empty">The {season} rankings start once Week 1 has been played.</p>}
+        {shown.length > 0 && (
+            <div class="row">
+                <div class="col-lg-8 col-12">
+                    <p class="text-muted text-small mb-2">Teams are ranked by opponent-adjusted net EPA/play over every game before {said(week!)}. {moveNote}</p>
+                    <table class="table table-sm text-center align-middle" id="power-rankings">
+                        <thead>
+                            <tr>
+                                <th>Rk</th>
+                                <th class="text-start">Team</th>
+                                <th>Move</th>
+                                <th><abbr title="Opponent-adjusted EPA per play, offense minus defense">Adj EPA/Play</abbr></th>
+                                <th><abbr title="Rank by opponent-adjusted EPA per play on offense">Off Rk</abbr></th>
+                                <th><abbr title="Rank by opponent-adjusted EPA per play allowed on defense">Def Rk</abbr></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {shown.map((r) => {
+                                const move = places(r.move);
+                                return (
+                                    <tr data-team={r.team_id}>
+                                        <td class="numeral">{r.net_rank}</td>
+                                        <td class="text-start text-nowrap"><a href={teamHref(r.team_id)}><img class={`team-logo-${r.team_id} me-2`} width="20" height="20" src={teamLogoUrl('nfl', r.team_id, false)} alt="" /><strong><span class="d-md-none">{teamAbbr('nfl', r.team_id)}</span><span class="d-none d-md-inline">{names.get(r.team_id)}</span></strong></a></td>
+                                        <td class={`numeral text-nowrap ${move.class}`}>{move.label}</td>
+                                        <td class={`numeral ${shade(r.net_rank)}`}>{generateMarginalString(r.adj_net, 2, 2)}</td>
+                                        <td class={`numeral ${shade(r.off_rank)}`}>{r.off_rank}</td>
+                                        <td class={`numeral ${shade(r.def_rank)}`}>{r.def_rank}</td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        )}
+    </div>
+    {teaser && <PlusTeaser rest="the rest of the power rankings" />}
+</GenericPage>

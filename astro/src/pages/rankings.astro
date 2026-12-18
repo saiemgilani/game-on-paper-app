@@ -1,12 +1,30 @@
 ---
 import GenericPage from '../layouts/GenericPage.astro';
 import DarkModeLogos from '../components/DarkModeLogos.astro';
+import PollSeasonSelects from '../components/rankings/PollSeasonSelects.astro';
+import PollWeekPage from '../components/rankings/PollWeekPage.astro';
+import RankingsViewPage from '../components/rankings/RankingsViewPage.astro';
 import { retrieveRankings } from '../resources/espn';
-import { fbsPolls, movement, othersLine } from '../utils/rankings';
+import { pollPicker, prepareRankings } from '../routes/rankings';
+import { SELECT_NAV } from '../utils/adminView';
+import { METRIC_YEAR } from '../utils/constants';
+import { plusMark } from '../utils/plus';
+import { POLL_KEYS, RANKINGS_VIEWS, fbsPolls, movement, othersLine, pickPoll, rankingsHref, type Poll, type RankingsView } from '../utils/rankings';
 import { cleanLocation } from '../utils/misc';
 import { footballTeamHref } from '../utils/league';
 
-const data = await retrieveRankings();
+// 'rankings-analytics' (S10): a past season or week's table and ?view=movement, volatility or gop render their own pages from
+// the Data API; null is this page
+const r = await prepareRankings(Astro);
+if (r && 'notFound' in r) {
+    return Astro.rewrite("/404");
+}
+if (r && 'redirect' in r) {
+    return Astro.redirect(r.redirect);
+}
+
+// `picker` is null with the flag off
+const [data, picker] = r ? [null, null] : await Promise.all([retrieveRankings(), pollPicker(Astro)]);
 const polls = fbsPolls(data?.rankings);
 const week = polls[0]?.occurrence?.displayValue ?? "";
 const season = data?.latestSeason?.year;
@@ -18,12 +36,24 @@ const poll = polls.find((p) => POLL_SLUGS[String(p.id)] === requested) ?? polls[
 // the poll's own season: the feed can still carry last year's final ranking
 const teamPath = (id: string | number) => footballTeamHref('cfb', id, poll?.season?.year);
 
+// the poll on show carries over to the selects of 'rankings-analytics'
+const shown = poll ? POLL_SLUGS[String(poll.id)] as Poll : pickPoll(POLL_KEYS, requested).poll!;
+// ESPN can be a season ahead of the Data API's current one, whose weeks are then not this table's
+const shownSeason = poll?.season?.year ?? season ?? METRIC_YEAR;
+const shownWeeks = shownSeason === METRIC_YEAR ? picker?.weeks[shown] ?? [] : [];
+
 // polls move weekly; an hour of cache keeps poll day fresh without hammering.
 // A failed fetch must NOT cache the unavailable page for that hour.
-if (poll) {
-    Astro.cache.set({ maxAge: 3600, swr: 7200, tags: ["rankings"] });
+if (r) {
+    // the view has set its own policy (routes/rankings.ts)
+} else if (poll && picker && shownWeeks.length === 0) {
+    // ESPN's table is good and only this poll's weeks are missing (an outage, or a first ranking the Data API does not have
+    // yet): kept a minute, so the week select comes soon and an outage does not slow every visit
+    Astro.cache?.set({ maxAge: 60, swr: 60, tags: ["rankings"] });
+} else if (poll) {
+    Astro.cache?.set({ maxAge: 3600, swr: 7200, tags: ["rankings"] });
 } else {
-    Astro.cache.set(false);
+    Astro.cache?.set(false);
     Astro.response.headers.set("Cache-Control", "no-store");
 }
 
@@ -44,8 +74,11 @@ const itemList = poll ? {
 } : null;
 
 const teamIds = (poll?.ranks ?? []).map((r) => r.team.id);
+// the view, season and week selects, only with the flag on
+const views = picker ? Object.keys(RANKINGS_VIEWS) as RankingsView[] : [];
+const viewHref = (view: RankingsView) => rankingsHref({ view, poll: shown });
 ---
-<GenericPage
+{r?.view === 'poll' ? <PollWeekPage {...r} /> : r ? <RankingsViewPage {...r} /> : <GenericPage
     title={title}
     subtitle={subtitle}
     slug="/rankings"
@@ -62,6 +95,11 @@ const teamIds = (poll?.ranks ?? []).map((r) => r.team.id);
         <div class="row mb-2">
             <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <h1 class="fs-3 m-0">{title}</h1>
+                {views.length > 0 && (
+                    <select id="rankings-view" class="form-select w-auto ms-sm-auto" aria-label="View" data-flag="rankings-analytics" onchange={SELECT_NAV}>
+                        {views.map((v) => <option value={viewHref(v)} selected={v === 'poll'}>{RANKINGS_VIEWS[v]}{plusMark(viewHref(v), Astro.locals)}</option>)}
+                    </select>
+                )}
                 {polls.length > 1 && (
                     <select class="form-select w-auto" aria-label="Switch poll" data-poll-select>
                         {polls.map((p) => (
@@ -69,6 +107,7 @@ const teamIds = (poll?.ranks ?? []).map((r) => r.team.id);
                         ))}
                     </select>
                 )}
+                {picker && <PollSeasonSelects onToday poll={shown} season={shownSeason} seasons={picker.seasons} weeks={shownWeeks} />}
             </div>
         </div>
         {!poll && (
@@ -124,4 +163,4 @@ const teamIds = (poll?.ranks ?? []).map((r) => r.team.id);
             window.location.href = carryAdminParams(`/rankings?poll=${sel.value}`, window.location.search);
         });
     </script>
-</GenericPage>
+</GenericPage>}

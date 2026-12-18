@@ -24,6 +24,7 @@ import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeason
 import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
 import { isNgsPlusView, ngsLive } from './ngs';
 import { boardsFor } from './leaderboards';
+import { RANKINGS_FLAG, parseRankingsView } from './rankings';
 import { USAGE_DEFAULT_SORT, USAGE_FIRST_SEASON, usageSort } from './usageBoard';
 
 /** What the middleware puts on `locals.plus` for a viewer with any live entitlement. */
@@ -68,13 +69,23 @@ export function teaserCutsBoard(qualifyingRows: number): boolean {
 }
 
 /**
+ * The rankings views Plus opens ('rankings-analytics', S10, owner 2026-12-15): /rankings?view=movement, volatility or gop, and
+ * the NFL's GoP Power Rankings (/nfl/rankings). The poll table, /rankings itself, stays free.
+ */
+export function isPlusRankingsView(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
+    const m = /^(\/nfl)?\/rankings\/?$/.exec(path);
+    return !!m && enabled(RANKINGS_FLAG) && (m[1] ? enabled('nfl') : parseRankingsView(query) !== 'poll');
+}
+
+/**
  * Whether a gated page answers a reader without Plus with its teaser ('plus-teasers') instead of the 302 to the Plus
- * card: the Plus team boards, the all-time boards (football's and basketball's) and the Usage boards, the gated pages people search for. The rest
+ * card: the Plus team boards, the all-time boards (football's and basketball's), the Usage boards and the rankings views, the gated pages people search for. The rest
  * (Season Search, the game finder, chart-builder URLs, NGS weeks) keep the redirect: their content is the query, not a page to rank.
  */
-export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }): boolean {
-    return isFeatureEnabled('plus-teasers', locals)
-        && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, (flag) => isFeatureEnabled(flag, locals)));
+export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagOverrides?: Record<string, boolean> }, query = new URLSearchParams()): boolean {
+    const on = (flag: string) => isFeatureEnabled(flag, locals);
+    return on('plus-teasers')
+        && (isPlusTeamBoardPath(path) || isAllTimePath(path) || bballAllTimeBoardLeague(path) !== null || isUsageBoardPage(path, on) || isPlusRankingsView(path, query, on));
 }
 
 /**
@@ -136,7 +147,20 @@ export function isFootballPlayerPath(path: string): boolean {
     return /^(\/nfl)?\/players\/\d+\/?$/.test(path);
 }
 
-/** Whether the player page's Passing Direction panel shows this viewer its header and the Plus card instead of the splits. */
+/**
+ * The college Matchup Builder, where the projected wins under Model Ratings ('pregame-models', S18) are a Plus part like the
+ * player page's panel above (ESPN's FPI beside them is free). The middleware reads the entitlement here while the flag is
+ * live; cacheKey.ts rendersForPlus as above.
+ * Not the game pages, which have the same part before kickoff. The path does not say whether a game is final, so a match would
+ * render every final afresh for a subscriber in place of its year-long copy, and buy nothing: cfb.recruiting_proj ends at
+ * 2025, so no game still to play has projected wins. TODO once it has rows for a season with games to play: until
+ * these pages read the entitlement, a subscriber's pregame page is the shared copy, with the Plus card where the wins belong.
+ */
+export function isMatchupBuilderPath(path: string): boolean {
+    return /^\/game\/matchup\/?$/.test(path);
+}
+
+/** Whether a Plus section of a free football page (Passing Direction, the matchup view's projected wins) shows this viewer its header and the Plus card instead of its numbers. */
 export function passDirectionLocked(locals: { flagOverrides?: Record<string, boolean>; plus?: unknown; adminPlus?: boolean } | undefined): boolean {
     return isPlusLaunched(locals) && !hasPlusView(locals);
 }
@@ -178,8 +202,8 @@ export function isGameFinderPage(path: string, enabled: (flag: string) => boolea
  * The public pages a Plus entitlement opens once 'gop-plus' is on: five college and five NFL team boards, the game finder of
  * every league (isGameFinderPage), the stat search (football's and basketball's), the all-time boards (football's and
  * basketball's), the Usage boards (isUsageBoardPage), a chart builder URL plotting a Plus stat or players
- * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), and the
- * basketball depth pages (isBasketballPlusPage).
+ * (isPlusBuilderChart), a week's NFL Next Gen Stats board (utils/ngs.ts isNgsPlusView; the season board stays free), the
+ * rankings views (isPlusRankingsView; the poll table stays free), and the basketball depth pages (isBasketballPlusPage).
  * Only a page its own flag (and, for a board, its first season) renders: any other is its route's 404
  * for everyone, never a sale of a page that does not exist. The middleware gates on it, and utils/cacheKey.ts skipsCache keeps
  * these pages out of Workers Caching while they are gated for everyone.
@@ -195,6 +219,7 @@ export function isPlusGatedPage(path: string, locals?: { preview?: boolean; flag
     return (isStatSearchPath(path) && on('stat-search')) || (bballSeasonSearchLeague(path) !== null && on(BBALL_SEASON_SEARCH_FLAG))
         || (isAllTimePath(path) && on('all-time-leaderboards')) || isUsageBoardPage(path, on)
         || isPlusBuilderChart(path, query, on) || isNgsPlusView(path, query, on) || isGameFinderPage(path, on)
+        || isPlusRankingsView(path, query, on)
         || (isPlusLaunched(locals) && isBasketballPlusPage(path, query, (flag) => isFlagLive(flag, locals)));
 }
 
@@ -276,6 +301,8 @@ export function plusGatedPageNames(enabled: (flag: string) => boolean): string[]
         // basketball's (ACC-2026-0360): with 'bball-all-time' and a league whose pages are live, as isPlusGatedPage holds them
         ...(enabled(BBALL_ALL_TIME_FLAG) && BASKETBALL_LEAGUES.some((l) => enabled(l)) ? ['the all-time basketball boards'] : []),
         ...(enabled('usage-leaderboard') ? ['the player Usage boards'] : []),
+        ...(enabled(RANKINGS_FLAG) ? ['the college poll Movement, Volatility and GoP vs Polls views'] : []),
+        ...(enabled(RANKINGS_FLAG) && enabled('nfl') ? ['the NFL GoP Power Rankings'] : []),
         'the chart builder\'s advanced efficiency stats' + (enabled('chart-builder-v2') && enabled('chart-builder-players') ? ' and player charts' : ''),
     ];
 }

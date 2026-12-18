@@ -1,14 +1,17 @@
 /**
  * Page-side step of the matchup builder: the 404 decision for a league without
  * season tables, the query parameters, and the cache policy. The data reads and
- * the template live in `components/routes/MatchupRoute.astro`. The one exception is 'cfb-matchup-builder-v2''s ratings
- * read, made here so a failed read can still keep the page out of the cache (no child component sets the policy).
+ * the template live in `components/routes/MatchupRoute.astro`. The exceptions are 'cfb-matchup-builder-v2''s ratings
+ * read and 'pregame-models', made here so a failed read can still keep the page out of the cache (no child component sets
+ * the policy).
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveCfbRatings, type SDVCfbRating } from '../resources/sdv';
 import { isFeatureEnabled } from '../utils/features';
 import { METRIC_YEAR } from '../utils/constants';
 import { LEAGUES, type League } from '../utils/league';
+import { PREGAME_MODELS_FLAG, type PregameModels } from '../utils/pregameModels';
+import { readPregameModels } from './pregameModels';
 
 export interface MatchupParams {
     league: League;
@@ -21,6 +24,8 @@ export interface MatchupParams {
     /** 'cfb-matchup-builder-v2' only: cfb.ratings by season for the point total; null when a read failed or came back
      *  cut short (the page says the score is unavailable), absent when the flag is off or there is no matchup to show */
     ratings?: Record<number, SDVCfbRating[]> | null;
+    /** 'pregame-models': each team-season's newest FPI snapshot and its projected wins; absent: not read */
+    models?: PregameModels;
 }
 
 export type MatchupSite = 'neutral' | 'home' | 'away';
@@ -57,10 +62,19 @@ export async function prepareMatchup(Astro: AstroGlobal, league: League): Promis
     const params: MatchupParams = { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site: site === 'home' || site === 'away' ? site : 'neutral' };
     // only real seasons: a non-numeric one has no matchup to score, so no read (and no no-store) for it
     const seasonsOk = Number.isInteger(Number(awaySeason)) && Number.isInteger(Number(homeSeason));
+    const modelsRead = league === 'cfb' && canDisplayMatchupView && isFeatureEnabled(PREGAME_MODELS_FLAG, Astro.locals)
+        ? readPregameModels({ season: homeSeason, teamId: homeTeamId }, { season: awaySeason, teamId: awayTeamId }, Astro.locals) : null;
     if (league === 'cfb' && canDisplayMatchupView && seasonsOk && isFeatureEnabled('cfb-matchup-builder-v2', Astro.locals)) {
         params.ratings = await readMatchupRatings(params);
         if (params.ratings === null) {
             // a failed or cut-short read is not "no rating": the page says so and stays out of the cache
+            Astro.cache.set(false);
+            Astro.response.headers.set("Cache-Control", "no-store");
+        }
+    }
+    if (modelsRead) {
+        params.models = await modelsRead;
+        if (params.models.failed) {
             Astro.cache.set(false);
             Astro.response.headers.set("Cache-Control", "no-store");
         }
