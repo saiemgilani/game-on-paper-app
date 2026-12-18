@@ -1,6 +1,6 @@
 {
  "flag": "pregame-models",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -106,12 +106,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401874396: CLS 0.000, LCP 2586 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 3034 ms; /game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194: CLS 0.000, LCP 2737 ms",
+   "reason": "/game/401874396: CLS 0.000, LCP 2574 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 2877 ms; /game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194: CLS 0.000, LCP 2731 ms",
    "routes": [
     {
      "route": "/game/401874396",
      "cls": 0,
-     "lcp_ms": 2585.9712500000005,
+     "lcp_ms": 2573.955,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -119,7 +119,7 @@
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3033.6417,
+     "lcp_ms": 2877.292106932469,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -127,7 +127,7 @@
     {
      "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2736.5628,
+     "lcp_ms": 2730.9232500000007,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -161,7 +161,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",

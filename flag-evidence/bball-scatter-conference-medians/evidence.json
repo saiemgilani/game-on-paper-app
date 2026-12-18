@@ -1,6 +1,6 @@
 {
  "flag": "bball-scatter-conference-medians",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -101,7 +101,7 @@
     {
      "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2494.6423000000004,
+     "lcp_ms": 2335.1086999999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -109,7 +109,7 @@
     {
      "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2303.8371999999995,
+     "lcp_ms": 2334.7116,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -140,7 +140,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,6 +1,6 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -36,7 +36,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/pricing @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/pricing",
@@ -52,13 +52,9 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "12 console errors: %c%d font-size:0;color:transparent NaN"
+      "8 console errors: %c%d font-size:0;color:transparent NaN"
      ],
      "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}",
       "%c%d font-size:0;color:transparent NaN",
       "%c%d font-size:0;color:transparent NaN",
       "%c%o font-size:0;color:transparent {}",
@@ -72,16 +68,16 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/pricing: CLS 0.058, LCP 2318 ms",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2313.8083500000002,
+     "cls": 0.05806605835970177,
+     "lcp_ms": 2318.4606000000003,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -162,7 +158,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",
@@ -196,5 +192,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "01010d53e561be48fe0552309e1bf3ae76bdfc7544093e8c9b91ee2c98f22b09"
+ "verdict_digest": "160609fe53e713b74b6b18ba98b78f63e5a11b5cab03ce71268fc0a7946d76fa"
 }

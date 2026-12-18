@@ -1,6 +1,6 @@
 {
  "flag": "form",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -38,7 +38,7 @@
      "read": "cfb/rolling_windows",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T15:12:14.087738+00:00",
+     "ingested_at": "2026-12-17T15:02:53.748160+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -46,7 +46,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T15:14:05.439901+00:00",
+     "ingested_at": "2026-12-17T15:03:00.939618+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -62,7 +62,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T02:00:17.502440+00:00",
+     "ingested_at": "2026-12-17T23:30:14.634902+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -141,36 +141,36 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/year/2026/form?view=improved&window=300-prev: CLS 0.000, LCP 4083 ms; /nfl/year/2026/form: CLS 0.000, LCP 5734 ms; /nfl/year/2026/form?unit=play&view=coldest: CLS 0.000, LCP 4760 ms",
+   "reason": "/year/2026/form: CLS 0.000, LCP 3028 ms; /year/2026/form?view=improved&window=300-prev: CLS 0.000, LCP 2724 ms; /nfl/year/2026/form?unit=play&view=coldest: CLS 0.000, LCP 4375 ms",
    "routes": [
     {
      "route": "/year/2026/form",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2498.2721,
+     "lcp_ms": 3028.01555,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     },
     {
      "route": "/year/2026/form?view=improved&window=300-prev",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4083.13235,
+     "lcp_ms": 2723.6851614921925,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "warn"
     },
     {
      "route": "/nfl/year/2026/form",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5733.78155,
+     "lcp_ms": 2338.8516,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "pass"
     },
     {
      "route": "/nfl/year/2026/form?unit=play&view=coldest",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4760.475585755175,
+     "lcp_ms": 4374.983785435891,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -203,7 +203,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",

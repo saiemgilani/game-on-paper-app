@@ -1,6 +1,6 @@
 {
  "flag": "bball-nba-cup",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -106,28 +106,28 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/cup: CLS 0.000, LCP 3633 ms; /nba/cup?view=odds: CLS 0.000, LCP 3032 ms; /nba/standings: CLS 0.000, LCP 4083 ms",
+   "reason": "/nba/cup: CLS 0.000, LCP 4230 ms; /nba/cup?view=odds: CLS 0.000, LCP 4679 ms; /nba/standings: CLS 0.000, LCP 4681 ms",
    "routes": [
     {
      "route": "/nba/cup",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3633.4693499999994,
+     "lcp_ms": 4229.6357499999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     },
     {
      "route": "/nba/cup?view=odds",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3031.9453499999995,
+     "lcp_ms": 4678.7805,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     },
     {
      "route": "/nba/standings",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4082.934437583288,
+     "lcp_ms": 4680.937,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -175,7 +175,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",

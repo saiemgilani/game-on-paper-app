@@ -1,6 +1,6 @@
 {
  "flag": "bball-coaches",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -36,7 +36,7 @@
      "read": "nba_stats/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-16T16:01:07.175959+00:00",
+     "ingested_at": "2026-12-17T16:00:36.738431+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -44,7 +44,7 @@
      "read": "nba_stats/coach_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:01:06.492065+00:00",
+     "ingested_at": "2026-12-17T16:00:35.992603+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +52,7 @@
      "read": "wnba_stats/coach_careers",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-16T16:03:47.919408+00:00",
+     "ingested_at": "2026-12-17T16:02:06.649864+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     },
@@ -60,7 +60,7 @@
      "read": "wnba_stats/coach_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T16:03:47.366254+00:00",
+     "ingested_at": "2026-12-17T16:02:06.101348+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -106,13 +106,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "fail",
+   "reason": "/wnba/coaches?season=2025: CLS 0.000, LCP 4675 ms",
    "routes": [
     {
      "route": "/nba/coaches",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2347.156,
+     "lcp_ms": 2487.1268999999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,10 +120,10 @@
     {
      "route": "/wnba/coaches?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2168.343,
+     "lcp_ms": 4675.092641295473,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "fail"
     }
    ]
   },
@@ -164,7 +164,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",
@@ -221,6 +221,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "45468d12dc846ca8d87aa151d0181ba5f3900fb2715cfebc2c39379ce0d06346"
+ "automated_state": "failing",
+ "verdict_digest": "8aeb3eb5f7ca71babe2b0c50f5e35e683e93364153e728b7a118b8fa3498827b"
 }

@@ -1,6 +1,6 @@
 {
  "flag": "cfb-situational",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -33,7 +33,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T15:14:05.439901+00:00",
+     "ingested_at": "2026-12-17T15:03:00.939618+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -80,20 +80,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2012/teams/situational: CLS 0.000, LCP 3033 ms",
+   "reason": "/year/2025/teams/situational: CLS 0.000, LCP 3175 ms; /year/2012/teams/situational: CLS 0.000, LCP 3027 ms",
    "routes": [
     {
      "route": "/year/2025/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 2423.7965,
+     "lcp_ms": 3175.473989962078,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/year/2012/teams/situational",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3033.0447499999996,
+     "lcp_ms": 3026.9674,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",

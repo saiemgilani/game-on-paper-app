@@ -1,6 +1,6 @@
 {
  "flag": "cfb-plus-fourth-downs",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -37,7 +37,7 @@
      "read": "cfb/team_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T15:14:37.545410+00:00",
+     "ingested_at": "2026-12-17T15:03:04.299428+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -45,7 +45,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T15:14:05.439901+00:00",
+     "ingested_at": "2026-12-17T15:03:00.939618+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -80,8 +80,8 @@
    "routes": [
     {
      "route": "/plus/fourth-downs?season=2025",
-     "cls": 0.000008198966910101925,
-     "lcp_ms": 2310.7079999999996,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2378.9259999999995,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -113,7 +113,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,6 +1,6 @@
 {
  "flag": "league-multiples",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -40,7 +40,7 @@
      "read": "cfb/team_opponent_splits",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T15:13:39.397283+00:00",
+     "ingested_at": "2026-12-17T15:02:59.726078+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -48,7 +48,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T15:14:05.439901+00:00",
+     "ingested_at": "2026-12-17T15:03:00.939618+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -64,7 +64,7 @@
      "read": "nfl/team_opponent_splits",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T02:00:20.758203+00:00",
+     "ingested_at": "2026-12-17T15:26:50.254989+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -72,7 +72,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T02:00:17.502440+00:00",
+     "ingested_at": "2026-12-17T23:30:14.634902+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -80,7 +80,7 @@
      "read": "nfl/team_info",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-17T02:01:28.650039+00:00",
+     "ingested_at": "2026-12-18T00:01:19.344956+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -159,12 +159,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/charts/league?season=2025&conference=sec: CLS 0.053, LCP 3782 ms; /charts/league?metric=margin&conference=big-ten: CLS 0.030, LCP 2887 ms; /nfl/charts/league?season=2025&conference=nfc-south: CLS 0.033, LCP 3636 ms; /nfl/charts/league?metric=def: CLS 0.031, LCP 3639 ms",
+   "reason": "/charts/league?season=2025&conference=sec: CLS 0.053, LCP 2541 ms",
    "routes": [
     {
      "route": "/charts/league?season=2025&conference=sec",
      "cls": 0.05310402065153493,
-     "lcp_ms": 3782.3579318261577,
+     "lcp_ms": 2540.7695249999997,
      "runs": 3,
      "cls_observed": 0.04909314619030259,
      "status": "warn"
@@ -172,26 +172,26 @@
     {
      "route": "/charts/league?metric=margin&conference=big-ten",
      "cls": 0.03001257638387632,
-     "lcp_ms": 2887.4460000000004,
+     "lcp_ms": 2320.1393,
      "runs": 3,
      "cls_observed": 0.027743742653279727,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/charts/league?season=2025&conference=nfc-south",
      "cls": 0.03261073152745162,
-     "lcp_ms": 3635.72775,
+     "lcp_ms": 2390.2450499999995,
      "runs": 3,
      "cls_observed": 0.03234338707345828,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/charts/league?metric=def",
      "cls": 0.03078276325452946,
-     "lcp_ms": 3639.046844026366,
+     "lcp_ms": 2422.3638,
      "runs": 3,
      "cls_observed": 0.0284560109634232,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -218,7 +218,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",

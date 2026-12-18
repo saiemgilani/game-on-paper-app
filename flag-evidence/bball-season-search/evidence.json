@@ -1,6 +1,6 @@
 {
  "flag": "bball-season-search",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -40,7 +40,7 @@
      "read": "nba/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:03:21.858039+00:00",
+     "ingested_at": "2026-12-17T16:01:43.490134+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -48,7 +48,7 @@
      "read": "nba/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T15:27:58.906339+00:00",
+     "ingested_at": "2026-12-17T15:07:23.790129+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -56,7 +56,7 @@
      "read": "wnba/player_season_box_rates",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T16:05:10.462038+00:00",
+     "ingested_at": "2026-12-17T16:02:56.689905+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -72,7 +72,7 @@
      "read": "mbb/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:09:53.181574+00:00",
+     "ingested_at": "2026-12-17T16:06:26.090037+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -80,7 +80,7 @@
      "read": "mbb/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T15:23:26.924989+00:00",
+     "ingested_at": "2026-12-17T15:06:00.770192+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -88,7 +88,7 @@
      "read": "wbb/player_season_box_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:14:02.610437+00:00",
+     "ingested_at": "2026-12-17T16:10:08.805797+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -96,7 +96,7 @@
      "read": "wbb/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T15:55:10.907888+00:00",
+     "ingested_at": "2026-12-17T15:21:50.224479+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -105,7 +105,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/search/seasons?pts=2000&ast=500 @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /nba/search/seasons?pts=2000&ast=500 @ desktop: no [data-flag=\"bball-season-search\"]; /wnba/search/seasons?pts=500 @ mobile: no [data-flag=\"bball-season-search\"]; /wnba/search/seasons?pts=500 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]",
+   "reason": "/nba/search/seasons?pts=2000&ast=500 @ mobile: no [data-flag=\"bball-season-search\"]; /nba/search/seasons?pts=2000&ast=500 @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wnba/search/seasons?pts=500 @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wnba/search/seasons?pts=500 @ desktop: no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"bball-season-search\"]; /wbb/search/seasons?pts=700 @ desktop: no [data-flag=\"bball-season-search\"]",
    "loads": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
@@ -113,79 +113,19 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN",
       "no [data-flag=\"bball-season-search\"]"
      ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ],
+     "errors": [],
      "root_retry": {
       "missing": [
        "bball-season-search"
       ],
-      "first_errors": 0
+      "first_errors": 8
      }
     },
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
      "device": "desktop",
-     "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-season-search\"]"
-     ],
-     "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-season-search"
-      ],
-      "first_errors": 0
-     }
-    },
-    {
-     "route": "/wnba/search/seasons?pts=500",
-     "device": "mobile",
-     "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-season-search\"]"
-     ],
-     "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-season-search"
-      ],
-      "first_errors": 0
-     }
-    },
-    {
-     "route": "/wnba/search/seasons?pts=500",
-     "device": "desktop",
-     "http": 200,
-     "ok": false,
-     "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN",
-      "no [data-flag=\"bball-season-search\"]"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ],
-     "root_retry": {
-      "missing": [
-       "bball-season-search"
-      ],
-      "first_errors": 4
-     }
-    },
-    {
-     "route": "/wbb/search/seasons?pts=700",
-     "device": "mobile",
      "http": 200,
      "ok": false,
      "problems": [
@@ -206,12 +146,12 @@
       "missing": [
        "bball-season-search"
       ],
-      "first_errors": 4
+      "first_errors": 8
      }
     },
     {
-     "route": "/wbb/search/seasons?pts=700",
-     "device": "desktop",
+     "route": "/wnba/search/seasons?pts=500",
+     "device": "mobile",
      "http": 200,
      "ok": false,
      "problems": [
@@ -228,6 +168,60 @@
       "missing": [
        "bball-season-search"
       ],
+      "first_errors": 4
+     }
+    },
+    {
+     "route": "/wnba/search/seasons?pts=500",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-season-search\"]"
+     ],
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-season-search"
+      ],
+      "first_errors": 0
+     }
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"bball-season-search\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "bball-season-search"
+      ],
+      "first_errors": 0
+     }
+    },
+    {
+     "route": "/wbb/search/seasons?pts=700",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-season-search\"]"
+     ],
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-season-search"
+      ],
       "first_errors": 8
      }
     }
@@ -235,20 +229,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/search/seasons?pts=2000&ast=500: CLS 0.000, LCP 2790 ms; /wnba/search/seasons?pts=500: CLS 0.000, LCP 2582 ms",
+   "reason": "/nba/search/seasons?pts=2000&ast=500: CLS 0.000, LCP 2617 ms; /wnba/search/seasons?pts=500: CLS 0.064, LCP 2421 ms; /wbb/search/seasons?pts=700: CLS 0.000, LCP 2687 ms",
    "routes": [
     {
      "route": "/nba/search/seasons?pts=2000&ast=500",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2790.37735,
+     "lcp_ms": 2616.7090000000003,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
      "status": "warn"
     },
     {
      "route": "/wnba/search/seasons?pts=500",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2582.3503,
+     "cls": 0.06407251831426317,
+     "lcp_ms": 2420.7805000000003,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
      "status": "warn"
@@ -256,10 +250,10 @@
     {
      "route": "/wbb/search/seasons?pts=700",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2369.3864249999997,
+     "lcp_ms": 2687.13115,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -288,7 +282,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",

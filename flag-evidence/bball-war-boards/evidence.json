@@ -1,6 +1,6 @@
 {
  "flag": "bball-war-boards",
- "generated_at": "2026-12-17T11:11:20.101Z",
+ "generated_at": "2026-12-18T11:11:11.767Z",
  "base": "https://gameonpaper.com",
  "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
  "method": "production-preview",
@@ -46,7 +46,7 @@
      "read": "nba_stats/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:02:40.981512+00:00",
+     "ingested_at": "2026-12-17T16:01:12.617329+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "nba_stats/shot_quality_season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:47:24.926815+00:00",
+     "ingested_at": "2026-12-17T16:09:28.594523+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:05:42.876501+00:00",
+     "ingested_at": "2026-12-17T15:30:40.992530+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -70,7 +70,7 @@
      "read": "wnba_stats/player_war",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T16:04:33.208811+00:00",
+     "ingested_at": "2026-12-17T16:02:28.693284+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -78,7 +78,7 @@
      "read": "wnba_stats/shot_quality_season",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T16:47:45.533437+00:00",
+     "ingested_at": "2026-12-17T16:09:49.014485+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -86,7 +86,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-16T16:11:36.762330+00:00",
+     "ingested_at": "2026-12-17T15:36:25.853473+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -94,7 +94,7 @@
      "read": "mbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:08:22.621847+00:00",
+     "ingested_at": "2026-12-17T16:05:11.829952+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -102,7 +102,7 @@
      "read": "mbb/shot_quality_season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:49:23.972218+00:00",
+     "ingested_at": "2026-12-17T16:11:30.804952+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -110,7 +110,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:40:44.990955+00:00",
+     "ingested_at": "2026-12-17T16:02:57.274567+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -118,7 +118,7 @@
      "read": "wbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:12:47.459967+00:00",
+     "ingested_at": "2026-12-17T16:09:00.764792+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -126,7 +126,7 @@
      "read": "wbb/shot_quality_season",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:50:59.135436+00:00",
+     "ingested_at": "2026-12-17T16:13:03.919777+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -134,7 +134,7 @@
      "read": "wbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T16:44:24.652832+00:00",
+     "ingested_at": "2026-12-17T16:06:26.087076+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -186,15 +186,15 @@
     {
      "route": "/nba/leaderboards?season=2027&board=value",
      "cls": 0.0060768105307760336,
-     "lcp_ms": 2158.2925499999997,
+     "lcp_ms": 2306.2635000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2027&board=poe",
-     "cls": 0,
-     "lcp_ms": 2309.2989,
+     "cls": 0.000008198966910101925,
+     "lcp_ms": 2316.8298999999997,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -246,7 +246,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-17T11:11:20.101Z"
+   "generated_at": "2026-12-18T11:11:11.767Z"
   },
   "E5": {
    "status": "n/a",
