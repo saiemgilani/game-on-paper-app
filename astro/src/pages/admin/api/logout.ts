@@ -41,7 +41,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const s = value && cfg.mode === 'accounts' ? await verifyAdminSession(value, cfg.sessionSecret) : null;
         let source: AccountSource | null = null;
         let storeDown = false;
-        if (s && cfg.accounts.some((a) => a.u === s.user)) source = 'secret';
+        if (s && cfg.mode === 'accounts' && cfg.accounts.some((a) => a.u === s.user)) source = 'secret';
         else if (s && kvAccountsLive()) {
             const row = await readUiAccount(s.user);
             if (row === 'unavailable') storeDown = true;

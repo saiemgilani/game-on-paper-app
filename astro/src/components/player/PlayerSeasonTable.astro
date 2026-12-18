@@ -113,7 +113,7 @@ const careerValue = (b: Block, key: string): unknown => (b.career ? b.career[key
                                 <img class={`img-fluid team-logo-${row.team_id} me-2`} width="20px"
                                     src={teamLogoUrl(league, String(row.team_id), false)}
                                     alt={`${row.pos_team ?? row.team_id} logo`} title={String(row.pos_team ?? '')} />
-                                <span class="d-md-none">{cleanTextForTeam(teamAbbr(league, row.team_id, String(row.pos_team ?? '')), row.team_id)}</span>
+                                <span class="d-md-none">{cleanTextForTeam(teamAbbr(league, String(row.team_id ?? ''), String(row.pos_team ?? '')), row.team_id)}</span>
                                 <span class="d-none d-md-inline">{cleanTextForTeam(row.pos_team, row.team_id)}</span>
                             </a>
                         </td>

@@ -64,7 +64,7 @@ const tags = (Object.keys(PLAY_TAGS) as (keyof typeof PLAY_TAGS)[])
         </select>
         <span class="text-small text-muted" data-focus-count={target}></span>
         {/* The reading-order toggle the quarter filter bar carried before this bar replaced it. */}
-        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-order-toggle aria-pressed={String(newestFirst)}>
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-order-toggle aria-pressed={newestFirst ? "true" : "false"}>
             {newestFirst ? "Newest first" : "Oldest first"}
         </button>
     </div>

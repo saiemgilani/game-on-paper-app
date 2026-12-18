@@ -92,9 +92,9 @@ const lastRead = new Map<number, CommitteeCache>();
  * most once an hour, and an older poll never replaces a newer one.
  */
 async function currentCommittee(season: number): Promise<CommitteeRanking | null> {
-    const fresh = (c: CommitteeCache | null | undefined): c is CommitteeCache => !!c && Date.now() - c.at < COMMITTEE_FRESH_MS;
+    const fresh = (c: CommitteeCache) => Date.now() - c.at < COMMITTEE_FRESH_MS;
     const local = lastRead.get(season);
-    if (fresh(local)) return local.ranking;
+    if (local && fresh(local)) return local.ranking;
     // a refresh already in flight answers before KV is even read
     const inflight = refreshing.get(season);
     if (inflight) return inflight;
@@ -104,7 +104,7 @@ async function currentCommittee(season: number): Promise<CommitteeRanking | null
     const cached = await env.SDV_API_CACHE.get<CommitteeCache>(key, 'json').catch(() => { readFailed = true; return null; })
         // the first read after the v3 bump falls back to v2's last ranking, so a failing ESPN never drops the bracket view
         ?? await env.SDV_API_CACHE.get<CommitteeCache>(`playoff-committee:v2:${season}`, 'json').then((c) => (c ? { ...c, at: 0 } : null)).catch(() => null);
-    if (fresh(cached)) { lastRead.set(season, cached); return cached.ranking; }
+    if (cached && fresh(cached)) { lastRead.set(season, cached); return cached.ranking; }
     let pending = refreshing.get(season);
     if (!pending) {
         const last = cached?.ranking ?? local?.ranking ?? null;

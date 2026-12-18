@@ -25,8 +25,9 @@ const built = epv && epv.players.length > 0;
 // shotFirstSeason on), ?season= left off for the current one; any other season, or a player with no page, links nothing
 const cfg = basketball(Astro.locals.league);
 const seasons = LEAGUES[cfg.league].seasons;
-const listed = game.season != null && seasons.includes(game.season) && game.season >= (cfg.shotFirstSeason ?? seasons[0]);
-const q = listed ? seasonQuery(game.season, seasons[seasons.length - 1]) : null;
+const season = game.season;
+const listed = season != null && seasons.includes(season) && season >= (cfg.shotFirstSeason ?? seasons[0]);
+const q = listed ? seasonQuery(season, seasons[seasons.length - 1]) : null;
 const href = (pageId: string | null) => (pageId && q !== null ? playerHref(Number(pageId), q, cfg.league) : null);
 const sides = built
     ? (['away', 'home'] as const).map((key) => ({ key, abbr: cleanAbbreviation(game[key].team), name: cleanField(game[key].team, 'displayName'), ...epvSide(epv, key) }))

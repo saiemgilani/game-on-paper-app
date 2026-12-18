@@ -62,8 +62,8 @@
             });
             const p = document.createElement('p');
             p.className = 'print-export-control text-small text-end mb-2';
-            p.append(a);
-            panel.after(p);
+            p.appendChild(a);
+            panel.insertAdjacentElement('afterend', p);
         }
     }
     addLinks();

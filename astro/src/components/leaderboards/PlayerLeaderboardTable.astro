@@ -66,7 +66,7 @@ const rampPool = content.length;
 if (props.allTime && props.limit !== undefined) content = content.slice(0, props.limit);
 
 // the all-time board drops what its league hides (NFL Catch %); the season boards show every column
-const columns = allTime ? allTimeMetrics(category, Astro.locals.league) : playerMetricsFor(category, consistency);
+const columns = allTime ? allTimeMetrics(category, Astro.locals.league ?? 'cfb') : playerMetricsFor(category, consistency);
 // the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
 const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
 // a filtered board's rank column: the FBS rank on college boards, the NFL rank on an AFC / NFC / division board
