@@ -4,9 +4,10 @@
 
 **Keep the Worker and processor split. Prioritize the contracts between them.**
 The app already has useful boundaries for page rendering, data loading and
-statistical computation. The most expensive changes cross those boundaries
-without a reliable type check or a guarantee that the processor being deployed
-uses the library revision that passed tests.
+statistical computation. The initial review found two gaps in those boundaries. The type check
+reported hundreds of errors and the deployed processor could use a different
+library revision than CI. This branch addresses both. The next priority is
+[distinguishing malformed data from empty results](#3-distinguish-missing-data-from-malformed-data).
 
 ## Where the app earns its complexity
 
@@ -27,41 +28,36 @@ during live play has a different interpretation from one on settled games.
 
 ### 1. Test the processor that will ship
 
-[CI](../.github/workflows/test.yml) installs the committed lock. The
-[Docker build](../python/Dockerfile) runs `uv lock --upgrade-package sportsdataverse`.
-Its SHA argument invalidates the layer cache while resolution follows upstream
-main. A change between test and build can therefore alter play processing or
-payload shape. The [deploy workflow](../.github/workflows/deploy.yml) already
-reads the installed SHA into the processor cache version. That protects cache
-identity and provides a useful audit trail. It cannot establish test parity.
+The old build used the requested SHA as a cache key and independently resolved
+upstream main. The new [pin helper](../python/tools/processor_pin.py) checks
+the requested commit against the lock and installed distribution metadata.
+Local builds and PRs default to the lock. Deployments take one snapshot of
+upstream main or use the dispatch SHA. Only the container's copy of the
+project is changed to select an alternate revision.
 
-Resolve the intended revision once per deployment, build a candidate from that
-revision, compare its recorded SHA with the requested one and run parity tests
-against the candidate's resolved dependencies. Promote the tested image by digest.
-Keep upstream dispatches for rapid updates. Exercise a deliberately different
-requested and installed SHA in the workflow test and require the promotion step
-to stop. Replay the existing CFB and NFL Paper Index oracles before promotion.
-This costs an image test job but avoids coupling release confidence to upstream timing.
+[The image check](../scripts/test-processor-image.sh) runs the NBA process
+snapshot, football usage boxes and Paper Index holdouts without networking.
+The [deploy workflow](../.github/workflows/deploy.yml) publishes the same
+local image ID after the checks pass. The host uses the registry digest,
+including on a repeat dispatch for the same app SHA. The existing processor
+cache version still incorporates the installed library SHA. Base image tags
+and transitive dependencies of alternate revisions can still change between
+builds. Keep the registry digest when investigating a deployment.
 
 ### 2. Restore useful type feedback
 
-`astro/tsconfig.json` extends strict mode. The successful production build and
-test workflow do not run `astro check`. The branch still reports **515 errors**.
+The original review branch had 515 errors, 254 of them on the admin page.
+[Dashboard wiring](../astro/src/admin/dashboard.ts) now owns navigation and
+refresh. [API schemas](../astro/src/admin/api.ts) validate the fields each
+tab reads before updating the view. A failed refresh leaves the last good
+table in place with a warning. Keep business rules and formatting in small
+modules such as [adminQa](../astro/src/utils/adminQa.ts).
 
-| Location | Errors | Smallest useful intervention |
-| --- | ---: | --- |
-| [Admin page](../astro/src/pages/admin/index.astro) | 254 | Start at the client script near line 353. Move one tab at a time into typed modules like [adminFeedback](../astro/src/utils/adminFeedback.ts). Validate each API response as `unknown`, narrow DOM lookups and type the chart registry. Test an empty tab, a populated tab and a failed read. |
-| Remaining application source | 47 | Triage DOM element types in `basketball/latestPoll.ts` and `utils/driveFilters.ts` together. Narrow the parsed event before reading `type` in `pages/api/client-log.ts`. |
-| Tests | 213 | 35 first-line diagnostics explicitly mention `cfContext`. Supply a shared render-context factory with a real promise collector for `waitUntil`. Verify queued work settles, then migrate related tests together. Keep the production locals contract required. |
-| Vitest configuration | 1 | Resolve the `test` property mismatch against the installed config types. The TypeScript include list also names the absent `../python/test.ts` twice. |
-
-Run the full diagnostic command on base and head in the same environment.
-Compare multiplicities by file, code and message so deleting an unrelated error
-cannot hide a new one. Publish the full result while retiring existing errors.
-Keep strict mode, test inclusion and existing gates intact. Make zero errors
-required once the backlog is clear. The admin page alone represents 84% of
-remaining application errors. Adding broad casts there would erase the main
-benefit of the work.
+The other fixes narrow DOM controls and optional feed fields, use typed
+fixture rows and provide [Worker context](../astro/test/helpers/renderLocals.ts)
+for component renders. The helper drains nested background tasks after each
+test and fails on rejection. Tests remain in the strict project. [CI](../.github/workflows/test.yml)
+runs Astro diagnostics and the module graph before Vitest.
 
 ### 3. Distinguish missing data from malformed data
 
@@ -118,8 +114,8 @@ flags with the owners before retiring overrides or alternate paths.
   including missing optional sections and source provenance. The Dockerfile
   copies top-level `*.py` files, so moving logic into a new package would also
   require image and import checks.
-* **TypeScript.** `utils/misc.ts` has 59 direct TypeScript importers after
-  this change. It still mixes DOM polling, formatting, team colors and football
+* **TypeScript.** `utils/misc.ts` has 59 direct TypeScript importers at
+  the initial review. It still mixes DOM polling, formatting, team colors and football
   status. Move a coherent group with its tests when that group next changes.
   Use direct imports for new code. Prefer the current small league adapters
   over another workspace package or an all-sport base class.
@@ -152,8 +148,7 @@ flags with the owners before retiring overrides or alternate paths.
   installed TypeScript parser. It reports importer counts and exits nonzero on
   a cycle. It follows static relative value imports and re-exports among
   `astro/src/**/*.ts` files. It excludes declarations, explicit type-only
-  references, dynamic imports, templates and external packages. It is a local
-  command, independent of CI.
+  references, dynamic imports, templates and external packages. It runs locally and in CI.
 
 ## Verification
 
@@ -161,14 +156,19 @@ Run the [local checks](../README.md#local-checks) to repeat the assessment.
 The change counts above use
 `git log -120 --no-merges --format= --name-only 10984f7fc -- astro/src python`.
 
-| Check | Result |
-| --- | --- |
-| Module graph | Base archive failed with three back edges across 450 modules. The branch passed with zero across 451. The removed paths ran through constants, misc and league, and through the processor client and live copy. |
-| Vitest, Node 24.15.0, six workers | 609 files passed, 8,493 tests passed and 3 skipped. Git Bash on PATH fixed seven workflow-shell failures seen with the Windows WSL launcher. |
-| Astro production build | Passed locally with the Cloudflare adapter. |
-| Astro diagnostics | Failed on both revisions. 520 errors on base and 515 here. The only removed diagnostics were five TS2345 errors in `misc.ts`. No new diagnostics in the error comparison. |
-| Processor | 574 passed with 46 warnings on Ubuntu 22.04 under WSL, Python 3.14.4 and locked SportsDataverse `9ee5e25ee`. Native Windows had one Linux host election failure (`fcntl` and `/proc`). |
+At the initial review the base graph had three back edges across 450 modules.
+The base had 520 Astro errors. Breaking the cycles and fixing the first five
+diagnostics left 515 errors. The follow-up incorporated main through
+`b5fd6773d` and cleared the remaining diagnostics without excluding tests.
 
-No dependency, deployment, feature-state or model changes. No deployed-site
-or browser validation. The next independent changes are the candidate-image
-parity check and the first typed admin tab.
+| Check | Local verification |
+| --- | --- |
+| Module graph | Zero back edges across 467 TypeScript modules. |
+| Astro | Strict diagnostics and Cloudflare production build passed on Node 24.15.0. |
+| Vitest | Full suite passed with six workers and Git Bash on PATH. |
+| Admin | Chromium at 390 and 1440 pixels in both color schemes, with local authentication and intercepted API reads. Checked tab changes, failure and recovery. |
+| Processor | Ubuntu under WSL with Python 3.14.4. The locked suite and pin checks passed on `9ee5e25ee`. The alternate revision `b9d83a16e` passed the captured NBA, football usage and Paper Index checks. |
+
+The local processor checks exercised Linux virtual environments. The PR image
+job exercises the Docker runtime. Publication and host promotion only run in
+the deploy workflow.

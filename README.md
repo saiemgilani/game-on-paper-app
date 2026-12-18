@@ -56,9 +56,22 @@ Make sure you have Docker installed. Once you do, `cd` into the repo and run the
 $ docker compose pull && docker compose up --build
 ```
 
-This starts the local Flask processor behind nginx. The Docker build resolves
-the current SportsDataverse Python main branch, which can differ from the
-revision in `python/uv.lock`.
+This starts the local Flask processor behind nginx. The local Docker build
+uses the SportsDataverse revision in `python/uv.lock`. To exercise the runtime
+image against captured NBA, NFL and CFB games, run the following from the
+repository root with Bash, Python 3.11+ and Docker.
+
+```sh
+bash scripts/test-processor-image.sh
+# To test a specific candidate, pass its full 40-character commit SHA.
+bash scripts/test-processor-image.sh "$(git ls-remote https://github.com/sportsdataverse/sportsdataverse-py.git refs/heads/main | cut -f1)"
+```
+
+The script builds once and runs the tests offline in that image. It never
+publishes. The [deploy workflow](.github/workflows/deploy.yml) resolves a
+dispatched revision or the current upstream main once, verifies the lock and
+installed package, then publishes the tested image and pins Compose by digest.
+The Worker cache version includes the verified library revision.
 
 You can make sure the API is live by sending a HTTP GET to http://localhost:8080/healthcheck via Postman.
 
@@ -83,9 +96,11 @@ npm run build
 npm run astro -- check
 ```
 
-The last command checks types separately from the build. The
-[review](docs/2026-12-16-maintainability.md#verification) records outstanding
-diagnostics. See [design conventions](docs/design-conventions.md) for visual checks.
+CI runs the module graph, type check and Vitest separately. Component tests
+can use [renderLocals](astro/test/helpers/renderLocals.ts) for Worker context
+and automatic failure reporting from `waitUntil`. See the
+[review](docs/2026-12-16-maintainability.md#verification) for the baseline
+and [design conventions](docs/design-conventions.md) for visual checks.
 
 Run processor tests on Linux or WSL. Host telemetry exercises `fcntl` and
 `/proc`. The test-only token matches the test workflow. With a shared Windows
