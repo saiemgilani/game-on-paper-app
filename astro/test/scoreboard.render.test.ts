@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -96,7 +97,7 @@ async function render(locals: Record<string, unknown>) {
             games: [gameEvent('401', { completed: true }), gameEvent('402', { completed: false }), gameEvent('403', { completed: false, live: true }), championshipEvent('404')],
         },
         request: new Request('https://gameonpaper.com/'),
-        locals,
+        locals: renderLocals(locals),
     });
 }
 
@@ -189,7 +190,7 @@ describe('the compact row possession marker', () => {
         return container.renderToString(GameCompactRow, {
             props: { game },
             request: new Request('https://gameonpaper.com/'),
-            locals: { preview: true },
+            locals: renderLocals({ preview: true }),
         });
     }
     // competitors[0] is home (ALA, 333, ranked #5), competitors[1] away (AUB,

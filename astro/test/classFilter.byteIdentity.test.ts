@@ -4,6 +4,7 @@
 // this file imports nothing the change added, so it runs unchanged on both. The CFB board snapshots were rewritten by
 // #567, when 'leaderboard-consistency' went public: the diff is its five columns, menu entries and glossary help. The
 // board's 'weekly-leaders' Week select is absent here only because this file's fetch mock returns no week rows.
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -64,7 +65,7 @@ async function mbb(query: string) {
     const A = { params: {}, url: new URL(`https://gameonpaper.com/mbb/leaderboards${query}`), locals: { preview: true, flagOverrides: BB }, cache: { set: vi.fn() }, response: { headers: new Headers() } } as any;
     const data = await prepareLeaderboards(A, 'mbb');
     // the component reads its own flags too ('bball-metric-help'): the same overrides, so only the class flag is under test
-    return container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: { league: 'mbb', preview: true, flagOverrides: BB } as App.Locals });
+    return container.renderToString(BasketballLeaderboardsRoute, { props: { data }, locals: renderLocals({ league: 'mbb', preview: true, flagOverrides: BB }) });
 }
 async function cfb(metric: string, query: string, locals: Record<string, unknown>) {
     const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');

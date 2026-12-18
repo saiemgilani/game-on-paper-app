@@ -1,5 +1,6 @@
 // BB-G10 ('bball-impact-scatter'): the scatter's impact (player) and team views, on real 2025-26 rows
 // (fixtures/nba/player_impact_2026_bkn.json, team_strength_2026.json; see fixtures/README.md).
+import { renderLocals } from '../helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -170,7 +171,7 @@ describe('/nba/scatter render, BB-G10', () => {
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
     const render = async (url: string, flags: Record<string, boolean>) => {
         const { default: Page } = await import('../../src/pages/nba/scatter.astro');
-        return container.renderToString(Page, { request: new Request(`https://gameonpaper.com${url}`), locals: { flagOverrides: { nba: true, ...flags } } as App.Locals });
+        return container.renderToString(Page, { request: new Request(`https://gameonpaper.com${url}`), locals: renderLocals({ flagOverrides: { nba: true, ...flags } }) });
     };
 
     test('player view: the view picker, the impact axes first, D-RAPM against O-RAPM selected', async () => {
@@ -227,7 +228,7 @@ describe('/nba/scatter head, BB-G10', () => {
     test("the team view's canonical keeps ?view=teams; its description names teams", async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const { default: Page } = await import('../../src/pages/nba/scatter.astro');
-        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/nba/scatter?season=2026&view=teams'), locals: { flagOverrides: { nba: true, ...ON } } as App.Locals });
+        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/nba/scatter?season=2026&view=teams'), locals: renderLocals({ flagOverrides: { nba: true, ...ON } }) });
         expect(html).toMatch(/rel="canonical" href="[^"]*\/nba\/scatter\?season=2026&(amp;)?view=teams"/);
         expect(html).toContain('Every NBA team in 2025-26, plotted on two ratings or four factors');
     });

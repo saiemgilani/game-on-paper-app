@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -37,7 +38,7 @@ async function renderTeams(category: string) {
     return container.renderToString(Page, {
         props: { season: 2025, category, metric: modifyMetricForCategory(category, 'net_adj_epa') },
         request: new Request(`https://gameonpaper.com/nfl/year/2025/teams/${category}`),
-        locals: { league: 'nfl' },
+        locals: renderLocals({ league: 'nfl' }),
     });
 }
 
@@ -88,7 +89,7 @@ describe('NFL passing leaderboard', () => {
         const html = await container.renderToString(Page, {
             props: { season: 2025, category: 'passing', metric: 'EPAplay' },
             request: new Request('https://gameonpaper.com/nfl/year/2025/players/passing'),
-            locals: { league: 'nfl' },
+            locals: renderLocals({ league: 'nfl' }),
         });
         expect(html).toContain('2025 NFL Passing EPA per Play Leaders');
         expect(html).toContain('D.Maye');

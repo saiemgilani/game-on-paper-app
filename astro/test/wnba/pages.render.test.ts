@@ -1,5 +1,6 @@
 // astro/test/wnba/pages.render.test.ts
 // Every WNBA dashboard page on the real captures (Task 2), through the real loaders; only resources/nbaShots is mocked.
+import { renderLocals } from '../helpers/renderLocals';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -73,7 +74,7 @@ let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 async function page(file: string, url: string, params: Record<string, string> = {}) {
     const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/wnba/${file}`);
-    return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } } as App.Locals });
+    return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-hub': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } }) });
 }
 const noScripts = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '');
 /** What every WNBA dashboard page must be: one h1, WNBA copy, a year label, no NBA leftovers. */

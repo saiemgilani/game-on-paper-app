@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -66,14 +67,14 @@ describe('the nfl flag', () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const { default: Header } = await import('../src/components/Header.astro');
         const req = new Request('https://gameonpaper.com/');
-        const pub = await container.renderToString(Header, { request: req, locals: {} });
+        const pub = await container.renderToString(Header, { request: req, locals: renderLocals({}) });
         expect(pub).toContain('league-switch');
         expect(pub).toContain('href="/nfl"');
-        const prev = await container.renderToString(Header, { request: req, locals: { preview: true } });
+        const prev = await container.renderToString(Header, { request: req, locals: renderLocals({ preview: true }) });
         expect(prev).toContain('league-switch');
         expect(prev).toContain('href="/nfl"');
         // on the NFL side (already admitted) the switch back to CFB is always there
-        const nfl = await container.renderToString(Header, { request: new Request('https://gameonpaper.com/nfl'), locals: { league: 'nfl', preview: true } });
+        const nfl = await container.renderToString(Header, { request: new Request('https://gameonpaper.com/nfl'), locals: renderLocals({ league: 'nfl', preview: true }) });
         // (a preview viewer's switch is the dropdown: the basketball leagues sit beside cfb, BB-G31)
         expect(nfl).toContain('class="dropdown-item" href="/">College Football</a>');
     }, 30_000);

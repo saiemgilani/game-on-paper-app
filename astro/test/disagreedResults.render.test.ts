@@ -4,6 +4,7 @@
  * cfb-disagreed-2026-w13.json.gz). Off, the week page is the pre-flag page byte for byte (snapshots written by this
  * file run on origin/main af0b1854a, before the flag existed) and no Paper Index read is made.
  */
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -248,7 +249,7 @@ describe("'disagreed-results' on, from the real week 13 rows", () => {
         const nfl = await container.renderToString(SchedulePage, {
             props: { season: 2026, week: 13, seasontype: 2, isScoreboard: false, games: structuredClone(events) },
             request: new Request('https://gameonpaper.com/nfl/year/2026/type/2/week/13'),
-            locals: { league: 'nfl', ...ON } as App.Locals,
+            locals: renderLocals({ league: 'nfl', ...ON }),
         });
         expect(section(nfl)).toBe('');
         expect(reads).toEqual([]);

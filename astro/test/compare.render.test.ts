@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -53,7 +54,7 @@ beforeAll(async () => {
 async function render(league: 'cfb' | 'nfl', query: string, locals: Record<string, unknown> = { preview: true }) {
     const { default: Page } = await import(league === 'nfl' ? '../src/pages/nfl/players/compare.astro' : '../src/pages/players/compare.astro');
     const path = league === 'nfl' ? '/nfl/players/compare' : '/players/compare';
-    return container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com${path}${query}`), locals });
+    return container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com${path}${query}`), locals: renderLocals(locals) });
 }
 const html = async (league: 'cfb' | 'nfl', query: string) => (await render(league, query)).text();
 /** The route step alone, for the branches that rewrite to /404 (the container has no /404 page). */
@@ -75,14 +76,14 @@ describe('the player-compare flag', () => {
         const off = { flagOverrides: { 'player-compare': false } };
         expect(await prep('/players/compare?ids=4433971,5000001', off)).toEqual({ notFound: true });
         const { default: Player } = await import('../src/pages/players/[id].astro');
-        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: off });
+        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: renderLocals(off) });
         expect(page).toContain('Kyle McCord');
         expect(page).not.toContain('player-compare-link');
         expect(page).not.toContain('nav-player-compare');
     });
     test('on (public viewer), the player page links to a comparison seeded with him', async () => {
         const { default: Player } = await import('../src/pages/players/[id].astro');
-        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: {} });
+        const page = await container.renderToString(Player, { params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'), locals: renderLocals({}) });
         expect(page).toMatch(/id="player-compare-link"\s+href="\/players\/compare\?ids=4433971&amp;season=2024"/);
         // one button (the #359 merge had left a second copy after the Pro link: two "Compare"s, one id twice)
         expect(page.match(/id="player-compare-link"/g)).toHaveLength(1);

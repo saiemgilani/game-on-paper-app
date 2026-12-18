@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -37,7 +38,7 @@ describe('SchedulePage renders the NFL scoreboard', () => {
         html = await container.renderToString(SchedulePage, {
             props: { title: 'NFL | Game on Paper', season: 2025, week: 10, seasontype: 2, isScoreboard: true, games: [finalEvent('401772944')] },
             request: new Request('https://gameonpaper.com/nfl'),
-            locals: { league: 'nfl', preview: true },
+            locals: renderLocals({ league: 'nfl', preview: true }),
         });
     }, 60_000);
 

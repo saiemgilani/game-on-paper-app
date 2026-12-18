@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // BB-G38: the shot filter island in the browser on a real college final (fixtures/mbb/game_401820775_api.json): a menu
 // refilters both charts and their FG lines, writes the state into the URL, and a chosen shooter shows his team alone.
+import { selectElement } from '../../src/utils/selectElement';
 import { readFileSync } from 'node:fs';
 import { flushSync, mount, unmount } from 'svelte';
 import { expect, test } from 'vitest';
@@ -30,14 +31,14 @@ test('a menu refilters, keeps the URL, and a chosen shooter shows his team alone
     expect(lines()).toEqual(sides.map((s) => shotLine(s.shots)));
     expect(location.search).toBe('?order=oldest');
 
-    const result = target.querySelector<HTMLSelectElement>('select[aria-label="Result"]')!;
+    const result = selectElement(target, 'select[aria-label="Result"]')!;
     result.value = 'made'; result.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
     expect(lines()).toEqual(sides.map((s) => shotLine(s.shots.filter((x) => x.made))));
     expect(lines()[0]).toMatch(/^FG (\d+)-\1 \(100\.0%\)/);
     expect(location.search).toBe('?order=oldest&shot_result=made');
 
-    const shooter = target.querySelector<HTMLSelectElement>('select[aria-label="Shooter"]')!;
+    const shooter = selectElement(target, 'select[aria-label="Shooter"]')!;
     shooter.value = sides[1].players[0].id; shooter.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
     expect(target.querySelectorAll('h3')).toHaveLength(1);
@@ -45,7 +46,7 @@ test('a menu refilters, keeps the URL, and a chosen shooter shows his team alone
     expect(location.search).toBe(`?order=oldest&shot_player=${sides[1].players[0].id}&shot_result=made`);
 
     // the other team: his filter goes, that team's chart alone
-    const team = target.querySelector<HTMLSelectElement>('select[aria-label="Team"]')!;
+    const team = selectElement(target, 'select[aria-label="Team"]')!;
     team.value = 'away'; team.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
     expect(target.querySelector('h3')!.textContent).toBe(sides[0].abbr);

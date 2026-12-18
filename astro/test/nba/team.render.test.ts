@@ -1,4 +1,5 @@
 // test/nba/team.render.test.ts
+import { renderLocals } from '../helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -139,7 +140,7 @@ describe('/nba/team/[id]', () => {
         expect(withoutRoot(opp)).not.toContain('undefined');
         expect(withoutRoot(opp)).not.toContain('NaN');
         const { default: Page } = await import('../../src/pages/nba/team/[id].astro');
-        const flagOff = await container.renderToString(Page, { params: { id: String(NETS_TEAM_ID) }, request: new Request(`https://gameonpaper.com/nba/team/${NETS_TEAM_ID}?season=2026`), locals: { preview: true, flagOverrides: { 'bball-lineup-shotchart': false } } as App.Locals });
+        const flagOff = await container.renderToString(Page, { params: { id: String(NETS_TEAM_ID) }, request: new Request(`https://gameonpaper.com/nba/team/${NETS_TEAM_ID}?season=2026`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-lineup-shotchart': false } }) });
         expect(flagOff).not.toContain('lineup-shots');
     });
 });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // 'lean-game-html': the Team Stats island holds the Game box only and loads the other spans from spansUrl on the first
 // pick: one request, the picked span shown once it lands, the select put back when it fails.
+import { selectElement } from '../src/utils/selectElement';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import SituationalSection from '../src/components/game/metrics/SituationalSection.svelte';
@@ -19,7 +20,7 @@ function render() {
     const target = document.body.appendChild(document.createElement('div'));
     app = mount(SituationalSection, { target, props });
     flushSync();
-    const select = target.querySelector('#span-stats') as HTMLSelectElement;
+    const select = selectElement(target, '#span-stats')!;
     const choose = async (v: string) => { select.value = v; select.dispatchEvent(new Event('change', { bubbles: true })); await settle(); };
     return { target, select, choose };
 }
@@ -62,7 +63,7 @@ test('without spansUrl every span is already there and nothing is fetched', asyn
     const target = document.body.appendChild(document.createElement('div'));
     app = mount(SituationalSection, { target, props: { season: 2025, league: 'cfb', percentiles: [], teamIds: [1, 2], advBoxScoreSpans: { q1: box(0.777), all: box(0.111) } } });
     flushSync();
-    const select = target.querySelector('#span-stats') as HTMLSelectElement;
+    const select = selectElement(target, '#span-stats')!;
     select.value = 'q1';
     select.dispatchEvent(new Event('change', { bubbles: true }));
     await settle();
@@ -171,7 +172,7 @@ describe('the phone bar (phoneTabs)', () => {
         await settle();
         expect(target.textContent).toContain('0.78');
         // the island's own select, then: the stale window.gopSpan ('q1') must not come back
-        const select = target.querySelector('#span-stats') as HTMLSelectElement;
+        const select = selectElement(target, '#span-stats')!;
         select.value = 'h1';
         select.dispatchEvent(new Event('change', { bubbles: true }));
         await settle();
@@ -187,7 +188,7 @@ describe('the phone bar (phoneTabs)', () => {
         (window as any).gopSpan = 'q1';
         const target = mountPhone();
         await settle();
-        const select = target.querySelector('#span-stats') as HTMLSelectElement;
+        const select = selectElement(target, '#span-stats')!;
         select.value = 'h1';
         select.dispatchEvent(new Event('change', { bubbles: true }));
         await settle();

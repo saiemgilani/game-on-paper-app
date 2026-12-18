@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // G23 'game-drive-filters': the bar's script (wireDriveFilters) on a real table: each summary row keeps its chart row
 // under it, both hide together, the count reads right, and a choice the browser restored is applied at load.
+import { selectElement } from '../src/utils/selectElement';
 import { describe, expect, test } from 'vitest';
 import { driveDataAttributes, wireDriveFilters, type DriveFacts } from '../src/utils/driveFilters';
 
@@ -19,12 +20,12 @@ function mount(choice: Record<string, string> = {}) {
         <div data-drive-filters>${select('team', ['', '1', '2'])}${select('period', ['', 'q1', 'q4'])}${select('result', ['', 'g:score', 'r:INT'])}${select('sort', ['', 'sr', 'epa'])}<p data-drive-count></p></div>
         <div class="table"><table><tbody>${drives.map((d) => `<tr ${attrs(d)}></tr><tr data-chart="${d.order}"></tr>`).join('')}</tbody></table></div>
     </div>`;
-    for (const [k, v] of Object.entries(choice)) document.querySelector<HTMLSelectElement>(`[data-drive-choice="${k}"]`)!.value = v;
+    for (const [k, v] of Object.entries(choice)) selectElement(document, `[data-drive-choice="${k}"]`)!.value = v;
     wireDriveFilters(document);
 }
 
 const choose = (k: string, v: string) => {
-    const s = document.querySelector<HTMLSelectElement>(`[data-drive-choice="${k}"]`)!;
+    const s = selectElement(document, `[data-drive-choice="${k}"]`)!;
     s.value = v;
     s.dispatchEvent(new Event('change', { bubbles: true }));
 };

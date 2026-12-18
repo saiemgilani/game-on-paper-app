@@ -4,6 +4,7 @@
 // re-captured once for the Nov 17 decisions (#394: Bracketology under the Header's Tools, the held snapshot's
 // "final projection" label); nothing else in it moved. Its container later gained data-flag="bball-bracketology" (the evidence
 // manifest's root, utils/flagEvidence.ts), the only byte difference.
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +40,7 @@ afterAll(() => vi.useRealTimers());
 describe("flag off: today's pages", () => {
     test('the pregame page (MARQ at MICH, a real scheduled capture)', async () => {
         const espnGame = gz('pregame-projection').pages['401909524'];
-        const html = await container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: { league: 'mbb', flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } } as App.Locals });
+        const html = await container.renderToString(NbaPreGamePage, { props: { espnGame }, locals: renderLocals({ league: 'mbb', flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } }) });
         await expect(normalize(html)).toMatchFileSnapshot(snap('pregame-off-mbb'));
     });
     test("the bracketology bracket (the 2025-26 men's final snapshot)", async () => {

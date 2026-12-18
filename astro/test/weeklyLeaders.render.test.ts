@@ -4,6 +4,7 @@
  * weekly-leaders-cfb-2026-w13.json.gz). Off, the board and the scoreboard are the pre-flag pages byte for
  * byte (snapshots written by main's code, before this change) and no weekly read is made.
  */
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -79,7 +80,7 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
     return container.renderToString(SchedulePage, {
         props: { season: 2026, week, seasontype: 2, isScoreboard: true, games },
         request: new Request('https://gameonpaper.com/'),
-        locals: locals as App.Locals,
+        locals: renderLocals(locals),
     });
 }
 /** a public viewer, and a preview viewer with the flag overridden off (the Header's league switch differs between them) */

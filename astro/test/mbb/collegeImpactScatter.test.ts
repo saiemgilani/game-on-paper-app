@@ -2,6 +2,7 @@
 // 2025-26 rows (fixtures/mbb/dashboards/college_impact_2026_sec.json.gz: the SEC's ncaa_player_crosswalk pairs and their
 // ncaa_rapm rows, and every team_strength row; see fixtures/README.md). The Data API read itself is mocked at
 // retrieveRowsFrom, so the real join (resources/scatterViews.ts) runs.
+import { renderLocals } from '../helpers/renderLocals';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -249,7 +250,7 @@ describe('/mbb/scatter render, college views', () => {
     const render = async (path: string, league: 'mbb' | 'wbb' = 'mbb', flags = ON) => {
         const { default: Route } = await import('../../src/components/routes/NbaScatterRoute.astro');
         const data = await prepareBasketballScatter(fakeAstro(path, flags).astro, league);
-        return (await container).renderToString(Route, { props: { data }, request: new Request(`https://gameonpaper.com${path}`), locals: { league, flagOverrides: flags } as App.Locals });
+        return (await container).renderToString(Route, { props: { data }, request: new Request(`https://gameonpaper.com${path}`), locals: renderLocals({ league, flagOverrides: flags }) });
     };
 
     test('player view: the picker under the college flag, RAPM\'s three axes first and no SPM, the conference kept on a view change', async () => {

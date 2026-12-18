@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -81,7 +82,7 @@ describe('the coaches flag', () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const { default: Header } = await import('../src/components/Header.astro');
         const req = new Request('https://gameonpaper.com/');
-        const pub = await container.renderToString(Header, { request: req, locals: {} });
+        const pub = await container.renderToString(Header, { request: req, locals: renderLocals({}) });
         // the neighboring leaderboard links are still there for everyone
         expect(pub).toContain('/teams/differential');
         expect(pub).toContain('Head Coaches');

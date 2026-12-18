@@ -1,3 +1,4 @@
+import { renderLocals } from '../helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -24,7 +25,7 @@ beforeAll(async () => { container = await AstroContainer.create({ renderers: awa
 describe('/nba', () => {
     test('renders the Nets roster for the season, most attempts first, with the season picker', async () => {
         const { default: Page } = await import('../../src/pages/nba/index.astro');
-        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/nba?season=2026'), locals: { preview: true, flagOverrides: { 'bball-hub': false } } as App.Locals });
+        const html = await container.renderToString(Page, { request: new Request('https://gameonpaper.com/nba?season=2026'), locals: renderLocals({ preview: true, flagOverrides: { 'bball-hub': false } }) });
         const top = [...players].sort((a: any, b: any) => b.attempts - a.attempts)[0];
         expect(html).toContain(`/nba/players/${top.person_id}`);
         const body = text(html.split('id="nba-roster"')[1]);
@@ -41,7 +42,7 @@ describe('/nba/roster behind bball-hub', () => {
     const pages = { '/nba': () => import('../../src/pages/nba/index.astro'), '/nba/roster': () => import('../../src/pages/nba/roster.astro') };
     const render = async (url: keyof typeof pages, hub: boolean) => {
         const { default: Page } = await pages[url]();
-        return container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com${url}?season=2026`), locals: { preview: true, flagOverrides: { 'bball-hub': hub } } as App.Locals });
+        return container.renderToResponse(Page, { request: new Request(`https://gameonpaper.com${url}?season=2026`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-hub': hub } }) });
     };
     test("on: the landing's roster, with its season picker and canonical on /nba/roster", async () => {
         const r = await render('/nba/roster', true);

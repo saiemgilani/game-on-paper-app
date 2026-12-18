@@ -1,3 +1,4 @@
+import { selectElement } from '../src/utils/selectElement';
 import { describe, expect, test, vi } from 'vitest';
 
 // The game page's admin tools: a per-request flag-state override
@@ -230,7 +231,7 @@ describe('a navigating select (SELECT_NAV) keeps the override across a tab or se
         const attr = SELECT_NAV.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
         const dom = new JSDOM(`<select id="s" onchange="${attr}"><option value="/nba/cup">Groups</option><option value="/nba/cup?view=odds">Odds</option></select>`,
             { url: 'https://gameonpaper.com/nba/cup?admin_view=preview', runScripts: 'dangerously', virtualConsole });
-        const select = dom.window.document.getElementById('s') as HTMLSelectElement;
+        const select = selectElement(dom.window.document, '#s')!;
         select.value = '/nba/cup?view=odds';
         select.dispatchEvent(new dom.window.Event('change'));
         expect(errors.filter((m) => !/navigation/i.test(m))).toEqual([]);

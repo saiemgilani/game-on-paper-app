@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -41,7 +42,7 @@ describe('GamePage renders a finished NFL game end to end', () => {
             props: { id: GAME_ID, game, league: 'nfl' },
             request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
             // 'share-card' off: the ESPN share image (asserted below) is what its og:image replaces
-            locals: { league: 'nfl', preview: true, flagOverrides: { 'game-links': false, 'share-card': false } },
+            locals: renderLocals({ league: 'nfl', preview: true, flagOverrides: { 'game-links': false, 'share-card': false } }),
         });
         if (process.env.DUMP_HTML) writeFileSync(process.env.DUMP_HTML, html);
     }, 60_000);
@@ -103,7 +104,7 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
         const html = await container.renderToString(GamePage, {
             props: { id: GAME_ID, game, league: 'nfl' },
             request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
-            locals: { league: 'nfl', preview: true },
+            locals: renderLocals({ league: 'nfl', preview: true }),
         });
         expect(html).not.toContain('href="#paper-index-panel"');
         expect(html).not.toContain('Deserved Win %');
@@ -127,7 +128,7 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
         const html = await container.renderToString(GamePage, {
             props: { id: GAME_ID, game, league: 'nfl' },
             request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
-            locals: { league: 'nfl', preview: true, flagOverrides: { 'game-links': false } },
+            locals: renderLocals({ league: 'nfl', preview: true, flagOverrides: { 'game-links': false } }),
         });
         expect(html).toContain('href="#paper-index-panel"');
         expect(html).toContain('Deserved Win %');
@@ -155,7 +156,7 @@ describe('the NFL game page carries the same v2 blocks as the CFB page (#243 ali
         return container.renderToString(GamePage, {
             props: { id: GAME_ID, game, league: 'nfl' },
             request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
-            locals: { league: 'nfl', preview: true, flagOverrides: { 'game-links': false, 'game-story': true } },
+            locals: renderLocals({ league: 'nfl', preview: true, flagOverrides: { 'game-links': false, 'game-story': true } }),
         });
     };
     const borrowed = () => JSON.parse(readFileSync(new URL('./fixtures/game-story-nfl-401772921.json', import.meta.url), 'utf8'));
@@ -209,7 +210,7 @@ describe('usage / situational / special-teams sections', () => {
         const render = async (game: any, preview = true) => container.renderToString(GamePage, {
             props: { id: GAME_ID, game, league: 'nfl' },
             request: new Request(`https://gameonpaper.com/nfl/game/${GAME_ID}`),
-            locals: { league: 'nfl', preview, flagOverrides: { 'game-links': false } },
+            locals: renderLocals({ league: 'nfl', preview, flagOverrides: { 'game-links': false } }),
         });
 
         const game = await retrieveProcessedGame(GAME_ID, 30, 'nfl');

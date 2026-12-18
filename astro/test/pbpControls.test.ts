@@ -2,6 +2,7 @@
 // filters, a "big WP swings only" switch, the points and WPA columns beside home WP, and the `?order=` sort (newest first
 // while live, oldest first otherwise). Real processor and Data API fixtures from all four leagues; flag off is the
 // byte-identity snapshots' business (test/nba/byteIdentity.render.test.ts) plus the `?order=`-ignored check here.
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -22,7 +23,7 @@ beforeAll(async () => { container = await AstroContainer.create(); });
 const unstack = (h: string) => h.replace(/ role="(?:table|rowgroup|row|cell|columnheader)"/g, '').replace(/ class="pbp-text"/g, '');
 const render = async (game: NbaGame, search = '', on = true) => unstack(await container.renderToString(NbaPlaysTable, {
     props: { game }, request: new Request(`https://gameonpaper.com/nba/game/${game.id}${search}`),
-    locals: { preview: true, flagOverrides: { 'bball-pbp-controls': on } } as App.Locals,
+    locals: renderLocals({ preview: true, flagOverrides: { 'bball-pbp-controls': on } }),
 }));
 const live = (g: NbaGame, period: number | null = 3): NbaGame => ({ ...g, status: { ...g.status, completed: false, name: 'STATUS_IN_PROGRESS', period } });
 const periodsOf = (h: string) => [...h.matchAll(/<details[^>]*data-period="(\d+)"/g)].map((m) => Number(m[1]));

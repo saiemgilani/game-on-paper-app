@@ -2,6 +2,7 @@
 // The Feedback tab's browser script, in a DOM: a half-typed edit survives every redraw (a filter, a
 // background refresh that lands while it is typed) and the save of its own form, which stays locked
 // until the save answers. Synthetic entries, no network: fetch is stubbed.
+import { selectElement } from '../src/utils/selectElement';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FeedbackEntry } from '../src/utils/feedbackTracker';
 
@@ -48,7 +49,7 @@ beforeEach(async () => {
 describe('the Feedback tab keeps half-typed edits', () => {
     test('across a filter that hides the entry and one that shows it again, with the rev it was drawn from', async () => {
         type(A, 'note', 'half a thought');
-        const kind = document.getElementById('fb-kind') as HTMLSelectElement;
+        const kind = selectElement(document, '#fb-kind')!;
         kind.value = 'bug';
         kind.dispatchEvent(new Event('change'));
         expect(document.querySelector(`form[data-id="${A}"]`)).toBeNull();
@@ -128,7 +129,7 @@ describe('the Feedback tab keeps half-typed edits', () => {
     test('a save that fails while a filter hides its entry shows the error once it is shown again', async () => {
         type(A, 'note', 'n');
         form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        const kind = document.getElementById('fb-kind') as HTMLSelectElement;
+        const kind = selectElement(document, '#fb-kind')!;
         kind.value = 'bug';
         kind.dispatchEvent(new Event('change'));
         posts.shift()!({ ok: false, error: 'network error' });
@@ -177,7 +178,7 @@ describe('the Feedback tab keeps half-typed edits', () => {
 
         form(A).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
         // a filter redraw while the save is out: the redrawn form is locked too
-        const status = document.getElementById('fb-status') as HTMLSelectElement;
+        const status = selectElement(document, '#fb-status')!;
         status.dispatchEvent(new Event('change'));
         expect(field(A, 'note').disabled).toBe(true);
         posts.shift()!({ ok: true, entry: entry(A, { rev: 2, log: [{ at: 'x', by: 'Saiem', note: 'first' }] }), mirrored: true });

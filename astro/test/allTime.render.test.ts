@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -112,7 +113,7 @@ describe('the season board', () => {
         const html = await container.renderToString(Page, {
             props: { season: 2025, category: 'passing', metric: 'TEPA' },
             request: new Request('https://gameonpaper.com/year/2025/players/passing'),
-            locals: { league: 'cfb', flagOverrides: { 'all-time-leaderboards': false } } as App.Locals,
+            locals: renderLocals({ league: 'cfb', flagOverrides: { 'all-time-leaderboards': false } }),
         });
         expect(html).toContain('<astro-island');
         expect(html).not.toContain('allTime');

@@ -1,6 +1,7 @@
 // BB-G41: the live game page's Latest strip, behind 'bball-latest-strip'. Real processor payloads from each league
 // (test/fixtures/<league>/game_*_processor.json), cut part-way through and marked in progress as a live render would
 // see them. No network: the page is rendered from the payload, with no route and no read.
+import { selectElement } from '../src/utils/selectElement';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -167,7 +168,7 @@ describe('the game page', () => {
         expect(swapLatest(now, suspended)).toBe(true);
         expect(now.querySelector('#latest-panel [data-latest-poll]')).not.toBeNull();
         // a selected Latest hands the phone-width picker back to its placeholder
-        const picker = now.querySelector<HTMLSelectElement>('#game-section-picker')!;
+        const picker = selectElement(now, '#game-section-picker')!;
         picker.querySelector<HTMLOptionElement>('option[value="#latest"]')!.selected = true;
         expect(swapLatest(now, dom(await page(final('nba'), 'nba')))).toBe(false);
         expect(picker.selectedIndex).toBe(0);
