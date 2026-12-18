@@ -350,7 +350,7 @@ describe('setCache', () => {
         const { AstroCache } = await import('../../node_modules/astro/dist/core/cache/runtime/cache.js');
         const cloudflare = (await import('@astrojs/cloudflare/cache/provider')).default;
         const run = (...steps: ((a: any) => void)[]) => {
-            const c = new AstroCache(cloudflare() as any), a = { locals: {}, cache: c, response: { headers: new Headers() } } as any;
+            const c = new AstroCache(cloudflare(undefined) as any), a = { locals: {}, cache: c, response: { headers: new Headers() } } as any;
             for (const s of steps) s(a);
             const res = new Response('');
             (c as any)[Symbol.for('astro:cache:apply')](res, new Request('https://gameonpaper.com/nba/game/1'));

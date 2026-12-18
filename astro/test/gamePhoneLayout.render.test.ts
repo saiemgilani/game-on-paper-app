@@ -248,7 +248,7 @@ describe('game-phone-layout', () => {
         const picker = doc.createElement('select');
         picker.id = 'game-section-picker';
         picker.innerHTML = '<option value="#decision-summary-panel">4th Downs</option><option value="#team-stats-panel">Team Stats</option>';
-        doc.body.append(picker);
+        doc.body.appendChild(picker);
         let tabAtScroll = '';
         picker.addEventListener('change', () => { tabAtScroll = root.dataset.tab!; });
         picker.value = '#decision-summary-panel';
@@ -262,7 +262,7 @@ describe('game-phone-layout', () => {
         media.matches = false;
         const link = doc.createElement('a');
         link.href = '#decision-summary-panel';
-        doc.body.append(link);
+        doc.body.appendChild(link);
         link.click();
         expect(root.dataset.tab).toBe('box');
         media.matches = true;

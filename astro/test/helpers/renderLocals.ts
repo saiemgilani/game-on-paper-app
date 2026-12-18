@@ -4,12 +4,15 @@ const pending = new Set<Promise<unknown>>();
 
 export async function drainRenderTasks() {
     // A task may schedule another task while settling.
+    const failures: unknown[] = [];
     while (pending.size) {
         const batch = Array.from(pending);
         pending.clear();
         const results = await Promise.allSettled(batch);
-        for (const result of results) if (result.status === 'rejected') throw result.reason;
+        for (const result of results) if (result.status === 'rejected') failures.push(result.reason);
     }
+    if (failures.length === 1) throw failures[0];
+    if (failures.length) throw new AggregateError(failures, 'Render tasks failed');
 }
 
 afterEach(drainRenderTasks);

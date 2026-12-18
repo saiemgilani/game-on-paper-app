@@ -26,7 +26,7 @@ function render() {
 }
 
 test('the select lists every span; the first pick loads spans.json once and shows the span', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+    const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     const { target, select, choose } = render();
     expect([...select.options].map((o) => o.value)).toEqual(['all', 'q1', 'h1']);
@@ -44,7 +44,7 @@ test('the select lists every span; the first pick loads spans.json once and show
 });
 
 test('a failed load leaves the Game box shown and the select on Game, and the next pick tries again', async () => {
-    const fetchMock = vi.fn(async () => new Response('no', { status: 503 }));
+    const fetchMock = vi.fn(async (_url: string) => new Response('no', { status: 503 }));
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { target, select, choose } = render();
@@ -153,7 +153,7 @@ describe('the phone bar (phoneTabs)', () => {
     afterEach(() => { delete (window as any).gopSpan; });
 
     test('a pick made before hydration (window.gopSpan) loads and shows that span', async () => {
-        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+        const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
         vi.stubGlobal('fetch', fetchMock);
         (window as any).gopSpan = 'h1';
         const target = mountPhone();
@@ -163,7 +163,7 @@ describe('the phone bar (phoneTabs)', () => {
     });
 
     test('a bar pick loads once; the load does not re-apply an older bar pick', async () => {
-        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
+        const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify({ q1: box(0.777), h1: box(0.555) }), { status: 200 }));
         vi.stubGlobal('fetch', fetchMock);
         const s = bar();
         const target = mountPhone();
@@ -199,7 +199,7 @@ describe('the phone bar (phoneTabs)', () => {
     });
 
     test('a bar pick that cannot load puts the bar and the player windows back on what Team Stats shows; the same pick then retries', async () => {
-        const fetchMock = vi.fn(async () => new Response('no', { status: 503 }));
+        const fetchMock = vi.fn(async (_url: string) => new Response('no', { status: 503 }));
         vi.stubGlobal('fetch', fetchMock);
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         const s = bar();

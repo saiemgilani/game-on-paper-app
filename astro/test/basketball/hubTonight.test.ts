@@ -43,7 +43,7 @@ const dataFrom = (lg: string) => async (_src: unknown, table: string, q: Record<
     if (table === 'play_wp') return (WP[q.game_id] ?? []).map((home_win_prob, i) => ({ game_play_number: i + 1, home_win_prob }));
     throw new Error(`unexpected read ${table}`);
 };
-const teams = vi.fn(async () => ({ unavailable: true }));
+const teams = vi.fn(async (..._args: unknown[]) => ({ unavailable: true }));
 vi.mock('../../src/routes/basketball/teams', async (orig) => ({ ...(await orig<typeof import('../../src/routes/basketball/teams')>()), prepareBasketballTeams: (...a: unknown[]) => teams(...a) }));
 beforeEach(() => { sb.mockReset(); rows.mockReset(); teams.mockClear(); });
 const reads = (table: string) => rows.mock.calls.filter((c) => c[1] === table).map((c) => c[2] as Record<string, string>);

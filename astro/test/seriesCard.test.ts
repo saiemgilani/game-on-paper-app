@@ -29,7 +29,7 @@ import { seriesCardBody, seriesShareImage } from '../src/basketball/seriesCard';
 import { bballOnly } from './helpers/flags';
 
 const FINALS = '2025-11-25';
-const games = (lg: string, id: string) => FIX[lg].games.filter((g: any) => g.series_id === id).sort((x: any, y: any) => x.game_number - y.game_number);
+const games = (lg: string, id: string): import('../src/routes/basketball/series').SeriesGameRow[] => FIX[lg].games.filter((g: any) => g.series_id === id).sort((x: any, y: any) => x.game_number - y.game_number);
 
 describe('the card body', () => {
     test('the 2025 NBA Finals: the round, the matchup with home court first, the status and all seven games', () => {

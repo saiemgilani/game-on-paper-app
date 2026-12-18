@@ -38,7 +38,8 @@ describe('adminAuthed on a public route', () => {
         // expired settles it to false (middleware verifies on every path, #263).
         // Every consumer reads `=== true`, so both are "not an admin".
         const expired = await mintAdminCookie('test-secret', Math.floor(Date.now() / 1000) - 60 * 60 * 24);
-        for (const headers of [{}, { cookie: `${ADMIN_COOKIE}=v1.9999999999.deadbeef` }, { cookie: `${ADMIN_COOKIE}=${expired}` }]) {
+        const cases: Record<string, string>[] = [{}, { cookie: `${ADMIN_COOKIE}=v1.9999999999.deadbeef` }, { cookie: `${ADMIN_COOKIE}=${expired}` }];
+        for (const headers of cases) {
             const { locals } = await run('/players/4433971', headers);
             expect(locals.adminAuthed, JSON.stringify(headers)).not.toBe(true);
         }

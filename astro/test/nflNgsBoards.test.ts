@@ -158,7 +158,8 @@ describe('the NGS board pages', () => {
     test("flag off, the NFL site off, or a board NGS does not have: the site's 404, and no read", async () => {
         reads.length = 0;
         await expect(render('defense')).rejects.toThrow(/route \/404/);
-        for (const flags of [{ 'nfl-ngs': false }, { 'nfl-ngs': true, nfl: false }]) {
+        const cases: Record<string, boolean>[] = [{ 'nfl-ngs': false }, { 'nfl-ngs': true, nfl: false }];
+        for (const flags of cases) {
             // the container has no /404 page, so the page's rewrite to it surfaces as this error (as test/agentDemo.render.test.ts)
             await expect(render('passing', '', flags)).rejects.toThrow(/route \/404/);
         }

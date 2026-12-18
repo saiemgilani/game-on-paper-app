@@ -39,7 +39,7 @@ import { prepareBasketballGame } from '../src/routes/basketball/game';
 import type { BasketballLeague } from '../src/utils/league';
 import { bballOnly } from './helpers/flags';
 
-const gz = (name: string): { payload: NbaProcessorPayload; game_map: Record<string, any>[]; situational_team_games: Record<string, any>[] } => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}.json.gz`, import.meta.url))).toString());
+const gz = (name: string): { payload: NbaProcessorPayload; game_map: Record<string, any>[]; situational_team_games: (import('../src/resources/teamGrid').GameSituationalRow & { team_id: number })[] } => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}.json.gz`, import.meta.url))).toString());
 const FX = {
     nba: gz('team-grid-nba-401585607'), // TOR 96 at ORL 111, 2023-24
     wnba: gz('team-grid-wnba-401736325'), // SEA 80 at ATL 78, 2025
@@ -224,11 +224,11 @@ describe('the page', () => {
             // college publishes no chance family: those rows are left out, never dashed
             if (!at('home', family, split)) { expect(hasRow(html, label)).toBe(false); continue; }
             const r = row(html, label);
-            for (const s of SIDES) { const x = at(s, family, split); expect(r).toContain(`>${x.poss}<`); expect(r).toContain(`>${x.pts}<`); expect(r).toContain(`>${x.off_rtg.toFixed(1)}<`); }
+            for (const s of SIDES) { const x = at(s, family, split); expect(r).toContain(`>${x.poss}<`); expect(r).toContain(`>${x.pts}<`); expect(r).toContain(`>${x.off_rtg!.toFixed(1)}<`); }
             expect(r.match(/table-success/g)?.length ?? 0).toBeLessThanOrEqual(1);
         }
         // transition plus half-court is every possession: the producer's two families split the same count
-        for (const s of SIDES) expect(at(s, 'play_type', 'transition').poss + at(s, 'play_type', 'half_court').poss).toBe(at(s, 'all', 'all').poss);
+        for (const s of SIDES) expect(at(s, 'play_type', 'transition').poss! + at(s, 'play_type', 'half_court').poss!).toBe(at(s, 'all', 'all').poss);
         const text = plain(html);
         expect(text).toContain('shot zones, the turnover types and the expected points are not available'); expect(text).not.toContain('possession factors are counted from the play-by-play and are not available');
         clean(text);

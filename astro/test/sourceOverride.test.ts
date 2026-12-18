@@ -51,12 +51,13 @@ const PIN = { source: 'shield', actor: 'saiem', set_at: '2026-11-01T20:00:00.000
 
 // A real-enough KV: the stub is an always-miss, these tests need it to hold values.
 const kv = new Map<string, { value: string; metadata?: unknown }>();
+const readKV = async (k: string, type?: string) => {
+    const hit = kv.get(k);
+    return hit ? (type === 'json' ? JSON.parse(hit.value) : hit.value) : null;
+};
 beforeEach(() => {
     calls.length = 0; guardedPage = { gameId: 401772944, gamepackageJSON: { header: HEADER } }; respond = ok; kv.clear();
-    vi.spyOn(env.ESPN_API_CACHE, 'get').mockImplementation((async (k: string, type?: string) => {
-        const hit = kv.get(k);
-        return hit ? (type === 'json' ? JSON.parse(hit.value) : hit.value) : null;
-    }) as any);
+    vi.spyOn(env.ESPN_API_CACHE, 'get').mockImplementation(readKV as any);
     vi.spyOn(env.ESPN_API_CACHE, 'put').mockImplementation((async (k: string, value: string, opts?: any) => {
         kv.set(k, { value, metadata: opts?.metadata });
     }) as any);
@@ -179,10 +180,9 @@ describe('the game page honours the pin', () => {
     });
 
     test('a pin KV could not read renders from the default source but is never cached (a pinned final would keep ESPN for a year)', async () => {
-        const read = vi.mocked(env.ESPN_API_CACHE.get).getMockImplementation()!;
         vi.mocked(env.ESPN_API_CACHE.get).mockImplementation((async (k: string, type?: string) => {
             if (k.startsWith('source-override:')) throw new Error('kv down');
-            return read(k, type as any);
+            return readKV(k, type);
         }) as any);
         const { loadGameRoute } = await import('../src/routes/game');
         const sets: unknown[] = [];
@@ -193,7 +193,7 @@ describe('the game page honours the pin', () => {
         expect(sets).toEqual([false]);
         expect(astro.response.headers.get('Cache-Control')).toBe('no-store');
         // the same read with KV up caches as usual
-        vi.mocked(env.ESPN_API_CACHE.get).mockImplementation(read as any);
+        vi.mocked(env.ESPN_API_CACHE.get).mockImplementation(readKV as any);
         const sets2: unknown[] = [];
         const astro2 = { ...fakeAstro('https://gameonpaper.com/nfl/game/401772944', { preview: true }), cache: { set: (v: unknown) => sets2.push(v) } };
         await loadGameRoute(astro2, 'nfl');

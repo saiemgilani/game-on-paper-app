@@ -12,7 +12,7 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
-import { memEnv } from './helpers/memKV';
+import { memEnv, SESSION as kv } from './helpers/memKV';
 import { mintProCookie, PRO_COOKIE, verifyProCookie } from '../src/utils/pro';
 import { cleanName, mergeEntitlementRows, parseAccount } from '../src/utils/account';
 import { claimChangeSend, readAccount, recordSignIn, startEmailChange } from '../src/resources/account';
@@ -20,7 +20,6 @@ import { claimLoginSend, proSessionEmail, sha256Hex } from '../src/resources/pro
 import { POST as profile } from '../src/pages/account/profile';
 import { keyedRequest } from '../src/utils/cacheKey';
 
-const kv = memEnv.SESSION;
 const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 let calls: { path: string; body: string }[] = [];
 let mails: any[] = [];
@@ -445,7 +444,7 @@ describe('/account profile: email change', () => {
 
     test('a refused token write answers email-failed, not a 500', async () => {
         const put = kv.put.bind(kv);
-        vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => { if (k.startsWith('pro:chg:')) throw new Error('429'); return put(k, ...rest); });
+        vi.spyOn(kv, 'put').mockImplementation(async (k, ...rest) => { if (k.startsWith('pro:chg:')) throw new Error('429'); return put(k, ...rest); });
         expect(note(await post({ action: 'email', email: 'new@example.com' }, 'old@example.com'))).toBe('email-failed');
         vi.restoreAllMocks();
         expect(mails).toEqual([]);
@@ -476,7 +475,7 @@ describe('/account profile: email change', () => {
         await seedOld();
         const t = await startEmailChange('old@example.com', 'new@example.com');
         const put = kv.put.bind(kv);
-        const spy = vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => { if (k === 'pro:since:old@example.com') throw new Error('429'); return (put as any)(k, ...rest); });
+        const spy = vi.spyOn(kv, 'put').mockImplementation(async (k, ...rest) => { if (k === 'pro:since:old@example.com') throw new Error('429'); return put(k, ...rest); });
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
         spy.mockRestore(); warn.mockRestore();

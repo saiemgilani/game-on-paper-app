@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { loadGzJson } from './helpers/tables';
 
 const g = loadGzJson('game-401729745.json.gz');
-const periods = [...new Set(g.plays.map((p: any) => Number(p.period)))].filter((p) => p > 0).sort((a, b) => a - b);
+const periods = [...new Set<number>(g.plays.map((p: any) => Number(p.period)))].filter((p) => p > 0).sort((a, b) => a - b);
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create(); });

@@ -1,3 +1,4 @@
+import { z } from 'astro/zod';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -202,7 +203,7 @@ describe('spans.json', () => {
         expect(sets).toHaveLength(1);
         expect(sets[0]).toMatchObject({ maxAge: 60 * 60 * 24 * 7 * 52 });
         expect((sets[0] as any).tags).toEqual(expect.arrayContaining(['game-completed', PAGE_CACHE_TAG]));
-        const body = await res.json();
+        const body = z.record(z.string(), z.looseObject({ marker: z.string().optional() })).parse(await res.json());
         const { withoutUsageSections } = await import('../src/utils/usage');
         const all = withoutUsageSections(game.advBoxScoreSpans);
         expect(Object.keys(body)).toEqual(spanKeysOf(game).filter((k) => k !== 'all'));

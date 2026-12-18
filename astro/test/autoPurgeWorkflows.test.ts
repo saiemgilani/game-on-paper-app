@@ -254,10 +254,10 @@ describe('packs-backfill.yml purges every final game page once a --stale pass th
     ])('a log %j: rewrote=%s', (log, want) => {
         expect(rewrote(log)).toBe(want);
     });
-    test.each([
+    test.each<[boolean | null, boolean | null, boolean, string, boolean]>([
         // a stale pass that built a copy and whose builder has stopped: done, out of time, some games failed, a deploy
         // mid-run, a traceback, a login refused partway, a kill
-        ...['0', '130', '4', '3', '1', '2', '137'].map((code) => [true, false, true, code, true] as const),
+        ...['0', '130', '4', '3', '1', '2', '137'].map((code): [boolean, boolean, boolean, string, boolean] => [true, false, true, code, true]),
         // it built nothing: outside its window, every copy fresh, another builder holding the lock
         [true, false, false, '130', false], [true, false, false, '0', false], [true, false, false, '75', false],
         // the builder may still be running on the host: a dropped session, or no exit code at all

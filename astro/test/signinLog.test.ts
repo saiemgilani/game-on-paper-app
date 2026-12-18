@@ -143,7 +143,7 @@ describe('the handlers', () => {
         // the session cannot be built (its entitlement read fails): the request fails, and no row says they signed in
         const token = await createLoginToken('coach@example.edu');
         const real = SESSION.get.bind(SESSION);
-        const get = vi.spyOn(SESSION, 'get').mockImplementation(async (k, t) => { if (k.startsWith('pro:ent:')) throw new Error('kv down'); return real(k, t); });
+        const get = vi.spyOn(SESSION, 'get').mockImplementation(async (k, t) => { if (typeof k === 'string' && k.startsWith('pro:ent:')) throw new Error('kv down'); return real(k, t); });
         const failed = await batch(() => c.renderToResponse(Auth, {
             request: new Request('https://gameonpaper.com/pro/auth', { method: 'POST', body: new URLSearchParams({ t: token }), headers: { ...VISITOR, cookie: `${PRO_AUTH_NONCE_COOKIE}=${'a'.repeat(64)}` } }),
             locals: { ...locals, featureOverrides: undefined },

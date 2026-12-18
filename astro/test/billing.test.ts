@@ -10,7 +10,7 @@ const secrets = vi.hoisted(() => ({} as Record<string, string>));
 vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
-import { memEnv } from './helpers/memKV';
+import { memEnv, SESSION as kv } from './helpers/memKV';
 import { addHold, applySubscription, closeDispute, GRACE_MS, liftRefunds, parseHold, periodOver, subscriptionState, verifyStripeSignature } from '../src/utils/billing';
 import { POST as webhook } from '../src/pages/billing/webhook';
 import { POST as checkout } from '../src/pages/billing/checkout';
@@ -18,7 +18,6 @@ import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 
 const WHSEC = 'whsec_test_only';
 const NOW_S = Math.floor(Date.now() / 1000);
-const kv = memEnv.SESSION;
 const sign = (body: string, secret = WHSEC, t = NOW_S) => `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}`;
 const ent = async (email: string) => kv.get(`pro:ent:${email}`, 'json');
 
@@ -138,7 +137,9 @@ describe('applySubscription', () => {
         // still on the price it was sold: the recorded plan grants, to the period end plus grace
         const moved = keyless('gop_analyst_monthly', 'price_x');
         expect(subscriptionState(moved).plan).toMatchObject({ key: 'gop_analyst_monthly', tier: 'analyst' });
-        expect(applySubscription(null, subscriptionState(moved), now).row)
+        const applied = applySubscription(null, subscriptionState(moved), now);
+        if (!('row' in applied)) throw new Error('Expected subscription row');
+        expect(applied.row)
             .toEqual({ tier: 'analyst', expires: new Date((NOW_S + 30 * 86_400) * 1000 + GRACE_MS).toISOString(), sub: 'sub_1' });
         expect(subscriptionView(moved).plan).toBe('gop_analyst_monthly');
         // switched in the Portal to another keyless price (Pro onto an old Plus price): the stale metadata grants nothing
@@ -227,9 +228,9 @@ describe('POST /billing/webhook', () => {
 
     test('a failed status write after the grant answers 5xx and is not marked, so Stripe sends it again', async () => {
         const put = kv.put.bind(kv);
-        const spy = vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => {
+        const spy = vi.spyOn(kv, 'put').mockImplementation(async (k, ...rest) => {
             if (k.startsWith('bill:subs:')) throw new Error('KV down');
-            return (put as any)(k, ...rest);
+            return put(k, ...rest);
         });
         expect((await deliver(completed)).status).toBe(503);  // KV refused (a 429 in a burst): Stripe sends it again
         expect(await kv.get('bill:evt:evt_c1')).toBeNull();
@@ -534,9 +535,9 @@ describe('POST /billing/checkout', () => {
         sessionStatus = 'open';
         await kv.delete('bill:open:a@example.com');
         const put = kv.put.bind(kv);
-        vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => {
+        vi.spyOn(kv, 'put').mockImplementation(async (k, ...rest) => {
             if (k.startsWith('bill:open:')) throw new Error('KV down');
-            return (put as any)(k, ...rest);
+            return put(k, ...rest);
         });
         expect((await buy({ plan: 'gop_plus_annual' }, true, await as('a@example.com'))).headers.get('location')).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
     });

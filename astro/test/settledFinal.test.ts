@@ -1,3 +1,4 @@
+import { z } from 'astro/zod';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // A settled final's processed payload is kept in R2 (resources/python.ts processPlays): the second
@@ -34,7 +35,7 @@ describe('settled finals in R2', () => {
         expect(processorCalls).toHaveLength(1);
         const key = `processed/g${GEN}/cfb/252810251.json.gz`;
         expect([...bucket.keys()]).toEqual([key]);
-        const stored = await new Response(new Blob([bucket.get(key)!.body]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+        const stored = z.object({ plays: z.array(z.object({ id: z.number() })) }).parse(await new Response(new Blob([bucket.get(key)!.body]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
         expect(stored.plays[0].id).toBe(1);
         expect(bucket.get(key)!.meta).toEqual({ processor: 'processor-test' });
 

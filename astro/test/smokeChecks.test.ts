@@ -56,6 +56,7 @@ describe('the post-deploy smoke check', () => {
 
 describe('a game page when ESPN is down (checkRoute)', () => {
     const game = SMOKE_ROUTES.find((r: { path: string }) => r.path === '/game/401856682');
+    if (!game) throw new Error('Missing smoke game');
     const page = { status: 200, ms: 900, body: `<html><head>${game.expect}</head></html>`, headers: {} };
     // GameRoute.astro's error pages: no ESPN page at all, and a processed payload that does not render
     const errorPage = { status: 200, ms: 300, body: '<title>Game Not Found</title>', headers: {} };
@@ -87,13 +88,14 @@ describe('a game page when ESPN is down (checkRoute)', () => {
         expect(games[1].expect).toBe(html(gameTitle({ hasScore: true, away: 'Las Vegas', awayScore: 7, home: 'Denver', homeScore: 10, season: 2025, week: 10 } as any)));
         const player = SMOKE_ROUTES.find((r: any) => r.path.startsWith('/players/'));
         // the whole title up to its colon: the player, the season and the page kind, never a generic prefix
+        if (!player) throw new Error('Missing smoke player');
         expect(player.expect).toBe(`<title>${playerTitle({ position: 'Quarterback', name: 'Fernando Mendoza', season: 2025 } as any).split(':')[0]}`);
     });
 
     test('a working page passes on its first try and never asks ESPN', async () => {
         const { r, calls } = await run([page], 'HTTP 502');
         expect(r).toMatchObject({ problem: null, attempts: 1 });
-        expect(r.skipped).toBeUndefined();
+        expect('skipped' in r ? r.skipped : undefined).toBeUndefined();
         expect(calls.espn).toBe(0);
     });
 
@@ -116,18 +118,19 @@ describe('a game page when ESPN is down (checkRoute)', () => {
         for (const answer of [crashed, unprocessable, challenge503, { ...page, ms: 61_000 }]) {
             const { r } = await run([answer], 'HTTP 502');
             expect(r.problem).toBeTruthy();
-            expect(r.skipped).toBeUndefined();
+            expect('skipped' in r ? r.skipped : undefined).toBeUndefined();
         }
         const calls = { n: 0 };
         const r = await checkRoute(game, { site: async () => { calls.n++; throw new Error('socket hang up'); }, espnDown: async () => 'HTTP 502', wait: async () => {} });
+        if (!('problem' in r)) throw new Error('Expected a failed smoke check');
         expect(r.problem).toMatch(/^no answer/);
-        expect(r.skipped).toBeUndefined();
+        expect('skipped' in r ? r.skipped : undefined).toBeUndefined();
     });
 
     test('ESPN answering: a broken final page gets one more try after a short pause, then fails', async () => {
         const { r, calls } = await run([unavailable], null);
         expect(r.problem).toBe('HTTP 503, expected 200');
-        expect(r.skipped).toBeUndefined();
+        expect('skipped' in r ? r.skipped : undefined).toBeUndefined();
         expect(r.attempts).toBe(4);
         expect(calls.waits).toEqual([10_000, 10_000, ESPN_RETRY_PAUSE_MS]);
         const missing = await run([errorPage], null);
@@ -147,7 +150,7 @@ describe('a game page when ESPN is down (checkRoute)', () => {
     });
 
     test('espnDown: the game is up; no game, a non-2xx, HTML in its place or a thrown fetch is down, named', async () => {
-        const answer = (status: number, text: string) => async () => ({ ok: status < 300, status, text: async () => text });
+        const answer = (status: number, text: string) => async () => new Response(text, { status });
         expect(await espnDown('u', answer(200, '{"gamepackageJSON":{"header":{"competitions":[{"id":"1"}]}}}'))).toBeNull();
         expect(await espnDown('u', answer(200, '{}'))).toBe('no game in the answer');
         // the URL's game, not another one

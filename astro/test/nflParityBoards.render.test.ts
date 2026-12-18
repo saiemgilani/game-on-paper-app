@@ -90,8 +90,8 @@ describe('the NFL boards behind their own flags', () => {
     });
 
     test('the NFL drive board has no fei_* column and sorts by net points per drive; the college board keeps them', () => {
-        expect(Object.keys(teamBoardColumns('drive-efficiency', 'nfl'))).not.toContain('fei_net');
-        expect(Object.keys(teamBoardColumns('drive-efficiency'))).toContain('fei_net');
+        expect(Object.keys(teamBoardColumns('drive-efficiency', 'nfl')!)).not.toContain('fei_net');
+        expect(Object.keys(teamBoardColumns('drive-efficiency')!)).toContain('fei_net');
         expect(modifyMetricForCategory('drive-efficiency', 'net_adj_epa', 'nfl')).toBe('pts_per_drive_margin');
         expect(modifyMetricForCategory('drive-efficiency', 'net_adj_epa')).toBe('fei_net');
     });

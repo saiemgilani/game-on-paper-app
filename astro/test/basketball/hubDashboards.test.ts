@@ -1,3 +1,4 @@
+import { selectElement } from '../../src/utils/selectElement';
 // astro/test/basketball/hubDashboards.test.ts
 // BB-G49's dashboards on the league hub, behind 'bball-hub-dashboards' (on top of 'bball-hub'): the season's WAR leaders and
 // "follow a team" (a browser-kept pick showing that team's last and next game, record, conference seed or poll rank, and rating rank). Real ESPN scoreboard captures
@@ -58,7 +59,7 @@ const dataFrom = (lg: string) => async (_src: unknown, table: string, q: Record<
     if (table === 'team_strength') return SS.team_strength[`${lg}:${q.season}`] ?? [];
     throw new Error(`unexpected read ${table}`);
 };
-const teams = vi.fn(async () => ({ unavailable: true }));
+const teams = vi.fn(async (..._args: unknown[]) => ({ unavailable: true }));
 vi.mock('../../src/routes/basketball/teams', async (orig) => ({ ...(await orig<typeof import('../../src/routes/basketball/teams')>()), prepareBasketballTeams: (...a: unknown[]) => teams(...a) }));
 beforeEach(() => { sb.mockReset(); rows.mockReset(); teams.mockClear(); });
 const reads = (table: string) => rows.mock.calls.filter((c) => c[1] === table).map((c) => ({ schema: c[0].schema as string, ...(c[2] as Record<string, string>) }));
@@ -267,7 +268,7 @@ describe('the follow picker in a browser', () => {
         const w = await page('nba', () => store);
         const card = w.document.getElementById('hub-follow-card')!;
         expect(card.hidden).toBe(false);
-        expect((w.document.getElementById('hub-follow-pick') as HTMLSelectElement).value).toBe('5');
+        expect((selectElement(w.document, '#hub-follow-pick')!).value).toBe('5');
         const cle = followTeams('nba', SCHED['nba:2025'], DAYS.nba, producer('nba')).find((t) => t.id === '5')!;
         expect(card.textContent).toContain('Cleveland Cavaliers 64-18, 1st in the East, 2nd in our team ratings');
         const links = [...card.querySelectorAll('a')].map((a) => a.getAttribute('href'));
@@ -277,7 +278,7 @@ describe('the follow picker in a browser', () => {
     test('picking a team keeps it in the browser; clearing the pick forgets it', async () => {
         const store = memory();
         const w = await page('mbb', () => store);
-        const pick = w.document.getElementById('hub-follow-pick') as HTMLSelectElement;
+        const pick = selectElement(w.document, '#hub-follow-pick')!;
         expect(w.document.getElementById('hub-follow-card')!.hidden).toBe(true);
         pick.value = '2'; // Auburn
         pick.dispatchEvent(new w.Event('change'));
@@ -290,7 +291,7 @@ describe('the follow picker in a browser', () => {
     });
     test('storage that throws (private mode, blocked site data): no error, the pick still shows its card', async () => {
         const w = await page('wbb', () => { throw new Error('SecurityError: denied'); });
-        const pick = w.document.getElementById('hub-follow-pick') as HTMLSelectElement;
+        const pick = selectElement(w.document, '#hub-follow-pick')!;
         pick.value = pick.options[1].value;
         pick.dispatchEvent(new w.Event('change'));
         expect(w.document.getElementById('hub-follow-card')!.hidden).toBe(false);
@@ -304,6 +305,6 @@ describe('the follow picker in a browser', () => {
     test('a saved id the league no longer lists is ignored', async () => {
         const w = await page('wnba', () => memory({ 'gop-follow-wnba': '999999' }));
         expect(w.document.getElementById('hub-follow-card')!.hidden).toBe(true);
-        expect((w.document.getElementById('hub-follow-pick') as HTMLSelectElement).value).toBe('');
+        expect((selectElement(w.document, '#hub-follow-pick')!).value).toBe('');
     });
 });

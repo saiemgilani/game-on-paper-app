@@ -178,7 +178,7 @@ describe('garbageView', () => {
             }
         }
         // a published row is shown as published, never re-derived from the log
-        const bumped = { ...reads(G.nba24), splits: G.nba24.oracle.team.map((r) => ({ ...r, poss: r.poss + 1000 })) };
+        const bumped = { ...reads(G.nba24), splits: reads(G.nba24).splits.map((r) => ({ ...r, poss: (r.poss ?? 0) + 1000 })) };
         expect(garbageView(bumped, impactFor(G.nba24), true, 'nba', 4, 12)!.rates!.home.out!.possessions).toBe(1070);
         // no published rows: those three are dashes, the shooting factors and pace stay on the log
         const none = garbageView({ ...reads(G.nba24), splits: [] }, impactFor(G.nba24), true, 'nba', 4, 12)!.rates!.home.out!;

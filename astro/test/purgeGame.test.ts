@@ -1,3 +1,4 @@
+import { z } from 'astro/zod';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { memEnv, memKV, PRO_BUCKET } from './helpers/memKV';
 
@@ -47,7 +48,7 @@ describe('purge-game ?ids=', () => {
 
     test("one league's failure still runs every other step, and reports the id as an error", async () => {
         const { res, invalidated } = await purge(`ids=${ID}`, `/game/${ID}`);
-        expect((await res.json()).results[ID]).toBe('error: cache down');
+        expect((await readPurge(res)).results[ID]).toBe('error: cache down');
         expect(invalidated).toContainEqual({ path: `/wbb/game/${ID}/card.png` });
         expect(invalidated).toHaveLength(13);
     });
@@ -84,7 +85,7 @@ describe('purge-game ?tags=league-flip', () => {
         for (const t of ['game-completed', 'week-complete', 'season', 'team', 'nba', 'wnba', 'mbb', 'wbb', 'sitemap']) expect(tags).toContain(t);
         // a share card is an image, with no Header: purging it would only re-draw every card
         expect(tags).not.toContain('share-card');
-        const body = await res.json();
+        const body = await readPurge(res);
         expect(Object.keys(body.results)).toEqual(tags.map((t) => `tag:${t}`));
     });
 
@@ -104,7 +105,7 @@ describe('purge-game ?tags=league-flip', () => {
         const { res, invalidated } = await purge('tags=league-flip,leauge-flip');
         expect(res.status).toBe(400);
         expect(invalidated).toEqual([]);
-        expect((await res.json()).presets).toEqual(['league-flip']);
+        expect(await res.json()).toMatchObject({ presets: ['league-flip'] });
     });
 
     test('an inherited name is an unknown tag, not a preset (a 400, not a 500)', async () => {
@@ -154,14 +155,14 @@ describe('purge-game on Workers: a failed purge is an error', () => {
         answer({ success: true, errors: [] });
         const { res, invalidated } = await purge('tags=league-flip');
         expect(res.status).toBe(200);
-        expect((await res.json()).ok).toBe(true);
+        expect((await readPurge(res)).ok).toBe(true);
         expect(calls).toEqual([{ tags: [...TAG_PRESETS['league-flip']] }]);
         expect(invalidated).toEqual([]);
     });
 
     test('a purge that resolves success: false marks every tag an error and ok false', async () => {
         answer({ success: false, errors: [{ code: 1101, message: 'rate limited' }] });
-        const body = await (await purge('tags=league-flip')).res.json();
+        const body = await readPurge((await purge('tags=league-flip')).res);
         expect(body.ok).toBe(false);
         for (const t of TAG_PRESETS['league-flip']) expect(body.results[`tag:${t}`]).toMatch(/^error: purge failed: .*rate limited/);
     });
@@ -176,7 +177,7 @@ describe('purge-game on Workers: a failed purge is an error', () => {
         expect(calls[0].tags).toContain(`astro-path:/game/${ID}/spans.json`);
         expect(calls[0].tags).toHaveLength(15);
         answer({ success: false, errors: [] });
-        expect((await (await purge(`ids=${ID}`)).res.json()).results[ID]).toMatch(/^error: purge failed/);
+        expect((await readPurge((await purge(`ids=${ID}`)).res)).results[ID]).toMatch(/^error: purge failed/);
     });
 });
 
@@ -196,7 +197,7 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
 
     test('30 ids purge in calls of at most 100 tags, every page, card and spans.json of every id included', async () => {
         answers();
-        const body = await (await purge(`ids=${ids.join(',')}`)).res.json();
+        const body = await readPurge((await purge(`ids=${ids.join(',')}`)).res);
         expect(body.ok).toBe(true);
         // the purge API's own cap, not the module's constant: raising PURGE_MAX_TAGS past it must fail here
         expect(PURGE_MAX_TAGS).toBeLessThanOrEqual(100);
@@ -212,7 +213,7 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
         await vi.advanceTimersByTimeAsync(14_999);
         expect(calls).toHaveLength(1);
         await vi.advanceTimersByTimeAsync(1);
-        const body = await (await pending).res.json();
+        const body = await readPurge((await pending).res);
         expect(body).toEqual({ ok: true, results: { [ID]: 'purged' } });
         expect(calls).toHaveLength(2);
         expect(calls[1]).toEqual(calls[0]);
@@ -227,7 +228,7 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
         await vi.advanceTimersByTimeAsync(29_999);
         expect(calls).toHaveLength(2);
         await vi.advanceTimersByTimeAsync(1);
-        expect((await (await pending).res.json()).results[ID]).toMatch(/^error: purge failed: .*1134/);
+        expect((await readPurge((await pending).res)).results[ID]).toMatch(/^error: purge failed: .*1134/);
         expect(calls).toHaveLength(3);
     });
 
@@ -235,7 +236,7 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
         PURGE_RETRY.delaysMs = [0, 0];
         // 14 tags an id: the first call (ids 0-6 and part of 7) succeeds; the second is refused three times, so the bucket is dry
         answers({ success: true }, limited, limited, limited);
-        const body = await (await purge(`ids=${ids.join(',')}`)).res.json();
+        const body = await readPurge((await purge(`ids=${ids.join(',')}`)).res);
         expect(body.ok).toBe(false);
         expect(calls).toHaveLength(1 + 3);
         for (const id of ids.slice(0, 7)) expect(body.results[id], id).toBe('purged');
@@ -247,7 +248,7 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
     test('a failed call marks the tags it carried and leaves a later call\'s ids purged', async () => {
         // the tag goes in the first call, with ids 0-7; ids 9 onward are in later calls
         answers({ success: false, errors: [{ code: 1101, message: 'bad' }] });
-        const body = await (await purge(`tags=playoff&ids=${ids.join(',')}`)).res.json();
+        const body = await readPurge((await purge(`tags=playoff&ids=${ids.join(',')}`)).res);
         expect(body.results['tag:playoff']).toMatch(/^error: purge failed: .*bad/);
         expect(body.results[ids[0]]).toMatch(/^error: purge failed/);
         expect(body.results[ids[29]]).toBe('purged');
@@ -256,7 +257,7 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
     test('any other purge failure is not retried', async () => {
         PURGE_RETRY.delaysMs = [0, 0];
         answers({ success: false, errors: [{ code: 1101, message: 'bad' }] });
-        expect((await (await purge(`ids=${ID}`)).res.json()).ok).toBe(false);
+        expect((await readPurge((await purge(`ids=${ID}`)).res)).ok).toBe(false);
         expect(calls).toHaveLength(1);
     });
 
@@ -264,10 +265,10 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
         PURGE_RETRY.delaysMs = [0, 0];
         calls.length = 0;
         workersCache.purge = async (o) => { calls.push(o); throw new Error('binding gone'); };
-        expect((await (await purge(`ids=${ID}`)).res.json()).results[ID]).toBe('error: binding gone');
+        expect((await readPurge((await purge(`ids=${ID}`)).res)).results[ID]).toBe('error: binding gone');
         expect(calls).toHaveLength(1);
         workersCache.purge = async () => { throw new Error(''); };
-        expect((await (await purge(`ids=${ID}`)).res.json()).results[ID]).toMatch(/^error: \S/);
+        expect((await readPurge((await purge(`ids=${ID}`)).res)).results[ID]).toMatch(/^error: \S/);
     });
 
     // a page purged while its settled copy still sat in R2 could re-render from it during a later call or a retry wait
@@ -280,7 +281,7 @@ describe('purge-game on Workers stays under the purge rate limit', () => {
             left = (await Promise.all(marks.map((k) => ESPN_API_CACHE.get(k)))).filter((v) => v !== null).length + PRO_BUCKET.m.size;
             return { success: true };
         };
-        expect((await (await purge(`ids=${ID}`)).res.json()).ok).toBe(true);
+        expect((await readPurge((await purge(`ids=${ID}`)).res)).ok).toBe(true);
         expect(left).toBe(0);
     });
 });
@@ -290,3 +291,10 @@ test('/playoff is purgeable after a Best x Most Deserving data refresh (pages/pl
     expect(res.status).toBe(200);
     expect(invalidated).toEqual([{ tags: ['playoff'] }]);
 });
+
+async function readPurge(response: Response) {
+    return z.looseObject({
+        ok: z.boolean(),
+        results: z.record(z.string(), z.string()),
+    }).parse(await response.json());
+}

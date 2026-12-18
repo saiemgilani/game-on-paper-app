@@ -247,7 +247,7 @@ describe('prepareBasketballScatter, college views', () => {
 
 describe('/mbb/scatter render, college views', () => {
     const container = loadRenderers([svelteRenderer()]).then((renderers) => AstroContainer.create({ renderers }));
-    const render = async (path: string, league: 'mbb' | 'wbb' = 'mbb', flags = ON) => {
+    const render = async (path: string, league: 'mbb' | 'wbb' = 'mbb', flags: Record<string, boolean> = ON) => {
         const { default: Route } = await import('../../src/components/routes/NbaScatterRoute.astro');
         const data = await prepareBasketballScatter(fakeAstro(path, flags).astro, league);
         return (await container).renderToString(Route, { props: { data }, request: new Request(`https://gameonpaper.com${path}`), locals: renderLocals({ league, flagOverrides: flags }) });

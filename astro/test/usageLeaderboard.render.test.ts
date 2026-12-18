@@ -50,7 +50,7 @@ describe('retrieveUsageLeaders', () => {
         expect(CFB.usage_players.some((r) => r.pos_team_id === 2449)).toBe(true);
         expect(rows.some((r) => r.pos_team_id === 2449)).toBe(false);
         expect(rows[0].player_name).toBe('Emmett Johnson');
-        expect(rows.map((r) => r.touch_share)).toEqual(rows.map((r) => r.touch_share).toSorted((a, b) => b - a));
+        expect(rows.map((r) => r.touch_share)).toEqual(rows.map((r) => r.touch_share).toSorted((a, b) => Number(b) - Number(a)));
     });
     test('college: every row named by its school alone, from the FBS read (ACC-2026-0381)', async () => {
         const { retrieveUsageLeaders } = await import('../src/resources/sdv');

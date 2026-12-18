@@ -4,7 +4,6 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-// @ts-expect-error: a plain .mjs build script, no types
 import { buildLeanCss, OUTPUT, SAFELIST, selectorText, SHEETS } from '../scripts/lean-css.mjs';
 
 // 'lean-game-css' (on): the game page links public/assets/css/game-lean.css in place of the four sheets
