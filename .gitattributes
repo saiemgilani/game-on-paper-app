@@ -2,3 +2,4 @@
 * text=auto
 # the API host runs these: LF even in a Windows checkout
 scripts/api-host/** text eol=lf
+scripts/test-processor-image.sh text eol=lf
