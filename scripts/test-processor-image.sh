@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Run from the repository root. Nothing is published by this script.
 set -euo pipefail
-revision=${1:-$(python3 python/tools/processor_pin.py locked)}
+revision=${1-}
+if [[ $# == 0 ]]; then
+    revision=$(cd python && python3 tools/processor_pin.py locked)
+fi
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid processor revision" >&2; exit 1; }
 
 iid=$(mktemp)
