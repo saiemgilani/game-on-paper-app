@@ -1,15 +1,10 @@
-import { getSecret } from "astro:env/server";
 import { URLSearchParams } from "node:url";
-import { ALL_TIME_MIN_SAMPLE, CFB_TEAM_METRIC_CATEGORIES, CURRENT_YEAR, MIN_PERCENTILE_WEEK, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, TEAM_SEASON_PCTILES } from "../utils/constants";
-import type { ESPNGameHeader } from "./espn";
-import { env } from "cloudflare:workers";
-import { calculateNormCdf, cleanUpParams, safeCachePut } from "../utils/misc";
-import { gopStorage, wrappedFetch } from "../utils/telemetry"
-import { LEAGUES, type League, type SdvSource, leagueSource, teamCategoriesFor } from '../utils/league';
+import { ALL_TIME_MIN_SAMPLE, CFB_TEAM_METRIC_CATEGORIES, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from "../utils/constants";
+import { cleanUpParams } from "../utils/misc";
+import { LEAGUES, type League, leagueSource, teamCategoriesFor } from '../utils/league';
 import { coachMetricColumns, type CoachRow } from '../utils/coaches';
 import { formatRecord } from '../utils/resume';
-import { type IngestStamps, purgeTarget } from '../utils/pagePurge';
-import { PLAYER_SPLITS, isEspnAthleteId, playerBoardSort } from '../utils/players';
+import { PLAYER_SPLITS, playerBoardSort } from '../utils/players';
 import { statSearchQuery } from '../utils/statSearch';
 import { earliestFinals, FIRST_FINAL_SPAN, type FinalScoreRow } from '../utils/finalScore';
 import { LEDGER_COLUMNS, type LedgerRow } from '../utils/scheduleEffect';
@@ -24,6 +19,22 @@ import { USAGE_COLUMNS, USAGE_MIN_OPPORTUNITIES, type UsageRow } from '../utils/
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
 import { FPI_WEEK_COLUMNS, type FpiWeek } from '../utils/pregameModels';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
+
+import { readTable, requestTable, requestPlayerIdentity, retrieveRowsFrom, type SdvPin } from './sdv/transport';
+import { SDVRequestError } from './sdv/response';
+import type { SDVCfbRating } from './sdv/predictions';
+
+// Keep the existing entry point for routes while the readers move into smaller modules.
+export { SDVRequestError } from './sdv/response';
+export {
+    SDV_META_TIMEOUT_MS, SDV_RETRY_503_MS, SDV_RETRY_JITTER_MS, SDV_RETRY_MIN_LEFT_MS,
+    PAYLOAD_MEMO_MAX_CHARS, PAYLOAD_MEMO_MAX_ENTRIES, clearPayloadMemo, payloadMemoStats,
+    sdvIngestStamp, sdvPurgeTarget, endpointStamp, sdvPin, type SdvPin,
+    retrieveRowsFrom, retrieveRows, retrieveBodyFrom,
+} from './sdv/transport';
+export * from './sdv/percentiles';
+export * from './sdv/predictions';
+export * from './sdv/playerSitemap';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
 
@@ -429,40 +440,6 @@ export interface SDVTeamSummary {
     paper_index_span?: 'train' | 'holdout' | 'out_of_span' | null
 }
 
-export interface SDVSeasonPercentile {
-    season: number
-    pctile: number
-    GEI: number
-    EPAplay: number
-    pass_success: number
-    rush_success: number
-    early_down_success: number
-    early_down_EPA: number
-    late_down_success: number
-    success: number
-    yardsplay: number
-    dropbacks: number
-    rushes: number
-    EPAdropback: number
-    EPArush: number
-    yardsdropback: number
-    pass_explosive: number
-    rush_explosive: number
-    explosive: number
-    third_down_success: number
-    red_zone_success: number
-    play_stuffed: number
-    nonExplosiveEpaPerPlay: number
-    havoc: number
-    yardsrush: number
-    lineyards: number
-    opportunity_run: number
-    third_down_distance: number
-    /** cfbfastR-cfb-data #178 on; absent from older ladders and NFL's */
-    run_stopped?: number | null
-    power_success?: number | null
-}
-
 export interface SDVPassingSummary {
     team_id: string
     pos_team: string
@@ -585,370 +562,6 @@ export interface SDVReceivingSummary {
 
 export type SDVPlayerSummary = SDVPassingSummary | SDVReceivingSummary | SDVRushingSummary;
 
-// the API base is per league: LEAGUES[league].sdvApiBase
-const SDV_AUTH_TOKEN = getSecret("SDV_AUTH_TOKEN")
-
-async function generateSDVCacheKey(fullKey: string): Promise<string> {
-    const bufferText = new TextEncoder().encode(fullKey);
-    const myDigest = await crypto.subtle.digest('SHA-256', bufferText);
-
-    const hexString = [...new Uint8Array(myDigest)]
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('')
-    return hexString;
-}
-
-// `GET /v1/meta` (sdv-db #85) answers when each table's data last changed:
-// `datasets["cfb.team_summaries"] = "<ISO time>"`, stamped by the loader only
-// after the new rows commit. That stamp goes into the table's cache key, so
-// the first read after an ingest misses instead of serving pre-ingest numbers
-// for the rest of a multi-day TTL; entries under an old stamp are never read
-// again and expire on their own TTL. A table meta doesn't list (qa, most player
-// routes; see PLAYER_ROUTE_TABLES) or a failed meta read keeps the unversioned key -- the behaviour
-// before this. Meta is held in memory per isolate and shared through KV, both
-// for SDV_META_TTL: one small Data API call per colo per 5 minutes, never one
-// per request. A new ingest therefore shows within ~10 minutes (both windows).
-const SDV_META_URL = new URL('meta', LEAGUES.cfb.sdvApiBase).toString();
-const SDV_META_KEY = 'sdv-meta:datasets';
-const SDV_META_TTL = 60 * 5;
-// Single-flight: the in-flight read is shared, so a burst on a fresh isolate makes one
-// meta call, not one per request. Sharing a promise across requests is safe under
-// `handle_cross_request_promise_resolution` (default since compatibility_date
-// 2024-10-14; ours is later). fetchSDVDatasets never rejects: a failure resolves to
-// null, which holds for the window, then retries -- no per-request retry storm on a down API.
-let sdvMeta: { at: number, datasets: Promise<Record<string, string> | null> } | undefined;
-export const SDV_META_TIMEOUT_MS = 5_000;
-
-/** The wait before the one retry of a read the Data API shed. An API process over its in-flight cap (or holding a request
- *  queued too long) refuses it at once with 503 + Retry-After: 1, before auth or the meter (sdv-db admission control, #358),
- *  so one retry a second later usually lands; without it the section renders empty (or a strict page fails) for that
- *  render. */
-export const SDV_RETRY_503_MS = 1_000;
-/** Up to this much more, at random, so the reads one overload shed do not all come back in the same instant. */
-export const SDV_RETRY_JITTER_MS = 500;
-/** The least of the caller's timeout the retry itself must still have after the wait (a read answers in ~0.1 s). */
-export const SDV_RETRY_MIN_LEFT_MS = 500;
-
-/** A Data API fetch, tried once more after SDV_RETRY_503_MS (plus jitter) when the API shed it: a 503 with Retry-After: 1
- *  (sdv-db admission control, admission.py RETRY_AFTER_S), whether it was refused at once (over the in-flight cap) or
- *  late (it queued up to SDV_API_MAX_QUEUE_MS, or a busy process ran the check late: owner 2026-12-15, ACC-2026-0122
- *  [86]). `deadline` (epoch ms) is the caller's timeout: no retry unless the wait plus SDV_RETRY_MIN_LEFT_MS still fits
- *  inside it (the first try's AbortSignal covers the retry too). Any other failure is returned as it is: a 503 with a
- *  longer Retry-After (a query or lock timeout, a full pool) already did its work; a 429 is the account's own limit;
- *  other 5xx are not shed load. */
-async function fetchSDV(url: string, init: RequestInit, deadline = Infinity): Promise<Response> {
-    const res = await wrappedFetch(url, init);
-    if (res.status !== 503 || res.headers.get('retry-after') !== '1') return res;
-    const wait = SDV_RETRY_503_MS + Math.floor(Math.random() * SDV_RETRY_JITTER_MS);
-    if (Date.now() + wait + SDV_RETRY_MIN_LEFT_MS > deadline) return res;
-    await res.body?.cancel().catch(() => {});  // best effort: an errored body must not skip the retry
-    console.warn(`SDV API shed the read (503), retrying once in ${wait} ms: ${url}`)
-    await new Promise((resolve) => setTimeout(resolve, wait));
-    return wrappedFetch(url, init);
-}
-
-// `fresh` skips the shared KV copy (a pinned read's post-fetch check; see requestSDV).
-async function fetchSDVDatasets(fresh = false): Promise<Record<string, string> | null> {
-    try {
-        const cached = fresh ? null : await env.SDV_API_CACHE.get(SDV_META_KEY, "json");
-        if (cached) return cached as Record<string, string>;
-        // every Data API read awaits this first (and the isolate memoises the promise), so a
-        // stalled /v1/meta must give up rather than hold every read behind it
-        const req = await fetchSDV(SDV_META_URL, { headers: { "Authorization": `Bearer ${SDV_AUTH_TOKEN}` }, signal: AbortSignal.timeout(SDV_META_TIMEOUT_MS) }, Date.now() + SDV_META_TIMEOUT_MS);
-        if (!req.ok) throw new Error(`status ${req.status}`);
-        const datasets = (await req.json() as any)?.datasets;
-        if (!datasets || typeof datasets !== 'object') throw new Error('no datasets in the response');
-        await safeCachePut(env.SDV_API_CACHE, SDV_META_KEY, JSON.stringify(datasets), SDV_META_TTL);
-        return datasets;
-    } catch (e) {
-        console.warn(`SDV meta unavailable, cache keys stay unversioned: ${e}`);
-        return null;
-    }
-}
-
-/** When `<league>.<table>` last ingested, per /v1/meta; undefined when meta does not say.
- *  Exported for the "Last updated" stamps (utils/freshness.ts): the stamp a page shows is
- *  the one that keys its rows, so the rows are never older than the stamp. Never rejects.
- *  `fresh` asks /v1/meta itself, past the isolate's and KV's copies: the re-pin after a
- *  pinned read saw a newer ingest (TrendsRoute), which those copies may not show yet. */
-export async function sdvIngestStamp(league: League, table: string, fresh = false): Promise<string | undefined> {
-    return ingestStamp(LEAGUES[league].sdvSchema, table, fresh);
-}
-
-/** The page purge cron's next target across the football tables (utils/pagePurge.ts),
- *  from /v1/meta read past the cached copies. Only cfb and nfl: the purged tags are the
- *  football summary pages', and the basketball leagues' pages carry their own league tag
- *  and a 6 h TTL, so their ingests must not clear the football pages. */
-export async function sdvPurgeTarget(purgedFor: IngestStamps, now: number): Promise<IngestStamps | undefined> {
-    return purgeTarget(await fetchSDVDatasets(true), [LEAGUES.cfb.sdvSchema, LEAGUES.nfl.sdvSchema], purgedFor, now);
-}
-
-/** When `<schema>.<table>` last ingested, per /v1/meta; see sdvIngestStamp. */
-async function ingestStamp(schema: string, table: string, fresh = false): Promise<string | undefined> {
-    if (fresh) return (await fetchSDVDatasets(true))?.[`${schema}.${table}`];
-    if (!sdvMeta || Date.now() - sdvMeta.at >= SDV_META_TTL * 1000) {
-        sdvMeta = { at: Date.now(), datasets: fetchSDVDatasets() };
-    }
-    return (await sdvMeta.datasets)?.[`${schema}.${table}`];
-}
-
-/**
- * A Data API failure the caller must SEE rather than render around. Every
- * historical caller wants an empty table on a bad day; the player pages want
- * the opposite -- a real 404 has to become a 404 page, never an empty shell --
- * so they pass `strict` and branch on `status`.
- */
-export class SDVRequestError extends Error {
-    constructor(public status: number, public endpoint: string, message: string) {
-        super(message);
-        this.name = 'SDVRequestError';
-    }
-}
-
-/**
- * One stamped render's pin (utils/freshness.ts): every read in the render is keyed by
- * `version`, the ingest stamp the page will show, and any read that cannot confirm its rows
- * belong to that stamp clears `held`, so the render drops its stamp (the rows still render).
- */
-export interface SdvPin {
-    version: string; held: boolean;
-    /** The /v1/meta table `version` is the stamp of, when it is not the endpoint itself (a sub-route such as
-     *  `team_summaries/percentiles` has no meta entry; it moves with `team_summaries`). */
-    table?: string;
-}
-export const sdvPin = (version: string | undefined): SdvPin | undefined => version ? { version, held: true } : undefined;
-
-/** The SDV_API_CACHE entry for a Data API 404: `{ [SDV_NOT_FOUND]: <the 404 body> }`. */
-const SDV_NOT_FOUND = '__sdv_404';
-/** How long a 404 is cached: a day under an ingest-stamped key (the next ingest changes the key, so a row that appears
- *  is seen at once); under the unversioned key the caller's TTL, from KV's 60 s minimum to an hour (an hour when the
- *  TTL depends on the content). /v1/meta has no entry for a player route, and a game page links a player before his
- *  rows are ingested, so a longer hold would keep a real player's page a 404 that long after his ingest; the routes in
- *  PLAYER_ROUTE_TABLES are keyed by the tables they read instead, so theirs get the day, unless sdv-db answered from its
- *  own 15-minute miss cache (X-SDV-Cache: hit), which can predate the ingest the key names and is of unknown age: that
- *  one is kept only KV's minute (`served`; rare, since GoP's own KV answers repeats). A ladder's empty cohort is kept
- *  half an hour (`cohort`). 30% of a week's Data API calls were 404s that repeat, missing player ids above all
- *  (ClaudeCowork data/2026-12-06-capacity-abuse/gop-api.md). */
-const SDV_404_TTL = { stamped: 60 * 60 * 24, unversioned: 60 * 60, served: 60, cohort: 30 * 60, kvMin: 60 };
-/** Only an id lookup's 404 is cached: sdv-db's player routes say "no cfb player with ESPN id 9" (or "no cfb rows / games
- *  / plays for ESPN id 9 ..."). Every other 404 is left alone, so a route or table GoP reads before sdv-db serves it
- *  (FastAPI's "Not Found", "unknown table cfb.x", "unknown schema"), a league-config 404, and a proxy's non-JSON page
- *  all work again as soon as sdv-db does. A ladder's empty cohort is cached half an hour (cohortEmpty). */
-function rowMissing(body: string): boolean {
-    return /\bESPN id \d+\b/.test(notFoundDetail(body) ?? '');
-}
-function notFoundDetail(body: string): string | undefined {
-    try {
-        const detail = JSON.parse(body)?.detail;
-        return typeof detail === 'string' ? detail : undefined;
-    } catch {
-        return undefined;
-    }
-}
-/** A percentile ladder's empty cohort ("no cfb player-games for {...}", "only 12 ... player-games for {...}", "no cfb
- *  split with >= 30 player-seasons for {...}"), cached half an hour. sdv-db already keeps an empty ladder up to an hour
- *  per process, so a cohort that fills shows at most half an hour later than uncached (the page falls back to the wider
- *  cohort meanwhile). Uncached, every player page asked again and sdv-db charged each one as a season scan (sdv-db
- *  docs/api-tiers.md): 22k CFB ladder 404s in 8 days to 2026-12-12. */
-function cohortEmpty(endpoint: string, body: string): boolean {
-    return /^players\/(?:games|splits)\/percentiles$/.test(endpoint)
-        && /\bplayer-(?:games|seasons) for \{/.test(notFoundDetail(body) ?? '');
-}
-/** The /v1/meta tables a player route reads (sdv-db player_routes.py), for a route with no meta entry of its own:
- *  seasons the season tables, splits with a `season` the play-by-play (without one it also reads the per-game and
- *  season tables, so it is left unversioned), and for NFL also the ESPN-to-gsis crosswalk both resolve the id through
- *  (players, then rosters). A key stamped with all of them moves when any one ingests. The identity route, the game
- *  log and the ladders keep the unversioned key: they read more tables, 404 far less, or (the ladders) would recompute
- *  a season scan at every ingest. */
-const PLAYER_ROUTE_TABLES: [RegExp, string[], ((q?: URLSearchParams) => boolean)?][] = [
-    [/^players\/[^/]+\/seasons$/, ['passing', 'rushing', 'receiving']],
-    [/^players\/[^/]+\/splits$/, ['pbp'], (q) => !!q?.get('season')],
-];
-const NFL_ID_TABLES = ['players', 'rosters'];
-/** The ingest stamp a read is keyed by: its own table's, or every table a player route reads (undefined, so the key
- *  stays unversioned, when meta lacks any of them). */
-export async function endpointStamp(schema: string, endpoint: string, query?: URLSearchParams): Promise<string | undefined> {
-    const route = PLAYER_ROUTE_TABLES.find(([r, , applies]) => r.test(endpoint) && (applies?.(query) ?? true))?.[1];
-    const tables = route && schema === LEAGUES.nfl.sdvSchema ? [...route, ...NFL_ID_TABLES] : route;
-    if (!tables) return ingestStamp(schema, endpoint);
-    const stamps = await Promise.all(tables.map((t) => ingestStamp(schema, t)));
-    return stamps.every(Boolean) ? stamps.join('|') : undefined;
-}
-
-/**
- * A Plus render (middleware.ts sets the request's `payloadMemo`) is never served from Workers Caching, so each one would
- * re-read every table it shows from SDV_API_CACHE: one KV read per table per view, where a cached anonymous view costs
- * none. Its reads go through this per-isolate copy of what SDV_API_CACHE answered instead, under the same hashed,
- * ingest-stamped key. Data, never HTML, and never per viewer: the rows are the same for everyone, and the gate still
- * decides per request what renders. Held at most PAYLOAD_MEMO_MS and at most half the read's own TTL past the KV read
- * (a live 60 s read: 30 s), bounded in characters; each caller parses its own copy, so no render shares mutable rows.
- * Every other render reads KV exactly as before. Only KV hits are copied: a miss's live read is stored in KV as before.
- */
-const PAYLOAD_MEMO_MS = 60_000;
-// a few MB of a 128 MB isolate even at two bytes a character
-export const PAYLOAD_MEMO_MAX_CHARS = 2_000_000;
-const payloadMemo = new Map<string, { from: number; until: number; raw: string }>();
-// entries at most, so many small bodies cannot outgrow the character cap's intent through keys and map overhead
-export const PAYLOAD_MEMO_MAX_ENTRIES = 2_000;
-let payloadMemoChars = 0;
-
-function dropPayload(key: string): void {
-    const hit = payloadMemo.get(key);
-    if (!hit) return;
-    payloadMemoChars -= hit.raw.length;
-    payloadMemo.delete(key);
-}
-
-/** For tests: a fresh isolate's empty copy. */
-export function clearPayloadMemo(): void {
-    payloadMemo.clear();
-    payloadMemoChars = 0;
-}
-/** For tests: what the copy holds now. */
-export const payloadMemoStats = () => ({ entries: payloadMemo.size, chars: payloadMemoChars });
-
-async function readSDVCache(cacheKey: string, cacheTTL: number | ((content: any) => number)): Promise<any> {
-    if (gopStorage.getStore()?.payloadMemo !== true) return env.SDV_API_CACHE.get(cacheKey, "json");
-    const now = Date.now();
-    const hit = payloadMemo.get(cacheKey);
-    if (hit && hit.until > now) return JSON.parse(hit.raw);
-    dropPayload(cacheKey);
-    const raw = await env.SDV_API_CACHE.get(cacheKey);
-    if (raw === null) return null;
-    const content = JSON.parse(raw);
-    const ttlS = content?.[SDV_NOT_FOUND] !== undefined ? SDV_404_TTL.kvMin : typeof cacheTTL === 'function' ? cacheTTL(content) : cacheTTL;
-    const hold = Math.min(PAYLOAD_MEMO_MS, ttlS * 500);
-    // a read that started later already landed: keep it
-    if (hold > 0 && raw.length <= PAYLOAD_MEMO_MAX_CHARS / 4 && (payloadMemo.get(cacheKey)?.from ?? -Infinity) <= now) {
-        dropPayload(cacheKey);  // a parallel render may have copied it meanwhile
-        payloadMemo.set(cacheKey, { from: now, until: now + hold, raw });
-        payloadMemoChars += raw.length;
-        // expired entries (an old ingest stamp's, say) and then the oldest (insertion order) until the copy fits again
-        for (const [k, v] of payloadMemo) {
-            if (v.until > now && payloadMemoChars <= PAYLOAD_MEMO_MAX_CHARS && payloadMemo.size <= PAYLOAD_MEMO_MAX_ENTRIES) break;  // insertion order: the rest are newer
-            dropPayload(k);
-        }
-    }
-    return content;
-}
-
-// `pin` replaces the meta lookup for a stamped render; without it, meta is asked here.
-async function requestSDV(endpoint: string, query?: URLSearchParams, body?: URLSearchParams, cacheTTL: number | ((content: any) => number) = 60, cacheEnabled = true, source: SdvSource = leagueSource('cfb'), strict = false, timeoutMs?: number, pin?: SdvPin): Promise<any> {
-    if (!SDV_AUTH_TOKEN) {
-        throw Error("SDV_AUTH_TOKEN not set, can not fire request")
-    }
-    const SDV_HTTP_URL = source.apiBase;
-
-    let endpointURL = `${endpoint}`
-    if (query && (query?.size || 0) > 0) {
-        endpointURL += `?${query.toString()}`
-    }
-
-    // cfb keeps its historical cache keys; other leagues are namespaced
-    const unversioned = source.namespace ? `${source.namespace}/${endpointURL}` : endpointURL;
-    const stamp = cacheEnabled ? (pin?.version ?? await endpointStamp(source.schema, endpoint, query)) : undefined;
-    const cacheKey = await generateSDVCacheKey(stamp ? `${unversioned}#${stamp}` : unversioned);
-
-    // check cache first
-    if (cacheEnabled) { 
-        const cachedContent = await readSDVCache(cacheKey, cacheTTL);
-        if (cachedContent?.[SDV_NOT_FOUND] !== undefined) {
-            // the answer a live 404 gives, from the cache
-            console.info(`SDV API cached 404: ${endpointURL}`)
-            if (pin) pin.held = false;
-            if (strict) throw new SDVRequestError(404, endpointURL, String(cachedContent[SDV_NOT_FOUND]))
-            return { "data": [] }
-        }
-        if (cachedContent) {
-            console.info(`SDV API cache hit: ${endpointURL}`)
-            return cachedContent;
-        }
-    }
-
-    console.info(`SDV API cache miss: ${endpointURL}`)
-    const deadline = timeoutMs ? Date.now() + timeoutMs : Infinity;
-    const config: RequestInit = {
-        headers: {
-            "Authorization": `Bearer ${SDV_AUTH_TOKEN}`
-        },
-        body,
-        ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {})
-    }
-    try {
-        console.info(`SDV API live request: ${SDV_HTTP_URL}/${endpointURL}`)
-        const req = await fetchSDV(`${SDV_HTTP_URL}/${endpointURL}`, config, deadline);
-        const contentRaw: string = await req.text();
-        if (!req.ok) {
-            // Not under a pin: its key is the render's stamp, which a 404 from a newer ingest can't vouch for.
-            const cohort = cohortEmpty(endpoint, contentRaw);
-            if (req.status === 404 && cacheEnabled && !pin && (rowMissing(contentRaw) || cohort)) {
-                const ttl = cohort ? SDV_404_TTL.cohort
-                    : req.headers.get('x-sdv-cache') === 'hit' ? SDV_404_TTL.served
-                    : stamp ? SDV_404_TTL.stamped
-                    : typeof cacheTTL === 'number' ? Math.min(SDV_404_TTL.unversioned, Math.max(SDV_404_TTL.kvMin, cacheTTL))
-                    : SDV_404_TTL.unversioned;
-                await safeCachePut(env.SDV_API_CACHE, cacheKey, JSON.stringify({ [SDV_NOT_FOUND]: contentRaw.slice(0, 300) }), ttl)
-            }
-            if (strict) throw new SDVRequestError(req.status, endpointURL, contentRaw)
-            throw new Error(`Request returned with status ${req.statusText}, content: ${contentRaw}`)
-        }
-        const content = JSON.parse(contentRaw);
-        // Every SDV table answers { data: [...] }; a 200 carrying anything else (an
-        // `{ error }` body, say) is not worth serving for the TTL, so it is parsed
-        // and checked before it can reach the cache. Was cached first, checked never.
-        // The player identity route is the one read that answers a bare object, and
-        // it always carries `espn_id` -- an `{ error }`/`{ detail }` body never does.
-        const cacheable = cacheEnabled && (Array.isArray(content?.data) || content?.espn_id !== undefined);
-        // The Data API takes no as-of version, so a pinned read that missed may have fetched
-        // rows from an ingest newer than its stamp. It holds only if a fresh meta read still
-        // shows that stamp; otherwise the rows serve this render, are never stored under the
-        // stamp, and the render drops its stamp.
-        if (pin && !(cacheable && (await fetchSDVDatasets(true))?.[`${source.schema}.${pin.table ?? endpoint}`] === pin.version)) {
-            pin.held = false;
-            console.warn(`SDV pinned read could not confirm its stamp, not cached: ${endpointURL}`)
-        } else if (cacheable) {
-            console.info(`SDV API cache update: ${endpointURL}`)
-            await safeCachePut(env.SDV_API_CACHE, cacheKey, contentRaw, typeof cacheTTL === 'function' ? cacheTTL(content) : cacheTTL)
-        } else if (cacheEnabled) {
-            console.warn(`SDV API response without a data array, not cached: ${endpointURL}`)
-        }
-        return content;
-    } catch (e: any) {
-        console.error(`ERROR while loading data from SDV API endpoint (${endpointURL}): ${e}`)
-        if (pin) pin.held = false;
-        // a read timeout is a 504 the caller can branch on, like any other strict failure
-        if (strict && (e?.name === 'TimeoutError' || e?.name === 'AbortError')) throw new SDVRequestError(504, endpointURL, `timed out after ${timeoutMs}ms`)
-        if (strict) throw e
-        return {
-            "data": []
-        }
-    }
-}
-
-/**
- * Rows of one Data API table for a league: `{ data: [...] }` on a good day; on a bad one
- * `[]` by default (the historical callers' contract), or the error itself with `strict`
- * (the player-keyed pages, which must tell an outage from an empty table).
- */
-export async function retrieveRowsFrom<T>(source: SdvSource, table: string, query: Record<string, string> | URLSearchParams, cacheTTL: number | ((content: any) => number), strict = false, timeoutMs?: number): Promise<T[]> {
-    const content = await requestSDV(table, new URLSearchParams(query), undefined, cacheTTL, true, source, strict, timeoutMs);
-    if (strict && !Array.isArray(content?.data)) throw new SDVRequestError(502, table, 'no data array in the response');
-    return (Array.isArray(content?.data) ? content.data : []) as T[];
-}
-export async function retrieveRows<T>(league: League, table: string, query: Record<string, string>, cacheTTL: number, strict = false): Promise<T[]> {
-    return retrieveRowsFrom<T>(leagueSource(league), table, query, cacheTTL, strict);
-}
-
-/**
- * A hand-written route's whole answer (`{ count, data, ... }`), where the rows alone would drop what the route adds beside
- * them (the game finder's totals and counts). Strict: a failed read, or a body without a `data` array, throws.
- */
-export async function retrieveBodyFrom<T extends { data: unknown[] }>(source: SdvSource, endpoint: string, query: Record<string, string>, cacheTTL: number, timeoutMs?: number): Promise<T> {
-    const content = await requestSDV(endpoint, new URLSearchParams(query), undefined, cacheTTL, true, source, true, timeoutMs);
-    if (!Array.isArray(content?.data)) throw new SDVRequestError(502, endpoint, 'no data array in the response');
-    return content as T;
-}
-
 export interface SDVQaRow {
     game_id: number | string
     season: number
@@ -962,131 +575,14 @@ export interface SDVQaRow {
 
 export interface SDVQaSeason { rows: SDVQaRow[], ok: boolean }
 
-/** The season QA asset the release builds publish as `<family>_qa_{season}`.
- *
- *  That asset is V2 of the data-integrity plan and is not published yet, so
- *  this 404s today and `requestSDV` answers `{data: []}`. The `ok` flag is what
- *  keeps those two apart: an empty answer from a service that replied means
- *  "not published yet", and a service that did not reply means nothing at all.
- *  /admin#qa says which, because rendering a failed query as an unpublished
- *  season is the same false claim as rendering it as a clean one. */
+/** A 404 means the season asset is unpublished. Other failures leave QA unavailable. */
 export async function retrieveQaSeason(season: number, league: League = 'cfb'): Promise<SDVQaSeason> {
     if (!LEAGUES[league].sdvEnabled) return { rows: [], ok: true };
-    try {
-        const content = await requestSDV('qa', new URLSearchParams({ season: String(season) }),
-            undefined, 60 * 60, true, leagueSource(league));
-        // requestSDV swallows its own errors into `{data: []}`, so an absent
-        // array is the only signal left that the request did not come back
-        return Array.isArray(content?.data) ? { rows: content.data, ok: true } : { rows: [], ok: false };
-    } catch {
-        return { rows: [], ok: false };
-    }
-}
-
-/**
- * The season whose percentile ladder a game is ranked against: its own, except
- * early in a season that is still being played. That season's ladder is built
- * from the games played so far, so before week `MIN_PERCENTILE_WEEK` it rests on
- * a few weeks of games and its tails move week to week; those games (and
- * preseason ones) rank against the previous season's full ladder, and the box
- * caption names that season. A finished season is always its own: its ladder
- * is complete, and the eras differ (havoc's pass-breakup coverage, EPA levels).
- *
- * The rule goes by week because the ladder carries no sample size: the
- * endpoint answers 99 rows, one per `pctile`, and nothing about how many
- * team-games built them. A count from the data side would make it exact.
- * "Still being played" is ESPN's `season.current`; a header without it falls
- * back to `CURRENT_YEAR`.
- */
-export function percentileSeason(header: Pick<ESPNGameHeader, 'season' | 'week'>): number {
-    const { year, type, current } = header.season;
-    if (!(current ?? year >= CURRENT_YEAR)) return year;
-    const early = type == 1 || (type == 2 && header.week < MIN_PERCENTILE_WEEK);
-    return early ? year - 1 : year;
-}
-
-export async function retrievePercentiles(season?: number, percentile?: number, maxLookback = SDV_MAX_LOOKBACK_YEAR, league: League = 'cfb', pin?: SdvPin): Promise<SDVSeasonPercentile[]> {
-    if (!LEAGUES[league].sdvEnabled) return [];
-    if (!season && !percentile) {
-        console.error(`failed to retreive percentiles, must provide 'season' AND/OR 'pctile'`)
-        return [];
-    }
-    const payload: Record<string, any> = {};
-    if (season) {
-        payload["season"] = String(season)
-    }
-    if (percentile) {
-        payload["pctile"] = percentile
-    }
-    let rows: SDVSeasonPercentile[];
-    try {
-        // strict: a service that did not answer throws here, so it is not mistaken
-        // for a season without a ladder (an earlier season would not answer either)
-        const content = await requestSDV("percentiles", new URLSearchParams(payload), undefined, 60 * 60 * 24 * 7, true, leagueSource(league), true, undefined, pin);
-        rows = Array.isArray(content?.data) ? content.data : [];
-    } catch (err) {
-        console.error(`could not load percentiles (${percentile}) for ${league} in ${season}: ${err}`);
-        return [];
-    }
-    if (rows.length > 0 || !season || (season - 1) < maxLookback) {
-        return rows;
-    }
-    // no ladder published for this season yet (a new season before its first
-    // build): rank against the nearest earlier season that has one
-    console.warn(`no percentiles for ${league} in ${season}, checking ${season - 1}`);
-    return await retrievePercentiles(season - 1, percentile, maxLookback, league, pin);
-}
-
-/** The team-SEASON distribution of one metric in one season ('team-season-bands'): `values` are its
- *  TEAM_SEASON_PCTILES quantiles over every team's season. `metric` is the team_summaries column name, so it needs
- *  no key translation. One row per (season, metric) rather than one per point keeps the island's props under
- *  today's team-game ladder (~600 rows for cfb instead of ~3,000). */
-export interface SDVTeamSeasonBand {
-    season: number
-    metric: string
-    values: number[]
-}
-
-// the trend chart's dropdown metrics -- the 26 the route serves
-const TEAM_SEASON_METRICS = new Set(['differential', 'offensive', 'defensive'].flatMap(c => Object.keys(SDV_TEAM_METRIC_CATEGORIES[c])));
-
-/** The route's rows -> their five ladder points, dropping any row whose shape is off (a metric the chart does not
- *  know, or breaks that are not 101 finite, non-decreasing numbers). */
-export function teamSeasonBands(rows: unknown): SDVTeamSeasonBand[] {
-    if (!Array.isArray(rows)) return [];
-    const out: SDVTeamSeasonBand[] = [];
-    let dropped = 0;
-    for (const row of rows) {
-        const breaks = row?.breaks;
-        const ok = Number.isInteger(row?.season) && TEAM_SEASON_METRICS.has(row?.metric) && Array.isArray(breaks) && breaks.length === 101
-            && breaks.every((b: unknown, i: number) => typeof b === 'number' && Number.isFinite(b) && (i === 0 || b >= breaks[i - 1]));
-        if (!ok) { dropped++; continue; }
-        // 4 decimals is far below a pixel on any of these axes, and halves the bytes
-        out.push({ season: row.season, metric: row.metric, values: TEAM_SEASON_PCTILES.map(p => Math.round(breaks[Math.round(p * 100)] * 1e4) / 1e4) });
-    }
-    if (dropped) console.warn(`team season percentiles: dropped ${dropped} malformed row(s)`);
-    return out;
-}
-
-/**
- * The team-season distribution of every trend-chart metric, every season (sdv-db `team_summaries/percentiles`),
- * flattened to the five ladder points so only those reach the client. One read per league (~1.2 MB cfb), keyed by
- * team_summaries' ingest stamp so it moves when that table re-ingests. A 404 (no season with enough teams), a
- * failed read or a throw (no token, KV down) is no bands: `[]`.
- */
-export async function retrieveTeamSeasonPercentiles(league: League = 'cfb', pin?: SdvPin): Promise<SDVTeamSeasonBand[]> {
-    if (!LEAGUES[league].sdvEnabled) return [];
-    try {
-        // a caller showing the stamp passes its own pin (National Trends); `table`: the sub-route moves with team_summaries
-        if (!pin) pin = sdvPin(await sdvIngestStamp(league, 'team_summaries'));
-        if (pin) pin.table = 'team_summaries';
-        // requestSDV throws before its own catch on a missing token or a failed KV read: no bands, like the ladder reads
-        const content = await requestSDV('team_summaries/percentiles', undefined, undefined, 60 * 60 * 24 * 7, true, leagueSource(league), false, undefined, pin);
-        return teamSeasonBands(content?.data);
-    } catch (err) {
-        console.error(`could not load team season percentiles for ${league}: ${err}`);
-        return [];
-    }
+    const result = await readTable<SDVQaRow>('qa', {
+        source: leagueSource(league), query: new URLSearchParams({ season: String(season) }), cacheTTL: 3600,
+    });
+    if (result.kind === 'rows' || result.kind === 'empty') return { rows: result.body.data, ok: true };
+    return { rows: [], ok: result.error instanceof SDVRequestError && result.error.status === 404 };
 }
 
 /**
@@ -1123,8 +619,8 @@ export async function retrieveLeagueAverages(season: number, filters: { entity?:
     // the API defaults to 1000 rows; one season across every level can run past that
     const query: Record<string, string> = { season: String(season), limit: '5000' };
     for (const [k, v] of Object.entries(filters)) if (v) query[k] = v;
-    const content = await requestSDV('league_averages', new URLSearchParams(query), undefined, 60 * 60 * 24, true, leagueSource(league));
-    return content?.data ?? [];
+    const content = await requestTable<SDVLeagueAverage>('league_averages', { source: leagueSource(league), query: new URLSearchParams(query), cacheTTL: 60 * 60 * 24 });
+    return content.data;
 }
 
 // this needs to be split into players (passing/rushing/receiving) and teams (team_summaries)
@@ -1137,7 +633,7 @@ export interface SDVTeamSummaryRequest {
     fbs_class?: string
     maxLookback?: number
     league?: League
-    pin?: SdvPin // a stamped render's pin; see requestSDV
+    pin?: SdvPin // a stamped render's pin; see requestTable
     withGames?: boolean // also read valid_games: only 'nfl-pregame-projection' and the team page's 'nfl-projected-schedule' ask, so flag-off reads are unchanged
     timeoutMs?: number // a board read's bound (TEAM_BOARD_TIMEOUT_MS); unset, the read waits as it always has
     extraColumns?: string[] // 'leaderboards-v2': columns selected as they are, with no _rank twin (the producer's <metric>_n)
@@ -1192,12 +688,10 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
     payload["limit"] = 150;
 
     try {        
-        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV(endpoint, new URLSearchParams(payload), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, timeoutMs, pin);
-        // a 200 without a data array reads as a failed read ([]), never as undefined rows every caller would filter
-        if (!Array.isArray(content?.data)) {
-            console.error(`team summaries ${league} ${season}: the response carried no data array`);
-            return [];
-        }
+        const content = await requestTable<SDVTeamSummary>(endpoint, {
+            source: leagueSource(league), query: new URLSearchParams(payload),
+            cacheTTL: 60 * 60 * 24 * 3, timeoutMs, pin,
+        });
         return content.data;
     } catch (err) {
         console.error(`could not find team summary data from SDV in ${season}, checking ${(season || 0) - 1}`)
@@ -1253,10 +747,14 @@ async function retrieveNflDriveEfficiency(season: number, pin?: SdvPin): Promise
     // strict and bounded: a failed, stalled or empty read throws, and the page (routes/leaderboards.ts
     // prepareTeamBoardRead) renders the board empty and uncacheable rather than a board with its points columns blank
     // the pin is team_summaries' own ingest stamp, so only that read carries it (a pin is one table's version)
+    type DriveRow = { team_id?: number; pos_team_id?: number; pts_per_drive?: number | null; def_pts_per_drive?: number | null };
     const read = (endpoint: string, select: string, p?: SdvPin) =>
-        requestSDV(endpoint, new URLSearchParams({ season: String(season), select, limit: '100' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('nfl'), true, TEAM_BOARD_TIMEOUT_MS, p)
-            .then((c: SDVAPIResponse<Record<string, any>>) => {
-                if (!c?.data?.length) throw new Error(`nfl ${endpoint} ${season} returned no rows`);
+        requestTable<DriveRow>(endpoint, {
+            source: leagueSource('nfl'), query: new URLSearchParams({ season: String(season), select, limit: '100' }),
+            cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: TEAM_BOARD_TIMEOUT_MS, pin: p,
+        })
+            .then((c) => {
+                if (!c.data.length) throw new Error(`nfl ${endpoint} ${season} returned no rows`);
                 return c.data;
             });
     const [summaries, tendencies] = await Promise.all([
@@ -1278,8 +776,11 @@ export async function retrieveDriveEfficiency(season: number, pin?: SdvPin, leag
     const select = ['team_id', ...DRIVE_RATING_COLUMNS, ...DRIVE_RATING_COLUMNS.map((c) => `${c}_rank`)].join(',');
     const [summaries, ratings] = await Promise.all([
         retrieveTeamSummaries({ season, columns, maxLookback: season, league: 'cfb', timeoutMs: TEAM_BOARD_TIMEOUT_MS, ...(pin ? { pin } : {}) }),
-        requestSDV('ratings', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, TEAM_BOARD_TIMEOUT_MS)
-            .then((c: SDVAPIResponse<Record<string, unknown>>) => c?.data ?? [])
+        requestTable('ratings', {
+            source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select, limit: '150' }),
+            cacheTTL: 60 * 60 * 24 * 3, timeoutMs: TEAM_BOARD_TIMEOUT_MS,
+        })
+            .then((c) => c.data)
             .catch((err: unknown) => { console.error(`ERROR while loading ratings from SDV: ${err}`); return []; }),
     ]);
     const byTeam = new Map(ratings.map((r) => [String(r.team_id), r]));
@@ -1323,8 +824,8 @@ export function pivotDefenseVsPosition(rows: Record<string, any>[]): SDVTeamSumm
 export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
     const select = ['team_id', 'pos_team', 'conference', 'position_group', ...DVP_METRICS, ...DVP_METRICS.map((m) => `${m}_pct`)].join(',');
     const query = new URLSearchParams({ season: String(season), ...(league === 'cfb' ? { division: 'fbs' } : {}), select, limit: '1000' });
-    const content: SDVAPIResponse<Record<string, any>> = await requestSDV('defense_vs_position', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, TEAM_BOARD_TIMEOUT_MS, pin);
-    return pivotDefenseVsPosition(content?.data ?? []);
+    const content = await requestTable<Record<string, any>>('defense_vs_position', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 3, timeoutMs: TEAM_BOARD_TIMEOUT_MS, pin });
+    return pivotDefenseVsPosition(content.data);
 }
 
 /**
@@ -1344,8 +845,11 @@ export async function retrieveDeservedWins(season: number, pin?: SdvPin, league:
     const select = ['pos_team', 'team_id', 'season', 'conference', 'division', ...(nfl ? [] : ['fbs_class']), 'paper_index_span', ...columns,
         ...columns.filter((c) => !SDV_TEAM_UNRANKED_COLUMNS.includes(c)).map((c) => `${c}_rank`)].join(',');
     try {
-        const content: SDVAPIResponse<SDVTeamSummary> = await requestSDV('team_summaries', new URLSearchParams({ season: String(season), select, limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, TEAM_BOARD_TIMEOUT_MS, pin);
-        const rows = content?.data ?? [];
+        const content = await requestTable<SDVTeamSummary>('team_summaries', {
+            source: leagueSource(league), query: new URLSearchParams({ season: String(season), select, limit: '150' }),
+            cacheTTL: 60 * 60 * 24 * 3, timeoutMs: TEAM_BOARD_TIMEOUT_MS, pin,
+        });
+        const rows = content.data;
         return nfl ? rows.map((r: any) => ({ ...r, paper_index_wins: r.deserved_wins != null && r.luck_wins != null ? Math.round(r.deserved_wins + r.luck_wins) : null })) : rows;
     } catch (err) {
         console.error(`ERROR while loading deserved wins from SDV: ${err}`);
@@ -1389,9 +893,11 @@ export function rankCfbFourthDowns(teams: Record<string, any>[], tendencies: Rec
     return rows as SDVTeamSummary[];
 }
 export async function retrieveCfbFourthDowns(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
-    const read = (table: string, select: string[], limit: string, p?: SdvPin) => requestSDV(table, new URLSearchParams({ season: String(season), select: select.join(','), limit }),
-        undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), false, CFB_FOURTH_DOWNS_TIMEOUT_MS, p)
-        .then((c: SDVAPIResponse<Record<string, any>>) => c?.data ?? [])
+    const read = (table: string, select: string[], limit: string, p?: SdvPin) => requestTable(table, {
+        source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select: select.join(','), limit }),
+        cacheTTL: 60 * 60 * 24 * 3, timeoutMs: CFB_FOURTH_DOWNS_TIMEOUT_MS, pin: p,
+    })
+        .then((c) => c.data)
         .catch((err: unknown) => { console.error(`ERROR while loading ${table} for the ${season} fourth-down board: ${err}`); return []; });
     // the stamp the board shows is team_tendencies' (TeamLeaderboardPage.astro), so only that read is pinned
     const [teams, tendencies] = await Promise.all([
@@ -1429,12 +935,10 @@ export async function retrievePlayerSummaries(season: number, category: SummaryT
     payload["limit"] = limit;
 
     try {        
-        let content: SDVAPIResponse<SDVPlayerSummary>;
-        if (Object.values(SummaryType).includes(category)) {
-            content = await requestSDV(category, new URLSearchParams(payload), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), false, undefined, pin);
-        } else {
-            throw Error(`Category '${category}' not implemented`)
-        }
+        if (!Object.values(SummaryType).includes(category)) throw Error(`Category '${category}' not implemented`);
+        const content = await requestTable<SDVPlayerSummary>(category, {
+            source: leagueSource(league), query: new URLSearchParams(payload), cacheTTL: 60 * 60 * 24 * 3, pin,
+        });
         return content.data;
     } catch (err) {
         console.error(`could not find player summary data from SDV in ${season}, checking ${season - 1}`)
@@ -1462,8 +966,8 @@ export async function retrieveSeasonConferences(season: number, league: League =
     const query = new URLSearchParams({ season: String(season), select: nfl ? 'team_id,conference,division' : 'team_id,conference', limit: '500' });
     try {
         // a season's membership is fixed once its first game is ingested, so the KV entry's 3 days cannot go stale
-        const content: SDVAPIResponse<{ team_id: number; conference: string; division?: string }> = await requestSDV('team_summaries', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league));
-        const rows = content?.data ?? [];
+        const content = await requestTable<{ team_id: number; conference: string; division?: string }>('team_summaries', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 3 });
+        const rows = content.data;
         return nfl ? [...conferenceOptions(rows), ...conferenceOptions(rows, 'division')] : conferenceOptions(rows);
     } catch (err) {
         // no options: the board renders unfiltered (a ?conference= is ignored), never an error page
@@ -1484,8 +988,8 @@ export async function retrieveConferenceLadderRows(pin?: SdvPin): Promise<Ladder
     const query = new URLSearchParams({ season__gte: String(LADDER_FIRST_SEASON), division: 'fbs', select: LADDER_SELECT, order: 'season', limit: String(LADDER_READ_LIMIT) });
     try {
         const ttl = (c: { data?: unknown[] }) => (c?.data?.length ? 60 * 60 * 24 * 3 : 60);
-        const content = await requestSDV('team_summaries', query, undefined, ttl, true, leagueSource('cfb'), true, ALL_TIME_TIMEOUT_MS, pin);
-        const rows: LadderTeamRow[] | null = Array.isArray(content?.data) && content.data.length > 0 ? content.data : null;
+        const content = await requestTable<LadderTeamRow>('team_summaries', { source: leagueSource('cfb'), query, cacheTTL: ttl, strict: true, timeoutMs: ALL_TIME_TIMEOUT_MS, pin });
+        const rows: LadderTeamRow[] | null = content.data.length > 0 ? content.data : null;
         if (rows && rows.length >= LADDER_READ_LIMIT) console.warn(`the conference ladder read hit its ${LADDER_READ_LIMIT}-row limit: raise LADDER_READ_LIMIT`);
         return rows;
     } catch (err) {
@@ -1502,8 +1006,8 @@ export async function retrieveTeamColors(league: League = 'cfb'): Promise<Record
     if (!LEAGUES[league].sdvEnabled) return {};
     const query = new URLSearchParams({ select: 'team_id,color,alt_color', limit: '2000' });
     try {
-        const content: SDVAPIResponse<{ team_id: number; color: string | null; alt_color: string | null }> = await requestSDV('team_info', query, undefined, 60 * 60 * 24 * 7, true, leagueSource(league));
-        return Object.fromEntries((content?.data ?? []).map((t) => [String(t.team_id), { color: t.color, alt_color: t.alt_color }]));
+        const content = await requestTable<{ team_id: number; color: string | null; alt_color: string | null }>('team_info', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 7 });
+        return Object.fromEntries(content.data.map((t) => [String(t.team_id), { color: t.color, alt_color: t.alt_color }]));
     } catch (err) {
         console.error(`ERROR while loading ${league} team colours from SDV: ${err}`);
         return {};
@@ -1542,8 +1046,11 @@ export async function retrieveAllTimePlayerSeasons({ category, metric, league = 
     if (!LEAGUES[league].sdvEnabled) return [];
     try {
         // cached 3 days like the season boards: the read sorts the whole table
-        const content = await requestSDV(category, allTimePlayerQuery(category, metric, league), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, ALL_TIME_TIMEOUT_MS, pin);
-        return Array.isArray(content?.data) ? content.data : null;
+        const content = await requestTable<SDVPlayerSummary>(category, {
+            source: leagueSource(league), query: allTimePlayerQuery(category, metric, league),
+            cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: ALL_TIME_TIMEOUT_MS, pin,
+        });
+        return content.data;
     } catch (err) {
         console.error(`ERROR while loading all-time ${league} ${category} by ${metric} from SDV: ${err}`);
         return null;
@@ -1596,106 +1103,22 @@ export async function retrieveRankedRows({ table, season, metrics, idColumns, le
     if (!LEAGUES[league].sdvEnabled) return [];
     const select = [...new Set([...idColumns, 'season', ...metrics, ...metrics.map((m) => `${m}_rank`)])].join(',');
     const query = new URLSearchParams({ season: String(season), select, [`${metrics[0]}_rank__gte`]: '1', order: `${metrics[0]}_rank`, limit: RANKED_ROWS_LIMIT });
-    const content = await requestSDV(table, query, undefined, 60 * 60 * 24, true, leagueSource(league), true);
-    // Strict means every ranked row or an error. A 200 whose body has no `data`
-    // array, or a page the API cut short (`next` set), would otherwise pass for a
-    // short list and drop the players ranked past the cut.
-    if (!Array.isArray(content?.data)) throw new Error(`ranked rows: no data array in the ${league}/${table} response`);
+    const content = await requestTable(table, { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24, strict: true });
+    // A truncated page would silently drop players ranked past the cut.
     if (content.next) throw new Error(`ranked rows: ${league}/${table} ${season} has more than ${RANKED_ROWS_LIMIT} ranked rows`);
     return content.data;
 }
-
-// Fitted for THIS input, the team summaries' net_adj_epa, by
-// `python -m cfb_model_build.cfb_higher_models fit-pregame --seasons 2014 ... 2025 --holdout 2024 2025`
-// in sportsdataverse/cfbfastR-cfb-data ("gop_net_adj_epa" in models/pregame_fit.json):
-// margin = scale * (home - away) + hfa off neutral sites, fit on 2014-2023 as-of games.
-// Refit 2026-11-26 on the republish under sportsdataverse-py #1300, which drops garbage time by score
-// margin from both the opponent fit and a team's own EPA. That widened net_adj_epa (team-game sd
-// 0.19 -> 0.23), and it now equals cfb_ratings' adj_net wherever both exist. So this flat fit's
-// scale matches sportsdataverse-py's net_points_scale. That library serves a games-played slope
-// curve with its own margin_sd, which the CFB projection does not use.
-// 2024-25 near-holdout, 1,202 games: these constants never saw it, but the margin rule was chosen on
-// walk-forward 2014-2025. MAE 13.08 -> 12.81 (dMAE -0.27, 95% CI -0.40 to -0.15), Brier 0.1956 -> 0.1945
-// (a tie), calibration slope 0.777 -> 0.933. The previous scale, 48.459, ran about 20% steep on the
-// wider rating. Scored by cfb_higher_models.gop_holdout_compare (cfbfastR-cfb-data 528f025).
-// Only leagues with a fit of their own get a projection; the NFL's is NFL_PREGAME_PREDICTION below.
-export const SDV_RATINGS_PREDICTION_CONFIG: Partial<Record<League, { net_points_scale: number, hfa_points: number, margin_sd: number }>> = {
-    cfb: {
-        net_points_scale: 40.3653,
-        hfa_points: 2.7625,
-        margin_sd: 17.1504
-    }
-};
-
-// The NFL projection, fit for THIS input too: the team summaries' season-to-date net_adj_epa, rebuilt as of
-// each game from earlier weeks only, by sportsdataverse-py tools/models/nfl_prediction/fit_pregame.py
-// (NFL_SUMMARY_PREDICTION in sportsdataverse/nfl/nfl_prediction_constants.py; numbers in pregame_constants.json).
-// One slope per bucket of the games behind the WEAKER team's rating (valid_games): a two-game rating is far
-// noisier than a ten-game one, and one flat slope was overconfident in September and timid in December.
-// Behind 'nfl-pregame-projection': only a caller that passes gamesPlayed gets an NFL number.
-// Numbers from sportsdataverse-py tools/models/nfl_prediction/pregame_constants.json ("summaries"), sportsdataverse-py#1616.
-// Every season 2006-2025, 4,130 games with both teams on 4+ games. Walk-forward 2011-2025 (3,126 games): MAE 10.44
-// vs the closing spread's 10.00 and an HFA-only margin's 11.27; Brier 0.221 vs the market's 0.207; calibration slope
-// 1.04 (0.94-1.07 per bucket). 2026 weeks 5-13, scored with these (never fit on): MAE 9.85 vs the market's 9.17.
-// margin_sd here is sdv-py's win_prob_sd: the probit scale fit by maximum likelihood on the winners, not the
-// margin's residual SD (13.64), which left the win probabilities too timid.
-// [lo, hi, points per net Adj EPA/play] by games behind the weaker rating; under 4 games there is no projection.
-export const NFL_PREGAME_PREDICTION: { slope_by_games: [number, number, number][], hfa_points: number, margin_sd: number } = {
-    slope_by_games: [[4, 5, 17.9739], [6, 8, 22.5217], [9, 99, 29.541]],
-    hfa_points: 2.1231,
-    margin_sd: 12.7683
-};
-
-// Mirrors: https://github.com/sportsdataverse/sportsdataverse-py/blob/main/sportsdataverse/cfb/cfb_game_predict.py
-// gamesPlayed (the NFL only): the smaller of the two teams' valid_games. Without it the NFL gets no projection.
-export function calculatePredictedPointMargin(away_adj_epa?: number, home_adj_epa?: number, neutral_site: boolean = false, league: League = 'cfb', gamesPlayed?: number | null): number | null {
-    // null-checks, not falsiness: 0 is a legitimate Net Adj EPA rating
-    if (away_adj_epa == null || home_adj_epa == null || !Number.isFinite(away_adj_epa) || !Number.isFinite(home_adj_epa)) {
-        return null
-    }
-    if (league === 'nfl') {
-        const bucket = gamesPlayed == null ? undefined : NFL_PREGAME_PREDICTION.slope_by_games.find(([lo, hi]) => gamesPlayed >= lo && gamesPlayed <= hi)
-        if (!bucket) return null
-        return bucket[2] * (home_adj_epa - away_adj_epa) + (neutral_site ? 0.0 : NFL_PREGAME_PREDICTION.hfa_points)
-    }
-    const config = SDV_RATINGS_PREDICTION_CONFIG[league]
-    if (!config) {
-        return null
-    }
-
-    const hfa_pts = neutral_site ? 0.0 : config.hfa_points
-    return config.net_points_scale * (home_adj_epa - away_adj_epa) + hfa_pts
-}
-
-// https://github.com/sportsdataverse/sportsdataverse-py/blob/a19e7f2e89cf428e6d5aec137f18300484c5b2a9/sportsdataverse/cfb/cfb_game_predict.py#L80
-export function calculatePredictedWinProb(pred_margin: number | null, league: League = 'cfb'): number | null {
-    const config = league === 'nfl' ? NFL_PREGAME_PREDICTION : SDV_RATINGS_PREDICTION_CONFIG[league]
-    if (!config || (!pred_margin && pred_margin != 0)) {
-        return null;
-    }
-
-    return calculateNormCdf(pred_margin, 0, config.margin_sd)
-}
-
-// The CFB point total ('cfb-matchup-builder-v2'). Constants ported from sportsdataverse-py
-// sportsdataverse/cfb/cfb_prediction_constants.py (CFB_CONSTANTS["modern"]: total_intercept / total_scale /
-// total_pace_scale, refit 2026-08-06 on 2017-2023 and checked on a 2024 holdout, n=616, MAE 12.92 vs 13.09 for raw
-// pace; pace_blend_k from PredictConfig), formula from sportsdataverse/cfb/cfb_game_predict.py (predict_total and
-// cfb_predict_games): total = intercept + scale * (both offenses' adj_off_epa + both defenses' adj_def_epa) +
-// pace_scale * game_pace, game_pace = home pace * away pace / the league's average pace. adj_def_epa is EPA allowed
-// (lower is better). Each pace is cfb.ratings' off_pace (scrimmage plays per game) shrunk toward the team's previous
-// season, w = games / (games + k): the coefficients were fit on that blend, so raw pace would mis-scale the tempo term.
-export const CFB_TOTAL_PREDICTION = { total_intercept: 29.2191, total_scale: 12.4216, total_pace_scale: 0.3785, pace_blend_k: 6.0 };
-
-export interface SDVCfbRating { team_id: number | string, adj_off_epa: number, adj_def_epa: number, games: number, off_pace: number }
 
 /** One season of cfb.ratings, the totals model's inputs; null when the read fails or comes back cut short (the page
  *  then says the score is unavailable and is not cached), [] when the season has no rows. */
 export async function retrieveCfbRatings(season: number): Promise<SDVCfbRating[] | null> {
     try {
-        const content = await requestSDV('ratings', new URLSearchParams({ season: String(season), select: 'team_id,adj_off_epa,adj_def_epa,games,off_pace', limit: '150' }), undefined, 60 * 60 * 24 * 3, true, leagueSource('cfb'), true);
+        const content = await requestTable<SDVCfbRating>('ratings', {
+            source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select: 'team_id,adj_off_epa,adj_def_epa,games,off_pace', limit: '150' }),
+            cacheTTL: 60 * 60 * 24 * 3, strict: true,
+        });
         // a partial season would skew the league-average pace, so it counts as no read
-        return Array.isArray(content?.data) && !content.next ? content.data : null;
+        return !content.next ? content.data : null;
     } catch (err) {
         console.error(`ERROR while loading cfb ratings ${season}: ${err}`);
         return null;
@@ -1723,8 +1146,11 @@ const TEAM_TALENT_TIMEOUT_MS = 5_000; // an extra table: a stalled read leaves i
  */
 export async function retrieveTeamTalent({ season, team_ids }: { season: number, team_ids: (string | number)[] }): Promise<Record<string, SDVTeamTalent> | null> {
     try {
-        const content = await requestSDV('team_talent', new URLSearchParams({ season: String(season), select: 'team_id,talent_composite,blue_chip_ratio', limit: String(TEAM_TALENT_LIMIT) }), undefined, 60 * 60 * 24, true, leagueSource('cfb'), true, TEAM_TALENT_TIMEOUT_MS);
-        if (!Array.isArray(content?.data) || content.next || content.data.length >= TEAM_TALENT_LIMIT) return null;
+        const content = await requestTable('team_talent', {
+            source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select: 'team_id,talent_composite,blue_chip_ratio', limit: String(TEAM_TALENT_LIMIT) }),
+            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_TALENT_TIMEOUT_MS,
+        });
+        if (content.next || content.data.length >= TEAM_TALENT_LIMIT) return null;
         const rows = content.data as { team_id: number, talent_composite: number | null, blue_chip_ratio: number | null }[];
         const ranked = (key: 'talent_composite' | 'blue_chip_ratio', value: number | null) => typeof value === 'number'
             ? { rank: 1 + rows.filter((r) => typeof r[key] === 'number' && r[key]! > value).length, tied: rows.filter((r) => r[key] === value).length > 1 }
@@ -1753,8 +1179,11 @@ const PREGAME_MODELS_TIMEOUT_MS = 5_000; // extra tables: a stalled read gives u
 /** One team-season of a 'pregame-models' table: `[]` without rows; null when the read fails or fills its limit (the API cuts there and still answers `next: null`). */
 async function readTeamSeason<T>(table: string, select: string, { season, team_id }: { season: number, team_id: string | number }): Promise<T[] | null> {
     try {
-        const content = await requestSDV(table, new URLSearchParams({ season: String(season), team_id: String(team_id), select, limit: String(PREGAME_MODELS_LIMIT) }), undefined, 60 * 60 * 24, true, leagueSource('cfb'), true, PREGAME_MODELS_TIMEOUT_MS);
-        if (!Array.isArray(content?.data) || content.next || content.data.length >= PREGAME_MODELS_LIMIT) throw new Error(`no whole team-season in the answer (${content?.data?.length} rows)`);
+        const content = await requestTable(table, {
+            source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), team_id: String(team_id), select, limit: String(PREGAME_MODELS_LIMIT) }),
+            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: PREGAME_MODELS_TIMEOUT_MS,
+        });
+        if (content.next || content.data.length >= PREGAME_MODELS_LIMIT) throw new Error(`no whole team-season in the answer (${content.data.length} rows)`);
         return content.data as T[];
     } catch (err) {
         console.error(`ERROR while loading cfb ${table} (${season} ${team_id}): ${err}`);
@@ -1770,37 +1199,6 @@ export const retrieveFpiWeekly = (q: { season: number, team_id: string | number 
  * known in the preseason: talent composite, blue-chip ratio, returning production and prior wins. 2016 on.
  */
 export const retrieveRecruitingProjection = (q: { season: number, team_id: string | number }) => readTeamSeason<{ pred_wins: number | null }>('recruiting_proj', 'team_id,pred_wins', q);
-
-/** Each team's off_pace shrunk toward its previous season's (`prior`), as cfb_predict_games does; raw without one. */
-export function blendedPaces(rows: SDVCfbRating[], prior: SDVCfbRating[]): Map<string, number> {
-    const before = new Map(prior.map((r) => [String(r.team_id), r.off_pace]));
-    return new Map(rows.map((r) => {
-        const p = before.get(String(r.team_id));
-        const w = r.games / (r.games + CFB_TOTAL_PREDICTION.pace_blend_k);
-        return [String(r.team_id), p == null ? r.off_pace : w * r.off_pace + (1 - w) * p];
-    }));
-}
-
-/**
- * Expected combined points and pace for one team-season hosting (or meeting) another, from cfb.ratings rows keyed by
- * season (each season and the one before it). Null when either team-season has no rating. The two team-seasons can
- * differ (the builder pairs any two, a what-if): game_pace then divides by the mean of the two seasons' averages.
- */
-export function calculatePredictedTotal(home: { teamId: string | number, season: number }, away: { teamId: string | number, season: number }, ratings: Record<number, SDVCfbRating[]>): { total: number, plays: number, homeGames: number, awayGames: number } | null {
-    const side = ({ teamId, season }: { teamId: string | number, season: number }) => {
-        const paces = blendedPaces(ratings[season] ?? [], ratings[season - 1] ?? []);
-        const row = (ratings[season] ?? []).find((r) => String(r.team_id) === String(teamId));
-        const pace = paces.get(String(teamId));
-        if (!row || pace == null || !paces.size) return null;
-        return { row, pace, avg: [...paces.values()].reduce((a, b) => a + b, 0) / paces.size };
-    };
-    const h = side(home), a = side(away);
-    if (!h || !a) return null;
-    const c = CFB_TOTAL_PREDICTION;
-    const plays = h.pace * a.pace / ((h.avg + a.avg) / 2);
-    const total = c.total_intercept + c.total_scale * (h.row.adj_off_epa + h.row.adj_def_epa + a.row.adj_off_epa + a.row.adj_def_epa) + c.total_pace_scale * plays;
-    return { total, plays, homeGames: h.row.games, awayGames: a.row.games };
-}
 
 export interface SDVTeamScheduleRequest {
     game_id?: string | number
@@ -1857,7 +1255,10 @@ export interface SDVGame {
 
 export async function retrieveTeam(teamId: string | number, league: League = 'cfb'): Promise<SDVTeam | null> {
     if (!LEAGUES[league].sdvEnabled) return null;
-    const content: SDVAPIResponse<SDVTeam> = await requestSDV("team_info", new URLSearchParams({ team_id: String(teamId), limit: "1" }), undefined, 60 * 60 * 24 * 7, true, leagueSource(league));
+    const content = await requestTable<SDVTeam>("team_info", {
+        source: leagueSource(league), query: new URLSearchParams({ team_id: String(teamId), limit: "1" }),
+        cacheTTL: 60 * 60 * 24 * 7,
+    });
     const result = content.data.length == 0 ? null : content.data[0]
     if (!result) {
         return result
@@ -1878,7 +1279,7 @@ export async function retrieveTeamGames(payload: SDVTeamScheduleRequest): Promis
     const { league = 'cfb', ...rest } = payload;
     if (!LEAGUES[league].sdvEnabled) return [];
     const params = new URLSearchParams(cleanUpParams({...rest, order: "-start_date"}))
-    const content: SDVAPIResponse<SDVGame>  = await requestSDV(LEAGUES[league].scheduleTable, params, undefined, 60 * 60 * 24, true, leagueSource(league));
+    const content = await requestTable<SDVGame>(LEAGUES[league].scheduleTable, { source: leagueSource(league), query: params, cacheTTL: 60 * 60 * 24 });
     return content.data
 }
 
@@ -2063,8 +1464,10 @@ export interface SDVTeamOpponentSplit {
 export async function retrieveTeamOpponentSplits(season: number, teamId: string | number, league: League = 'cfb'): Promise<{ team: SDVTeamOpponentSplit[], opponent: SDVTeamOpponentSplit[] } | null> {
     if (!LEAGUES[league].sdvEnabled) return null;
     const read = async (key: 'team_id' | 'opponent_id'): Promise<SDVTeamOpponentSplit[]> => {
-        const content = await requestSDV('team_opponent_splits', new URLSearchParams({ season: String(season), [key]: String(teamId) }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for ${key}=${teamId}`);
+        const content = await requestTable<SDVTeamOpponentSplit>('team_opponent_splits', {
+            source: leagueSource(league), query: new URLSearchParams({ season: String(season), [key]: String(teamId) }),
+            cacheTTL: 60 * 60 * 24 * 3, strict: true,
+        });
         return content.data;
     };
     try {
@@ -2086,8 +1489,10 @@ export async function retrieveTeamSeasonUsage(season: number, teamId: string | n
     if (!LEAGUES[league].sdvEnabled) return null;
     const read = async (columns: readonly string[]): Promise<SeasonUsageRow[]> => {
         const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: columns.join(','), limit: String(SEASON_USAGE_LIMIT) });
-        const content = await requestSDV('adv_player_usage', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, SEASON_SPLITS_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for pos_team_id=${teamId}`);
+        const content = await requestTable<SeasonUsageRow>('adv_player_usage', {
+            source: leagueSource(league), query,
+            cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: SEASON_SPLITS_TIMEOUT_MS,
+        });
         if (content.next || content.data.length >= SEASON_USAGE_LIMIT) throw new Error(`more rows than one ${SEASON_USAGE_LIMIT}-row page`);
         return content.data;
     };
@@ -2123,14 +1528,16 @@ export async function retrieveUsageLeaders(season: number, sort: string, league:
         select: USAGE_COLUMNS.join(','), limit: String(college ? limit * 4 : limit) });
     try {
         const [content, fbs] = await Promise.all([
-            requestSDV('usage_players', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, undefined, pin),
+            requestTable<UsageRow>('usage_players', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 3, strict: true, pin }),
             // under the rows' pin, so a new usage_players ingest re-reads the school map with it
-            college ? requestSDV('team_summaries', new URLSearchParams({ season: String(season), select: 'team_id,pos_team', limit: '400' }), undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, undefined, pin) : null,
+            college ? requestTable<{ team_id: number; pos_team: string | null }>('team_summaries', {
+                source: leagueSource(league), query: new URLSearchParams({ season: String(season), select: 'team_id,pos_team', limit: '400' }),
+                cacheTTL: 60 * 60 * 24 * 3, strict: true, pin,
+            }) : null,
         ]);
-        if (!Array.isArray(content?.data)) throw new Error('no data array');
         if (!fbs) return content.data.slice(0, limit);
-        if (!Array.isArray(fbs.data) || fbs.data.length === 0) throw new Error('no FBS team list');
-        const schools = new Map<string, string | null>(fbs.data.map((t: any) => [String(t.team_id), t.pos_team ?? null]));
+        if (fbs.data.length === 0) throw new Error('no FBS team list');
+        const schools = new Map<string, string | null>(fbs.data.map((t) => [String(t.team_id), t.pos_team ?? null]));
         return content.data.filter((r: UsageRow) => schools.has(String(r.pos_team_id))).slice(0, limit)
             .map((r: UsageRow) => ({ ...r, pos_team: schools.get(String(r.pos_team_id)) || r.pos_team }));
     } catch (e) {
@@ -2150,8 +1557,10 @@ export async function retrieveTeamAdjustmentLedger(season: number, teamId: strin
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     try {
         const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: LEDGER_COLUMNS.join(',') });
-        const content = await requestSDV('team_adjustment_ledger', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_LEDGER_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
+        const content = await requestTable<LedgerRow>('team_adjustment_ledger', {
+            source: leagueSource(league), query,
+            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_LEDGER_TIMEOUT_MS,
+        });
         return content.data;
     } catch (e) {
         console.error(`ERROR while loading team_adjustment_ledger (${season} ${teamId}): ${e}`);
@@ -2169,8 +1578,10 @@ export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: str
     if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
     try {
         const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: BREAKDOWN_COLUMNS.join(',') });
-        const content = await requestSDV('adjusted_breakdowns', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_BREAKDOWNS_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
+        const content = await requestTable<BreakdownRow>('adjusted_breakdowns', {
+            source: leagueSource(league), query,
+            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_BREAKDOWNS_TIMEOUT_MS,
+        });
         return content.data;
     } catch (e) {
         console.error(`ERROR while loading adjusted_breakdowns (${season} ${teamId}): ${e}`);
@@ -2188,8 +1599,10 @@ export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: stri
     if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
     try {
         const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: SPECIAL_TEAMS_COLUMNS.join(',') });
-        const content = await requestSDV('special_teams_phase', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_SPECIAL_TEAMS_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
+        const content = await requestTable<SpecialTeamsRow>('special_teams_phase', {
+            source: leagueSource(league), query,
+            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_SPECIAL_TEAMS_TIMEOUT_MS,
+        });
         return content.data;
     } catch (e) {
         console.error(`ERROR while loading special_teams_phase (${season} ${teamId}): ${e}`);
@@ -2212,9 +1625,12 @@ export async function retrieveTeamRatingsWeekly(season: number, teamId: string |
     if (team == null) return [];
     try {
         const query = new URLSearchParams({ season: String(season), team_id: team, select: (nfl ? NFL_RATING_WEEK_COLUMNS : RATING_WEEK_COLUMNS).join(',') });
-        const content = await requestSDV('ratings_weekly', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_RATINGS_WEEKLY_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${team}`);
-        return nfl ? nflRatingWeeks(content.data) : content.data;
+        const options = { source: leagueSource(league), query, cacheTTL: 86_400, strict: true, timeoutMs: TEAM_RATINGS_WEEKLY_TIMEOUT_MS };
+        if (nfl) {
+            const content = await requestTable<Parameters<typeof nflRatingWeeks>[0][number]>('ratings_weekly', options);
+            return nflRatingWeeks(content.data);
+        }
+        return (await requestTable<RatingWeek>('ratings_weekly', options)).data;
     } catch (e) {
         console.error(`ERROR while loading ratings_weekly (${season} ${teamId}): ${e}`);
         return null;
@@ -2261,8 +1677,10 @@ export async function retrievePlayerPassPlays(season: number, espnId: string | n
 /** one page of pass attempts keyed on `key`; throws on a failure or a truncated page */
 async function readPassPlays(season: number, key: 'pos_team_id' | 'def_pos_team_id' | 'passer_player_id', id: string | number, league: 'cfb' | 'nfl'): Promise<PassPlay[]> {
     const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
-    const content = await requestSDV(league === 'nfl' ? 'espn_pbp' : 'pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_PASS_PLAYS_TIMEOUT_MS);
-    if (!Array.isArray(content?.data)) throw new Error(`no data array for ${key}=${id}`);
+    const content = await requestTable<PassPlay>(league === 'nfl' ? 'espn_pbp' : 'pbp', {
+        source: leagueSource(league), query,
+        cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_PASS_PLAYS_TIMEOUT_MS,
+    });
     // a continuation page, or a full page (the API leaves `next` null on a page cut short by `limit`), is truncated
     if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${id}`);
     return content.data;
@@ -2286,8 +1704,10 @@ export async function retrieveTeamFourthDowns(season: number, teamId: string | n
         select: FOURTH_DOWN_COLUMNS.join(','), limit: String(TEAM_FOURTH_DOWNS_LIMIT),
     });
     try {
-        const content = await requestSDV(league === 'nfl' ? 'espn_pbp' : 'pbp', query, undefined, 60 * 60 * 24, true, leagueSource(league), true, TEAM_FOURTH_DOWNS_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error(`no data array for team_id=${teamId}`);
+        const content = await requestTable<FourthDownRow>(league === 'nfl' ? 'espn_pbp' : 'pbp', {
+            source: leagueSource(league), query,
+            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_FOURTH_DOWNS_TIMEOUT_MS,
+        });
         if (content.next || content.data.length >= TEAM_FOURTH_DOWNS_LIMIT) throw new Error(`more rows than one ${TEAM_FOURTH_DOWNS_LIMIT}-row page for team_id=${teamId}`);
         return content.data;
     } catch (e) {
@@ -2313,8 +1733,10 @@ export async function retrieveSeasonOpponentSplits(season: number, league: Leagu
     if (!LEAGUES[league].sdvEnabled) return null;
     const query = new URLSearchParams({ season: String(season), select: SEASON_SPLIT_COLUMNS.join(','), limit: String(SEASON_SPLITS_LIMIT) });
     try {
-        const content = await requestSDV('team_opponent_splits', query, undefined, 60 * 60 * 24 * 3, true, leagueSource(league), true, SEASON_SPLITS_TIMEOUT_MS);
-        if (!Array.isArray(content?.data)) throw new Error('no data array');
+        const content = await requestTable<SDVTeamOpponentSplit>('team_opponent_splits', {
+            source: leagueSource(league), query,
+            cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: SEASON_SPLITS_TIMEOUT_MS,
+        });
         // the API leaves `next` null on a page cut short by `limit`, so a full page counts as truncated too
         if (content.next || content.data.length >= SEASON_SPLITS_LIMIT) throw new Error(`more rows than one ${SEASON_SPLITS_LIMIT}-row page`);
         return content.data;
@@ -2378,9 +1800,11 @@ async function requestTendencyTable<T>(table: string, keys: string[], filters: R
         limit: String(COACH_ROW_LIMIT),
     };
     try {
-        const content: SDVAPIResponse<T> = await requestSDV(table, new URLSearchParams(payload), undefined, COACH_TENDENCIES_TTL, true, leagueSource(league), strict, timeoutMs);
-        if (strict && !Array.isArray(content?.data)) throw new SDVRequestError(502, table, 'no data array in the response');
-        const rows = Array.isArray(content?.data) ? content.data : [];
+        const content = await requestTable<T>(table, {
+            source: leagueSource(league), query: new URLSearchParams(payload),
+            cacheTTL: COACH_TENDENCIES_TTL, strict, timeoutMs,
+        });
+        const rows = content.data;
         // a truncated board would rank against a partial field: fail loudly, never rank it
         if (rows.length >= COACH_ROW_LIMIT) throw new Error(`${rows.length} rows hit the ${COACH_ROW_LIMIT}-row limit`);
         return rows;
@@ -2430,7 +1854,7 @@ export async function retrieveCoachCareers({ league = 'cfb', columns }: { league
 // These are the only reads on the site that must tell "no such player" from
 // "player with no rows": the routes 404 on an unknown id, and the page has to
 // 404 with them rather than render an identity shell. So they go through
-// `requestSDV(..., strict)` and return `null` for a 404 while letting any other
+// `requestTable` in strict mode and return `null` for a 404 while letting any other
 // failure surface -- an empty page on a bad upstream day would be worse than an
 // error, because it would be indexed.
 
@@ -2471,19 +1895,26 @@ export interface SDVPlayerSplit {
 //: render open until the Worker was killed. A timeout is an SDVRequestError 504.
 export const PLAYER_READ_TIMEOUT_MS = 10_000;
 
-/** A 404 is "no such player"; anything else (a timeout included) is a real failure and is rethrown. */
-async function requestPlayer(league: League, path: string, query: Record<string, string>, ttl: number): Promise<any | null> {
+async function playerOrNull<T>(read: Promise<T>): Promise<T | null> {
     try {
-        return await requestSDV(path, new URLSearchParams(query), undefined, ttl, true, leagueSource(league), true, PLAYER_READ_TIMEOUT_MS);
+        return await read;
     } catch (e) {
         if (e instanceof SDVRequestError && e.status === 404) return null;
         throw e;
     }
 }
 
+function requestPlayer<T = Record<string, unknown>>(league: League, path: string, query: Record<string, string>, cacheTTL: number) {
+    return playerOrNull(requestTable<T>(path, {
+        source: leagueSource(league), query: new URLSearchParams(query), cacheTTL, strict: true, timeoutMs: PLAYER_READ_TIMEOUT_MS,
+    }));
+}
+
 export async function retrievePlayer(espnId: string, league: League = 'cfb'): Promise<SDVPlayer | null> {
-    const content = await requestPlayer(league, `players/${espnId}`, {}, 60 * 60 * 24);
-    return content?.espn_id ? content as SDVPlayer : null;
+    const player = await playerOrNull(requestPlayerIdentity(`players/${espnId}`, {
+        source: leagueSource(league), cacheTTL: 86_400, timeoutMs: PLAYER_READ_TIMEOUT_MS,
+    }));
+    return player as SDVPlayer | null;
 }
 
 /** Every season row the player has, all seasons -- the career roll-up needs them all. */
@@ -2572,7 +2003,7 @@ export async function retrievePlayerSplitPercentiles(
 }
 
 export async function retrievePlayerSplits(espnId: string, season: number, league: League = 'cfb'): Promise<SDVPlayerSplit[]> {
-    const content = await requestPlayer(league, `players/${espnId}/splits`, { season: String(season) }, 60 * 60 * 6);
+    const content = await requestPlayer<SDVPlayerSplit>(league, `players/${espnId}/splits`, { season: String(season) }, 60 * 60 * 6);
     return content?.data ?? [];
 }
 
@@ -2582,7 +2013,7 @@ export async function retrievePlayerSplits(espnId: string, season: number, leagu
  * Throws on a failed read, so the page is degraded and not cached; none is `[]`.
  */
 export async function retrievePlayerUsage(espnId: string, season: number, league: League = 'cfb'): Promise<UsageRow[]> {
-    const content = await requestPlayer(league, 'usage_players', { season: String(season), player_id: String(espnId) }, 60 * 60 * 6);
+    const content = await requestPlayer<UsageRow>(league, 'usage_players', { season: String(season), player_id: String(espnId) }, 60 * 60 * 6);
     return content?.data ?? [];
 }
 
@@ -2614,105 +2045,4 @@ export async function retrieveNflEspnGameIds(season: number): Promise<Record<str
         if (r?.game_id && r?.espn) out[String(r.game_id)] = String(r.espn);
     }
     return out;
-}
-
-// --------------------------------------------------------------- sitemap reads
-//
-// The player sitemaps need every player id each season has, which the Data API has
-// no player-list route for -- but the season leaderboard tables are exactly that:
-// one row per player-team-season in passing/rushing/receiving, the same tables
-// `/players/{id}` builds `seasons` from (sdv-db `player_routes._seasons`), so
-// every id read here is a player whose `?season=` page renders.
-//
-// Workers on the free plan may make 50 external subrequests per request, and which
-// plan this Worker runs on is not recorded anywhere in the repo. So a league's ids
-// are read in a handful of whole-table reads -- every season at once, one SQL
-// statement each, no offset paging -- and the reader refuses to go past a fixed
-// budget rather than let the platform kill the request part way. A season file
-// asks for its one season only: ~4k CFB rows to parse instead of the league's ~90k.
-
-/** The Data API's `MAX_LIMIT` (sdv-db `api/query.py`): a larger `limit` is capped to it. */
-const SITEMAP_ROW_LIMIT = 50_000;
-/** Data API reads one league's ids may take. A request's other subrequests are the
- *  /v1/meta read and the middleware's telemetry POST (`waitUntil`, same request), so
- *  two leagues at the budget make 2 + 2 x 23 = 48, under the free plan's 50.
- *  Today CFB takes 3 and NFL 4 (3 tables + the crosswalk); at 4x today's rows, CFB takes 15. */
-export const SITEMAP_FETCH_BUDGET = 23;
-/** Subrequests every sitemap request makes besides the reader's: meta + the telemetry POST. */
-export const SITEMAP_OTHER_SUBREQUESTS = 2;
-/** A stalled Data API read becomes an error (and an uncached 503), never a hung request. */
-const SITEMAP_READ_TIMEOUT_MS = 15_000;
-const SITEMAP_SEASON_TABLES = ['passing', 'rushing', 'receiving'] as const;
-
-type SitemapRow = { player_id: string | number | null; season: number };
-
-/**
- * Every row a season table has for seasons `from`..`to`, as one read when it fits under
- * the row limit. A full answer may be truncated, so the range is halved and each half
- * read instead; a single season that alone fills the limit throws. Each read is one
- * statement, so it sees one snapshot: an ingest between two reads can only touch
- * different seasons, never shift rows between pages the way offset paging would.
- */
-async function readSeasonRange(league: League, table: string, from: number, to: number, budget: { left: number }): Promise<SitemapRow[]> {
-    if (--budget.left < 0) throw new Error(`player sitemap: ${league} ids need more than ${SITEMAP_FETCH_BUDGET} Data API reads`);
-    const rows = await retrieveRowsFrom<SitemapRow>(leagueSource(league), table, {
-        select: 'player_id,season', season__gte: String(from), season__lte: String(to), limit: String(SITEMAP_ROW_LIMIT),
-    }, 60 * 60 * 24, true, SITEMAP_READ_TIMEOUT_MS);
-    if (rows.length < SITEMAP_ROW_LIMIT) return rows;
-    if (from === to) throw new Error(`player sitemap: ${league}.${table} ${from} fills the ${SITEMAP_ROW_LIMIT}-row limit`);
-    const mid = Math.floor((from + to) / 2);
-    return [...await readSeasonRange(league, table, from, mid, budget), ...await readSeasonRange(league, table, mid + 1, to, budget)];
-}
-
-async function readPlayerSitemapIds(league: League, only?: number): Promise<Map<number, string[]>> {
-    if (!LEAGUES[league].sdvEnabled) return new Map();
-    const seasons = only === undefined ? LEAGUES[league].seasons : [only];
-    const budget = { left: SITEMAP_FETCH_BUDGET };
-    let espnByGsis: Map<string, string> | null = null;
-    if (league === 'nfl') {
-        // NFL rows key on gsis; nfl.players is one row per player (~25k), one read
-        budget.left--;
-        const xwalk = await retrieveRowsFrom<{ gsis_id: string | null; espn_id: string | number | null }>(leagueSource('nfl'), 'players',
-            { select: 'gsis_id,espn_id', limit: String(SITEMAP_ROW_LIMIT) }, 60 * 60 * 24 * 7, true, SITEMAP_READ_TIMEOUT_MS);
-        if (xwalk.length >= SITEMAP_ROW_LIMIT) throw new Error(`player sitemap: nfl.players fills the ${SITEMAP_ROW_LIMIT}-row limit`);
-        espnByGsis = new Map(xwalk.filter((r) => r.gsis_id && r.espn_id != null).map((r) => [String(r.gsis_id), String(r.espn_id)]));
-    }
-    const tables = await Promise.all(SITEMAP_SEASON_TABLES.map((t) =>
-        readSeasonRange(league, t, Math.min(...seasons), Math.max(...seasons), budget)));
-    const bySeason = new Map<number, Set<string>>();
-    for (const r of tables.flat()) {
-        if (r.player_id === null || r.player_id === undefined || !seasons.includes(Number(r.season))) continue;
-        const id = espnByGsis ? espnByGsis.get(String(r.player_id)) : String(r.player_id);
-        if (!id || !isEspnAthleteId(id)) continue;
-        const season = Number(r.season);
-        if (!bySeason.has(season)) bySeason.set(season, new Set());
-        bySeason.get(season)!.add(id);
-    }
-    return new Map([...bySeason].sort(([a], [b]) => a - b)
-        .map(([s, ids]) => [s, [...ids].sort((a, b) => Number(a) - Number(b))] as [number, string[]]));
-}
-
-// One read per league per isolate at a time: concurrent crawler hits on a cold
-// index and its files share it (safe across requests; see `sdvMeta` above).
-const sitemapIdsInFlight = new Map<string, Promise<Map<number, string[]>>>();
-
-/**
- * The ESPN athlete ids with a passing, rushing or receiving season row, per season
- * (seasons with none are left out): ids as strings, unique, ascending. A player whose
- * page rests on per-game rows alone (a defense-only player: the Data API has no
- * defensive season tables) is deliberately not listed -- his page has no season line
- * or splits; see PR #358 open question 2. Every season of the league, or with
- * `season` just that one (a season file's read: `season__gte = season__lte`). CFB's season tables key on the ESPN id
- * itself; NFL's key on gsis and map through the nflverse crosswalk (`nfl.players`),
- * and a player it has no ESPN id for is left out -- his gsis URL would only redirect.
- * Strict: a failed, stalled or over-budget read throws.
- */
-export function retrievePlayerSitemapIds(league: League, season?: number): Promise<Map<number, string[]>> {
-    const key = `${league}:${season ?? 'all'}`;
-    let p = sitemapIdsInFlight.get(key);
-    if (!p) {
-        p = readPlayerSitemapIds(league, season).finally(() => sitemapIdsInFlight.delete(key));
-        sitemapIdsInFlight.set(key, p);
-    }
-    return p;
 }

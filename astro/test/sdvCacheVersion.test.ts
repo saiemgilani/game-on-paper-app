@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { beforeEach, afterEach, describe, expect, test, vi } from 'vitest';
 
 // The SDV_API_CACHE key carries each table's ingest stamp from `GET /v1/meta`
@@ -7,7 +9,12 @@ import { beforeEach, afterEach, describe, expect, test, vi } from 'vitest';
 // to the unversioned key (the behaviour before this); and meta is read at most
 // once per SDV_META_TTL, shared through KV, never once per request.
 const META = 'https://data.sportsdataverse.org/v1/meta';
-const TABLE_URL = 'percentiles?season=2025&pctile=50';
+// The Data API uses a fractional percentile. Replay the published median for each season.
+const medians: { data: { season: number; pctile: number }[] } = JSON.parse(gunzipSync(
+    readFileSync(new URL('./fixtures/sdv/cfb-medians.json.gz', import.meta.url)),
+).toString());
+const median = (season: number) => medians.data.filter(row => row.season === season);
+const TABLE_URL = 'percentiles?season=2025&pctile=0.5';
 const seen: string[] = [];
 let meta: () => Response;
 let tableStatus = 200;
@@ -20,7 +27,9 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
     wrappedFetch: async (url: string) => {
         seen.push(String(url));
         if (String(url) === META) return meta();
-        return tableStatus === 200 ? new Response(JSON.stringify({ data: [{ pctile: 50 }] }), { status: 200 }) : new Response('down', { status: tableStatus });
+        if (tableStatus !== 200) return new Response('down', { status: tableStatus });
+        const season = Number(new URL(url).searchParams.get('season'));
+        return Response.json({ data: median(season) });
     },
 }));
 vi.mock('cloudflare:workers', () => {
@@ -62,7 +71,7 @@ afterEach(() => { vi.useRealTimers(); });
 describe('SDV_API_CACHE key carries the table ingest stamp', () => {
     test('a new ingest stamp produces a different key, and the next read misses the old entry', async () => {
         const sdv = await load();
-        await sdv.retrievePercentiles(2025, 50);
+        await sdv.retrievePercentiles(2025, 0.5);
         const before = tableKey();
         expect(before).not.toBe(await sha256(TABLE_URL));
         expect(before).toBe(await sha256(`${TABLE_URL}#2026-09-27T12:05:07+00:00`));
@@ -70,7 +79,7 @@ describe('SDV_API_CACHE key carries the table ingest stamp', () => {
         // re-ingest; once the stamp's TTL has passed the next read uses a new key
         meta = stamped('2026-09-28T15:00:00+00:00');
         vi.setSystemTime(new Date('2026-09-27T12:05:01Z'));
-        await sdv.retrievePercentiles(2025, 50);
+        await sdv.retrievePercentiles(2025, 0.5);
         const after = tableKey();
         expect(after).not.toBe(before);
         expect(after).toBe(await sha256(`${TABLE_URL}#2026-09-28T15:00:00+00:00`));
@@ -80,8 +89,9 @@ describe('SDV_API_CACHE key carries the table ingest stamp', () => {
     test('a failed meta read falls back to the unversioned key', async () => {
         meta = () => new Response('down', { status: 503 });
         const sdv = await load();
-        const rows = await sdv.retrievePercentiles(2025, 50);
-        expect(rows).toEqual([{ pctile: 50 }]);
+        const rows = await sdv.retrievePercentiles(2025, 0.5);
+        expect(rows).toHaveLength(1);
+        expect(rows).toEqual(median(2025));
         expect(tableKey()).toBe(await sha256(TABLE_URL));
         expect(puts.some(p => p.key.startsWith('sdv-meta'))).toBe(false); // a failure is never shared
     });
@@ -89,19 +99,19 @@ describe('SDV_API_CACHE key carries the table ingest stamp', () => {
     test('a meta fetch that throws, or a body without datasets, also falls back', async () => {
         meta = () => { throw new Error('network'); };
         let sdv = await load();
-        await sdv.retrievePercentiles(2025, 50);
+        await sdv.retrievePercentiles(2025, 0.5);
         expect(tableKey()).toBe(await sha256(TABLE_URL));
 
         meta = () => new Response(JSON.stringify({ detail: 'nope' }), { status: 200 });
         sdv = await load();
-        await sdv.retrievePercentiles(2025, 50);
+        await sdv.retrievePercentiles(2025, 0.5);
         expect(tableKey()).toBe(await sha256(TABLE_URL));
     });
 
     test('the exported stamp is the one keying the rows (what a "Last updated" stamp shows)', async () => {
         const sdv = await load();
         expect(await sdv.sdvIngestStamp('cfb', 'percentiles')).toBe('2026-09-27T12:05:07+00:00');
-        await sdv.retrievePercentiles(2025, 50);
+        await sdv.retrievePercentiles(2025, 0.5);
         expect(tableKey()).toBe(await sha256(`${TABLE_URL}#2026-09-27T12:05:07+00:00`));
         expect(await sdv.sdvIngestStamp('cfb', 'qa')).toBeUndefined();
         expect(metaCalls()).toBe(1); // the stamp rides the read's meta fetch, never its own
@@ -110,7 +120,7 @@ describe('SDV_API_CACHE key carries the table ingest stamp', () => {
     test('a pinned read (the stamp a page will show) keys by it, caches, and holds when no ingest landed', async () => {
         const sdv = await load();
         const pin = sdv.sdvPin(await sdv.sdvIngestStamp('cfb', 'percentiles'))!;
-        await sdv.retrievePercentiles(2025, 50, undefined, 'cfb', pin);
+        await sdv.retrievePercentiles(2025, 0.5, undefined, 'cfb', pin);
         const key = await sha256(`${TABLE_URL}#2026-09-27T12:05:07+00:00`);
         expect(tableKey()).toBe(key);
         expect(puts.some(p => p.key === key)).toBe(true);
@@ -123,8 +133,9 @@ describe('SDV_API_CACHE key carries the table ingest stamp', () => {
         const pin = sdv.sdvPin(await sdv.sdvIngestStamp('cfb', 'percentiles'))!;
         // a newer ingest commits after the page took its stamp; the in-memory meta still has the old one
         meta = stamped('2026-09-28T15:00:00+00:00');
-        const rows = await sdv.retrievePercentiles(2025, 50, undefined, 'cfb', pin);
-        expect(rows).toEqual([{ pctile: 50 }]);
+        const rows = await sdv.retrievePercentiles(2025, 0.5, undefined, 'cfb', pin);
+        expect(rows).toHaveLength(1);
+        expect(rows).toEqual(median(2025));
         const key = await sha256(`${TABLE_URL}#2026-09-27T12:05:07+00:00`);
         expect(tableKey()).toBe(key); // looked up under the stamp
         expect(puts.some(p => p.key === key)).toBe(false); // newer rows never stored under it
@@ -135,13 +146,13 @@ describe('SDV_API_CACHE key carries the table ingest stamp', () => {
         const sdv = await load();
         const pin = sdv.sdvPin(await sdv.sdvIngestStamp('cfb', 'percentiles'))!;
         meta = stamped('2026-09-28T15:00:00+00:00');
-        await sdv.retrievePercentiles(2025, 50, undefined, 'cfb', pin);
+        await sdv.retrievePercentiles(2025, 0.5, undefined, 'cfb', pin);
         expect(pin.held).toBe(false);
         // the isolate's copy still shows the old stamp; only a fresh read sees the ingest
         expect(await sdv.sdvIngestStamp('cfb', 'percentiles')).toBe('2026-09-27T12:05:07+00:00');
         const repin = sdv.sdvPin(await sdv.sdvIngestStamp('cfb', 'percentiles', true))!;
         expect(repin.version).toBe('2026-09-28T15:00:00+00:00');
-        await sdv.retrievePercentiles(2025, 50, undefined, 'cfb', repin);
+        await sdv.retrievePercentiles(2025, 0.5, undefined, 'cfb', repin);
         const key = await sha256(`${TABLE_URL}#2026-09-28T15:00:00+00:00`);
         expect(tableKey()).toBe(key);
         expect(puts.some(p => p.key === key)).toBe(true);
@@ -154,14 +165,14 @@ describe('SDV_API_CACHE key carries the table ingest stamp', () => {
         meta = stamped('2026-09-27T12:05:07+00:00');
         const failing = vi.spyOn(console, 'error').mockImplementation(() => {});
         tableStatus = 503; // the table read fails; meta answers normally
-        expect(await sdv.retrievePercentiles(2025, 50, undefined, 'cfb', pin)).toEqual([]);
+        expect(await sdv.retrievePercentiles(2025, 0.5, undefined, 'cfb', pin)).toEqual([]);
         expect(pin.held).toBe(false);
         failing.mockRestore();
     });
 
     test('an unpinned (public) read never makes the fresh check', async () => {
         const sdv = await load();
-        await sdv.retrievePercentiles(2025, 50);
+        await sdv.retrievePercentiles(2025, 0.5);
         expect(metaCalls()).toBe(1);
     });
 
@@ -175,49 +186,49 @@ describe('SDV_API_CACHE key carries the table ingest stamp', () => {
 describe('the ingest stamp is cached, not fetched per request', () => {
     test('one meta fetch per SDV_META_TTL per isolate, stored in KV for 5 minutes', async () => {
         const sdv = await load();
-        await sdv.retrievePercentiles(2025, 50);
-        await sdv.retrievePercentiles(2024, 50);
+        await sdv.retrievePercentiles(2025, 0.5);
+        await sdv.retrievePercentiles(2024, 0.5);
         vi.setSystemTime(new Date('2026-09-27T12:04:59Z'));
-        await sdv.retrievePercentiles(2023, 50);
+        await sdv.retrievePercentiles(2023, 0.5);
         expect(metaCalls()).toBe(1);
         expect(puts.filter(p => p.key.startsWith('sdv-meta'))).toEqual([{ key: 'sdv-meta:datasets', ttl: 300 }]);
 
         vi.setSystemTime(new Date('2026-09-27T12:05:01Z'));
-        await sdv.retrievePercentiles(2022, 50);
+        await sdv.retrievePercentiles(2022, 0.5);
         expect(metaCalls()).toBe(2);
     });
 
     test('concurrent reads in a fresh isolate share one in-flight meta fetch', async () => {
         const sdv = await load();
         const seasons = [2025, 2024, 2023, 2022, 2021, 2020];
-        await Promise.all(seasons.map(s => sdv.retrievePercentiles(s, 50)));
+        await Promise.all(seasons.map(s => sdv.retrievePercentiles(s, 0.5)));
         expect(metaCalls()).toBe(1);
         expect(gets.filter(k => k.startsWith('sdv-meta'))).toHaveLength(1);
         expect(tableCalls()).toBe(6);
         // every caller waits for that one read: none falls through to the unversioned
         // (pre-ingest) key while it is in flight
-        const versioned = await Promise.all(seasons.map(s => sha256(`percentiles?season=${s}&pctile=50#2026-09-27T12:05:07+00:00`)));
+        const versioned = await Promise.all(seasons.map(s => sha256(`percentiles?season=${s}&pctile=0.5#2026-09-27T12:05:07+00:00`)));
         expect(gets.filter(k => !k.startsWith('sdv-meta')).sort()).toEqual(versioned.sort());
     });
 
     test('a failed meta read is retried once the window has passed', async () => {
         meta = () => new Response('down', { status: 503 });
         const sdv = await load();
-        await Promise.all([2025, 2024, 2023].map(s => sdv.retrievePercentiles(s, 50)));
+        await Promise.all([2025, 2024, 2023].map(s => sdv.retrievePercentiles(s, 0.5)));
         expect(metaCalls()).toBe(1); // concurrent callers share the failure, no per-request retry storm
-        const unversioned = await Promise.all([2025, 2024, 2023].map(s => sha256(`percentiles?season=${s}&pctile=50`)));
+        const unversioned = await Promise.all([2025, 2024, 2023].map(s => sha256(`percentiles?season=${s}&pctile=0.5`)));
         expect(gets.filter(k => !k.startsWith('sdv-meta')).sort()).toEqual(unversioned.sort());
 
         meta = stamped('2026-09-27T12:05:07+00:00');
         vi.setSystemTime(new Date('2026-09-27T12:05:01Z'));
-        await sdv.retrievePercentiles(2025, 50);
+        await sdv.retrievePercentiles(2025, 0.5);
         expect(metaCalls()).toBe(2);
         expect(tableKey()).toBe(await sha256(`${TABLE_URL}#2026-09-27T12:05:07+00:00`));
     });
 
     test('a new isolate reads the stamp from KV instead of the Data API', async () => {
-        await (await load()).retrievePercentiles(2025, 50);
-        await (await load()).retrievePercentiles(2025, 50);
+        await (await load()).retrievePercentiles(2025, 0.5);
+        await (await load()).retrievePercentiles(2025, 0.5);
         expect(metaCalls()).toBe(1);
         expect(tableCalls()).toBe(1); // same stamp, same key: the second isolate hits the entry
     });

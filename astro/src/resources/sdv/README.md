@@ -1,0 +1,32 @@
+# Reading SportsDataverse data
+
+Keep existing route imports on [resources/sdv.ts](../sdv.ts). It re-exports the public helpers and still owns the domain queries that have not moved. Modules in this directory import each other directly.
+
+| Module | Responsibility |
+| --- | --- |
+| [transport.ts](transport.ts) | Builds the URL and cache key, resolves ingest stamps, handles timeouts and retries, validates live and cached responses and applies the caller's error policy. |
+| [response.ts](response.ts) | Checks the table envelope and object rows, runs optional row checks and decodes bare player identities separately. |
+| [percentiles.ts](percentiles.ts) | Chooses the reference season, checks ladder rows and reads team-season bands. |
+| [predictions.ts](predictions.ts) | Computes point margins, win probabilities, pace and totals from supplied inputs. |
+| [playerSitemap.ts](playerSitemap.ts) | Shares in-flight sitemap reads, splits full ranges and limits the number of requests. |
+
+## Choosing a reader
+
+Use `readTable` when a caller needs to decide what an empty answer means. Pass the source, query, TTL, and any deadline, version pin or row check as named options. All four outcomes are explicit.
+
+| Result | Meaning | Percentile behavior |
+| --- | --- | --- |
+| `rows` | All rows passed the checks. The original body retains any extra route metadata. | Use the returned ladder and label it with its own season. |
+| `empty` | A valid table contains no rows. | A single-season request may try the previous season down to the lookback floor. |
+| `invalid` | JSON parsing, envelope validation or a row check failed. | Stop and render values without percentile colors or a ladder caption. |
+| `failure` | The service returned an HTTP error, the request timed out, or a dependency failed. | Stop without querying earlier seasons. |
+
+`requestTable` preserves the convenience policy for existing readers. Its default maps failed reads to empty rows. With `strict: true`, it throws. Invalid payloads become an `SDVRequestError` with status 502. A timeout maps to 504. The player reader maps a real 404 to null. The QA reader treats a missing season asset as unpublished and reports other failures as unavailable.
+
+The generic row type describes what a caller expects. Runtime checks require a data array of objects. For fields that drive control flow, provide `checkRow` before caching. The game ladder checks the season, fractional percentile, GEI and EPA per play. A malformed row rejects the entire ladder. Optional metrics still vary by league and season.
+
+## Cache and verification
+
+A valid empty table is cacheable. Invalid payloads never populate KV or the in-memory copy. Failed pinned reads clear the render's stamp. A live read that cannot confirm its stamp can serve valid rows for that render, but cannot cache them under that stamp. The existing short-lived negative cache applies only to recognized missing rows and empty player cohorts.
+
+Run the focused tests from `astro/` with `npm test -- sdv binionBox payloadMemo playerReadTimeout playerSitemap predictedMargin`. See the [response captures](../../../test/fixtures/sdv/README.md) for provenance and replay cases.
