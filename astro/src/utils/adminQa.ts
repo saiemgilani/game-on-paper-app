@@ -1,6 +1,6 @@
 // The QA tab on /admin (#qa): the validation signal every /process response
 // carries, per game and per rule. The tab is a client script like every other
-// tab in pages/admin/index.astro, so the tables are built here as plain data
+// tab in admin/dashboard.ts, so the tables are built here as plain data
 // for that page's `table()` helper -- pure functions, and therefore testable.
 // `GET /admin/api/qa` is the window-scoped half (python/gop_routes.py holds the
 // SQL); `GET /admin/api/qa-season` is the published season.
