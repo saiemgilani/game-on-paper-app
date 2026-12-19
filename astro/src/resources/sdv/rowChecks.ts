@@ -1,6 +1,6 @@
 import type { Row, TableCheck } from './response';
 
-export const isId = (id: unknown): boolean =>
+const isId = (id: unknown): boolean =>
     typeof id === 'number' ? Number.isSafeInteger(id) && id > 0 : typeof id === 'string'
         && /^[0-9]+$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) > 0;
 
@@ -10,7 +10,7 @@ export function isDay(day: unknown): day is string {
     return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === day;
 }
 
-export const rowsWhere = (valid: (row: Row) => boolean): TableCheck =>
+const rowsWhere = (valid: (row: Row) => boolean): TableCheck =>
     ({ data }) => data.every(valid);
 
 // Boards can be capped or paginated. Validate the keys used to join and rank
