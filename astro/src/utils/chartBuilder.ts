@@ -220,8 +220,6 @@ export function keepPreviewSurface(target: string, pathname: string): string {
 
 // ---- Player mode ('chart-builder-players', roadmap S4.2) ----
 
-export type ChartEntity = 'team' | 'player';
-
 /** [multiplier, power10, fixed], as SDV_PLAYER_METRIC_FORMATTING_VALUES writes a format. */
 type Fmt = [number, number, number];
 const INT: Fmt = [1, 2, 0];
@@ -300,7 +298,7 @@ export const PLAYER_VOLUME: Record<PlayerCategory, { column: string; label: stri
     passing: ALL_TIME_MIN_SAMPLE.passing, rushing: ALL_TIME_MIN_SAMPLE.rushing, receiving: ALL_TIME_MIN_SAMPLE.receiving,
 };
 /** The position filter's order; `other` is the producer's bucket for everyone else. */
-export const POSITION_ORDER = ['QB', 'RB', 'WR', 'TE', 'other'] as const;
+const POSITION_ORDER = ['QB', 'RB', 'WR', 'TE', 'other'] as const;
 
 /** `category` from the URL, or passing. */
 export function playerCategory(value: string | null | undefined): PlayerCategory {

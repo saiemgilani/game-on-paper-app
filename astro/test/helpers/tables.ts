@@ -71,15 +71,6 @@ export function tableWithHeading(html: string, heading: string): string | null {
     return null;
 }
 
-export function countTables(html: string): number {
-    return (html.match(/<table[\s>]/g) ?? []).length;
-}
-
-/** Every number in a fragment, in document order — the twin-parity comparison unit. */
-export function numbers(html: string): string[] {
-    return (text(html).match(/-?\d+(?:\.\d+)?/g) ?? []);
-}
-
 /** A gzipped JSON fixture next to `test/fixtures`. */
 export function loadGzJson(name: string): any {
     return JSON.parse(gunzipSync(readFileSync(new URL(`../fixtures/${name}`, import.meta.url))).toString());
@@ -87,12 +78,6 @@ export function loadGzJson(name: string): any {
 
 export function loadJson(name: string): any {
     return JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url)).toString());
-}
-
-/** `expect(a).toBeCloseTo(b)` for values that may be null on either side. */
-export function approx(a: unknown, b: unknown, tol = 1e-6): boolean {
-    if (a == null || b == null) return a == null && b == null;
-    return Math.abs(Number(a) - Number(b)) <= tol;
 }
 
 /**

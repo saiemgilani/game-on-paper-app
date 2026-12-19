@@ -1,7 +1,6 @@
-import { select } from "d3-selection";
 import { COURT, courtLines, viewport, zoneLines, type Viewport } from "../data/court";
 import type { Court } from "../../basketball/config";
-import { setViewBox, TOKENS, type G } from "./theme";
+import { TOKENS, type G } from "./theme";
 
 /** Charts show the half court from the baseline up to 35 ft, hoop at the bottom (the 2021 orientation). */
 export const COURT_TOP = 350;
@@ -15,12 +14,6 @@ export const DEFAULT_WIDTH = 500;
 
 export function courtViewport(width: number = DEFAULT_WIDTH): Viewport {
   return viewport(width, COURT_TOP, COURT_PAD);
-}
-
-export interface CourtOptions {
-  width: number;
-  /** Outline the zones `zoneOf` uses (dashed, in the text colour). */
-  zones?: boolean;
 }
 
 export function drawCourt(g: G, v: Viewport, { zones = false, court = COURT }: { zones?: boolean; court?: Court } = {}): void {
@@ -50,11 +43,3 @@ export function drawCourt(g: G, v: Viewport, { zones = false, court = COURT }: {
 }
 
 export const COURT_VIEWBOX = { width: DEFAULT_WIDTH, height: courtViewport().height };
-
-export function renderCourt(svg: SVGSVGElement, { width, zones, court }: CourtOptions & { court?: Court }): () => void {
-  const v = courtViewport(width);
-  const root = select(svg).append("g");
-  drawCourt(root, v, { zones, court });
-  setViewBox(svg, v.width, v.height);
-  return () => root.remove();
-}

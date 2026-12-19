@@ -8,41 +8,25 @@ import { LEAGUES, isBasketball, type League } from "../utils/league"
 import { BASKETBALL } from "../basketball/config"
 import { trimScoreboardEvents } from "../nba/scoreboard"
 
-export interface ESPNCoreScoreboardResponse {
+interface ESPNCoreScoreboardResponse {
     content: {
         sbData: ESPNScoreboardResponse & { day?: { date: string } }
         dateParams?: { date?: string }
     }
 }
 
-export interface ESPNScoreboardResponse {
+interface ESPNScoreboardResponse {
     leagues: ESPNLeague[]
     groups: string[]
     events?: ESPNScheduleEvent[]
     week: { number: number }
 }
 
-export interface ESPNTeamScheduleResponse {
-  timestamp: string
-  status: string
-  season: ESPNSeason
-  team: ESPNTeam
-  events: ESPNScheduleEvent[]
-  requestedSeason: ESPNRequestedSeason
-}
-
-export interface ESPNRequestedSeason {
-    year: number
-    type: number
-    name: string
-    displayName: string
-}
-
-export interface ESPNScheduleResponse {
+interface ESPNScheduleResponse {
     content: ESPNScheduleContent
 }
 
-export interface ESPNScheduleContent {
+interface ESPNScheduleContent {
     schedule: { [date: string]: { games: ESPNScheduleEvent[] } }
     league: string
     activeDate: string
@@ -59,7 +43,7 @@ export interface ESPNScheduleContent {
     og_type: string
 }
 
-export interface ESPNLeague {
+interface ESPNLeague {
     id: string
     uid: string
     name: string
@@ -82,14 +66,14 @@ export interface ESPNSeason {
     type: ESPNSeasonType
 }
 
-export interface ESPNSeasonType {
+interface ESPNSeasonType {
     id: string
     type: number
     name: string
     abbreviation: string
 }
 
-export interface ESPNCalendar {
+interface ESPNCalendar {
     label: string
     value: string
     startDate: string
@@ -196,7 +180,7 @@ export interface ESPNTeam {
     conferenceId: string
 }
 
-export interface ESPNRecord {
+interface ESPNRecord {
     name: string
     abbreviation?: string
     type: string
@@ -210,7 +194,7 @@ export interface ESPNStatus {
     type: ESPNStatusType
 }
 
-export interface ESPNStatusType {
+interface ESPNStatusType {
     id: string
     name: string
     state: string
@@ -234,61 +218,12 @@ export interface ESPNGeoBroadcast {
     region: string
 }
 
-export interface ESPNPlayState {
-    down: number
-    distance: number
-    yardLine: number
-    yardsToEndzone: number
-    team: { id: number }
-    downDistanceText?: string
-    shortDownDistanceText?: string
-    possessionText?: string
-}
-
 export interface ESPNPlayTeamParticipant {
     team: { "$ref": string }
     id: string
     order: number
     type: string
     timeout?: boolean
-}
-
-export interface ESPNPlayScoringType {
-  name: string
-  displayName: string
-  abbreviation: string
-}
-
-export interface ESPNPlayPointAfterAttempt {
-  id: number
-  text: string
-  abbreviation: string
-  value: number
-}
-
-export interface ESPNPlay {
-    id: string
-    type: ESPNPlayType
-    clock: ESPNGameClock
-    text?: string
-    sequenceNumber: string
-    awayScore: number
-    homeScore: number
-    period: { number: number }
-    scoringPlay: boolean
-    priority: boolean
-    modified: string
-    wallclock: string
-    teamParticipants: ESPNPlayTeamParticipant[]
-    isPenalty: boolean
-    statYardage: number
-    start: ESPNPlayState
-    end?: ESPNPlayState
-    isTurnover: boolean
-    scoringType?: ESPNPlayScoringType
-    pointAfterAttempt?: ESPNPlayPointAfterAttempt
-
-    probability?: { awayWinPercentage: number, homeWinPercentage: number }
 }
 
 export interface ESPNPlayTeam {
@@ -306,7 +241,7 @@ export interface ESPNWinProbability {
 }
 
 /** The summary header's season: the year and the numeric season type (1 pre, 2 regular, 3 post), not the scoreboard's ESPNSeason object. */
-export interface ESPNGameHeaderSeason {
+interface ESPNGameHeaderSeason {
   year: number
   type: number
   current?: boolean
@@ -342,7 +277,6 @@ export interface ESPNPlayByPlayResponse {
         header: ESPNGameHeader
     }
 }
-export const ESPN_IN_PROGRESS_STATUS_NAMES = ["STATUS_IN_PROGRESS", "STATUS_END_PERIOD", "STATUS_HALFTIME", "STATUS_DELAYED"]
 export const ESPN_INVALID_GAME_STATUS_NAMES = ["STATUS_ABANDONED", "STATUS_POSTPONED"]
 
 //: ESPN throttles Cloudflare Worker egress, not us in general. Measured over the
@@ -735,41 +669,11 @@ export async function retrieveGamePageGuarded(gameId: string | number, league: L
     return { page: best.payload, regressed: verdict.regressed, reason: verdict.reason };
 }
 
-export interface ESPNTeamRequestPayload {
-    endpoint?: string
-    teamId: string | number
-    season?: string | number
-    seasonType?: string | number | null
-    league?: League
-}
-
-async function retrieveTeamEndpoint(payload: ESPNTeamRequestPayload): Promise<any> {
-    const endpoint = payload.endpoint ? payload.endpoint : ""
-    const seasonType = payload.seasonType != null ? `/types/${payload.seasonType}` : ""
-    const seasonStr = payload.season != null ? `/seasons/${payload.season}` : ""
-    const url = `https://sports.core.api.espn.com/v2/sports/football/leagues/${LEAGUES[payload.league ?? 'cfb'].espnCoreLeague}${seasonStr}${seasonType}/teams/${payload.teamId}/${endpoint}?lang=en&region=us`
-    const req =  await requestESPN(url);
-    const res = await req.json()
-    return res
-}
-
 export async function retrieveTeamInformation(teamId: string | number, league: League = 'cfb'): Promise<ESPNTeam> {
-    return await retrieveTeamEndpoint({ teamId, league })
+    const url = `https://sports.core.api.espn.com/v2/sports/football/leagues/${LEAGUES[league].espnCoreLeague}/teams/${teamId}/?lang=en&region=us`
+    const response = await requestESPN(url)
+    return response.json()
 }
-
-export interface ESPNTeamEndpointResponse<T> {
-  count: number
-  pageIndex: number
-  pageSize: number
-  pageCount: number
-  items: T[]
-}
-
-export async function retrieveTeamSeasonRecord(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<ESPNRecord[]> {
-    const records: ESPNTeamEndpointResponse<ESPNRecord> = await retrieveTeamEndpoint({ endpoint: "records", season, teamId, league })
-    return records.items
-}
-
 
 export interface ESPNRankEntry {
     current: number
@@ -866,7 +770,7 @@ export async function retrieveConferenceStandings(groupId: string | number, leag
     }
 }
 
-export interface ESPNSummaryWeather {
+interface ESPNSummaryWeather {
     temperature?: number
     highTemperature?: number
     lowTemperature?: number
@@ -875,21 +779,21 @@ export interface ESPNSummaryWeather {
     precipitation?: number
 }
 
-export interface ESPNSummaryVenue {
+interface ESPNSummaryVenue {
     id?: string
     fullName?: string
     address?: { city?: string; state?: string; country?: string }
     grass?: boolean
 }
 
-export interface ESPNPickcenterLine {
+interface ESPNPickcenterLine {
     provider?: { name?: string }
     details?: string
     overUnder?: number
     spread?: number
 }
 
-export interface ESPNSummaryLeaderEntry {
+interface ESPNSummaryLeaderEntry {
     displayValue?: string
     athlete?: {
         id?: string
@@ -901,18 +805,18 @@ export interface ESPNSummaryLeaderEntry {
     }
 }
 
-export interface ESPNSummaryLeaderCategory {
+interface ESPNSummaryLeaderCategory {
     name?: string
     displayName?: string
     leaders?: ESPNSummaryLeaderEntry[]
 }
 
-export interface ESPNSummaryTeamLeaders {
+interface ESPNSummaryTeamLeaders {
     team?: { id?: string; abbreviation?: string; displayName?: string }
     leaders?: ESPNSummaryLeaderCategory[]
 }
 
-export interface ESPNLastFiveEvent {
+interface ESPNLastFiveEvent {
     id?: string
     week?: number
     atVs?: string
@@ -922,7 +826,7 @@ export interface ESPNLastFiveEvent {
     opponent?: { id?: string; abbreviation?: string; displayName?: string }
 }
 
-export interface ESPNSummaryLastFive {
+interface ESPNSummaryLastFive {
     team?: { id?: string }
     events?: ESPNLastFiveEvent[]
 }
