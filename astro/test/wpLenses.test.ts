@@ -41,10 +41,18 @@ import { bballOnly } from './helpers/flags';
 import { clockSeconds } from '../src/utils/gameFlow';
 import { chartPlays, flowExtras, momentText, moments, stampAt, stretchText, wpLenses, type WpLensRow } from '../src/utils/wpLenses';
 
-const fx = (id: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/wp-lenses-nba-${id}.json.gz`, import.meta.url))).toString()) as DataApiGameRows;
+// These captures include both WP variants and complete PBP score and clock columns.
+interface LensCapture extends DataApiGameRows {
+    schedule: Array<Record<string, unknown> & { home_score: number; away_score: number }>;
+    pbp: Array<Record<string, unknown> & { home_score: number; away_score: number; clock_display_value: string }>;
+    play_wp: Array<Record<string, unknown> & {
+        game_play_number: number; home_win_prob: number; home_win_prob_naive: number | null; home_win_prob_market: number | null;
+    }>;
+}
+const fx = (id: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/wp-lenses-nba-${id}.json.gz`, import.meta.url))).toString()) as LensCapture;
 const LINE = '401704939'; // CHA 98 at PHI 108, PHI -13 at the close
 const NOLINE = '401704690'; // BKN 119 at MEM 106, no game_lines row
-const variants = (r: DataApiGameRows): WpLensRow[] => r.play_wp.map((w) => ({ n: w.game_play_number, naive: w.home_win_prob_naive, market: w.home_win_prob_market }));
+const variants = (r: LensCapture): WpLensRow[] => r.play_wp.map((w) => ({ n: w.game_play_number, naive: w.home_win_prob_naive, market: w.home_win_prob_market }));
 const game = (id: string, withLenses = true): NbaGame => { const r = fx(id); return { ...fromDataApi(r, 'nba'), ...(withLenses ? { wpLenses: variants(r) } : {}) }; };
 
 describe('the lenses', () => {
@@ -173,7 +181,7 @@ describe('the read', () => {
         expect(c.query).toEqual({ season: '2025', game_id: LINE, select: 'game_play_number,home_win_prob_naive,home_win_prob_market', order: 'game_play_number', limit: '5000' });
         const ttl = c.ttl as (content: unknown) => number;
         expect(ttl({ data: fx(LINE).play_wp })).toBe(60 * 60 * 24 * 365);
-        expect(ttl({ data: fx(LINE).play_wp.map((w: any) => ({ ...w, home_win_prob_naive: null, home_win_prob_market: null })) })).toBe(6 * 60 * 60);
+        expect(ttl({ data: fx(LINE).play_wp.map((w) => ({ ...w, home_win_prob_naive: null, home_win_prob_market: null })) })).toBe(6 * 60 * 60);
     });
 });
 
@@ -231,7 +239,7 @@ describe('prepareBasketballGame', () => {
     });
     test('a season not rebuilt with the variants yet: no lenses, held for the nightly window', async () => {
         ingested();
-        api.rows = fx(LINE).play_wp.map((w: any) => ({ ...w, home_win_prob_naive: null, home_win_prob_market: null }));
+        api.rows = fx(LINE).play_wp.map((w) => ({ ...w, home_win_prob_naive: null, home_win_prob_market: null }));
         const f = fakeAstro({ preview: true });
         const r = await prepareBasketballGame(f.astro, 'nba');
         expect('game' in r && 'wpLenses' in r.game).toBe(false);
