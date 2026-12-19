@@ -7,11 +7,8 @@
  *     header claims to show, after the same `roundNumber`/`pct`/`signed`
  *     formatting the component applies. A table that quietly renders a
  *     different field than its header names fails here.
- *  2. TWIN PARITY — the classic twin (`components/game/classic/**`, what the
- *     public sees) and the v2 twin render the same numbers for the same
- *     payload. Sections that exist in only one twin are listed in the PR body,
- *     not failed; the rows where the twins differ on purpose are named, one by
- *     one, under TWIN EXCEPTIONS below, and nothing else may differ.
+ *  2. PAGE WIRING — check the full game page and its Team Stats island
+ *     against the same fixture used for the component tests.
  *  3. AGGREGATION RECONCILIATION — where the page computes from plays (drive
  *     rates, per-play means) the displayed value is recomputed from the
  *     payload's plays; where it reads `advBoxScore`, the team totals are
@@ -93,7 +90,7 @@ async function renderPage(league: Lg): Promise<{ g: any, html: string }> {
 }
 
 /**
- * The v2 Team Stats island on its own, with the props the page gives it. Since
+ * The Team Stats island on its own, with the props the page gives it. Since
  * #270 the page mounts it `client:load` with every span's box minus the
  * per-player usage sections (edcb37ff): `withoutUsageSections` keeps team_usage,
  * drive_scripting and st_team, which three of the twelve tables read.
@@ -116,9 +113,8 @@ async function renderSituationalSection(league: Lg): Promise<{ g: any, html: str
 const STAT_YARDAGE_GAPS: Record<string, number> = { 'cfb:2117': 1 };
 
 /**
- * The eight team-metric tables, exactly as the classic GamePage configures them.
- * The v2 TeamMetricsTable still renders every one of them (the twin-parity
- * check); the v2 page's own layout is V2_METRIC_TABLES below.
+ * Eight standalone inputs exercise the table renderer directly. The page
+ * groups these metrics into twelve tables in PAGE_METRIC_TABLES.
  */
 const METRIC_TABLES = [
     { title: 'Expected Points', section: 'team', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: ['EPA_plays', 'EPA_overall_total', 'EPA_overall_offense', 'EPA_special_teams', 'EPA_penalty'] },
@@ -133,23 +129,23 @@ const METRIC_TABLES = [
 
 type MetricTable = { title: string, teamKey: string, useSuffix: boolean, decimalPoints: number, columns: readonly string[], section?: string };
 
-const classic = (title: string) => METRIC_TABLES.find((t) => t.title === title)!.columns;
+const metricColumns = (title: string) => METRIC_TABLES.find((t) => t.title === title)!.columns;
 const dotted = (section: string, keys: readonly string[]) => keys.map((k) => `${section}.${k}`);
 
 /**
- * The twelve v2 Team Stats tables, exactly as SituationalSection.svelte
+ * The twelve Team Stats tables, exactly as SituationalSection.svelte
  * configures them since #270: each key is `<box section>.<field>`, and a
- * drive-scripting key also names the script its row reads. The classic
+ * drive-scripting key also names the script its row reads. The standalone
  * Situational table is split four ways, and the former Situational & Special
  * Teams panel's rows (third downs, red zone, scoring opportunities, scripted
  * drives, the kicking game) sit in Late Downs, Drives and Special Teams.
  */
-const V2_METRIC_TABLES: MetricTable[] = [
-    { title: 'Expected Points', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('team', classic('Expected Points')) },
-    { title: 'Production', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('team', classic('Production')) },
-    { title: 'Rushing', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('team', classic('Rushing')) },
+const PAGE_METRIC_TABLES: MetricTable[] = [
+    { title: 'Expected Points', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('team', metricColumns('Expected Points')) },
+    { title: 'Production', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('team', metricColumns('Production')) },
+    { title: 'Rushing', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('team', metricColumns('Rushing')) },
     { title: 'Special Teams', teamKey: 'pos_team', useSuffix: false, decimalPoints: 0, columns: dotted('st_team', ['fg_attempts', 'kickoff_touchback_rate', 'kickoff_return_avg_allowed', 'punt_net_avg', 'kick_return_avg', 'punt_blocks_by', 'fg_blocks_by']) },
-    { title: 'Explosiveness', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('team', classic('Explosiveness')) },
+    { title: 'Explosiveness', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('team', metricColumns('Explosiveness')) },
     { title: 'Success', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('situational', ['EPA_success', 'EPA_success_pass', 'EPA_success_rush', 'EPA_success_standard_down', 'EPA_success_passing_down', 'EPA_success_early_down', 'EPA_success_late_down', 'EPA_middle_8_success']) },
     { title: 'Early Downs', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('situational', ['early_downs', 'early_down_first_down', 'EPA_early_down', 'EPA_early_down_per_play', 'early_down_pass', 'early_down_rush', 'EPA_success_early_down_pass', 'EPA_success_early_down_rush']) },
     { title: 'Late Downs', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: [
@@ -158,55 +154,22 @@ const V2_METRIC_TABLES: MetricTable[] = [
     ] },
     { title: 'Middle 8', teamKey: 'pos_team', useSuffix: true, decimalPoints: 2, columns: dotted('situational', ['middle_8', 'EPA_middle_8', 'EPA_middle_8_per_play', 'middle_8_pass', 'middle_8_rush', 'EPA_middle_8_success_pass', 'EPA_middle_8_success_rush']) },
     { title: 'Drives', teamKey: 'pos_team', useSuffix: false, decimalPoints: 2, columns: [
-        // the classic rows plus the drive-start EP under the yards one (G10, v2 only)
-        ...dotted('drives', classic('Drives').flatMap((k) => k === 'avg_field_position' ? [k, 'avg_start_ep'] : [k])),
+        // the standalone rows plus the drive-start EP under the yards one (G10)
+        ...dotted('drives', metricColumns('Drives').flatMap((k) => k === 'avg_field_position' ? [k, 'avg_start_ep'] : [k])),
         ...dotted('team_usage', ['so_trips', 'so_touchdown_rate', 'so_points_per_trip', 'so_success_rate', 'so_epa_per_play', 'rz_trips', 'rz_touchdown_rate', 'rz_points_per_trip', 'rz_success_rate', 'rz_epa_per_play']),
         ...dotted('drive_scripting', ['scripted.drives', 'scripted.success_rate', 'scripted.epa_per_play', 'scripted.points_per_drive', 'non_scripted.drives', 'non_scripted.success_rate', 'non_scripted.epa_per_play', 'non_scripted.points_per_drive']),
     ] },
-    { title: 'Defensive', teamKey: 'def_pos_team', useSuffix: true, decimalPoints: 0, columns: dotted('defensive', classic('Defensive')) },
-    { title: 'Turnovers', teamKey: 'pos_team', useSuffix: false, decimalPoints: 2, columns: dotted('turnover', classic('Turnovers')) },
+    { title: 'Defensive', teamKey: 'def_pos_team', useSuffix: true, decimalPoints: 0, columns: dotted('defensive', metricColumns('Defensive')) },
+    { title: 'Turnovers', teamKey: 'pos_team', useSuffix: false, decimalPoints: 2, columns: dotted('turnover', metricColumns('Turnovers')) },
 ];
 
 /**
- * TWIN EXCEPTIONS -- the complete list of rows where the v2 twin may differ from
- * the classic twin, as of AE/design-fixes at 69a9029f (#270), keyed by the row's
- * field. Twin parity is enforced on every label and every cell NOT named here,
- * so a new divergence fails. Each side of a named one is pinned to its own
- * source, and the two must really differ on the fixture, so an entry that has
- * gone stale (the classic twin adopting v2's formula, say) fails as well and is
- * deleted rather than left behind as a hole.
+ * TeamMetricsTable shortens these labels because the surrounding table
+ * heading already names the group. Whitespace is collapsed by text().
  */
+const ROW_LABELS: Record<string, string> = { EPA_success: 'Plays', early_downs: 'Plays', late_downs: 'Plays', middle_8: 'Plays' };
 
-/**
- * Cells. None differ between the twins any more. For a while only v2 derived
- * Yards/Play from the pass + rush total (4174aaa7); since #270's review both
- * twins print Production's "Yards" as the payload's net `off_yards` and
- * Yards/Play as the payload's `yards_per_play`, so the yards lost on sacks are in
- * both rows (owner decision 2026-10-04). The list stays as the place to record
- * a value the twins are MEANT to print differently.
- */
-const V2_ONLY_VALUES: readonly string[] = [];
-
-/**
- * Row labels. 4b9a96c2 ("constants: revert change to remove tabs in v1 game
- * page"): METRIC_KEY_TITLE_MAPPING is the classic twin's again, and
- * TeamMetricsTable.svelte overrides it for v2, which splits the classic
- * Situational table into Success / Early Downs / Late Downs / Middle 8 tables
- * whose headings carry the group's name. Only the four overrides a reader can
- * see are listed: the rest differ from the classic label by indentation alone,
- * which `text()` collapses.
- */
-const V2_ROW_LABELS: Record<string, string> = { EPA_success: 'Plays', early_downs: 'Plays', late_downs: 'Plays', middle_8: 'Plays' };
-
-/**
- * What the cell for `item` must read in `twin`, derived straight from the payload row.
- *
- * The branch order is TeamMetricsTable's (the v2 twin's is a superset of the
- * classic's, and the two agree on every key the classic renders but the ones in
- * V2_ONLY_VALUES): the hand-formatted rows first, then a percent column, a
- * fixed-decimal column, a bare count, a scripted-drive metric, and anything
- * else is "count (rate%)".
- */
+// Keep this expectation independent of the component's own formatters.
 function expectedMetricCell(item: string, row: any, useSuffix: boolean, decimalPoints: number): string {
     // the shared guard (#269): an explicit 0 means zero places, a missing value means one
     const dp = metricDecimalPoints(decimalPoints);
@@ -216,7 +179,7 @@ function expectedMetricCell(item: string, row: any, useSuffix: boolean, decimalP
     // which leaves sacks out.)
     if (item === 'off_yards') return roundNumber(v('off_yards'), 2, 0);
     // ...and Yards/Play is that total per scrimmage play, the payload's own value, at
-    // two places in both twins; a team with no scrimmage plays gets an em-dash
+    // two places. A team with no scrimmage plays gets an em-dash
     if (item === 'yards_per_play') {
         const plays = parseFloat(v('scrimmage_plays'));
         return plays ? roundNumber(parseFloat(v('yards_per_play')), 2, 2) : '—';
@@ -225,7 +188,7 @@ function expectedMetricCell(item: string, row: any, useSuffix: boolean, decimalP
         const val = v(item);
         return `${val >= 50 ? 'Own' : 'Opp'} ${roundNumber(val >= 50 ? 100 - parseFloat(val) : val, 2, 0)}`;
     }
-    // v2 only (G10): EP of the drive starts at two places, an em-dash when the window has none
+    // G10: EP of the drive starts at two places, an em-dash when the window has none
     if (item === 'avg_start_ep') return row[item] == null ? '—' : roundNumber(row[item], 2, 2);
     // the usage-box rates arrive as fractions, and the made-of pairs show their attempts
     // (#270), or an em-dash when there were none (b6dce6a0)
@@ -266,7 +229,7 @@ function rowFor(rows: any[], team: string, teamKey: string, item: string): any {
  * columns map to, and every cell reads the payload row of the team whose logo
  * heads that column. Shared by the component-level tests and the page-level
  * ones, so the page is checked against the same expectation rather than against
- * its own wiring. `twin` picks the side of each TWIN EXCEPTION the table is on.
+ * its own wiring.
  */
 function assertMetricTable(html: string, cfg: MetricTable, box: Record<string, any[]>): void {
     const { rows, rowHtml } = parseTable(html);
@@ -278,7 +241,7 @@ function assertMetricTable(html: string, cfg: MetricTable, box: Record<string, a
     cfg.columns.forEach((key, i) => {
         const [section, item] = splitKey(key, cfg.section);
         const [label, ...cells] = body[i];
-        expect(label, `${cfg.title} row ${i} label`).toBe(V2_ROW_LABELS[item] || text(METRIC_KEY_TITLE_MAPPING[item] || item));
+        expect(label, `${cfg.title} row ${i} label`).toBe(ROW_LABELS[item] || text(METRIC_KEY_TITLE_MAPPING[item] || item));
         expect(cells, `${cfg.title} / ${key}: one cell per team`).toHaveLength(teams.length);
         teams.forEach((team, t) => {
             const row = rowFor(box[section] ?? [], team, cfg.teamKey, item);
@@ -293,7 +256,7 @@ async function renderMetricTable(league: Lg, cfg: (typeof METRIC_TABLES)[number]
     const g = game(league);
     const rows = g.advBoxScore[cfg.section];
     const shared = { title: cfg.title, teamKey: cfg.teamKey, season: g.season.year, useSuffix: cfg.useSuffix, decimalPoints: cfg.decimalPoints };
-    // the v2 table reads a box by `<section>.<field>` keys and takes the league as a prop (#270)
+    // the table reads a box by `<section>.<field>` keys and takes the league as a prop (#270)
     const [mod, props] = [await import('../src/components/game/metrics/TeamMetricsTable.svelte'), { ...shared, league, columns: dotted(cfg.section, cfg.columns), box: { [cfg.section]: rows } }];
     return container.renderToString(mod.default as any, { props, locals: locals(league) });
 }
@@ -454,14 +417,14 @@ for (const league of Object.keys(FIXTURES) as Lg[]) {
             // (or the metric row) of the team whose logo heads its column.
             const { g, html } = await renderSituationalSection(league);
             expect(g.advBoxScore.team_usage.length, 'both teams have a team_usage row').toBe(2);
-            for (const cfg of V2_METRIC_TABLES) {
+            for (const cfg of PAGE_METRIC_TABLES) {
                 const table = tableWithHeading(html, cfg.title);
                 expect(table, `the island renders a "${cfg.title}" table`).toBeTruthy();
                 assertMetricTable(table!, cfg, g.advBoxScore);
             }
         }, 30_000);
 
-        test('TeamMetricsTable (v2): a zero denominator prints an em-dash, not a rate', async () => {
+        test('TeamMetricsTable: a zero denominator prints an em-dash, not a rate', async () => {
             // Neither fixture has a team without a scrimmage play, a field-goal try or a
             // third down, so the guards (4174aaa7, b6dce6a0) are exercised on the real
             // rows with those three denominators zeroed.
@@ -576,7 +539,7 @@ for (const league of Object.keys(FIXTURES) as Lg[]) {
     });
 
     describe(`[${league}] the page wires each section to the payload its heading names`, () => {
-        test('v2: the Paper Index, linescore, Team Stats, usage box and drives all read the payload', async () => {
+        test('the Paper Index, linescore, Team Stats, usage box and drives all read the payload', async () => {
             const { g, html } = await renderPage(league);
             const competitors = g.header.competitions[0].competitors;
             const awayTeam = competitors[1].team;
@@ -599,9 +562,9 @@ for (const league of Object.keys(FIXTURES) as Lg[]) {
             // Team Stats -- server-rendered since #270, so the twelve tables are checked
             // where they land, against the sections their keys name
             const teamStats = html.slice(html.indexOf('id="team-stats"'), html.indexOf('id="player-stats"'));
-            for (const cfg of V2_METRIC_TABLES) {
+            for (const cfg of PAGE_METRIC_TABLES) {
                 const table = tableWithHeading(teamStats, cfg.title);
-                expect(table, `the v2 page renders a "${cfg.title}" table`).toBeTruthy();
+                expect(table, `the page renders a "${cfg.title}" table`).toBeTruthy();
                 assertMetricTable(table!, cfg, g.advBoxScore);
             }
 
@@ -681,8 +644,8 @@ for (const league of Object.keys(FIXTURES) as Lg[]) {
     });
 }
 
-describe('twin inventory: which sections each twin renders', () => {
-    // Behavioural, not a source grep: each case renders the twin and looks for
+describe('game page and Team Stats section inventory', () => {
+    // Behavioural, not a source grep: each case renders the component and looks for
     // the section's own markup. A reformat, a `===`, or a differently-written
     // gate changes nothing here; a change in what is RENDERED does.
     const BINION = 'Concept from Robert Binion';
@@ -695,16 +658,16 @@ describe('twin inventory: which sections each twin renders', () => {
     };
 
     for (const league of Object.keys(FIXTURES) as Lg[]) {
-        test(`[${league}] the v2 Team Stats island renders the Binion box for both leagues`, async () => {
+        test(`[${league}] the Team Stats island renders the Binion box for both leagues`, async () => {
             // Populated, not just present: its 11 metric rows, a value per team.
-            const v2 = binionRows((await renderSituationalSection(league)).html);
-            expect(v2, `v2 ${league} Binion box`).not.toBeNull();
-            expect(v2).toHaveLength(11);
-            for (const r of v2!) {
+            const island = binionRows((await renderSituationalSection(league)).html);
+            expect(island, `Team Stats ${league} Binion box`).not.toBeNull();
+            expect(island).toHaveLength(11);
+            for (const r of island!) {
                 expect(r, r[0]).toHaveLength(3);
                 expect(r.slice(1).every((c) => /\d/.test(c)), r[0]).toBe(true);
             }
-            // and where both twins render it, the same fixture gives the same rows; the page's box also carries the
+            // and where the page and island both render it, the same fixture gives the same rows; the page's box also carries the
             // 'non-garbage-stats' run row (the flag is on), which this bare island is not handed (no runRows prop)
             // Power Success Rate was dropped (ACC-2026-0386): no league's page renders it
             const anyPage = binionRows((await renderPage(league)).html) ?? [];
@@ -714,15 +677,12 @@ describe('twin inventory: which sections each twin renders', () => {
                 const page = binionRows((await renderPage(league)).html)!;
                 const RUN_ROWS = ['Def Run Stop Rate'];
                 expect(page.map((r) => r[0]).filter((l) => RUN_ROWS.includes(l))).toEqual(RUN_ROWS);
-                expect(v2).toEqual(page.filter((r) => !RUN_ROWS.includes(r[0])));
+                expect(island).toEqual(page.filter((r) => !RUN_ROWS.includes(r[0])));
             }
         }, 60_000);
 
-        test(`[${league}] neither twin renders TraditionalTeamStats or PenaltyBreakdown`, async () => {
-            // TraditionalTeamStats.astro and its utility went with #270;
-            // PenaltyBreakdown.astro is live code with a unit test behind it
-            // (test/penalties.test.ts) but no call site. Pinned by rendering all
-            // three surfaces that could carry them, so wiring either in goes red here.
+        test(`[${league}] the page and Team Stats omit traditional stats and the penalty breakdown`, async () => {
+            // The penalty calculation still has its own coverage in penalties.test.ts.
             const surfaces = [
                 (await renderPage(league)).html,
                 (await renderSituationalSection(league)).html,
