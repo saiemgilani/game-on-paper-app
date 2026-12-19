@@ -1,3 +1,4 @@
+import { flagSource } from '../scripts/lib/flag-sources.mjs';
 // "Ready to proof" emails (ACC-2026-0143): utils/flagReadyNotify.ts and resources/flagReadyNotify.ts, run against the
 // evidence index and the slate-sorts and nba cards the nightly job published on 2026-12-04 (fixtures/flag-evidence/). The runs
 // use fixed flag states (PINNED: every flag on the index in preview except season-target-tree, which stands in for a
@@ -20,7 +21,7 @@ import {
 const INDEX: EvidenceIndex = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url))).toString());
 const CARD = JSON.parse(readFileSync(new URL('./fixtures/flag-evidence/slate-sorts-2026-12-04.json', import.meta.url), 'utf8'));
 const NBA_CARD = JSON.parse(readFileSync(new URL('./fixtures/flag-evidence/nba-2026-12-04.json', import.meta.url), 'utf8'));
-const FEATURES_SRC = readFileSync(new URL('../src/utils/features.ts', import.meta.url), 'utf8');
+const FEATURES_SRC = flagSource();
 const ORIGIN = 'https://gameonpaper.com';
 const PINNED = Object.fromEntries(Object.keys(INDEX.flags!).map((f) => [f, f === 'season-target-tree' ? 'on' : 'preview'])) as Record<string, FeatureState>;
 const SLATE = INDEX.flags!['slate-sorts'];

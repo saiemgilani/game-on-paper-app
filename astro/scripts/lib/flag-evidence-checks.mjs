@@ -275,7 +275,7 @@ export function automatedState(checks, shotsComplete) {
 
 /**
  * What a flag does, in its own words: the first paragraph of the `//` comment directly above its `'<flag>': ...` entry
- * in features.ts (a bare `//` line ends a paragraph; later ones are notes such as a promotion checklist), joined into
+ * in its owner file (a bare `//` line ends a paragraph; later ones are notes such as a promotion checklist), joined into
  * one line. The ready-to-proof email quotes it. null when the entry has no comment above it.
  */
 export function flagSummary(featuresSrc, flag) {

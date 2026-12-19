@@ -19,7 +19,7 @@ const SCHEMAS = new Set([
 ]);
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
-const files = (readdirSync(SRC, { recursive: true }) as string[]).filter((f) => !/flagEvidence\.ts$/.test(f));
+const files = (readdirSync(SRC, { recursive: true }) as string[]).filter((f) => !/(?:flagEvidence\.ts$|features[\\/]flags[\\/]evidence[\\/])/.test(f));
 const read = (re: RegExp) => files.filter((f) => re.test(f)).map((f) => readFileSync(join(SRC, f), 'utf8')).join('\n');
 const markup = read(/\.(astro|svelte)$/);
 // every table a read names is a quoted literal in the code (catches a typo or a stale table, not a wrong league)

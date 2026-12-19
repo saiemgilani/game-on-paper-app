@@ -21,6 +21,7 @@
 // 'production-preview'); there LCP is not graded (the runner's, not a visitor's). A local build's KV and R2 hold only the
 // synthetic fixtures scripts/seed-local-stores.mjs writes (FLAG_EVIDENCE_SEEDED=1; lib/local-store-fixtures.mjs): a page
 // reading only seeded sources is graded, and one reading any other KV or R2 source leaves E2 not measured.
+import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { freemem, tmpdir } from 'node:os';
@@ -71,8 +72,8 @@ try {
     API = new URL('.', (await vite.ssrLoadModule('/src/utils/league.ts')).LEAGUES.cfb.sdvApiBase).toString();
 } finally { await vite.close(); }
 
-// each flag's own comment in features.ts, carried on its card and index entry (what the ready-to-proof email says it does)
-const FEATURES_SRC = readFileSync(join(ASTRO, 'src/utils/features.ts'), 'utf8');
+// each flag's own comment in its owner file, carried on its card and index entry (what the ready-to-proof email says it does)
+const FEATURES_SRC = flagSource(ASTRO);
 const wanted = opt.flags ? opt.flags.split(',').map((s) => s.trim()).filter(Boolean) : Object.keys(FLAG_EVIDENCE);
 const missing = wanted.filter((f) => !FLAG_EVIDENCE[f]);
 if (missing.length) { console.error(`not in the manifest: ${missing.join(', ')}`); process.exit(2); }
@@ -645,7 +646,7 @@ function e4(flag) {
 }
 
 const shallow = execFileSync('git', ['-C', ASTRO, 'rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true';
-// PRs that changed a line naming the flag in one of the shapes a flag takes in source: its features.ts entry, an
+// PRs that changed a line naming the flag in one of the shapes a flag takes in source: its registry entry, an
 // isFeatureEnabled call, a `flag: 'x'` config field, a data-flag root. A bare 'nba' string (a JSON key, a league
 // id) is not the flag. Tests are left out (helpers list every flag), and so is the manifest, which names every flag.
 const Q = `["'\`]`;
@@ -653,7 +654,7 @@ function e6(flag) {
     const f = `${Q}${flag}${Q}`;
     const shapes = `isFeatureEnabled\\(${f}|flag: *${f}|data-flag=["']${flag}["']|^\\s*${f}: *["'](on|off|preview)["']`;
     const subjects = execFileSync('git', ['-C', ASTRO, 'log', '--format=%s', '-E', `-G(${shapes})`, 'HEAD', '--', 'src',
-        ':(exclude)src/utils/flagEvidence.ts'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+        ':(exclude)src/utils/flagEvidence.ts', ':(exclude)src/features/flags/evidence/**'], { encoding: 'utf8' }).split('\n').filter(Boolean);
     const e = entries[flag];
     const prs = [...new Set([...prsFromSubjects(subjects), ...e.prs, ...(e.evidence ?? [])])].sort((a, b) => a - b);
     return { status: 'n/a', prs, ...(shallow ? { note: 'shallow clone: history search incomplete' } : {}) };

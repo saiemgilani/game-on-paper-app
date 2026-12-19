@@ -40,6 +40,7 @@
 // (glibc < 2.35), set LH_ASTRO_PREFIX to a command prefix for the npm/astro steps.
 // `{cwd}` expands to the tree's astro dir, e.g.
 //   LH_ASTRO_PREFIX='docker run --rm --init --network host -v /tmp:/tmp -v {cwd}:{cwd} -w {cwd} node:22-bookworm'
+import { flagFiles } from './lib/flag-sources.mjs';
 import { parseArgs } from 'node:util';
 import { spawn, spawnSync, execFileSync, execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -225,8 +226,7 @@ function prepareTree(name) {
   }
 
   const flagsOn = [];
-  const features = join(astro, 'src', 'utils', 'features.ts');
-  if (existsSync(features)) {
+  for (const features of flagFiles(astro)) {
     const only = opt.flags ? new Set(opt.flags.split(',')) : null;
     const src = readFileSync(features, 'utf8').replace(
       /(['"])([\w-]+)\1(\s*:\s*)(['"])preview\4/g,

@@ -1,3 +1,4 @@
+import { flagSource } from '../scripts/lib/flag-sources.mjs';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -304,7 +305,7 @@ describe('demoting the flag', () => {
         for (const s of ['`purge-game-cache`', '`tags=game-completed`', "`'lean-game-html'`", "`'lean-game-css'`", '--prune']) expect(step).toContain(s);
         const workflow = readFileSync(new URL('../../.github/workflows/purge-game-cache.yml', import.meta.url), 'utf8');
         expect(workflow).toContain('tags=game-completed');
-        const features = readFileSync(new URL('../src/utils/features.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        const features = flagSource().replace(/\r\n/g, '\n');
         const comment = features.slice(features.indexOf('// Phone LCP step 2'), features.indexOf("'lean-game-html':"));
         expect(comment).toContain('purge-game-cache with tags=game-completed');
     });

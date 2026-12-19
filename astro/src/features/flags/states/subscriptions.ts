@@ -1,0 +1,52 @@
+import type { FeatureState } from '../types';
+
+export const subscriptions = {
+    // SEO for the Plus-gated boards (owner, 2026-12-11: plan option B): once 'gop-plus' is on, a reader without Plus on a
+    // Plus team board, an all-time board or a Usage board gets the page with its first PLUS_TEASER_ROWS rows and the Plus card in place
+    // of the rest (utils/plus.ts plusTeaserPage, components/plus/PlusTeaser.astro), marked isAccessibleForFree: false,
+    // instead of the 302 to /pricing#plus, and the sitemap keeps those URLs. Off: the 302 as before, and nothing renders
+    // differently. It changes nothing while 'gop-plus' is off.
+    'plus-teasers': 'preview',
+    // Game on Paper Pro: /pro/** (the paid player profiles, portal board and their
+    // files), /pricing, the "Pro profile" link on the free player page and the
+    // header's Pro entry. Gated in middleware like 'nfl': without the preview cookie
+    // every one of those paths is the site's 404. Behind the flag, /pro/** also
+    // needs a live entitlement (utils/pro.ts, resources/pro.ts) except login,
+    // auth, logout and methodology. Promote to 'on' at launch.
+    'pro': 'preview',
+    // The Pro odds board (/pro/odds, ACC-2026-0066): every book's moneyline per upcoming game, its hold and no-vig fair %,
+    // the consensus and the best price per side, read from gop-pro odds.py's pro/odds/odds.json. Inside 'pro' (and its
+    // entitlement); off, the page is the site's 404 and ProNav has no Odds link. Promote once reviewed.
+    'pro-odds': 'preview',
+    // Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the
+    // game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing,
+    // the game header's "Download CSV" line, and "My teams" on the CFB and NFL scoreboards (localStorage, synced to KV
+    // for a subscriber). A `plus` entitlement row is written from /admin like Pro's and signs in through /pro/login;
+    // every Pro tier includes Plus, and a Plus row opens nothing under /pro. Gated in middleware like 'pro': off,
+    // /plus/** is the site's 404, the admin form has no `plus` tier and every page is today's. On, Plus also gates
+    // some public pages (utils/plus.ts isPlusGatedPage: the Drive Efficiency, Deserved Wins and Position Defense team
+    // boards, the college and NFL Turnover Luck boards and the NFL Situational board, the stat search, the all-time boards, and chart builder URLs plotting an advanced efficiency stat or players):
+    // no entitlement goes to the Plus card on /pricing, and those
+    // pages leave Workers Caching and the sitemap. The gate needs no purge: once on, gated pages bypass Workers Caching
+    // (cacheKey.ts skipsCache), so a free copy cached before the flip is never served. It holds once the rollout reaches
+    // 100%; isolates still on the old version keep serving free copies until then. Then purge PAGE_CACHE_TAG once at 100%
+    // (required): cached free pages pick up the Plus entry points (the CSV line, "My teams", the builder's Plus marker),
+    // and no free page cached before the flip that isn't gated itself (a builder URL from before #726) outlives it; the
+    // basketball player, compare and leaderboards pages cached with the full depth layer drop it (Impact turns BPM alone, #747, NM-0374), and the
+    // changelog gains the basketball Plus note (ContentPage.astro plusBasketball; also purge after a basketball league or part flag changes). Rolling
+    // back to 'preview' needs the same purge: cached free compare and player pages link to /pricing#plus, which 'pro' in
+    // preview closes to the public.
+    'gop-plus': 'preview',
+    // The gold GP+ shield (Jack's pick, S3 of the gold-badge mockups, 2026-12-13) as the Header logo, on every page, for a
+    // browser signed into Plus. A render for a Plus viewer draws it outright; any other render, which may be cached for
+    // everyone, draws the blue shield and a few bytes of inline script that swap in the gold one before the first paint
+    // when the browser holds the Plus hint (localStorage gop:plus, kept current by Plus renders, /account and sign-out:
+    // utils/plusLogo.ts). A Pro tier counts (it includes Plus). The server-drawn shield and the hint it keeps need 'gop-plus'
+    // on for the request too: without it every viewer gets the same page (the swap script). Off: the Header is byte for byte today's. Promoting it changes every page's Header: after that
+    // deploy, purge with tags=league-flip, or cached pages keep the blue shield with no swap until they expire.
+    'plus-gold-logo': 'preview',
+    // The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL
+    // reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The
+    // owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.
+    'nfl-site-pricing': 'preview',
+} as const satisfies Record<string, FeatureState>;

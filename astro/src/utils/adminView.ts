@@ -35,6 +35,8 @@
  * GameRoute.astro and the middleware's own namespace gates included.
  */
 
+import { isFlagName } from '../features/flags/registry';
+
 export const VIEW_PARAM = 'admin_view';
 /** The override's name before 2026-12-11; read only as `live` or `preview`, which no page tab uses. */
 export const LEGACY_VIEW_PARAM = 'view';
@@ -106,6 +108,9 @@ export function applyAdminView(url: URL, locals: { preview?: boolean; flagOverri
     const view = readAdminView(url.searchParams);
     if (view) locals.preview = view === 'preview';
     const overrides = parseFlagOverrides(url.searchParams.get(FLAGS_PARAM));
+    for (const name of Object.keys(overrides)) {
+        if (!isFlagName(name)) delete overrides[name];
+    }
     if (Object.keys(overrides).length) locals.flagOverrides = overrides;
 }
 

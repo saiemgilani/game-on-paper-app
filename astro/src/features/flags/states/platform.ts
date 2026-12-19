@@ -1,0 +1,85 @@
+import type { FeatureState } from '../types';
+
+export const platform = {
+    // The About page (/about): who builds the site, with each person's bio. All three bios are in;
+    // promote to 'on' (the owner's call) to publish the URL and the footer link.
+    'about-page': 'preview',
+    // The header search box (components/search/SiteSearch.svelte) and the
+    // GET /api/search proxy it calls, which 404s for every other viewer. Hits
+    // into a gated namespace are dropped per viewer: players while
+    // 'player-pages' is off, NFL rows while 'nfl' is off. Prerendered pages
+    // (glossary, changelog) resolve the flag at build time, so
+    // they show no box while this is 'preview'.
+    'site-search': 'on',
+    // The data-status table in /data-sources' Freshness section: when each season surface
+    // last refreshed (its table's /v1/meta stamp, the one that stamps and keys the surface
+    // itself; utils/freshness.ts STATUS_SURFACES), plus one "Live from ESPN" row. The page is
+    // SSR for this (5 min edge cache); off, its HTML is unchanged and it reads nothing.
+    'data-status': 'on',
+    // /for/agents: a guided tour of the free player and team pages with talking points for a player's
+    // representatives (the TBA call). Links follow ?player=&season=&team=. No reads, no header link.
+    'agent-demo': 'preview',
+    // The team's "Send feedback" button (components/FeedbackButton.astro, in the Footer every page shell renders) and
+    // its endpoint, POST /admin/api/feedback, which posts each report to the #gop-inbox Discord forum
+    // (utils/feedback.ts). Admin-only on top of the flag: the button renders only for a request the middleware
+    // authenticated with the gop_admin cookie, and that render is never cached (withPreviewCacheGuard), so no public
+    // page carries it whatever this says. 'on' still means admins only. Off: no button, and the endpoint answers 404.
+    'feedback-inbox': 'on',
+    // The glossary's search box, and with two sports on the page (a basketball league public) its All / Football /
+    // Basketball chips, plus the Header's and Footer's link opening it filtered to the league's sport
+    // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The page prerenders, so it follows the flag's
+    // build-time state. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
+    'glossary-filter': 'on',
+    // ACC-2026-0153 (on; owner 2026-12-05): a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
+    // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a
+    // team, a silhouette for a player (public/assets/img/fallback/). One inline script from the Footer
+    // (utils/imageFallback.inline.js: capture-phase error/load listeners, a sweep, a check of DarkModeLogos'
+    // content: url() logos), plus the scoreboard's TBD rows, the headshot fallbacks and the win probability chart's
+    // logos. Off: no script, and every page's markup is byte-for-byte the pre-flag page's
+    // (test/imageFallback.render.test.ts); client chunks that import utils/league.ts change hash, not behaviour.
+    'image-fallback': 'on',
+    // NM-0385 phase 0: Game on Paper as an installable app. The head links public/app.webmanifest (standalone, theme
+    // color, shortcuts, maskable icons) in place of site.webmanifest, and the Footer (components/PwaInstall.astro)
+    // registers public/sw.js and shows an install line when there is something to offer: the browser's install prompt,
+    // or the Add to Home Screen steps on iOS. The worker is network first for pages, so a live page is never served
+    // from it; it keeps a copy only of a page the middleware marks X-GOP-Offline (utils/pwa.ts: a settled final, its
+    // cache still a final's full year, never an admin, Plus or Pro render), plus the hashed static files, and shows
+    // public/offline.html for any other page when the network is gone. It never touches /account, /billing, /pro,
+    // /plus, /admin or /api. Off: no header, the old manifest link and no Footer line, byte-for-byte
+    // (test/pwa.render.test.ts). A browser that registered the worker keeps it after a demotion (harmless: network first).
+    // An admin session (the gop_admin cookie is Path=/) makes every render per viewer, so to see a final kept offline,
+    // sign out of /admin and use the preview link. Promoting or demoting it changes every page's head and Footer: after
+    // that deploy is out, run purge-game-cache with tags=league-flip, or cached pages keep the markup they were rendered with.
+    'pwa': 'preview',
+    // Final-score alerts (NM-0385 Phase 1): a bell beside Share and Watch on a football game that has not finished asks
+    // for notifications and follows the game, and the cron pushes the final score once it is in. Needs 'pwa' on too (the
+    // push arrives through its service worker).
+    // Off until the owner sets it up, in steps: no bell, a 503 from /api/push and no sends while the secrets VAPID_PUBLIC_KEY
+    // and VAPID_PRIVATE_KEY are unset (scripts/vapid-keys.mjs makes the pair); with them set a viewer can follow a game,
+    // and nothing is sent until WEB_PUSH_SEND is "1", the go-live switch (utils/webPush.ts pushSendingOn). VAPID_SUBJECT
+    // (a mailto: or https: contact for the push services) is optional. A follow is a KV key in ESPN_API_CACHE
+    // (push:watch:*), deleted once its push is accepted or its subscription is gone, and expiring two days after kickoff.
+    'web-push': 'preview',
+    // ACC-2026-0297 (CFBE-9): print and image export on the football leaderboards (team, player, usage), the team pages
+    // (season and profile) and the Matchup Builder, both leagues. A print stylesheet (no header, breadcrumbs, footer or
+    // controls; tables unclipped with their header repeated; a page break between panels; black on white when the
+    // viewer's theme is dark), a Print button, and a Download PNG link under each chart panel that draws the panel's
+    // canvases with a title and the page URL (utils/chartExport.ts composeChartPng, the WP chart download's helper).
+    // Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.
+    'print-export': 'preview',
+    // ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that
+    // added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>,
+    // utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name.
+    // Not 'off': those reviewers can sign in (sign-in can't wait on a preview cookie), a new one must choose a
+    // password first (/admin/password), and the owner gets the Accounts tab (with the preview cookie while
+    // 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is
+    // byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).
+    'admin-accounts': 'preview',
+    // F5 (NM-0065, owner 2026-12-11): one shared processed copy per live game (R2, resources/liveCopy.ts) instead of one
+    // per colo's edge cache, and a per-box live cap in the processor (python/app.py live_games_capped: ~25 live football
+    // or ~150 other live games on an 8-core box). Infrastructure, not a page: global, never per viewer, so it is 'off' or
+    // 'on' and never 'preview'. Off: no R2 read or write, no X-GOP-Live header, today's processor call byte for byte.
+    // On since #784 (owner 2026-12-11, NM-0065; R2 rule live-copies-2d clears processed/live/ after 2 days). Roll back: back to 'off' and deploy;
+    // the R2 copies under processed/live/ are then never read again. CLAUDE.md "Live shared copy and live cap" has the rest.
+    'live-shared-copy': 'on',
+} as const satisfies Record<string, FeatureState>;
