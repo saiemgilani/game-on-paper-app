@@ -1,5 +1,9 @@
 """Football payload transformations shared by CFB and NFL.
 
+SportsDataverse owns the play models, drive summaries and situational statistics.
+This adapter maps those results to Game on Paper's nested JSON, span keys and
+optional sections. Keep reusable calculations in the upstream processors.
+
 The caller owns source selection, stage measurement, QA telemetry and HTTP.
 Required processing failures propagate. Each optional section fails independently.
 """
