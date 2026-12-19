@@ -1,5 +1,5 @@
 import { URLSearchParams } from "node:url";
-import { ALL_TIME_MIN_SAMPLE, CFB_TEAM_METRIC_CATEGORIES, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from "../utils/constants";
+import { ALL_TIME_MIN_SAMPLE, SDV_PLAYER_METRIC_CATEGORIES, SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from "../utils/constants";
 import { cleanUpParams } from "../utils/misc";
 import { LEAGUES, type League, leagueSource, teamCategoriesFor } from '../utils/league';
 import { coachMetricColumns, type CoachRow } from '../utils/coaches';
@@ -22,6 +22,7 @@ import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils
 
 import { readTable, requestTable, requestPlayerIdentity, retrieveRowsFrom, type SdvPin } from './sdv/transport';
 import { SDVRequestError, type Row } from './sdv/response';
+import { CFB_FOURTH_DOWN_READS, DVP_METRICS, pivotDefenseVsPosition, rankCfbFourthDowns, rankNflDriveEfficiency, type BoardTeam, type DriveRow } from './sdv/rankings';
 import type { SDVCfbRating } from './sdv/predictions';
 
 // Keep the existing entry point for routes while the readers move into smaller modules.
@@ -34,6 +35,7 @@ export {
 } from './sdv/transport';
 export * from './sdv/percentiles';
 export * from './sdv/predictions';
+export { averageRanks, CFB_FOURTH_DOWN_READS, DVP_METRICS, pivotDefenseVsPosition, rankCfbFourthDowns } from './sdv/rankings';
 export * from './sdv/playerSitemap';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
@@ -726,30 +728,7 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
  * missing from either has no drive rating to show. Nothing is computed here; every value and rank is the API's.
  */
 export const DRIVE_RATING_COLUMNS = ['fei_off', 'fei_def', 'fei_net'];
-/** Ranks in the order asked (1 first), ties taking their average rank as the producers' `_rank` columns do; a non-number gets none. */
-export function averageRanks(values: unknown[], higherFirst: boolean): (number | undefined)[] {
-    const nums = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
-    // ponytail: O(n^2), a board is at most ~140 teams
-    return values.map((v) => typeof v === 'number' && Number.isFinite(v)
-        ? 1 + nums.filter((q) => (higherFirst ? q > v : q < v)).length + (nums.filter((q) => q === v).length - 1) / 2
-        : undefined);
-}
-function rankColumn(rows: Record<string, any>[], key: string, higherFirst: boolean): void {
-    averageRanks(rows.map((r) => r[key]), higherFirst).forEach((rank, i) => { if (rank !== undefined) rows[i][`${key}_rank`] = rank; });
-}
-// [column, higher first]: the order the college producers rank them in (fewer points allowed, and the stingiest defenses
-// faced, lead; utils/misc.ts shouldInvertSortForMetric)
-const NFL_DRIVE_RANKED: readonly (readonly [string, boolean])[] = [
-    ['pts_per_drive_margin', true], ['pts_per_drive_off', true], ['pts_per_drive_def', false],
-    ['def_strength_faced', false], ['off_strength_faced', true],
-];
-/**
- * The 'nfl-drive-efficiency' board: nfl.team_summaries' drives per game (with its producer rank) and strength faced,
- * joined on team_id to nfl.team_tendencies' points per drive for and against. The NFL publishes no opponent-adjusted
- * drive rating (fei_*), so the board has none (constants.ts teamBoardColumns), and no rank for points per drive or
- * strength faced: those ranks are worked out here over the 32 teams, in the producers' order. team_tendencies counts the
- * postseason too, team_summaries the regular season only (the board's note says so).
- */
+
 /** A board read's bound: a stalled Data API answer fails the read instead of holding the page. Every team board with a read
  *  of its own (routes/leaderboards.ts prepareTeamBoardRead) is bounded by it (fourth downs by its own CFB_FOURTH_DOWNS_TIMEOUT_MS), so a stall is an empty, uncacheable board (#644).
  *  It bounds the read itself: the ingest-stamp meta check before it (SDV_META_TIMEOUT_MS) adds up to 5 s, so ~20 s worst case. */
@@ -758,7 +737,6 @@ async function retrieveNflDriveEfficiency(season: number, pin?: SdvPin): Promise
     // strict and bounded: a failed, stalled or empty read throws, and the page (routes/leaderboards.ts
     // prepareTeamBoardRead) renders the board empty and uncacheable rather than a board with its points columns blank
     // the pin is team_summaries' own ingest stamp, so only that read carries it (a pin is one table's version)
-    type DriveRow = { team_id?: number; pos_team_id?: number; pts_per_drive?: number | null; def_pts_per_drive?: number | null };
     const read = (endpoint: string, select: string, p?: SdvPin) =>
         requestTable<DriveRow>(endpoint, {
             source: leagueSource('nfl'), query: new URLSearchParams({ season: String(season), select, limit: '100' }),
@@ -772,14 +750,7 @@ async function retrieveNflDriveEfficiency(season: number, pin?: SdvPin): Promise
         read('team_summaries', 'team_id,pos_team,season,conference,division,drivesgame_off,drivesgame_off_rank,def_strength_faced,off_strength_faced', pin),
         read('team_tendencies', 'pos_team_id,pts_per_drive,def_pts_per_drive'),
     ]);
-    const byTeam = new Map(tendencies.map((t) => [String(t.pos_team_id), t]));
-    const rows = summaries.map((s) => {
-        const t = byTeam.get(String(s.team_id));
-        const off = t?.pts_per_drive ?? null, def = t?.def_pts_per_drive ?? null;
-        return { ...s, pts_per_drive_off: off, pts_per_drive_def: def, pts_per_drive_margin: off != null && def != null ? off - def : null };
-    });
-    for (const [key, higherFirst] of NFL_DRIVE_RANKED) rankColumn(rows, key, higherFirst);
-    return rows as unknown as SDVTeamSummary[];
+    return rankNflDriveEfficiency(summaries, tendencies);
 }
 export async function retrieveDriveEfficiency(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
     if (league === 'nfl') return retrieveNflDriveEfficiency(season, pin);
@@ -801,41 +772,11 @@ export async function retrieveDriveEfficiency(season: number, pin?: SdvPin, leag
     });
 }
 
-/**
- * TFD-2g, the 'cfb-defense-vs-position' board: cfb.defense_vs_position's FBS rows (one per defense and position group
- * it faced, QB / RB / WR / TE) become one row per defense, its columns `<group>_<metric>` (`wr_epa_per_play_allowed`).
- * Every value and percentile is the producer's. A column's `_rank` is only the order of the producer's `_pct` for it
- * (higher is the better defense, among FBS defenses with 3+ games), ties taking their average rank as the producers'
- * `_rank` columns do (T-), so the board sorts and shades as the producer ranks. A cell with no percentile (under 3
- * games against that group) has no rank: sorted by that column the board leaves the defense out, as every board
- * leaves out an unranked team; under any other sort the cell shows unshaded. A group the defense never faced has no
- * value, and its cell shows "-".
- */
-export const DVP_METRICS = ['epa_per_play_allowed', 'success_rate_allowed', 'rush_yards_per_carry_allowed', 'yards_per_target_allowed'];
-export function pivotDefenseVsPosition(rows: Record<string, any>[]): SDVTeamSummary[] {
-    const byTeam = new Map<string, Record<string, any>>();
-    for (const r of rows) {
-        const id = String(r.team_id);
-        if (!byTeam.has(id)) byTeam.set(id, { team_id: r.team_id, pos_team: r.pos_team, conference: r.conference });
-        const team = byTeam.get(id)!;
-        const group = String(r.position_group).toLowerCase();
-        for (const m of DVP_METRICS) {
-            if (r[m] == null) continue;
-            team[`${group}_${m}`] = r[m];
-            team[`${group}_${m}_pct`] = r[`${m}_pct`];
-        }
-    }
-    const teams = [...byTeam.values()];
-    for (const key of Object.keys(SDV_TEAM_METRIC_CATEGORIES['position-defense'])) {
-        averageRanks(teams.map((t) => t[`${key}_pct`]), true).forEach((rank, i) => { if (rank !== undefined) teams[i][`${key}_rank`] = rank; });
-    }
-    return teams as SDVTeamSummary[];
-}
 /** The NFL table ('nfl-defense-vs-position') has the same columns and every team, so it reads with no division filter. */
 export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
     const select = ['team_id', 'pos_team', 'conference', 'position_group', ...DVP_METRICS, ...DVP_METRICS.map((m) => `${m}_pct`)].join(',');
     const query = new URLSearchParams({ season: String(season), ...(league === 'cfb' ? { division: 'fbs' } : {}), select, limit: '1000' });
-    const content = await requestTable<Record<string, any>>('defense_vs_position', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 3, timeoutMs: TEAM_BOARD_TIMEOUT_MS, pin });
+    const content = await requestTable<BoardTeam & Row>('defense_vs_position', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 3, timeoutMs: TEAM_BOARD_TIMEOUT_MS, pin });
     return pivotDefenseVsPosition(content.data);
 }
 
@@ -868,43 +809,10 @@ export async function retrieveDeservedWins(season: number, pin?: SdvPin, league:
     }
 }
 
-/**
- * 'cfb-fourth-downs' (and the Plus page's college season board, 'cfb-plus-fourth-downs'): cfb.team_tendencies' fourth-down
- * columns for the season's FBS teams, joined on the ESPN team id to cfb.team_summaries' rows (the season's FBS population,
- * each with its conference). team_tendencies counts a team's every game, FCS opponents and the postseason included, and
- * publishes no rank, so each column's `_rank` is computed here over the FBS teams with a value: 1 the highest, except the
- * two win-probability-left columns, where 1 is the lowest. Ties take their average rank, as the producers' `_rank` columns
- * do. Model Go Rate is fourth_model_go over fourth_decisions; the producer's own rates are the same counts' ratios.
- */
-export const CFB_FOURTH_DOWN_READS = ['fourth_decisions', 'fourth_model_go', 'go_rate', 'go_rate_when_model_says_go', 'fourth_agreement_rate',
-    'fourth_conversion_rate', 'fourth_wp_left_per_decision', 'fourth_wp_left'];
-const FOURTH_DOWN_LOWER_IS_BETTER = ['fourth_wp_left', 'fourth_wp_left_per_decision'];
 /** each of the board's two reads gives up after this, and the board says it could not be loaded */
 export const CFB_FOURTH_DOWNS_TIMEOUT_MS = 8000;
-export function rankCfbFourthDowns(teams: Record<string, any>[], tendencies: Record<string, any>[]): SDVTeamSummary[] {
-    const byTeam = new Map(tendencies.map((t) => [String(t.pos_team_id), t]));
-    const rows = teams.flatMap((s) => {
-        const t = byTeam.get(String(s.team_id));
-        if (!t) return [];
-        const row: Record<string, any> = { ...s, pos_team_id: t.pos_team_id };
-        for (const c of CFB_FOURTH_DOWN_READS) row[c] = typeof t[c] === 'number' && Number.isFinite(t[c]) ? t[c] : null;
-        row.fourth_model_go_rate = row.fourth_model_go !== null && row.fourth_decisions > 0 ? row.fourth_model_go / row.fourth_decisions : null;
-        return [row];
-    });
-    // ponytail: O(teams^2) per column, ~136 FBS teams x 8 columns
-    for (const key of Object.keys(CFB_TEAM_METRIC_CATEGORIES['fourth-downs'])) {
-        const sign = FOURTH_DOWN_LOWER_IS_BETTER.includes(key) ? -1 : 1;
-        const vals = rows.filter((r) => r[key] !== null).map((r) => sign * r[key]);
-        for (const r of rows) {
-            if (r[key] === null) continue;
-            const v = sign * r[key];
-            r[`${key}_rank`] = 1 + vals.filter((q) => q > v).length + (vals.filter((q) => q === v).length - 1) / 2;
-        }
-    }
-    return rows as SDVTeamSummary[];
-}
 export async function retrieveCfbFourthDowns(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
-    const read = (table: string, select: string[], limit: string, p?: SdvPin) => requestTable(table, {
+    const read = <T = Row>(table: string, select: string[], limit: string, p?: SdvPin) => requestTable<T>(table, {
         source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select: select.join(','), limit }),
         cacheTTL: 60 * 60 * 24 * 3, timeoutMs: CFB_FOURTH_DOWNS_TIMEOUT_MS, pin: p,
     })
@@ -912,7 +820,7 @@ export async function retrieveCfbFourthDowns(season: number, pin?: SdvPin): Prom
         .catch((err: unknown) => { console.error(`ERROR while loading ${table} for the ${season} fourth-down board: ${err}`); return []; });
     // the stamp the board shows is team_tendencies' (TeamLeaderboardPage.astro), so only that read is pinned
     const [teams, tendencies] = await Promise.all([
-        read('team_summaries', ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class'], '150'),
+        read<BoardTeam>('team_summaries', ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class'], '150'),
         read('team_tendencies', ['pos_team_id', ...CFB_FOURTH_DOWN_READS], '400', pin),
     ]);
     return rankCfbFourthDowns(teams, tendencies);

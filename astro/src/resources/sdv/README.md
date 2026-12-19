@@ -8,6 +8,7 @@ Keep existing route imports on [resources/sdv.ts](../sdv.ts). It re-exports the 
 | [response.ts](response.ts) | Checks the table envelope and object rows, runs optional table checks and decodes bare player identities separately. |
 | [percentiles.ts](percentiles.ts) | Chooses the reference season, checks ladder rows and reads team-season bands. |
 | [predictions.ts](predictions.ts) | Computes point margins, win probabilities, pace and totals from supplied inputs. |
+| [rankings.ts](rankings.ts) | Joins board inputs and ranks fourth downs, position defense and NFL drive efficiency. Ties receive their average rank. |
 | [playerSitemap.ts](playerSitemap.ts) | Shares in-flight sitemap reads, splits full ranges and limits the number of requests. |
 
 ## Choosing a reader
@@ -29,4 +30,4 @@ The generic row type describes what a caller expects. Runtime checks require a d
 
 A valid empty table is cacheable. Invalid payloads never populate KV or the in-memory copy. When an older cached response fails validation, the reader drops its in-memory copy and tries the same query live. A validated response can then replace the KV entry. Failed pinned reads clear the render's stamp. A live read that cannot confirm its stamp can serve valid rows for that render, but cannot cache them under that stamp. The existing short-lived negative cache applies only to recognized missing rows and empty player cohorts.
 
-Run the focused tests from `astro/` with `npm test -- sdv binionBox payloadMemo playerReadTimeout playerSitemap predictedMargin`. See the [response captures](../../../test/fixtures/sdv/README.md) for provenance and replay cases.
+Run the focused tests from `astro/` with `npm test -- sdv cfbParityBoards nflParityBoards binionBox payloadMemo playerReadTimeout playerSitemap predictedMargin`. See the [response captures](../../../test/fixtures/sdv/README.md) for provenance and replay cases.
