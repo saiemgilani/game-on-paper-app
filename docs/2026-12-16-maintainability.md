@@ -119,12 +119,12 @@ flags with the owners before retiring overrides or alternate paths.
   status. Move a coherent group with its tests when that group next changes.
   Use direct imports for new code. Prefer the current small league adapters
   over another workspace package or an all-sport base class.
-* **Libraries.** `@astrojs/node` appears in the manifest and lockfile. The
-  configured adapter and Worker entry use `@astrojs/cloudflare`. Check for
-  out-of-tree users before removing the Node adapter in a dependency-only
-  change. Validate a clean install, Worker build and local preview. Keep the
-  current dependency boundaries around the imported shooting dashboards and
-  their [provenance](../astro/src/nba/PROVENANCE.md).
+* **Libraries.** The Worker uses `@astrojs/cloudflare`. The dependency cleanup
+  removed the unused Node adapter, `d3-scale-chromatic` and its type package.
+  For future [Knip reviews](../README.md#web), check dynamic entry points and
+  external consumers, then validate a clean install, Worker build and local
+  preview. Keep the dependency boundaries around the imported shooting
+  dashboards and their [provenance](../astro/src/nba/PROVENANCE.md).
 * **Documentation and cleanup.** The README now covers the actual environment
   path, locked installs and platform requirements. The older working notes
   still point to a removed `components/game/classic/` tree. Follow
