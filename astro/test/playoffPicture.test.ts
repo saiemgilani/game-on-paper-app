@@ -253,7 +253,7 @@ describe('preparePlayoffPicture: the weekly reference read', () => {
         expect('week' in r && r.week!.rows).toHaveLength(30);
         expect(weekQueries()).toEqual([
             { season: '2026', as_of_date__lte: '2026-02-09', order: '-as_of_date', limit: '1', select: 'season,as_of_date' },
-            { season: '2026', as_of_date: '2026-02-09', select: 'team_id,p_top6,p_playoffs', limit: '500' },
+            { season: '2026', as_of_date: '2026-02-09', select: 'season,as_of_date,team_id,p_top6,p_playoffs', limit: '500' },
         ]);
         expect(cached(A)).toMatchObject({ maxAge: 21600, tags: ['nba'] });
         expect(A.response.headers.get('Cache-Control')).toBeNull();

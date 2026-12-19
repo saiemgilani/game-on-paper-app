@@ -201,6 +201,28 @@ test.each(['nba','wnba'] as const)('validate captured %s snapshots and reject in
     expect(lotteryCheck(2026)({ data: lottery })).toBe(true);
     expect(standingsCheck(snapshot)({ data: [{ ...standings[0], seed: null }] })).toBe(false);
 
+    for (const patch of [{ wins: 0.5 }, { p_top4: undefined }, { p_lottery: undefined }, { p_seed_1: -1 },
+        { p_playoffs_se: -1 }, { p_playoffs_se: 'bad' }, { proj_wins_p10: Infinity }, { proj_wins_p90: 'bad' }]) {
+        expect(check({ data: [{ ...sims[0], ...patch }] })).toBe(false);
+    }
+    const standing = standings[0];
+    expect(standingsCheck(snapshot)({ data: [standing, { ...standing, team_id: standings[1].team_id }] })).toBe(false);
+    expect(standingsCheck(snapshot)({ data: [{ ...standing, games: 1.5 }] })).toBe(false);
+    if (league === 'nba') {
+        const valid = lotteryCheck(2026);
+        expect(valid({ data: lottery, next: 'more' })).toBe(false);
+        expect(valid({ data: lottery, count: lottery.length + 1 })).toBe(false);
+        expect(valid({ data: [...lottery, lottery[0]] })).toBe(false);
+        for (const chances of ['140', -1, 1.1, 1001]) {
+            expect(valid({ data: [{ ...lottery[0], chances }] })).toBe(false);
+        }
+        const { weekCheck } = await import('../src/features/playoffPicture/basketball/checks');
+        const rows = capture('playoff-picture-week-2026').nba.ref;
+        expect(weekCheck(rows[0])({ data: rows })).toBe(true);
+        expect(weekCheck(snapshot)({ data: rows })).toBe(false);
+        expect(weekCheck({ ...rows[0], season: 2025 })({ data: rows })).toBe(false);
+    }
+
     const query = { season: '2026', as_of_date: snapshot.as_of_date, limit: '500' };
     const keys = tableKeys();
     replies.push(Response.json({ data: [{ ...sims[0], p_playoffs: 2 }] }));
@@ -230,6 +252,12 @@ test('league leaderboards check the selected join keys on captured rows', async 
     expect(boardChecks.lineups(5)({ data: [...boards.nbaLineups, ...boards.mbbLineups] })).toBe(true);
     expect(boardChecks.lineups(3)({ data: boards.mbbLineups })).toBe(false);
     expect(boardChecks.current(current.latest[0].as_of)({ data: current.currentRows })).toBe(true);
+    const row = current.currentRows[0];
+    expect(boardChecks.current(row.as_of)({ data: [row, { ...row, player_id: String(row.player_id) }] })).toBe(false);
+    for (const player_id of ['bad', '1e2', '0', '9007199254740992']) {
+        expect(boardChecks.players({ data: [{ ...row, player_id }] })).toBe(false);
+        expect(boardChecks.current(row.as_of)({ data: [{ ...row, player_id }] })).toBe(false);
+    }
     const { retrieveBoard } = await import('../src/resources/leaderboards');
     replies.push(Response.json({ data: [{ ...boards.nbaImpact[0], player_id: null }] }));
     await expect(retrieveBoard('nba', 2026, 'impact', 'ratings', 5)).rejects.toMatchObject({ status: 502 });

@@ -38,7 +38,7 @@ export async function retrieveProWeekRef(league: ProLeague, season: number, day:
     const [first] = await read<Snapshot>({ as_of_date__lte: day, order: '-as_of_date', limit: '1', select: 'season,as_of_date' }, snapshotCheck(season, day));
     if (!first) return null;
     const as_of_date = first.as_of_date;
-    const rows = await read<ProWeekRow>({ as_of_date, select: 'team_id,p_top6,p_playoffs', limit: LIMIT }, weekCheck);
+    const rows = await read<ProWeekRow>({ as_of_date, select: 'season,as_of_date,team_id,p_top6,p_playoffs', limit: LIMIT }, weekCheck({ season, as_of_date }));
     return rows.length > 0 ? { as_of_date, rows } : null;
 }
 
