@@ -114,8 +114,12 @@ Computed paths, glob discovery and framework routing can still load a file.
 
 Run `npm run audit:unused` for the full Knip report. It exits nonzero on
 findings and runs separately from verification. Check route discovery,
-walkthroughs and external consumers before deleting a candidate. Register new
-dynamic entry points in `knip.ts`. Browser scripts load `playwright-core`
+walkthroughs and external consumers before deleting a candidate. Keep the
+exports in [metricRegistry.ts](astro/src/resources/metricRegistry.ts) in sync
+with the locked SportsDataverse generator. The [registry test](python/tests/test_metric_registry_sync.py)
+checks the entire file, including types used only inside the module.
+Wrangler supplies the Worker entry point. Register additional dynamic entry
+points in `knip.ts`. Browser scripts load `playwright-core`
 separately and depend on host tools such as `ffmpeg` and `pwsh`.
 
 On native Windows, put Git Bash before the WSL launcher in the current
