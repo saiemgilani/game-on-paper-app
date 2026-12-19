@@ -7,6 +7,12 @@ on:
 jobs:
   vitest:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: NaN-undefined-Infinity-null-n/astro
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+      ASTRO_TELEMETRY_DISABLED: '1'
     steps:
       # The checkout's folder name holds every token the page sanity checks reject
       # (NaN, undefined, Infinity, null, and "n/a" from `-n/astro`). A Container render
@@ -25,20 +31,14 @@ jobs:
           cache-dependency-path: NaN-undefined-Infinity-null-n/astro/package-lock.json
       # astro/package-lock.json is tracked (see .gitignore note); ci installs the
       # locked tree and cannot drift with the registry.
-      - run: npm ci --no-audit --no-fund
-        working-directory: NaN-undefined-Infinity-null-n/astro
-      - run: node scripts/module-graph.mjs
-        working-directory: NaN-undefined-Infinity-null-n/astro
-      - run: npm run astro -- check
-        working-directory: NaN-undefined-Infinity-null-n/astro
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-          ASTRO_TELEMETRY_DISABLED: '1'
+      - run: bash ../scripts/ci-check.sh npm ci --no-audit --no-fund
+      - run: bash ../scripts/ci-check.sh npm run check:cycles
+      - run: bash ../scripts/ci-check.sh npm run check:types
       # Renders a real game page through the Astro Container API (see
       # test/gamePage.render.test.ts). A frontmatter throw fails here instead of
       # shipping as an empty 200 -- which is exactly what happened on 2026-08-31.
-      - run: npx vitest run
-        working-directory: NaN-undefined-Infinity-null-n/astro
+      - run: bash ../scripts/ci-check.sh npm test
+      - run: bash ../scripts/ci-check.sh npm run build
   processor-image:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
@@ -46,23 +46,25 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: bash scripts/test-processor-image.sh
+      - run: bash scripts/ci-check.sh bash scripts/test-processor-image.sh
   pytest:
     # The Flask processor. This job did not exist when #224's merge commit
     # landed with unresolved conflict markers in python/app.py: vitest was green,
     # the module did not parse, and the API deploy failed on restart. A syntax or
     # import error here blocks the merge instead.
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           enable-cache: true
           cache-dependency-glob: python/uv.lock
-      - run: uv sync --locked
-        working-directory: python
-      - run: uv run pytest -q
-        working-directory: python
+      - run: bash ../scripts/ci-check.sh uv sync --locked
+      - run: bash ../scripts/ci-check.sh uv run --locked ruff check .
+      - run: bash ../scripts/ci-check.sh uv run --locked pytest -q
         env:
           PYTHON_HTTP_TOKEN: test
   teams-index:
@@ -94,5 +96,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: shellcheck -x scripts/api-host/*.sh scripts/api-host/gop-api-switch
+      - run: shellcheck -x scripts/api-host/*.sh scripts/api-host/gop-api-switch scripts/ci-check.sh scripts/test-ci-check.sh python/scripts/verify.sh
+      - run: bash scripts/test-ci-check.sh
       - run: bash scripts/api-host/test_blue_green.sh

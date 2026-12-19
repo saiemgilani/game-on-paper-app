@@ -82,36 +82,56 @@ team pages can return 404 even while the API healthcheck succeeds.
 
 ## Local checks
 
-Run each block from the repository root. For native Windows Node, put Git
-Bash ahead of the Windows WSL launcher on PATH for the workflow shell tests.
-The dependency check reports static imports between TypeScript source files
-and exits with a nonzero status on a cycle.
+Run each block from the repository root. The [test workflow](.github/workflows/test.yml)
+runs each check in its own step. On failure, open the job summary for the command,
+runner platform, revision and a short list of files mentioned in the output.
+The step log contains the full diagnostics.
+
+### Web
 
 ```sh
 cd astro
 npm ci
-node scripts/module-graph.mjs
-npm test
-npm run build
-npm run astro -- check
+npm run verify
 ```
 
-CI runs the module graph, type check and Vitest separately. Component tests
-can use [renderLocals](astro/test/helpers/renderLocals.ts) for Worker context
-and automatic failure reporting from `waitUntil`. See the
+The verification command stops at the first failure. To repeat one stage, run
+`npm run check:cycles`, `npm run check:types`, `npm test` or `npm run build`.
+The [graph check](astro/scripts/module-graph.mjs) reports static value imports
+between TypeScript source files and fails on cycles. Astro checks source and
+test files. The build produces the Cloudflare Worker.
+
+On native Windows, put Git Bash before the WSL launcher in the current
+PowerShell session so the workflow tests use the right shell. For large type
+checks, use the same Node heap allowance as CI.
+
+```powershell
+$env:Path = "C:\Program Files\Git\bin;$env:Path"
+$env:NODE_OPTIONS = "--max-old-space-size=8192"
+```
+
+Component tests can use [renderLocals](astro/test/helpers/renderLocals.ts) for
+Worker context and automatic failure reporting from `waitUntil`. See the
 [review](docs/2026-12-16-maintainability.md#verification) for the baseline
 and [design conventions](docs/design-conventions.md) for visual checks.
 
-Run processor tests on Linux or WSL. Host telemetry exercises `fcntl` and
-`/proc`. The test-only token matches the test workflow. With a shared Windows
-checkout, set `UV_PROJECT_ENVIRONMENT` to a separate Linux directory before
-running these commands so the two platforms have independent environments.
+### Processor
+
+Run the [processor checks](python/scripts/verify.sh) on Linux or WSL.
+Telemetry exercises `fcntl` and `/proc`. When sharing a checkout with Windows,
+set `UV_PROJECT_ENVIRONMENT` to a Linux directory unique to the worktree
+so each platform has its own environment.
 
 ```sh
 cd python
-uv sync --locked
-PYTHON_HTTP_TOKEN=test uv run --locked pytest -q
+bash scripts/verify.sh
 ```
+
+The script installs the locked environment with `uv sync --locked`, checks
+all Python files with `uv run --locked ruff check .`, then runs
+`PYTHON_HTTP_TOKEN=test uv run --locked pytest -q`. The test token applies
+only to pytest. The processor image keeps pytest for the offline tests and
+omits Ruff.
 
 ## Admin observability
 
