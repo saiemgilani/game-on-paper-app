@@ -20,7 +20,7 @@ import { isEmail, normalizeEmail } from '../../utils/pro';
 import { claimLoginSend, createLoginToken, proLoginLimited, readSignInForm, sendEmail, signInEntitlement } from '../../resources/pro';
 import { isFeatureEnabled } from '../../utils/features';
 import { GOOGLE_ORIGIN } from '../../utils/googleAuth';
-import { verifyTurnstile } from '../../utils/turnstile';
+import { verifyTurnstile, TURNSTILE_FIELD } from '../../utils/turnstile';
 import { logSignIn } from '../../resources/signinLog';
 import Turnstile from '../../components/Turnstile.astro';
 
@@ -49,7 +49,7 @@ if (Astro.request.method === 'POST') {
     if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: noStore });
     const email = normalizeEmail(form?.get('email'));
     const human = await verifyTurnstile({
-        siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get('cf-turnstile-response'),
+        siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get(TURNSTILE_FIELD),
         ip: Astro.request.headers.get('cf-connecting-ip'), action: 'pro-login', hostname: Astro.url.hostname,
     });
     if (!human) {
