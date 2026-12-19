@@ -298,6 +298,27 @@ describe("'live-shared-copy' on", () => {
         await expect(live(1)).rejects.toMatchObject({ status: 500 });
     });
 
+    test('invalid live copies are replaced and a bad refresh falls back to a recent valid copy', async () => {
+        const wrong = JSON.stringify({ ...payload('wrong'), gameId: 401729745 });
+        await keep('cfb', ID, wrong, 1000);
+        expect(marks(await live())).toEqual(['fresh']);
+        expect(JSON.parse(await stored('cfb', ID)).gameId).toEqual(payload('fresh').gameId);
+        await keep('cfb', ID, JSON.stringify(payload('good')), 150_000);
+        net.body = wrong;
+        expect(marks(await live())).toEqual(['good']);
+        expect(JSON.parse(await stored('cfb', ID)).plays[0].text).toBe('good');
+    });
+
+    test('a partial card can omit WP but cannot poison the shared game', async () => {
+        const { retrieveCardPage } = await import('../src/resources/python');
+        const partial = payload('partial');
+        delete partial.plays[0].winProbability;
+        net.body = JSON.stringify(partial);
+        expect(await retrieveCardPage(ID, 'cfb', 60, undefined, false, true)).not.toBeNull();
+        expect(r2.objs.size).toBe(0);
+        await expect(live()).rejects.toMatchObject({ status: 502 });
+    });
+
     test('a broken processor body cannot enter the live cache through the page or share card', async () => {
         const { retrieveCardPage } = await import('../src/resources/python');
         const original = payload('DO_NOT_LOG_THE_BODY');
@@ -306,6 +327,11 @@ describe("'live-shared-copy' on", () => {
             for (const body of [
                 JSON.stringify(original).slice(0, -1),
                 JSON.stringify({ ...original, header: null }),
+                JSON.stringify({ ...original, id: 401729745 }),
+                JSON.stringify({ ...original, advBoxScore: { team: {} } }),
+                JSON.stringify({ ...original, advBoxScoreSpans: { q1: { team: [null] } } }),
+                JSON.stringify({ ...original, plays: [{ ...original.plays[0], winProbability: {} }] }),
+                JSON.stringify({ ...original, header: { competitions: [{ ...original.header.competitions[0], competitors: [] }] } }),
                 JSON.stringify({ ...original, teamInfo: null }),
                 JSON.stringify({ ...original, plays: [null] }),
                 JSON.stringify({ ...original, plays: 'not an array' }),

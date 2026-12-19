@@ -28,6 +28,7 @@ const HEADER = {
     id: '401772944',
     competitions: [{
         date: '2025-11-02T17:00Z',
+        competitors: [{ team: { id: '7' } }, { team: { id: '13' } }],
         status: { type: { name: 'STATUS_FINAL', completed: true, state: 'post', detail: 'Final', description: 'Final' } },
     }],
 };
@@ -71,12 +72,12 @@ describe('the source-switch flag', () => {
 describe('the processed-game cache key', () => {
     test('is untouched without a source, and carries it with one', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
-        await retrieveProcessedGame(1, 30, 'nfl');
-        await retrieveProcessedGame(1, 30, 'nfl', 'shield');
+        await retrieveProcessedGame(401772944, 30, 'nfl');
+        await retrieveProcessedGame(401772944, 30, 'nfl', 'shield');
         const [plain, switched] = calls;
-        expect(plain.url).toMatch(/\/nfl\/1\/process$/);
-        expect(plain.init.cf.cacheKey).toMatch(/\/nfl\/1\/process\?v=[^&]*$/);
-        expect(switched.url).toMatch(/\/nfl\/1\/process\?source=shield$/);
+        expect(plain.url).toMatch(/\/nfl\/401772944\/process$/);
+        expect(plain.init.cf.cacheKey).toMatch(/\/nfl\/401772944\/process\?v=[^&]*$/);
+        expect(switched.url).toMatch(/\/nfl\/401772944\/process\?source=shield$/);
         // the key must split by source: one key for two different payloads is
         // the live-page-freeze class of bug (a completed game caches a year)
         expect(switched.init.cf.cacheKey).toContain('&source=shield');
@@ -85,7 +86,7 @@ describe('the processed-game cache key', () => {
 
     test('a source is url-encoded, never interpolated raw', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
-        await retrieveProcessedGame(1, 30, 'cfb', 'a&v=x');
+        await retrieveProcessedGame(401772944, 30, 'cfb', 'a&v=x');
         expect(calls[0].url).toContain('source=a%26v%3Dx');
         expect(calls[0].init.cf.cacheKey).toContain('&source=a%26v%3Dx');
     });

@@ -1,10 +1,17 @@
+import { loadGzJson } from './helpers/tables';
 import { z } from 'astro/zod';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // A settled final's processed payload is kept in R2 (resources/python.ts processPlays): the second
 // render of it never reaches the processor, whatever data centre or deploy it lands on.
 const processorCalls: string[] = [];
-let payload: any = { plays: [{ id: 1, winProbability: {} }], teamInfo: { home: { id: '1' }, away: { id: '2' } }, header: { competitions: [{ status: { type: { completed: true } } }] } };
+const sample = loadGzJson('usage-cfb-400869270.json.gz');
+const wp = sample.plays[0].winProbability;
+const payload = {
+    plays: [{ id: 1, winProbability: wp }],
+    teamInfo: sample.teamInfo,
+    header: { competitions: sample.header.competitions },
+};
 const bucket = new Map<string, { body: ArrayBuffer; meta: any }>();
 const reads: string[] = [];
 const failing = new Set<string>();  // keys whose R2 read throws
@@ -25,7 +32,7 @@ vi.mock('cloudflare:workers', () => ({ env: { PRO_BUCKET: {
 // the generation in python/CACHE_GENERATION: a bump changes this line and the tripwire below fails until it does
 const GEN = 3;
 
-beforeEach(() => { processorCalls.length = 0; reads.length = 0; bucket.clear(); failing.clear(); payload.plays = [{ id: 1, winProbability: {} }]; });
+beforeEach(() => { processorCalls.length = 0; reads.length = 0; bucket.clear(); failing.clear(); payload.plays = [{ id: 1, winProbability: wp }]; });
 
 describe('settled finals in R2', () => {
     test('the first render processes and keeps the payload gzipped; the second reads it back', async () => {
@@ -82,7 +89,7 @@ describe('after a re-key (CACHE_GENERATION bump)', () => {
     const gz = async (o: unknown) => new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
     test('a final that no longer processes renders from the previous generation, which is not carried forward', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
-        const old = { ...payload, plays: [{ id: 7, winProbability: {} }] };
+        const old = { ...payload, plays: [{ id: 7, winProbability: wp }] };
         bucket.set(`processed/g${GEN - 1}/cfb/252810255.json.gz`, { body: await gz(old), meta: {} });
         payload.plays = [];  // today's processor gives no plays for it
         const got = await retrieveProcessedGame('252810255', 60, 'cfb', undefined, false, 600, true);
@@ -92,12 +99,12 @@ describe('after a re-key (CACHE_GENERATION bump)', () => {
     });
     test('only a payload served from an older copy is marked as one (routes/game.ts caches its page briefly)', async () => {
         const { retrieveProcessedGame, olderCopyMaxAge } = await import('../src/resources/python');
-        bucket.set(`processed/g${GEN - 1}/cfb/252810262.json.gz`, { body: await gz({ ...payload, plays: [{ id: 7, winProbability: {} }] }), meta: {} });
+        bucket.set(`processed/g${GEN - 1}/cfb/252810262.json.gz`, { body: await gz({ ...payload, plays: [{ id: 7, winProbability: wp }] }), meta: {} });
         payload.plays = [];
         // the processor answered without plays: a game that no longer processes, held a day (olderCopyHold)
         expect(olderCopyMaxAge(await retrieveProcessedGame('252810262', 60, 'cfb', undefined, false, 600, true))).toBe(24 * 60 * 60);
         // processed fresh, then read back from the current generation: neither is
-        payload.plays = [{ id: 1, winProbability: {} }];
+        payload.plays = [{ id: 1, winProbability: wp }];
         expect(olderCopyMaxAge(await retrieveProcessedGame('252810263', 60, 'cfb', undefined, false, 600, true))).toBeNull();
         expect(olderCopyMaxAge(await retrieveProcessedGame('252810263', 60, 'cfb', undefined, false, 600, true))).toBeNull();
         expect(reads.at(-1)).toBe(`processed/g${GEN}/cfb/252810263.json.gz`);
@@ -105,7 +112,7 @@ describe('after a re-key (CACHE_GENERATION bump)', () => {
     });
     test('it walks back past a generation that has no copy: a final last kept two bumps ago still renders', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
-        const old = { ...payload, plays: [{ id: 9, winProbability: {} }] };
+        const old = { ...payload, plays: [{ id: 9, winProbability: wp }] };
         bucket.set('processed/g1/cfb/252810257.json.gz', { body: await gz(old), meta: {} });
         payload.plays = [];
         const got = await retrieveProcessedGame('252810257', 60, 'cfb', undefined, false, 600, true);
@@ -116,17 +123,17 @@ describe('after a re-key (CACHE_GENERATION bump)', () => {
     test('the newest older copy that renders wins: a good g2 over g1, and past an unusable g2 to g1', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
         const copy = async (gen: number, id: string, plays: unknown) => bucket.set(`processed/g${gen}/cfb/${id}.json.gz`, { body: await gz({ ...payload, plays }), meta: {} });
-        await copy(GEN - 1, '252810258', [{ id: 2, winProbability: {} }]);
-        await copy(GEN - 2, '252810258', [{ id: 1, winProbability: {} }]);
+        await copy(GEN - 1, '252810258', [{ id: 2, winProbability: wp }]);
+        await copy(GEN - 2, '252810258', [{ id: 1, winProbability: wp }]);
         await copy(GEN - 1, '252810259', []);  // no plays: does not render
-        await copy(GEN - 2, '252810259', [{ id: 1, winProbability: {} }]);
+        await copy(GEN - 2, '252810259', [{ id: 1, winProbability: wp }]);
         payload.plays = [];
         expect((await retrieveProcessedGame('252810258', 60, 'cfb', undefined, false, 600, true)).plays[0].id).toBe(2);
         expect((await retrieveProcessedGame('252810259', 60, 'cfb', undefined, false, 600, true)).plays[0].id).toBe(1);
     });
     test('a failed read stops the walk: an older copy is never served in place of a newer one R2 could not read', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
-        bucket.set(`processed/g${GEN - 2}/cfb/252810260.json.gz`, { body: await gz({ ...payload, plays: [{ id: 1, winProbability: {} }] }), meta: {} });
+        bucket.set(`processed/g${GEN - 2}/cfb/252810260.json.gz`, { body: await gz({ ...payload, plays: [{ id: 1, winProbability: wp }] }), meta: {} });
         failing.add(`processed/g${GEN - 1}/cfb/252810260.json.gz`);
         payload.plays = [];
         await expect(retrieveProcessedGame('252810260', 60, 'cfb', undefined, false, 600, true)).rejects.toThrow('no PBP');
@@ -134,7 +141,7 @@ describe('after a re-key (CACHE_GENERATION bump)', () => {
         // and when the current key's read failed, R2 is not asked again
         reads.length = 0;
         failing.add(`processed/g${GEN}/cfb/252810261.json.gz`);
-        bucket.set(`processed/g${GEN - 1}/cfb/252810261.json.gz`, { body: await gz({ ...payload, plays: [{ id: 1, winProbability: {} }] }), meta: {} });
+        bucket.set(`processed/g${GEN - 1}/cfb/252810261.json.gz`, { body: await gz({ ...payload, plays: [{ id: 1, winProbability: wp }] }), meta: {} });
         await expect(retrieveProcessedGame('252810261', 60, 'cfb', undefined, false, 600, true)).rejects.toThrow('no PBP');
         expect(reads).toEqual([`processed/g${GEN}/cfb/252810261.json.gz`]);
     });

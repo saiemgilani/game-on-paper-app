@@ -20,7 +20,7 @@ const bodies: Record<string, string> = {
     '/cfb/401729745/process': payload('game-401729745.json.gz'),
     '/nfl/401772944/process': payload('game-401772944-nfl.json.gz'),
     '/cfb/401752696/process': payload('game-401752696.json.gz'),
-    '/nfl/401772944-tie/process': JSON.stringify(tie),
+    '/nfl/401772944-tie/process': JSON.stringify({ ...tie, gameId: '401772944-tie', header: { ...tie.header, id: '401772944-tie' } }),
     '/cfb/400869270/process': payload('usage-cfb-400869270.json.gz'),
 };
 

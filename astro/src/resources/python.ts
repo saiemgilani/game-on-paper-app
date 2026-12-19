@@ -1278,7 +1278,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, live);
         content = got.text;
         answered = true;
-        pbp = shapeProcessedGame(decodeFootballGame(content, league, gameId));
+        pbp = shapeProcessedGame(got.game ?? decodeFootballGame(content, league, gameId));
         if (got.stale) {
             OLDER_COPY.set(pbp, cacheTTL);
             STALE_LIVE.add(pbp);
@@ -1458,9 +1458,10 @@ export function cardPage(game: ProcessedGame): CardPage {
  */
 export async function retrieveCardPage(gameId: string | number, league: League, cacheTTL: number, source?: string, fallbackOnRetired = false, live = false): Promise<CardPage | null> {
     try {
-        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, 1, live);
-        const page = cardPage(decodeFootballGame(got.text, league, gameId, true));
-        if (page.plays.length) await got.keep(); // never shared without plays: the game page refuses one
+        const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, 1, live, true);
+        const game = got.game ?? decodeFootballGame(got.text, league, gameId, true);
+        const page = cardPage(game);
+        if (page.plays.length && game.plays.every(p => p.winProbability)) await got.keep();
         return page;
     } catch (e) {
         console.error(`ERROR while fetching the processed game for a share card, ${league} ${gameId}: ${e}`);
@@ -1697,11 +1698,24 @@ const LIVE_COMPUTE_TIMEOUT_MS = 120_000;
  * its own key): a colo's entry up to a TTL old would otherwise be stamped as computed now. With the flag off, requestProcess as is.
  */
 async function requestProcessLive(gameId: string | number, cacheTTL: number, league: League, source: string | undefined, fallbackOnRetired: boolean,
-    notFoundTtl: number, live: boolean): Promise<LiveRead> {
+    notFoundTtl: number, live: boolean, forCard = false): Promise<LiveRead & { game?: ProcessedGame }> {
     const capped = live && liveCopyOn();
-    if (!capped || source) return { text: await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, capped), stale: false, keep: async () => {} };
-    return sharedLiveCopy(league, gameId, cacheTTL, PROCESSOR_VERSION,
-        (shared) => requestProcessor(`${league}/${gameId}/process`, shared ? 0 : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, true));
+    // Keep the parsed candidate for the caller. The fallback may be a different response.
+    let candidate: { text: string; game: ProcessedGame } | undefined;
+    const decode = (text: string, allowPartial: boolean) => {
+        if (candidate?.text !== text) candidate = { text, game: decodeFootballGame(text, league, gameId, allowPartial) };
+        return candidate.game;
+    };
+    if (!capped || source) {
+        const text = await requestProcess(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, capped);
+        return { text, stale: false, keep: async () => {} };
+    }
+    const read = await sharedLiveCopy(league, gameId, cacheTTL, PROCESSOR_VERSION, async shared => {
+        const text = await requestProcessor(`${league}/${gameId}/process`, shared ? 0 : cacheTTL, '', LIVE_COMPUTE_TIMEOUT_MS, notFoundTtl, true);
+        decode(text, forCard); // a malformed refresh can still fall back to a recent valid copy
+        return text;
+    }, text => decode(text, false));
+    return { ...read, game: decode(read.text, forCard) };
 }
 
 /**
