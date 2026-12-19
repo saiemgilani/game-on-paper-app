@@ -452,7 +452,9 @@ def test_a_malformed_location_from_real_requests_is_a_503_not_a_500(client, monk
         resp.headers["Location"] = location
         return resp
 
-    monkeypatch.setattr(espn_proxy.requests.adapters.HTTPAdapter, "send", send)
+    from requests.adapters import HTTPAdapter
+
+    monkeypatch.setattr(HTTPAdapter, "send", send)
     r = client.get("/espn/proxy", query_string={"url": CDN}, headers=auth())
     assert r.status_code == 503 and r.headers["Retry-After"] == "5"
     assert sent == [CDN]

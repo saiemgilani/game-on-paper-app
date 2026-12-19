@@ -95,11 +95,28 @@ npm ci
 npm run verify
 ```
 
-The verification command stops at the first failure. To repeat one stage, run
-`npm run check:cycles`, `npm run check:types`, `npm test` or `npm run build`.
-The [graph check](astro/scripts/module-graph.mjs) reports static value imports
-between TypeScript source files and fails on cycles. Astro checks source and
-test files. The build produces the Cloudflare Worker.
+Verification stops at the first failure. Run any stage separately from `astro/`.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run lint` | [ESLint](astro/eslint.config.mjs) checks JS, TypeScript, Astro and Svelte for control flow, object and component errors. |
+| `npm run check:deps` | [Knip](astro/knip.ts) checks for unresolved imports, undeclared packages and missing binaries. |
+| `npm run check:cycles` | The [graph check](astro/scripts/module-graph.mjs) rejects cycles in static TypeScript value imports and lists the most imported modules. |
+| `npm run check:types` | Astro checks source and test files. |
+| `npm test` | Vitest runs the web suite. |
+| `npm run build` | Astro builds the Cloudflare Worker. |
+
+Before changing a shared module, run
+`npm run deps:why -- src/layouts/GenericPage.astro` to list direct importers
+under `src/`. This also reads Astro frontmatter, component script blocks, local Astro script sources and
+literal dynamic imports. It follows relative paths and skips type-only imports.
+Computed paths, glob discovery and framework routing can still load a file.
+
+Run `npm run audit:unused` for the full Knip report. It exits nonzero on
+findings and runs separately from verification. Check route discovery,
+walkthroughs and external consumers before deleting a candidate. Register new
+dynamic entry points in `knip.ts`. Browser scripts load `playwright-core`
+separately and depend on host tools such as `ffmpeg` and `pwsh`.
 
 On native Windows, put Git Bash before the WSL launcher in the current
 PowerShell session so the workflow tests use the right shell. For large type
@@ -128,10 +145,12 @@ bash scripts/verify.sh
 ```
 
 The script installs the locked environment with `uv sync --locked`, checks
-all Python files with `uv run --locked ruff check .`, then runs
+all Python files with `uv run --locked ruff check .` and
+`uv run --locked ty check --error-on-warning .`, then runs
 `PYTHON_HTTP_TOKEN=test uv run --locked pytest -q`. The test token applies
 only to pytest. The processor image keeps pytest for the offline tests and
-omits Ruff.
+omits Ruff and ty. Both tools run against the full processor tree, including
+tests and offline analysis scripts.
 
 ## Admin observability
 

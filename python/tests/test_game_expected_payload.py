@@ -95,6 +95,7 @@ def test_league_shot_cells_reads_once_and_backs_off(monkeypatch):
         shot_cells, "_get", lambda url, token: calls.append(url) or {"data": rows}
     )
     first = shot_cells.league_shot_cells("wbb", now=1000.0)
+    assert first is not None
     assert first.height == len(rows) and first.columns == list(shot_cells.CELLS_SCHEMA)
     assert (
         shot_cells.league_shot_cells("wbb", now=1000.0 + shot_cells.CACHE_SECONDS - 1)

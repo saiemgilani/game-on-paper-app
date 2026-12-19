@@ -200,6 +200,7 @@ CACHE_DIR = pathlib.Path(__file__).resolve().parent / ".paper_index_cache" / "cf
 FIXTURE_PATH = (
     pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "paper_index_oracle.json"
 )
+PARITY_PATH = FIXTURE_PATH.with_name(f"paper_index_parity_{LEAGUE}.json")
 PBP_URL = _RELEASE.format(league="cfb")
 _INPUTS: dict[int, dict] = {}
 _ASSETS: dict[str, dict[str, dict]] = {}
@@ -1039,9 +1040,9 @@ def score_shipped() -> int:
             "train_pts_per_opp_on_these_rows": train_ppo,
             # holdout team-games with no opportunity trip, so ptsPerOpp is the neutral fill
             # (the fill's own predicate: opp_trips > 0 keeps the side's rate, anything else fills)
-            "neutral_filled_team_games": int(
-                (~(hold["h_opp_trips"] > 0)).fill_null(True).sum()
-                + (~(hold["a_opp_trips"] > 0)).fill_null(True).sum()
+            "neutral_filled_team_games": sum(
+                int((~(hold[column] > 0)).fill_null(True).sum())
+                for column in ("h_opp_trips", "a_opp_trips")
             ),
             **_rounded(metrics),
             "calibration": calibration_table(p_hold, yh),

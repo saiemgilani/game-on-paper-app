@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import pathlib
+from typing import cast
 
 import numpy as np
 import polars as pl
@@ -132,7 +133,7 @@ def main() -> None:
             continue
         named = t.filter(pl.col("named"))
         incompletions_named = t.filter(~pl.col("caught"))["named"].mean()
-        caught = named["caught"].mean()
+        caught = cast(float, named["caught"].mean())
         games_share = t.group_by("game_id", "pos_team_id").agg(pl.col("named").mean())
         share = games_share["named"]
         shaded = named.join(
@@ -141,7 +142,7 @@ def main() -> None:
             ),
             on=["game_id", "pos_team_id"],
         )
-        figure = shaded["epa"].sum() / shaded.height if shaded.height else float("nan")
+        figure = float(shaded["epa"].sum()) / shaded.height if shaded.height else float("nan")
         p = "/".join(f"{share.quantile(q):.3f}" for q in (0.1, 0.5, 0.9))
         print(
             f"{season} {games} {named.height} {named.height / t.height:.3f} "

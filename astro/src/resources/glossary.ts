@@ -97,11 +97,8 @@ export function generateGlossaryItems(withFlagged = false): Glossary {
         });
 
         console.info(`Loaded glossary for ${glossary.size} letters`)
-        // return glossary;
     } catch (err) {
         console.error(`ERROR while loading glossary: ${err}`)
-    } finally {
-        return glossary;
     }
-    
+    return glossary;
 }

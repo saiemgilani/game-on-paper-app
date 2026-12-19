@@ -27,7 +27,7 @@ def client(monkeypatch):
     app = Flask(__name__)
     app.register_blueprint(gop_routes.bp)
     c = app.test_client()
-    c.tel = tel
+    monkeypatch.setattr(c, "tel", tel, raising=False)
     return c
 
 

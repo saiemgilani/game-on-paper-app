@@ -99,7 +99,7 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
         <dt class="small mt-2">E1 Data API</dt><dd><span class={`badge ${badge(check("E1")?.status)}`}>{check("E1")?.status ?? "not run"}</span> {check("E1")?.reason}
           {reads.length > 0 && <ul class="small mb-0">{reads.map((r) => <li><code>{r.read}</code> {r.status}{r.reason ? `: ${r.reason}` : ""}</li>)}</ul>}</dd>
         <dt class="small mt-2">E2 Live</dt><dd><span class={`badge ${badge(check("E2")?.status)}`}>{check("E2")?.status ?? "not run"}</span> {check("E2")?.reason}
-          {loads.length > 0 && <ul class="small mb-0">{loads.map((l) => <li>{l.route} {l.device}: HTTP {l.http} {[...arr<unknown>(l.problems), ...arr<unknown>(l.errors)].map(String).join("; ")}</li>)}</ul>}</dd>
+          {loads.length > 0 && <ul class="small mb-0">{loads.map((l) => <li>{l.route} {l.device}: HTTP {l.http} {[...arr(l.problems), ...arr(l.errors)].map(String).join("; ")}</li>)}</ul>}</dd>
         <dt class="small mt-2">E3 Phone vitals</dt><dd><span class={`badge ${badge(check("E3")?.status)}`}>{check("E3")?.status ?? "not run"}</span> {check("E3")?.reason}
           {vitals.length > 0 && <ul class="small mb-0">{vitals.map((v) => <li>{v.route}: CLS {v.cls} · LCP {v.lcp} ({v.status})</li>)}</ul>}
           {card?.method === "local-build" && <p class="small mb-0" data-lcp-unmeasured><b>LCP not graded</b>: a local build grades CLS only, and its LCP is not a phone's. Check it on a phone before you approve.</p>}</dd>

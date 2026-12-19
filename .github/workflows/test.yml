@@ -32,6 +32,8 @@ jobs:
       # astro/package-lock.json is tracked (see .gitignore note); ci installs the
       # locked tree and cannot drift with the registry.
       - run: bash ../scripts/ci-check.sh npm ci --no-audit --no-fund
+      - run: bash ../scripts/ci-check.sh npm run lint
+      - run: bash ../scripts/ci-check.sh npm run check:deps
       - run: bash ../scripts/ci-check.sh npm run check:cycles
       - run: bash ../scripts/ci-check.sh npm run check:types
       # Renders a real game page through the Astro Container API (see
@@ -64,6 +66,7 @@ jobs:
           cache-dependency-glob: python/uv.lock
       - run: bash ../scripts/ci-check.sh uv sync --locked
       - run: bash ../scripts/ci-check.sh uv run --locked ruff check .
+      - run: bash ../scripts/ci-check.sh uv run --locked ty check --error-on-warning .
       - run: bash ../scripts/ci-check.sh uv run --locked pytest -q
         env:
           PYTHON_HTTP_TOKEN: test

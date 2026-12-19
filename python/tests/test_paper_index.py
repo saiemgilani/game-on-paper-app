@@ -100,6 +100,7 @@ def _frame_with_field_goal():
 
 def test_team_inputs_aggregation():
     ti = paper_index.team_inputs(_frame(), 10)
+    assert ti is not None
     # drive starts: a=75 yte (own 25), b=80 yte (own 20) -> EP from the
     # bundled curve, averaged
     ep = dict(paper_index._ep_table().iter_rows())
@@ -116,6 +117,7 @@ def test_team_inputs_aggregation():
         "turnoversCommitted": 1.0,
     }
     ti20 = paper_index.team_inputs(_frame(), 20)
+    assert ti20 is not None
     assert ti20["oppConversion"] == 0.5  # no opportunities -> neutral
     assert ti20["havocAllowedRate"] == 0.5
 
@@ -125,6 +127,7 @@ def test_no_opportunity_fill_is_the_league_neutral(league):
     # a team with no opportunity trips gets its league's train-season
     # average points per opportunity, not zero-percent finishing
     ti20 = paper_index.team_inputs(_frame(), 20, league)
+    assert ti20 is not None
     assert ti20["ptsPerOpp"] == paper_index.LEAGUE_PTS_PER_OPP[league]
     assert ti20["ptsPerOpp"] > 0
 
@@ -135,12 +138,16 @@ def test_field_goal_points_count_per_league():
     and the kick never enters the scrimmage rates on either side."""
     f = _frame_with_field_goal()
     cfb = paper_index.team_inputs(f, 10, "cfb")
+    assert cfb is not None
     nfl = paper_index.team_inputs(f, 10, "nfl")
+    assert nfl is not None
     assert cfb["oppConversion"] == nfl["oppConversion"] == 1.0  # a and b both scored
     assert cfb["ptsPerOpp"] == 3.5  # 7 points on 2 opportunity drives
     assert nfl["ptsPerOpp"] == 5.0  # 7 + 3
+    baseline = paper_index.team_inputs(_frame(), 10)
+    assert baseline is not None
     for k in ("successRate", "explosiveRate", "explosivenessEpa", "havocAllowedRate"):
-        assert cfb[k] == nfl[k] == paper_index.team_inputs(_frame(), 10)[k]
+        assert cfb[k] == nfl[k] == baseline[k]
     assert cfb["avgStartYardsToEndzone"] == nfl["avgStartYardsToEndzone"]
     # the NFL feature needs the fg_made column; without it the index fails open
     assert paper_index.team_inputs(_frame().drop("fg_made"), 10, "nfl") is None
@@ -151,6 +158,7 @@ def test_compute_share_and_symmetry():
     out = paper_index.compute(_frame(), 10, 20)
     assert out is not None and 0.5 < out["homeShare"] < 1.0
     flipped = paper_index.compute(_frame(), 20, 10)
+    assert flipped is not None
     assert abs(out["homeShare"] + flipped["homeShare"] - 1.0) < 1e-12
     assert set(out["margins"]) == set(paper_index.WEIGHTS["cfb"])
 
@@ -164,12 +172,15 @@ def test_margins_are_the_fitted_inputs_only(monkeypatch):
     reported as a factor; the UI lists what it gets. Neither shipped fit pins
     anything today, so pin one here."""
     for league in LEAGUES:
-        assert set(paper_index.compute(_frame(), 10, 20, league)["margins"]) == _fitted(league)
+        result = paper_index.compute(_frame(), 10, 20, league)
+        assert result is not None
+        assert set(result["margins"]) == _fitted(league)
     pinned = {**paper_index.WEIGHTS["nfl"], "explosive": 0.0}
     monkeypatch.setitem(paper_index.WEIGHTS, "nfl", pinned)
     assert "explosive" not in _fitted("nfl") and len(_fitted("nfl")) == 7
     f = _frame().with_columns(pl.Series("period", [1, 1, 2, 2, 1, 1, 2, 2]))
     out = paper_index.compute(f, 10, 20, league="nfl")
+    assert out is not None
     assert set(out["margins"]) == _fitted("nfl")
     assert set(out["impact"]) == set(out["importance"]) == _fitted("nfl")
     for w in out["byPeriod"].values():
@@ -199,6 +210,7 @@ def test_importance_covers_every_weight_and_ships_with_the_index():
         assert set(paper_index.IMPORTANCE[league]) == set(paper_index.WEIGHTS[league])
         assert all(v > 0 for v in paper_index.IMPORTANCE[league].values())
         out = paper_index.compute(_frame(), 10, 20, league)
+        assert out is not None
         assert out["importance"] == {
             k: paper_index.IMPORTANCE[league][k] for k in _fitted(league)
         }
@@ -217,6 +229,7 @@ def test_importance_is_the_fits():
 def test_impact_of_an_even_game_is_zero():
     for league in LEAGUES:
         ti = paper_index.team_inputs(_frame(), 10, league)
+        assert ti is not None
         out = paper_index.share_from_inputs(ti, ti, league)
         assert out["homeShare"] == 0.5
         assert out["impact"] == {k: 0.0 for k in _fitted(league)}
@@ -225,6 +238,7 @@ def test_impact_of_an_even_game_is_zero():
 def test_by_period_windows():
     f = _frame().with_columns(pl.Series("period", [1, 1, 2, 2, 1, 1, 2, 2]))
     out = paper_index.compute(f, 10, 20)
+    assert out is not None
     assert set(out["byPeriod"]) == {"q1", "q2"}
     for w in out["byPeriod"].values():
         assert 0.0 < w["homeShare"] < 1.0
@@ -232,6 +246,7 @@ def test_by_period_windows():
     # a window where one side never snapped is omitted, not fabricated
     f2 = _frame().with_columns(pl.Series("period", [1, 1, 1, 1, 2, 2, 2, 2]))
     out2 = paper_index.compute(f2, 10, 20)
+    assert out2 is not None
     assert out2["byPeriod"] == {}
 
 
@@ -496,7 +511,9 @@ def test_each_league_values_field_position_on_its_own_curve():
     assert nfl[99] > nfl[50] > nfl[1]
     # the same plays frame scores a different field-position input per league
     a = paper_index.team_inputs(_frame(), 10, "cfb")
+    assert a is not None
     b = paper_index.team_inputs(_frame(), 10, "nfl")
+    assert b is not None
     assert a["avgStartYardsToEndzone"] == b["avgStartYardsToEndzone"]
     assert a["avgStartEp"] != b["avgStartEp"]
 
@@ -514,9 +531,10 @@ def test_compute_is_none_for_a_league_without_a_fit():
 def test_each_league_shares_differ_on_the_same_plays():
     # two fits, two weight vectors, two league PPO neutrals: the same frame
     # must not produce the college share under the NFL name
-    cfb = paper_index.compute(_frame(), 10, 20, league="cfb")["homeShare"]
-    nfl = paper_index.compute(_frame(), 10, 20, league="nfl")["homeShare"]
-    assert cfb != nfl
+    cfb = paper_index.compute(_frame(), 10, 20, league="cfb")
+    nfl = paper_index.compute(_frame(), 10, 20, league="nfl")
+    assert cfb is not None and nfl is not None
+    assert cfb["homeShare"] != nfl["homeShare"]
 
 
 def test_avg_start_ep_is_null_without_drives():
@@ -527,7 +545,9 @@ def test_avg_start_ep_is_null_without_drives():
 def test_add_start_ep_stamps_every_row():
     rows = [{"pos_team": 10}, {"pos_team": 999}]
     paper_index.add_start_ep(rows, _frame())
-    assert rows[0]["avg_start_ep"] == pytest.approx(paper_index.team_inputs(_frame(), 10)["avgStartEp"], abs=1e-9)
+    inputs = paper_index.team_inputs(_frame(), 10)
+    assert inputs is not None
+    assert rows[0]["avg_start_ep"] == pytest.approx(inputs["avgStartEp"], abs=1e-9)
     assert rows[1]["avg_start_ep"] is None
 
 

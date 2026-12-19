@@ -1,7 +1,7 @@
 from functools import wraps
 import math
 import re
-from typing import Any
+from typing import Any, TypeGuard
 
 from flask import Flask, request, jsonify, Response, g
 from datetime import datetime as dt, timezone as tz
@@ -619,6 +619,8 @@ def _bounded_roster(game_id: int):
     """The roster CFBPlayProcess would fetch for itself, inside ROSTER_BUDGET_S. `[]` when even the
     three team pages fail: the processor then joins names from the box score alone, instead of
     fetching the roster again with no budget."""
+    if _game_roster_entries is None:
+        return []
     try:
         with _DeadlineSession(ROSTER_BUDGET_S) as session:  # closed after: its pool's sockets go with it
             roster = _game_roster_entries(game_id, session=session)
@@ -670,7 +672,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             # serving requests: skip the per-athlete lookups for names the participants
             # sidecar omits (sportsdataverse-py#1034 reads this; the processor's own roster
             # fetch is three requests from that release on)
-            game.resolve_missing = False
+            setattr(game, "resolve_missing", False)  # optional hook read via getattr by sdv-py
             with stage(timings, "espn_fetch"):
                 getattr(game, fetch_name)()
             # the processor's own condition for fetching a roster (cfb_pbp __attach_player_ids)
@@ -688,6 +690,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             # dispatch fetches, validates against the contract and runs the
             # processor in one call; ESPN stays the terminal fallback inside it.
             with stage(timings, "source_dispatch"):  # fetch AND processing, so not espn_fetch
+                if _dispatch_game is None:
+                    raise RuntimeError("football source dispatch unavailable")
                 dispatched = _dispatch_game(league, game_id, source=source)
             game, processed_game = dispatched.processor, dispatched.game
             dispatch_prov = dispatched.provenance
@@ -1074,7 +1078,8 @@ BASKETBALL_PROCESSORS: dict[str, dict[str, Any]] = {
 def _regulation_periods(summary: dict) -> int | None:
     """ESPN's per-game regulation (4 quarters, 2 halves) from the summary's top-level `format`."""
     try:
-        return int(((summary.get("format") or {}).get("regulation") or {}).get("periods"))
+        periods = ((summary.get("format") or {}).get("regulation") or {}).get("periods")
+        return int(periods) if periods is not None else None
     # AttributeError: a non-dict `format` / `format.regulation` is "unknown", not a whole-game 500
     except (TypeError, ValueError, AttributeError):
         return None
@@ -1146,6 +1151,8 @@ def _process_basketball(league: str, game_id: int, source: str | None = None):
             # fetch, contract check, parse and frames in one call, ESPN the terminal fallback; a game
             # with no plays yet fails the contract everywhere and lands in the 404 below
             with stage(timings, "source_dispatch"):  # fetch, parse and frames, so not espn_fetch
+                if _bb_dispatch_game is None:
+                    raise RuntimeError("basketball source dispatch unavailable")
                 dispatched = _bb_dispatch_game(league, game_id, source=source)
             final, frames = dispatched.final, dispatched.frames
             served, fallback_used = dispatched.provenance["served"], dispatched.provenance["fallback"]
@@ -1335,14 +1342,14 @@ def _card_summary(league: str, game_id: int, final: bool):
     try:
         game = cls(gameId=game_id)
         game.join_participants = False  # the card draws no participants
-        game.resolve_missing = False
+        setattr(game, "resolve_missing", False)  # optional hook read via getattr by sdv-py
         # a final card's 403 is not retried on the same host (backoff only adds load); download() asks the twin once
         summary = getattr(game, fetch_name)(**({"retry_statuses": _CARD_RETRY_STATUSES} if final else {}))
     except Exception as e:
         logging.getLogger("root").warning(f"card: ESPN fetch failed for {league} {game_id}: {e!r}")
         summary = None
     competitions = ((summary or {}).get("header") or {}).get("competitions")
-    summary = {"header": summary["header"], "gameInfo": summary.get("gameInfo")} if competitions else None
+    summary = {"header": summary["header"], "gameInfo": summary.get("gameInfo")} if summary and competitions else None
     completed = bool(competitions) and ((competitions[0].get("status") or {}).get("type") or {}).get("completed") is True
     ttl = _CARD_FINAL_TTL_S if completed else (_CARD_MISS_TTL_S if final and summary is None else 0.0)
     if summary is not None and not completed:
@@ -1422,7 +1429,7 @@ def _card(league: str, game_id: int):
     }
     # the page's own processed plays; a card without them draws without the chart
     for key in ("plays", "paperIndex"):
-        if state != "pre" and (page or {}).get(key):
+        if state != "pre" and page and page.get(key):
             card[key] = page[key]
     try:
         png = share_card.render(card, league, state, variant, _logo_fetch, dt.now(tz.utc))
@@ -1444,7 +1451,7 @@ def card_nfl(game_id: int):
     return _card("nfl", game_id)
 
 
-def _bball_card_body_ok(body) -> bool:
+def _bball_card_body_ok(body) -> TypeGuard[dict[str, Any]]:
     if not isinstance(body, dict):
         return False
     plays = body.get("plays", [])
@@ -1488,7 +1495,7 @@ for _league in BASKETBALL_PROCESSORS:
     )
 
 
-def _bball_series_body_ok(body) -> bool:
+def _bball_series_body_ok(body) -> TypeGuard[dict[str, Any]]:
     if not isinstance(body, dict) or not all(isinstance(body.get(s), dict) for s in ("a", "b")):
         return False
     games = body.get("games", [])
@@ -1526,7 +1533,7 @@ for _league in ("nba", "wnba"):
     )
 
 
-def _bball_stats_body_ok(body) -> bool:
+def _bball_stats_body_ok(body) -> TypeGuard[dict[str, Any]]:
     if not isinstance(body, dict) or not isinstance(body.get("title"), str) or not isinstance(body.get("team"), dict):
         return False
     tiles = body.get("tiles", [])

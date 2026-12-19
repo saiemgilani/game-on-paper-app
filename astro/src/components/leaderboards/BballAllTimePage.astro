@@ -49,7 +49,8 @@ const dataset = basketballAllTimeJsonLd(league, `All-Time ${leagueName} ${title}
 const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(rows?.length ?? 0);
 const shown = rows === null ? null : teaser ? rows.slice(0, PLUS_TEASER_ROWS) : rows;
 // equal values share their run's first position ("T-4"), as football's board does; over the whole board, so a teaser's ranks match it
-const ranks = rows === null ? [] : allTimeRanks(rows.map((r) => Number((r as unknown as Record<string, unknown>)[category])));
+const statValue = (row: unknown, key: string) => (row as Record<string, unknown>)[key];
+const ranks = rows === null ? [] : allTimeRanks(rows.map((r) => Number(statValue(r, category))));
 
 const columns: [string, string][] = [["games", "G"], ["minutes", "Min"], ...BBALL_ALL_TIME_COLUMNS[group]];
 const cell = (key: string, v: unknown) => {
@@ -130,7 +131,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                                                     <Fragment><img class={bballLogoClass(league, t.id, t.season)} width="20" height="20" loading="lazy" src={teamLogoUrl(league, t.id, false, t.season)} alt={`ESPN team id ${t.id} ${abbr ?? ""}`} title={abbr ?? undefined} /><span>{abbr ?? `ESPN team ${t.id}`}</span></Fragment>
                                                 )}</td>
                                                 {columns.map(([k]) => (
-                                                    <td class="text-center numeral" colspan="1" data-stat={k}>{cell(k, (r as unknown as Record<string, unknown>)[k])}</td>
+                                                    <td class="text-center numeral" colspan="1" data-stat={k}>{cell(k, statValue(r, k))}</td>
                                                 ))}
                                             </tr>
                                         );
