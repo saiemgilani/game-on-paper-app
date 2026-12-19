@@ -23,7 +23,7 @@ the web scripts need Bash on PATH.
 | `python/` | `uv sync --locked` | Set `PYTHON_HTTP_TOKEN` to `test` in the test shell and run `uv run pytest -q` |
 
 For a component removal, run `npm test -- componentImports tableContracts` from `astro/`.
-The [import check](../astro/test/componentImports.test.ts) looks for relative imports of
+The [import check](../astro/test/componentImports.test.ts) looks for relative runtime imports of
 Astro and Svelte files in `src/components/` and `src/features/`. It cannot prove that an
 importer is reachable from a page. Check for indirect use, such as Markdown layouts or
 glob imports, before deleting a file. Keep assertions on the actual rendered output.
