@@ -1,8 +1,8 @@
 {
  "flag": "bball-two-for-one",
- "generated_at": "2026-12-18T11:11:11.767Z",
+ "generated_at": "2026-12-19T11:10:02.099Z",
  "base": "https://gameonpaper.com",
- "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+ "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
  "method": "production-preview",
  "summary": "BB-G62 (ACC-2026-0354): 2-for-1s, NBA and WNBA. On /<league>/team/[id], a card beside the league average: how often the team shoots early to get the ball back when it gets it with 33 to 46 seconds left in a period, how often it does get it back, and the net points gap between going and holding at the same second on the clock. On /<league>/game/[id] for a final, a mark on the shot that began each one. Read from the stats possession log (sdv-db's possessions, sdv-py BB-D44); a season whose log has no 2-for-1 columns yet shows neither. Off: no read, and both pages are unchanged.",
  "manifest": {
@@ -37,7 +37,7 @@
      "read": "nba_stats/possessions",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-16T15:31:24.787734+00:00",
+     "ingested_at": "2026-12-18T21:59:30.644269+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -45,7 +45,7 @@
      "read": "wnba_stats/possessions",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-13T04:27:15.503546+00:00",
+     "ingested_at": "2026-12-19T00:45:56.841034+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -53,7 +53,7 @@
      "read": "nba/schedule_crosswalk",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-17T15:07:33.896817+00:00",
+     "ingested_at": "2026-12-18T21:29:27.970505+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "wnba/schedule_crosswalk",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-07T15:19:40.022158+00:00",
+     "ingested_at": "2026-12-19T00:37:20.922763+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -70,7 +70,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x5, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612751?season=2026#two-for-one",
@@ -82,7 +82,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
+       "count": 2
       }
      ]
     },
@@ -132,20 +132,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/team/1610612751?season=2026#two-for-one: CLS 0.000, LCP 3024 ms; /nba/game/401810492#plays: CLS 0.000, LCP 4667 ms",
+   "reason": "/nba/team/1610612751?season=2026#two-for-one: CLS 0.000, LCP 3023 ms; /nba/game/401810492#plays: CLS 0.000, LCP 4891 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2026#two-for-one",
      "cls": 0,
-     "lcp_ms": 3024.2751,
+     "lcp_ms": 3022.5273999999995,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "warn"
     },
     {
      "route": "/nba/game/401810492#plays",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4666.916000000001,
+     "cls": 0,
+     "lcp_ms": 4891.330325000001,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -167,8 +167,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
+    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
    }
   },
   "E6": {
@@ -179,7 +179,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-18T11:11:11.767Z"
+   "generated_at": "2026-12-19T11:10:02.099Z"
   },
   "E5": {
    "status": "n/a",

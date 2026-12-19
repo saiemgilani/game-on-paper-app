@@ -1,8 +1,8 @@
 {
  "flag": "bball-player-box-views",
- "generated_at": "2026-12-18T11:11:11.767Z",
+ "generated_at": "2026-12-19T11:10:02.099Z",
  "base": "https://gameonpaper.com",
- "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+ "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
  "method": "production-preview",
  "summary": "BB-G34's player box views on /<league>/game/[id], live or final: Basic / Advanced / Shooting / Vs average, each cell shaded against everyone who played. Advanced's possession columns and Shooting come from sdv-py's BB-D31 player splits (the processor only); Vs average reads sdv-db player_season_stats. Also the box's visual fixes (no wrapped made-attempted cells, a visible bench rule, short names on phones, the teams stacked rather than overflowing two up). Off: no read, the game page is today's, byte for byte.",
  "manifest": {
@@ -38,7 +38,7 @@
      "read": "nba/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-17T15:07:23.790129+00:00",
+     "ingested_at": "2026-12-18T15:06:22.769419+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -54,7 +54,7 @@
      "read": "mbb/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-17T15:06:00.770192+00:00",
+     "ingested_at": "2026-12-18T15:04:58.820721+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +62,7 @@
      "read": "wbb/player_season_stats",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-17T15:21:50.224479+00:00",
+     "ingested_at": "2026-12-18T15:23:24.077206+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -133,20 +133,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4963 ms; /mbb/game/401920536: CLS 0.000, LCP 3037 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 4923 ms; /mbb/game/401920536: CLS 0.000, LCP 3096 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 4962.895999999999,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 4923.185099999999,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 3037.16,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3096.312,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -174,8 +174,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
+    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
    }
   },
   "E6": {
@@ -187,7 +187,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-18T11:11:11.767Z"
+   "generated_at": "2026-12-19T11:10:02.099Z"
   },
   "E5": {
    "status": "n/a",

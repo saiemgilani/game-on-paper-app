@@ -1,8 +1,8 @@
 {
  "flag": "nfl-playoff-picture",
- "generated_at": "2026-12-18T11:11:11.767Z",
+ "generated_at": "2026-12-19T11:10:02.099Z",
  "base": "https://gameonpaper.com",
- "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+ "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
  "method": "production-preview",
  "summary": "GoP N15 (owner 2026-12-10, \"build it now\"): the NFL playoff picture at /nfl/playoff-picture, the NBA standings page's layout on sdv-db's daily NFL season snapshots (nfl.season_sims and nfl.season_standings: sdv-py's nflseedR port and the official tiebreakers). Views: the standings with division / bye / playoff / title odds, the seed distribution, the divisions, each round's odds, the wild-card bracket and the draft order; /nfl/standings links it. Off: the page is the site's 404 and /nfl/standings is today's.",
  "manifest": {
@@ -35,7 +35,7 @@
      "read": "nfl/season_sims",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T16:10:50.857012+00:00",
+     "ingested_at": "2026-12-18T16:12:33.810895+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -43,7 +43,7 @@
      "read": "nfl/season_standings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T16:10:29.676818+00:00",
+     "ingested_at": "2026-12-18T16:12:07.567055+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -105,13 +105,13 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nfl/playoff-picture: CLS 0.000, LCP 3327 ms; /nfl/playoff-picture?view=seeds: CLS 0.000, LCP 3801 ms; /nfl/playoff-picture?view=bracket: CLS 0.000, LCP 3998 ms",
+   "status": "fail",
+   "reason": "/nfl/playoff-picture: CLS 0.000, LCP 2741 ms; /nfl/playoff-picture?view=seeds: CLS 0.000, LCP 2765 ms; /nfl/playoff-picture?view=bracket: CLS 0.000, LCP 6317 ms",
    "routes": [
     {
      "route": "/nfl/playoff-picture",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3327.36305,
+     "lcp_ms": 2740.714049999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -119,7 +119,7 @@
     {
      "route": "/nfl/playoff-picture?view=seeds",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3801.1244,
+     "lcp_ms": 2764.866499999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -127,10 +127,10 @@
     {
      "route": "/nfl/playoff-picture?view=bracket",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3998.0880000000016,
+     "lcp_ms": 6317.144020511771,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     }
    ]
   },
@@ -146,8 +146,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
+    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
    }
   },
   "E6": {
@@ -158,7 +158,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-18T11:11:11.767Z"
+   "generated_at": "2026-12-19T11:10:02.099Z"
   },
   "E5": {
    "status": "n/a",
@@ -239,6 +239,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "658e1f2f5bcdbee1109729e0f6c536029d7f4fe4f636b86abf58dc61fa57a688"
+ "automated_state": "failing",
+ "verdict_digest": "328e4d40be8349711f33d1f1d14e5a6c3c74ebbdc01b82d5660abd0247868dc8"
 }

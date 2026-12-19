@@ -1,8 +1,8 @@
 {
  "flag": "pwa",
- "generated_at": "2026-12-18T11:11:11.767Z",
+ "generated_at": "2026-12-19T11:10:02.099Z",
  "base": "https://gameonpaper.com",
- "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+ "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
  "method": "production-preview",
  "summary": "NM-0385 phase 0: Game on Paper as an installable app. The head links public/app.webmanifest (standalone, theme color, shortcuts, maskable icons) in place of site.webmanifest, and the Footer (components/PwaInstall.astro) registers public/sw.js and shows an install line when there is something to offer: the browser's install prompt, or the Add to Home Screen steps on iOS. The worker is network first for pages, so a live page is never served from it; it keeps a copy only of a page the middleware marks X-GOP-Offline (utils/pwa.ts: a settled final, its cache still a final's full year, never an admin, Plus or Pro render), plus the hashed static files, and shows public/offline.html for any other page when the network is gone. It never touches /account, /billing, /pro, /plus, /admin or /api. Off: no header, the old manifest link and no Footer line, byte-for-byte (test/pwa.render.test.ts). A browser that registered the worker keeps it after a demotion (harmless: network first). An admin session (the gop_admin cookie is Path=/) makes every render per viewer, so to see a final kept offline, sign out of /admin and use the preview link. Promoting or demoting it changes every page's head and Footer: after that deploy is out, run purge-game-cache with tags=league-flip, or cached pages keep the markup they were rendered with.",
  "manifest": {
@@ -73,12 +73,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2699 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2860 ms",
    "routes": [
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2329.1416,
+     "lcp_ms": 2200.5959000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -86,7 +86,7 @@
     {
      "route": "/game/401856682",
      "cls": 0,
-     "lcp_ms": 2698.6694999999995,
+     "lcp_ms": 2859.7034999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -160,8 +160,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
+    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
    }
   },
   "E6": {
@@ -173,7 +173,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-18T11:11:11.767Z"
+   "generated_at": "2026-12-19T11:10:02.099Z"
   },
   "E5": {
    "status": "n/a",

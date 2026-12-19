@@ -1,8 +1,8 @@
 {
  "flag": "prediction-tracker",
- "generated_at": "2026-12-18T11:11:11.767Z",
+ "generated_at": "2026-12-19T11:10:02.099Z",
  "base": "https://gameonpaper.com",
- "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+ "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
  "method": "production-preview",
  "summary": "The model prediction tracker: /predictions (college football) and /nfl, /nba, /wnba, /mbb, /wbb/predictions, each league's pregame projection as its pregame page shows it (football: Net Adj EPA/play margin and win probability, GameEssentials; basketball: the pregame card's rated_priors numbers) for every scheduled game, recorded before kickoff by a 30-minute cron snapshot (resources/predictions.ts, worker.ts) and scored once final: accuracy, Brier score, margin error and a calibration chart by season and week (basketball: month). A league whose pregame number is behind a flag that is off ('nfl-pregame-projection', 'bball-pregame-projection') records nothing. The snapshot runs while this is 'preview' too, so the page has data when it is promoted; it writes only KV keys under pred:v1:. Nothing is backfilled, so tracking starts from the deploy. The Header's Tools menu links it. Off: the snapshot does not run, the page is the site's 404 and Tools has no link.",
  "manifest": {
@@ -47,7 +47,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T15:03:00.939618+00:00",
+     "ingested_at": "2026-12-18T15:01:49.159115+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T23:30:14.634902+00:00",
+     "ingested_at": "2026-12-18T22:41:01.154866+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "nba/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-17T16:01:43.095441+00:00",
+     "ingested_at": "2026-12-18T16:01:48.310188+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -71,7 +71,7 @@
      "read": "wnba/rated_priors",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T16:02:56.405600+00:00",
+     "ingested_at": "2026-12-18T16:03:16.448026+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -79,7 +79,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-17T16:06:25.511859+00:00",
+     "ingested_at": "2026-12-18T16:07:13.690126+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -87,7 +87,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-17T16:10:08.242060+00:00",
+     "ingested_at": "2026-12-18T16:11:39.607867+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -96,7 +96,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/mbb/predictions @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3134.png; /mbb/predictions @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3134.png",
+   "reason": "/mbb/predictions @ desktop: 3 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3229.png",
    "loads": [
     {
      "route": "/predictions",
@@ -150,13 +150,9 @@
      "route": "/mbb/predictions",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3134.png"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3134.png"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/predictions",
@@ -164,10 +160,12 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3134.png"
+      "3 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3229.png"
      ],
      "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3134.png"
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3229.png",
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/131625.png",
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/2648.png"
      ]
     }
    ]
@@ -179,7 +177,7 @@
     {
      "route": "/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2343.812,
+     "lcp_ms": 2327.2814999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -187,7 +185,7 @@
     {
      "route": "/nfl/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2239.4157750000004,
+     "lcp_ms": 2172.1769999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -195,7 +193,7 @@
     {
      "route": "/nba/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2321.7124,
+     "lcp_ms": 2308.97015,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -203,7 +201,7 @@
     {
      "route": "/mbb/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2399.387775,
+     "lcp_ms": 2379.6224999999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -224,8 +222,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
+    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
    }
   },
   "E6": {
@@ -239,7 +237,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-18T11:11:11.767Z"
+   "generated_at": "2026-12-19T11:10:02.099Z"
   },
   "E5": {
    "status": "n/a",

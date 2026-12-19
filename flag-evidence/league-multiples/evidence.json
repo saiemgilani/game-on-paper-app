@@ -1,8 +1,8 @@
 {
  "flag": "league-multiples",
- "generated_at": "2026-12-18T11:11:11.767Z",
+ "generated_at": "2026-12-19T11:10:02.099Z",
  "base": "https://gameonpaper.com",
- "commit": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
+ "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
  "method": "production-preview",
  "summary": "League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are the site's 404. On promotion: purge both paths, whose public 404s are cached.",
  "manifest": {
@@ -48,7 +48,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T15:03:00.939618+00:00",
+     "ingested_at": "2026-12-18T15:01:49.159115+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -64,7 +64,7 @@
      "read": "nfl/team_opponent_splits",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T15:26:50.254989+00:00",
+     "ingested_at": "2026-12-18T22:39:43.073395+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -72,7 +72,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T23:30:14.634902+00:00",
+     "ingested_at": "2026-12-18T22:41:01.154866+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -80,7 +80,7 @@
      "read": "nfl/team_info",
      "http": 200,
      "newest_season": null,
-     "ingested_at": "2026-12-18T00:01:19.344956+00:00",
+     "ingested_at": "2026-12-19T00:49:58.325529+00:00",
      "status": "pass",
      "reason": "rows present (no season column)"
     }
@@ -159,36 +159,36 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/charts/league?season=2025&conference=sec: CLS 0.053, LCP 2541 ms",
+   "reason": "/charts/league?season=2025&conference=sec: CLS 0.053, LCP 2680 ms; /charts/league?metric=margin&conference=big-ten: CLS 0.030, LCP 2600 ms; /nfl/charts/league?season=2025&conference=nfc-south: CLS 0.033, LCP 3615 ms",
    "routes": [
     {
      "route": "/charts/league?season=2025&conference=sec",
      "cls": 0.05310402065153493,
-     "lcp_ms": 2540.7695249999997,
+     "lcp_ms": 2680.2346,
      "runs": 3,
      "cls_observed": 0.04909314619030259,
      "status": "warn"
     },
     {
      "route": "/charts/league?metric=margin&conference=big-ten",
-     "cls": 0.03001257638387632,
-     "lcp_ms": 2320.1393,
+     "cls": 0.03000896425160124,
+     "lcp_ms": 2600.2610000000004,
      "runs": 3,
      "cls_observed": 0.027743742653279727,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nfl/charts/league?season=2025&conference=nfc-south",
      "cls": 0.03261073152745162,
-     "lcp_ms": 2390.2450499999995,
+     "lcp_ms": 3615.4627499999992,
      "runs": 3,
      "cls_observed": 0.03234338707345828,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nfl/charts/league?metric=def",
      "cls": 0.03078276325452946,
-     "lcp_ms": 2422.3638,
+     "lcp_ms": 2377.50255,
      "runs": 3,
      "cls_observed": 0.0284560109634232,
      "status": "pass"
@@ -206,8 +206,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b5fd6773d4be017611a85c1a9bc8b9b6e2d259c6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/49778375935"
+    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
    }
   },
   "E6": {
@@ -218,7 +218,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-18T11:11:11.767Z"
+   "generated_at": "2026-12-19T11:10:02.099Z"
   },
   "E5": {
    "status": "n/a",
