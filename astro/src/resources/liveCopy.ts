@@ -127,12 +127,21 @@ export interface LiveRead {
  * claim would cover it, if the minute after kickoff ever shows up in the request log.
  */
 export async function sharedLiveCopy(league: string, gameId: string | number, ttlSeconds: number, processor: string,
-    compute: (shared: boolean) => Promise<string>): Promise<LiveRead> {
+    compute: (shared: boolean) => Promise<string>, validateCopy?: (text: string) => void): Promise<LiveRead> {
     const key = liveKey(league, gameId);
     const found = await readLive(key);
     // R2 down: the read as with the flag off (its edge entry, `shared` false), nothing kept
     if (found === undefined) return { text: await compute(false), stale: false, keep: async () => {} };
-    const kept = found;
+    let kept = found;
+    if (kept && validateCopy) {
+        try {
+            validateCopy(kept.text);
+        } catch {
+            // Never claim or serve an invalid copy. Replace only that version, after
+            // a successful compute. Deleting by key could race a concurrent repair.
+            kept = null;
+        }
+    }
     const now = Date.now();
     const noop = async () => {};
     // ages are taken when served: a fallback comes after a compute that may have run for a while
@@ -154,5 +163,5 @@ export async function sharedLiveCopy(league: string, gameId: string | number, tt
         }
         throw e;
     }
-    return { text, stale: false, keep: () => writeLive(key, text, processor, claimed, now) };
+    return { text, stale: false, keep: () => writeLive(key, text, processor, kept === null ? found?.etag ?? null : claimed, now) };
 }

@@ -1,3 +1,4 @@
+import { loadGzJson } from '../helpers/tables';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 const urls: string[] = [];
@@ -7,7 +8,11 @@ const putTtls: { k: string; ttl: number }[] = [];
 // per-test override of the mocked upstream: return a Response to take over, undefined to fall through
 let respond: ((u: string) => Response | undefined) | null = null;
 let envelope: any = { data: [{ game_id: 1 }], next: null };
-const PROCESSOR = { plays: [{}], teamInfo: { home: { id: '1' }, away: { id: '2' } }, header: { competitions: [{ status: { type: { completed: false } } }] } };
+const capture = loadGzJson('usage-cfb-400869270.json.gz');
+const PROCESSOR = {
+    plays: capture.plays.slice(0, 1), teamInfo: capture.teamInfo,
+    header: { competitions: [{ status: { type: { completed: false } }, competitors: capture.header.competitions[0].competitors }] },
+};
 
 vi.mock('../../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof import('../../src/utils/telemetry')>()),
     wrappedFetch: async (url: string, init?: any) => {
