@@ -8,6 +8,7 @@ import { apiHeaders, wrappedFetch } from "../utils/telemetry"
 import { type League } from "../utils/league"
 import type { EspnPlayerRow, EspnTeamRow } from "../utils/officialBox"
 import { CARD_MAX_AGE, cardState, type CardState, type CardVariant } from "../utils/shareTags"
+import { decodeFootballGame } from './footballResponse'
 import { NoPlaysError, ProcessorError } from "./processorErrors"
 import { liveCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
 
@@ -1264,7 +1265,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
     const stored = typeof read === 'string' ? read : null;
     if (stored !== null) {
         try {
-            return shapeProcessedGame(parsePlays(gameId, stored));
+            return shapeProcessedGame(decodeFootballGame(stored, league, gameId));
         } catch (e) {
             // an unusable copy is processed again below, and the fresh payload replaces it
             console.warn(`settled-final ${key} unusable, processing again: ${e}`);
@@ -1277,7 +1278,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, notFoundTtl, live);
         content = got.text;
         answered = true;
-        pbp = shapeProcessedGame(parsePlays(gameId, content));
+        pbp = shapeProcessedGame(decodeFootballGame(content, league, gameId));
         if (got.stale) {
             OLDER_COPY.set(pbp, cacheTTL);
             STALE_LIVE.add(pbp);
@@ -1296,7 +1297,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
             if (old === READ_FAILED) break;
             if (old === null) continue;
             try {
-                const fallback = shapeProcessedGame(parsePlays(gameId, old));
+                const fallback = shapeProcessedGame(decodeFootballGame(old, league, gameId));
                 console.warn(`settled-final ${key} could not be processed again, serving ${previous}: ${e}`);
                 OLDER_COPY.set(fallback, olderCopyHold(answered, e));
                 return fallback;
@@ -1458,8 +1459,8 @@ export function cardPage(game: ProcessedGame): CardPage {
 export async function retrieveCardPage(gameId: string | number, league: League, cacheTTL: number, source?: string, fallbackOnRetired = false, live = false): Promise<CardPage | null> {
     try {
         const got = await requestProcessLive(gameId, cacheTTL, league, source, fallbackOnRetired, 1, live);
-        const page = cardPage(JSON.parse(got.text));
-        if (page.plays.length) await got.keep(); // never shared without plays: the game page refuses one (parsePlays)
+        const page = cardPage(decodeFootballGame(got.text, league, gameId, true));
+        if (page.plays.length) await got.keep(); // never shared without plays: the game page refuses one
         return page;
     } catch (e) {
         console.error(`ERROR while fetching the processed game for a share card, ${league} ${gameId}: ${e}`);
@@ -1815,7 +1816,7 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         // a year at the edge, as a final's page holds it, under the page's own cache entry (same path, no query); the
         // entry is keyed on PROCESSOR_VERSION, so no stale answer. A bound per id: one stalled game fails alone.
         const content = await requestProcessor(`${league}/${gameId}/process`, 60 * 60 * 24 * 365, '', PACK_PROCESS_TIMEOUT_MS);
-        const game = parsePlays(gameId, content);
+        const game = decodeFootballGame(content, league, gameId);
         shapeProcessedGame(game); // kept only if it renders, as retrieveProcessedGame does
         // ESPN's word, by the page's own rule: a game still live, or final under two days, is never kept as settled
         const { isSettledFinal } = await import('../routes/game');
@@ -1827,21 +1828,5 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         return { state: 'built', processor: PROCESSOR_VERSION, gzipBytes, ms: Date.now() - t0 };
     } catch (e: any) {
         return { state: 'failed', processor, status: e instanceof ProcessorError ? e.status : undefined, error: String(e?.message ?? e).slice(0, 200), ms: Date.now() - t0 };
-    }
-}
-
-function parsePlays(gameId: string | number, content: string): ProcessedGame {
-    try {
-        const resp: ProcessedGame = JSON.parse(content);
-        if (resp.plays.length == 0) {
-            throw new NoPlaysError(`Game ID ${gameId} has no PBP`)
-        }
-        return resp;
-    } catch (e: any) {
-        console.error(`ERROR while processing game ${gameId} plays: ${e}`)
-        if (!(e instanceof NoPlaysError)) {
-            console.error(`HTML content: ${content}`)
-        }
-        throw e;
     }
 }

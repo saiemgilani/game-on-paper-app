@@ -298,6 +298,29 @@ describe("'live-shared-copy' on", () => {
         await expect(live(1)).rejects.toMatchObject({ status: 500 });
     });
 
+    test('a broken processor body cannot enter the live cache through the page or share card', async () => {
+        const { retrieveCardPage } = await import('../src/resources/python');
+        const original = payload('DO_NOT_LOG_THE_BODY');
+        const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            for (const body of [
+                JSON.stringify(original).slice(0, -1),
+                JSON.stringify({ ...original, header: null }),
+                JSON.stringify({ ...original, teamInfo: null }),
+                JSON.stringify({ ...original, plays: [null] }),
+                JSON.stringify({ ...original, plays: 'not an array' }),
+            ]) {
+                net.body = body;
+                await expect(live()).rejects.toMatchObject({ status: 502, message: expect.stringContaining(ID) });
+                expect(await retrieveCardPage(ID, 'cfb', 60, undefined, false, true)).toBeNull();
+                expect(r2.objs.size).toBe(0);
+            }
+            expect(JSON.stringify(log.mock.calls)).not.toContain('DO_NOT_LOG_THE_BODY');
+        } finally {
+            log.mockRestore();
+        }
+    });
+
     test('a payload that does not render (no plays) is never kept as the shared copy', async () => {
         const g = payload('x');
         g.plays = [];
