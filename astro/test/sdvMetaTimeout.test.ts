@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import player from './fixtures/sdv/player-4837248.json';
 
 // Own file: the /v1/meta promise is memoised per module instance, so this needs a fresh one.
 vi.mock('../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof import('../src/utils/telemetry')>()),
@@ -12,7 +13,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof impor
                 s.addEventListener('abort', () => reject(s.reason));
             });
         }
-        return Promise.resolve(new Response(JSON.stringify({ espn_id: '4837248' }), { status: 200 }));
+        return Promise.resolve(Response.json(player));
     } }));
 
 test('a stalled /v1/meta gives up, and the read behind it still answers', async () => {

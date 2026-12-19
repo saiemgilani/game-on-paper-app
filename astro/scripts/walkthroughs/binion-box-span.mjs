@@ -4,9 +4,9 @@
 // The evidence build forces every 'preview' flag on, so the clean URL renders the v2 page.
 export default async (page, base) => {
   await page.goto(base + '/game/401856682', { waitUntil: 'networkidle', timeout: 90_000 });
-  const select = page.locator('#team-stats #span-stats');
-  // the flow exists to exercise this selector: a missing one is a failed recording, not a skip
-  if ((await select.count()) !== 1) throw new Error(`expected one span selector, found ${await select.count()}`);
+  // With the phone layout the sticky bar drives the island and hides its own select.
+  const select = page.locator('#gp-span:visible, #team-stats #span-stats:visible');
+  if ((await select.count()) !== 1) throw new Error(`expected one visible span selector, found ${await select.count()}`);
   // the island hydrates on load; a change event before that would do nothing
   await page.locator('astro-island:not([ssr]) #span-stats').waitFor({ state: 'attached', timeout: 30_000 });
   const box = page.locator('#team-stats table', { has: page.locator('a[href*="robert_binion"]') });
