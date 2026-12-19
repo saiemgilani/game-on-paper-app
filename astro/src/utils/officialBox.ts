@@ -45,7 +45,7 @@ type LineSource = 'espn' | 'pbp';
 /** Seasons whose ESPN team `netPassingYards` is gross (O1). */
 const CFB_NET_PASSING_FROM = 2012;
 /** Seasons whose ESPN team penalties are blank "0-0" (O6). */
-const CFB_PENALTIES_FROM = 2006;
+export const CFB_PENALTIES_FROM = 2006;
 
 const n = (v: unknown): number | null => {
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;

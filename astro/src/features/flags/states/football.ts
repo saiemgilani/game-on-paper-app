@@ -510,6 +510,9 @@ export const football = {
     // ESPN's box (utils/officialBox.ts officialTeamBox), full game only. Off: the panel is unchanged.
     // The player lines' ESPN counts are a fix and are not behind this flag.
     'official-team-box': 'on',
+    // Full-game penalties by unit in Team Stats. Each team keeps ESPN's official
+    // totals. A split requires complete play attribution and matching counts and yards.
+    'penalty-breakdown': 'preview',
     // G16: the game page's Team Stats panel gets an All / Non-garbage toggle beside "Show only" (full game, college games
     // with garbage time: the processor's advBoxScoreNonGarbage, sportsdataverse-py's flag_garbage_time margins), and its
     // Overall box gets a Def Run Stop Rate row (its Power Success Rate row was dropped 2026-12-13, Jack: almost always 0%

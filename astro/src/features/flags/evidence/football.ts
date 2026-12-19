@@ -254,6 +254,11 @@ export const football = {
         sources: ["the game page's own payload (its drives and plays)"],
         prs: [GOP_INBOX_PR],
     },
+    'penalty-breakdown': {
+        leagues: ['cfb', 'nfl'], routes: ['/game/401729745', '/nfl/game/401872922'], reads: [],
+        sources: ["ESPN team box and the game's penalty flags"],
+        prs: [885],
+    },
     'decision-in-team-stats': {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
