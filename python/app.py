@@ -1,5 +1,5 @@
-from functools import wraps
-import math
+from dataclasses import dataclass
+from functools import partial, wraps
 import re
 from typing import Any, TypeGuard
 
@@ -34,13 +34,9 @@ from sentry_scrub import init_sentry
 import gop_routes
 import espn_proxy
 import dq
-import game_story
-import paper_index
+from football_pipeline import FootballGame
 import qa
 import share_card
-from sportsdataverse.cfb import cfb_drive_summary as drive_summary
-from sportsdataverse.cfb import cfb_situational_stats as situational_stats
-import span_box
 import playoff_projection
 
 # Source switch (football-sources Stage 4). The allowed values ARE the
@@ -97,12 +93,6 @@ def _provenance(served: str, requested: str, fallback_used: bool) -> dict:
         "contract_version": _SDV_VERSION,
         "contract_sha": _SDV_SHA,
     }
-
-# span key -> drive-summary period windows (drives book to their start quarter)
-_SPAN_PERIODS = {
-    "q1": {1}, "q2": {2}, "q3": {3}, "q4": {4},
-    "h1": {1, 2}, "h2": {3, 4}, "ot": "ot",
-}
 
 HTTP_TOKEN = os.getenv("PYTHON_HTTP_TOKEN")
 if not HTTP_TOKEN:  # a raise, not an assert: `python -O` would strip an assert and start the server anyway
@@ -346,237 +336,6 @@ def live_games_capped(func):
     return run
 
 
-
-# Flat columns sdv-py adds that the site rebuilds as nested objects below;
-# dropped from every record after the fold so the payload carries each once.
-_BAD_COLS = [
-    "start.distance",
-    "start.yardLine",
-    "start.team.id",
-    "start.down",
-    "start.yardsToEndzone",
-    "start.posTeamTimeouts",
-    "start.defTeamTimeouts",
-    "start.defPosTeamTimeouts",
-    "start.shortDownDistanceText",
-    "start.possessionText",
-    "start.downDistanceText",
-    "start.pos_team_timeouts",
-    "start.def_pos_team_timeouts",
-    "clock.displayValue",
-    "type.id",
-    "type.text",
-    "type.abbreviation",
-    "end.distance",
-    "end.yardLine",
-    "end.team.id",
-    "end.down",
-    "end.yardsToEndzone",
-    "end.posTeamTimeouts",
-    "end.defTeamTimeouts",
-    "end.defPosTeamTimeouts",
-    "end.shortDownDistanceText",
-    "end.possessionText",
-    "end.downDistanceText",
-    "end.pos_team_timeouts",
-    "end.def_pos_team_timeouts",
-    "expectedPoints.before",
-    "expectedPoints.after",
-    "expectedPoints.added",
-    "winProbability.before",
-    "winProbability.after",
-    "winProbability.added",
-    "scoringType.displayName",
-    "scoringType.name",
-    "scoringType.abbreviation",
-]
-
-
-def _game_drives(processed_game):
-    """ESPN's drives grouping in game order, each drive exactly once.
-
-    A live ESPN summary lists the drive in ``drives.current`` inside
-    ``drives.previous`` as well (DEN @ KC 401872931, 2026-09-14), so appending
-    ``current`` to ``previous`` counted that drive twice: an extra drive for
-    the team, a 23rd chart row where 22 drives were played, and every average
-    (scoring %, yards, plays, time of possession) skewed. The frontend's drives
-    table already dedupes by id; the drive summary never did. First occurrence
-    wins, which keeps game order.
-    """
-    grouping = processed_game.get("drives") or {}
-    drives = list(grouping.get("previous") or [])
-    if grouping.get("current"):
-        drives.append(grouping["current"])
-    seen, unique = set(), []
-    for drive in drives:
-        key = drive.get("id") if isinstance(drive, dict) else None
-        if key is not None:
-            if key in seen:
-                continue
-            seen.add(key)
-        unique.append(drive)
-    return unique
-
-
-def _frameless_features(game):
-    """The frame-dependent features a request loses when ``plays_frame`` is absent.
-
-    Span boxes are listed only when span_box's own lookup also comes up empty:
-    it falls back to ``plays_json`` when that is still a polars frame, so the
-    log must not report a feature skipped that in fact rendered.
-    """
-    if getattr(game, "plays_frame", None) is not None:
-        return []
-    skipped = ["drive summary", "situational stats"]
-    if span_box._plays_frame(game) is None:
-        skipped.append("span boxes")
-    skipped.append("paper index")
-    return skipped
-
-
-def _reshape_records(plays):
-    """Fold sdv-py's flat dotted columns back into ESPN's nested shape.
-
-    League-agnostic: CFBPlayProcess and NFLPlayProcess emit the same dotted
-    columns for everything read here. Mutates ``plays`` in place; non-finite
-    floats become None so orjson emits null rather than raising.
-    """
-    for record in plays:
-        record["clock"] = {
-            "displayValue": record["clock.displayValue"],
-            "minutes": record["clock.minutes"],
-            "seconds": record["clock.seconds"],
-        }
-
-        record["type"] = {
-            "id": record["type.id"],
-            "text": record["type.text"],
-            "abbreviation": record["type.abbreviation"],
-        }
-        record["modelInputs"] = {
-            "start": {
-                "down": record["start.down"],
-                "distance": record["start.distance"],
-                "yardsToEndzone": record["start.yardsToEndzone"],
-                "TimeSecsRem": record["start.TimeSecsRem"],
-                "adj_TimeSecsRem": record["start.adj_TimeSecsRem"],
-                "pos_score_diff": record["pos_score_diff_start"],
-                "posTeamTimeouts": record["start.posTeamTimeouts"],
-                "defTeamTimeouts": record["start.defPosTeamTimeouts"],
-                "ExpScoreDiff": record["start.ExpScoreDiff"],
-                "ExpScoreDiff_Time_Ratio": record["start.ExpScoreDiff_Time_Ratio"],
-                "spread_time": record["start.spread_time"],
-                "pos_team_receives_2H_kickoff": record[
-                    "start.pos_team_receives_2H_kickoff"
-                ],
-                "is_home": record["start.is_home"],
-                "period": record["period"],
-            },
-            "end": {
-                "down": record["end.down"],
-                "distance": record["end.distance"],
-                "yardsToEndzone": record["end.yardsToEndzone"],
-                "TimeSecsRem": record["end.TimeSecsRem"],
-                "adj_TimeSecsRem": record["end.adj_TimeSecsRem"],
-                "posTeamTimeouts": record["end.posTeamTimeouts"],
-                "defTeamTimeouts": record["end.defPosTeamTimeouts"],
-                "pos_score_diff": record["pos_score_diff_end"],
-                "ExpScoreDiff": record["end.ExpScoreDiff"],
-                "ExpScoreDiff_Time_Ratio": record["end.ExpScoreDiff_Time_Ratio"],
-                "spread_time": record["end.spread_time"],
-                "pos_team_receives_2H_kickoff": record[
-                    "end.pos_team_receives_2H_kickoff"
-                ],
-                "is_home": record["end.is_home"],
-                "period": record["period"],
-            },
-        }
-
-        record["expectedPoints"] = {
-            "before": record["EP_start"],
-            "after": record["EP_end"],
-            "added": record["EPA"],
-        }
-
-        record["winProbability"] = {
-            "before": record["wp_before"],
-            "after": record["wp_after"],
-            "added": record["wpa"],
-        }
-
-        record["start"] = {
-            "team": {
-                "id": record["start.team.id"],
-            },
-            "pos_team": {
-                "id": record["start.pos_team.id"],
-                "name": record["start.pos_team.name"],
-            },
-            "def_pos_team": {
-                "id": record["start.def_pos_team.id"],
-                "name": record["start.def_pos_team.name"],
-            },
-            "distance": record["start.distance"],
-            "yardLine": record["start.yardLine"],
-            "down": record["start.down"],
-            "yardsToEndzone": record["start.yardsToEndzone"],
-            "homeScore": record["start.homeScore"],
-            "awayScore": record["start.awayScore"],
-            "pos_team_score": record["start.pos_team_score"],
-            "def_pos_team_score": record["start.def_pos_team_score"],
-            "pos_score_diff": record["pos_score_diff_start"],
-            "posTeamTimeouts": record["start.posTeamTimeouts"],
-            "defTeamTimeouts": record["start.defPosTeamTimeouts"],
-            "ExpScoreDiff": record["start.ExpScoreDiff"],
-            "ExpScoreDiff_Time_Ratio": record["start.ExpScoreDiff_Time_Ratio"],
-            # ESPN omits these on kickoff-only payloads (first ~40s of a live game),
-            # so sdv-py's frame has no such column at all -- not even a null.
-            "shortDownDistanceText": record.get("start.shortDownDistanceText"),
-            "possessionText": record.get("start.possessionText"),
-            "downDistanceText": record.get("start.downDistanceText"),
-            "posTeamSpread": record["start.pos_team_spread"],
-        }
-
-        record["end"] = {
-            "team": {
-                "id": record["end.team.id"],
-            },
-            "pos_team": {
-                "id": record["end.pos_team.id"],
-                "name": record["end.pos_team.name"],
-            },
-            "def_pos_team": {
-                "id": record["end.def_pos_team.id"],
-                "name": record["end.def_pos_team.name"],
-            },
-            "distance": record["end.distance"],
-            "yardLine": record["end.yardLine"],
-            "down": record["end.down"],
-            "yardsToEndzone": record["end.yardsToEndzone"],
-            "homeScore": record["end.homeScore"],
-            "awayScore": record["end.awayScore"],
-            "pos_team_score": record["end.pos_team_score"],
-            "def_pos_team_score": record["end.def_pos_team_score"],
-            "pos_score_diff": record["pos_score_diff_end"],
-            "posTeamTimeouts": record["end.posTeamTimeouts"],
-            "defPosTeamTimeouts": record["end.defPosTeamTimeouts"],
-            "ExpScoreDiff": record["end.ExpScoreDiff"],
-            "ExpScoreDiff_Time_Ratio": record["end.ExpScoreDiff_Time_Ratio"],
-            "shortDownDistanceText": record.get("end.shortDownDistanceText"),
-            "possessionText": record.get("end.possessionText"),
-            "downDistanceText": record.get("end.downDistanceText"),
-        }
-
-        # remove added columns
-        for k in list(record.keys()):
-            if k in _BAD_COLS:
-                del record[k]
-                continue
-            v = record[k]
-            if isinstance(v, float) and not math.isfinite(v):
-                record[k] = None
-
-
 # league -> (processor class, name of its ESPN fetch method). The pipeline,
 # box-score builder and record shape are shared by both sdv-py processors;
 # only construction and the fetch differ.
@@ -635,15 +394,63 @@ def _bounded_roster(game_id: int):
         return []
 
 
-def _fill_success(plays):
-    """CFBPlayProcess emits `success`; NFLPlayProcess does not. Same definition
-    as nflfastR (EPA > 0) so the two leagues' play filters agree."""
-    if plays and "success" not in plays[0]:
-        for record in plays:
-            epa = record.get("EPA")
-            record["success"] = bool(
-                isinstance(epa, (int, float)) and math.isfinite(epa) and epa > 0
-            )
+@dataclass(slots=True)
+class FootballSource:
+    processor: Any
+    payload: dict | None
+    served: str
+    fallback: bool
+    provenance: dict | None
+
+
+def _fetch_football(league: str, game_id: int, source: str | None, timings: dict) -> FootballSource:
+    """Dispatch already returns a processed game. ESPN still needs the participant-aware pipeline."""
+    cls, fetch_name = _PROCESSORS[league]
+    if source is None or source == "espn":
+        # The unchanged path. Deliberately NOT dispatch's espn adapter: that
+        # one runs the processor with join_participants=False, which would
+        # cost the default response its participant-derived columns.
+        game = cls(gameId=game_id)
+        game.join_participants = True
+        # serving requests: skip the per-athlete lookups for names the participants
+        # sidecar omits (sportsdataverse-py#1034 reads this; the processor's own roster
+        # fetch is three requests from that release on)
+        setattr(game, "resolve_missing", False)  # optional hook read via getattr by sdv-py
+        with stage(timings, "espn_fetch"):
+            getattr(game, fetch_name)()
+        # the processor's own condition for fetching a roster (cfb_pbp __attach_player_ids)
+        if (
+            _game_roster_entries is not None
+            and isinstance(game, CFBPlayProcess)
+            and game.join_participants
+            and game.game_roster is None
+        ):
+            with stage(timings, "roster_fetch"):
+                game.game_roster = _bounded_roster(game_id)
+
+        return FootballSource(game, None, "espn", False, None)
+
+    with stage(timings, "source_dispatch"):
+        if _dispatch_game is None:
+            raise RuntimeError("football source dispatch unavailable")
+        dispatched = _dispatch_game(league, game_id, source=source)
+    provenance = dispatched.provenance
+    return FootballSource(dispatched.processor, dispatched.game, provenance["served"], provenance["fallback"], provenance)
+
+
+def _log_football_fetch(game_id, timings, served="espn", status=200, error=None):
+    TEL.push(
+        "upstream_log",
+        {
+            "service": "python",
+            "target": f"{served}_pbp",
+            "status": status,
+            "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
+            "ok": error is None,
+            "game_id": str(game_id),
+            "error": error,
+        },
+    )
 
 
 def _process_game(league: str, game_id: int, source: str | None = None):
@@ -651,253 +458,29 @@ def _process_game(league: str, game_id: int, source: str | None = None):
 
     Only Game on Paper's 'source-switch' path (an admin's ?source= or a pin) sends `?source=`, so
     `source is None` keeps the ESPN path -- request, response and cache key --
-    exactly as it was. A named source goes through the sportsdataverse-py
+    exactly as it was. A non-ESPN source goes through the sportsdataverse-py
     contract's dispatch, which validates the adapted summary and falls through
     the league's order with ESPN as the terminal fallback.
     """
     timings = {}
+    fetch_logged = False
     if source is not None and source not in _source_order(league):
         return _unknown_source(league, source)
     try:
-        cls, fetch_name = _PROCESSORS[league]
-        # the dict itself, filled in place by stage(): a failed request still logs the stages it reached
         g.gop_meta = {"game_id": str(game_id), "league": league, "timings": timings}
-        espn_logged = False
-        if source is None or source == "espn":
-            # The unchanged path. Deliberately NOT dispatch's espn adapter: that
-            # one runs the processor with join_participants=False, which would
-            # cost the default response its participant-derived columns.
-            game = cls(gameId=game_id)
-            game.join_participants = True
-            # serving requests: skip the per-athlete lookups for names the participants
-            # sidecar omits (sportsdataverse-py#1034 reads this; the processor's own roster
-            # fetch is three requests from that release on)
-            setattr(game, "resolve_missing", False)  # optional hook read via getattr by sdv-py
-            with stage(timings, "espn_fetch"):
-                getattr(game, fetch_name)()
-            # the processor's own condition for fetching a roster (cfb_pbp __attach_player_ids)
-            if (
-                _game_roster_entries is not None
-                and isinstance(game, CFBPlayProcess)
-                and game.join_participants
-                and game.game_roster is None
-            ):
-                with stage(timings, "roster_fetch"):
-                    game.game_roster = _bounded_roster(game_id)
-            served, fallback_used, processed_game = "espn", False, None
-            dispatch_prov = None
-        else:
-            # dispatch fetches, validates against the contract and runs the
-            # processor in one call; ESPN stays the terminal fallback inside it.
-            with stage(timings, "source_dispatch"):  # fetch AND processing, so not espn_fetch
-                if _dispatch_game is None:
-                    raise RuntimeError("football source dispatch unavailable")
-                dispatched = _dispatch_game(league, game_id, source=source)
-            game, processed_game = dispatched.processor, dispatched.game
-            dispatch_prov = dispatched.provenance
-            served = dispatch_prov["served"]
-            fallback_used = dispatch_prov["fallback"]
-        TEL.push(
-            "upstream_log",
-            {
-                "service": "python",
-                "target": "espn_pbp" if served == "espn" else f"{served}_pbp",
-                "status": 200,
-                "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
-                "ok": True,
-                "game_id": str(game_id),
-                "error": None,
-            },
-        )
-        espn_logged = True
+        fetched = _fetch_football(league, game_id, source, timings)
+        _log_football_fetch(game_id, timings, fetched.served)
+        fetch_logged = True
+        game, processed_game = fetched.processor, fetched.payload
         if processed_game is None:
             with stage(timings, "pipeline"):
                 processed_game = game.run_processing_pipeline()
 
-        # sportsdataverse skips the models for a final with too few (<50) or too many (>500) plays
-        # (corrupt_pbp_check) and hands back the feed's plays unmodelled: nothing to page, so the
-        # clean 404, not a KeyError in _reshape_records (Sentry GAMEONPAPER-3, 2006-16 partial CFB
-        # games). Only when the models really were skipped: plays_frame is set on the modelled path
-        # alone, and the pipeline drops admin rows, so a modelled final can end under 50 plays.
-        # A game with no plays (pregame, or a final ESPN never charted) keeps its 200, as before.
-        corrupt = getattr(game, "corrupt_pbp_check", None)  # test doubles lack it
-        if (
-            processed_game["plays"]
-            and corrupt is not None
-            and getattr(game, "plays_frame", None) is None
-            and corrupt()
-        ):
-            raise NoDataError(f"{len(processed_game['plays'])} unmodelled plays: pbp too partial to model")
-
-        _fill_success(processed_game["plays"])
-        _reshape_records(processed_game["plays"])
-
-        # Additive, and only on the flagged path: a response with no `?source=`
-        # stays byte-for-byte what it is today, so the classic game page and
-        # every other consumer are untouched.
+        football = FootballGame(league, game_id, game, processed_game, partial(stage, timings))
+        football.normalize()
         if source is not None:
-            processed_game["provenance"] = _provenance(served, source, fallback_used)
-
-        # Every block below reads the processor's enriched polars frame and is
-        # fail-open, so a processor that never exposes one (NFLPlayProcess
-        # before sportsdataverse-py's plays_frame landed) silently drops them.
-        # Say so once per request instead of letting features vanish unlogged.
-        skipped = _frameless_features(game)
-        if skipped:
-            logging.getLogger("root").warning(
-                f"{league} processor exposed no plays_frame for {game_id}: {', '.join(skipped)} skipped"
-            )
-
-        # Both of these must precede serialization: the span swap mutates
-        # processed_game, and everything after `return` is dead code -- which is
-        # exactly where the DQ emit sat unnoticed until CodeRabbit flagged the
-        # ordering (gop.dq_boxscore had zero rows since #192 merged).
-        # StatBroadcast-style drive summary/chart. Cheap (one pass over ~25
-        # drives + a few frame aggregations), so it ships on every response;
-        # fail-open like everything else on this route.
-        try:
-            frame = getattr(game, "plays_frame", None)
-            drv = _game_drives(processed_game)
-            if frame is not None and drv:
-                with stage(timings, "drive_summary"):
-                    summary = drive_summary.create_drive_summary(
-                        drv, frame,
-                        frame["homeTeamId"][0], frame["awayTeamId"][0],
-                    )
-                if summary:
-                    processed_game["driveSummary"] = summary
-        except Exception as e:  # a summary must never cost the page
-            logging.getLogger("root").warning(
-                f"drive summary failed for {game_id}: {e}"
-            )
-
-        # Situational team stats (metrics-note inventory), same contract.
-        try:
-            frame = getattr(game, "plays_frame", None)
-            if frame is not None:
-                with stage(timings, "situational"):
-                    sit = situational_stats.create_situational_stats(
-                        frame, frame["homeTeamId"][0], frame["awayTeamId"][0]
-                    )
-                if sit:
-                    processed_game["situationalStats"] = sit
-        except Exception as e:  # observability must never cost a render
-            logging.getLogger("root").warning(
-                f"situational stats failed for {game_id}: {e}"
-            )
-
-        # Every standard window's box, drive summary, and situational slice
-        # ships on every response, so the frontend switches spans in place
-        # without a reload. Window-inherent sections (two-minute, middle-8,
-        # pace, non-garbage, 4th-down report) stay on the full-game objects
-        # only.
-        try:
-            with stage(timings, "span_boxes"):
-                boxes = span_box.all_span_boxes(game)
-            if boxes:
-                processed_game["advBoxScoreSpans"] = boxes
-        except Exception as e:  # a bad window must never cost the page
-            logging.getLogger("root").warning(
-                f"all-span boxes failed for {game_id}: {e}"
-            )
-
-        # The full-game box without garbage time (the Team Stats All /
-        # Non-garbage toggle). College only: the margins are sportsdataverse-py's
-        # college lines. Absent when no play is garbage time; fail-open.
-        if league == "cfb":
-            try:
-                with stage(timings, "non_garbage"):
-                    box = span_box.non_garbage_box(game)
-                if box:
-                    processed_game["advBoxScoreNonGarbage"] = box
-            except Exception as e:  # the toggle must never cost the page
-                logging.getLogger("root").warning(
-                    f"non-garbage box failed for {game_id}: {e}"
-                )
-
-        # Paper Index: one who-won-on-paper share from six fitted margins
-        # (python/paper_index.py; trained by tools/fit_paper_index.py).
-        # Always the FULL game -- a span page still describes the whole game's
-        # paper story -- and fail-open like everything else here.
-        try:
-            frame = getattr(game, "plays_frame", None)
-            if frame is not None:
-                with stage(timings, "paper_index"):
-                    pidx = paper_index.compute(
-                        frame, frame["homeTeamId"][0], frame["awayTeamId"][0], league=league
-                    )
-                if pidx:
-                    processed_game["paperIndex"] = pidx
-        except Exception as e:  # the index must never cost the page
-            logging.getLogger("root").warning(
-                f"paper index failed for {game_id}: {e}"
-            )
-
-        # Game story (how the winner won it): sdv-py's cfb_game_story / nfl_game_story on the same frame, finals
-        # only; the page reads it only where the 'game-story' flag is on. Fail-open like everything else here.
-        try:
-            completed = bool((((processed_game.get("header") or {}).get("competitions") or [{}])[0].get("status") or {}).get("type", {}).get("completed"))
-            with stage(timings, "game_story"):
-                story = game_story.football(getattr(game, "plays_frame", None), league, completed)
-            if story:
-                processed_game["gameStory"] = story
-        except Exception as e:  # the story must never cost the page
-            logging.getLogger("root").warning(f"game story failed for {game_id}: {e}")
-
-        # Drive starts in EP units (the Drives table's EP row), for the whole game
-        # and every window. sportsdataverse-py ships it in the drives box
-        # (sportsdataverse-py#836); until the lock moves past that merge,
-        # paper_index.add_start_ep fills the rows that lack it (the drives with a
-        # snap in the window, each at its real start). Fail-open like everything else here.
-        try:
-            frame = getattr(game, "plays_frame", None)
-            if frame is not None:
-                paper_index.add_start_ep(
-                    (processed_game.get("advBoxScore") or {}).get("drives"), frame, league
-                )
-                for key, box in (processed_game.get("advBoxScoreSpans") or {}).items():
-                    parsed = span_box.parse_span(key)
-                    if parsed is not None and isinstance(box, dict):
-                        paper_index.add_start_ep(box.get("drives"), frame, league, window=parsed[1])
-        except Exception as e:  # a missing row must never cost the page
-            logging.getLogger("root").warning(f"drive-start EP failed for {game_id}: {e}")
-
-        try:
-            frame = getattr(game, "plays_frame", None)
-            drv_all = _game_drives(processed_game)
-            if frame is not None:
-                with stage(timings, "span_summaries"):  # one stage for the whole window loop
-                    hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
-                    ds_spans, sit_spans = {}, {}
-                    for key, per in _SPAN_PERIODS.items():
-                        parsed = span_box.parse_span(key)
-                        if parsed is None:
-                            continue
-                        _, expr = parsed
-                        try:  # one bad window must not cost the others
-                            if drv_all:
-                                w = drive_summary.create_drive_summary(
-                                    drv_all, frame, hid, aid, periods=per
-                                )
-                                if w:
-                                    ds_spans[key] = w
-                            w = situational_stats.create_situational_stats(
-                                frame, hid, aid, window_expr=expr
-                            )
-                            if w:
-                                sit_spans[key] = w
-                        except Exception as e:
-                            logging.getLogger("root").warning(
-                                f"span summaries window {key} failed: {e}"
-                            )
-                    if ds_spans:
-                        processed_game["driveSummarySpans"] = ds_spans
-                    if sit_spans:
-                        processed_game["situationalStatsSpans"] = sit_spans
-        except Exception as e:  # a bad window must never cost the page
-            logging.getLogger("root").warning(
-                f"all-span summaries failed for {game_id}: {e}"
-            )
+            processed_game["provenance"] = _provenance(fetched.served, source, fetched.fallback)
+        football.enrich()
 
         # Data-quality signal on every response (python/qa.py): the packaged
         # per-game gate when the pin carries it, plus the live-poll rules while
@@ -908,7 +491,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
             with stage(timings, "qa"):
                 processed_game["qa"] = qa.build(
                     game, processed_game, league, game_id,
-                    provenance=dispatch_prov, sdv_version=_SDV_VERSION, sdv_sha=_SDV_SHA,
+                    provenance=fetched.provenance, sdv_version=_SDV_VERSION, sdv_sha=_SDV_SHA,
                 )
             # ...and onto this request's telemetry row, so the route timing and
             # the quality of what it served are one sample rather than two
@@ -922,7 +505,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         try:
             # the DQ tables are ESPN's baseline (latest rows per game): an admin's render from another
             # source must not replace it
-            if served == "espn":
+            if fetched.served == "espn":
                 _emit_dq(game_id, game, processed_game)
         except Exception as e:  # observability must never cost a render
             logging.getLogger("root").warning(f"dq emit failed for {game_id}: {e}")
@@ -938,10 +521,7 @@ def _process_game(league: str, game_id: int, source: str | None = None):
                 option=orjson.OPT_SERIALIZE_NUMPY | orjson.OPT_NON_STR_KEYS,
             )
         response = Response(body_bytes, mimetype="application/json")
-        # timings["total"] = time.perf_counter() - request_start
-        # response.headers["Server-Timing"] = _server_timing_header(timings)
         response.headers["X-Result-Cache"] = "MISS"
-        # _emit_metrics(timings, gameId, 200)
         return response, 200
     except AssetFetchError as e:
         # the fetch FAILED (an ESPN outage, a rate limit): the answer is unknown, not a bug here, so no
@@ -949,19 +529,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         # copy 5 minutes, not the hour it holds one after a 500. X-GOP-No-Retry: sdv-py already retried
         # ESPN, so the Worker's busy retry would only hold a heavy worker 4 more times per render.
         logging.getLogger("root").warning(f"{league} {game_id}: ESPN fetch failed: {e}")
-        if not locals().get("espn_logged"):
-            TEL.push(
-                "upstream_log",
-                {
-                    "service": "python",
-                    "target": "espn_pbp",
-                    "status": None,
-                    "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
-                    "ok": False,
-                    "game_id": str(game_id),
-                    "error": ("AssetFetchError: %s" % (e,))[:500],
-                },
-            )
+        if not fetch_logged:
+            _log_football_fetch(game_id, timings, error=("AssetFetchError: %s" % (e,))[:500], status=None)
         g.gop_meta = {**getattr(g, "gop_meta", {}), "render_outcome": "failed"}
         resp = jsonify({"status": "bad", "message": "ESPN is unavailable. Try again shortly."})
         resp.headers["Retry-After"] = "5"
@@ -971,19 +540,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         logging.getLogger("root").error(
             "Error while processing PBP on Python side, threw 404: %r (%s)" % (e, e)
         )
-        if not locals().get("espn_logged"):  # fetch itself failed; don't double-count
-            TEL.push(
-                "upstream_log",
-                {
-                    "service": "python",
-                    "target": "espn_pbp",
-                    "status": None,
-                    "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
-                    "ok": False,
-                    "game_id": str(game_id),
-                    "error": ("KeyError: %r" % (e,))[:500],
-                },
-            )
+        if not fetch_logged:
+            _log_football_fetch(game_id, timings, error=("KeyError: %r" % (e,))[:500], status=None)
         TEL.log_error(
             "ESPN payload malformed (KeyError: %r)" % (e,),
             path=request.path,
@@ -1001,19 +559,8 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         # before a bowl's teams are set. A clean 404, as the basketball route's; a 500 here is a 503
         # game page (routes/game.ts), and a TBD-vs-TBD bowl preview is not an outage.
         logging.getLogger("root").info(f"{league} {game_id}: no data to process: {e}")
-        if not locals().get("espn_logged"):  # raised by the fetch itself: ESPN answered, with no game
-            TEL.push(
-                "upstream_log",
-                {
-                    "service": "python",
-                    "target": "espn_pbp",
-                    "status": 404,
-                    "duration_ms": timings.get("espn_fetch_ms", timings.get("source_dispatch_ms")),
-                    "ok": True,
-                    "game_id": str(game_id),
-                    "error": None,
-                },
-            )
+        if not fetch_logged:
+            _log_football_fetch(game_id, timings, status=404)
         g.gop_meta = {**getattr(g, "gop_meta", {}), "render_outcome": "failed"}
         return jsonify({"status": "bad", "message": "No data available for this game."}), 404
     except Exception as e:

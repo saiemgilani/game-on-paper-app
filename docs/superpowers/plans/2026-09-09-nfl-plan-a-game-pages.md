@@ -23,118 +23,29 @@
 
 ---
 
-### Task 1: Extract the record reshaper from the CFB route
+### Task 1: Share the football record reshaper
 
-**Files:**
-- Modify: `python/app.py:94-283` (the `process` view) — pull the per-record reshaping loop into a module-level function.
-- Test: `python/tests/test_reshape.py` (new)
-
-**Interfaces:**
-- Produces: `app._reshape_records(plays: list[dict]) -> None` (mutates in place; same semantics as today's loop: nests `clock`, `type`, `modelInputs`, `expectedPoints`, `winProbability`, `start`, `end`; deletes every key in `_BAD_COLS`; non-finite floats → `None`). `_BAD_COLS: list[str]` becomes a module constant (the current inline `bad_cols` list, verbatim).
-
-- [ ] **Step 1: Write the failing test**
+**Implemented.** The current [record adapter](../../../python/football_records.py)
+exports `football_records.reshape_records(plays)`. It folds dotted keys into the
+game page's nested payload in place, removes duplicated flat columns and converts
+non-finite floats to `None`. The [contract tests](../../../python/tests/test_reshape.py)
+cover nesting and optional fields. Importing this helper needs no Flask token.
 
 ```python
-# python/tests/test_reshape.py
-import math
+import football_records
 
-import app
-
-
-def _record(**over):
-    base = {
-        "clock.displayValue": "12:34", "clock.minutes": 12, "clock.seconds": 34,
-        "type.id": "5", "type.text": "Rush", "type.abbreviation": "RUSH",
-        "start.down": 1, "start.distance": 10, "start.yardsToEndzone": 75,
-        "start.TimeSecsRem": 1800, "start.adj_TimeSecsRem": 3600, "pos_score_diff_start": 0,
-        "start.posTeamTimeouts": 3, "start.defPosTeamTimeouts": 3, "start.ExpScoreDiff": 0.1,
-        "start.ExpScoreDiff_Time_Ratio": 0.0, "start.spread_time": -2.0,
-        "start.pos_team_receives_2H_kickoff": 1, "start.is_home": 1, "period": 1,
-        "end.down": 2, "end.distance": 7, "end.yardsToEndzone": 72, "end.TimeSecsRem": 1770,
-        "end.adj_TimeSecsRem": 3570, "end.posTeamTimeouts": 3, "end.defPosTeamTimeouts": 3,
-        "end.ExpScoreDiff": 0.2, "end.ExpScoreDiff_Time_Ratio": 0.0, "end.spread_time": -2.0,
-        "end.pos_team_receives_2H_kickoff": 1, "pos_score_diff_end": 0,
-        "EP_start": 1.0, "EP_end": 1.3, "EPA": 0.3, "wp_before": 0.5, "wp_after": 0.51, "wpa": 0.01,
-        "start.team.id": "1", "start.pos_team.id": "1", "start.pos_team.name": "A",
-        "start.def_pos_team.id": "2", "start.def_pos_team.name": "B",
-        "start.pos_team_score": 0, "start.def_pos_team_score": 0, "start.homeScore": 0, "start.awayScore": 0,
-        "start.yardLine": 25, "start.pos_team_spread": -2.0,
-        "end.team.id": "1", "end.pos_team.id": "1", "end.pos_team.name": "A",
-        "end.def_pos_team.id": "2", "end.def_pos_team.name": "B",
-        "end.pos_team_score": 0, "end.def_pos_team_score": 0, "end.homeScore": 0, "end.awayScore": 0,
-        "end.yardLine": 28, "end.is_home": 1,
-        "start.shortDownDistanceText": "1st & 10", "start.possessionText": "A 25", "start.downDistanceText": "1st & 10 at A 25",
-        "end.shortDownDistanceText": "2nd & 7", "end.possessionText": "A 28", "end.downDistanceText": "2nd & 7 at A 28",
-        "expectedPoints.before": 1.0, "winProbability.before": 0.5, "scoringType.name": None,
-        "text": "rush for 3 yards", "some_nan": float("nan"),
-    }
-    base.update(over)
-    return base
-
-
-def test_reshape_nests_and_strips():
-    recs = [_record()]
-    app._reshape_records(recs)
-    r = recs[0]
-    assert r["clock"] == {"displayValue": "12:34", "minutes": 12, "seconds": 34}
-    assert r["type"]["abbreviation"] == "RUSH"
-    assert r["modelInputs"]["start"]["down"] == 1 and r["modelInputs"]["end"]["distance"] == 7
-    assert r["start"]["pos_team"]["id"] == "1" and r["end"]["def_pos_team"]["name"] == "B"
-    assert r["start"]["shortDownDistanceText"] == "1st & 10"
-    for gone in ("clock.displayValue", "type.id", "start.down", "expectedPoints.before", "winProbability.before", "scoringType.name"):
-        assert gone not in r
-    assert r["some_nan"] is None
-    assert r["text"] == "rush for 3 yards"  # untouched passthrough
-
-
-def test_reshape_tolerates_missing_optional_text_fields():
-    rec = _record()
-    for k in ("start.shortDownDistanceText", "start.possessionText", "end.shortDownDistanceText", "end.possessionText", "end.downDistanceText"):
-        del rec[k]
-    app._reshape_records([rec])
-    assert rec["start"]["shortDownDistanceText"] is None
+football_records.reshape_records(processed_game["plays"])
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+[FootballGame.normalize](../../../python/football_pipeline.py) runs this step once
+for CFB and NFL. The [Flask route](../../../python/app.py) calls the adapter after
+the SportsDataverse processor runs. Avoid reshaping the same records twice.
 
-Run: `cd /mnt/sdv_repos/gop-nfl-wt/python && PYTHON_HTTP_TOKEN=test ./.venv/bin/python -m pytest tests/test_reshape.py -q`
-Expected: FAIL — `AttributeError: module 'app' has no attribute '_reshape_records'`. (Existing tests import `app` with the env var set; keep that pattern — `app.py` asserts `PYTHON_HTTP_TOKEN` at import.)
+Run `uv run pytest -q tests/test_reshape.py` from `python/`. For a full route
+replay, set `PYTHON_HTTP_TOKEN` to `test` and include `tests/test_usage_box_route.py`.
 
-- [ ] **Step 3: Extract the helper**
-
-In `python/app.py`: move the inline `bad_cols = [...]` list (lines ~121–160) to module scope as `_BAD_COLS` directly above `def process`. Then move the whole `for record in processed_game["plays"]:` loop body (from `record["clock"] = {...}` through the `for k in list(record.keys()):` cleanup) into:
-
-```python
-def _reshape_records(plays):
-    """Fold sdv-py's flat dotted columns back into ESPN's nested shape.
-
-    League-agnostic: CFBPlayProcess and NFLPlayProcess emit the same dotted
-    columns for everything this reads. Mutates ``plays`` in place.
-    """
-    for record in plays:
-        # ... (the existing loop body, verbatim, indented one level less) ...
-        for k in list(record.keys()):
-            if k in _BAD_COLS:
-                del record[k]
-                continue
-            v = record[k]
-            if isinstance(v, float) and not math.isfinite(v):
-                record[k] = None
-```
-
-and replace the loop in `process` with one line: `_reshape_records(processed_game["plays"])`. Do not change any string in the body — the point is a pure move. Delete the commented-out `record["players"]` block while moving (dead code).
-
-- [ ] **Step 4: Run tests**
-
-Run: `cd /mnt/sdv_repos/gop-nfl-wt/python && PYTHON_HTTP_TOKEN=test ./.venv/bin/python -m pytest -q`
-Expected: 31 passed (29 baseline + 2).
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add python/app.py python/tests/test_reshape.py
-git commit -m "refactor(python): extract the play-record reshaper from the cfb route"
-```
+The remaining tasks record the original rollout. Use the linked modules above
+for the current interfaces.
 
 ---
 
@@ -250,6 +161,7 @@ In `python/app.py`:
 ```python
 from sportsdataverse.cfb import CFBPlayProcess
 from sportsdataverse.nfl import NFLPlayProcess
+import football_records
 
 # league -> (processor class, name of its ESPN fetch method). The pipeline,
 # box-score builder and record shape are shared by both sdv-py processors;
@@ -258,15 +170,6 @@ _PROCESSORS = {
     "cfb": (CFBPlayProcess, "espn_cfb_pbp"),
     "nfl": (NFLPlayProcess, "espn_nfl_pbp"),
 }
-
-
-def _fill_success(plays):
-    """CFBPlayProcess emits `success`; NFLPlayProcess does not. Same definition
-    as nflfastR (EPA > 0) so the two leagues' play filters agree."""
-    if plays and "success" not in plays[0]:
-        for record in plays:
-            epa = record.get("EPA")
-            record["success"] = bool(epa is not None and isinstance(epa, (int, float)) and math.isfinite(epa) and epa > 0)
 ```
 
 Rename the existing `process(game_id)` body into `def _process_game(league: str, game_id: int):` with these substitutions inside it:
@@ -283,8 +186,8 @@ Rename the existing `process(game_id)` body into `def _process_game(league: str,
     ...
     with stage(timings, "pipeline"):
         processed_game = game.run_processing_pipeline()
-    _fill_success(processed_game["plays"])
-    _reshape_records(processed_game["plays"])
+    football_records.fill_success(processed_game["plays"])
+    football_records.reshape_records(processed_game["plays"])
 ```
 
 Everything else (telemetry pushes, span handling, DQ emit, orjson response, the two `except` branches) stays as is inside `_process_game`. Then the two routes:

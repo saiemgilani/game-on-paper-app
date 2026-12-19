@@ -172,7 +172,7 @@ _CLOCK_TYPES = frozenset(
 
 def _play_type(play):
     """ESPN's play type text, whether the record is still flat (``type.text``)
-    or already reshaped by ``app._reshape_records`` (``type: {text}``)."""
+    or already reshaped by ``football_records.reshape_records`` (``type: {text}``)."""
     t = play.get("type")
     if isinstance(t, dict):
         return t.get("text")

@@ -9,7 +9,7 @@ fired on 18 of 24 captured FCS games, so this is routine rather than exotic).
 
 :func:`validate_live` is pure. ``prev_summary`` is a digest :func:`summarize`
 produced from an earlier poll of the same game; ``curr_payload`` is the
-``/{league}/{id}/process`` response body, after ``app._reshape_records``.
+``/{league}/{id}/process`` response body, after ``football_records.reshape_records``.
 :func:`track` is the stateful wrapper the route calls, and the state it keeps
 is a bounded in-process dict -- see its docstring for what that costs.
 
