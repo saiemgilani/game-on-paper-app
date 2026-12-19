@@ -1,5 +1,8 @@
 # Game on Paper maintainability review
 
+For current request paths and verification commands, see the [maintainer guide](README.md).
+The findings and measurements below describe the original checkout.
+
 16 December 2026 · Base `10984f7fc` · Paths starting with `src/` are under `astro/`.
 
 **Keep the Worker and processor split. Prioritize the contracts between them.**
@@ -106,7 +109,7 @@ flags with the owners before retiring overrides or alternate paths.
 
 ### 5. Make ownership obvious in the file tree
 
-* **Python.** [`_process_game`](../python/app.py#L647) spans 395 lines with
+* **Python.** [`_process_game`](https://github.com/saiemgilani/game-on-paper-app/blob/10984f7fcdd47a97b5d9db99e97e37dae6568078/python/app.py#L647) spans 395 lines with
   12 try blocks. It combines source selection, transformation, optional
   enrichments, telemetry and HTTP status mapping. Extract one pure enrichment
   at a time, starting with the drive and situational windows. Keep admission,

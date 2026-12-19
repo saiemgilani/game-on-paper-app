@@ -6,8 +6,9 @@ interactive charts and Flask processes games. College football uses the root
 URLs and the NFL uses `/nfl`. The four basketball namespaces follow the current
 [feature flags](astro/src/utils/features.ts).
 
-See the [architecture review and improvement plan](docs/2026-12-16-maintainability.md)
-for request paths, module boundaries and validation results.
+Use the [architecture and contributor guide](docs/README.md) to trace a game
+request, find the module that owns a change and choose checks. The
+[December review](docs/2026-12-16-maintainability.md) records the earlier baseline.
 
 ## Prerequisites
 
