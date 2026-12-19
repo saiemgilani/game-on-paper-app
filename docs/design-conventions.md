@@ -1,5 +1,7 @@
 # Design conventions
 
+See the [maintenance guide](README.md) for setup, test commands and captured data.
+
 Why this file exists: between 2026-09-05 and 2026-09-15 the site's design owner
 ([@akeaswaran](https://github.com/akeaswaran)) reworked most of the features added in
 PRs #218–#256, because they did not match the existing site. Almost none of those
@@ -314,8 +316,7 @@ and Lighthouse runs only ever see v2 — they cannot catch a classic-only regres
    your surface, in the browser, and put your work beside it.
 2. **`git log --author=akeaswaran --since=<3 months ago> -- astro/`** — recent corrections are the
    freshest statement of the conventions, and several post-date this file.
-3. **Run the local gates:** `cd astro && npx vitest run` and `cd python && pytest`. (`astro check` /
-   `astro build` need Node ≥ 22.23.4 and often can't run locally; CI covers the templates.)
+3. **Run the [local checks](README.md#local-verification)** for the parts of the app you changed.
 4. **Shoot the four-shot matrix** — {desktop 1280×800, mobile 390×844} × {light, dark}:
    ```bash
    cd astro && BASE=https://gameonpaper.com npm run visual-check -- <routes…>
