@@ -120,7 +120,7 @@ async function withSituations<T extends { game: NbaGame }>(Astro: AstroGlobal, l
         if (game.source === 'data_api' && reads.home.length === 0 && reads.away.length === 0) setCache(Astro, seasonCache(league));
         return { ...prep, situations: { situation, options, reads } };
     } catch (e) {
-        console.error(`ERROR while loading the ${league} game ${game.id} situational splits: ${e}, ${e instanceof Error ? e.stack : undefined}`);
+        console.error(`ERROR while loading the ${league} game ${game.id} situational splits:`, e);
         uncacheable(Astro);
         return { ...prep, situations: { situation, options, reads: null } };
     }
@@ -192,13 +192,13 @@ export async function prepareBasketballGame(Astro: AstroGlobal, league: Basketba
     const [p, info, read, rows] = await Promise.all([
         finalPanels(Astro, league, r),
         withInfo ? retrieveGameInfo(league, game).catch((e: unknown) => {
-            console.error(`ERROR while loading the ${league} game info for game ${game.id}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
+            console.error(`ERROR while loading the ${league} game info for game ${game.id}:`, e);
             return null;
         }) : undefined,
         // #459: a line the panel will show reads our pregame WP too (BB-G18's row); no line, no panel and no second read.
         // `ours` null: that read failed (the panel keeps the market alone, never cached)
         withLines ? retrieveGameLine(league, game.season, game.id).then(async (row) => ({ row, ours: row && hasLine(row) ? await readOurs(league, game) : undefined }), (e: unknown) => {
-            console.error(`ERROR while loading the ${league} game lines for game ${game.id}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
+            console.error(`ERROR while loading the ${league} game lines for game ${game.id}:`, e);
             return null;
         }) : undefined,
         withLenses ? readWpLenses(league, game, game.season as number) : undefined,
@@ -225,7 +225,7 @@ async function readOurs(league: BasketballLeague, game: NbaGame): Promise<{ wp: 
         // a row means a season: retrieveGameLine reads nothing without one
         return { wp: ourHomeWp(await retrieveRatedPrior(league, game.season as number, game.id), game.home.team.id) };
     } catch (e) {
-        console.error(`ERROR while loading the ${league} rated prior for game ${game.id}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
+        console.error(`ERROR while loading the ${league} rated prior for game ${game.id}:`, e);
         return null;
     }
 }
@@ -235,7 +235,7 @@ async function readWpLenses(league: BasketballLeague, game: NbaGame, season: num
     try {
         return await retrieveWpLenses(league, season, game.id);
     } catch (e) {
-        console.error(`ERROR while loading the ${league} WP lenses for game ${game.id}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
+        console.error(`ERROR while loading the ${league} WP lenses for game ${game.id}:`, e);
         return null;
     }
 }
@@ -353,7 +353,7 @@ async function readProjection(Astro: AstroGlobal, league: BasketballLeague, espn
     try {
         row = await retrieveRatedPrior(league, season, String(espnGame.gameId));
     } catch (e) {
-        console.error(`ERROR while loading the ${league} ${season} rated prior for game ${espnGame.gameId}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
+        console.error(`ERROR while loading the ${league} ${season} rated prior for game ${espnGame.gameId}:`, e);
         uncacheable(Astro);
         return none;
     }
@@ -378,7 +378,7 @@ async function readPanel<T>(what: string, league: BasketballLeague, game: NbaGam
     try {
         return await read(league, season, game.id, Number(game.home.team.id), Number(game.away.team.id));
     } catch (e) {
-        console.error(`ERROR while loading the ${league} ${what} for game ${game.id}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
+        console.error(`ERROR while loading the ${league} ${what} for game ${game.id}:`, e);
         return null;
     }
 }
@@ -535,7 +535,7 @@ async function readGamePoe(id: string, game: NbaGame, league: BasketballLeague):
     try {
         return gameTeams(await retrieveGameShotQuality(league, game.season, by), league, Number(game.home.team.id), Number(game.away.team.id)) ?? {};
     } catch (e) {
-        console.error(`ERROR while loading the ${league} game ${id} shot quality: ${e}, ${e instanceof Error ? e.stack : undefined}`);
+        console.error(`ERROR while loading the ${league} game ${id} shot quality:`, e);
         return null;
     }
 }

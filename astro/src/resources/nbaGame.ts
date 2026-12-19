@@ -280,7 +280,7 @@ function playerRow(r: BasketballRow): NbaPlayerRow {
         reason: isTrue(r.did_not_play) ? text(r.reason) : null, ejected: isTrue(r.ejected), minutes: num(r.minutes), points: num(r.points), rebounds: num(r.rebounds),
         assists: num(r.assists), steals: num(r.steals), blocks: num(r.blocks), turnovers: num(r.turnovers),
         fg: pair(r.field_goals_made, r.field_goals_attempted), fg3: pair(r.three_point_field_goals_made, r.three_point_field_goals_attempted), ft: pair(r.free_throws_made, r.free_throws_attempted),
-        plus_minus: r.plus_minus == null ? null : String(r.plus_minus), ts_pct: num(r.ts_pct), usg_pct: num(r.usg_pct),
+        plus_minus: text(r.plus_minus), ts_pct: num(r.ts_pct), usg_pct: num(r.usg_pct),
     }
 }
 

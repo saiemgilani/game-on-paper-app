@@ -15,12 +15,12 @@ const fetched: string[] = [];
 vi.stubGlobal('fetch', async (input: RequestInfo | URL) => { fetched.push(String(input instanceof Request ? input.url : input)); throw new Error('no network in tests'); });
 afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
-const api = vi.hoisted(() => ({ calls: [] as { schema: string; table: string; query: Record<string, string>; ttl: unknown }[], rows: [] as any[], fail: false }));
+const api = vi.hoisted(() => ({ calls: [] as { schema: string; table: string; query: Record<string, string>; ttl: unknown }[], rows: [] as any[], fail: null as Error | symbol | null }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRowsFrom: async (source: { schema: string }, table: string, query: Record<string, string>, ttl: unknown) => {
         api.calls.push({ schema: source.schema, table, query, ttl });
-        if (api.fail) throw new Error('down');
+        if (api.fail) throw api.fail;
         if (table === 'play_wp') return api.rows;
         throw new Error(`unexpected table ${table}`);
     },
@@ -170,7 +170,7 @@ describe('the extras agree with the rows', () => {
 });
 
 describe('the read', () => {
-    beforeEach(() => { api.calls.length = 0; api.fail = false; api.rows = []; });
+    beforeEach(() => { api.calls.length = 0; api.fail = null; api.rows = []; });
     test('one play_wp read by season and game, the two columns only; a year once built, the nightly window before', async () => {
         api.rows = fx(LINE).play_wp;
         const got = await retrieveWpLenses('nba', 2025, LINE);
@@ -194,7 +194,7 @@ function fakeAstro(locals: Record<string, unknown>) {
 
 describe('prepareBasketballGame', () => {
     const ingested = () => { sched.mockResolvedValueOnce(fx(LINE).schedule[0]); rows.mockResolvedValueOnce(fx(LINE)); };
-    beforeEach(() => { [sched, rows, proc, espn].forEach((f) => f.mockReset()); api.calls.length = 0; api.fail = false; api.rows = fx(LINE).play_wp; });
+    beforeEach(() => { [sched, rows, proc, espn].forEach((f) => f.mockReset()); api.calls.length = 0; api.fail = null; api.rows = fx(LINE).play_wp; });
     test("'bball-wp-lenses' is a preview flag", () => { expect(FLAGS['bball-wp-lenses']).toBe('preview'); });
     test('off: no read, no wpLenses, the final keeps its year', async () => {
         for (const locals of [{}, { preview: true, flagOverrides: { 'bball-wp-lenses': false } }]) {
@@ -228,9 +228,9 @@ describe('prepareBasketballGame', () => {
         }
         expect(api.calls).toEqual([]);
     });
-    test('a failed read: no lenses, never cached', async () => {
+    test.each([new Error('down'), Symbol('down')])('a failed read (%s): no lenses, never cached', async failure => {
         ingested();
-        api.fail = true;
+        api.fail = failure;
         const f = fakeAstro({ preview: true });
         const r = await prepareBasketballGame(f.astro, 'nba');
         expect('game' in r && 'wpLenses' in r.game).toBe(false);

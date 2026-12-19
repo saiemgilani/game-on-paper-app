@@ -16,6 +16,12 @@ const api = fromDataApi(read('game_401766458_api'), 'nba');
 const OUT_OF_ORDER_SCORE_ROWS = [440, 441];
 
 describe('NbaGame adapters', () => {
+    test('malformed plus-minus values are absent from player rows', () => {
+        const payload = read('game_401766458_processor');
+        payload.players.home[0].plus_minus = { value: 2 };
+        expect(fromProcessor(payload, 'nba').home.players[0].plus_minus).toBeNull();
+    });
+
     test('both sources agree on every number the page shows (the parity gate)', () => {
         expect(api.plays.length).toBe(proc.plays.length);
         for (let i = 0; i < proc.plays.length; i++) {
