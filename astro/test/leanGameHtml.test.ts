@@ -1,10 +1,10 @@
-import { flagSource } from '../scripts/lib/flag-sources.mjs';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { flagSource } from '../scripts/lib/flag-sources.mjs';
 import { firstRenderSpans, ladderOnly, laterSpans, LADDER_FIELDS, spansDigest } from '../src/utils/leanGameHtml';
 import { withoutUsageSections } from '../src/utils/usage';
 import { BOX_PERCENTILE_KEYS } from '../src/utils/binionBox';
