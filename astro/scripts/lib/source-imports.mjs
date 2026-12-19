@@ -17,18 +17,25 @@ function isValueEdge(node) {
   return !names || !ts.isNamedExports(names) || !names.elements.length || names.elements.some(name => !name.isTypeOnly);
 }
 
-function scripts(file, source) {
+function scripts(file, source, imports) {
   if (!/\.(astro|svelte)$/.test(file)) return [source];
   const frontmatter = file.endsWith('.astro') && source.match(/^---\r?\n([\s\S]*?)^---\s*$/m);
   const rest = frontmatter ? source.slice(frontmatter[0].length) : source;
-  const blocks = Array.from(rest.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi), match => match[1]);
+  const blocks = [];
+  for (const [, attrs, body] of rest.matchAll(/<script\b([^>]*?)(?:\/\s*>|>([\s\S]*?)<\/script\s*>)/gi)) {
+    // Astro bundles a local src with no other attributes. Inline URLs are
+    // resolved by the browser, not relative to the component on disk.
+    const src = file.endsWith('.astro') && attrs.match(/^\s*src\s*=\s*(["'])(\.\.?\/[^"']+)\1\s*$/i);
+    if (src) imports.add(src[2]);
+    if (body) blocks.push(body);
+  }
   if (frontmatter) blocks.unshift(frontmatter[1]);
   return blocks;
 }
 
 export function runtimeImports(file, source, { dynamic = false } = {}) {
   const imports = new Set();
-  for (const code of scripts(file, source)) {
+  for (const code of scripts(file, source, imports)) {
     const tree = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
     for (const node of tree.statements) {
       if (isValueEdge(node) && node.moduleSpecifier) imports.add(node.moduleSpecifier.text);
@@ -50,5 +57,9 @@ export function runtimeImports(file, source, { dynamic = false } = {}) {
 export function resolveImport(file, specifier, files) {
   if (!specifier.startsWith('.')) return;
   const path = posix.join(posix.dirname(file), specifier.split(/[?#]/, 1)[0]);
-  return [path, path.replace(/\.js$/, '') + '.ts', path + '/index.ts'].find(p => files.has(p));
+  const candidates = [
+    path, path.replace(/\.js$/, '') + '.ts', path + '.js', path + '.mjs',
+    path + '/index.ts', path + '/index.js', path + '/index.mjs',
+  ];
+  return candidates.find(candidate => files.has(candidate));
 }

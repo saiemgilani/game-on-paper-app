@@ -35,6 +35,25 @@ test('component scripts count, template text and computed paths do not', () => {
     expect([...runtimeImports('page.svelte', source, { dynamic: true })]).toEqual(['./Header.svelte']);
 });
 
+test('Astro bundled scripts count, external and inline URLs do not', () => {
+    const source = `
+        <script src="./main.js"></script>
+        <script src='./lazy.mjs' />
+        <script src="https://example.com/script.js"></script>
+        <script is:inline src="./served.js" />
+        <script data-src="./skip.js">import './local';</script>
+    `;
+    expect([...runtimeImports('page.astro', source)]).toEqual(['./main.js', './lazy.mjs', './local']);
+});
+
+test('extensionless paths can point to JavaScript modules and directory indexes', () => {
+    const files = new Set(['utils/gopInbox.mjs', 'utils/imageFallback.inline.js', 'utils/lib/index.mjs']);
+    const resolve = (path: string) => resolveImport('pages/page.astro', path, files);
+    expect(resolve('../utils/gopInbox')).toBe('utils/gopInbox.mjs');
+    expect(resolve('../utils/imageFallback.inline')).toBe('utils/imageFallback.inline.js');
+    expect(resolve('../utils/lib')).toBe('utils/lib/index.mjs');
+});
+
 test('relative imports resolve file, index, emitted JS and query paths', () => {
     const files = new Set(['utils/parse.ts', 'types/index.ts', 'components/Header.astro']);
     const resolve = (path: string) => resolveImport('pages/page.ts', path, files);

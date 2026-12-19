@@ -108,7 +108,7 @@ Verification stops at the first failure. Run any stage separately from `astro/`.
 
 Before changing a shared module, run
 `npm run deps:why -- src/layouts/GenericPage.astro` to list direct importers
-under `src/`. This also reads Astro frontmatter, component script blocks and
+under `src/`. This also reads Astro frontmatter, component script blocks, local Astro script sources and
 literal dynamic imports. It follows relative paths and skips type-only imports.
 Computed paths, glob discovery and framework routing can still load a file.
 
