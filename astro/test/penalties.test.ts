@@ -94,7 +94,12 @@ describe('full-game reconciliation with ESPN', () => {
         expect(reconcilePenalties(early.plays, [13, 7], official, 'nfl', 2025).every(r => !r.split)).toBe(true);
         const multi = read('401873094');
         const rows = reconcilePenalties(multi.plays, [29, 27], multi.advBoxScore.espn_team, 'nfl', multi.season.year);
-        expect(rows.filter(row => !row.split)).toHaveLength(1);
+        expect(rows.map(row => !!row.split)).toEqual([true, false]);
+        const flag = multi.plays.find((p: { penalty_count?: number }) => p.penalty_count === 1);
+        delete flag.penalty_count;
+        const incomplete = reconcilePenalties(multi.plays, [29, 27], multi.advBoxScore.espn_team, 'nfl', multi.season.year);
+        expect(incomplete.map(row => !!row.split)).toEqual([false, false]);
+        expect(incomplete.map(row => row.total)).toEqual(rows.map(row => row.total));
         expect(reconcilePenalties(plays, teams, game.advBoxScore.espn_team, 'cfb', 2005).every(r => r.total === null)).toBe(true);
     });
 });

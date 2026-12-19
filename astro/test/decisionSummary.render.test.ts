@@ -97,11 +97,11 @@ describe('the game page panel', () => {
 test('the preview penalty table keeps ACU’s total and prints only NDSU’s reconciled split', async () => {
     const live = await render(false);
     expect(live).not.toContain('data-flag="penalty-breakdown"');
-    const html = await render(false, { 'penalty-breakdown': true });
+    const html = await render(true);
     expect(html).toContain('data-flag="penalty-breakdown"');
     const table = html.split('data-flag="penalty-breakdown"')[1].split('</details>')[0];
-    expect(table).toContain('8–62');
-    expect(table).toContain('4–30');
-    expect(table).toContain('—');
+    const cells = (section: string) => Array.from(section.matchAll(/<td[^>]*>([^<]*)<\/td>/g), match => match[1]);
+    expect(cells(table.split('<tbody>')[1].split('</tbody>')[0])).toEqual(['—', '2–10', '—', '2–20', '—', '0–0']);
+    expect(cells(table.split('<tfoot>')[1])).toEqual(['8–62', '4–30']);
     expect(table).not.toContain('7–54');
 });

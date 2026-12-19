@@ -133,7 +133,7 @@ export function reconcilePenalties(plays: PlayLike[], teamIds: (number | string)
         const complete = attributed && accepted.every(p => {
             if (!same(p.penalized_team ?? p.penalty_team_id, id)) return true;
             // A single play row cannot describe multiple enforcements reliably.
-            return !(Number(p.penalty_count) > 1)
+            return p.penalty_count === 1
                 && /^[-+]?\d+$/.test(String(p.yds_penalty ?? '').trim())
                 && (isKick(p) || teamIds.some(team => same(p.pos_team, team)));
         });
