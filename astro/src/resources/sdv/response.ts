@@ -16,20 +16,29 @@ export class InvalidPayload extends SDVRequestError {
 
 export type Row = Record<string, unknown>;
 export type TableBody<T> = { data: T[]; count?: number; next?: unknown };
-export type RowCheck = (row: Row) => boolean;
+type RawTable = Row & { data: Row[] };
+export type TableCheck = (table: RawTable) => boolean;
 
 export function isRecord(value: unknown): value is Row {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function hasDataArray(value: unknown): value is Row & { data: unknown[] } {
+    return isRecord(value) && Array.isArray(value.data);
+}
+
+function hasObjectRows(value: Row & { data: unknown[] }): value is RawTable {
+    return value.data.every(isRecord);
+}
+
 /** Retain route-specific metadata. T describes the caller's columns, beyond
  * the shared object check and any endpoint-specific validation supplied. */
-export function decodeTable<T>(value: unknown, endpoint: string, check?: RowCheck): TableBody<T> {
-    if (!isRecord(value) || !Array.isArray(value.data)) {
+export function decodeTable<T>(value: unknown, endpoint: string, check?: TableCheck): TableBody<T> {
+    if (!hasDataArray(value)) {
         throw new InvalidPayload(endpoint, 'no data array in the response');
     }
-    if (!value.data.every(row => isRecord(row) && (!check || check(row)))) {
-        throw new InvalidPayload(endpoint, 'invalid row in the response');
+    if (!hasObjectRows(value) || (check && !check(value))) {
+        throw new InvalidPayload(endpoint, 'invalid rows in the response');
     }
     return value as TableBody<T>;
 }
@@ -39,6 +48,9 @@ export function decodePlayer(value: unknown, endpoint: string) {
     if (!isRecord(value) || 'data' in value || (typeof value.espn_id !== 'string' && typeof value.espn_id !== 'number')
         || !isEspnAthleteId(String(value.espn_id))) {
         throw new InvalidPayload(endpoint, 'no player identity in the response');
+    }
+    if (!Array.isArray(value.seasons) || !value.seasons.every(Number.isInteger)) {
+        throw new InvalidPayload(endpoint, 'invalid player seasons in the response');
     }
     return value;
 }

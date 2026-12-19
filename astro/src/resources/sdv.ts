@@ -21,7 +21,7 @@ import { FPI_WEEK_COLUMNS, type FpiWeek } from '../utils/pregameModels';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
 import { readTable, requestTable, requestPlayerIdentity, retrieveRowsFrom, type SdvPin } from './sdv/transport';
-import { SDVRequestError } from './sdv/response';
+import { SDVRequestError, type Row } from './sdv/response';
 import type { SDVCfbRating } from './sdv/predictions';
 
 // Keep the existing entry point for routes while the readers move into smaller modules.
@@ -565,24 +565,35 @@ export type SDVPlayerSummary = SDVPassingSummary | SDVReceivingSummary | SDVRush
 export interface SDVQaRow {
     game_id: number | string
     season: number
-    source: string
-    processing_version: string
+    source: string | null
+    processing_version: string | null
     n_errors: number
     n_warnings: number
     ok: boolean
-    failed_rule_ids?: string[]
+    failed_rule_ids?: string[] | null
+}
+
+function isQaRow(row: Row, season: number): boolean {
+    const rules = row.failed_rule_ids;
+    return row.season === season && typeof row.ok === 'boolean'
+        && (typeof row.game_id === 'string' || typeof row.game_id === 'number') && /^\d+$/.test(String(row.game_id))
+        && (row.source === null || typeof row.source === 'string')
+        && (row.processing_version === null || typeof row.processing_version === 'string')
+        && Number.isInteger(row.n_errors) && Number.isInteger(row.n_warnings)
+        && (rules == null || (Array.isArray(rules) && rules.every(id => typeof id === 'string')));
 }
 
 export interface SDVQaSeason { rows: SDVQaRow[], ok: boolean }
 
-/** A 404 means the season asset is unpublished. Other failures leave QA unavailable. */
+/** Only a successful empty read indicates an unpublished season. A 404 can mean an unknown table. */
 export async function retrieveQaSeason(season: number, league: League = 'cfb'): Promise<SDVQaSeason> {
     if (!LEAGUES[league].sdvEnabled) return { rows: [], ok: true };
     const result = await readTable<SDVQaRow>('qa', {
         source: leagueSource(league), query: new URLSearchParams({ season: String(season) }), cacheTTL: 3600,
+        checkTable: ({ data }) => data.every(row => isQaRow(row, season)),
     });
     if (result.kind === 'rows' || result.kind === 'empty') return { rows: result.body.data, ok: true };
-    return { rows: [], ok: result.error instanceof SDVRequestError && result.error.status === 404 };
+    return { rows: [], ok: false };
 }
 
 /**

@@ -1,8 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import player from './fixtures/sdv/player-4837248.json';
 
 const inits: Record<string, RequestInit | undefined> = {};
 type Respond = (u: string, init?: RequestInit) => Promise<Response>;
-const okPlayer: Respond = async () => new Response(JSON.stringify({ espn_id: '4837248' }), { status: 200 });
+const okPlayer: Respond = async () => Response.json(player);
 let respond: Respond = okPlayer;
 
 vi.mock('../src/utils/telemetry', async (orig) => ({ ...(await orig<typeof import('../src/utils/telemetry')>()),

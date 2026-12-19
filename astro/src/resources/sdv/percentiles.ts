@@ -61,12 +61,21 @@ export function percentileSeason(header: Pick<ESPNGameHeader, 'season' | 'week'>
     return early ? year - 1 : year;
 }
 
+const LADDER_POINTS = Array.from({ length: 99 }, (_, i) => (i + 1) / 100);
+
 // The game page uses GEI and EPA/play. Optional metrics vary by league and vintage.
-function matchesLadder(row: Row, year?: number, percentile?: number): boolean {
-    return Number.isInteger(row.season) && (year == null || row.season === year)
-        && typeof row.pctile === 'number' && row.pctile >= 0 && row.pctile <= 1
-        && (percentile == null || row.pctile === percentile)
-        && Number.isFinite(row.GEI) && Number.isFinite(row.EPAplay);
+function matchesLadder(rows: readonly Row[], year?: number, percentile?: number): boolean {
+    if (!rows.length) return true;
+    if (!rows.every(row => Number.isInteger(row.season) && (year == null || row.season === year)
+        && Number.isFinite(row.GEI) && Number.isFinite(row.EPAplay))) return false;
+
+    // Trends request one point per season. A game needs all 99 points exactly once, in any order.
+    if (percentile != null) {
+        return percentile >= 0 && percentile <= 1 && rows.every(row => row.pctile === percentile)
+            && new Set(rows.map(row => row.season)).size === rows.length;
+    }
+    const points = new Set(rows.map(row => row.pctile));
+    return rows.length === LADDER_POINTS.length && LADDER_POINTS.every(point => points.has(point));
 }
 
 export async function retrievePercentiles(season?: number, percentile?: number, maxLookback = 2004, league: League = 'cfb', pin?: SdvPin): Promise<SDVSeasonPercentile[]> {
@@ -83,7 +92,9 @@ export async function retrievePercentiles(season?: number, percentile?: number, 
     for (let year = season; ; ) {
         const result = await readTable<SDVSeasonPercentile>('percentiles', {
             source, query, cacheTTL: 7 * 86_400, pin,
-            checkRow: row => matchesLadder(row, year, percentile),
+            // These unpaginated queries must be complete, even when the data array is empty.
+            checkTable: ({ data, count, next }) => next == null && (count === undefined || count === data.length)
+                && matchesLadder(data, year, percentile),
         });
         if (result.kind === 'rows') return result.body.data;
         if (result.kind !== 'empty') {

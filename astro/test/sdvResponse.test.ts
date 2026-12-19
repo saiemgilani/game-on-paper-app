@@ -12,6 +12,8 @@ import stamps from './fixtures/sdv/meta.json';
 import empty from './fixtures/sdv/cfb-2027.json';
 import invalidQuery from './fixtures/sdv/cfb-invalid.json';
 import projected from './fixtures/sdv/cfb-projected.json';
+import qaRow from './fixtures/sdv/qa-401856682.json';
+import unknownQa from './fixtures/sdv/cfb-qa-2026.json';
 import identity from './fixtures/sdv/player-4433971.json';
 
 function capture(file: string) {
@@ -83,6 +85,9 @@ test.each([
     ['bare player', identity, 200],
     ['projection missing pctile', projected, 200],
     ['wrong season', nfl, 200],
+    ['empty array with a positive count', { ...cfb, data: [] }, 200],
+    ['missing point', { data: cfb.data.slice(1) }, 200],
+    ['duplicate point', { ...cfb, data: [cfb.data[1], ...cfb.data.slice(1)] }, 200],
     ['HTTP failure', invalidQuery, 422],
 ] as const)('%s cannot publish, cache or trigger an older ladder', async (_, body, status) => {
     replies.push(Response.json(body, { status }));
@@ -106,16 +111,55 @@ test('a truncated response cannot trigger a season fallback or a TTL callback', 
     expect(tableKeys()).toEqual([]);
 });
 
-test('a malformed KV hit is never memoized or treated as an empty season', async () => {
-    replies.push(Response.json(cfb));
+test('an invalid cached ladder is replaced by a validated live read under the same pin', async () => {
+    replies.push(Response.json(cfb), Response.json(cfb));
+    await retrievePercentiles(2026);
+    const [key] = tableKeys();
+    kv.set(key, JSON.stringify(projected));
+    const pin = sdvPin(stamps.datasets['cfb.percentiles'])!;
+    expect(await retrievePercentiles(2026, undefined, 2004, 'cfb', pin)).toEqual(cfb.data);
+    expect(pin.held).toBe(true);
+    expect(JSON.parse(kv.get(key)!)).toEqual(cfb);
+    expect(payloadMemoStats().entries).toBe(0);
+    expect(await retrievePercentiles(2026)).toEqual(cfb.data);
+    expect(payloadMemoStats().entries).toBe(1);
+    expect(requests).toEqual(['cfb/percentiles?season=2026', 'cfb/percentiles?season=2026']);
+});
+
+test('bad cached and live reads cannot trigger a lookback or leave a pin held', async () => {
+    replies.push(Response.json(cfb), Response.json(projected));
     await retrievePercentiles(2026);
     const [key] = tableKeys();
     kv.set(key, JSON.stringify(invalidQuery));
     const pin = sdvPin(stamps.datasets['cfb.percentiles'])!;
     expect(await retrievePercentiles(2026, undefined, 2004, 'cfb', pin)).toEqual([]);
     expect(pin.held).toBe(false);
-    expect(requests).toHaveLength(1);
+    expect(requests).toEqual(['cfb/percentiles?season=2026', 'cfb/percentiles?season=2026']);
+    expect(kv.get(key)).toEqual(JSON.stringify(invalidQuery));
     expect(payloadMemoStats().entries).toBe(0);
+});
+
+test('an unknown QA table is unavailable, while a successful empty table is unpublished', async () => {
+    replies.push(Response.json(unknownQa, { status: 404 }), Response.json(empty));
+    expect(await retrieveQaSeason(2026)).toEqual({ rows: [], ok: false });
+    expect(tableKeys()).toEqual([]);
+    expect(await retrieveQaSeason(2026)).toEqual({ rows: [], ok: true });
+});
+
+test('QA requires a list of rule IDs before caching a processor report', async () => {
+    const malformed = { ...qaRow, failed_rule_ids: qaRow.warned_rule_ids[0] };
+    replies.push(Response.json({ data: [malformed] }), Response.json({ data: [qaRow] }));
+    expect(await retrieveQaSeason(qaRow.season)).toEqual({ rows: [], ok: false });
+    expect(tableKeys()).toEqual([]);
+    expect(await retrieveQaSeason(qaRow.season)).toEqual({ rows: [qaRow], ok: true });
+});
+
+test('a player without a usable seasons list cannot enter the cache', async () => {
+    const { seasons, ...partial } = identity;
+    replies.push(Response.json(partial), Response.json({ ...partial, seasons: seasons.map(String) }));
+    await expect(retrievePlayer(identity.espn_id)).rejects.toMatchObject({ status: 502 });
+    await expect(retrievePlayer(identity.espn_id)).rejects.toMatchObject({ status: 502 });
+    expect(tableKeys()).toEqual([]);
 });
 
 test('only the identity route accepts a bare player, and an empty table cannot substitute for one', async () => {

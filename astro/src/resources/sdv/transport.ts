@@ -5,7 +5,7 @@ import { LEAGUES, type League, type SdvSource, leagueSource } from '../../utils/
 import { safeCachePut } from '../../utils/misc';
 import { gopStorage, wrappedFetch } from '../../utils/telemetry';
 import { type IngestStamps, purgeTarget } from '../../utils/pagePurge';
-import { decodePlayer, decodeTable, InvalidPayload, isRecord, SDVRequestError, type Row, type RowCheck, type TableBody } from './response';
+import { decodePlayer, decodeTable, InvalidPayload, isRecord, SDVRequestError, type Row, type TableCheck, type TableBody } from './response';
 
 // the API base is per league: LEAGUES[league].sdvApiBase
 const SDV_AUTH_TOKEN = getSecret("SDV_AUTH_TOKEN")
@@ -284,8 +284,15 @@ async function requestSDV<T>(endpoint: string, options: RequestOptions<T>, decod
         const key = source.namespace ? `${source.namespace}/${endpointURL}` : endpointURL;
         const stamp = pin?.version ?? await endpointStamp(source.schema, endpoint, query);
         const cacheKey = await generateSDVCacheKey(stamp ? `${key}#${stamp}` : key);
-        const cached = await readSDVCache(cacheKey, cacheTTL, endpointURL, decode);
-        if (cached !== null) return cached;
+        try {
+            const cached = await readSDVCache(cacheKey, cacheTTL, endpointURL, decode);
+            if (cached !== null) return cached;
+        } catch (error) {
+            // KV's JSON mode can throw SyntaxError before the decoder runs.
+            // Retry the same query live. Only a validated response can replace the old entry.
+            if (!(error instanceof InvalidPayload || error instanceof SyntaxError)) throw error;
+            dropPayload(cacheKey);
+        }
 
         const deadline = timeoutMs ? Date.now() + timeoutMs : Infinity;
         const config: RequestInit = {
@@ -329,7 +336,7 @@ async function requestSDV<T>(endpoint: string, options: RequestOptions<T>, decod
     }
 }
 
-type TableOptions<T> = RequestOptions<TableBody<T>> & { checkRow?: RowCheck };
+type TableOptions<T> = RequestOptions<TableBody<T>> & { checkTable?: TableCheck };
 export type TableResult<T> =
     | { kind: 'rows'; body: TableBody<T> }
     | { kind: 'empty'; body: TableBody<T> }
@@ -339,7 +346,7 @@ export type TableResult<T> =
 /** Use when absence and a failed read lead to different business decisions. */
 export async function readTable<T>(endpoint: string, options: TableOptions<T>): Promise<TableResult<T>> {
     try {
-        const body = await requestSDV(endpoint, options, (value, url) => decodeTable<T>(value, url, options.checkRow));
+        const body = await requestSDV(endpoint, options, (value, url) => decodeTable<T>(value, url, options.checkTable));
         return body.data.length ? { kind: 'rows', body } : { kind: 'empty', body };
     } catch (error) {
         return error instanceof InvalidPayload ? { kind: 'invalid', error } : { kind: 'failure', error };
