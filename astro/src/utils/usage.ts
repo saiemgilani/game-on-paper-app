@@ -7,13 +7,13 @@ import type { ProcessedBoxScore } from '../resources/python';
 import { formatNumber, formatPercent } from './misc';
 
 /** Every section sportsdataverse.football.usage_box emits. */
-export const USAGE_SECTIONS = [
+const USAGE_SECTIONS = [
     'player_usage', 'position_group_usage', 'tackles', 'position_group_tackles',
     'st_kickers', 'st_punters', 'st_returners', 'st_blocks',
 ] as const;
 
 /** The sections the two-team Situational & Special Teams panel reads. */
-export const SITUATIONAL_SECTIONS = ['team_usage', 'drive_scripting', 'st_team'] as const;
+const SITUATIONAL_SECTIONS = ['team_usage', 'drive_scripting', 'st_team'] as const;
 
 const anyRows = (box: Partial<ProcessedBoxScore> | null | undefined, keys: readonly string[]): boolean =>
     !!box && keys.some((k) => Array.isArray((box as any)[k]) && (box as any)[k].length > 0);

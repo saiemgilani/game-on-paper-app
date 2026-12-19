@@ -149,7 +149,7 @@ export interface FollowScheduleRow {
     home_id: number | string; away_id: number | string; home_abbreviation: string | null; away_abbreviation: string | null;
     home_score: number | null; away_score: number | null; home_current_rank?: number | null; away_current_rank?: number | null;
 }
-export interface FollowGame { id: string; date: string; opp: string; home: boolean; /** finals: 'W 112-104' */ result: string | null }
+interface FollowGame { id: string; date: string; opp: string; home: boolean; /** finals: 'W 112-104' */ result: string | null }
 export interface FollowTeam {
     id: string; name: string; href: string | null; record: string | null;
     /** the pros' conference seed ('3rd in the West'), college's ESPN poll rank ('No. 7 in the poll', top 25 only) */

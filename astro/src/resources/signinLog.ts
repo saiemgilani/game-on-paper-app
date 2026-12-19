@@ -47,7 +47,7 @@ export async function logSignIn(headers: Headers, a: SignInAttempt, after = fals
 }
 
 type Forget = { who: string; to: string | null; until: string };
-export const FORGET_PREFIX = 'ops:forget:';
+const FORGET_PREFIX = 'ops:forget:';
 const FORGET_TTL_S = 30 * 86_400;
 // a request waits this long before it runs: the API host may still hold its rows in its write buffer, and a fresh key
 // may not be listed yet (KV lists are eventually consistent), which could reorder a move and an erase

@@ -23,7 +23,7 @@ export const DISTANCE_BARS_VIEWBOX = { width: DEFAULT_WIDTH, height: H };
 /** BB-G39: the bin (its first foot) a `pinnable` chart holds, so a redraw (a resize) keeps it. */
 const pins = new WeakMap<SVGSVGElement, number>();
 
-export interface Bar {
+interface Bar {
   who: "player" | "league";
   x: number;
   width: number;

@@ -43,7 +43,7 @@ const COLS = 'family,split,games,minutes,poss,opp_poss,pts,opp_pts,plus_minus,of
 
 /** stats.nba.com ids (numbers) for the pros, stats.ncaa.org ids (text) for college */
 export type PlayerSituationalRow = SituationalRow & { player_id: number | string };
-export type UnitSituationalRow = SituationalRow & {
+type UnitSituationalRow = SituationalRow & {
     lineup_id: string;
     player_1: number | string | null;
     player_2: number | string | null;

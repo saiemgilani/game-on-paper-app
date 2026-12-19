@@ -7,7 +7,7 @@
  */
 
 export const VIEW_SELECT_ID = 'team-stats-view';
-export const MATRIX_HASH = '#period-matrix';
+const MATRIX_HASH = '#period-matrix';
 
 /** Wire the select once the page has the matrix; a page without either is left alone. */
 export function wirePeriodMatrixView(doc: Document, win: Window & typeof globalThis): void {

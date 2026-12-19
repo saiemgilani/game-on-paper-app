@@ -87,7 +87,7 @@ export function customerCells(r: CustomerRow): Cell[] {
     return [r.email, tier, day(r.access ?? e.expires), stripe.length ? stripe : [{ label: 'none (entered by hand)', cls: 'muted' }], day(r.firstSeen), signIn];
 }
 
-export const SIGNIN_HEAD = ['When (UTC)', 'Customer', 'Step', 'Method', 'Result', 'Network'];
+const SIGNIN_HEAD = ['When (UTC)', 'Customer', 'Step', 'Method', 'Result', 'Network'];
 /** Failures that are the site's, not the visitor's. */
 const OURS = new Set(['error', 'send-failed', 'not-configured']);
 
@@ -229,7 +229,7 @@ function section(box: HTMLElement, title: string, head: string[], rows: Cell[][]
 }
 
 /** One customer's card: the row, Stripe's view, stored webhook events, sign-ins and errors. */
-export function showCustomer(box: HTMLElement, d: CustomerDetail) {
+function showCustomer(box: HTMLElement, d: CustomerDetail) {
     box.replaceChildren();
     const head = el('p', undefined, 'mb-1');
     add(head, el('b', d.email, 'mono'), ' ', el('span', d.tier ?? 'no entitlement', d.tier === 'unreadable' ? 'pill warn' : d.tier && d.tier !== 'expired' ? 'pill good' : 'pill crit'));

@@ -51,7 +51,8 @@ describe('CACHE_KEY_PARAMS covers every parameter src/ reads', () => {
     const scanned = files.filter((f) => !/\/pages\/(admin|pro|plus|account|billing)\/|\/pages\/account\.astro$|\/utils\/fourthDownHistory\.ts$/.test(f.replaceAll('\\', '/')));
     const names = new Map<string, string>();
     const read = /\b(?:searchParams|sp|q|query|params)\.(?:get|has|getAll)\(\s*['"]([\w-]+)['"]/g;
-    const constant = /export const \w+_PARAM = ['"]([\w-]+)['"]/g;
+    // Cache identity depends on the value even when only its defining module reads it.
+    const constant = /\bconst\s+\w+_PARAM\s*=\s*['"]([\w-]+)['"]/g;
     // routes/basketball/scoreboard.ts reads through a `param(k)` wrapper
     const wrapped = /\bparam\(\s*['"]([\w-]+)['"]/g;
     for (const f of scanned) {
@@ -62,7 +63,7 @@ describe('CACHE_KEY_PARAMS covers every parameter src/ reads', () => {
     for (const m of readFileSync(join(src, 'basketball/shotFilters.ts'), 'utf8').matchAll(/'(shot_\w+)'/g)) names.set(m[1], 'basketball/shotFilters.ts');
 
     test('the scan finds the reads it is meant to (a broken regex would pass vacuously)', () => {
-        for (const n of ['season', 'awaySeason', 'shot_zone', 'order', 'preview_key', 'flags', 'conference', 'impact', 'date']) expect(names.has(n), n).toBe(true);
+        for (const n of ['season', 'awaySeason', 'shot_zone', 'shift_on', 'view', 'order', 'preview_key', 'flags', 'conference', 'impact', 'date']) expect(names.has(n), n).toBe(true);
     });
     test('every scanned name is kept', () => {
         const missing = [...names].filter(([n]) => !CACHE_KEY_PARAMS.has(n)).map(([n, f]) => `${n} (${f})`);

@@ -63,7 +63,7 @@ export interface BoardReads {
 }
 
 const TEAM_TABLE: Record<TeamGroup, string> = { ratings: 'team_season_rates', factors: 'team_season_rates', strength: 'team_strength', flow: 'team_season_flow' };
-export const LINEUP_IDENTITY = ['team_id', 'lineup_id', 'n_players', 'player_1', 'player_2', 'player_3', 'player_4', 'player_5'] as const;
+const LINEUP_IDENTITY = ['team_id', 'lineup_id', 'n_players', 'player_1', 'player_2', 'player_3', 'player_4', 'player_5'] as const;
 const PRO_IMPACT_IDENTITY = ['player_id', 'player_name', 'team_id', 'team_abbreviation', 'teams'] as const;
 const COLLEGE_IMPACT_IDENTITY = ['player_id', 'player', 'team'] as const;
 export const VALUE_IDENTITY = ['player_id', 'player_name', 'team_id', 'teams'] as const;

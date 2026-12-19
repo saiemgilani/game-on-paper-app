@@ -37,7 +37,7 @@ export const NFL_PROP_STATS: PropStatDef<NflPropStat>[] = [
 ];
 
 export type PropResult = 'over' | 'under' | 'push';
-export interface PropCell {
+interface PropCell {
     line: number
     /** the over's no-vig chance from the row's two prices, else the table's over_prob; null with neither */
     overProb: number | null
@@ -187,7 +187,7 @@ export function nflPropsBox(game: Pick<ProcessedGame, 'advBoxScore' | 'plays'>, 
 }
 
 /** An NFL box player's count: their row's number, 0 for a stat they have no row for. */
-export function nflActualStat(p: NflPropsPlayer, stat: AnyPropStat): number | null {
+function nflActualStat(p: NflPropsPlayer, stat: AnyPropStat): number | null {
     return p.stats[stat as NflPropStat] ?? 0;
 }
 

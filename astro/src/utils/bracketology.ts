@@ -43,7 +43,7 @@ export async function pickSnapshot(
     return any ? { snapshot: any, season: any.season, fallback: any.season !== current } : { snapshot: null, season: current, fallback: false };
 }
 
-export const BUBBLE_GROUPS = [
+const BUBBLE_GROUPS = [
     { key: 'last_four_byes', label: 'Last four byes' },
     { key: 'last_four_in', label: 'Last four in' },
     { key: 'first_four_out', label: 'First four out' },

@@ -20,8 +20,8 @@ export type Tier = 'p4' | 'g6';
 export const TIERS: readonly Tier[] = ['p4', 'g6'];
 
 /** The first season of the Power 4 (the Pac-12's 2024 departures). */
-export const POWER_FOUR_FROM = 2024;
-export const NOTRE_DAME_ID = 87;
+const POWER_FOUR_FROM = 2024;
+const NOTRE_DAME_ID = 87;
 const POWER_FOUR = ['ACC', 'Big Ten', 'Big 12', 'SEC'];
 /** the fifth Power conference before 2024, under both of its names */
 const PAC = ['Pac-12', 'Pac-10'];

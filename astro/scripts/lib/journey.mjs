@@ -20,7 +20,7 @@ export function keepCookies(jar, res) {
     return jar;
 }
 
-export const cookieHeader = (jar) => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
+const cookieHeader = (jar) => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
 
 /**
  * One request of the journey: the jar's cookies out, the answer's cookies kept, redirects never followed (each is a

@@ -15,7 +15,7 @@ export const NGS_FIRST_SEASON = 2016;
  * The last week a season's NGS rows can carry: its regular-season weeks (17 before 2021, 18 since) plus the four
  * postseason rounds, which nflverse numbers on from the regular season (2025: weeks 19-22; 2016-2020: 18-21).
  */
-export const ngsMaxWeek = (season: number): number => nflRegularSeasonWeeks(season) + 4;
+const ngsMaxWeek = (season: number): number => nflRegularSeasonWeeks(season) + 4;
 
 export interface NgsColumn {
     key: string;

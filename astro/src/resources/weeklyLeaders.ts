@@ -43,13 +43,13 @@ const NFL_SCHEDULE_SELECT = 'game_id,home_id,away_id,home_team,away_team,home_ab
  * counts the board's own volume column: a rusher's carries are designed runs, as the season board's are, so a
  * quarterback's sacks no longer count toward his 7.
  */
-export const WEEKLY_MINIMUMS: Record<WeeklyCategory, { min: number; label: string }> = {
+const WEEKLY_MINIMUMS: Record<WeeklyCategory, { min: number; label: string }> = {
     passing: { min: 14, label: 'min. 14 dropbacks (attempts plus sacks) in the game; in a few games EPA and Pass SR% cover one or two other plays' },
     rushing: { min: 7, label: 'min. 7 designed runs in the game (the stat line, like the box score, also counts sacks)' },
     receiving: { min: 2, label: 'min. 2 targets in the game' },
 };
 /** The NFL's minimum labels where its count differs from college's: a rusher's are his rushes less kneel-downs (statsOf). */
-export const NFL_WEEKLY_MINIMUM_LABELS: Partial<Record<WeeklyCategory, string>> = {
+const NFL_WEEKLY_MINIMUM_LABELS: Partial<Record<WeeklyCategory, string>> = {
     rushing: 'min. 7 rushes in the game, scrambles in and kneel-downs out (the stat line, like the box score, counts kneel-downs)',
 };
 export const weeklyMinimumLabel = (category: WeeklyCategory, league: League): string =>
@@ -275,7 +275,7 @@ export async function retrieveWeeks(season: number, league: WeeklyLeague = 'cfb'
 }
 
 /** How long a rushing-only board waits for the passers' sacks before showing box-score carries (as retrieveFirstFinal's reads). */
-export const SACKS_TIMEOUT_MS = 3000;
+const SACKS_TIMEOUT_MS = 3000;
 
 /** A week's rows by category; `sacksUnavailable` when a rushing board's carries had to stay the box score's (sacks in). */
 export type WeekRead = Partial<Record<WeeklyCategory, WeekRow[]>> & { sacksUnavailable?: true };

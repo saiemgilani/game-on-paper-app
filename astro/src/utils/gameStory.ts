@@ -13,17 +13,17 @@ export interface StorySummary {
     /** the plays stop short of the final, so the story is told on the schedule's final (absent on older rows) */
     pbp_partial?: boolean
 }
-export interface StoryEdge {
+interface StoryEdge {
     edge: string; kind: 'accounting' | 'split'; unit: string
     winner_value: number | null; loser_value: number | null; points_worth: number | null; rank: number
 }
-export interface StoryMoment {
+interface StoryMoment {
     play_id: number | null; order: number; period: number; clock: string | null; team_id: number | null; text: string | null
     wpa: number; winner_wpa: number | null; home_score: number; away_score: number; rule: 'max_abs_wpa' | 'deciding_score'
 }
-export interface StoryPeriod { period: number; period_label: string; is_overtime: boolean; home_pts: number; away_pts: number; home_cum: number; away_cum: number }
-export interface StoryRun { team_id: number; points: number; start_period: number; end_period: number; home_score_after: number; away_score_after: number }
-export interface StoryPerformer { team_id: number; player_id: number | null; player_name: string | null; metric: string; value: number }
+interface StoryPeriod { period: number; period_label: string; is_overtime: boolean; home_pts: number; away_pts: number; home_cum: number; away_cum: number }
+interface StoryRun { team_id: number; points: number; start_period: number; end_period: number; home_score_after: number; away_score_after: number }
+interface StoryPerformer { team_id: number; player_id: number | null; player_name: string | null; metric: string; value: number }
 export interface GameStory {
     summary: StorySummary; edges: StoryEdge[]; moment: StoryMoment | null
     periods: StoryPeriod[]; runs: StoryRun[]; performers: StoryPerformer[]

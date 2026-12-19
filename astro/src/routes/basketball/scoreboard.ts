@@ -42,7 +42,7 @@ export function scoreboardCaches(league: BasketballLeague) {
         futureDay: { maxAge: 60 * 60, tags: [league] },
     };
 }
-export const OLD_DAY_AFTER_DAYS = 7;
+const OLD_DAY_AFTER_DAYS = 7;
 
 /** `opts.today`: the league hub's board (BB-G47). */
 export async function prepareBasketballScoreboard(Astro: AstroGlobal, league: BasketballLeague, opts: { today?: boolean } = {}): Promise<BasketballScoreboardPrep> {

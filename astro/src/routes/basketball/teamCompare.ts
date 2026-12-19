@@ -19,7 +19,7 @@ import { resolveBasketballSeason } from './season';
 /** The season block's TTL (resources/teamSeason.ts): the season products move once a day. */
 const TTL = 6 * 60 * 60;
 
-export type TeamCompareEntry =
+type TeamCompareEntry =
     /** `team`: the id is a team of that season with no row yet, so its card can still name it */
     | { id: number; missing: true; team?: Team }
     | { id: number; team: Team; rates: TeamSeasonRateRow; strength: TeamStrengthRow | null };

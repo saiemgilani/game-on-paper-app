@@ -24,7 +24,7 @@ const STRENGTH_LIMIT = '1000';
 /** One team-season's player rows: ~82 games x ~15 players (NBA), with room for a long college season. */
 const BOX_LIMIT = '3000';
 
-export type AtsResult = 'home' | 'away' | 'push';
+type AtsResult = 'home' | 'away' | 'push';
 export interface LineRow { game_id: number | string; spread_home_close: number | null; ats_result: AtsResult | null }
 export interface OppStrength { rating: number | null; rank: number | null }
 export interface RotationBoxRow {

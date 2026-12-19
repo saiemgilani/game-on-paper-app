@@ -74,7 +74,7 @@ async function summaryRows(league: FootballTracker, season: number): Promise<{ i
 /** game id -> its rated_priors row as the pregame card reads it: the pros' rated prior, college's own columns
  * (resources/pregameProjection.ts servedPrior). One season-wide read, held as long as the card's; the card reads the
  * game's row under its own key, so the two can sit a nightly rebuild apart for up to that hold. */
-export async function priorsBySeason(league: BasketballLeague, season: number): Promise<Map<string, PriorRow>> {
+async function priorsBySeason(league: BasketballLeague, season: number): Promise<Map<string, PriorRow>> {
     const pro = PRO_LEAGUES.includes(league);
     const [margin, prob] = pro ? ['wp_prior_exp_home_margin', 'wp_prior_home_prob'] : ['exp_home_margin', 'rated_home_prob'];
     const rows = await retrieveRowsFrom<Record<string, number | string | null>>(BASKETBALL[league].gamesSource, 'rated_priors',

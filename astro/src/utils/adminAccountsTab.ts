@@ -15,7 +15,7 @@ export type AccountRow = {
     state: { cls: 'good' | 'warn' | 'crit'; label: string };
     actions: { action: 'reset' | 'end-sessions' | 'remove' | 'set-email'; label: string; cls: string }[];
 };
-export const ACCOUNT_HEAD = ['Username', 'Name', 'Role', 'Kept in', 'Email', 'State', 'Last change', ''];
+const ACCOUNT_HEAD = ['Username', 'Name', 'Role', 'Kept in', 'Email', 'State', 'Last change', ''];
 
 /** The account table's rows as plain text (the DOM is built with textContent, never innerHTML): who, where it is
  * kept, its state, and the actions the owner may take on it. */
@@ -49,7 +49,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
 }
 
 /** Fill the table from accountRows, with DOM nodes and text only. */
-export function fillAccounts(table: HTMLTableElement, rows: AccountRow[]) {
+function fillAccounts(table: HTMLTableElement, rows: AccountRow[]) {
     const thead = el('thead'), htr = el('tr');
     for (const h of ACCOUNT_HEAD) htr.appendChild(el('th', h));
     thead.appendChild(htr);
@@ -80,7 +80,7 @@ export function fillAccounts(table: HTMLTableElement, rows: AccountRow[]) {
 export function logRows(log: AccountLogEntry[]): string[][] {
     return log.map((e) => [stamp(e.ts), e.actor, e.detail]);
 }
-export const LOG_HEAD = ['When (UTC)', 'By', 'Change'];
+const LOG_HEAD = ['When (UTC)', 'By', 'Change'];
 
 function fillLog(table: HTMLTableElement, rows: string[][], unavailable = false) {
     const thead = el('thead'), htr = el('tr');

@@ -15,7 +15,7 @@ export const VIEWS = [
     { key: 'standings', label: 'Standings' },
     { key: 'resume', label: 'Team sheets' },
 ] as const;
-export type BracketologyView = (typeof VIEWS)[number]['key'];
+type BracketologyView = (typeof VIEWS)[number]['key'];
 
 export interface BracketologyParams {
     league: BasketballLeague;

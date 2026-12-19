@@ -28,7 +28,7 @@ export interface MatchupParams {
     models?: PregameModels;
 }
 
-export type MatchupSite = 'neutral' | 'home' | 'away';
+type MatchupSite = 'neutral' | 'home' | 'away';
 
 export type MatchupPrep = { notFound: true } | MatchupParams;
 

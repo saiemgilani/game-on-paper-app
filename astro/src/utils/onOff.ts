@@ -5,7 +5,7 @@
 import type { OnOffRow, Rating, WowyRow } from '../resources/onOff';
 
 /** One split of a pair: the team's minutes and net rating in it. */
-export interface WowySide {
+interface WowySide {
     minutes: number;
     net: number | null;
 }
@@ -48,7 +48,7 @@ export function shownLines(lines: WowyLine[], all: boolean): WowyLine[] {
  * A player whose games for the team are well short of the team's (under three quarters): traded, signed or hurt, so his
  * full-season off side carries games he was not there for. ponytail: one fixed share.
  */
-export const SHORT_SHARE = 0.75;
+const SHORT_SHARE = 0.75;
 export function isShortTenure(p: Pick<OnOffRow, 'games' | 'team_games'>): boolean {
     return p.team_games > 0 && p.games < SHORT_SHARE * p.team_games;
 }

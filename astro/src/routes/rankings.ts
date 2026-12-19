@@ -22,7 +22,7 @@ import { setCache, uncacheable } from './basketball/cache';
 export const RANKINGS_CACHE = { maxAge: 60 * 60, swr: 6 * 60 * 60, tags: ['season', 'rankings'] };
 
 /** What a view draws; `empty` is a season (or a poll) without the rows for it yet. */
-export type RankingsData =
+type RankingsData =
     | { view: 'movement'; weeks: PollWeek[]; series: BumpSeries[]; show: string; lines: BumpSeries[]; changes: PollChange[] }
     | { view: 'volatility'; summaries: PollSummary[] }
     /** `final`: the season has a final poll, which is never compared (utils/rankings.ts compareWeeks) */

@@ -32,7 +32,7 @@ export const ALL_TIME_SPAN: Record<'cfb' | 'nfl', Record<string, number>> = {
     nfl: { passing: 2002, rushing: 2002, receiving: 2002 },
 };
 
-export const ALL_TIME_DEFAULT_METRIC = 'TEPA';
+const ALL_TIME_DEFAULT_METRIC = 'TEPA';
 
 export type AllTimePrep = { notFound: true } | { category: string; metric: string };
 

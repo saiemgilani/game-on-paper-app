@@ -75,7 +75,7 @@ export function toDecision(row: FourthDownRow): FourthDownDecisionRow | null {
 }
 
 /** Postseason after the regular season, then week, then the play's order in its game. */
-export function sortChronological(a: FourthDownDecisionRow, b: FourthDownDecisionRow): number {
+function sortChronological(a: FourthDownDecisionRow, b: FourthDownDecisionRow): number {
     return (a.seasonType ?? 0) - (b.seasonType ?? 0) || (a.week ?? 0) - (b.week ?? 0)
         || a.gameId.localeCompare(b.gameId) || (a.playNumber ?? 0) - (b.playNumber ?? 0);
 }

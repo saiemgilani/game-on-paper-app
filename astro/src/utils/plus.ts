@@ -72,7 +72,7 @@ export function teaserCutsBoard(qualifyingRows: number): boolean {
  * The rankings views Plus opens ('rankings-analytics', S10, owner 2026-12-15): /rankings?view=movement, volatility or gop, and
  * the NFL's GoP Power Rankings (/nfl/rankings). The poll table, /rankings itself, stays free.
  */
-export function isPlusRankingsView(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
+function isPlusRankingsView(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
     const m = /^(\/nfl)?\/rankings\/?$/.exec(path);
     return !!m && enabled(RANKINGS_FLAG) && (m[1] ? enabled('nfl') : parseRankingsView(query) !== 'poll');
 }
@@ -93,7 +93,7 @@ export function plusTeaserPage(path: string, locals?: { preview?: boolean; flagO
  * (owner 2026-12-12): live only with 'usage-leaderboard' on, from its first season, and the NFL site for the twin. Otherwise
  * its route is the 404 (routes/leaderboards.ts preparePlayerCategory), never a sale.
  */
-export function isUsageBoardPage(path: string, enabled: (flag: string) => boolean): boolean {
+function isUsageBoardPage(path: string, enabled: (flag: string) => boolean): boolean {
     const m = /^(\/nfl)?\/year\/(\d{4})\/players\/usage\/?$/.exec(path);
     return !!m && (!m[1] || enabled('nfl')) && enabled('usage-leaderboard') && Number(m[2]) >= USAGE_FIRST_SEASON;
 }
@@ -126,7 +126,7 @@ export function teamBoardLive(slug: string, year: number, enabled: (flag: string
  * Whether a chart builder URL (/charts/builder, /nfl/charts/builder) draws a Plus chart: Players mode, where the viewer's
  * flags render it (routes/charts.ts reads ?entity= only then), or a Plus stat on either team axis.
  */
-export function isPlusBuilderChart(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
+function isPlusBuilderChart(path: string, query: URLSearchParams, enabled: (flag: string) => boolean): boolean {
     if (!/^(\/nfl)?\/charts\/builder\/?$/.test(path)) return false;
     if (query.get('entity') === 'player' && enabled('chart-builder-v2') && enabled('chart-builder-players')) return true;
     return [query.get('x'), query.get('y')].some((m) => !!m && isPlusBuilderMetric(m));
@@ -193,7 +193,7 @@ export function isBasketballPlusPage(path: string, query: URLSearchParams, live:
  * The game finder of any league (/games/find for college football, /<league>/games/find), with 'game-finder' on and, for a
  * prefixed league, its site flag ('nfl', 'nba', ...): otherwise the route is the site's 404, never a sale.
  */
-export function isGameFinderPage(path: string, enabled: (flag: string) => boolean): boolean {
+function isGameFinderPage(path: string, enabled: (flag: string) => boolean): boolean {
     const m = /^(?:\/(nfl|nba|wnba|mbb|wbb))?\/games\/find\/?$/.exec(path);
     return !!m && (!m[1] || enabled(m[1])) && enabled('game-finder');
 }
@@ -413,14 +413,9 @@ export function plusReturnPath(raw: string | null | undefined): string | null {
     return returnable(u.pathname) ? out : null;
 }
 
-/** Downloads: no entitlement goes to the Plus pricing card instead of a bare 403, since a reader clicked it. */
-export function isPlusExportPath(path: string): boolean {
-    return path.startsWith('/plus/export/');
-}
-
 /** The leagues whose game pages export: football's game page, and basketball's with 'bball-csv-export' (plusPieceLive). */
 export const PLUS_EXPORT_LEAGUES = ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'] as const satisfies readonly League[];
-export const PLUS_EXPORT_FILES = ['plays.csv', 'box.csv'] as const;
+const PLUS_EXPORT_FILES = ['plays.csv', 'box.csv'] as const;
 export type PlusExportFile = typeof PLUS_EXPORT_FILES[number];
 
 export function isExportLeague(v: unknown): v is typeof PLUS_EXPORT_LEAGUES[number] {
@@ -497,7 +492,7 @@ const round = (v: unknown, places: number): number | null => {
 };
 
 /** The clock the plays table shows: Q1 12:34, OT, 2OT. */
-export function playClock(play: Pick<ProcessedPlay, 'period' | 'clock'>): string {
+function playClock(play: Pick<ProcessedPlay, 'period' | 'clock'>): string {
     if (play.period > 5) return `${play.period - 4}OT`;
     if (play.period === 5) return 'OT';
     return `Q${play.period} ${play.clock?.displayValue ?? ''}`.trim();

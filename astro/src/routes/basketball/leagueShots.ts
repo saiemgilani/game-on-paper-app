@@ -26,7 +26,7 @@ import { leaguePath, type BasketballLeague } from '../../utils/league';
 import { uncacheable } from './cache';
 import { readBasketballSeasonRows, readCoverageNote, resolveBasketballSeason } from './season';
 
-export interface LeagueShotsTeam {
+interface LeagueShotsTeam {
     team: Team;
     line: ShootingLine;
     /** null: the team-square read failed (the card says so; the page is not cached) */

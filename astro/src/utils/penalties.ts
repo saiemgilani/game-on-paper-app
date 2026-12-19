@@ -11,7 +11,7 @@
  * the penalised team is nominally the defence.
  */
 
-export type PenaltyUnit = "offense" | "defense" | "specialTeams";
+type PenaltyUnit = "offense" | "defense" | "specialTeams";
 
 interface PlayLike {
     penalty_flag?: boolean | null;
@@ -33,7 +33,7 @@ interface PlayLike {
     [k: string]: unknown;
 }
 
-export interface PenaltyRow {
+interface PenaltyRow {
     unit: PenaltyUnit;
     detail: string;
     yards: number;

@@ -151,7 +151,7 @@ const finals = (schedule: ScheduleRow[]) => schedule
  * The sets the select offers: a producer split with games, a summed set with at least one final (Conference games for
  * college only), `all` first. The route reads the possessions rows only once the chosen set is a summed one.
  */
-export function teamSets(rates: TeamSeasonRateRow[], schedule: ScheduleRow[], college: boolean): BbGameSet[] {
+function teamSets(rates: TeamSeasonRateRow[], schedule: ScheduleRow[], college: boolean): BbGameSet[] {
     const split = new Map(rates.map((r) => [r.split as string, r]));
     if (!split.has('all')) return [];
     const done = finals(schedule);

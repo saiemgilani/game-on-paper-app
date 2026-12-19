@@ -33,7 +33,7 @@ function seasonOf(league: BasketballLeague, param: string | null): number {
 }
 
 /** The card's body, or null for a subject the season has no row for (a 404). Throws when a read fails. */
-export async function statCardBody(league: BasketballLeague, kind: StatCardKind, id: number, season: number): Promise<StatCardBody | null> {
+async function statCardBody(league: BasketballLeague, kind: StatCardKind, id: number, season: number): Promise<StatCardBody | null> {
     if (kind === 'players') {
         const row = playerRow(await retrieveSeasonPlayerRows(season, league), id);
         return row ? playerCardBody(row, league, season) : null;

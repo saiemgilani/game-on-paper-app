@@ -45,8 +45,8 @@ export type Site = 'vs' | 'at' | 'neutral';
 export interface ProjRating { net: number; rank: number | null; games?: number | null }
 export interface ScoringAvg { pf: number; pa: number; games: number }
 interface Row { gameId: number; week: number; post: boolean; site: Site; oppId: number; opponent: string }
-export interface FinalRow extends Row { teamScore: number; oppScore: number; result: 'W' | 'L' | 'T' }
-export interface RemainingRow extends Row {
+interface FinalRow extends Row { teamScore: number; oppScore: number; result: 'W' | 'L' | 'T' }
+interface RemainingRow extends Row {
     start: string;
     /** the opponent's season-to-date rating; null: not rated (an FCS opponent), so no projection (the NFL: also none
      *  while either team has fewer than 4 games) */

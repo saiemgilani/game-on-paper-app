@@ -7,9 +7,9 @@
 import { isFeatureEnabled } from './features';
 import { LEAGUES, leaguePath, PREFIXED_LEAGUES, type League } from './league';
 
-export const SITE_PAGES = ['/glossary', '/about', '/pricing', '/data-sources', '/changelog'] as const;
-export const BBALL_SITE_PAGES_FLAG = 'bball-site-pages';
-export const NFL_SITE_PRICING_FLAG = 'nfl-site-pricing';
+const SITE_PAGES = ['/glossary', '/about', '/pricing', '/data-sources', '/changelog'] as const;
+const BBALL_SITE_PAGES_FLAG = 'bball-site-pages';
+const NFL_SITE_PRICING_FLAG = 'nfl-site-pricing';
 
 const isBasketball = (league: League) => LEAGUES[league].sport === 'basketball';
 

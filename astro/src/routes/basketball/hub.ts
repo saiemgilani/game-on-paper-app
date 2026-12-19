@@ -27,7 +27,7 @@ export interface BasketballHubParams {
     dashboards?: HubDashboards;
 }
 
-export interface HubDashboards {
+interface HubDashboards {
     /** the WAR board's season (end year) */
     warSeason: number;
     war: WarLeader[];
@@ -35,7 +35,7 @@ export interface HubDashboards {
     follow: FollowTeam[];
 }
 
-export interface HubTonight {
+interface HubTonight {
     /** the day the standouts are from: the board's, or the one before when the nightly has not reached the board's finals */
     day: string | null;
     standouts: Standout[];

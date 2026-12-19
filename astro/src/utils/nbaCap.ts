@@ -3,7 +3,7 @@
 
 export type CapStatus = 'under_cap' | 'under_minimum' | 'over_cap' | 'over_tax' | 'over_first_apron' | 'over_second_apron';
 
-export interface CapLines {
+interface CapLines {
     salary_cap: number; minimum_team_salary: number; tax_level: number; first_apron: number | null; second_apron: number | null;
 }
 export interface CapSeason {
@@ -21,7 +21,7 @@ export interface CapPlayer {
     depth_position?: 'PG' | 'SG' | 'SF' | 'PF' | 'C' | null;
 }
 export interface CapPick { draft_year: number; round: number; from: string; to: string; protection: string | null; swap_with: string[]; reviewed: boolean }
-export interface CapTeam {
+interface CapTeam {
     espn_team_id: number; abbr: string; name: string; color?: string; logo?: string;
     by_season?: CapSeason[]; players?: CapPlayer[]; picks?: CapPick[];
 }
@@ -187,7 +187,7 @@ export function tradeKicker(p: CapPlayer): string {
     return p.trade_kicker_value !== null && p.trade_kicker_value !== undefined ? `${pct} (${fmtMoney(p.trade_kicker_value)})` : pct;
 }
 
-export const DEPTH_ORDER = ['PG', 'SG', 'SF', 'PF', 'C'] as const;
+const DEPTH_ORDER = ['PG', 'SG', 'SF', 'PF', 'C'] as const;
 /** The depth chart: each position's players in roster order; positions with nobody are left out. */
 export function depthChart(players: readonly CapPlayer[]): { position: string; players: CapPlayer[] }[] {
     return DEPTH_ORDER.map((position) => ({ position, players: players.filter((p) => p.depth_position === position) })).filter((g) => g.players.length > 0);

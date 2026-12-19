@@ -35,10 +35,10 @@ export function playKinds(p: NbaPlay): PlayKind[] {
 export const BIG_SWING = 0.05;
 
 /** A play that moved the game: not the opening row (measured from the pregame prior) nor a period-end settle. */
-export const isBigSwing = (p: NbaPlay) => p.wpDelta != null && !isSettle(p) && Math.abs(p.wpDelta) >= BIG_SWING;
+const isBigSwing = (p: NbaPlay) => p.wpDelta != null && !isSettle(p) && Math.abs(p.wpDelta) >= BIG_SWING;
 
 /** The WPA cell's value: home WP's change on the play; null on a settle row, whose change is the clock running out, not a play. */
-export const playWpa = (p: NbaPlay) => (isSettle(p) ? null : p.wpDelta);
+const playWpa = (p: NbaPlay) => (isSettle(p) ? null : p.wpDelta);
 
 export interface ControlledPlay { play: NbaPlay; kinds: PlayKind[]; big: boolean; wpa: number | null; homePts: number; awayPts: number }
 

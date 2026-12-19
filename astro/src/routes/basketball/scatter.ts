@@ -45,17 +45,17 @@ export interface BasketballScatterParams {
  * ACC-2026-0374 ('bball-scatter-conference-medians'): a college team view of one conference offers its crosshair at the
  * conference's own medians (the default, `national` false) or at every D-I team's (`?medians=di`, `values` set).
  */
-export interface ScatterMedians { national: boolean; values?: Medians }
+interface ScatterMedians { national: boolean; values?: Medians }
 /** The URL value of the D-I medians. */
 export const NATIONAL_MEDIANS = 'di';
 
-export type ScatterView = 'players' | 'teams';
+type ScatterView = 'players' | 'teams';
 /**
  * Why a players view has nothing on its impact axes: `unpublished`, the producer has no row for the season yet;
  * `early`, some of the points shown have rows but none has reached the possessions bar (a full-season number) yet;
  * `unmatched`, the producer has rows but none of them is one of the points shown (a crosswalk that pairs nobody).
  */
-export type ImpactUnrated = 'unpublished' | 'early' | 'unmatched';
+type ImpactUnrated = 'unpublished' | 'early' | 'unmatched';
 
 /** The flag behind a league's scatter views: BB-G10's for the NBA/WNBA, ACC-2026-0366's for college. */
 export function scatterViewFlag(league: BasketballLeague): 'bball-impact-scatter' | 'bball-college-impact-scatter' {

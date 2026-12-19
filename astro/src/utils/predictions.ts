@@ -33,7 +33,7 @@ export function pregameShown(league: PredictionLeague, flags: Record<string, Fea
     return f === null || (flags[f] ?? 'off') !== 'off';
 }
 /** Every 30 minutes: a game's projection is kept fresh up to kickoff and its final is picked up within half an hour. */
-export const SNAPSHOT_EVERY_MIN = 30;
+const SNAPSHOT_EVERY_MIN = 30;
 
 export interface PredictionRecord {
     v: 1
@@ -66,7 +66,7 @@ export interface PredictionRecord {
 export const FIRST_TRACKED_SEASON: Record<PredictionLeague, number> = { cfb: 2026, nfl: 2026, nba: 2027, wnba: 2027, mbb: 2027, wbb: 2027 };
 /** Basketball's season by the calendar: a WNBA season is its year; the others' END year turns over in September
  * (opening nights are in October and November), so a new season is offered before the config's last known one moves. */
-export function basketballSeasonOn(league: Exclude<PredictionLeague, FootballTracker>, now: number): number {
+function basketballSeasonOn(league: Exclude<PredictionLeague, FootballTracker>, now: number): number {
     const d = new Date(now);
     return league === 'wnba' || d.getUTCMonth() < 8 ? d.getUTCFullYear() : d.getUTCFullYear() + 1;
 }
@@ -228,9 +228,9 @@ export function isLeakFree(r: PredictionRecord): boolean {
 
 // ---- scoring ----
 
-export interface CalibrationBin { label: string; lo: number; hi: number; n: number; predicted: number | null; observed: number | null }
+interface CalibrationBin { label: string; lo: number; hi: number; n: number; predicted: number | null; observed: number | null }
 /** one period's scores: a football week, a basketball month (periodOf) */
-export interface WeekRow { seasonType: number; week: number | null; label: string; scored: number; correct: number; decided: number; brier: number }
+interface WeekRow { seasonType: number; week: number | null; label: string; scored: number; correct: number; decided: number; brier: number }
 export interface PredictionScore {
     /** final and leak-free: what every number below is over */
     scored: number

@@ -38,7 +38,7 @@ async function capped<T>(rows: Promise<T[]>, limit: string, what: string): Promi
 }
 
 /** The season's official profiles; empty when the season has no officials release. */
-export const retrieveOfficialSeasons = (league: BasketballLeague, season: number): Promise<OfficialSeason[]> =>
+const retrieveOfficialSeasons = (league: BasketballLeague, season: number): Promise<OfficialSeason[]> =>
     capped(retrieveRowsFrom<OfficialSeason>(leagueSource(league), 'official_seasons', { season: String(season), select: PROFILE_SELECT, limit: PROFILE_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS), PROFILE_LIMIT, 'official_seasons');
 
 /** Q33: the previous season's profiles, a second round only while some crew member's season is thin (else none read). */

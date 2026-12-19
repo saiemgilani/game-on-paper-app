@@ -58,7 +58,7 @@ export function gradeResponse(route, { status, ms, body = '', headers = {} }) {
  * "Game Not Found" error page (no ESPN page at all, GameRoute.astro). A 200 "Game Unprocessable" (a payload that does
  * not render), a 500, a redirect, a Cloudflare challenge (whatever its status), a slow or missing answer is never ESPN's.
  */
-export function espnCanExplain(r) {
+function espnCanExplain(r) {
     if (r.problem?.startsWith('Cloudflare challenged')) return false;
     return r.status === 503 || (r.status === 200 && r.title === 'Game Not Found');
 }

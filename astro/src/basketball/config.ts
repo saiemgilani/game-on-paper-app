@@ -24,7 +24,7 @@ export interface RegulationEra { from: number; periods: 2 | 4; kind: PeriodKind;
 export interface Regulation { periods: number; kind: PeriodKind; periodMinutes: number }
 export type Court = { readonly [K in keyof typeof COURT]: number };
 export interface CourtEra { from: number; court: Court }
-export type SeasonLabelStyle = 'span' | 'year';
+type SeasonLabelStyle = 'span' | 'year';
 export type Pronoun = 'his' | 'her';
 export type DarkLogoStrategy =
     | { kind: 'abbr'; logoLeague: string; abbrs: ReadonlySet<string> }
@@ -33,15 +33,15 @@ export type DarkLogoStrategy =
     // `logoId` re-keys an id by season first (wnbaLogoId: the 2000-02 Portland Fire under the 2026 Fire's 132052)
     | { kind: 'idKeyed'; logoLeague: string; abbrById: Readonly<Record<string, string>>; logoId?: (espnId: string, season?: number | null) => string }
     | { kind: 'none' };
-export interface FeaturedTeam { statsTeamId: number; espnTeamId: number; menuLabel: string; tricode(season: number): string }
-export type LandingKind = 'featured-team' | 'teams-index';
-export type ShotDashboardsSource = 'stats-api' | 'ncaa' | 'none';
+interface FeaturedTeam { statsTeamId: number; espnTeamId: number; menuLabel: string; tricode(season: number): string }
+type LandingKind = 'featured-team' | 'teams-index';
+type ShotDashboardsSource = 'stats-api' | 'ncaa' | 'none';
 export interface MenuItem { label: string; path: string }
 /** One scoreboard group: ESPN's cdn `group=<id>` and the selector's label. */
 export interface ScoreboardGroup { id: string; label: string }
 /** A league with more games a day than one board shows (college): ESPN's no-group board is `default`, `all` its every-team group. */
 export interface ScoreboardGroups { default: 'top25'; all: string; conferences: readonly ScoreboardGroup[] }
-export interface TeamModule {
+interface TeamModule {
     all: readonly Team[];
     byEspnId(espnId: number): Team | undefined;
     /** the team as it was that season; undefined = unknown id */
@@ -132,7 +132,7 @@ const TOP_ROW: readonly MenuItem[] = [{ label: 'Scoreboard', path: '/scoreboard'
  * absent), only while every flag in `flags` is enabled (the flag that gates its page), and, with `cup`, only in the NBA
  * Cup window (utils/nbaCup.ts isCupWindow).
  */
-export interface NavItem extends MenuItem { leagues?: readonly BasketballLeague[]; flags?: readonly string[]; cup?: true }
+interface NavItem extends MenuItem { leagues?: readonly BasketballLeague[]; flags?: readonly string[]; cup?: true }
 export interface NavSection { heading?: string; items: readonly NavItem[] }
 export interface NavMenu { label: string; sections: readonly NavSection[] }
 
@@ -475,7 +475,7 @@ export function noLineText(league: BasketballLeague, season: number | null, sour
 }
 
 /** The 82 games the shipped NBA bars (100 FGA, 50 3PA) were set for. */
-export const NBA_SEASON_GAMES = 82;
+const NBA_SEASON_GAMES = 82;
 
 /** A season's rank / scatter bars: the NBA's per-game rate over this league-season's games (the NBA: 100 / 50 always). */
 export function rankMins(league: BasketballLeague, season: number): RankMins {

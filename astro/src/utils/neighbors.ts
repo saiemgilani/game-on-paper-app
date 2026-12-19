@@ -67,7 +67,7 @@ export const PLAYER_NEIGHBOR_METRICS: Record<PlayerCategory, string[]> = {
 };
 
 /** `team` is the player lists' Team column (PlayerLeaderboardTable's): null on team lists, whose label is the team. */
-export interface NeighborCell { key: string; rank: string; label: string; href: string | null; teamId: string; team: { label: string; href: string } | null; value: string; shade: string | null; self: boolean }
+interface NeighborCell { key: string; rank: string; label: string; href: string | null; teamId: string; team: { label: string; href: string } | null; value: string; shade: string | null; self: boolean }
 export interface NeighborList { metric: string; title: string; rows: NeighborCell[] }
 
 export function teamNeighborLists(rows: any[], teamId: string | number, league: League, season: number): NeighborList[] {

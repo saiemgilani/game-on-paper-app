@@ -12,7 +12,7 @@ import type { SdvSource } from '../utils/league';
 const YEAR = 60 * 60 * 24 * 365;
 const HOUR = 60 * 60;
 /** Decorative panel: a slow warehouse must not hold the page. */
-export const STORY_READ_TIMEOUT_MS = 5000;
+const STORY_READ_TIMEOUT_MS = 5000;
 /** A held game's rows only change with a rebuild (which moves the ingest stamp, so the key); no rows is re-read hourly. */
 const ttl = (content: any) => (Array.isArray(content?.data) && content.data.length ? YEAR : HOUR);
 

@@ -4,7 +4,7 @@ import { getSecret } from 'astro:env/server';
 import { isFeatureEnabled } from '../../utils/features';
 import { isEmail, normalizeEmail } from '../../utils/pro';
 import { ipRateKey, readCapped } from '../../utils/feedback';
-import { turnstileOn, verifyTurnstile } from '../../utils/turnstile';
+import { turnstileOn, verifyTurnstile, TURNSTILE_FIELD } from '../../utils/turnstile';
 import { planByKey } from '../../utils/billing';
 import { proSessionEmail, readEntitlement } from '../../resources/pro';
 import {
@@ -69,7 +69,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (limited) return new Response('too many checkouts; try again in a minute', { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } });
 
     if (!signedIn && !await verifyTurnstile({
-        siteKey, secret, token: form.get('cf-turnstile-response'),
+        siteKey, secret, token: form.get(TURNSTILE_FIELD),
         ip, action: 'checkout', hostname: new URL(request.url).hostname,
     })) return back(with_('human'));
 

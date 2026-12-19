@@ -69,7 +69,7 @@ export interface PlayerSections {
     failed: { seasons: boolean; games: boolean; splits: boolean; neighbors: boolean; usage: boolean };
 }
 
-export interface PlayerParams {
+interface PlayerParams {
     player: SDVPlayer;
     /**
      * The season to show, always one the player actually has rows for, or

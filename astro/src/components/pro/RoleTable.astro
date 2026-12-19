@@ -9,7 +9,7 @@
 import { cleanTextForTeam, roundNumber } from '../../utils/misc';
 import { formatOdds, formatUsd } from '../../utils/pro';
 
-export type RoleFmt = 'text' | 'player' | 'team' | 'usd' | 'odds' | 'pct' | 'x2' | 'x3' | 'int' | 'rank';
+type RoleFmt = 'text' | 'player' | 'team' | 'usd' | 'odds' | 'pct' | 'x2' | 'x3' | 'int' | 'rank';
 export interface RoleCol { key: string; label: string; fmt?: RoleFmt; title?: string }
 interface Props { id: string; cols: RoleCol[]; rows: Record<string, any>[]; rankOf?: string }
 const { id, cols, rows, rankOf } = Astro.props;

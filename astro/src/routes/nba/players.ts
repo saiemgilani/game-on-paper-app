@@ -1,5 +1,4 @@
 import type { AstroGlobal } from 'astro';
-import { prepareBasketballPlayers, type BasketballPlayersParams, type BasketballPlayersPrep } from '../basketball/players';
+import { prepareBasketballPlayers, type BasketballPlayersParams } from '../basketball/players';
 export type NbaPlayersParams = BasketballPlayersParams;
-export type NbaPlayersPrep = BasketballPlayersPrep;
 export const prepareNbaPlayers = (Astro: AstroGlobal) => prepareBasketballPlayers(Astro, 'nba');

@@ -5,14 +5,14 @@ import type { League } from "./league";
  * FBS conference group ids in display order: the P4, then the G5, then the
  * rebuilt Pac-12 and the independents. '80' (all FBS) is deliberately absent.
  */
-export const STANDINGS_CONFERENCES = ["8", "5", "4", "1", "151", "17", "37", "15", "12", "9", "18"];
+const STANDINGS_CONFERENCES = ["8", "5", "4", "1", "151", "17", "37", "15", "12", "9", "18"];
 
 /**
  * NFL conference group ids, AFC then NFC. The conference itself carries no
  * entries -- its four divisions come back as `children`, so two fetches yield
  * the eight blocks the page renders.
  */
-export const NFL_CONFERENCES = ["8", "7"];
+const NFL_CONFERENCES = ["8", "7"];
 
 export interface StandingsGroup {
     groupId: string

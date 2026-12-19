@@ -16,10 +16,10 @@ export const PICK_MAX = 5;
 export const COMBO_MAX = 4;
 
 /** Additive totals: seconds, possessions, opponent possessions, points, opponent points. */
-export type Totals = [number, number, number, number, number];
+type Totals = [number, number, number, number, number];
 
-export interface NamedUnit extends UnitRow { names: string[] }
-export interface NamedOnOff extends OnOffRow { name: string }
+interface NamedUnit extends UnitRow { names: string[] }
+interface NamedOnOff extends OnOffRow { name: string }
 
 export interface InGameSide {
     /** by size (1..5), most minutes first */

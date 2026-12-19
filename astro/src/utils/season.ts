@@ -9,7 +9,7 @@
  *
  * No imports, so the build scripts can load it as plain TypeScript (scripts/seed-local-stores.mjs).
  */
-export const FOOTBALL_SEASON_FLIP = { month: 8, day: 20 } as const; // August 20, calendar month (1-12)
+const FOOTBALL_SEASON_FLIP = { month: 8, day: 20 } as const; // August 20, calendar month (1-12)
 /** The day a season's metrics are released (METRIC_YEAR): the leaderboards, predictions and season links stay on
  * the last full season until the new one has a few weeks of games. 2026's were released on September 21. */
 export const METRIC_SEASON_RELEASE = { month: 9, day: 21 } as const; // September 21

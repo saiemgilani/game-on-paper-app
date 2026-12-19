@@ -15,7 +15,7 @@ import { FLAGS } from './features';
 import { BASKETBALL_LEAGUES, isBasketball, LEAGUES, type BasketballLeague, type League } from './league';
 import { playerPath } from './players';
 
-export const ORIGIN = 'https://gameonpaper.com';
+const ORIGIN = 'https://gameonpaper.com';
 
 /**
  * `lastmod` is the whole point of the sitemap.

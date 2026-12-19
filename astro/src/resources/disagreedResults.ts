@@ -46,7 +46,7 @@ export interface PaperIndexGameRow {
     paper_index_span: string | null;
 }
 
-export interface DisagreedSide { name: string; abbreviation: string; score: string; pct: string }
+interface DisagreedSide { name: string; abbreviation: string; score: string; pct: string }
 export interface DisagreedGame { game_id: string; loser: DisagreedSide; winner: DisagreedSide }
 
 /**

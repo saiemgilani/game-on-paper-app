@@ -33,9 +33,9 @@ const PLAYER_FIRST: Partial<Record<BasketballLeague, Partial<Record<PlayerTable,
     wnba: { shot_quality: 2025, gravity: 2025 },
 };
 /** Team zone defense: the NBA from 2025-26. */
-export const ZONE_FIRST_SEASON = 2026;
+const ZONE_FIRST_SEASON = 2026;
 /** The game reports: the NBA from 2026-27 (preseason included); none for any earlier season or the WNBA. */
-export const REPORT_FIRST_SEASON = 2027;
+const REPORT_FIRST_SEASON = 2027;
 
 /**
  * Which tables the Data API serves. sdv-db #363 serves the six NBA season tables only (typed from hoopR-nba-stats-data's
@@ -57,7 +57,7 @@ export const hasGameReport = (league: BasketballLeague, season: number | null) =
 interface Who { player_id: number; first_name: string | null; last_name: string | null; team_id: number | null; team_abbreviation: string | null }
 
 /** `shot_quality`: one row per qualified shooter. Shot quality and expected FG% are nba.com's 0-1 fractions. */
-export interface ShotQualityRow extends Who {
+interface ShotQualityRow extends Who {
     fga: number | null;
     fgm: number | null;
     fg_pct: number | null;
@@ -76,7 +76,7 @@ const SHOT_QUALITY_SELECT = 'player_id,first_name,last_name,team_id,team_abbrevi
 /** The four gravity splits, as the columns spell them; the overall score is `avg_gravity_score`. */
 export const GRAVITY_SPLITS = ['on_ball_perimeter', 'off_ball_perimeter', 'on_ball_interior', 'off_ball_interior'] as const;
 /** `gravity`: one row per qualified player; `avg_*` is the per-frame score nba.com ranks by. */
-export interface GravityRow extends Who {
+interface GravityRow extends Who {
     games_played: number | null;
     frames: number | null;
     avg_gravity_score: number | null;
@@ -95,11 +95,11 @@ const GRAVITY_SELECT = ['player_id,first_name,last_name,team_id,team_abbreviatio
 /** The leverage components, as the columns spell them, in nba.com's order. */
 export const LEVERAGE_PARTS = ['full', 'offense', 'defense', 'shooting', 'creation', 'turnovers', 'rebounds', 'on_ball_def'] as const;
 /** `leverage`: one row per qualified player. */
-export type LeverageRow = Who & { games_played: number | null } & Record<(typeof LEVERAGE_PARTS)[number], number | null>;
+type LeverageRow = Who & { games_played: number | null } & Record<(typeof LEVERAGE_PARTS)[number], number | null>;
 const LEVERAGE_SELECT = `player_id,first_name,last_name,team_id,team_abbreviation,games_played,${LEVERAGE_PARTS.join(',')}`;
 
 /** `handle_scores`: one row per handle (a possession segment) scoring 60 or more, with nba.com's clip. */
-export interface HandleRow {
+interface HandleRow {
     game_id: string;
     game_date: string | null;
     home_team_abbreviation: string | null;
@@ -115,10 +115,10 @@ export interface HandleRow {
 }
 const HANDLE_SELECT = 'game_id,game_date,home_team_abbreviation,away_team_abbreviation,team_id,period,start_game_clock,handle_score,dribbles,total_maneuvers,max_speed,video_med_url';
 /** The player page lists his best handles; the read stops there. */
-export const TOP_HANDLES = 10;
+const TOP_HANDLES = 10;
 
 /** `dunk_scores`: one row per dunk. */
-export interface DunkRow {
+interface DunkRow {
     game_id: string;
     game_date: string | null;
     matchup: string | null;
@@ -131,7 +131,7 @@ export interface DunkRow {
     defensive_contest_subscore: number | null;
 }
 const DUNK_SELECT = 'game_id,game_date,matchup,period,game_clock_time,dunk_score,jump_subscore,power_subscore,style_subscore,defensive_contest_subscore';
-export const TOP_DUNKS = 10;
+const TOP_DUNKS = 10;
 
 /** `zone_defense`: one row per team and `type` ('defense': the team playing zone; 'offense': the team facing one). */
 export interface ZoneRow {
@@ -194,7 +194,7 @@ export interface SpotlightRow {
 const SPOTLIGHT_SELECT = 'module,team_id,player_id,player_first_name,player_last_name,summary,gravity_overall,leverage_overall,matchup_player_id,matchup_player_first_name,matchup_player_last_name,matchup_player_points,matchup_fgm,matchup_fga';
 
 /** `game_report_moments`: the game's defining moments, ranked, each with nba.com's clip. */
-export interface MomentRow {
+interface MomentRow {
     rank: number | null;
     title: string | null;
     summary: string | null;

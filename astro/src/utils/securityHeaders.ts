@@ -4,14 +4,14 @@
 // (test/securityHeaders.test.ts keeps the two copies equal).
 
 /** The report endpoint for the Report-Only policy (src/pages/api/csp-report.ts logs what it receives). */
-export const CSP_REPORT_PATH = '/api/csp-report';
+const CSP_REPORT_PATH = '/api/csp-report';
 
 /**
  * Sentry's browser ingest origin, once the Sentry lane (G-Sentry) ships a browser SDK: put the DSN's host here
  * (e.g. 'https://o123.ingest.us.sentry.io') and it joins connect-src. Empty = no Sentry origin allowed. public/_headers
  * holds a copy of the policy: paste the new one there too (test/securityHeaders.test.ts fails until you do).
  */
-export const SENTRY_INGEST_ORIGIN = '';
+const SENTRY_INGEST_ORIGIN = '';
 
 // What the pages load on 2026-12-05 (origin/main 9c9d21fb5):
 // - scripts: our own (/assets, /_astro), inline scripts on every page (hence 'unsafe-inline'; a nonce or

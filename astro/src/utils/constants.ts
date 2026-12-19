@@ -20,7 +20,6 @@ export const METRIC_YEAR = footballSeason(BUILD_DATE, METRIC_SEASON_RELEASE);
 export const MIN_PERCENTILE_WEEK = 4;
 
 export const AVAILABLE_SEASONS = seasonRange(2004, CURRENT_YEAR);
-export const ALPHABET = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
 export const MEME_LIST = [61];
 // a coach career names a college team by its school alone (ACC-2026-0381), an older row by its display name
 export const MEME_STRING_LIST = ["Georgia Bulldogs", "Georgia"];
@@ -84,15 +83,6 @@ export function isESPNNetwork(networkName?: string | null): boolean {
     )
 }
 
-export const GAME_QUARANTINE_LIST = [
-    "401411157",
-    "401403861",
-    "401628329",
-    "401634301",
-    "401634212",
-    "401628398"
-]
-
 export const SPECIAL_IMAGES: { [teamId: string]: string} = {
     "61": "/assets/img/ennui-uga.png",
     "59": "/assets/img/gt-old-gold.png"
@@ -101,149 +91,6 @@ export const SPECIAL_IMAGES: { [teamId: string]: string} = {
 export const SPECIAL_IMAGES_DARK: { [teamId: string]: string} = {
     "59": "/assets/img/gt-old-gold-dark.png"
     // "2390": "/assets/img/upside-down-u.png",
-};
-
-export const PLAYER_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
-    "passing": {
-        "statistics.dropbacks": "Dropbacks",
-        "statistics.sackAdjustedYards": "Sack-Adj Yds",
-        "advanced.totalEPA": "EPA",
-        "statistics.yardsPerDropback": "Yards/DB",
-        "advanced.epaPerPlay": "EPA/DB",
-        "advanced.successRate": "Pass SR%",
-    }, 
-    "rushing": {
-        "statistics.plays": "Carries",
-        "statistics.yards": "Yards",
-        "advanced.totalEPA": "EPA",
-        "statistics.yardsPerPlay": "Yards/Rush",
-        "advanced.epaPerPlay": "EPA/Rush",
-        "advanced.successRate": "Rush SR%",
-    }, 
-    "receiving": {
-        "statistics.catches": "Catches",
-        "statistics.targets": "Targets",
-        "statistics.catchPct": "Catch %",
-        "statistics.yards": "Yards",
-        "advanced.totalEPA": "EPA",
-        "statistics.yardsPerPlay": "Yards/Tgt",
-        "advanced.epaPerPlay": "EPA/Tgt",
-        "advanced.successRate": "Rec SR%",
-    }
-};
-
-export const PLAYER_METRIC_FORMATTING_VALUES: Record<string, Record<string, number[]>> = {
-    "passing": {
-        "statistics.games": [1,2,0],
-        "statistics.dropbacks": [1,2,0], // multiplier, power10, fixed
-        "statistics.sackAdjustedYards": [1,2,1],
-        "advanced.totalEPA": [1,2,2],
-        "statistics.yardsPerDropback": [1,2,2],
-        "advanced.epaPerPlay": [1,2,2],
-        "advanced.successRate": [100,2,1],
-    }, 
-    "rushing": {
-        "statistics.games": [1,2,0],
-        "statistics.plays": [1,2,0],
-        "statistics.yards": [1,2,1],
-        "advanced.totalEPA": [1,2,2],
-        "statistics.yardsPerPlay": [1,2,2],
-        "advanced.epaPerPlay": [1,2,2],
-        "advanced.successRate": [100,2,1],
-    }, 
-    "receiving": {
-        "statistics.games": [1,2,0],
-        "statistics.catches": [1,2,0],
-        "statistics.targets": [1,2,0],
-        "statistics.catchPct": [100,2,1],
-        "statistics.yards": [1,2,1],
-        "advanced.totalEPA": [1,2,2],
-        "statistics.yardsPerPlay": [1,2,2],
-        "advanced.epaPerPlay": [1,2,2],
-        "advanced.successRate": [100,2,1],
-    }
-};
-
-export const TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
-    "differential": {
-        "overall.adjEpaPerPlay": "Adj EPA/Play",
-        "overall.epaPerPlay": "EPA/Play",
-        "overall.yardsPerPlay": "Yards/Play",
-        "overall.successRate": "SR%",
-    }, 
-    "offensive": {
-        "overall.adjEpaPerPlay": "Adj EPA/Play",
-        "overall.epaPerPlay": "EPA/Play",
-        "overall.yardsPerPlay": "Yards/Play",
-        "overall.successRate": "SR%",
-
-        "passing.epaPerPlay": "EPA/DB",
-        "passing.yardsPerPlay": "Yards/DB",
-        "passing.successRate": "Pass SR%",
-
-        "rushing.epaPerPlay": "EPA/Rush",
-        "rushing.yardsPerPlay": "Yards/Rush",
-        "rushing.successRate": "Rush SR%",
-
-        "overall.havocRate": "Havoc %"
-    }, 
-    "defensive": {
-        "overall.adjEpaPerPlay": "Adj EPA/Play",
-        "overall.epaPerPlay": "EPA/Play",
-        "overall.yardsPerPlay": "Yards/Play",
-        "overall.successRate": "SR%",
-
-        "passing.epaPerPlay": "EPA/DB",
-        "passing.yardsPerPlay": "Yards/DB",
-        "passing.successRate": "Pass SR%",
-
-        "rushing.epaPerPlay": "EPA/Rush",
-        "rushing.yardsPerPlay": "Yards/Rush",
-        "rushing.successRate": "Rush SR%",
-
-        "overall.havocRate": "Havoc %"
-    }
-};
-
-export const TEAM_METRIC_FORMATTING_VALUES: Record<string, Record<string, number[]>> = {
-    "differential": {
-        "overall.adjEpaPerPlay": [1,2,2],
-        "overall.epaPerPlay": [1,2,2],
-        "overall.yardsPerPlay": [1,2,2],
-        "overall.successRate": [100,2,1],
-    }, 
-    "offensive": {
-        "overall.adjEpaPerPlay": [1,2,2],
-        "overall.epaPerPlay": [1,2,2],
-        "overall.yardsPerPlay": [1,2,2],
-        "overall.successRate": [100,2,1],  
-
-        "passing.epaPerPlay": [1,2,2],
-        "passing.yardsPerPlay": [1,2,2],
-        "passing.successRate": [100,2,1], 
-
-        "rushing.epaPerPlay": [1,2,2],
-        "rushing.yardsPerPlay": [1,2,2],
-        "rushing.successRate": [100,2,1], 
-
-        "overall.havocRate": [100,2,1], 
-    }, 
-    "defensive": {
-        "overall.adjEpaPerPlay": [1,2,2],
-        "overall.epaPerPlay": [1,2,2],
-        "overall.yardsPerPlay": [1,2,2],
-        "overall.successRate": [100,2,1],  
-
-        "passing.epaPerPlay": [1,2,2],
-        "passing.yardsPerPlay": [1,2,2],
-        "passing.successRate": [100,2,1], 
-
-        "rushing.epaPerPlay": [1,2,2],
-        "rushing.yardsPerPlay": [1,2,2],
-        "rushing.successRate": [100,2,1], 
-
-        "overall.havocRate": [100,2,1], 
-    }
 };
 
 export const TEAM_METRIC_HOVER_TEXT: Record<string, Record<string, string>> = {
@@ -843,7 +690,7 @@ export const SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS = [
 export const TEAM_SEASON_PCTILES = [0.01, 0.25, 0.5, 0.75, 0.99];
 
 // TFD-2g: the defense-vs-position producer's floor (CFB rosters carry usable positions from 2014, cfb-data #137)
-export const DVP_FIRST_SEASON = 2014;
+const DVP_FIRST_SEASON = 2014;
 
 // The college team boards behind their own flags, [category slug, flag]: the route (routes/leaderboards.ts) and the
 // sitemap both read this, so a board's promotion is one flag flip for both
@@ -1318,7 +1165,7 @@ export const SDV_PLAYER_METRIC_CATEGORIES: Record<string, Record<string, PlayerM
  * producer leaves the other four descriptive, so the board sorts them by value over its qualifiers. The glossary
  * entries (static/glossary.json, flag "leaderboard-consistency") hold the exact definitions.
  */
-export const SDV_PLAYER_CONSISTENCY_METRICS: Record<string, PlayerMetric> = {
+const SDV_PLAYER_CONSISTENCY_METRICS: Record<string, PlayerMetric> = {
     "EPAplay_sd": { title: "Game σ", qualifiersOnly: true },
     "EPAplay_p10": { title: "Floor", qualifiersOnly: true },
     "EPAplay_p90": { title: "Ceiling", qualifiersOnly: true },

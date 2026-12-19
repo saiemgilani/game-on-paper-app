@@ -13,16 +13,10 @@ import type { LeaderBars } from "./data/leaders";
 export const FIRST_SEASON = 1998;
 
 /** `nba_stats_shots` holds shots_1997..shots_2027 (2026-27: shots, season players, league context and player games, checked 2026-11-03). Bump when a season lands. */
-export const FIRST_DATA_SEASON = 1997;
 export const LAST_KNOWN_SEASON = 2027;
 
-/** A season a URL may name: listed now, or the next one once it is published. */
-export function isAddressableSeason(year: number): boolean {
-  return Number.isInteger(year) && year >= FIRST_SEASON && year <= LAST_KNOWN_SEASON + 1;
-}
-
 /** 2012-13 is the Nets' first Brooklyn season; through 2011-12 they are New Jersey (NJN in the release). */
-export const FIRST_BROOKLYN_SEASON = 2013;
+const FIRST_BROOKLYN_SEASON = 2013;
 
 /** The Nets' tricode in a season, as the release files spell it. */
 export function netsTricode(season: number): "BKN" | "NJN" {

@@ -13,10 +13,10 @@ import type { Court } from './config';
 const LIVE = ['STATUS_IN_PROGRESS', 'STATUS_HALFTIME', 'STATUS_END_PERIOD'];
 export const isLiveGame = (s: NbaGame['status']): boolean => !s.completed && LIVE.includes(s.name);
 
-export interface RecentShot { play: NbaPlay; home: boolean; age: number }
+interface RecentShot { play: NbaPlay; home: boolean; age: number }
 export interface Latest { plays: NbaPlay[]; shots: RecentShot[] }
 
-export const LATEST_PLAYS = 5;
+const LATEST_PLAYS = 5;
 export const RECENT_SHOTS = 8;
 
 /**

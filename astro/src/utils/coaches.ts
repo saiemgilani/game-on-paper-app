@@ -253,7 +253,7 @@ export const COACH_MIN_PLAYS = { season: 300, careers: 1500 } as const;
  * shows 100 x count / opportunities. Third downs over expected is a count, so
  * summed over a career it ranked longevity; per 100 third downs it is a rate.
  */
-export const COACH_DERIVED_COLUMNS: Record<string, [string, string]> = {
+const COACH_DERIVED_COLUMNS: Record<string, [string, string]> = {
     third_down_over_expected_rate: ['third_down_over_expected', 'third_down_opportunities'],
 };
 

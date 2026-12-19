@@ -19,7 +19,7 @@ import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { USAGE, USAGE_FIRST_SEASON, usageSort, type UsageRow } from '../utils/usageBoard';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
 
-export interface LeaderboardParams {
+interface LeaderboardParams {
     season: number;
     category?: string;
     metric?: string;
@@ -60,7 +60,7 @@ export const SITUATIONAL = 'situational';
 // and 'cfb-fourth-downs'. The college Fourth Downs board reads cfb.team_tendencies (resources/sdv.ts retrieveCfbFourthDowns)
 export const FOURTH_DOWNS = 'fourth-downs';
 /** A league's flagged team categories, [slug, flag]; none for a league without any. */
-export function flaggedTeamCategoryFlags(league: League): readonly (readonly [string, string])[] {
+function flaggedTeamCategoryFlags(league: League): readonly (readonly [string, string])[] {
     return league === 'cfb' ? CFB_FLAGGED_TEAM_CATEGORIES : league === 'nfl' ? NFL_FLAGGED_TEAM_CATEGORIES : [];
 }
 export function flaggedTeamCategories(league: League, locals: AstroGlobal['locals']): string[] {
@@ -161,7 +161,7 @@ export async function prepareUsageRead(Astro: AstroGlobal, league: League, seaso
     return { rows, pin };
 }
 
-export interface CoachBoardParams {
+interface CoachBoardParams {
     /** absent on the careers board, which pools every season */
     season?: number;
     board: string;

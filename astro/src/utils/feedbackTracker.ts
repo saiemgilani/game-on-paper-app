@@ -20,7 +20,7 @@ export const OPEN_STATUSES: readonly FeedbackStatus[] = ['new', 'triaged', 'in-p
 export const FEEDBACK_KINDS = Object.keys(FEEDBACK_TAGS) as FeedbackType[];
 
 /** One line of an entry's history: a status change (status, from), a note, or both. */
-export interface FeedbackLogItem {
+interface FeedbackLogItem {
     at: string;
     /** who made it: the name the panel's user picked, or the vetted admin identity (locals.adminActor) */
     by: string;
@@ -242,8 +242,8 @@ export function prUrl(ref: string): string {
 export const editorName = (u: { name: string; role: string } | undefined): string | null =>
     u && u.role !== 'service' ? u.name : null;
 
-export const kvKey = (id: string) => `feedback:${id}`;
-export const pendingKey = (id: string) => `feedback:pending:${id}`;
+const kvKey = (id: string) => `feedback:${id}`;
+const pendingKey = (id: string) => `feedback:pending:${id}`;
 
 async function listNames(kv: KVNamespace, prefix: string): Promise<string[]> {
     const names: string[] = [];

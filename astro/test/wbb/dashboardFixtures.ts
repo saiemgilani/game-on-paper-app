@@ -7,7 +7,7 @@ import type { LeagueContextRow, PlayerGameRow, SeasonPlayerRow, ShotApiRow } fro
 
 export const SC = 2579;
 export type Season = 2019 | 2022 | 2026;
-export function readFix<T>(name: string): T {
+function readFix<T>(name: string): T {
     // a path, not `new URL(…, import.meta.url)`: under `@vitest-environment jsdom` Vite rewrites that form to a web asset URL
     const bytes = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/wbb/dashboards', name));
     return JSON.parse((name.endsWith('.gz') ? gunzipSync(bytes) : bytes).toString('utf8')) as T;

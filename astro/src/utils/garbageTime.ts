@@ -32,7 +32,7 @@ export interface SplitPossession {
     counts: Counts | null;
 }
 
-export interface Counts { fga: number; fgm: number; fg3a: number; fg3m: number; fta: number; ftm: number; oreb: number; dreb: number; tov: number }
+interface Counts { fga: number; fgm: number; fg3a: number; fg3m: number; fta: number; ftm: number; oreb: number; dreb: number; tov: number }
 
 const OT_SECONDS = 300;
 const n = (v: unknown) => (v == null || v === '' || Number.isNaN(Number(v)) ? 0 : Number(v));
@@ -92,17 +92,17 @@ export function ncaaPossessions(rows: readonly Record<string, any>[]): SplitPoss
 }
 
 /** sdv-py `_rates`: minutes, +/-, the ratings per 100 (null with no possessions). */
-export interface Totals { seconds: number; poss: number; opp_poss: number; pts: number; opp_pts: number }
-export interface Rated extends Totals { minutes: number; plus_minus: number; off_rtg: number | null; def_rtg: number | null; net_rtg: number | null }
+interface Totals { seconds: number; poss: number; opp_poss: number; pts: number; opp_pts: number }
+interface Rated extends Totals { minutes: number; plus_minus: number; off_rtg: number | null; def_rtg: number | null; net_rtg: number | null }
 const per100 = (num: number, den: number) => (den > 0 ? (100 * num) / den : null);
-export const rated = (t: Totals): Rated => {
+const rated = (t: Totals): Rated => {
     const off_rtg = per100(t.pts, t.poss), def_rtg = per100(t.opp_pts, t.opp_poss);
     return { ...t, minutes: t.seconds / 60, plus_minus: t.pts - t.opp_pts, off_rtg, def_rtg, net_rtg: off_rtg == null || def_rtg == null ? null : off_rtg - def_rtg };
 };
 
-export interface TeamSplit extends Rated { team_id: number; counts: Counts | null; /** the opponent's defensive rebounds on this team's possessions */ opp_dreb: number | null; /** this team's own defensive rebounds */ dreb: number | null }
-export interface PlayerSplit extends Rated { team_id: number; player_id: number | string }
-export interface LineupSplit extends Rated { team_id: number; lineup_id: string; players: (number | string)[] }
+interface TeamSplit extends Rated { team_id: number; counts: Counts | null; /** the opponent's defensive rebounds on this team's possessions */ opp_dreb: number | null; /** this team's own defensive rebounds */ dreb: number | null }
+interface PlayerSplit extends Rated { team_id: number; player_id: number | string }
+interface LineupSplit extends Rated { team_id: number; lineup_id: string; players: (number | string)[] }
 export interface Split { possessions: number; teams: TeamSplit[]; players: PlayerSplit[]; lineups: LineupSplit[] }
 
 const zero = (): Totals => ({ seconds: 0, poss: 0, opp_poss: 0, pts: 0, opp_pts: 0 });
@@ -160,7 +160,7 @@ export function splitTotals(possessions: readonly SplitPossession[], keep: (p: S
 export const isOut = (p: SplitPossession) => p.garbage === false;
 
 /** Where garbage time starts: the first flagged possession's period and clock; null when the game had none. */
-export function garbageStart(possessions: readonly SplitPossession[]): { period: number; clock: number } | null {
+function garbageStart(possessions: readonly SplitPossession[]): { period: number; clock: number } | null {
     const first = possessions.find((p) => p.garbage === true);
     return first ? { period: first.period, clock: first.startClock } : null;
 }
@@ -173,7 +173,7 @@ export const clockText = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${St
  * `team_game_rates`) on the log's counts; Possessions, ORtg and DRtg the producer's `situational_team_games` row as
  * published (null with no row).
  */
-export function splitRates(t: TeamSplit | undefined, regulationMinutes: number, row?: GameSplitRow) {
+function splitRates(t: TeamSplit | undefined, regulationMinutes: number, row?: GameSplitRow) {
     if (!t) return null;
     const c = t.counts;
     const ratio = (a: number, b: number) => (b > 0 ? a / b : null);

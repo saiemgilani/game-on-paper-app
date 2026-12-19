@@ -28,7 +28,7 @@
 import { getSecret } from 'astro:env/server';
 import { isEmail, normalizeEmail, PRICING_REQUESTABLE } from '../utils/pro';
 import { claimMailBudget, sendEmail } from '../resources/pro';
-import { verifyTurnstile } from '../utils/turnstile';
+import { verifyTurnstile, TURNSTILE_FIELD } from '../utils/turnstile';
 import { isFeatureEnabled } from '../utils/features';
 import { env } from 'cloudflare:workers';
 import { capRequest, ipRateKey, tooLarge } from '../utils/feedback';
@@ -60,7 +60,7 @@ if (proOn && Astro.request.method === 'POST') {
     } else if (!isEmail(email) || !PRICING_REQUESTABLE.includes(product)) {
         sent = 'invalid';
     } else if (!await verifyTurnstile({
-        siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get('cf-turnstile-response'),
+        siteKey: getSecret('TURNSTILE_SITE_KEY'), secret: getSecret('TURNSTILE_SECRET_KEY'), token: form?.get(TURNSTILE_FIELD),
         ip: Astro.request.headers.get('cf-connecting-ip'), action: 'pricing-request', hostname: Astro.url.hostname,
     })) {
         sent = 'human';  // Turnstile on (both keys set) and no valid token

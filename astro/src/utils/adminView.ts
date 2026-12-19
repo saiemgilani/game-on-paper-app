@@ -37,7 +37,7 @@
 
 export const VIEW_PARAM = 'admin_view';
 /** The override's name before 2026-12-11; read only as `live` or `preview`, which no page tab uses. */
-export const LEGACY_VIEW_PARAM = 'view';
+const LEGACY_VIEW_PARAM = 'view';
 export const FLAGS_PARAM = 'flags';
 export const SOURCE_PARAM = 'source';
 

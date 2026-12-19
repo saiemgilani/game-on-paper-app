@@ -149,7 +149,7 @@ export function leaderboard(players: PlayerGames[], n: number, metric: LeaderMet
   });
 }
 
-export interface Board {
+interface Board {
   /** The top rows. */
   rows: LeaderRow[];
   /** Highlighted-team players ranked below the top rows (so a featured team's players always show; empty without one). */

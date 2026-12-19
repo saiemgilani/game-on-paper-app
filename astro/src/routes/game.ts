@@ -19,7 +19,7 @@ import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
 import { SOURCE_PARAM } from '../utils/adminView';
 import { gameSourceRead } from '../utils/sourceOverride';
-import { LEAGUES, leaguePath, type League } from '../utils/league';
+import { leaguePath, type League } from '../utils/league';
 import { warmShareCards } from './shareCard';
 import { retrieveFirstFinal } from '../resources/sdv';
 import { finalScoreFirst, firstFinalLabel } from '../utils/finalScore';
@@ -266,7 +266,7 @@ const PREGAME_HOLD = 6 * 60 * 60;
  * ESPN can serve a partial payload right at the final whistle and the next request should retry.
  * ponytail: kickoff + 2 days stands in for "ended over a day ago"; ESPN gives no end time here.
  */
-export function notFoundTtl(comp: GameComp): number {
+function notFoundTtl(comp: GameComp): number {
     return isSettledFinal(comp) ? 10 * 60 : 1;
 }
 
@@ -306,7 +306,7 @@ export function processable(comp: any): boolean {
 }
 
 /** ESPN's stand-in for a team not known yet: a negative team id (sportsdataverse-py's own test for it). */
-export function hasPlaceholderCompetitor(comp: any): boolean {
+function hasPlaceholderCompetitor(comp: any): boolean {
     return (comp?.competitors ?? []).some((c: any) => String(c?.team?.id ?? '').trim().startsWith('-'));
 }
 
@@ -314,5 +314,3 @@ export function hasPlaceholderCompetitor(comp: any): boolean {
 export function isSettledFinal(comp: GameComp): boolean {
     return comp.status?.type?.completed === true && Date.now() - Date.parse(comp.date ?? '') >= 2 * 24 * 60 * 60 * 1000;
 }
-
-export const espnPathFor = (league: League) => LEAGUES[league].espnPath;

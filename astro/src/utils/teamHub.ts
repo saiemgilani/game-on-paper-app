@@ -8,7 +8,7 @@
  */
 import { numericValue, type CoachRow } from './coaches';
 
-export type SeasonSpan = {
+type SeasonSpan = {
     first_season: number;
     last_season: number;
     /** seasons with a row, not last - first + 1: a season the data lacks is not counted */

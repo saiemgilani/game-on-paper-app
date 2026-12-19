@@ -1,7 +1,5 @@
 import type { AstroGlobal } from 'astro';
-import { prepareBasketballScoreboard, scoreboardCaches, type BasketballScoreboardParams, type BasketballScoreboardPrep } from '../basketball/scoreboard';
-export { OLD_DAY_AFTER_DAYS } from '../basketball/scoreboard';
-export type NbaScoreboardParams = BasketballScoreboardParams;
+import { prepareBasketballScoreboard, scoreboardCaches, type BasketballScoreboardPrep } from '../basketball/scoreboard';
 export type NbaScoreboardPrep = BasketballScoreboardPrep;
 const c = scoreboardCaches('nba');
 export const LIVE_SCOREBOARD_CACHE = c.live;

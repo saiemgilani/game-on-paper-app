@@ -14,7 +14,7 @@ export interface VersusData {
 }
 
 /** FG% bars need this many attempts against the opponent. */
-export const VERSUS_MIN_ATTEMPTS = 5;
+const VERSUS_MIN_ATTEMPTS = 5;
 const M = { top: 30, right: 10, left: 10 };
 const ROW = 18;
 const LABEL_W = 44;

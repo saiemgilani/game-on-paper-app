@@ -11,9 +11,9 @@ import { LEAGUES } from '../utils/league';
 import { setCache, uncacheable } from './basketball/cache';
 
 /** The Best Games boards' hold, tagged with the league so a purge of it clears the page. */
-export const championsCache = (league: ChampionsLeague) => ({ maxAge: 6 * 60 * 60, swr: 6 * 60 * 60, tags: [league] });
+const championsCache = (league: ChampionsLeague) => ({ maxAge: 6 * 60 * 60, swr: 6 * 60 * 60, tags: [league] });
 /** A list missing a season it should hold: shown (every row on it is sure), logged, and held 15 minutes, no stale serving. */
-export const championsGapCache = (league: ChampionsLeague) => ({ maxAge: 15 * 60, swr: 0, tags: [league] });
+const championsGapCache = (league: ChampionsLeague) => ({ maxAge: 15 * 60, swr: 0, tags: [league] });
 
 export interface ChampionsData {
     league: ChampionsLeague;

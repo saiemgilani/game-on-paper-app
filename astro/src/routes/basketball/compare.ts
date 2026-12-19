@@ -27,7 +27,7 @@ import { playerCache, setCache, uncacheable } from './cache';
 import { readDecorative, readPlayerImpact } from './player';
 import { resolveBasketballSeason } from './season';
 
-export type BasketballCompareEntry =
+type BasketballCompareEntry =
     | { id: string; missing: true }
     | {
         id: string; player: PlayerSeason; teams: string[]; headshot: string | null;

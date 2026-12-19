@@ -1,7 +1,7 @@
 // Structured-data checks for a rendered page: every <script type="application/ld+json"> block, parsed.
 
 /** Each JSON-LD block on the page, parsed; a block that is not valid JSON throws. */
-export function ldBlocks(html: string): any[] {
+function ldBlocks(html: string): any[] {
     return [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 }
 

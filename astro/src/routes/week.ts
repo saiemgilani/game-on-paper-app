@@ -25,7 +25,7 @@ export interface WeekRouteData {
  * the scoreboard page hands its picker), when it is on `season`'s regular season or postseason. Null otherwise
  * (the off-season, preseason, another season, or a failed read), and the caller keeps week 1.
  */
-export async function currentWeek(season: number, league: League): Promise<{ week: number; seasontype: number } | null> {
+async function currentWeek(season: number, league: League): Promise<{ week: number; seasontype: number } | null> {
     try {
         const first: ESPNScheduleEvent | undefined = (await getCurrentScoreboard(true, true, league))[0];
         const week = Number(first?.week?.number), seasontype = Number(first?.season?.type);

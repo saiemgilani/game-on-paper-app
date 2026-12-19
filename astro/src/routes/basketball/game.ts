@@ -127,7 +127,7 @@ async function withSituations<T extends { game: NbaGame }>(Astro: AstroGlobal, l
 }
 
 /** BB-G43: how long after the game a final without a settled market row is still re-read on the nightly's window (a season). */
-export const LINES_RECENT_MS = 200 * 24 * 60 * 60 * 1000;
+const LINES_RECENT_MS = 200 * 24 * 60 * 60 * 1000;
 
 /** BB-G2's toggle: `?garbage=out` leaves the garbage-time possessions out; read only with 'bball-garbage-time' on. */
 export const GARBAGE_PARAM = 'garbage';

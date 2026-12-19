@@ -12,7 +12,7 @@ import { FORM_UNITS, type FormLeague, type FormRow, type FormState } from '../ut
 export const FORM_COLUMNS = 'entity_id,entity_name,team_id,cur,prev,season_start,career_baseline,delta_prev,delta_season,delta_career,'
     + 'delta_prev_rank,last_event_date,as_of_date';
 /** Past the largest view (1,002 rows, college receivers' last 30 targets, 2026). */
-export const FORM_LIMIT = 5000;
+const FORM_LIMIT = 5000;
 /** An empty answer is kept in KV for a minute, so one bad moment of the API does not stick. */
 export const ttlOf = (ttl: number) => (c: { data?: unknown[] }) => (c?.data?.length ? ttl : 60);
 const TTL = ttlOf(3 * 60 * 60);

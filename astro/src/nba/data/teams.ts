@@ -1,5 +1,3 @@
-import type { Shot } from "./shots";
-
 export interface Team {
   /** stats.nba.com team id; stable across relocations and renames. */
   team_id: number;
@@ -58,7 +56,7 @@ const BY_ESPN_ID = new Map(TEAMS.map((t) => [t.espn_id, t]));
  * `through` is at or after the season wins, else the current name. Seasons 1998+ (the site's range);
  * checked against the release tricodes, which change in the same seasons.
  */
-export const FORMER_NAMES: readonly { team_id: number; tricode: string; through: number; name: string }[] = [
+const FORMER_NAMES: readonly { team_id: number; tricode: string; through: number; name: string }[] = [
   { team_id: NETS_TEAM_ID, tricode: "NJN", through: 2012, name: "New Jersey Nets" },
   { team_id: 1610612763, tricode: "VAN", through: 2001, name: "Vancouver Grizzlies" },
   { team_id: 1610612760, tricode: "SEA", through: 2008, name: "Seattle SuperSonics" },
@@ -94,16 +92,3 @@ export function teamInSeason(teamId: number, season: number): Team | undefined {
 export function franchiseOf(tricode: string): number | undefined {
   return (TEAMS.find((t) => t.tricode === tricode) ?? FORMER_NAMES.find((f) => f.tricode === tricode))?.team_id;
 }
-
-/** The season's teams as they appear in its shots, with that season's tricode and name. Sorted by tricode. */
-export function teamsFromShots(shots: Shot[], season: number): Team[] {
-  const seen = new Map<number, string>();
-  for (const s of shots) if (!seen.has(s.team_id)) seen.set(s.team_id, s.team_tricode);
-  return [...seen]
-    .map(([team_id, tricode]) => {
-      const known = BY_ID.get(team_id);
-      return known ? { ...known, tricode, name: teamName(team_id, season) ?? known.name } : { team_id, tricode, name: tricode, color: "#888888", espn_id: 0 };
-    })
-    .sort((a, b) => a.tricode.localeCompare(b.tricode));
-}
-

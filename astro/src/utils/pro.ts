@@ -47,7 +47,7 @@ export interface StoredEntitlement { tier: EntitlementTier; expires: string; tea
  * Coach Dossiers are bought separately. Everything else (profiles, search, methodology)
  * is open to any tier. null = no extra requirement.
  */
-export function proRequirement(path: string): { tiers?: ProTier[]; addon?: ProAddon } | null {
+function proRequirement(path: string): { tiers?: ProTier[]; addon?: ProAddon } | null {
     // the PFF report: the one file with raw PFF grades and charting stats (owner NQ1, 2026-12-07)
     if (/^\/pro\/file\/pro\/\d{4}\/players\/\d+\.pff\.pdf$/.test(path)) return { tiers: [...PFF_REPORT_TIERS] };
     if (/^\/pro\/(portal|board)(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/portal\//.test(path)) return { addon: 'portal' };
@@ -309,7 +309,7 @@ export interface BoardEntrant {
     value?: BoardValue | null
 }
 
-export interface BoardValue {
+interface BoardValue {
     unit: string; route: string; age: number | null; pct: number | null; prod_usd: number | null
     proj: number | null; proj_lo: number | null; proj_hi: number | null; proj_usd: number | null
     variant: string; at_destination: boolean; scarcity: number | null

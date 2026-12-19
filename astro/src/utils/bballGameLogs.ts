@@ -13,7 +13,7 @@ import { generateColorRampValue } from './misc';
 export type Dir = 1 | -1 | 0;
 
 /** Two games are not a distribution: under this many values a column is not shaded. */
-export const MIN_SHADED = 3;
+const MIN_SHADED = 3;
 
 /** Each value's shade against the season's values: rank among them (ties share the better rank), best at the green end. */
 export function seasonShades(values: (number | null)[], dir: Dir): (string | null)[] {
@@ -51,7 +51,7 @@ export const PLAYER_DIRS: Record<PlayerKey, Dir> = {
 };
 
 /** A log row's game: its date, opponent, side and result. */
-export interface LogGame { game_id: string; date: string; opponent: string; venue: Venue; win: boolean | null }
+interface LogGame { game_id: string; date: string; opponent: string; venue: Venue; win: boolean | null }
 
 export interface PlayerLogRow extends LogRow<PlayerKey> {
     game: LogGame;

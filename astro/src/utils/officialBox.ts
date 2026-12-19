@@ -40,12 +40,12 @@ export interface EspnTeamRow {
 }
 
 /** Where a line's counting stats came from. */
-export type LineSource = 'espn' | 'pbp';
+type LineSource = 'espn' | 'pbp';
 
 /** Seasons whose ESPN team `netPassingYards` is gross (O1). */
-export const CFB_NET_PASSING_FROM = 2012;
+const CFB_NET_PASSING_FROM = 2012;
 /** Seasons whose ESPN team penalties are blank "0-0" (O6). */
-export const CFB_PENALTIES_FROM = 2006;
+const CFB_PENALTIES_FROM = 2006;
 
 const n = (v: unknown): number | null => {
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
@@ -392,7 +392,7 @@ export const OFFICIAL_TEAM_ROWS = [
     ['turnovers', 'Turnovers'],
     ['possession', 'Possession'],
 ] as const;
-export type OfficialTeamKey = typeof OFFICIAL_TEAM_ROWS[number][0];
+type OfficialTeamKey = typeof OFFICIAL_TEAM_ROWS[number][0];
 export type OfficialTeamRow = { pos_team: number } & Record<OfficialTeamKey, TeamCell>;
 
 /**

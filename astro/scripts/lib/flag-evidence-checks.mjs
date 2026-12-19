@@ -3,8 +3,8 @@
 // §2.3; thresholds are the owner's answers to Q3 (2026-12-03).
 import { createHash } from 'node:crypto';
 
-export const CLS = { pass: 0.05, warn: 0.1 };
-export const LCP_MS = { pass: 2500, warn: 4000 };
+const CLS = { pass: 0.05, warn: 0.1 };
+const LCP_MS = { pass: 2500, warn: 4000 };
 const RANK = { 'n/a': -1, pass: 0, warn: 1, fail: 2 };
 
 /** the worst of several statuses ('n/a' only when every one is 'n/a', or there are none) */
@@ -100,7 +100,7 @@ const OPEN_PRO_PATHS = ['/pro/login', '/pro/auth', '/pro/logout', '/pro/methodol
  * not one of the open ones (isOpenProPath), or a Plus page (src/utils/plus.ts isPlusPath). The job holds no entitlement
  * on production.
  */
-export function entitlementGated(route) {
+function entitlementGated(route) {
     const path = (route ?? '').split(/[?#]/)[0].replace(/\/$/, '') || '/';
     const q = new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '');
     // a chart builder URL plotting a Plus stat or players (src/utils/plus.ts isPlusBuilderChart, utils/chartBuilder.ts)

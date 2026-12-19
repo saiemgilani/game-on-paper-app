@@ -25,7 +25,7 @@ function imageUrl(src: string | null | undefined): string | null {
 const KEYWORDS = ['basketball', 'shot chart', 'shooting', 'field goal percentage', 'effective field goal percentage', 'advanced stats'];
 
 /** What a team or player season page measures, in the order its header shows it. */
-export const BASKETBALL_PAGE_VARIABLES = ['Field goals made', 'Field goal attempts', 'FG%', 'eFG%', '3P%', 'Shot location'];
+const BASKETBALL_PAGE_VARIABLES = ['Field goals made', 'Field goal attempts', 'FG%', 'eFG%', '3P%', 'Shot location'];
 
 /** A season (named by its END year) as an ISO 8601 interval: "2025/2026" for a season that spans two years, "2026" for one that does not. */
 export function seasonCoverage(league: BasketballLeague, season: number): string {

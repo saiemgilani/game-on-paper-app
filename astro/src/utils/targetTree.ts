@@ -22,7 +22,7 @@ export interface TreeLeaf {
     a1: number
 }
 
-export interface TreeGroup {
+interface TreeGroup {
     group: string
     targets: number
     share: number

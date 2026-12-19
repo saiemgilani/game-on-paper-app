@@ -20,7 +20,7 @@ const MAX = 40;
 export const syncedKey = (league: string) => `gop:myteams:synced:${league}`;
 /** A save this browser made that the account has not confirmed yet (a failed PUT, offline): it wins over the account. */
 export const pendingKey = (league: string) => `gop:myteams:pending:${league}`;
-export const SYNC_EVERY_MS = 5 * 60_000;
+const SYNC_EVERY_MS = 5 * 60_000;
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -197,7 +197,7 @@ export function mountSheet(doc: Document, root: HTMLElement): HTMLDialogElement 
 }
 
 /** The dialog's checkboxes, built the first time it opens from the teams on the page. Text goes in through textContent. */
-export function buildTeamGrid(doc: Document, sheet: HTMLElement, teams: readonly PageTeam[]): void {
+function buildTeamGrid(doc: Document, sheet: HTMLElement, teams: readonly PageTeam[]): void {
     const grid = sheet.querySelector<HTMLElement>('[data-my-teams-grid]');
     if (!grid || grid.childElementCount) return;
     for (const { id, abbr, logo } of teams) {

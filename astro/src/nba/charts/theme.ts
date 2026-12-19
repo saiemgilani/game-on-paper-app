@@ -31,7 +31,7 @@ export const DIFF_DOMAIN = 0.15;
 export const SHRINK_NOTE = `colour shrunk toward the league rate (${LEAGUE_PRIOR_ATTEMPTS}-attempt prior)`;
 
 /** The colour key in words; every diff legend prints it. */
-export const DIFF_WORDS = "green: above league, purple: below";
+const DIFF_WORDS = "green: above league, purple: below";
 
 export type ChartTheme = "light" | "dark";
 
@@ -50,7 +50,7 @@ const rampDomain = RAMP_LIGHT.map((_, i) => -DIFF_DOMAIN + (i * 2 * DIFF_DOMAIN)
 const lightDiff = scaleLinear<string>().domain(rampDomain).range(RAMP_LIGHT).clamp(true);
 // Dark mode: the centre is a neutral grey near the card surface (#151515), so an average mark
 // recedes and only real differences stand out; the ends are the dark theme's ramp ends (dark-game.css hulk-bg-level-0/9).
-export const DARK_NEUTRAL = "#303030";
+const DARK_NEUTRAL = "#303030";
 const darkDiff = scaleLinear<string>()
   .domain([-DIFF_DOMAIN, 0, DIFF_DOMAIN])
   .range(["#BF5AF2", DARK_NEUTRAL, "#30D158"])

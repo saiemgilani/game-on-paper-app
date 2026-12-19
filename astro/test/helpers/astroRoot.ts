@@ -7,6 +7,6 @@ import { fileURLToPath } from 'node:url';
 // `withoutRoot(html)`, which drops the astro/ directory (`component-url="/src/components/…"`). It inserts nothing, so
 // a later tag-stripping regex or a `[^>]+` attribute match reads the page as before. CI's vitest job checks out into a
 // folder named for every token these checks reject (.github/workflows/test.yml), so a new check that reads the path fails there.
-export const ASTRO_ROOT = fileURLToPath(new URL('../../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
+const ASTRO_ROOT = fileURLToPath(new URL('../../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
 
 export const withoutRoot = (html: string): string => html.replaceAll(ASTRO_ROOT, '');

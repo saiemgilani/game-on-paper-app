@@ -59,7 +59,7 @@ export const WNBA_DEFUNCT: readonly { team_id: number; espn_id: number; tricode:
  * Shock); 1611661327 is the 2026 Fire, the 2000-02 one is WNBA_DEFUNCT's. The first regular-season (102...) shots season of
  * each stats team id in wehoop-wnba-stats-data's shots_1997..2026 (test/fixtures/wnba/team_seasons_1997_2026.json pins it).
  */
-export const WNBA_FIRST_SEASONS: Readonly<Record<number, number>> = {
+const WNBA_FIRST_SEASONS: Readonly<Record<number, number>> = {
     1611661313: 1997, 1611661317: 1997, 1611661319: 1997, 1611661320: 1997, 1611661321: 1998, 1611661322: 1998,
     1611661323: 1999, 1611661324: 1999, 1611661325: 2000, 1611661328: 2000, 1611661329: 2006, 1611661330: 2008,
     1611661331: 2025, 1611661327: 2026, 1611661332: 2026,

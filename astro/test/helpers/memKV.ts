@@ -34,7 +34,7 @@ export function memKV() {
  * parallel callers all read before any of them writes: the race a real bucket allows. Set
  * `pageSize` to make list() truncate, with R2's key-ordered cursor (it resumes after the last
  * key returned, so deleting a page between calls skips nothing). */
-export function memR2() {
+function memR2() {
     const m = new Map<string, { v: string; etag: string; uploaded: Date }>();
     let n = 0;
     return {

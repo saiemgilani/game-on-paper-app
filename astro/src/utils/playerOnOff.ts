@@ -11,13 +11,13 @@ import type { OnOffRow, WowyRow } from '../resources/playerOnOff';
 export const TOP_PARTNERS = 5;
 
 /** One split of a pair: the team's minutes and net rating in it. */
-export interface WowySide {
+interface WowySide {
     minutes: number;
     net: number | null;
 }
 
 /** One teammate: the season with both, the player without him, him without the player, neither. */
-export interface WowyLine {
+interface WowyLine {
     teammate: string;
     together: WowySide;
     without: WowySide;
@@ -46,7 +46,7 @@ export interface PlayerOnOff {
 }
 
 /** The player's pairs from his side (the producer orders each pair by id, so he is player_id_a or player_id_b). */
-export function wowyLines(pairs: WowyRow[], player: string | null): WowyLine[] {
+function wowyLines(pairs: WowyRow[], player: string | null): WowyLine[] {
     const side = (r: WowyRow, s: 'both' | 'a_only' | 'b_only' | 'neither'): WowySide => ({ minutes: r[`minutes_${s}`], net: r[`net_rtg_${s}`] });
     return pairs
         .filter((r) => String(r.player_id_a) === player || String(r.player_id_b) === player)

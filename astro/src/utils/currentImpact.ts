@@ -10,7 +10,7 @@ import { numberOrNull } from './misc';
 import { signed1 } from './shotQuality';
 import type { ImpactCell, ImpactMeasure } from './playerImpact';
 
-export interface Trio { off: number | null; def: number | null; net: number | null }
+interface Trio { off: number | null; def: number | null; net: number | null }
 export interface CurrentImpactPanel {
     /** the season rating and the box prior it shrinks toward; null when the season row has no rating yet */
     season: { rating: Trio; prior: Trio } | null;

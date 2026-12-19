@@ -15,7 +15,7 @@ import type { ProcessedGame } from '../resources/python';
 import type { NbaGame, NbaSide, NbaTeamBox, NbaTeamRates } from '../resources/nbaGame';
 import { finiteNumber, getNumberWithOrdinal, toPercent } from './misc';
 
-export interface CompareRow {
+interface CompareRow {
     label: string;
     /** decimals for roundNumber(value, power10, fixed) */
     fixed: number;

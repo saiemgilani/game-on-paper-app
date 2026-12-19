@@ -49,14 +49,14 @@ export function lineOf(fg: FieldGoals): ShootingLine {
   };
 }
 
-export function countFieldGoals(shots: Pick<Shot, "shot_result" | "shot_value">[]): FieldGoals {
+function countFieldGoals(shots: Pick<Shot, "shot_result" | "shot_value">[]): FieldGoals {
   const fg = { attempts: 0, makes: 0, fg3a: 0, fg3m: 0 };
   for (const s of shots) addShot(fg, s);
   return fg;
 }
 
 /** Add one shot to running field-goal counts. */
-export function addShot(fg: FieldGoals, s: Pick<Shot, "shot_result" | "shot_value">): void {
+function addShot(fg: FieldGoals, s: Pick<Shot, "shot_result" | "shot_value">): void {
   fg.attempts += 1;
   if (made(s)) fg.makes += 1;
   if (s.shot_value === 3) {

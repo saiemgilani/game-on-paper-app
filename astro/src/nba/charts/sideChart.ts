@@ -15,7 +15,7 @@ export interface SideChartData {
   binFt: number;
 }
 
-export type Side = "left" | "centre" | "right";
+type Side = "left" | "centre" | "right";
 const SIDES: Side[] = ["left", "centre", "right"];
 
 const M = { top: 38, right: 10, bottom: 10, left: 60 };
@@ -29,7 +29,7 @@ export function sideViewBox(rows: number, width: number = DEFAULT_WIDTH) {
   return { width, height: M.top + rows * ROW + M.bottom + 36 };
 }
 
-export interface SideBar {
+interface SideBar {
   side: Side;
   /** Player bar, left edge and width in px. */
   x: number;

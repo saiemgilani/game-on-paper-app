@@ -21,7 +21,7 @@ import { webhookUrl } from '../utils/feedback';
 import { holdKept, holdReason, parseHold, type Hold, type SubscriptionState } from '../utils/billing';
 import { redactAddresses } from './pro';
 
-export const STRIPE_API_VERSION = '2026-11-18.endive';
+const STRIPE_API_VERSION = '2026-11-18.endive';
 const API = 'https://api.stripe.com/v1/';
 
 const kv = (): KVNamespace => (env as any).SESSION;

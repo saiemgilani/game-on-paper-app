@@ -25,7 +25,7 @@ export const LADDER_METRIC_KEYS = Object.keys(LADDER_METRICS) as LadderMetric[];
 /** The one team_summaries read both pages share (one cache entry): the ladder's ratings plus the hub's names and ranks. */
 export const LADDER_SELECT = ['season', 'team_id', 'pos_team', 'conference', ...Object.keys(LADDER_METRICS), ...Object.keys(LADDER_METRICS).map((m) => `${m}_rank`)].join(',');
 
-export const INDEPENDENTS = 'FBS Independents';
+const INDEPENDENTS = 'FBS Independents';
 /** The Pac-10 renamed itself the Pac-12 in 2011: one conference, one line. */
 export const conferenceLine = (name: string): string => (name === 'Pac-10' ? 'Pac-12' : name);
 

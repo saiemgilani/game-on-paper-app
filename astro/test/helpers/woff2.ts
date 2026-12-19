@@ -11,7 +11,7 @@ const KNOWN = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', '
   'cvar', 'fdsc', 'feat', 'fmtx', 'fvar', 'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd', 'prop', 'trak', 'Zapf',
   'Silf', 'Glat', 'Gloc', 'Feat', 'Sill'];
 
-export interface Woff2Table { data: Buffer; transformed: boolean }
+interface Woff2Table { data: Buffer; transformed: boolean }
 export interface Woff2 { flavor: number; tables: Map<string, Woff2Table> }
 
 /** Parses a WOFF2, throwing on a bad signature, a header length that isn't the file's, or a stream of the wrong size. */

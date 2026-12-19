@@ -17,7 +17,7 @@ import { leaguePath, teamLogoUrl, type BasketballLeague } from '../utils/league'
 export type BasketballCardState = 'live' | 'final';
 export const BASKETBALL_CARD_STATES: readonly BasketballCardState[] = ['live', 'final'];
 
-export interface BasketballCardSide {
+interface BasketballCardSide {
     id: string; abbr: string; name: string; score: number | null; winner: boolean
     color: string | null; alternateColor: string | null
     /** absolute: the API fetches art only from this site and ESPN's CDN (python/app.py LOGO_HOSTS) */

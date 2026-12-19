@@ -24,7 +24,7 @@ export type EdgeView = {
     scores: number[] | null; // parsed out of the rendered page, when we can
 };
 
-export type Contributor = { layer: string; seconds: number };
+type Contributor = { layer: string; seconds: number };
 
 export type Verdict = {
     /** best-effort seconds a visitor could be behind ESPN */

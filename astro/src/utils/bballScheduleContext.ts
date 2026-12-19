@@ -113,7 +113,7 @@ export function b2bRecord(rows: ScheduleRow[], ctx: Map<string, GameContext>): {
     return rec;
 }
 
-export interface RotationPlayer {
+interface RotationPlayer {
     id: string;
     name: string;
     gp: number;
@@ -200,7 +200,7 @@ export interface SplitSide {
     /** the games with possessions and both ratings, the ratings' sample */
     rated: number;
 }
-export interface FiveRun {
+interface FiveRun {
     from: ScheduleRow;
     to: ScheduleRow;
     /** games this five started between `from` and `to` */

@@ -11,7 +11,7 @@ import { shotsTable } from '../basketball/dashboards';
 import { leagueSource, type BasketballLeague } from '../utils/league';
 
 /** League-wide rows are good for the ingest cadence; a subject's rows follow the football player page. */
-export const SEASON_TTL = 6 * 60 * 60;
+const SEASON_TTL = 6 * 60 * 60;
 export const SUBJECT_TTL = 60 * 60;
 /** The API's cap; every season-level read asks for it so no row is silently dropped. */
 const LIMIT = '50000';

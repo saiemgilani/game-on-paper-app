@@ -24,11 +24,11 @@ const GAME_LIMIT = '200';
 /** One pro season's games (NBA ~1,320 with the playoffs). */
 const SEASON_GAMES_LIMIT = '2500';
 
-export interface BoxRow { game_id: string; min: number | null; pts: number | null; reb: number | null; ast: number | null; stl: number | null; blk: number | null; tov: number | null; fgm: number | null; fga: number | null; fg3m: number | null; fg3a: number | null; ftm: number | null; fta: number | null }
-export interface RatesRow { ts_pct: number | null; usg_pct: number | null }
-export interface ImpactRow { poss: number | null; plus_minus: number | null; off_rtg: number | null; def_rtg: number | null }
+interface BoxRow { game_id: string; min: number | null; pts: number | null; reb: number | null; ast: number | null; stl: number | null; blk: number | null; tov: number | null; fgm: number | null; fga: number | null; fg3m: number | null; fg3a: number | null; ftm: number | null; fta: number | null }
+interface RatesRow { ts_pct: number | null; usg_pct: number | null }
+interface ImpactRow { poss: number | null; plus_minus: number | null; off_rtg: number | null; def_rtg: number | null }
 /** One game he played, from his ESPN box row: the page's game id (the stats id for the pros), ESPN's, and the box's own date, side, opponent and result. */
-export interface PlayedGame { game_id: string; espn_game_id: string; date: string; home_away: 'home' | 'away'; opponent_id: number | null; opponent: string; win: boolean | null }
+interface PlayedGame { game_id: string; espn_game_id: string; date: string; home_away: 'home' | 'away'; opponent_id: number | null; opponent: string; win: boolean | null }
 export interface PlayerLogReads {
     /** every map is keyed by the page's game id (shot_player_games': the stats id for the pros, ESPN's for college) */
     box: Map<string, BoxRow>;
@@ -70,7 +70,7 @@ const PLAYED_SELECT = 'game_id,game_date,home_away,opponent_team_id,opponent_tea
  * (pros) maps each ESPN game to the page's stats id; a pro game with no crosswalk row keeps its ESPN id (its stats-keyed
  * columns stay blank).
  */
-export function playedGames(rows: Record<string, unknown>[], fromEspn: Map<string, string> | null): PlayedGame[] {
+function playedGames(rows: Record<string, unknown>[], fromEspn: Map<string, string> | null): PlayedGame[] {
     return rows
         .filter((r) => r.did_not_play !== true && (num(r.minutes) ?? 0) > 0 && r.game_date && (r.home_away === 'home' || r.home_away === 'away'))
         .map((r) => {

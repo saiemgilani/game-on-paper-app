@@ -7,7 +7,7 @@
 import { LEAGUES, leaguePath, type League } from './league';
 import { escapeHtml as esc, generateColorRampValue, roundNumber } from './misc';
 
-export interface QaGameRow {
+interface QaGameRow {
     game_id: string
     /** 'cfb' | 'nfl', read off the request's route pattern: gop.request_log has
      *  no league column, and /process is mounted once per league. */
@@ -26,7 +26,7 @@ export interface QaGameRow {
     qa_rules: string[] | null
 }
 
-export interface QaRuleRow { rule: string, day: string, n: number, games: number }
+interface QaRuleRow { rule: string, day: string, n: number, games: number }
 
 export interface QaAdmin {
     games: QaGameRow[]
@@ -35,7 +35,7 @@ export interface QaAdmin {
     days: number
 }
 
-export interface QaSeasonRow {
+interface QaSeasonRow {
     game_id: string
     league: League
     source: string | null
@@ -48,7 +48,7 @@ export interface QaSeasonRow {
 export interface QaSeason { rows: QaSeasonRow[], season: number, ok: boolean }
 
 /** A `table()` cell: raw HTML, or HTML plus a class for the <td>. */
-export type QaCell = string | { v: string, cls: string }
+type QaCell = string | { v: string, cls: string }
 export interface QaTable {
     head: string[]
     rows: { cells: QaCell[] }[]
