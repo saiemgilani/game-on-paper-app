@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { lifecycleReport } from './lib/flag-lifecycle.mjs';
 import { flagSource } from './lib/flag-sources.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -60,7 +61,8 @@ try {
     const known = new Set(rows.map(row => row.name));
     const unknown = [...new Set([...names, ...Object.keys(FLAG_EVIDENCE), ...BBALL_PLUS_FLAGS, ...BBALL_PRO_FLAGS, ...NFL_PRO_FLAGS])]
         .filter(name => !known.has(name));
-    console.log(JSON.stringify({ shallow: git('rev-parse', '--is-shallow-repository').trim() === 'true', unknown, rows }, null, 2));
+    const report = { shallow: git('rev-parse', '--is-shallow-repository').trim() === 'true', unknown, rows };
+    console.log(process.argv.includes('--review') ? lifecycleReport(report) : JSON.stringify(report, null, 2));
     if (unknown.length || rows.some(row => row.errors.length)) process.exitCode = 1;
 } finally {
     await vite.close();
