@@ -4,7 +4,7 @@ Three real slices of three real games' poll histories, for `tests/test_live_qa.p
 
 Each `<game_id>.json.gz` holds `{game_id, why, source, states: [{seq, captured,
 state, payload}]}`, where `payload` is in the shape `/process` returns after
-`app._reshape_records` — `header.competitions[0].status` plus a `plays` list
+`football_records.reshape_records` — `header.competitions[0].status` plus a `plays` list
 carrying `id`, `text`, `type`, `period`, `clock`, `statYardage`, `scoringPlay`,
 `modified`, `start` and `end`.
 
@@ -23,7 +23,7 @@ is exactly this:
 
 1. take `gamepackageJSON` from the captured state;
 2. flatten `drives.previous` + `drives.current` into one play list, **first
-   occurrence of a drive id wins** — the same dedupe `app._game_drives` applies,
+   occurrence of a drive id wins** — the same dedupe `football_pipeline.game_drives` applies,
    because a live ESPN summary repeats the current drive inside `previous`. This
    is why a state here carries fewer plays than the capture manifest's
    `n_plays` (seq 1 of 401856682: 78 against 83), and it is the count the

@@ -341,3 +341,30 @@ def test_every_window_carries_drive_start_ep(body, league):
             assert drives, (key, team)
             want = sum(ep[min(99, max(1, int(100 - start[(team, d)])))] for d in drives) / len(drives)
             assert row["avg_start_ep"] == pytest.approx(want, abs=1e-9), (key, team)
+
+
+def test_one_failed_window_keeps_the_other_sections(monkeypatch, caplog):
+    """Replay the captured CFB final without Flask and fail only its second-quarter drive summary."""
+    from contextlib import nullcontext
+    import football_pipeline as pipeline
+
+    processor = _OfflineCFB()
+    processor.espn_cfb_pbp()
+    payload = processor.run_processing_pipeline()
+    game = pipeline.FootballGame("cfb", GAMES["cfb"], processor, payload, nullcontext)
+    game.normalize()
+    original = pipeline.drive_summary.create_drive_summary
+
+    def fail_second_quarter(*args, **kwargs):
+        if kwargs.get("periods") == {2}:
+            raise ValueError("quarter unavailable")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(pipeline.drive_summary, "create_drive_summary", fail_second_quarter)
+    game.enrich()
+
+    assert "span summaries window q2 failed: quarter unavailable" in caplog.text
+    assert set(payload["driveSummarySpans"]) == {"q1", "q3", "q4", "h1", "h2"}
+    assert payload["situationalStatsSpans"]["q3"]
+    assert payload["advBoxScoreSpans"]["q2"]
+    assert payload["driveSummary"] and payload["gameStory"] and payload["paperIndex"]

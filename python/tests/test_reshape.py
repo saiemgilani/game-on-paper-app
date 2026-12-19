@@ -1,4 +1,4 @@
-import app
+from football_records import reshape_records
 
 
 def _record(**over):
@@ -81,7 +81,7 @@ def _record(**over):
 
 def test_reshape_nests_and_strips():
     recs = [_record()]
-    app._reshape_records(recs)
+    reshape_records(recs)
     r = recs[0]
     assert r["clock"] == {"displayValue": "12:34", "minutes": 12, "seconds": 34}
     assert r["type"]["abbreviation"] == "RUSH"
@@ -117,6 +117,6 @@ def test_reshape_tolerates_missing_optional_text_fields():
         "end.downDistanceText",
     ):
         del rec[k]
-    app._reshape_records([rec])
+    reshape_records([rec])
     assert rec["start"]["shortDownDistanceText"] is None
     assert rec["end"]["downDistanceText"] is None
