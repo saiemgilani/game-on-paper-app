@@ -7,8 +7,9 @@ fi
 
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
+# Reporting is best effort. pipefail can return tee's error instead of the check's.
 status=0
-"$@" 2>&1 | tee "$log" || status=$?
+"$@" 2>&1 | tee "$log" || status=${PIPESTATUS[0]}
 
 {
     printf "### \`%s\`\n\n" "$*"
@@ -26,5 +27,5 @@ status=0
                 fi
             done | sed -n '1,20p'
     fi
-} >> "$GITHUB_STEP_SUMMARY"
+} >> "$GITHUB_STEP_SUMMARY" || :
 exit "$status"
