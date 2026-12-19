@@ -15,12 +15,12 @@ const fetched: string[] = [];
 vi.stubGlobal('fetch', async (input: RequestInfo | URL) => { fetched.push(String(input instanceof Request ? input.url : input)); throw new Error('no network in tests'); });
 afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
-const api = vi.hoisted(() => ({ calls: [] as { schema: string; table: string; query: Record<string, string>; ttl: unknown }[], rows: [] as any[], fail: false }));
+const api = vi.hoisted(() => ({ calls: [] as { schema: string; table: string; query: Record<string, string>; ttl: unknown }[], rows: [] as any[], fail: null as Error | symbol | null }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveRowsFrom: async (source: { schema: string }, table: string, query: Record<string, string>, ttl: unknown) => {
         api.calls.push({ schema: source.schema, table, query, ttl });
-        if (api.fail) throw new Error('down');
+        if (api.fail) throw api.fail;
         if (table === 'play_wp') return api.rows;
         throw new Error(`unexpected table ${table}`);
     },
@@ -41,10 +41,18 @@ import { bballOnly } from './helpers/flags';
 import { clockSeconds } from '../src/utils/gameFlow';
 import { chartPlays, flowExtras, momentText, moments, stampAt, stretchText, wpLenses, type WpLensRow } from '../src/utils/wpLenses';
 
-const fx = (id: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/wp-lenses-nba-${id}.json.gz`, import.meta.url))).toString()) as DataApiGameRows;
+// These captures include both WP variants and complete PBP score and clock columns.
+interface LensCapture extends DataApiGameRows {
+    schedule: Array<Record<string, unknown> & { home_score: number; away_score: number }>;
+    pbp: Array<Record<string, unknown> & { home_score: number; away_score: number; clock_display_value: string }>;
+    play_wp: Array<Record<string, unknown> & {
+        game_play_number: number; home_win_prob: number; home_win_prob_naive: number | null; home_win_prob_market: number | null;
+    }>;
+}
+const fx = (id: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/wp-lenses-nba-${id}.json.gz`, import.meta.url))).toString()) as LensCapture;
 const LINE = '401704939'; // CHA 98 at PHI 108, PHI -13 at the close
 const NOLINE = '401704690'; // BKN 119 at MEM 106, no game_lines row
-const variants = (r: DataApiGameRows): WpLensRow[] => r.play_wp.map((w) => ({ n: w.game_play_number, naive: w.home_win_prob_naive, market: w.home_win_prob_market }));
+const variants = (r: LensCapture): WpLensRow[] => r.play_wp.map((w) => ({ n: w.game_play_number, naive: w.home_win_prob_naive, market: w.home_win_prob_market }));
 const game = (id: string, withLenses = true): NbaGame => { const r = fx(id); return { ...fromDataApi(r, 'nba'), ...(withLenses ? { wpLenses: variants(r) } : {}) }; };
 
 describe('the lenses', () => {
@@ -162,7 +170,7 @@ describe('the extras agree with the rows', () => {
 });
 
 describe('the read', () => {
-    beforeEach(() => { api.calls.length = 0; api.fail = false; api.rows = []; });
+    beforeEach(() => { api.calls.length = 0; api.fail = null; api.rows = []; });
     test('one play_wp read by season and game, the two columns only; a year once built, the nightly window before', async () => {
         api.rows = fx(LINE).play_wp;
         const got = await retrieveWpLenses('nba', 2025, LINE);
@@ -173,7 +181,7 @@ describe('the read', () => {
         expect(c.query).toEqual({ season: '2025', game_id: LINE, select: 'game_play_number,home_win_prob_naive,home_win_prob_market', order: 'game_play_number', limit: '5000' });
         const ttl = c.ttl as (content: unknown) => number;
         expect(ttl({ data: fx(LINE).play_wp })).toBe(60 * 60 * 24 * 365);
-        expect(ttl({ data: fx(LINE).play_wp.map((w: any) => ({ ...w, home_win_prob_naive: null, home_win_prob_market: null })) })).toBe(6 * 60 * 60);
+        expect(ttl({ data: fx(LINE).play_wp.map((w) => ({ ...w, home_win_prob_naive: null, home_win_prob_market: null })) })).toBe(6 * 60 * 60);
     });
 });
 
@@ -186,7 +194,7 @@ function fakeAstro(locals: Record<string, unknown>) {
 
 describe('prepareBasketballGame', () => {
     const ingested = () => { sched.mockResolvedValueOnce(fx(LINE).schedule[0]); rows.mockResolvedValueOnce(fx(LINE)); };
-    beforeEach(() => { [sched, rows, proc, espn].forEach((f) => f.mockReset()); api.calls.length = 0; api.fail = false; api.rows = fx(LINE).play_wp; });
+    beforeEach(() => { [sched, rows, proc, espn].forEach((f) => f.mockReset()); api.calls.length = 0; api.fail = null; api.rows = fx(LINE).play_wp; });
     test("'bball-wp-lenses' is a preview flag", () => { expect(FLAGS['bball-wp-lenses']).toBe('preview'); });
     test('off: no read, no wpLenses, the final keeps its year', async () => {
         for (const locals of [{}, { preview: true, flagOverrides: { 'bball-wp-lenses': false } }]) {
@@ -220,9 +228,9 @@ describe('prepareBasketballGame', () => {
         }
         expect(api.calls).toEqual([]);
     });
-    test('a failed read: no lenses, never cached', async () => {
+    test.each([new Error('down'), Symbol('down')])('a failed read (%s): no lenses, never cached', async failure => {
         ingested();
-        api.fail = true;
+        api.fail = failure;
         const f = fakeAstro({ preview: true });
         const r = await prepareBasketballGame(f.astro, 'nba');
         expect('game' in r && 'wpLenses' in r.game).toBe(false);
@@ -231,7 +239,7 @@ describe('prepareBasketballGame', () => {
     });
     test('a season not rebuilt with the variants yet: no lenses, held for the nightly window', async () => {
         ingested();
-        api.rows = fx(LINE).play_wp.map((w: any) => ({ ...w, home_win_prob_naive: null, home_win_prob_market: null }));
+        api.rows = fx(LINE).play_wp.map((w) => ({ ...w, home_win_prob_naive: null, home_win_prob_market: null }));
         const f = fakeAstro({ preview: true });
         const r = await prepareBasketballGame(f.astro, 'nba');
         expect('game' in r && 'wpLenses' in r.game).toBe(false);

@@ -119,8 +119,8 @@ async function withSituations<T extends { game: NbaGame }>(Astro: AstroGlobal, l
         const reads = await retrieveGameSituational(league, game.season, game.id, game.home.team.id, game.away.team.id);
         if (game.source === 'data_api' && reads.home.length === 0 && reads.away.length === 0) setCache(Astro, seasonCache(league));
         return { ...prep, situations: { situation, options, reads } };
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} game ${game.id} situational splits: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} game ${game.id} situational splits:`, e);
         uncacheable(Astro);
         return { ...prep, situations: { situation, options, reads: null } };
     }
@@ -191,14 +191,14 @@ export async function prepareBasketballGame(Astro: AstroGlobal, league: Basketba
     const game = r.game;
     const [p, info, read, rows] = await Promise.all([
         finalPanels(Astro, league, r),
-        withInfo ? retrieveGameInfo(league, game).catch((e: any) => {
-            console.error(`ERROR while loading the ${league} game info for game ${game.id}: ${e}, ${e?.stack}`);
+        withInfo ? retrieveGameInfo(league, game).catch((e: unknown) => {
+            console.error(`ERROR while loading the ${league} game info for game ${game.id}:`, e);
             return null;
         }) : undefined,
         // #459: a line the panel will show reads our pregame WP too (BB-G18's row); no line, no panel and no second read.
         // `ours` null: that read failed (the panel keeps the market alone, never cached)
-        withLines ? retrieveGameLine(league, game.season, game.id).then(async (row) => ({ row, ours: row && hasLine(row) ? await readOurs(league, game) : undefined }), (e: any) => {
-            console.error(`ERROR while loading the ${league} game lines for game ${game.id}: ${e}, ${e?.stack}`);
+        withLines ? retrieveGameLine(league, game.season, game.id).then(async (row) => ({ row, ours: row && hasLine(row) ? await readOurs(league, game) : undefined }), (e: unknown) => {
+            console.error(`ERROR while loading the ${league} game lines for game ${game.id}:`, e);
             return null;
         }) : undefined,
         withLenses ? readWpLenses(league, game, game.season as number) : undefined,
@@ -224,8 +224,8 @@ async function readOurs(league: BasketballLeague, game: NbaGame): Promise<{ wp: 
     try {
         // a row means a season: retrieveGameLine reads nothing without one
         return { wp: ourHomeWp(await retrieveRatedPrior(league, game.season as number, game.id), game.home.team.id) };
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} rated prior for game ${game.id}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} rated prior for game ${game.id}:`, e);
         return null;
     }
 }
@@ -234,8 +234,8 @@ async function readOurs(league: BasketballLeague, game: NbaGame): Promise<{ wp: 
 async function readWpLenses(league: BasketballLeague, game: NbaGame, season: number): Promise<WpLensRow[] | null> {
     try {
         return await retrieveWpLenses(league, season, game.id);
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} WP lenses for game ${game.id}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} WP lenses for game ${game.id}:`, e);
         return null;
     }
 }
@@ -346,18 +346,18 @@ async function finalPanels(Astro: AstroGlobal, league: BasketballLeague, r: Bask
 async function readProjection(Astro: AstroGlobal, league: BasketballLeague, espnGame: ESPNPlayByPlayResponse): Promise<{ projection: PregameProjection | null; wp: number | null }> {
     const none = { projection: null, wp: null };
     const header = espnGame.gamepackageJSON.header;
-    const comp: any = header.competitions[0];
+    const comp = header.competitions[0];
     const season = Number(header.season?.year);
     if (!Number.isInteger(season)) return none;
     let row: RatedPrior | null;
     try {
         row = await retrieveRatedPrior(league, season, String(espnGame.gameId));
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} rated prior for game ${espnGame.gameId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} rated prior for game ${espnGame.gameId}:`, e);
         uncacheable(Astro);
         return none;
     }
-    const espnHome = comp.competitors.find((c: any) => c.homeAway === 'home')?.team?.id;
+    const espnHome = comp.competitors.find(c => c.homeAway === 'home')?.team?.id;
     // the Lines panel takes the win chance alone; the card also needs the margin
     const wp = ourHomeWp(row, espnHome);
     return { projection: wp != null && ok(row!.exp_home_margin) ? row as PregameProjection : null, wp };
@@ -377,8 +377,8 @@ async function readPanel<T>(what: string, league: BasketballLeague, game: NbaGam
     read: (league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number) => Promise<T>): Promise<T | null> {
     try {
         return await read(league, season, game.id, Number(game.home.team.id), Number(game.away.team.id));
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${what} for game ${game.id}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${what} for game ${game.id}:`, e);
         return null;
     }
 }
@@ -412,7 +412,7 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
             // 'bball-gei': the game's excitement row, read beside the game tables (it never rejects); flag off, no read
             const excitement = isFeatureEnabled('bball-gei', Astro.locals) ? retrieveGameExcitement(id, league) : undefined;
             try { rows = await retrieveNbaGameRows(id, league); bad = sanityGate(rows, league); }
-            catch (e: any) { bad = `rows read failed: ${e?.message ?? e}`; }
+            catch (e) { bad = `rows read failed: ${e instanceof Error ? e.message : String(e)}`; }
             if (!bad && rows) {
                 try {
                     const ex = await excitement;
@@ -426,13 +426,13 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
                     const poe = isFeatureEnabled('bball-poe', Astro.locals) ? { poe: await readGamePoe(id, game, league) } : {};
                     if (poe.poe === null) uncacheable(Astro); // decorative: a failed read keeps the page, never cached
                     return withSituations(Astro, league, sourceSwitch ? { game, sourceTools: await sourceTools(id, league, 0, undefined), ...poe } : { game, ...poe });
-                } catch (e: any) { bad = `adapter: ${e?.message ?? e}`; }
+                } catch (e) { bad = `adapter: ${e instanceof Error ? e.message : String(e)}`; }
             }
             fellThrough = true;
             degraded(id, `Data API sanity gate failed (${bad}); falling through to the processor`, league);
         }
-    } catch (e: any) {
-        console.warn(`${league} game ${id}: Data API unavailable (${e?.message ?? e}); falling through to ESPN`);
+    } catch (e) {
+        console.warn(`${league} game ${id}: Data API unavailable (${e instanceof Error ? e.message : String(e)}); falling through to ESPN`);
     }
 
     // 2. ESPN's cdn page for status and header
@@ -446,18 +446,21 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
         espnFailed = guarded.fetchFailed === true;
         regressed = guarded.regressed || (espnFailed && espnGame != null);
         if (regressed) degraded(id, `stale ESPN payload: ${guarded.reason}`, league);
-    } catch (e: any) {
-        console.error(`${league} game ${id}: ESPN failed: ${e?.message ?? e}`);
+    } catch (e) {
+        console.error(`${league} game ${id}: ESPN failed: ${e instanceof Error ? e.message : String(e)}`);
         espnFailed = true;
     }
     // an outage is a 503, never a 404 that tells a crawler the game does not exist
     if (!espnGame) { uncacheable(Astro); return espnFailed ? { unavailable: true } : { notFound: true }; }
-    const comp = (espnGame as any)?.gamepackageJSON?.header?.competitions?.[0];
+    const comp = espnGame?.gamepackageJSON?.header?.competitions?.[0];
     if (!comp?.status?.type) { uncacheable(Astro); return { notFound: true }; }
     const config = getBasketballGameCacheConfig(comp.date, comp.status, cfg.scoreboardRefresh, league);
     const espnCompleted = comp.status.type.completed === true;
     // a regressed payload is rendered (nothing fresher exists) but never held
-    const cache = (c = config) => (regressed ? uncacheable(Astro) : setCache(Astro, c as any));
+    const cache = (c = config) => {
+        if (regressed || c.maxAge == null || !c.tags) return uncacheable(Astro);
+        setCache(Astro, { maxAge: c.maxAge, tags: c.tags, swr: c.swr });
+    };
     if (['STATUS_SCHEDULED', 'STATUS_DELAYED'].includes(comp.status.type.name) || ESPN_INVALID_GAME_STATUS_NAMES.includes(comp.status.type.name)) {
         // the pregame card reads a rated_priors row held 6 h: a day-out page (a day's hold) must not outlive it
         cache({ ...config, maxAge: Math.min(config.maxAge ?? RATED_PRIOR_TTL, RATED_PRIOR_TTL) });
@@ -477,10 +480,10 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
         // moments before ESPN called the game final (it would read "LIVE" for the final's day)
         if (fellThrough || (espnCompleted && !game.status.completed)) uncacheable(Astro); else cache();
         return withSituations(Astro, league, tools ? { game, sourceTools: tools } : { game });
-    } catch (e: any) {
+    } catch (e) {
         // a 404 is "no plays yet" only before the game ends; on a final it is a broken payload
         if (e instanceof ProcessorError && e.status === 404 && !espnCompleted) { cache(); return { pregame: true, espnGame }; }
-        console.error(`${league} game ${id}: processor failed: ${e?.message ?? e}`);
+        console.error(`${league} game ${id}: processor failed: ${e instanceof Error ? e.message : String(e)}`);
         uncacheable(Astro);
         return { unavailable: true };
     }
@@ -499,15 +502,15 @@ export async function retrieveBasketballGameAsPage(id: string, league: Basketbal
             const rows = await retrieveNbaGameRows(id, league);
             if (!sanityGate(rows, league)) return fromDataApi(rows, league);
         }
-    } catch (e: any) {
-        console.warn(`${league} game ${id} (as page): Data API unavailable (${e?.message ?? e}); falling through to the processor`);
+    } catch (e) {
+        console.warn(`${league} game ${id} (as page): Data API unavailable (${e instanceof Error ? e.message : String(e)}); falling through to the processor`);
     }
     const guarded = await retrieveGamePageGuarded(id, league);
     if (!guarded.page) {
         if (guarded.fetchFailed) throw new Error('ESPN unavailable'); // an outage, never "no such game"
         return null;
     }
-    const comp = (guarded.page as any)?.gamepackageJSON?.header?.competitions?.[0];
+    const comp = guarded.page?.gamepackageJSON?.header?.competitions?.[0];
     if (!comp?.status?.type || ['STATUS_SCHEDULED', 'STATUS_DELAYED', ...ESPN_INVALID_GAME_STATUS_NAMES].includes(comp.status.type.name)) {
         // a cached pregame page served through an outage may be stale (the game may have tipped since): an outage
         if (guarded.fetchFailed) throw new Error('ESPN unavailable');
@@ -531,8 +534,8 @@ async function readGamePoe(id: string, game: NbaGame, league: BasketballLeague):
     const by = cfg.currentMembers ? { gameId: id } : { date: DateTime.fromISO(game.date, { zone: 'utc' }).setZone(cfg.scoreboardTimeZone).toISODate() ?? game.date.slice(0, 10) };
     try {
         return gameTeams(await retrieveGameShotQuality(league, game.season, by), league, Number(game.home.team.id), Number(game.away.team.id)) ?? {};
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} game ${id} shot quality: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} game ${id} shot quality:`, e);
         return null;
     }
 }

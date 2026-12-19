@@ -97,8 +97,17 @@ export const TEAM_EXPECTED_KEYS = [
 ] as const;
 /** One side's BB-D40 row; every expected column (x*, *_poe, *_xppp) is null without the league's shot cells. */
 export type NbaTeamExpected = Record<(typeof TEAM_EXPECTED_KEYS)[number], number | null>;
+type BasketballRow = Record<string, unknown>;
+
+// Columns from both providers are untrusted. Keep numeric jersey numbers
+// printable and preserve missing values instead of emitting "[object Object]".
+function text(value: unknown): string | null {
+    if (typeof value === 'string') return value
+    return typeof value === 'number' && Number.isFinite(value) ? String(value) : null
+}
+
 /** A team_game_expected row (the processor payload's or the Data API's) as the page reads it. */
-export function teamExpected(r: Record<string, any>): NbaTeamExpected {
+export function teamExpected(r: BasketballRow): NbaTeamExpected {
     return Object.fromEntries(TEAM_EXPECTED_KEYS.map((k) => [k, num(r[k])])) as NbaTeamExpected
 }
 
@@ -156,22 +165,22 @@ export interface NbaProcessorPayload {
     provenance?: SourceProvenance
     header: ESPNGameHeader
     venue?: string | null
-    teamInfo: { home: Record<string, any>; away: Record<string, any> }
+    teamInfo: Record<'home' | 'away', BasketballRow & { id: number | string }>
     status: { name: string; completed: boolean; period: number | null; display_clock: string | null; detail: string | null }
     prior: { home_win_prob: number; source: PriorSource; home_team_spread: number | null; game_spread_available: boolean }
     periods: number
     regulation_periods?: number | null
-    teams: Record<'home' | 'away', { team_id: number; box: Record<string, any> | null; rates: Record<string, any> | null; linescores: (number | null)[] }>
-    players: Record<'home' | 'away', Record<string, any>[]>
-    plays: Record<string, any>[]
+    teams: Record<'home' | 'away', { team_id: number; box: BasketballRow | null; rates: BasketballRow | null; linescores: (number | null)[] }>
+    players: Record<'home' | 'away', BasketballRow[]>
+    plays: BasketballRow[]
     /** BB-G29; absent from a payload cached before it */
     excitement?: { gei: number | null; lead_changes: number; max_swing_pts: number | null; completed: boolean }
     /** python/game_story.py: a final's game story, or null */
     gameStory?: GameStory | null
     /** BB-D31's game splits (python/nba_game.py); absent from a payload cached before them. The team rows feed BB-G32, the player rows BB-G34. */
-    splits?: Record<'home' | 'away', { team: Record<string, any> | null; players: Record<string, any>[] }>
+    splits?: Record<'home' | 'away', { team: BasketballRow | null; players: BasketballRow[] }>
     /** BB-D40's team_game_expected rows (python/nba_game.py); absent from a payload cached before them. */
-    expected?: Record<'home' | 'away', Record<string, any> | null>
+    expected?: Record<'home' | 'away', BasketballRow | null>
 }
 
 /** sdv-py's prior source: a real line ('spread'), a lineless neutral site ('neutral', prior 0.5) or the league's home-court edge ('hfa'). */
@@ -182,23 +191,27 @@ export function priorSource(v: unknown): PriorSource {
 
 /** The seven Data API reads for one game (resources/nbaGames.ts), and the game_excitement read 'bball-gei' adds apart. */
 export interface DataApiGameRows {
-    schedule: Record<string, any>[]; pbp: Record<string, any>[]; team_box: Record<string, any>[]; player_box: Record<string, any>[]
-    play_wp: Record<string, any>[]; game_team_rates: Record<string, any>[]; game_player_rates: Record<string, any>[]
+    schedule: BasketballRow[]; pbp: BasketballRow[]; team_box: BasketballRow[]; player_box: BasketballRow[]
+    play_wp: BasketballRow[]; game_team_rates: BasketballRow[]; game_player_rates: BasketballRow[]
     /** retrieveGameExcitement's zero or one row, only where 'bball-gei' is on (routes/basketball/game.ts, shareCard.ts) */
-    game_excitement?: Record<string, any>[]
+    game_excitement?: BasketballRow[]
 }
 
 /** A Data API boolean: the warehouse can hand one back as the string 'True'/'true', which `=== true` would read as false. */
 export const isTrue = (v: unknown): boolean => v === true || v === 'True' || v === 'true';
-const num = (v: unknown): number | null => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v))
+function num(value: unknown): number | null {
+    if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+}
 
 /** The regulation an ingested game was played to: the schedule's format_regulation_periods, else the season rule. */
-export function scheduleRegulation(row: Record<string, any> | undefined, league: BasketballLeague): Regulation {
+export function scheduleRegulation(row: BasketballRow | undefined, league: BasketballLeague): Regulation {
     return regulationFor(league, num(row?.season), row?.format_regulation_periods)
 }
 
 /** The periods an ingested final must have plays in: its regulation, or more when the schedule says it went to overtime. */
-export function requiredPeriods(row: Record<string, any> | undefined, regulation: number): number {
+export function requiredPeriods(row: BasketballRow | undefined, regulation: number): number {
     return Math.max(regulation, Number(row?.status_period ?? regulation) || regulation)
 }
 const pair = (m: unknown, a: unknown): string => (num(m) == null || num(a) == null ? '–' : `${num(m)}-${num(a)}`) // a missing count is a dash, never 0-0
@@ -235,7 +248,7 @@ function turnoverSplit(turnovers: number | null, team: number | null, total: num
     return { turnovers: players, team_turnovers: team, total_turnovers: total }
 }
 
-function teamBox(r: Record<string, any> | null | undefined): NbaTeamBox | null {
+function teamBox(r: BasketballRow | null | undefined): NbaTeamBox | null {
     if (!r) return null
     const n = (k: string) => num(r[k])
     return {
@@ -244,11 +257,11 @@ function teamBox(r: Record<string, any> | null | undefined): NbaTeamBox | null {
         free_throws_made: n('free_throws_made'), free_throws_attempted: n('free_throws_attempted'), offensive_rebounds: n('offensive_rebounds'),
         defensive_rebounds: n('defensive_rebounds'), total_rebounds: n('total_rebounds'), assists: n('assists'), steals: n('steals'), blocks: n('blocks'),
         ...turnoverSplit(n('turnovers'), n('team_turnovers'), n('total_turnovers')), fouls: n('fouls'),
-        fast_break_points: r.fast_break_points ?? null, points_in_paint: r.points_in_paint ?? null, largest_lead: r.largest_lead ?? null,
+        fast_break_points: text(r.fast_break_points), points_in_paint: text(r.points_in_paint), largest_lead: text(r.largest_lead),
     }
 }
 
-function teamRates(r: Record<string, any> | null | undefined): NbaTeamRates | null {
+function teamRates(r: BasketballRow | null | undefined): NbaTeamRates | null {
     if (!r) return null
     return {
         efg_pct: num(r.efg_pct), tov_pct: num(r.tov_pct), orb_pct: num(r.orb_pct), ft_rate: num(r.ft_rate), possessions: num(r.possessions),
@@ -256,27 +269,27 @@ function teamRates(r: Record<string, any> | null | undefined): NbaTeamRates | nu
     }
 }
 
-function teamSplits(r: Record<string, any>): NbaTeamSplits {
+function teamSplits(r: BasketballRow): NbaTeamSplits {
     return Object.fromEntries(TEAM_SPLIT_KEYS.map((k) => [k, num(r[k])])) as NbaTeamSplits
 }
 
-function playerRow(r: Record<string, any>): NbaPlayerRow {
+function playerRow(r: BasketballRow): NbaPlayerRow {
     return {
-        athlete_id: num(r.athlete_id) ?? 0, name: r.athlete_display_name ?? '', short_name: r.athlete_short_name ?? null, headshot: r.athlete_headshot_href ?? null,
-        position: r.athlete_position_abbreviation ?? null, jersey: r.athlete_jersey ?? null, starter: isTrue(r.starter), did_not_play: isTrue(r.did_not_play),
-        reason: isTrue(r.did_not_play) ? (r.reason ?? null) : null, ejected: isTrue(r.ejected), minutes: num(r.minutes), points: num(r.points), rebounds: num(r.rebounds),
+        athlete_id: num(r.athlete_id) ?? 0, name: text(r.athlete_display_name) ?? '', short_name: text(r.athlete_short_name), headshot: text(r.athlete_headshot_href),
+        position: text(r.athlete_position_abbreviation), jersey: text(r.athlete_jersey), starter: isTrue(r.starter), did_not_play: isTrue(r.did_not_play),
+        reason: isTrue(r.did_not_play) ? text(r.reason) : null, ejected: isTrue(r.ejected), minutes: num(r.minutes), points: num(r.points), rebounds: num(r.rebounds),
         assists: num(r.assists), steals: num(r.steals), blocks: num(r.blocks), turnovers: num(r.turnovers),
         fg: pair(r.field_goals_made, r.field_goals_attempted), fg3: pair(r.three_point_field_goals_made, r.three_point_field_goals_attempted), ft: pair(r.free_throws_made, r.free_throws_attempted),
-        plus_minus: r.plus_minus == null ? null : String(r.plus_minus), ts_pct: num(r.ts_pct), usg_pct: num(r.usg_pct),
+        plus_minus: text(r.plus_minus), ts_pct: num(r.ts_pct), usg_pct: num(r.usg_pct),
     }
 }
 
 /** `wp` carries the win-probability columns: the same row for the processor, the `play_wp` row for the Data API. */
-function play(r: Record<string, any>, wp: Record<string, any> | undefined = r): NbaPlay {
+function play(r: BasketballRow, wp: BasketballRow | undefined = r): NbaPlay {
     return {
-        id: String(r.id), n: num(r.game_play_number) ?? 0, period: num(r.period_number) ?? 0, clock: r.clock_display_value ?? '',
+        id: String(r.id), n: num(r.game_play_number) ?? 0, period: num(r.period_number) ?? 0, clock: text(r.clock_display_value) ?? '',
         secondsRemaining: num(r.start_game_seconds_remaining), homeScore: num(r.home_score) ?? 0, awayScore: num(r.away_score) ?? 0, teamId: num(r.team_id),
-        text: r.text ?? '', typeText: r.type_text ?? null, scoringPlay: isTrue(r.scoring_play), scoreValue: num(r.score_value) ?? 0, shootingPlay: isTrue(r.shooting_play),
+        text: text(r.text) ?? '', typeText: text(r.type_text), scoringPlay: isTrue(r.scoring_play), scoreValue: num(r.score_value) ?? 0, shootingPlay: isTrue(r.shooting_play),
         athleteId: num(r.athlete_id_1), athleteId2: num(r.athlete_id_2), homeWinProb: num(wp?.home_win_prob), wpDelta: num(wp?.wp_delta), wpRegime: wp?.wp_regime === 'ot' ? 'ot' : 'reg',
         xLegacy: num(wp?.x_legacy), yLegacy: num(wp?.y_legacy),
     }
@@ -315,7 +328,7 @@ export function fromProcessor(j: NbaProcessorPayload, league: BasketballLeague):
         const splitBy = new Map((j.splits?.[ha]?.players ?? []).map((r) => [num(r.athlete_id), Object.fromEntries(SPLIT_KEYS.map((k) => [k, num(r[k])])) as unknown as NbaPlayerSplit]))
         const withSplit = (p: NbaPlayerRow): NbaPlayerRow => { const s = splitBy.get(p.athlete_id); return s ? { ...p, split: s } : p }
         return {
-            team: { id: String(ti.id), abbreviation: eraAbbreviation(league, ti.id, season, ti.abbreviation), displayName: ti.displayName, location: ti.location, name: ti.name, color: ti.color ?? null, alternateColor: ti.alternateColor ?? null, logo: ti.logos?.[0]?.href ?? null },
+            team: { id: String(ti.id), abbreviation: eraAbbreviation(league, ti.id, season, text(ti.abbreviation) ?? ''), displayName: text(ti.displayName) ?? '', location: text(ti.location) ?? '', name: text(ti.name) ?? '', color: text(ti.color), alternateColor: text(ti.alternateColor), logo: Array.isArray(ti.logos) ? text(ti.logos[0]?.href) : null },
             score: num(c.score), winner: c.winner === true, records: record?.summary ?? null,
             linescores: t.linescores, box: teamBox(t.box), rates: teamRates(t.rates), players: j.players[ha].map((r) => withSplit(playerRow(r))),
             ...(j.splits?.[ha]?.team ? { splits: teamSplits(j.splits[ha].team!) } : {}),
@@ -338,7 +351,7 @@ export function fromProcessor(j: NbaProcessorPayload, league: BasketballLeague):
  * sdv-db's `{lg}.game_excitement` row (sdv-py season_game_excitement, the function the processor's game_excitement feeds)
  * in the processor's shape. No row, or one without its lead changes, is no excitement: nothing is invented.
  */
-function excitementRow(r: Record<string, any> | undefined): NbaExcitement | null {
+function excitementRow(r: BasketballRow | undefined): NbaExcitement | null {
     const leadChanges = num(r?.lead_changes)
     return r && leadChanges != null ? { gei: num(r.gei), leadChanges, maxSwingPts: num(r.max_swing_pts), completed: isTrue(r.completed) } : null
 }
@@ -359,7 +372,7 @@ export function fromDataApi(rows: DataApiGameRows, league: BasketballLeague): Nb
         const tid = num(s[`${ha}_id`])
         const prates = new Map(rows.game_player_rates.filter((p) => num(p.team_id) === tid).map((p) => [num(p.athlete_id), p]))
         return {
-            team: { id: String(tid), abbreviation: eraAbbreviation(league, tid, num(s.season), s[`${ha}_abbreviation`]), displayName: s[`${ha}_display_name`], location: s[`${ha}_location`], name: s[`${ha}_name`], color: s[`${ha}_color`] ?? null, alternateColor: s[`${ha}_alternate_color`] ?? null, logo: s[`${ha}_logo`] ?? null },
+            team: { id: String(tid), abbreviation: eraAbbreviation(league, tid, num(s.season), text(s[`${ha}_abbreviation`]) ?? ''), displayName: text(s[`${ha}_display_name`]) ?? '', location: text(s[`${ha}_location`]) ?? '', name: text(s[`${ha}_name`]) ?? '', color: text(s[`${ha}_color`]), alternateColor: text(s[`${ha}_alternate_color`]), logo: text(s[`${ha}_logo`]) },
             score: num(s[`${ha}_score`]), winner: isTrue(s[`${ha}_winner`]), records: parseRecord(s[`${ha}_records`]),
             linescores: parseLinescores(s[`${ha}_linescores`]),
             box: teamBox(rows.team_box.find((b) => num(b.team_id) === tid)), rates: teamRates(rows.game_team_rates.find((b) => num(b.team_id) === tid)),
@@ -368,8 +381,8 @@ export function fromDataApi(rows: DataApiGameRows, league: BasketballLeague): Nb
     }
     return blankUnrecorded({
         id: String(s.id), source: 'data_api',
-        status: { name: s.status_type_name, completed: isTrue(s.status_type_completed), period: num(s.status_period), displayClock: s.status_display_clock ?? null, detail: s.status_type_detail ?? null },
-        date: s.date, venue: s.venue_full_name ?? null, periods, season: num(s.season), regulation: reg.periods, periodKind: reg.kind,
+        status: { name: text(s.status_type_name) ?? '', completed: isTrue(s.status_type_completed), period: num(s.status_period), displayClock: text(s.status_display_clock), detail: text(s.status_type_detail) },
+        date: text(s.date) ?? '', venue: text(s.venue_full_name), periods, season: num(s.season), regulation: reg.periods, periodKind: reg.kind,
         prior: num(wp0?.pregame_home_prob) == null ? null : { homeWinProb: num(wp0.pregame_home_prob)!, source: priorSource(wp0.prior_source), homeTeamSpread: num(p0?.home_team_spread), gameSpreadAvailable: isTrue(p0?.game_spread_available) },
         home: side('home'), away: side('away'), plays, hasOvertime: periods > reg.periods,
         ...(excitement ? { excitement } : {}),
