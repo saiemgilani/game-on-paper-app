@@ -1,8 +1,8 @@
 {
  "flag": "bball-play-styles",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": "Play-style archetype chips (BB-G17) inside each league's flag, from sdv-db's player_play_styles / team_play_styles (BB-D20): offense and defense on /nba/players/[id], one box-based style on the college player pages, defense with its runner-up on /nba/team/[id]. The WNBA's player chips need 'wnba-play-styles' too; no team offense archetype. Off: no read and both pages are today's, byte for byte.",
  "manifest": {
@@ -132,12 +132,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2866 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3850 ms",
+   "reason": "/nba/team/1610612751?season=2027: CLS 0.000, LCP 2723 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2516 ms",
    "routes": [
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2866.292615103719,
+     "lcp_ms": 2723.1182,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -145,7 +145,7 @@
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3849.550385498047,
+     "lcp_ms": 2515.8019999999988,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -181,8 +181,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -196,7 +196,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "bball-bracketology-odds",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": "Tournament odds on /<mbb|wbb>/bracketology (ACC-2026-0171 B): each team's chance to reach the Sweet 16 .. win the title, from sdv-db's season_sims round columns (sdv-py simulate_season). Off: the bracket view is today's. Plus (owner 2026-12-12, \"Bracket free, odds Plus\"; BBALL_PLUS_FLAGS): once 'gop-plus' is on, a reader without Plus gets the first PLUS_TEASER_ROWS rows and the Plus card. Keep it at 'preview' until 'gop-plus' is on: before the launch the gate is open (isPlusLaunched), so 'on' would show every reader the full odds; for the same reason, a 'gop-plus' rollback takes this flag back to 'preview' first (test/bracketology.test.ts fails CI on 'on' here with 'gop-plus' not 'on').",
  "manifest": {
@@ -90,22 +90,22 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/wbb/bracketology: CLS 0.000, LCP 6176 ms",
+   "reason": "/mbb/bracketology: CLS 0.000, LCP 6050 ms; /wbb/bracketology: CLS 0.000, LCP 4087 ms",
    "routes": [
     {
      "route": "/mbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2367.3941250000007,
+     "lcp_ms": 6049.752450000002,
      "runs": 3,
-     "cls_observed": 0.0005425337848344688,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "fail"
     },
     {
      "route": "/wbb/bracketology",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6176.226999999997,
+     "lcp_ms": 4087.1631999999986,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.016010565355862028,
      "status": "fail"
     }
    ]
@@ -123,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -136,7 +136,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",

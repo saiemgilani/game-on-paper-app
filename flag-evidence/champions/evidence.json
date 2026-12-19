@@ -1,8 +1,8 @@
 {
  "flag": "champions",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": "Champions history (S13, owner 2026-12-15): /history/champions and /nfl/history/champions list each season's title game and its winner, linked to the game and both team-season pages, from the Data API's schedules (utils/champions.ts): college from cfb.schedule's postseason rows (the CFP championship from 2014; the BCS title game 2004-2013 by its note, with 2004, 2005 and 2007 pinned by game id), the NFL's Super Bowl from nfl.schedule joined to nfl.espn_schedule. Gated in middleware (isChampionsPath). The Seasons menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are the site's 404.",
  "manifest": {
@@ -98,23 +98,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/history/champions: CLS 0.000, LCP 3023 ms",
+   "reason": "/nfl/history/champions: CLS 0.000, LCP 2726 ms",
    "routes": [
     {
      "route": "/history/champions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3022.8564999999994,
+     "lcp_ms": 2469.22195,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/history/champions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2289.1178,
+     "lcp_ms": 2725.6976837239167,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
     }
    ]
   },
@@ -129,8 +129,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -141,7 +141,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",

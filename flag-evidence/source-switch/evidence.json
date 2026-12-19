@@ -1,8 +1,8 @@
 {
  "flag": "source-switch",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": "The play processor's source switch (football-sources Stage 4): the game page may ask the API to process a game from an alternate feed (?source=shield|cbs|yahoo|fox|ncaa, the sportsdataverse-py contract's registry) and renders from the API's own header when ESPN's cdn is down. Nothing public changes while this is 'preview': only this path sends `?source=` to the API, so the request, its cache key and the response are exactly what they are today for every other viewer. Promote to 'on' once an alternate adapter is trusted end to end. The basketball game pages (nba/wnba/mbb/wbb, routes/basketball/game.ts) take the same `?source=` under the same flag and admin session, with no header fallback.",
  "manifest": {
@@ -90,20 +90,20 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/game/401856682: CLS 0.000, LCP 2860 ms; /nba/game/401909088: CLS 0.000, LCP 4923 ms",
+   "reason": "/game/401856682: CLS 0.000, LCP 2688 ms; /nba/game/401909088: CLS 0.000, LCP 4728 ms",
    "routes": [
     {
      "route": "/game/401856682",
      "cls": 0,
-     "lcp_ms": 2859.7034999999996,
+     "lcp_ms": 2687.71875,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 4923.185099999999,
+     "cls": 0,
+     "lcp_ms": 4727.8328,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "fail"
@@ -129,8 +129,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -149,7 +149,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",

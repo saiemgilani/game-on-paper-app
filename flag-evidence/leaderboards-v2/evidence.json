@@ -1,8 +1,8 @@
 {
  "flag": "leaderboards-v2",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": "Leaderboards v2 (roadmap S5 + S5.7, owner 2026-12-15) on the football season boards, both leagues. The team boards read from team_summaries open with an \"FBS Avg\" / \"NFL Avg\" row (the producer's league_averages mean); on the offensive, defensive and net boards a value on the worse side of it is muted and left unshaded; a Plays column carries the producer's sample behind the sorted column where it publishes one (`<metric>_n`). The player season boards get the average row, muted rate cells and a Qualified / All Players select (?qualified=all lists the non-qualifiers by volume under a divider, unranked). \"Chart This\" opens the chart builder on the sorted metric (offense vs defense from a team board; Players mode from a player board, with 'chart-builder-players'), and the NFL team boards get the All NFL / AFC / NFC / division select. Off: none of it is read or rendered.",
  "manifest": {
@@ -196,20 +196,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/offensive: CLS 0.000, LCP 2982 ms; /nfl/year/2025/teams/offensive?conference=afc: CLS 0.000, LCP 3470 ms; /nfl/year/2025/players/passing?sort=EPAplay&qualified=all: CLS 0.000, LCP 3245 ms; /year/2025/players/receiving?sort=EPAplay: CLS 0.000, LCP 3168 ms",
+   "reason": "/year/2025/teams/offensive: CLS 0.012, LCP 2782 ms; /nfl/year/2025/teams/offensive?conference=afc: CLS 0.000, LCP 3509 ms; /nfl/year/2025/players/passing?sort=EPAplay&qualified=all: CLS 0.000, LCP 3037 ms; /year/2025/players/receiving?sort=EPAplay: CLS 0.000, LCP 3065 ms",
    "routes": [
     {
      "route": "/year/2025/teams/offensive",
-     "cls": 0.00001639793382020385,
-     "lcp_ms": 2982.468499999999,
+     "cls": 0.01162276225449201,
+     "lcp_ms": 2781.8925,
      "runs": 3,
-     "cls_observed": 0.011854451275586457,
+     "cls_observed": 0.016707571268586012,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/teams/offensive?conference=afc",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3470.2291,
+     "lcp_ms": 3508.9346,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -217,15 +217,15 @@
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3244.894852317535,
+     "lcp_ms": 3037.2340000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/year/2025/players/receiving?sort=EPAplay",
-     "cls": 0.00001181109918518179,
-     "lcp_ms": 3167.6750718759226,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3065.3379999999997,
      "runs": 3,
      "cls_observed": 0.00000842299139731812,
      "status": "warn"
@@ -255,8 +255,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -267,7 +267,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",

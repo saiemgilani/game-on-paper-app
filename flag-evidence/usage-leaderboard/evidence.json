@@ -1,8 +1,8 @@
 {
  "flag": "usage-leaderboard",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": "USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL): each player's share of his team's touches, targets and first downs, from sdv-py's season usage table (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. A Plus page once 'gop-plus' is on (owner 2026-12-12, \"Plus with a teaser\"): utils/plus.ts isUsageBoardPage, and a reader without Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.",
  "manifest": {
@@ -98,22 +98,22 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2026/players/usage: CLS 0.000, LCP 3619 ms; /nfl/year/2026/players/usage: CLS 0.000, LCP 3474 ms",
+   "reason": "/year/2026/players/usage: CLS 0.000, LCP 3471 ms; /nfl/year/2026/players/usage: CLS 0.000, LCP 3472 ms",
    "routes": [
     {
      "route": "/year/2026/players/usage",
      "cls": 0,
-     "lcp_ms": 3618.916885498047,
+     "lcp_ms": 3471.2031,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2026/players/usage",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3473.528385498046,
+     "lcp_ms": 3472.453186675986,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     }
    ]
@@ -141,8 +141,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -154,7 +154,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",

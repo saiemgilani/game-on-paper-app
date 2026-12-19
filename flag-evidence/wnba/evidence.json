@@ -1,8 +1,8 @@
 {
  "flag": "wnba",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": "The whole WNBA surface (pages/wnba/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit as for 'nba': the sitemap then lists /wnba, the Header's pages and the team pages.",
  "manifest": {
@@ -261,37 +261,37 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/wnba/players/1628932?season=2026: CLS 0.000, LCP 4222 ms",
+   "status": "warn",
+   "reason": "/wnba: CLS 0.000, LCP 2573 ms; /wnba/players/1628932?season=2026: CLS 0.000, LCP 2645 ms",
    "routes": [
     {
      "route": "/wnba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2307.5090000000005,
+     "lcp_ms": 2572.69545,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wnba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2139.32805,
+     "lcp_ms": 2167.4865000000004,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/wnba/players/1628932?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4222.1468,
+     "lcp_ms": 2645.304,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "status": "warn"
     },
     {
      "route": "/wnba/leaderboards?season=2026&impact=current",
      "cls": 0.00001077906139230183,
-     "lcp_ms": 2316.7269999999994,
+     "lcp_ms": 2483.7613000000006,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -422,6 +422,7 @@
     "astro/test/pregameProjection.test.ts",
     "astro/test/proOddsCopy.test.ts",
     "astro/test/purgeGame.test.ts",
+    "astro/test/sdvResponse.test.ts",
     "astro/test/seriesCard.test.ts",
     "astro/test/shiftChart.test.ts",
     "astro/test/shotFilters.test.ts",
@@ -481,8 +482,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -495,7 +496,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",
@@ -601,5 +602,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "bfe740c302c7175ce4cf0aca3a316a558c82287c495be0370e8dfc0f11dd83ed"
+ "verdict_digest": "3aae26c37a89075eebc1e8c56f29ed978ed74781f3b430f7bb8fc11a32a36de3"
 }

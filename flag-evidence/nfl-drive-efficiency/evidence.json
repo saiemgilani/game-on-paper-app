@@ -1,8 +1,8 @@
 {
  "flag": "nfl-drive-efficiency",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -89,20 +89,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 3621 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 3315 ms",
+   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 3324 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 3174 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/drive-efficiency",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3620.9898646313527,
+     "lcp_ms": 3324.4152957465503,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2015/teams/drive-efficiency",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3315.1251500000003,
+     "lcp_ms": 3173.5757000000003,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -122,8 +122,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -134,7 +134,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",

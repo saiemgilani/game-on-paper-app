@@ -1,8 +1,8 @@
 {
  "flag": "nfl-deserved-wins",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -79,13 +79,13 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nfl/year/2025/teams/deserved-wins: CLS 0.000, LCP 3321 ms; /nfl/year/2010/teams/deserved-wins: CLS 0.000, LCP 4066 ms",
+   "status": "warn",
+   "reason": "/nfl/year/2025/teams/deserved-wins: CLS 0.000, LCP 3182 ms; /nfl/year/2010/teams/deserved-wins: CLS 0.000, LCP 3627 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/deserved-wins",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3321.267629560003,
+     "lcp_ms": 3181.9935000000005,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -93,10 +93,10 @@
     {
      "route": "/nfl/year/2010/teams/deserved-wins",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 4066.0177999999996,
+     "lcp_ms": 3627.382999999999,
      "runs": 3,
-     "cls_observed": 0,
-     "status": "fail"
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
     }
    ]
   },
@@ -113,8 +113,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -125,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",
@@ -182,6 +182,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "088059451cf675aff176f81caafaae08868191e99ad63383db074c1d5847b439"
+ "automated_state": "passing",
+ "verdict_digest": "8888615968c65dcd2d6a77ef56342c2bfdfc22455e617082d291156cbfbb6665"
 }

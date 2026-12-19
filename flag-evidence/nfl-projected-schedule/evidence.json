@@ -1,8 +1,8 @@
 {
  "flag": "nfl-projected-schedule",
- "generated_at": "2026-12-19T11:10:02.099Z",
+ "generated_at": "2026-12-19T15:08:07.683Z",
  "base": "https://gameonpaper.com",
- "commit": "b63308caedaf412ffa59afb5ad898308c521bed8",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
  "summary": "ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no read, and the page is today's.",
  "manifest": {
@@ -100,12 +100,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2026/team/12: CLS 0.000, LCP 2809 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 3019 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2879 ms",
+   "reason": "/nfl/year/2026/team/12: CLS 0.000, LCP 2878 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2870 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2873 ms",
    "routes": [
     {
      "route": "/nfl/year/2026/team/12",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2808.7290000000003,
+     "lcp_ms": 2877.966173151248,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -113,7 +113,7 @@
     {
      "route": "/nfl/year/2026/team/26",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3018.6330000000003,
+     "lcp_ms": 2870.274489784654,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -121,7 +121,7 @@
     {
      "route": "/nfl/year/2025/team/12",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2878.6270000000004,
+     "lcp_ms": 2872.5251185289476,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -141,8 +141,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "b63308caedaf412ffa59afb5ad898308c521bed8",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50466385743"
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
    }
   },
   "E6": {
@@ -153,7 +153,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-19T11:10:02.099Z"
+   "generated_at": "2026-12-19T15:08:07.683Z"
   },
   "E5": {
    "status": "n/a",
