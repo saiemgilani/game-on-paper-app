@@ -55,6 +55,7 @@ const anyDnp = players != null && sides.some((s) => dnp(s.key).length > 0);
 const ret = (d: string | null) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? `est. return ${fmtDate(d.slice(0, 10))}` : null);
 const detail = (r: InjuryEntry) => [r.status, r.injury, ret(r.returnDate)].filter(Boolean).join(', ');
 const outs = sides.map((s) => ({ abbr: cleanAbbreviation(s.team), rows: outFor(info?.injuries?.rows ?? [], Number(s.team.id)) }));
+const officialCaption = `Each official's completed regular-season games in ${label}; in brackets, the difference from the league average (every official's season, weighted by games). Home figures leave out neutral sites.${withPrev ? ` An official with fewer than ${PREV_SEASON_UNDER} games in ${label} also shows the ${prevLabel} regular season below, against that season's average.` : ''}`;
 ---
 {part === 'summary' ? (info?.injuries && (
 <p class="small mb-2" id="availability-summary" data-flag="bball-game-info"><span class="fw-semibold">Out:</span> {outs.map((s) => `${s.abbr} ${s.rows.length ? s.rows.map((r) => r.name).join(', ') : 'no one out'}`).join(' · ')} · <a href="#info">Game info</a></p>
@@ -89,7 +90,7 @@ const outs = sides.map((s) => ({ abbr: cleanAbbreviation(s.team), rows: outFor(i
     <tfoot><tr class="text-muted"><th scope="row" class="text-start fw-normal">League average</th><td class="text-end">{dash}</td>{COLS.map((c) => <td class="text-end">{avg[c.key] == null ? dash : c.fmt(avg[c.key]!)}</td>)}</tr></tfoot>
 </table>
 </div>
-<p class="small text-muted">{`Each official's completed regular-season games in ${label}; in brackets, the difference from the league average (every official's season, weighted by games). Home figures leave out neutral sites.${withPrev ? ` An official with fewer than ${PREV_SEASON_UNDER} games in ${label} also shows the ${prevLabel} regular season below, against that season's average.` : ''}`}</p>
+<p class="small text-muted">{officialCaption}</p>
 </Fragment>
 )}
 <h3 class="h6">Availability</h3>

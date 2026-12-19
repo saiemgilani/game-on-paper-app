@@ -156,7 +156,7 @@ def test_every_source_failing_is_a_404_not_a_500(client, app_mod, monkeypatch):
     from sportsdataverse.football.sources.dispatch import AllSourcesFailed
 
     def boom(league, game_id, *, source):
-        raise AllSourcesFailed(league, game_id, {})
+        raise AllSourcesFailed(league, game_id, [])
 
     monkeypatch.setattr(app_mod, "_SOURCE_ORDER", {"nfl": ("espn", "shield")})
     monkeypatch.setattr(app_mod, "_ALL_SOURCES_FAILED", AllSourcesFailed)

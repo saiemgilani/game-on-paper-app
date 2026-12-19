@@ -24,6 +24,7 @@ import functools
 import hashlib
 import math
 import pathlib
+from typing import cast
 
 import polars as pl
 import sportsdataverse
@@ -221,17 +222,19 @@ def team_inputs(frame: pl.DataFrame, team_id, league: str = "cfb") -> dict | Non
         if drives.height
         else 0
     )
-    avg_start = drives["start_yte"].mean() if drives.height else None
+    # Polars types Series.mean() for every dtype, including temporal values.
+    # These three columns are yardage or expected points.
+    avg_start = cast(float | None, drives["start_yte"].mean()) if drives.height else None
     if avg_start is None:
         return None
     ep_starts = drives.with_columns(
         yardline_own=(100 - pl.col("start_yte")).cast(pl.Int64).clip(1, 99)
     ).join(_ep_table(league), on="yardline_own", how="left")
-    avg_start_ep = ep_starts["ep"].mean()
+    avg_start_ep = cast(float | None, ep_starts["ep"].mean())
     if avg_start_ep is None:
         return None
     succ = mine.filter(pl.col("EPA_success") == True)  # noqa: E712
-    expl_epa = succ["EPA"].mean() if succ.height else None
+    expl_epa = cast(float | None, succ["EPA"].mean()) if succ.height else None
     if expl_epa is None:
         return None  # a slice with zero successful plays has no explosiveness
     # from the whole frame, not the scrimmage slice: a made field goal is a
@@ -292,7 +295,7 @@ def avg_start_ep(
         .join(_ep_table(league), on="yardline_own", how="left")["ep"]
         .mean()
     )
-    return None if ep is None else float(ep)
+    return None if ep is None else float(cast(float, ep))
 
 
 def add_start_ep(

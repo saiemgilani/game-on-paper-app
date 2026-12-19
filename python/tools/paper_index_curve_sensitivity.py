@@ -91,8 +91,7 @@ def main(league: str, pbp_dir: str) -> int:
         trainer.CACHE_DIR = pathlib.Path(tmp) / "bundled"
         base = trainer.fit_and_evaluate()["prov"]
         trainer.CACHE_DIR = pathlib.Path(tmp) / "train_only"
-        trainer._ep_table = lambda league=league: curve
-        paper_index._ep_table = functools.cache(lambda league=league: curve)
+        trainer._ep_table = paper_index._ep_table = functools.cache(lambda league=league: curve)
         alt = trainer.fit_and_evaluate()["prov"]
     for label, prov in (("bundled curve", base), ("train-only curve", alt)):
         pe = prov["epa_only_paired"]

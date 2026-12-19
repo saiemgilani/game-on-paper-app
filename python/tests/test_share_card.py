@@ -15,12 +15,13 @@ import struct
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image
 from sportsdataverse.cfb import CFBPlayProcess
 
 import share_card
-from tests.test_usage_box_route import GAMES, PROCESSORS, _auth
+from tests.test_usage_box_route import GAMES, PROCESSORS, _OfflineCFB, _auth
 
 FIX = Path(__file__).parent / "fixtures"
 # 01:41 UTC on 3 Oct 2026 is 9:41 PM EDT on the 2nd
@@ -196,9 +197,7 @@ def test_colors_are_the_teams_own(processed):
     # ... and reaches the image: the team labels are drawn in it
     png, _ = _render(game, "final", "full")
     rgb = tuple(int(okst["color"][i : i + 2], 16) for i in (0, 2, 4))
-    assert rgb in {
-        px[:3] for px in Image.open(io.BytesIO(png)).convert("RGB").getdata()
-    }
+    assert rgb in Image.open(io.BytesIO(png)).convert("RGB").get_flattened_data()
     # no palette of our own: the only literal colors are matplotlib's defaults
     assert not re.search(r"#[0-9a-fA-F]{3,6}\b", Path(share_card.__file__).read_text())
 
@@ -228,7 +227,7 @@ def _as(state):
         "final": {},
     }[state]
 
-    class Processor(PROCESSORS["cfb"][0]):
+    class Processor(_OfflineCFB):
         def __init__(self, *a, **k):
             super().__init__(*a, **k)
             self._summary["header"]["competitions"][0]["status"]["type"].update(status)
@@ -428,7 +427,9 @@ def test_logo_fetch_follows_no_redirect():
     # an allowed host that redirects elsewhere must not lead the fetch off the list
     import app as app_mod
 
-    assert any(isinstance(h, app_mod._NoRedirect) for h in app_mod._LOGO_OPENER.handlers)
+    handlers = getattr(app_mod._LOGO_OPENER, "handlers", None)
+    assert isinstance(handlers, list)
+    assert any(isinstance(h, app_mod._NoRedirect) for h in handlers)
     assert app_mod._NoRedirect().redirect_request(None, None, 302, "Found", {}, "https://evil.example/") is None
 
 
@@ -483,7 +484,8 @@ def test_small_art_is_scaled_to_the_logo_box():
     card = share_card._Card(None)
     card.logo({"id": "61", "abbr": "uga", "color": share_card.INK, "logo": "x"}, "cfb", lambda url: buf.getvalue(), 330, 315, 200)
     (image,) = card.fig.images
-    assert image.get_array().shape[:2] == (200, 200)
+    pixels = image.get_array()
+    assert pixels is not None and pixels.shape[:2] == (200, 200)
 
 
 # --- the WP line's endpoint ----------------------------------------------------------
@@ -496,7 +498,7 @@ def _wp_line(game, completed, elapsed=1.0):
     card = share_card._Card(None)
     card.wp(game["plays"], home, away, completed, elapsed, 190, 530)
     (ax,) = card.fig.axes
-    return list(ax.lines[-1].get_ydata()), home
+    return list(np.asarray(ax.lines[-1].get_ydata())), home
 
 
 def test_live_line_ends_after_the_newest_play(processed):
@@ -523,7 +525,7 @@ def test_wp_line_is_drawn_in_the_team_colors(processed):
     png, _ = _render(game, "final", "full")
     # the chart band right of the team labels: the line, its fills and the rules
     band = Image.open(io.BytesIO(png)).convert("RGB").crop((200, 200, 1150, 520))
-    seen = set(band.getdata())
+    seen = set(band.get_flattened_data())
     for team in (home, away):
         rgb = tuple(int(team["color"][i : i + 2], 16) for i in (1, 3, 5))
         assert rgb in seen, team["abbr"]

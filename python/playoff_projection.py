@@ -22,10 +22,30 @@ import json
 import math
 import threading
 from collections import OrderedDict
+from typing import TypedDict
 
 import numpy as np
 import polars as pl
 from sportsdataverse.cfb.cfb_simulations import cfb_simulations
+
+
+class TeamProjection(TypedDict):
+    """Team metadata and the simulation columns used to seed the field."""
+
+    team_id: str
+    name: str
+    conference: str
+    rating: float
+    record: list[int]
+    win_out: float
+    wins: float
+    losses: float
+    conf_title: float
+    playoff: float
+    bye: float
+    avg_seed: float | None
+    champion: float
+
 
 P4 = ("ACC", "Big Ten", "Big 12", "SEC")
 G6 = (
@@ -373,7 +393,7 @@ def project(payload):
         .with_columns(pl.col("playoff", "bye", "champion").fill_null(0.0))
         .sort(["playoff", "conf_title", "wins"], descending=True)
     )
-    teams_out = [
+    teams_out: list[TeamProjection] = [
         {
             "team_id": t,
             "name": fbs[t]["pos_team"],
@@ -381,7 +401,13 @@ def project(payload):
             "rating": ratings[t],
             "record": record[t],
             "win_out": win_out[t],
-            **{k: v for k, v in row.items() if k != "team"},
+            "wins": row["wins"],
+            "losses": row["losses"],
+            "conf_title": row["conf_title"],
+            "playoff": row["playoff"],
+            "bye": row["bye"],
+            "avg_seed": row["avg_seed"],
+            "champion": row["champion"],
         }
         for row in table.iter_rows(named=True)
         for t in [row["team"]]

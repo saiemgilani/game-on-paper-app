@@ -1,43 +1,45 @@
-// Static, relative, value imports and re-exports between src TypeScript files.
-// This is a source graph, not a bundle graph. Components, dynamic imports,
-// declarations and explicit type-only edges are outside its scope.
 import { readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
-import ts from 'typescript';
+import { resolveImport, runtimeImports } from './lib/source-imports.mjs';
 
 const root = new URL('../src/', import.meta.url);
-const files = readdirSync(root, { recursive: true })
-  .map(path => path.replaceAll('\\', '/'))
-  .filter(path => path.endsWith('.ts') && !path.endsWith('.d.ts'))
-  .sort();
-const imports = new Map(files.map(file => [file, new Set()]));
-const dependents = new Map(files.map(file => [file, 0]));
-
-function isValueEdge(node) {
-  if (ts.isImportDeclaration(node)) {
-    const clause = node.importClause;
-    if (!clause) return true; // side effects
-    if (clause.isTypeOnly) return false;
-    if (clause.name || !clause.namedBindings || ts.isNamespaceImport(clause.namedBindings)) return true;
-    const names = clause.namedBindings.elements;
-    return !names.length || names.some(name => !name.isTypeOnly);
-  }
-  if (!ts.isExportDeclaration(node) || node.isTypeOnly) return false;
-  const names = node.exportClause;
-  return !names || !ts.isNamedExports(names) || !names.elements.length || names.elements.some(name => !name.isTypeOnly);
+const [mode, target] = process.argv.slice(2);
+if (mode && (mode !== '--why' || !target)) {
+  console.error('Usage: node scripts/module-graph.mjs [--why src/path/to/module.ts]');
+  process.exit(2);
 }
 
+// Only static TypeScript edges can fail the cycle gate. For a specific file,
+// also show importers in UI components and literal import() calls.
+const explain = mode === '--why';
+const extensions = explain ? /\.(ts|js|mjs|svelte|astro)$/ : /\.ts$/;
+const files = readdirSync(root, { recursive: true })
+  .map(path => path.replaceAll('\\', '/'))
+  .filter(path => extensions.test(path) && !path.endsWith('.d.ts'))
+  .sort();
+const imports = new Map(files.map(file => [file, new Set()]));
+const dependents = new Map(files.map(file => [file, new Set()]));
+
 for (const [file, edges] of imports) {
-  const source = ts.createSourceFile(file, readFileSync(new URL(file, root), 'utf8'), ts.ScriptTarget.Latest);
-  for (const node of source.statements) {
-    if (!isValueEdge(node)) continue;
-    const spec = node.moduleSpecifier?.text;
-    if (!spec?.startsWith('.')) continue;
-    const path = posix.join(posix.dirname(file), spec);
-    const target = [path, path.replace(/\.js$/, '') + '.ts', path + '/index.ts'].find(p => imports.has(p));
-    if (target) edges.add(target);
+  const source = readFileSync(new URL(file, root), 'utf8');
+  for (const specifier of runtimeImports(file, source, { dynamic: explain })) {
+    const dependency = resolveImport(file, specifier, imports);
+    if (!dependency) continue;
+    edges.add(dependency);
+    dependents.get(dependency).add(file);
   }
-  for (const target of edges) dependents.set(target, dependents.get(target) + 1);
+}
+
+if (explain) {
+  const file = posix.normalize(target.replaceAll('\\', '/')).replace(/^src\//, '');
+  const callers = dependents.get(file);
+  if (!callers) {
+    console.error('Unknown source file:', file);
+    process.exit(2);
+  }
+  console.log(file, 'has', callers.size, 'direct runtime importers');
+  for (const caller of callers) console.log(caller);
+  process.exit(0);
 }
 
 // A back edge into the current traversal gives a concrete cycle to break.
@@ -60,7 +62,7 @@ function visit(file) {
 for (const file of files) visit(file);
 
 console.log(files.length, 'TypeScript modules. Top modules by number of direct importers:');
-for (const [file, count] of [...dependents].sort((a, b) => b[1] - a[1]).slice(0, 10)) {
+for (const [file, count] of [...dependents].map(([file, callers]) => [file, callers.size]).sort((a, b) => b[1] - a[1]).slice(0, 10)) {
   console.log(count, file);
 }
 console.log(cycles.length, 'back edges');

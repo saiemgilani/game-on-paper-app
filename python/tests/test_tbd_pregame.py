@@ -39,7 +39,7 @@ def app_mod(monkeypatch):
     monkeypatch.setitem(mod._PROCESSORS, "cfb", (_CapturedTBD, "espn_cfb_pbp"))
     pushed = []
     monkeypatch.setattr(mod.TEL, "push", lambda table, row: pushed.append((table, row)))
-    mod._pushed = pushed
+    monkeypatch.setattr(mod, "_pushed", pushed, raising=False)
     monkeypatch.setattr(mod.TEL, "log_error", lambda *a, **k: pytest.fail("a TBD game must not log an error"))
     return mod
 

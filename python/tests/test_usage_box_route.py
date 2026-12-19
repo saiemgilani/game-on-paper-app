@@ -21,7 +21,6 @@ import gzip
 import importlib
 import json
 import math
-import os
 from pathlib import Path
 
 import pytest
@@ -84,30 +83,24 @@ def league(request):
     return request.param
 
 
-@pytest.fixture(scope="module")
-def body(league):
-    """One processed response per league for the module (a pipeline takes seconds).
+def process_capture(league, push):
+    """Run a captured response with scoped overrides, including in session fixtures."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("PYTHON_HTTP_TOKEN", "secret")
+        import app as app_mod
 
-    Module-scoped, so no ``monkeypatch``: the overrides are undone by hand."""
-    prior_token = os.environ.get("PYTHON_HTTP_TOKEN")
-    os.environ["PYTHON_HTTP_TOKEN"] = "secret"
-    import app as app_mod
-
-    importlib.reload(app_mod)
-    saved = (app_mod._PROCESSORS[league], app_mod.TEL.push, app_mod._emit_dq)
-    app_mod._PROCESSORS[league] = PROCESSORS[league]
-    app_mod.TEL.push = lambda kind, row: _ROWS.setdefault(league, []).append((kind, row))
-    app_mod._emit_dq = lambda *a, **k: None
-    try:
+        importlib.reload(app_mod)
+        patch.setitem(app_mod._PROCESSORS, league, PROCESSORS[league])
+        patch.setattr(app_mod.TEL, "push", push)
+        patch.setattr(app_mod, "_emit_dq", lambda *a, **k: None)
         r = app_mod.app.test_client().get(f"/{league}/{GAMES[league]}/process", headers=_auth())
         assert r.status_code == 200, r.get_data(as_text=True)[:300]
-        yield r.get_json()
-    finally:
-        app_mod._PROCESSORS[league], app_mod.TEL.push, app_mod._emit_dq = saved
-        if prior_token is None:
-            os.environ.pop("PYTHON_HTTP_TOKEN", None)
-        else:
-            os.environ["PYTHON_HTTP_TOKEN"] = prior_token
+        return r.get_json()
+
+
+@pytest.fixture(scope="module")
+def body(league):
+    return process_capture(league, lambda kind, row: _ROWS.setdefault(league, []).append((kind, row)))
 
 
 _ROWS = {}  # league -> the (table, row) telemetry pushes of its one /process
@@ -335,7 +328,7 @@ def test_every_window_carries_drive_start_ep(body, league):
 
     ep = dict(paper_index._ep_table(league).iter_rows())
     snaps = [p for p in body["plays"] if p.get("scrimmage_play") is True and p.get("drive.id") is not None]
-    start = {}
+    start: dict[tuple[str, str], float] = {}
     for p in snaps:
         start.setdefault((str(p["pos_team"]), p["drive.id"]), p["start"]["yardsToEndzone"])
     spans = body["advBoxScoreSpans"]

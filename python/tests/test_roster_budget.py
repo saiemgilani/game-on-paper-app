@@ -111,6 +111,7 @@ def test_bounded_roster_passes_the_budget_and_never_raises(monkeypatch, app):
 
 def test_a_spent_budget_is_logged(monkeypatch, app, caplog):
     def entries(game_id, session=None):
+        assert session is not None
         session.deadline = 0  # spent: the next request is refused
         with pytest.raises(NoDataError):
             session.get("http://sports.core.api.espn.com/v2/athletes/1")

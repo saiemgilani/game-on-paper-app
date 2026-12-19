@@ -312,7 +312,7 @@ def test_played_title_games_decide_the_champions_in_both_fields():
         for t in g6_champs - ranked
     }
     g6_bid = {f["team_id"] for f in out["committee"]["field"] if f["auto"]} & g6_champs
-    assert g6_bid == {max(stand_in, key=stand_in.get)}
+    assert g6_bid == {max(stand_in, key=stand_in.__getitem__)}
 
 
 def test_project_adds_the_committee_field_only_when_given_a_ranking():

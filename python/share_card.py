@@ -147,7 +147,7 @@ class _Card:
             try:
                 img = Image.open(io.BytesIO(raw)).convert("RGBA")
                 # fit the box both ways: the site's own art can be smaller (UGA's is 96px)
-                img = ImageOps.contain(img, (size, size), Image.LANCZOS)
+                img = ImageOps.contain(img, (size, size), Image.Resampling.LANCZOS)
             except Exception:
                 img = None
         if img is None:  # no logo: the abbreviation, in the team's color
@@ -189,7 +189,7 @@ class _Card:
     def line(self, pts, home, away, elapsed, top, bottom, label_of):
         """The home side's WP line over `pts` ((period, home WP) per play), a rule and label at each new period."""
         ax = self.fig.add_axes(
-            [PAD / W, 1 - bottom / H, (W - 2 * PAD) / W, (bottom - top) / H]
+            (PAD / W, 1 - bottom / H, (W - 2 * PAD) / W, (bottom - top) / H)
         )
         ax.set_axis_off()
         n = len(pts)

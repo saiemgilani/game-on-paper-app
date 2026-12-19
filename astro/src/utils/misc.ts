@@ -1406,10 +1406,10 @@ export function capitalizeFirstLetter(val: string): string {
 }
 
 export function deduplicateByKey(array: any[], key: string): any[] {
-    var seen: Record<any, boolean> = {};
+    const seen: Record<string, boolean> = Object.create(null);
     return array.filter(function(item) {
         const val = item[key]
-        return seen.hasOwnProperty(val) ? false : (seen[val] = true);
+        return Object.hasOwn(seen, val) ? false : (seen[val] = true);
     });
 }
 

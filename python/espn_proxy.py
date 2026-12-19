@@ -70,6 +70,8 @@ def espn_canonical(url: str) -> str | None:
     """
     try:
         u = requests.Request("GET", url).prepare().url
+        if not u:
+            return None
         p = parse_url(u)
     except (requests.RequestException, ValueError):
         return None

@@ -197,6 +197,8 @@ class Telemetry:
     def _default_conn(self):
         import psycopg
 
+        if not self.dsn:
+            raise RuntimeError("telemetry requires a database DSN")
         return psycopg.connect(self.dsn, connect_timeout=5)
 
     def push(self, table, row):

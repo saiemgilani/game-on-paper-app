@@ -155,9 +155,10 @@ def _try_admit(mod, game_id, barrier, out):
         time.sleep(0.2)
         return names
 
-    os.listdir = slow  # this forked child only
-    barrier.wait()
-    out.put(mod._admit_live("cfb", game_id))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(os, "listdir", slow)
+        barrier.wait()
+        out.put(mod._admit_live("cfb", game_id))
 
 
 def test_workers_racing_for_the_last_place_admit_one(app_mod):

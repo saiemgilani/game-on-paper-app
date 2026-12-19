@@ -5,4 +5,5 @@ cd "$(dirname "$0")/.."
 
 uv sync --locked
 uv run --locked ruff check .
+uv run --locked ty check --error-on-warning .
 PYTHON_HTTP_TOKEN="test" uv run --locked pytest -q
