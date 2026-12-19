@@ -19,6 +19,15 @@ test('duplicate ownership fails even when both declarations agree', () => {
     expect(() => combine({ a: { nfl: 'on' }, b: { nfl: 'on' } })).toThrow(/Duplicate flag nfl/);
 });
 
+test('prototype names register as mutable own keys and cannot be redeclared', () => {
+    const owner = { ['__proto__']: 'preview' };
+    const flags = combine({ owner });
+    expect(Object.keys(flags)).toEqual(['__proto__']);
+    flags['__proto__'] = 'on';
+    expect(flags['__proto__']).toBe('on');
+    expect(() => combine({ owner, second: owner })).toThrow(/Duplicate flag __proto__/);
+});
+
 test('an unknown or inherited key cannot become a request override', () => {
     const locals: { flagOverrides?: Record<string, boolean> } = {};
     applyAdminView(new URL('https://gameonpaper.com/?flags=nfl:off,absent:on,constructor:on'), locals);
