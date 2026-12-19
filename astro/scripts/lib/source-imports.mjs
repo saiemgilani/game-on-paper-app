@@ -36,7 +36,8 @@ function scripts(file, source, imports) {
 export function runtimeImports(file, source, { dynamic = false } = {}) {
   const imports = new Set();
   for (const code of scripts(file, source, imports)) {
-    const tree = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+    const kind = /\.[cm]?[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const tree = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, false, kind);
     for (const node of tree.statements) {
       if (isValueEdge(node) && node.moduleSpecifier) imports.add(node.moduleSpecifier.text);
     }
