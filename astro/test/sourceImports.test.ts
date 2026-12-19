@@ -63,3 +63,13 @@ test('relative imports resolve file, index, emitted JS and query paths', () => {
     expect(resolve('../components/Header.astro?raw')).toBe('components/Header.astro');
     expect(resolve('external')).toBeUndefined();
 });
+
+test('TSX callers preserve lazy imports after JSX and erase type-only re-exports', () => {
+    const source = `
+        export { type PanelProps } from './Panel.svelte';
+        const badge = <span>Details</span>;
+        const load = () => import('./Panel.svelte');
+    `;
+    expect([...runtimeImports('view.tsx', source)]).toEqual([]);
+    expect([...runtimeImports('view.tsx', source, { dynamic: true })]).toEqual(['./Panel.svelte']);
+});
