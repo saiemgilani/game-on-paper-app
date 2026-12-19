@@ -2,10 +2,10 @@
  * The pure steps of /nfl/playoff-picture (GoP N15): which season is current, the playoff format, the AFC / NFC tables
  * cut at the bye, division-winner and wild-card lines, the divisions and the wild-card round if the season ended on the
  * snapshot day. Nothing here computes a rank or a probability: the seeds and division ranks are sdv-py
- * nfl_season_standings', the odds nfl_simulations' (resources/nflPlayoffPicture.ts). The snapshot pick is the college
+ * nfl_season_standings', the odds nfl_simulations' (features/playoffPicture/nfl/data.ts). The snapshot pick is the college
  * page's (utils/bracketology.ts pickSnapshot).
  */
-import type { NflSimRow, NflStandingRow } from '../resources/nflPlayoffPicture';
+import type { NflSimRow, NflStandingRow } from './types';
 
 /** The first season the page offers: the seven-seed format's first (sdv-db builds 2002 on; a season with no snapshot says so). */
 export const NFL_SNAPSHOT_FIRST_SEASON = 2020;

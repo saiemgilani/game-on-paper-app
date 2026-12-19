@@ -1,22 +1,22 @@
 /**
  * Page-side step of the game finder (BB-G57; every league, ACC-2026-0355, behind 'game-finder'): `/games/find` (college
- * football), `/nfl/games/find` and `/<nba|wnba|mbb|wbb>/games/find`. The filter from the URL (utils/gameFinder.ts), then one read
- * of sdv-db's game finder (resources/gameFinder.ts). The totals, the games-per-player (team, coach) counts and the rows are the
+ * football), `/nfl/games/find` and `/<nba|wnba|mbb|wbb>/games/find`. The filter from the URL (features/gameFinder/filters.ts), then one read
+ * of sdv-db's game finder (features/gameFinder/data.ts). The totals, the games-per-player (team, coach) counts and the rows are the
  * producer's (rule B6); nothing is counted here. No threshold, no read: the page shows the form. While 'gop-plus' is on it is a
  * Plus page (utils/plus.ts isGameFinderPage): the middleware sends a viewer without Plus to the Plus card before this runs.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveGameFinder, type FinderBody } from '../resources/gameFinder';
-import { isFeatureEnabled } from '../utils/features';
-import { finderHref, finderQuery, parseFinder, type FinderFilter } from '../utils/gameFinder';
-import { setNoindex } from '../utils/seo';
-import { isBasketball, LEAGUES, type League } from '../utils/league';
-import { retrieveAllTeams } from '../utils/teams';
-import { cleanTextForTeam } from '../utils/misc';
-import { BASKETBALL } from '../basketball/config';
-import { MBB_OTHER_DI } from '../nba/data/mbbTeams';
-import { WBB_OTHER_DI } from '../nba/data/wbbTeams';
-import { playerCache, setCache, uncacheable } from './basketball/cache';
+import { retrieveGameFinder, type FinderBody } from './data';
+import { isFeatureEnabled } from '../../utils/features';
+import { finderHref, finderQuery, parseFinder, type FinderFilter } from './filters';
+import { setNoindex } from '../../utils/seo';
+import { isBasketball, LEAGUES, type League } from '../../utils/league';
+import { retrieveAllTeams } from '../../utils/teams';
+import { cleanTextForTeam } from '../../utils/misc';
+import { BASKETBALL } from '../../basketball/config';
+import { MBB_OTHER_DI } from '../../nba/data/mbbTeams';
+import { WBB_OTHER_DI } from '../../nba/data/wbbTeams';
+import { playerCache, setCache, uncacheable } from '../../routes/basketball/cache';
 
 export interface FinderTeam { id: number; name: string }
 

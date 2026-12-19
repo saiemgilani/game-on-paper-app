@@ -1,14 +1,14 @@
-// src/routes/basketball/playoffPicture.ts
+// src/features/playoffPicture/basketball/route.ts
 /**
  * Page-side step of /<nba|wnba>/standings (BB-G23, behind 'bball-playoff-picture' inside the league's flag): which
  * snapshot day the page shows (utils/bracketology.ts pickSnapshot, the college page's rule), then that day's sims and
- * standings and the season's lottery odds. The template is components/routes/PlayoffPictureRoute.astro.
+ * standings and the season's lottery odds. The template is features/playoffPicture/basketball/PlayoffPictureRoute.astro.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveLatestProSnapshot, retrieveProSnapshot, retrieveProWeekRef, type ProSnapshot } from '../../resources/playoffPicture';
-import { pickSnapshot, type SnapshotPick } from '../../utils/bracketology';
-import { PRO_SNAPSHOT_FIRST_SEASON, proSeasonOf, weekStart, type ProLeague, type ProWeekRow } from '../../utils/playoffPicture';
-import { seasonCache, setCache, uncacheable } from './cache';
+import { retrieveLatestProSnapshot, retrieveProSnapshot, retrieveProWeekRef, type ProSnapshot } from './data';
+import { pickSnapshot, type SnapshotPick } from '../../../utils/bracketology';
+import { PRO_SNAPSHOT_FIRST_SEASON, proSeasonOf, weekStart, type ProLeague, type ProWeekRow } from './standings';
+import { seasonCache, setCache, uncacheable } from '../../../routes/basketball/cache';
 
 export const PRO_VIEWS = [
     { key: 'standings', label: 'Standings', leagues: ['nba', 'wnba'] },

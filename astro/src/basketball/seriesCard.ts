@@ -8,7 +8,7 @@
 import { BASKETBALL, seasonLabelFor } from './config';
 import type { CardVariant } from '../utils/shareTags';
 import { LEAGUES, leaguePath, teamLogoUrl } from '../utils/league';
-import type { ProLeague } from '../utils/playoffPicture';
+import type { ProLeague } from '../features/playoffPicture/basketball/standings';
 import { seriesSide, seriesStatus, type SeriesGameRow } from '../routes/basketball/series';
 
 interface SeriesCardSide {

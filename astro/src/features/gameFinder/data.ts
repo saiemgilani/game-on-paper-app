@@ -4,9 +4,9 @@
  * boxes the route folds). Every count is the route's: `count` (every matching game), `entities` and the games-per-player (or
  * per-team, per-coach) `counts`; `data` holds the first rows only.
  */
-import { BASKETBALL } from '../basketball/config';
-import { isBasketball, leagueSource, type League } from '../utils/league';
-import { retrieveBodyFrom } from './sdv';
+import { BASKETBALL } from '../../basketball/config';
+import { isBasketball, leagueSource, type League } from '../../utils/league';
+import { retrieveBodyFrom } from '../../resources/sdv';
 
 interface FinderRow {
     game_id: number;

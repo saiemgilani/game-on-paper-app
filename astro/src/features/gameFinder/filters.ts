@@ -6,7 +6,7 @@
  * Every threshold is "at least N". The whitelist is the only thing between the query string and the API; the route answers 400 to
  * an unknown key, so an unlisted one would turn the page into "unavailable" rather than a quiet unfiltered list, and is dropped here.
  */
-import { isBasketball, type League } from './league';
+import { isBasketball, type League } from '../../utils/league';
 
 export type FinderUnit = 'player' | 'team' | 'coach';
 

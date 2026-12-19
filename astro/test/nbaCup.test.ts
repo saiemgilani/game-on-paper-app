@@ -17,7 +17,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 }));
 
 import NbaCupRoute from '../src/components/routes/NbaCupRoute.astro';
-import PlayoffPictureRoute from '../src/components/routes/PlayoffPictureRoute.astro';
+import PlayoffPictureRoute from '../src/features/playoffPicture/basketball/PlayoffPictureRoute.astro';
 import Header from '../src/components/Header.astro';
 import { prepareNbaCup, type NbaCupParams } from '../src/routes/basketball/nbaCup';
 import type { CupSnapshot } from '../src/resources/nbaCup';

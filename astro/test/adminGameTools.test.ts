@@ -20,8 +20,8 @@ import {
 } from '../src/utils/adminView';
 import { VIEWS as BRACKETOLOGY_VIEWS } from '../src/routes/basketball/bracketology';
 import { CUP_VIEWS } from '../src/routes/basketball/nbaCup';
-import { PRO_VIEWS } from '../src/routes/basketball/playoffPicture';
-import { NFL_VIEWS } from '../src/routes/nflPlayoffPicture';
+import { PRO_VIEWS } from '../src/features/playoffPicture/basketball/route';
+import { NFL_VIEWS } from '../src/features/playoffPicture/nfl/route';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { isFeatureEnabled } from '../src/utils/features';
 import { compareSources } from '../src/utils/sourceCompare';

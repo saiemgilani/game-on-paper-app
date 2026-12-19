@@ -15,7 +15,7 @@ import { retrieveRowsFrom } from '../../resources/sdv';
 import { BASKETBALL } from '../../basketball/config';
 import { NBA_READ_TIMEOUT_MS } from '../../resources/nbaGames';
 import type { CardVariant } from '../../utils/shareTags';
-import type { ProLeague } from '../../utils/playoffPicture';
+import type { ProLeague } from '../../features/playoffPicture/basketball/standings';
 import { parseSeriesId, type SeriesGameRow } from './series';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };

@@ -1,27 +1,27 @@
 ---
-// src/components/routes/PlayoffPictureRoute.astro
+// src/features/playoffPicture/basketball/PlayoffPictureRoute.astro
 // /<nba|wnba>/standings (BB-G23): the official standings with the playoff, play-in and lottery odds, the seed
 // distribution, the NBA's divisions, the first round if the season ended today (on the CFP page's bracket component)
 // and the lottery, from sdv-db's daily pro season snapshots. Every seed, rank and probability is the producer's; this
 // template orders and formats them. The view / season selects and the empty-season fallback are BB-G22's.
-import { SELECT_NAV } from '../../utils/adminView';
-import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
-import DarkModeLogos from '../DarkModeLogos.astro';
-import PlayoffBracket from '../PlayoffBracket.astro';
-import { viewsFor, type PlayoffPictureParams } from '../../routes/basketball/playoffPicture';
-import type { ProSimRow } from '../../resources/playoffPicture';
-import { snapshotDay, record } from '../../utils/bracketology';
+import { SELECT_NAV } from '../../../utils/adminView';
+import GenericPage, { type PageBreadcrumb } from '../../../layouts/GenericPage.astro';
+import DarkModeLogos from '../../../components/DarkModeLogos.astro';
+import PlayoffBracket from '../../../components/PlayoffBracket.astro';
+import { viewsFor, type PlayoffPictureParams } from './route';
+import type { ProSimRow } from './data';
+import { snapshotDay, record } from '../../../utils/bracketology';
 import {
     PRO_FORMAT, conferenceTables, divisionTables, joinTeams, lotteryGrid, lotteryTeams, projectedBracket, seedGroups, weekChanges,
     type BracketUnit, type ProTeam,
-} from '../../utils/playoffPicture';
-import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
-import { generateMarginalString, roundNumber } from '../../utils/misc';
-import { LEAGUES, leaguePath, teamLogoUrl } from '../../utils/league';
-import { BASKETBALL, seasonLabelFor } from '../../basketball/config';
-import { standingsTeamHref, withParams } from '../../nba/links';
-import { isFeatureEnabled } from '../../utils/features';
-import { assetUrl } from '../../utils/assetUrl';
+} from './standings';
+import { oddsShade, pct, type BracketSlot } from '../../../utils/playoff';
+import { generateMarginalString, roundNumber } from '../../../utils/misc';
+import { LEAGUES, leaguePath, teamLogoUrl } from '../../../utils/league';
+import { BASKETBALL, seasonLabelFor } from '../../../basketball/config';
+import { standingsTeamHref, withParams } from '../../../nba/links';
+import { isFeatureEnabled } from '../../../utils/features';
+import { assetUrl } from '../../../utils/assetUrl';
 
 interface Props { data: PlayoffPictureParams }
 const { league, seasons, current, pick, data, view, week } = Astro.props.data;
@@ -69,7 +69,7 @@ const seedCount = Math.max(0, ...conferences.map((c) => c.rows.length));
 const SEEDS = Array.from({ length: Math.min(seedCount, 15) }, (_, i) => i + 1);
 const seedProb = (r: ProSimRow, s: number) => r[`p_seed_${s}`] ?? 0;
 
-// the seed-odds view's weekly change, in percentage points, against the Monday snapshot (routes/basketball/playoffPicture.ts)
+// the seed-odds view's weekly change, in percentage points, against the Monday snapshot (features/playoffPicture/basketball/route.ts)
 const changes = week && sims.length > 0 ? weekChanges(sims, week.rows) : null;
 const weekDay = week ? snapshotDay(week.as_of_date) : '';
 const weekShort = week ? new Date(`${week.as_of_date}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';

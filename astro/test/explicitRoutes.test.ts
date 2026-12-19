@@ -69,16 +69,21 @@ describe('explicit /nfl pages', () => {
     });
 
     test('a page handles every variant its loader can return', () => {
-        // routes/*.ts loaders return {redirect}/{notFound} unions; a page that
+        // Page loaders return {redirect}/{notFound} unions; a page that
         // forgets a branch spreads the marker object into the component and
         // ships an "undefined" page as HTTP 200 (seen on /year/2025junk/teams).
-        const loaders = ['leaderboards', 'matchup', 'seasonTeam', 'teamProfile', 'game', 'player', 'compare', 'gameFinder', 'form', 'league', 'rankings']
-            .map((f) => readFileSync(new URL(`../src/routes/${f}.ts`, import.meta.url)).toString()).join('\n');
+        const loaders = ['leaderboards', 'matchup', 'seasonTeam', 'teamProfile', 'game', 'player', 'compare', 'form', 'league', 'rankings']
+            .map(name => `routes/${name}`)
+            .concat('features/gameFinder/route', 'features/playoffPicture/basketball/route', 'features/playoffPicture/nfl/route')
+            .map((f) => readFileSync(new URL(`../src/${f}.ts`, import.meta.url)).toString()).join('\n');
         const variants: Record<string, string[]> = {};
         for (const m of loaders.matchAll(/export (?:async )?function (\w+)\([\s\S]*?\n\}/g)) {
-            variants[m[1]] = ['notFound', 'redirect'].filter((k) => m[0].includes(`{ ${k}`));
+            variants[m[1]] = ['notFound', 'redirect', 'unavailable'].filter((k) => m[0].includes(`{ ${k}`));
         }
         expect(variants.prepareLeaderboard).toEqual(['notFound', 'redirect']);
+        expect(variants.prepareGameFinder).toEqual(['notFound', 'unavailable']);
+        expect(variants.preparePlayoffPicture).toContain('unavailable');
+        expect(variants.prepareNflPlayoffPicture).toContain('unavailable');
         for (const p of walk(PAGES)) {
             const src = readFileSync(join(PAGES, p)).toString();
             for (const [fn, keys] of Object.entries(variants)) {

@@ -12,7 +12,7 @@ import { retrieveRowsFrom } from '../../resources/sdv';
 import { NBA_READ_TIMEOUT_MS } from '../../resources/nbaGames';
 import { isFeatureEnabled } from '../../utils/features';
 import { LEAGUES, leaguePath } from '../../utils/league';
-import type { ProLeague } from '../../utils/playoffPicture';
+import type { ProLeague } from '../../features/playoffPicture/basketball/standings';
 import { playerCache, seasonCache, setCache, uncacheable } from './cache';
 
 /** The series tables follow the nightly season products. */

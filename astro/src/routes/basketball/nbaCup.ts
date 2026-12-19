@@ -9,7 +9,7 @@ import type { AstroGlobal } from 'astro';
 import { retrieveCupSnapshot, retrieveLatestCupSnapshot, type CupSnapshot } from '../../resources/nbaCup';
 import { pickSnapshot, type SnapshotPick } from '../../utils/bracketology';
 import { CUP_FIRST_SEASON } from '../../utils/nbaCup';
-import { proSeasonOf } from '../../utils/playoffPicture';
+import { proSeasonOf } from '../../features/playoffPicture/basketball/standings';
 import { seasonCache, setCache, uncacheable } from './cache';
 
 export const CUP_VIEWS = [

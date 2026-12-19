@@ -1,7 +1,7 @@
 ---
 // src/pages/wnba/standings.astro
-import PlayoffPictureRoute from '../../components/routes/PlayoffPictureRoute.astro';
-import { preparePlayoffPicture } from '../../routes/basketball/playoffPicture';
+import PlayoffPictureRoute from '../../features/playoffPicture/basketball/PlayoffPictureRoute.astro';
+import { preparePlayoffPicture } from '../../features/playoffPicture/basketball/route';
 import { unavailable } from '../../routes/basketball/cache';
 import { isFeatureEnabled } from '../../utils/features';
 
