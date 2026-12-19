@@ -196,7 +196,7 @@ describe('what the email says', () => {
     const reviewers = () => parseReviewerEmails(EMAILS, ACCOUNTS).reviewers;
     const about = () => ({ ...SLATE, summary: flagSummary(FEATURES_SRC, 'slate-sorts'), routes: CARD.manifest.routes });
 
-    test("the first paragraph of the flag's own comment in features.ts is the summary", () => {
+    test("the first paragraph of the flag's own comment in its owner file is the summary", () => {
         const s = flagSummary(FEATURES_SRC, 'slate-sorts')!;
         expect(s.startsWith('TFD-3: the CFB scoreboard gets a sort row')).toBe(true);
         expect(s).toContain('Off: `?sort=` is never read and the scoreboard is unchanged.');
@@ -217,7 +217,7 @@ describe('what the email says', () => {
         expect(b.text).not.toContain("Promote to 'on'");
         const [owner] = parseReviewerEmails(EMAILS, ACCOUNTS).reviewers;
         const m = composeReadyEmail({ flag: 'nba', entry: { ...INDEX.flags!.nba, summary: nba }, shots: [], reviewer: owner, owner, origin: ORIGIN });
-        expect(m.text).toContain(`What it does:\n${b.text} (more in the comment above 'nba' in astro/src/utils/features.ts)\n`);
+        expect(m.text).toContain(`What it does:\n${b.text} (more in the comment above 'nba' in astro/src/features/flags/states/basketball.ts)\n`);
         expect(briefSummary('One. Two.')).toEqual({ text: 'One. Two.', cut: false });
         expect(briefSummary('x'.repeat(500))).toEqual({ text: `${'x'.repeat(399)}…`, cut: true });
         // a first sentence over the limit is cut too, though more sentences follow
@@ -300,7 +300,7 @@ describe('what the email says', () => {
     test('no description and no card: the email still names the flag, its card and the vote link', () => {
         const [owner] = reviewers();
         const m = composeReadyEmail({ flag: 'nba', entry: INDEX.flags!.nba, shots: [], reviewer: owner, owner, origin: ORIGIN });
-        expect(m.text).toContain("(no description yet: see the comment above 'nba' in astro/src/utils/features.ts)");
+        expect(m.text).toContain("(no description yet: see the comment above 'nba' in astro/src/features/flags/states/basketball.ts)");
         expect(m.text).not.toContain('Pages to check');
         expect(m.text).toContain(`- the full card: ${FLAG_EVIDENCE_BASE}nba/evidence.json`);
     });

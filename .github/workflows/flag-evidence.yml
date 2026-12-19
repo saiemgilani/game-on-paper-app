@@ -55,7 +55,7 @@ jobs:
           else files="$(gh api "repos/$REPO/commits/$SHA" --jq '.files[].filename')"; fi
           n="$(printf '%s\n' "$files" | grep -c . || true)"
           # both endpoints list at most 300 files: a diff that large counts as a change
-          if [ "$n" -ge 300 ] || printf '%s\n' "$files" | grep -qxE 'astro/src/utils/(features|flagEvidence)\.ts'; then run=true; else run=false; fi
+          if [ "$n" -ge 300 ] || printf '%s\n' "$files" | grep -qxE 'astro/src/(utils/(features|flagEvidence)|features/flags/.+)\.ts'; then run=true; else run=false; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "deploy of ${SHA:0:7} (since ${prev:0:7}, $n files): flag files changed = $run"
 

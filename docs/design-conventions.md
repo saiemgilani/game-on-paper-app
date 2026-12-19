@@ -37,7 +37,7 @@ There is no design-token file and no Tailwind config. The site is **Bootstrap 5
 | `astro/src/utils/misc.ts` | `cleanField`, `cleanAbbreviation`, `cleanName`, `cleanLocation`, `cleanNickname`, `roundNumber`, `generateMarginalString`, `generateColorRampValue`, `generateTeamMetricTitle` |
 | `astro/src/utils/constants.ts` | `MEME_LIST`, `MEME_STRING_LIST`, `SPECIAL_IMAGES`, `SPECIAL_IMAGES_DARK`, `NETWORK_MAPPINGS`, season constants |
 | `astro/src/utils/playShade.ts` | play-row shading (`table-danger` / `table-success` / `table-warning`) |
-| `astro/src/utils/features.ts` | the `FLAGS` map — every new thing ships through here (§9) |
+| `astro/src/features/flags/states/` | the owner modules — every new thing ships through here (§9) |
 | `astro/src/pages/glossary.astro` + `astro/src/components/glossary/*` | where metric explanations go instead of new pages |
 
 Reference pages to match, by surface:
@@ -250,12 +250,9 @@ the review and the launch the same event, which is exactly what produced the #21
 
 ### The mechanism
 
-`astro/src/utils/features.ts` holds one map:
-
-```ts
-export const FLAGS: Record<string, FeatureState> = { 'game-page-v2': 'preview', … };
-// 'off' -> nobody | 'preview' -> viewers holding a valid preview cookie | 'on' -> everyone
-```
+Add the declaration in the appropriate [owner module](../astro/src/features/flags/README.md).
+Keep its description immediately above the quoted key. The registry combines
+the modules into `FLAGS` and rejects duplicate keys.
 
 - **In a component or page:** `isFeatureEnabled('my-flag', Astro.locals) && <NewThing />`.
 - **For a whole URL namespace:** gate once in `astro/src/middleware.ts`, which rewrites to `/404`
@@ -263,12 +260,11 @@ export const FLAGS: Record<string, FeatureState> = { 'game-page-v2': 'preview', 
   `isCoachBoardPath` is how a namespace declares its paths. A gate, not a route rewrite: the URL
   and the page file stay one-to-one.
 - **Existing examples to copy:** `'nfl'` (the whole `pages/nfl/**` tree, the header league switch,
-  the sitemap's `/nfl` URLs — PR #238), `'game-page-v2'` (the rebuilt game page; public traffic gets
-  `components/game/classic/`), `'coaches'` (`/coaches/*`, `/year/N/coaches/*` and the `/nfl` twins —
+  the sitemap's `/nfl` URLs — PR #238), `'coaches'` (`/coaches/*`, `/year/N/coaches/*` and the `/nfl` twins —
   PR #258), `'scoreboard-compact'`.
 - **Sitemap and nav must respect the flag too** — both `nfl` and `coaches` exclude their URLs while
   gated (PRs #255, #258).
-- **Every `'preview'` flag has an evidence entry** in `astro/src/utils/flagEvidence.ts`: its sample
+- **Every `'preview'` flag has an evidence entry** in `astro/src/features/flags/evidence/`: its sample
   pages (real ids), the Data API tables it reads as `<schema>/<table>`, other sources, gates and the
   flags it needs on too. The flagged part's outermost element carries `data-flag="<flag>"`, rendered
   only with the flag on, so the flag-off page is unchanged. `test/flagEvidence.test.ts` fails a
@@ -289,7 +285,7 @@ to everyone (the bug reviewed on #213).
 ### Promoting to public
 
 Promotion is a **separate, reviewed one-line commit**: `'preview'` → `'on'` in `FLAGS`, plus deleting
-the flag's entry in `flagEvidence.ts`, nothing else. `features.ts` says it in the file: *"Ship a feature as 'preview', eyeball it on production
+the flag's entry in the corresponding evidence file, nothing else. `features.ts` says it in the file: *"Ship a feature as 'preview', eyeball it on production
 data via the admin panel's Preview toggle, then PROMOTE it with a one-line 'preview' -> 'on'
 change -- promotion stays a reviewed commit."* **Akshay and Saiem decide when a flag flips**; the
 author's job is to hand them a preview link. Once a flag is `'on'`, delete the superseded tree

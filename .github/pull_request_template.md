@@ -27,4 +27,4 @@ Walkthrough steps:
 - [ ] `Evidence routes:` names the pages this change affects most
 - [ ] The pr-evidence comment is green, or every regression it flags is explained here
 - [ ] The evidence comment links a walkthrough clip for every affected route/flow (`Walkthrough steps:` names any new interaction), or one is attached above
-- [ ] Preview-gated work stays behind its flag in `astro/src/utils/features.ts`
+- [ ] Preview-gated work stays behind its flag in `astro/src/features/flags/states/`

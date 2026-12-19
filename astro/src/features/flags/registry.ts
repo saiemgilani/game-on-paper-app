@@ -16,3 +16,9 @@ export function isFlagName(name: string): name is FlagName {
 }
 
 export const PREVIEW_FLAG_NAMES = Object.keys(FLAGS).filter(isFlagName).filter(name => FLAGS[name] === 'preview');
+
+/** Historical cards may refer to flags no longer present in this checkout. */
+export function flagStatePath(name: string): string {
+    const owner = Object.entries(flagGroups).find(([, states]) => Object.hasOwn(states, name))?.[0];
+    return owner ? `astro/src/features/flags/states/${owner}.ts` : 'astro/src/features/flags/states/';
+}
