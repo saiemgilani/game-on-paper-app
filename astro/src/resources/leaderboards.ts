@@ -11,6 +11,7 @@
  * Every value, `_rank` and `_pct` is the producer's (rule B6); the board reads, orders and formats. Reads are strict, so
  * an outage is never shown as an empty board.
  */
+import { boardChecks } from './sdv/rowChecks';
 import { retrieveRows, retrieveRowsFrom } from './sdv';
 import { retrieveSeasonPlayerRows } from './nbaShots';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
@@ -87,13 +88,13 @@ async function retrieveSeasonVsCurrent(league: BasketballLeague, s: string, q: R
     const select = [...PRO_IMPACT_IDENTITY, 'gp', 'off_poss', 'def_poss', 'o_reml_rapm', 'd_reml_rapm', 'reml_rapm'].join(',');
     // a failed or stalled current read leaves the season rows without current columns, not an unavailable board
     let currentFailed = false;
-    const currentRows = <T>(cq: Record<string, string>) => retrieveRowsFrom<T>(games, 'current_impact', cq, TTL, true, NBA_READ_TIMEOUT_MS).catch((e): T[] => {
+    const currentRows = <T>(cq: Record<string, string>) => retrieveRowsFrom<T>(games, 'current_impact', cq, TTL, true, NBA_READ_TIMEOUT_MS, cq.as_of ? boardChecks.current(cq.as_of) : boardChecks.latest).catch((e): T[] => {
         currentFailed = true;
         console.error(`ERROR while reading ${league} current_impact for ${s}: ${e}`);
         return [];
     });
     const [rows, latest] = await Promise.all([
-        retrieveRowsFrom<BoardRow>(games, 'player_impact', { ...q, season_type: 'Regular Season', select }, TTL, true, NBA_READ_TIMEOUT_MS),
+        retrieveRowsFrom<BoardRow>(games, 'player_impact', { ...q, season_type: 'Regular Season', select }, TTL, true, NBA_READ_TIMEOUT_MS, boardChecks.players),
         currentRows<{ as_of: string }>({ season: s, select: 'as_of', order: '-as_of', limit: '1' }),
     ]);
     const asOf = latest[0]?.as_of ?? null;
@@ -133,14 +134,14 @@ export async function retrieveBoard(league: BasketballLeague, season: number, bo
         // the season schema's player_war (sdv-db #202): the regular season for the pros; strict, so a 404 before its
         // backfill is the board's "unavailable" line, never an empty board
         const select = `${selectFor(spec, VALUE_IDENTITY, false)},${VALUE_RANKS.join(',')}`;
-        const rows = await retrieveRowsFrom<BoardRow>(leagueSource(league), 'player_war', { season: s, poss__gte: String(IMPACT_FLOOR[league]), order: '-poss', select, limit: String(cap) }, TTL, true, NBA_READ_TIMEOUT_MS);
+        const rows = await retrieveRowsFrom<BoardRow>(leagueSource(league), 'player_war', { season: s, poss__gte: String(IMPACT_FLOOR[league]), order: '-poss', select, limit: String(cap) }, TTL, true, NBA_READ_TIMEOUT_MS, boardChecks.players);
         return { rows, names: new Map() };
     }
     if (board === 'poe') {
         // shot_quality_season's player rows (one per player and team), named from the season players: the same person id
         // (stats.nba.com's for the pros, ESPN's in college) the player pages use
         const [rows, names] = await Promise.all([
-            retrieveRowsFrom<BoardRow>(leagueSource(league), 'shot_quality_season', { season: s, level: 'player', attempts__gte: String(POE_FLOOR[league]), order: '-attempts', select: selectFor(spec, POE_IDENTITY, false), limit: String(cap) }, TTL, true, NBA_READ_TIMEOUT_MS),
+            retrieveRowsFrom<BoardRow>(leagueSource(league), 'shot_quality_season', { season: s, level: 'player', attempts__gte: String(POE_FLOOR[league]), order: '-attempts', select: selectFor(spec, POE_IDENTITY, false), limit: String(cap) }, TTL, true, NBA_READ_TIMEOUT_MS, boardChecks.shots),
             retrieveSeasonPlayerRows(season, league).then((ps) => ps.map((p) => [String(p.person_id), p.player_name] as const)),
         ]);
         return { rows, names: new Map(names) };
@@ -151,22 +152,22 @@ export async function retrieveBoard(league: BasketballLeague, season: number, bo
         // parseControls already offered the view only where it shows (the WNBA's behind 'wnba-current-impact')
         if (impact === 'current' && impactViewsFor(league, true).includes('current')) return retrieveSeasonVsCurrent(league, s, q);
         const rows = pro
-            ? await retrieveRowsFrom<BoardRow>(BASKETBALL[league].gamesSource, 'player_impact', { ...q, season_type: 'Regular Season', select: selectFor(spec, PRO_IMPACT_IDENTITY, false) }, TTL, true)
-            : await retrieveRows<BoardRow>(league, 'ncaa_rapm', { ...q, estimand: 'league', select: selectFor(spec, COLLEGE_IMPACT_IDENTITY, false) }, TTL, true);
+            ? await retrieveRowsFrom<BoardRow>(BASKETBALL[league].gamesSource, 'player_impact', { ...q, season_type: 'Regular Season', select: selectFor(spec, PRO_IMPACT_IDENTITY, false) }, TTL, true, undefined, boardChecks.players)
+            : await retrieveRows<BoardRow>(league, 'ncaa_rapm', { ...q, estimand: 'league', select: selectFor(spec, COLLEGE_IMPACT_IDENTITY, false) }, TTL, true, boardChecks.players);
         return { rows, names: new Map() };
     }
     if (board === 'teams') {
         const split: Record<string, string> = TEAM_TABLE[group] === 'team_season_rates' ? { split: 'all' } : {};
-        const rows = await retrieveRows<BoardRow>(league, TEAM_TABLE[group], { season: s, ...split, select: selectFor(spec, ['team_id'], true), limit: TEAM_CAP }, TTL, true);
+        const rows = await retrieveRows<BoardRow>(league, TEAM_TABLE[group], { season: s, ...split, select: selectFor(spec, ['team_id'], true), limit: TEAM_CAP }, TTL, true, boardChecks.teams);
         return { rows, names: new Map() };
     }
     const floor = String(LINEUP_FLOOR[league]);
     const [rows, names] = await Promise.all([
-        retrieveRows<BoardRow>(league, 'lineup_seasons', { season: s, n_players: String(unit), poss__gte: floor, order: '-poss', select: selectFor(spec, LINEUP_IDENTITY, true), limit: String(cap) }, TTL, true),
+        retrieveRows<BoardRow>(league, 'lineup_seasons', { season: s, n_players: String(unit), poss__gte: floor, order: '-poss', select: selectFor(spec, LINEUP_IDENTITY, true), limit: String(cap) }, TTL, true, boardChecks.lineups(unit)),
         pro
             ? retrieveSeasonPlayerRows(season, league).then((ps) => ps.map((p) => [String(p.person_id), p.player_name] as const))
             // a player in a listed unit has at least the floor's possessions himself
-            : retrieveRows<{ player_id: string; player: string | null }>(league, 'ncaa_rapm', { season: s, estimand: 'league', off_poss__gte: floor, select: 'player_id,player', limit: NAME_CAP }, TTL, true)
+            : retrieveRows<{ player_id: string; player: string | null }>(league, 'ncaa_rapm', { season: s, estimand: 'league', off_poss__gte: floor, select: 'player_id,player', limit: NAME_CAP }, TTL, true, boardChecks.players)
                 .then((ps) => ps.filter((p) => p.player).map((p) => [String(p.player_id), ncaaName(p.player!)] as const)),
     ]);
     return { rows, names: new Map(names) };

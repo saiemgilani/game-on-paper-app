@@ -182,3 +182,56 @@ test('a failed response remains distinct from a malformed success for strict and
     expect(await retrieveQaSeason(2026)).toEqual({ rows: [], ok: false });
     expect(tableKeys()).toEqual([]);
 });
+
+test.each(['nba','wnba'] as const)('validate captured %s snapshots and reject invalid odds before caching', async league => {
+    const { retrieveLatestProSnapshot, retrieveProSnapshot } = await import('../src/features/playoffPicture/basketball/data');
+    const { snapshot, sims, standings, lottery } = capture('playoff-picture-' + league + '-2026');
+    replies.push(Response.json({ data: [{ ...snapshot, as_of_date: null }] }));
+    await expect(retrieveLatestProSnapshot(league, 2026)).rejects.toMatchObject({ status: 502 });
+    expect(tableKeys()).toEqual([]);
+
+    replies.push(Response.json({ data: [snapshot], count: 30 }));
+    expect(await retrieveLatestProSnapshot(league, 2026)).toEqual(snapshot);
+    const { simsCheck, standingsCheck, lotteryCheck } = await import('../src/features/playoffPicture/basketball/checks');
+    const check = simsCheck(snapshot);
+    expect(check({ data: sims })).toBe(true);
+    expect(check({ data: [sims[0], sims[0]] })).toBe(false);
+    expect(check({ data: sims, next: 'another page' })).toBe(false);
+    expect(standingsCheck(snapshot)({ data: standings })).toBe(true);
+    expect(lotteryCheck(2026)({ data: lottery })).toBe(true);
+    expect(standingsCheck(snapshot)({ data: [{ ...standings[0], seed: null }] })).toBe(false);
+
+    const query = { season: '2026', as_of_date: snapshot.as_of_date, limit: '500' };
+    const keys = tableKeys();
+    replies.push(Response.json({ data: [{ ...sims[0], p_playoffs: 2 }] }));
+    await expect(retrieveRowsFrom(leagueSource(league), 'season_sims', query, 600, true, 1000, check))
+        .rejects.toMatchObject({ status: 502 });
+    expect(tableKeys()).toEqual(keys);
+    // Populate sequentially. The production snapshot fetches the three reads concurrently.
+    for (const [table, params, rows] of [
+        ['season_sims', query, sims],
+        ['season_standings', query, standings],
+        ['lottery_odds', { season: '2026', limit: '500' }, lottery],
+    ] as const) {
+        replies.push(Response.json({ data: rows }));
+        await retrieveRowsFrom(leagueSource(league), table, params, 600, true);
+    }
+    expect(await retrieveProSnapshot(league, snapshot)).toEqual({ sims, standings, lottery });
+});
+
+test('league leaderboards check the selected join keys on captured rows', async () => {
+    const { boardChecks } = await import('../src/resources/sdv/rowChecks');
+    const boards = capture('leaderboards-v2-2026');
+    const current = capture('leaderboards-current-impact-2026');
+    const value = capture('war-boards-2026');
+    expect(boardChecks.players({ data: [...boards.mbbImpact, ...boards.nbaImpact, ...value.nbaWar, ...value.mbbWar] })).toBe(true);
+    expect(boardChecks.shots({ data: value.nbaPoe })).toBe(true);
+    expect(boardChecks.teams({ data: boards.wnbaRates })).toBe(true);
+    expect(boardChecks.lineups(5)({ data: [...boards.nbaLineups, ...boards.mbbLineups] })).toBe(true);
+    expect(boardChecks.lineups(3)({ data: boards.mbbLineups })).toBe(false);
+    expect(boardChecks.current(current.latest[0].as_of)({ data: current.currentRows })).toBe(true);
+    const { retrieveBoard } = await import('../src/resources/leaderboards');
+    replies.push(Response.json({ data: [{ ...boards.nbaImpact[0], player_id: null }] }));
+    await expect(retrieveBoard('nba', 2026, 'impact', 'ratings', 5)).rejects.toMatchObject({ status: 502 });
+    expect(tableKeys()).toEqual([]);
+});

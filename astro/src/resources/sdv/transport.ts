@@ -373,12 +373,12 @@ export function requestPlayerIdentity(endpoint: string, options: RequestOptions<
  * `[]` by default (the historical callers' contract), or the error itself with `strict`
  * (the player-keyed pages, which must tell an outage from an empty table).
  */
-export async function retrieveRowsFrom<T>(source: SdvSource, table: string, query: Record<string, string> | URLSearchParams, cacheTTL: CacheTTL<TableBody<T>>, strict = false, timeoutMs?: number): Promise<T[]> {
-    const content = await requestTable<T>(table, { source, query: new URLSearchParams(query), cacheTTL, strict, timeoutMs });
+export async function retrieveRowsFrom<T>(source: SdvSource, table: string, query: Record<string, string> | URLSearchParams, cacheTTL: CacheTTL<TableBody<T>>, strict = false, timeoutMs?: number, checkTable?: TableCheck): Promise<T[]> {
+    const content = await requestTable<T>(table, { source, query: new URLSearchParams(query), cacheTTL, strict, timeoutMs, checkTable });
     return content.data;
 }
-export async function retrieveRows<T>(league: League, table: string, query: Record<string, string>, cacheTTL: number, strict = false): Promise<T[]> {
-    return retrieveRowsFrom<T>(leagueSource(league), table, query, cacheTTL, strict);
+export async function retrieveRows<T>(league: League, table: string, query: Record<string, string>, cacheTTL: number, strict = false, checkTable?: TableCheck): Promise<T[]> {
+    return retrieveRowsFrom<T>(leagueSource(league), table, query, cacheTTL, strict, undefined, checkTable);
 }
 
 /**
