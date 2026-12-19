@@ -1,4 +1,7 @@
-import json, sys, pathlib, time
+import json
+import pathlib
+import sys
+import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 

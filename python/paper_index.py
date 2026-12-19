@@ -241,11 +241,11 @@ def team_inputs(frame: pl.DataFrame, team_id, league: str = "cfb") -> dict | Non
     )
     return {
         "successRate": float(
-            mine.select((pl.col("EPA_success") == True).mean()).item()
-        ),  # noqa: E712
+            mine.select(pl.col("EPA_success").eq(True).mean()).item()
+        ),
         "explosiveRate": float(
-            mine.select((pl.col("EPA_explosive") == True).mean()).item()
-        ),  # noqa: E712
+            mine.select(pl.col("EPA_explosive").eq(True).mean()).item()
+        ),
         "explosivenessEpa": float(expl_epa),
         # no opportunities is neutral finishing, not zero-percent finishing
         "oppConversion": (opp_converted / opp_trips) if opp_trips > 0 else 0.5,

@@ -11,11 +11,12 @@ ENV PATH="/code/.venv/bin:$PATH"
 COPY pyproject.toml uv.lock ./
 COPY tools/processor_pin.py ./
 # Local builds use the lock. Deploys supply a single revision resolved upstream.
+# The image runs offline pytest checks. Ruff is only used in development and CI.
 ARG SDV_PY_MAIN_SHA=locked
 RUN set -eu; \
     sha="$(python processor_pin.py prepare "$SDV_PY_MAIN_SHA")"; \
     if [ "$sha" != "$(python processor_pin.py locked)" ]; then uv lock; fi; \
-    uv sync --locked --all-extras --all-groups; \
+    uv sync --locked --all-extras --all-groups --no-install-package ruff; \
     .venv/bin/python processor_pin.py verify "$sha"
 
 RUN find /code/.venv -depth -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true && \

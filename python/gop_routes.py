@@ -94,8 +94,6 @@ def _q(sql, params=None, strict=False):
         return fail
     with _ro_lock:
         try:
-            import psycopg
-
             if _ro_conn is None or _ro_conn.closed:
                 _ro_conn = _ro_connect(dsn)
             with _ro_conn.cursor() as cur:
@@ -621,8 +619,6 @@ def _run_query(sql):
         return None
     with _ro_lock:
         try:
-            import psycopg
-
             if _ro_conn is None or _ro_conn.closed:
                 _ro_conn = _ro_connect(dsn)
             with _ro_conn.transaction(), _ro_conn.cursor() as cur:
