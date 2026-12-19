@@ -34,7 +34,7 @@ export interface BballCareerRow {
 }
 
 const TTL = 60 * 60 * 24;
-/** An empty read (a table loaded before its rows) is held a minute, not the day (resources/playoffPicture.ts). */
+/** An empty read (a table loaded before its rows) is held a minute, not the day (features/playoffPicture/basketball/data.ts). */
 const careerTtl = (c: { data?: unknown[] }) => (c?.data?.length ? TTL : 60);
 export const CAREER_SELECT = 'athlete_id,athlete_display_name,first_season,last_season,seasons,team_id,games,minutes,pts,reb,ast,'
     + 'pts_pg,reb_pg,ast_pg,pts_per36,reb_per36,ast_per36';

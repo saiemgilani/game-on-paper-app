@@ -1,27 +1,27 @@
 ---
-// src/components/routes/NflPlayoffPictureRoute.astro
+// src/features/playoffPicture/nfl/NflPlayoffPictureRoute.astro
 // /nfl/playoff-picture (GoP N15): the official standings with the division, bye, playoff and title odds, the seed
 // distribution, the divisions, each playoff round's odds, the wild-card round if the season ended today (on the CFP
 // page's bracket component) and the draft order, from sdv-db's daily NFL season snapshots. Every seed, rank and
 // probability is the producer's; this template orders and formats them. The layout is the NBA page's
 // (PlayoffPictureRoute.astro).
-import { SELECT_NAV } from '../../utils/adminView';
-import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
-import DarkModeLogos from '../DarkModeLogos.astro';
-import PlayoffBracket from '../PlayoffBracket.astro';
-import { NFL_VIEWS, type NflPlayoffPictureParams } from '../../routes/nflPlayoffPicture';
-import type { NflSimRow } from '../../resources/nflPlayoffPicture';
-import { snapshotDay } from '../../utils/bracketology';
+import { SELECT_NAV } from '../../../utils/adminView';
+import GenericPage, { type PageBreadcrumb } from '../../../layouts/GenericPage.astro';
+import DarkModeLogos from '../../../components/DarkModeLogos.astro';
+import PlayoffBracket from '../../../components/PlayoffBracket.astro';
+import { NFL_VIEWS, type NflPlayoffPictureParams } from './route';
+import type { NflSimRow } from './data';
+import { snapshotDay } from '../../../utils/bracketology';
 import {
     joinNflTeams, nflConferenceTables, nflDivisionTables, nflFormat, nflRecord, nflSeedGroups, nflWildCardRound,
     type NflBracketUnit, type NflTeam,
-} from '../../utils/nflPlayoffPicture';
-import { oddsShade, pct, type BracketSlot } from '../../utils/playoff';
-import { cleanAbbreviation, cleanName, roundNumber } from '../../utils/misc';
-import { footballTeamHref, leaguePath, teamLogoUrl } from '../../utils/league';
-import { retrieveAllTeams } from '../../utils/teams';
-import { withParams } from '../../nba/links';
-import { assetUrl } from '../../utils/assetUrl';
+} from './standings';
+import { oddsShade, pct, type BracketSlot } from '../../../utils/playoff';
+import { cleanAbbreviation, cleanName, roundNumber } from '../../../utils/misc';
+import { footballTeamHref, leaguePath, teamLogoUrl } from '../../../utils/league';
+import { retrieveAllTeams } from '../../../utils/teams';
+import { withParams } from '../../../nba/links';
+import { assetUrl } from '../../../utils/assetUrl';
 
 interface Props { data: NflPlayoffPictureParams }
 const { seasons, current, pick, view } = Astro.props.data;

@@ -2,10 +2,10 @@
  * The pure steps of /<nba|wnba>/standings (BB-G23): which season is current, the conference tables with their seed
  * groups (playoff spots, the NBA's play-in, the lottery), the division tables, the projected first round and the
  * lottery odds grid. Nothing here computes a rank, a percentile or a probability: the official seeds and division ranks
- * are sdv-py nba_season_standings', the odds nba_season_sim's and nba_draft_lottery_odds' (resources/playoffPicture.ts).
+ * are sdv-py nba_season_standings', the odds nba_season_sim's and nba_draft_lottery_odds' (features/playoffPicture/basketball/data.ts).
  * The page reads, orders and formats. The snapshot pick is the college page's (utils/bracketology.ts pickSnapshot).
  */
-import type { LotteryOddsRow, ProSimRow, ProStandingRow } from '../resources/playoffPicture';
+import type { LotteryOddsRow, ProSimRow, ProStandingRow } from './types';
 
 export type ProLeague = 'nba' | 'wnba';
 

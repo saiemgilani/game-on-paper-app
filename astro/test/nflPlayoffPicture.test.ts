@@ -21,16 +21,16 @@ vi.mock('../src/resources/sdv', async (orig) => ({
         return rows.fn(table, q);
     }),
 }));
-import NflPlayoffPictureRoute from '../src/components/routes/NflPlayoffPictureRoute.astro';
+import NflPlayoffPictureRoute from '../src/features/playoffPicture/nfl/NflPlayoffPictureRoute.astro';
 import StandingsRoute from '../src/components/routes/StandingsRoute.astro';
 import Header from '../src/components/Header.astro';
 import PlayoffPicturePage from '../src/pages/nfl/playoff-picture.astro';
-import { prepareNflPlayoffPicture, type NflPlayoffPictureParams } from '../src/routes/nflPlayoffPicture';
+import { prepareNflPlayoffPicture, type NflPlayoffPictureParams } from '../src/features/playoffPicture/nfl/route';
 import { SDVRequestError } from '../src/resources/sdv';
-import type { NflSimRow, NflStandingRow } from '../src/resources/nflPlayoffPicture';
+import type { NflSimRow, NflStandingRow } from '../src/features/playoffPicture/nfl/data';
 import {
     joinNflTeams, nflConferenceTables, nflDivisionTables, nflFormat, nflRecord, nflSeasonOf, nflSeedGroups, nflWildCardRound, type NflTeam,
-} from '../src/utils/nflPlayoffPicture';
+} from '../src/features/playoffPicture/nfl/standings';
 import { FLAGS } from '../src/utils/features';
 
 const fx: { snapshot: { season: number; as_of_date: string }; sims: NflSimRow[]; standings: NflStandingRow[] } =

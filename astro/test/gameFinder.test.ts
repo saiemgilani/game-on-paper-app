@@ -36,10 +36,10 @@ vi.mock('../src/resources/sdv', () => ({
     retrieveRowsFrom: async () => { throw new Error('unexpected read'); },
 }));
 
-import { finderTeams, prepareGameFinder } from '../src/routes/gameFinder';
+import { finderTeams, prepareGameFinder } from '../src/features/gameFinder/route';
 import { keyedRequest } from '../src/utils/cacheKey';
 import { FLAGS } from '../src/utils/features';
-import { finderHref, finderQuery, finderStats, finderUnits, parseFinder } from '../src/utils/gameFinder';
+import { finderHref, finderQuery, finderStats, finderUnits, parseFinder } from '../src/features/gameFinder/filters';
 import type { League } from '../src/utils/league';
 import { bballOnly } from './helpers/flags';
 

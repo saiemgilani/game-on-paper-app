@@ -20,17 +20,17 @@ vi.mock('../src/resources/sdv', async (orig) => ({
         return rows.fn(table, q);
     }),
 }));
-import PlayoffPictureRoute from '../src/components/routes/PlayoffPictureRoute.astro';
+import PlayoffPictureRoute from '../src/features/playoffPicture/basketball/PlayoffPictureRoute.astro';
 import Header from '../src/components/Header.astro';
-import type { PlayoffPictureParams } from '../src/routes/basketball/playoffPicture';
-import { preparePlayoffPicture, viewsFor } from '../src/routes/basketball/playoffPicture';
+import type { PlayoffPictureParams } from '../src/features/playoffPicture/basketball/route';
+import { preparePlayoffPicture, viewsFor } from '../src/features/playoffPicture/basketball/route';
 import { SDVRequestError } from '../src/resources/sdv';
-import type { ProSnapshot } from '../src/resources/playoffPicture';
+import type { ProSnapshot } from '../src/features/playoffPicture/basketball/data';
 import { pickSnapshot, type Snapshot } from '../src/utils/bracketology';
 import {
     conferenceTables, divisionTables, joinTeams, lotteryGrid, lotteryTeams, proSeasonOf, projectedBracket, seedGroups, weekChanges, weekStart, type ProLeague,
-} from '../src/utils/playoffPicture';
-import type { ProSimRow } from '../src/resources/playoffPicture';
+} from '../src/features/playoffPicture/basketball/standings';
+import type { ProSimRow } from '../src/features/playoffPicture/basketball/data';
 import { FLAGS } from '../src/utils/features';
 import { withoutRoot } from './helpers/astroRoot';
 

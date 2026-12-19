@@ -9,7 +9,7 @@ import { retrieveBestGamesSeason } from '../../resources/bestGames';
 import { BOARD_SIZE, filterBestGames, isDay, joinBestGames, teamOptions, type BestGame, type BestGamesFilter } from '../../utils/bestGames';
 import { LEAGUES, PRO_LEAGUES, type BasketballLeague, type League } from '../../utils/league';
 import { collegeSeasonOf } from '../../utils/bracketology';
-import { proSeasonOf, type ProLeague } from '../../utils/playoffPicture';
+import { proSeasonOf, type ProLeague } from '../../features/playoffPicture/basketball/standings';
 import { seasonCache, setCache, uncacheable } from './cache';
 
 /**

@@ -1,14 +1,14 @@
-// src/routes/nflPlayoffPicture.ts
+// src/features/playoffPicture/nfl/route.ts
 /**
  * Page-side step of /nfl/playoff-picture (GoP N15, behind 'nfl-playoff-picture'): which snapshot day the page shows
  * (utils/bracketology.ts pickSnapshot, the NBA and college pages' rule), then that day's sims and standings. The
- * template is components/routes/NflPlayoffPictureRoute.astro; the NBA's is routes/basketball/playoffPicture.ts.
+ * template is features/playoffPicture/nfl/NflPlayoffPictureRoute.astro; the NBA's is features/playoffPicture/basketball/route.ts.
  */
 import type { AstroGlobal } from 'astro';
-import { retrieveLatestNflSnapshot, retrieveNflSnapshot, type NflSnapshot } from '../resources/nflPlayoffPicture';
-import { pickSnapshot, type SnapshotPick } from '../utils/bracketology';
-import { NFL_SNAPSHOT_FIRST_SEASON, nflSeasonOf } from '../utils/nflPlayoffPicture';
-import { setCache, uncacheable } from './basketball/cache';
+import { retrieveLatestNflSnapshot, retrieveNflSnapshot, type NflSnapshot } from './data';
+import { pickSnapshot, type SnapshotPick } from '../../../utils/bracketology';
+import { NFL_SNAPSHOT_FIRST_SEASON, nflSeasonOf } from './standings';
+import { setCache, uncacheable } from '../../../routes/basketball/cache';
 
 export const NFL_VIEWS = [
     { key: 'standings', label: 'Standings' },

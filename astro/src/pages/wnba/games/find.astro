@@ -1,7 +1,7 @@
 ---
 // src/pages/wnba/games/find.astro: the game finder (BB-G57, ACC-2026-0355), behind 'game-finder'; a Plus page while 'gop-plus' is on
-import GameFinder from '../../../components/GameFinder.astro';
-import { prepareGameFinder } from '../../../routes/gameFinder';
+import GameFinder from '../../../features/gameFinder/GameFinder.astro';
+import { prepareGameFinder } from '../../../features/gameFinder/route';
 import { unavailable } from '../../../routes/basketball/cache';
 
 const r = await prepareGameFinder(Astro, 'wnba');

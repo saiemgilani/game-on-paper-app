@@ -1,17 +1,17 @@
 ---
-// src/components/GameFinder.astro: /<league>/games/find for every league (BB-G57, ACC-2026-0355, behind 'game-finder'). The form
+// src/features/gameFinder/GameFinder.astro: /<league>/games/find for every league (BB-G57, ACC-2026-0355, behind 'game-finder'). The form
 // is a GET on the page's own path (select-of-URLs: every search is a shareable link); the totals, the "how many N+ games" table and
 // the game rows are sdv-db's game finder (BB-D41). Every number is the producer's; this template formats them, and each row links
 // to its game page.
-import GenericPage, { type PageBreadcrumb } from '../layouts/GenericPage.astro';
-import type { GameFinderParams } from '../routes/gameFinder';
-import { FINDER_ROWS, finderHref, finderStats, finderUnits, thresholdLabel } from '../utils/gameFinder';
-import { isBasketball, LEAGUES, leaguePath, type BasketballLeague } from '../utils/league';
-import { seasonLabelFor } from '../basketball/config';
-import { gameHref, playerHref as bballPlayerHref, seasonQuery, teamHrefFromEspn } from '../nba/links';
-import { playerHref } from '../utils/players';
-import { cleanTextForTeam, roundNumber } from '../utils/misc';
-import { assetUrl } from '../utils/assetUrl';
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import type { GameFinderParams } from './route';
+import { FINDER_ROWS, finderHref, finderStats, finderUnits, thresholdLabel } from './filters';
+import { isBasketball, LEAGUES, leaguePath, type BasketballLeague } from '../../utils/league';
+import { seasonLabelFor } from '../../basketball/config';
+import { gameHref, playerHref as bballPlayerHref, seasonQuery, teamHrefFromEspn } from '../../nba/links';
+import { playerHref } from '../../utils/players';
+import { cleanTextForTeam, roundNumber } from '../../utils/misc';
+import { assetUrl } from '../../utils/assetUrl';
 
 interface Props { data: GameFinderParams }
 const { league, seasons, current, teams, filter, body } = Astro.props.data;

@@ -12,7 +12,7 @@
 import { ADMIN_COOKIE } from './adminSession';
 import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from './adminView';
 import { FLAGS } from './features';
-import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from './gameFinder';
+import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from '../features/gameFinder/filters';
 import { isBasketballPath, isFootballPlayerPath, isMatchupBuilderPath, isPlusGatedPage } from './plus';
 import { readCookie } from './preview';
 import { PREGAME_MODELS_FLAG } from './pregameModels';
@@ -74,7 +74,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     ...Object.keys(STAT_FILTERS),
     // basketball's (utils/bballSeasonSearch.ts)
     ...Object.keys(BBALL_STAT_FILTERS),
-    // the game finder (utils/gameFinder.ts): every sport's thresholds, read in a loop the scan cannot see, and site / result, and the
+    // the game finder (features/gameFinder/filters.ts): every sport's thresholds, read in a loop the scan cannot see, and site / result, and the
     // opponent (its team is `team`, above)
     ...Object.keys(FINDER_STATS), ...Object.keys(FOOTBALL_PLAYER_STATS), ...Object.keys(FOOTBALL_TEAM_STATS), 'ha', 'res', 'opp',
 ]);
