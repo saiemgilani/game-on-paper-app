@@ -1,3 +1,5 @@
+import { CFB_PENALTIES_FROM, pair, type EspnTeamRow } from './officialBox';
+
 /**
  * Penalties split by unit, the way an official book presents them.
  *
@@ -30,7 +32,7 @@ interface PlayLike {
     punt_play?: boolean | null;
     fg_attempt?: boolean | null;
     period?: number | null;
-    [k: string]: unknown;
+    penalty_count?: number | null;
 }
 
 interface PenaltyRow {
@@ -58,6 +60,7 @@ export interface PenaltySplit {
     common: { detail: string; n: number; yards: number }[];
 }
 
+const isKick = (p: PlayLike) => p.sp === true || p.kickoff_play === true || p.punt_play === true || p.fg_attempt === true;
 const same = (a: unknown, b: unknown) => String(a ?? "") === String(b ?? "");
 
 /** "-5" and 5 alike become 5: a penalty's yardage is what it moved the ball, unsigned. */
@@ -79,7 +82,7 @@ export function penaltiesFor(plays: PlayLike[], teamId: number | string): Penalt
         const on = p.penalized_team ?? p.penalty_team_id;
         if (!same(on, teamId)) continue;
 
-        const kick = p.sp === true || p.kickoff_play === true || p.punt_play === true || p.fg_attempt === true;
+        const kick = isKick(p);
         const unit: PenaltyUnit = kick ? "specialTeams" : same(on, p.pos_team) ? "offense" : "defense";
         const row: PenaltyRow = {
             unit,
@@ -112,4 +115,30 @@ export function penaltiesFor(plays: PlayLike[], teamId: number | string): Penalt
     }
     out.common = [...tally.values()].sort((a, b) => b.n - a.n || b.yards - a.yards || a.detail.localeCompare(b.detail));
     return out;
+}
+
+/** Publish a unit split only when every accepted flag can be attributed and
+ * the team's count AND yardage match ESPN. Never substitute PBP for a missing total. */
+export function reconcilePenalties(plays: PlayLike[], teamIds: (number | string)[],
+    official: EspnTeamRow[] | undefined, league: string, season: number) {
+    const accepted = plays.filter(p => p.penalty_flag && !p.penalty_declined && !p.penalty_offset);
+    const attributed = accepted.every(p => teamIds.some(id => same(p.penalized_team ?? p.penalty_team_id, id)));
+    return teamIds.map(id => {
+        const row = official?.find(t => same(t.team_id, id));
+        const [n, yards] = pair(row?.totalPenaltiesYards);
+        if ((league === 'cfb' && season < CFB_PENALTIES_FROM) || n == null || yards == null || n < 0 || yards < 0) {
+            return { total: null, split: null };
+        }
+        const total = { n, yards };
+        const complete = attributed && accepted.every(p => {
+            if (!same(p.penalized_team ?? p.penalty_team_id, id)) return true;
+            // A single play row cannot describe multiple enforcements reliably.
+            return !(Number(p.penalty_count) > 1)
+                && /^[-+]?\d+$/.test(String(p.yds_penalty ?? '').trim())
+                && (isKick(p) || teamIds.some(team => same(p.pos_team, team)));
+        });
+        if (!complete) return { total, split: null };
+        const { counts } = penaltiesFor(plays, id);
+        return { total, split: counts.total.n === n && counts.total.yards === yards ? counts : null };
+    });
 }

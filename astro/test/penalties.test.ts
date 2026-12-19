@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { penaltiesFor } from '../src/utils/penalties';
+import { penaltiesFor, reconcilePenalties } from '../src/utils/penalties';
 
 const game = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString());
 const plays = game.plays as any[];
@@ -66,5 +66,35 @@ describe('penaltiesFor', () => {
         const s = penaltiesFor(plays, 999999);
         expect(s.counts.total).toEqual({ n: 0, yards: 0 });
         expect(s.common).toEqual([]);
+    });
+});
+
+describe('full-game reconciliation with ESPN', () => {
+    test.each([
+        ['game-401729745', 'cfb', ['8-62', '4-30'], [false, true]],
+        ['game-401752696', 'cfb', ['6-65', '7-57'], [true, false]],
+        ['usage-cfb-400869270', 'cfb', ['5-60', '4-40'], [false, false]],
+        ['game-401671789-nfl', 'nfl', ['7-64', '6-45'], [true, true]],
+        ['usage-nfl-401872922', 'nfl', ['11-75', '4-25'], [true, true]],
+    ] as const)('%s keeps the totals and withholds unreliable unit counts', (name, league, totals, splits) => {
+        const g = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/' + name + '.json.gz', import.meta.url))).toString());
+        const ids = [g.teamInfo.away.id, g.teamInfo.home.id];
+        const result = reconcilePenalties(g.plays, ids, g.advBoxScore.espn_team, league, g.season.year);
+        expect(result.map(r => r.total && r.total.n + '-' + r.total.yards)).toEqual(totals);
+        expect(result.map(r => !!r.split)).toEqual(splits);
+        for (const row of result) if (row.split) expect(row.split.total).toEqual(row.total);
+    });
+
+    test('never attribute missing team IDs, unknown yards or multiple enforcements by guessing', () => {
+        const read = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/game-' + name + '-nfl.json.gz', import.meta.url))).toString());
+        const early = read('401772944');
+        const official = early.boxscore.teams.map((team: { team: { id: string }; statistics: {name: string; displayValue: string}[] }) => ({
+            team_id: Number(team.team.id), totalPenaltiesYards: team.statistics.find(s => s.name === 'totalPenaltiesYards')!.displayValue,
+        }));
+        expect(reconcilePenalties(early.plays, [13, 7], official, 'nfl', 2025).every(r => !r.split)).toBe(true);
+        const multi = read('401873094');
+        const rows = reconcilePenalties(multi.plays, [29, 27], multi.advBoxScore.espn_team, 'nfl', multi.season.year);
+        expect(rows.filter(row => !row.split)).toHaveLength(1);
+        expect(reconcilePenalties(plays, teams, game.advBoxScore.espn_team, 'cfb', 2005).every(r => r.total === null)).toBe(true);
     });
 });

@@ -1,0 +1,45 @@
+---
+import type { ProcessedGame } from '../../resources/python';
+import { reconcilePenalties } from '../../utils/penalties';
+
+interface Props {
+    game: ProcessedGame;
+    league: string;
+    phoneLayout: boolean;
+}
+const { game, league, phoneLayout } = Astro.props;
+const teams = [game.teamInfo.away, game.teamInfo.home];
+const rows = reconcilePenalties(game.plays, teams.map(t => t.id), game.advBoxScore?.espn_team, league, game.season.year);
+const units = [['offense', 'Offense'], ['defense', 'Defense'], ['specialTeams', 'Special teams']] as const;
+---
+{rows.some(row => row.total) && (
+    <details class="mt-3" data-flag="penalty-breakdown" data-ptab={phoneLayout ? 'box' : undefined}>
+        <summary class="fw-bold">Penalties by unit · Full game</summary>
+        <table class="table table-sm mt-2 text-end align-middle">
+            <caption>Accepted penalties and yards. Totals from ESPN. Unit splits from play-by-play.</caption>
+            <thead>
+                <tr>
+                    <th scope="col" class="text-start">Unit</th>
+                    {teams.map(team => <th scope="col">{team.abbreviation}</th>)}
+                </tr>
+            </thead>
+            <tbody>
+                {units.map(([key, label]) => (
+                    <tr>
+                        <th scope="row" class="text-start">{label}</th>
+                        {rows.map(({ split }) => <td>{split ? `${split[key].n}–${split[key].yards}` : '—'}</td>)}
+                    </tr>
+                ))}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row" class="text-start">Total</th>
+                    {rows.map(({ total }) => <td class="fw-bold">{total ? `${total.n}–${total.yards}` : '—'}</td>)}
+                </tr>
+            </tfoot>
+        </table>
+        {rows.some(row => !row.split) && (
+            <p class="small text-muted">A dash means the data is incomplete or the plays don’t match the box score.</p>
+        )}
+    </details>
+)}

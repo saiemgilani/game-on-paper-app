@@ -52,6 +52,7 @@ import { firstRenderSpans, ladderOnly, laterSpans, spansDigest } from '../../uti
 import { isSettledFinal } from '../../routes/game';
 import { spansBinding } from '../../routes/gameSpans';
 import { adminParams, carryAdminParams, SOURCE_PARAM } from '../../utils/adminView';
+import PenaltyBreakdown from './PenaltyBreakdown.astro';
 import { officialTeamBox } from '../../utils/officialBox';
 import { wpExportTitle, type WpExportMeta } from '../../utils/chartExport';
 import { footballWpLenses } from '../../utils/wpLenses';
@@ -512,6 +513,9 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
                         </SituationalSection>
                         {/* outside the island, so its markup is main's with the flag off: after the last column (Turnovers
                             is the last table, so on a phone it sits right under it in the Drives tab) */}
+                        {isFeatureEnabled('penalty-breakdown', Astro.locals) && (
+                            <PenaltyBreakdown slot="panel-body" game={game} league={league} phoneLayout={phoneLayout} />
+                        )}
                         {decisionsInTeamStats && <div slot="panel-body" data-ptab={phoneLayout ? "drives" : undefined} data-flag="decision-in-team-stats"><DecisionSummary embedded rows={decisionRows} teams={[awayTeam, homeTeam]} season={game.season.year} nearTieWpPoints={nearTieWpPoints} {...(phoneLayout ? { phoneToggle: true } : {})} /></div>}
                     </Panel>
                 </div>
