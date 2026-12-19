@@ -44,7 +44,7 @@ export const PLAY_ICON_LABEL: Record<PlayIconId, string> = {
  * rule (40 kickoff / 30 punt yards), which missed return touchdowns entirely --
  * those carry no return-yards value.
  */
-export const RETURN_EXPLOSIVE_EPA = 1.1;
+const RETURN_EXPLOSIVE_EPA = 1.1;
 
 export const PLAY_PILL_TEXT: Partial<Record<PlayIconId, string>> = { sack: 'SACK', tfl: 'TFL', onside: 'ONSIDE' };
 

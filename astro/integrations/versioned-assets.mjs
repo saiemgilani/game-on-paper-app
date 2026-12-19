@@ -14,7 +14,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSIONED_KINDS = ['css', 'js'];
+const VERSIONED_KINDS = ['css', 'js'];
 
 /** `/assets/<kind>/<file>` -> `/assets/<kind>-v/<name>.<12 hex of sha256><ext>`, for every .css and .js file. */
 export function versionedAssetMap(publicDir) {

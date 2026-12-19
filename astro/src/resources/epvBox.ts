@@ -35,7 +35,7 @@ export const EPV_FIRST_SEASON = 2022;
 export const hasEpv = (_league: BasketballLeague, season: number) => season >= EPV_FIRST_SEASON;
 
 /** One player's EPV in one game: added on their own events, and the on-court EPV +/- (off - def). */
-export interface EpvPlayerRow {
+interface EpvPlayerRow {
     team_id: number;
     player_id: number | string;
     epv_own: number | null;
@@ -47,7 +47,7 @@ export interface EpvPlayerRow {
 const PLAYER_SELECT = 'team_id,player_id,epv_own,own_actions,off_epv_on,def_epv_on,epv_on';
 
 /** One team's EPV in one game: added with the ball (off), by the opponent (def), and per possession. */
-export interface EpvTeamRow {
+interface EpvTeamRow {
     team_id: number;
     off_epv: number | null;
     def_epv: number | null;
@@ -76,7 +76,7 @@ export interface EpvPlayRow {
 }
 const PLAY_SELECT = 'period,seconds_remaining,team_id,player_id,description,points,epv_before,epv_after,epv_added';
 /** The biggest plays list's length. */
-export const PLAY_LIMIT = '10';
+const PLAY_LIMIT = '10';
 
 export interface EpvBoxReads {
     /** the producer's game id (stats.nba.com / stats.wnba.com game id, stats.ncaa.org contest id); null when unmapped */
@@ -173,7 +173,7 @@ export function epvSide(reads: EpvBoxReads, side: 'home' | 'away'): EpvSide {
 }
 
 /** The Impact box's link rule (utils/impactBox.ts): the page id (the stats id, or college's crosswalk pair), if the season has that page. */
-export function epvPageId(reads: Pick<EpvBoxReads, 'pageIds' | 'pages'>, id: number | string): string | null {
+function epvPageId(reads: Pick<EpvBoxReads, 'pageIds' | 'pages'>, id: number | string): string | null {
     const page = reads.pageIds ? reads.pageIds.get(String(id)) ?? null : String(id);
     return page !== null && reads.pages.has(page) ? page : null;
 }

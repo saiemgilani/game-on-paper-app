@@ -54,7 +54,7 @@ export function mergeViews(stored: unknown, fresh: Record<string, SubscriptionVi
 const day = (s: number) => new Date(s * 1000).toISOString().slice(0, 10);
 
 /** The date a canceled subscription stops, or null while it renews. */
-export function endsOn(v: SubscriptionView): number | null {
+function endsOn(v: SubscriptionView): number | null {
     return v.cancelAt ?? (v.cancelAtPeriodEnd ? v.periodEnd : null);
 }
 

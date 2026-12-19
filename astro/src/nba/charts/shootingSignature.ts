@@ -19,7 +19,7 @@ const SIGMA = 0.9; // ft, kernel width for makes and attempts
 /** The ribbon stops at the last 1-ft bin with at least this many attempts. */
 export const RIBBON_MIN_ATTEMPTS = 5;
 /** No ribbon where the kernel-weighted attempts nearby fall below this (a gap, not 0%). */
-export const MIN_EFFECTIVE_ATTEMPTS = 5;
+const MIN_EFFECTIVE_ATTEMPTS = 5;
 
 /** Server-rendered viewBox before measuring. */
 export const SIGNATURE_VIEWBOX = { width: DEFAULT_WIDTH, height: M.top + PLOT_H + 110 };
@@ -40,7 +40,7 @@ export function kernelSmooth(values: number[], weights: number[] | null, sigma: 
 }
 
 /** Gaussian kernel sums (weight 1 at the bin itself): the effective count of makes or attempts near each bin. */
-export function kernelSum(values: number[], sigma: number): number[] {
+function kernelSum(values: number[], sigma: number): number[] {
   const reach = Math.ceil(sigma * 3);
   return values.map((_, i) => {
     let sum = 0;

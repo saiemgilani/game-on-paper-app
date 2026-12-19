@@ -16,7 +16,7 @@ import { LEAGUES, leaguePath, teamLogoUrl, type BasketballLeague } from '../util
 
 export type StatCardKind = 'players' | 'team';
 
-export interface StatCardTile { value: string; label: string; rank: string | null }
+interface StatCardTile { value: string; label: string; rank: string | null }
 
 /** The POST body python/app.py's basketball stats card route reads: strings only. */
 export interface StatCardBody {
@@ -34,7 +34,7 @@ export function rankText(rank: number | null | undefined, pct: number | null | u
 }
 
 /** A stats team id's ESPN id, as the team page keys its logo (routes/basketball/team.ts); 0 when unknown. */
-export function espnTeamId(league: BasketballLeague, season: number, teamId: number): number {
+function espnTeamId(league: BasketballLeague, season: number, teamId: number): number {
     return BASKETBALL[league].teams.inSeason(teamId, season)?.espn_id ?? (BASKETBALL[league].currentMembers ? teamId : 0);
 }
 

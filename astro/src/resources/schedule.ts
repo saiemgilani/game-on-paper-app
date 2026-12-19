@@ -3,7 +3,7 @@ import groupMap from '../static/groups.json' with { type: "json" };
 import seasonGroupMap from '../static/season_groups.json' with { type: "json" };
 import type { ESPNScheduleEntry } from './espn';
 
-export type ScheduleWeek = ESPNScheduleEntry & {
+type ScheduleWeek = ESPNScheduleEntry & {
     year: string;
     type: string;
 }

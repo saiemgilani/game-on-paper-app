@@ -8,7 +8,7 @@ import { BASKETBALL } from '../basketball/config';
 import { isBasketball, leagueSource, type League } from '../utils/league';
 import { retrieveBodyFrom } from './sdv';
 
-export interface FinderRow {
+interface FinderRow {
     game_id: number;
     season: number;
     season_type: number;
@@ -36,7 +36,7 @@ export interface FinderRow {
     [stat: string]: unknown;
 }
 
-export interface FinderCount { id: number | string; name: string | null; games: number; stats_player_id?: string | null }
+interface FinderCount { id: number | string; name: string | null; games: number; stats_player_id?: string | null }
 
 export interface FinderBody {
     league: League;
@@ -48,7 +48,7 @@ export interface FinderBody {
 }
 
 /** The route answers in well under a second over a season; a wide range scans more, so past this the page says unavailable. */
-export const FINDER_TIMEOUT_MS = 15_000;
+const FINDER_TIMEOUT_MS = 15_000;
 /** The boxes move with the nightly ingest. */
 const TTL = 60 * 60;
 

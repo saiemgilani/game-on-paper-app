@@ -114,7 +114,7 @@ export const DIGESTS_KEPT = 8;
  * The admin Flags tab takes votes (GOP #659). Set false only if it is taken down: the email then says it is not live
  * and asks for the verdict by reply (the reply goes to the owner).
  */
-export const VOTE_PAGE_LIVE = true;
+const VOTE_PAGE_LIVE = true;
 
 /** the cron runs every minute; the emails go at :25 past each hour (of the scheduled time, never the delivery time) */
 export const flagNotifyDue = (scheduledTime: number) => new Date(scheduledTime).getUTCMinutes() === 25;

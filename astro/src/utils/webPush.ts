@@ -18,7 +18,7 @@ const enc = new TextEncoder();
 export type Bytes = Uint8Array<ArrayBuffer>;
 
 /** The leagues whose game pages carry the bell (GameHeader.astro is the football header). */
-export const PUSH_LEAGUES = ['cfb', 'nfl'] as const;
+const PUSH_LEAGUES = ['cfb', 'nfl'] as const;
 export type PushLeague = (typeof PUSH_LEAGUES)[number];
 
 export const WATCH_PREFIX = 'push:watch:';
@@ -30,9 +30,9 @@ export const MAX_FOLLOWS = 25;
 /** A game can be followed from this long before kickoff: a follow lives at most two weeks, two days past kickoff. */
 export const FOLLOW_LEAD_MS = 12 * 86400_000;
 /** KV metadata is capped at 1,024 bytes serialized; an endpoint plus keys this long is refused at follow time */
-export const MAX_METADATA_BYTES = 900;
+const MAX_METADATA_BYTES = 900;
 /** a push that waits longer than this on the push service is dropped there: a final from yesterday is not news */
-export const PUSH_TTL_S = 6 * 3600;
+const PUSH_TTL_S = 6 * 3600;
 
 /** The push services a subscription may point at; anything else is refused, so the cron never posts to another host. */
 const PUSH_HOSTS = ['fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
@@ -258,7 +258,7 @@ export interface PushStatusHeader {
     }[];
 }
 
-export interface PushAlert { title: string; body: string; url: string; tag: string }
+interface PushAlert { title: string; body: string; url: string; tag: string }
 
 export type GameOutcome = { kind: 'final'; alert: PushAlert } | { kind: 'gone' } | { kind: 'pending' };
 
@@ -337,7 +337,7 @@ export const EMPTY_PUSH_RUN: PushRunResult = {
 
 interface Watch { key: string; sub: string; league: PushLeague; game: string; meta: WatchMeta }
 
-export function parseWatch(name: string, metadata: unknown): Watch | null {
+function parseWatch(name: string, metadata: unknown): Watch | null {
     const m = name.startsWith(WATCH_PREFIX) ? name.slice(WATCH_PREFIX.length).split(':') : [];
     const meta = metadata as WatchMeta | undefined;
     if (m.length !== 3 || !/^[0-9a-f]{32}$/.test(m[0]) || !isPushLeague(m[1]) || !isGameId(m[2])) return null;
@@ -346,17 +346,17 @@ export function parseWatch(name: string, metadata: unknown): Watch | null {
 }
 
 /** No football game ends sooner than this after kickoff: ESPN is not asked about a game before then. */
-export const FIRST_CHECK_AFTER_KICKOFF_MS = 150 * 60_000;
+const FIRST_CHECK_AFTER_KICKOFF_MS = 150 * 60_000;
 /** A final whose last play is this old is old news (a cron outage, or follows made before go-live): dropped unsent. */
-export const STALE_AFTER_LAST_PLAY_MS = 90 * 60_000;
+const STALE_AFTER_LAST_PLAY_MS = 90 * 60_000;
 /** Without a last-play time, a final found this long after kickoff is old news. */
-export const STALE_AFTER_KICKOFF_MS = 6 * 3600_000;
+const STALE_AFTER_KICKOFF_MS = 6 * 3600_000;
 /** A game still not final this long after kickoff (postponed or stuck, with no new date) is given up on. */
-export const GIVE_UP_AFTER_KICKOFF_MS = 10 * 3600_000;
+const GIVE_UP_AFTER_KICKOFF_MS = 10 * 3600_000;
 /** Slots a pass keeps for the look ahead when due games would fill it. */
 const AHEAD_SLOTS = 5;
 /** How far ahead the hourly refresh looks for kickoffs ESPN may have moved earlier. */
-export const REFRESH_AHEAD_MS = 72 * 3600_000;
+const REFRESH_AHEAD_MS = 72 * 3600_000;
 /** A last play earlier than this after kickoff is not the end of a game (a wall clock ESPN filled for early plays only). */
 const MIN_GAME_MS = 2 * 3600_000;
 /** A kickoff ESPN moved by more than this (a flex, a TBD set) is recorded for the game. */

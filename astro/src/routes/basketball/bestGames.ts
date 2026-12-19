@@ -17,7 +17,7 @@ import { seasonCache, setCache, uncacheable } from './cache';
  * live table 2026-11-04 (season-filtered probes: nba and wnba from 2002, the game-page backfill floor; mbb from 2003, 18
  * games; wbb from 2004). A season the table does not hold renders the empty state.
  */
-export const GEI_FIRST_SEASON: Record<BasketballLeague, number> = { nba: 2002, wnba: 2002, mbb: 2003, wbb: 2004 };
+const GEI_FIRST_SEASON: Record<BasketballLeague, number> = { nba: 2002, wnba: 2002, mbb: 2003, wbb: 2004 };
 
 /** The default board shows last season while the current one has fewer ranked games (finals) than this (Nov 17 decisions, #397). */
 export const FALLBACK_BELOW = 25;

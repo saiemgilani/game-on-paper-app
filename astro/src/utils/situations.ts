@@ -14,7 +14,7 @@ import type { UnitLabel } from './lineups';
  * The "vs top" opponents: the top N by adjusted net rating at the season's end, a hindsight ranking (sdv-db docs/api.md,
  * BB-D21: 10 NBA, 4 WNBA, 25 college).
  */
-export const TOP_N: Record<BasketballLeague, number> = { nba: 10, wnba: 4, mbb: 25, wbb: 25 };
+const TOP_N: Record<BasketballLeague, number> = { nba: 10, wnba: 4, mbb: 25, wbb: 25 };
 
 export interface Situation {
     /** the ?situation= value: the producer's split name */

@@ -41,7 +41,7 @@ export function isTurnoverOnDowns(play: ShadeablePlay): boolean {
         && !isPenaltySnap(play);
 }
 
-export function isPossessionLost(play: ShadeablePlay): boolean {
+function isPossessionLost(play: ShadeablePlay): boolean {
     const type = String(play.type?.text ?? '');
     const text = String(play.text ?? '');
     return TURNOVER_VEC.includes(type)

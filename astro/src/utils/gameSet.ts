@@ -212,7 +212,7 @@ export const GAME_SET_COLUMNS = [
     { key: 'points_for', label: 'Points For', format: 'num1', lowerIsBetter: false },
     { key: 'points_against', label: 'Points Against', format: 'num1', lowerIsBetter: true },
 ] as const;
-export type GameSetColumn = (typeof GAME_SET_COLUMNS)[number]['key'];
+type GameSetColumn = (typeof GAME_SET_COLUMNS)[number]['key'];
 export type GameSetLine = { games: number } & Record<GameSetColumn, number | null>;
 
 /** A set of games as one line: rates weighted by plays, points per game over the games that have a score. */

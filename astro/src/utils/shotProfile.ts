@@ -8,13 +8,13 @@
 import { ZONE_KEYS, type SeasonFt, type ShotZoneRow, type TeamZoneReads, type ZoneKey } from '../resources/shotZones';
 import { numberOrNull } from './misc';
 
-export const ZONE_LABELS: Record<ZoneKey, string> = { rim: 'Rim', mid: 'Mid-range', corner_3: 'Corner 3', above_break_3: 'Above-the-break 3' };
+const ZONE_LABELS: Record<ZoneKey, string> = { rim: 'Rim', mid: 'Mid-range', corner_3: 'Corner 3', above_break_3: 'Above-the-break 3' };
 
 export interface RateCell { value: number | null; rank: number | null; pct: number | null }
-export interface ZoneLine { key: ZoneKey; label: string; fga: number; fgm: number; fgPct: RateCell; freq: RateCell; astPct: RateCell }
+interface ZoneLine { key: ZoneKey; label: string; fga: number; fgm: number; fgPct: RateCell; freq: RateCell; astPct: RateCell }
 export interface ZoneSide { fga: number; fgm: number; unlocated: number; zones: ZoneLine[]; ranked: boolean }
 
-export type PartKey = 'rim' | 'mid' | 'three' | 'ft';
+type PartKey = 'rim' | 'mid' | 'three' | 'ft';
 export interface Composition { pts: number; parts: { key: PartKey; label: string; pts: number; share: number }[] }
 /** A side and its scoring split; `why` says why the split is missing when it is. */
 export interface SideView { title: string; side: ZoneSide; comp: Composition | null; why: string | null }

@@ -26,7 +26,7 @@ export type Stint = [period: number, clockIn: number, clockOut: number];
 export type GameStints = Record<string, Stint[]>;
 
 /** One stint row as read: its clock and, for BB-G36's shift chart, the producer's points and possessions while on. */
-export interface StintRow {
+interface StintRow {
     player_id: number | string; period: number; clock_in: number; clock_out: number
     seconds: number | null; poss: number | null; opp_poss: number | null; pts: number | null; opp_pts: number | null; plus_minus: number | null
 }
@@ -43,7 +43,7 @@ export async function retrieveGameStints(league: BasketballLeague, season: numbe
 }
 
 /** The same reads, each mapped row whole in the producer's order; [] when the game or its stints are not built. */
-export async function retrieveGameStintRows(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number): Promise<MappedStint[]> {
+async function retrieveGameStintRows(league: BasketballLeague, season: number, espnGameId: string, homeId: number, awayId: number): Promise<MappedStint[]> {
     return (await readStints(league, season, espnGameId, homeId, awayId, false)).stints;
 }
 

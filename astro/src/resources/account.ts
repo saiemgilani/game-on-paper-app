@@ -156,7 +156,7 @@ export async function startEmailChange(from: string, to: string): Promise<string
 }
 
 /** At most this many change links a day per account, apart from the sign-in links' per-address cooldown. */
-export const CHANGE_SENDS_PER_DAY = 3;
+const CHANGE_SENDS_PER_DAY = 3;
 /** How long a started change can be finished by its link (a failure part-way may need Stripe back). */
 const STARTED_TTL_S = 7 * 86_400;
 
@@ -365,7 +365,7 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
 }
 
 /** The most invoices an export lists, newest first. */
-export const EXPORT_INVOICES = 100;
+const EXPORT_INVOICES = 100;
 
 /** Everything kept under the signed-in address, for its owner (/account/export): profile, plan, subscriptions, usage,
  * saved lists and invoices. Read only from the address's own keys and the customer stored for it. */

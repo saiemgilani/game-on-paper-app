@@ -13,7 +13,7 @@ import { liveCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
 
 export { NoPlaysError, ProcessorError }
 
-export interface ProcessedModelInput {
+interface ProcessedModelInput {
     down: number
     distance: number
     yardsToEndzone: number
@@ -30,13 +30,13 @@ export interface ProcessedModelInput {
     period: number
 }
 
-export interface ProcessedAdvancedMetric {
+interface ProcessedAdvancedMetric {
     before: number
     after: number
     added: number
 }
 
-export interface ProcessedPlayState {
+interface ProcessedPlayState {
     team: { id: number, name?: string }
     pos_team: { id: number, name: string }
     def_pos_team: { id: number, name: string }
@@ -59,7 +59,7 @@ export interface ProcessedPlayState {
     posTeamSpread?: number
 }
 
-export interface ProcessedModelInputs {
+interface ProcessedModelInputs {
     start: ProcessedModelInput
     end: ProcessedModelInput
 }
@@ -576,7 +576,7 @@ export interface ProcessedBoxScore {
 }
 
 /** Shared usage counters: one row per (team, player) or (team, position group). */
-export interface ProcessedUsageCounts {
+interface ProcessedUsageCounts {
   pos_team: number
   rushes: number
   targets: number
@@ -626,11 +626,11 @@ export interface ProcessedPlayerUsage extends ProcessedUsageCounts {
   position_group: string | null
 }
 
-export interface ProcessedPositionGroupUsage extends ProcessedUsageCounts {
+interface ProcessedPositionGroupUsage extends ProcessedUsageCounts {
   position_group: string
 }
 
-export interface ProcessedTackle {
+interface ProcessedTackle {
   def_pos_team: number
   player_id: string
   player_name: string | null
@@ -642,7 +642,7 @@ export interface ProcessedTackle {
   tackle_share: number | null
 }
 
-export interface ProcessedPositionGroupTackle {
+interface ProcessedPositionGroupTackle {
   def_pos_team: number
   position_group: string
   tackles: number
@@ -652,7 +652,7 @@ export interface ProcessedPositionGroupTackle {
   tackle_share: number | null
 }
 
-export interface ProcessedTeamUsage {
+interface ProcessedTeamUsage {
   pos_team: number
   plays: number
   rushes: number
@@ -697,7 +697,7 @@ export interface ProcessedTeamUsage {
   so_epa_per_play: number | null
 }
 
-export interface ProcessedDriveScripting {
+interface ProcessedDriveScripting {
   pos_team: number
   script: 'scripted' | 'non_scripted'
   drives: number
@@ -800,7 +800,7 @@ export interface ProcessedSTBlock {
   blocks: number
 }
 
-export interface ProcessedSTTeam {
+interface ProcessedSTTeam {
   pos_team: number
   kickoffs: number
   kickoff_touchbacks: number
@@ -841,7 +841,7 @@ export interface ProcessedSTTeam {
   fg_pct: number | null
 }
 
-export interface ProcessedDefensiveBoxScore {
+interface ProcessedDefensiveBoxScore {
   TFL: number
   TFL_pass: number
   TFL_rush: number
@@ -862,7 +862,7 @@ export interface ProcessedDefensiveBoxScore {
   scrimmage_plays: number
 }
 
-export interface ProcessedDriveBoxScore {
+interface ProcessedDriveBoxScore {
   avg_field_position: number
   /** EP of the average drive start on the league's field-position curve; null when the team had no drive in the window */
   avg_start_ep?: number | null
@@ -946,7 +946,7 @@ export interface ProcessedRushingBoxScore {
   rusher_player_name: string
 }
 
-export interface ProcessedSituationalBoxScore {
+interface ProcessedSituationalBoxScore {
   EPA_early_down: number
   EPA_early_down_pass: number
   EPA_early_down_pass_per_play: number
@@ -1024,7 +1024,7 @@ export interface ProcessedSituationalBoxScore {
   pos_team: number
 }
 
-export interface ProcessedTeamBoxScore {
+interface ProcessedTeamBoxScore {
   EPA_explosive: number
   EPA_explosive_passing: number
   EPA_explosive_passing_rate: number
@@ -1095,7 +1095,7 @@ export interface ProcessedTeamBoxScore {
   yards_per_rush: number
 }
 
-export interface ProcessedTurnoverBoxScore {
+interface ProcessedTurnoverBoxScore {
   Int: number
   expected_turnover_margin: number
   expected_turnovers: number
@@ -1111,7 +1111,7 @@ export interface ProcessedTurnoverBoxScore {
 
 export type ProcessedTeamMetricBoxScore = ProcessedTurnoverBoxScore | ProcessedTeamBoxScore | ProcessedDefensiveBoxScore | ProcessedDriveBoxScore | ProcessedSituationalBoxScore;
 
-export type ProcessedGameTeamInfo = {
+type ProcessedGameTeamInfo = {
     away: ESPNTeam
     home: ESPNTeam
 }
@@ -1403,7 +1403,7 @@ export interface GameSources {
  * carrying a new adapter invalidates it with no purge. Fail-open -- the admin
  * toolbar renders with ESPN alone if the API cannot answer.
  */
-export const SOURCES_TIMEOUT_MS = 10_000;
+const SOURCES_TIMEOUT_MS = 10_000;
 
 export async function retrieveGameSources(gameId: string | number, league: League = 'cfb'): Promise<GameSources | null> {
     if (!PYTHON_HTTP_TOKEN) return null;
@@ -1687,7 +1687,7 @@ async function requestProcess(gameId: string | number, cacheTTL: number, league:
 /** a bound on the shared copy's refresh, the length of gunicorn's `timeout` (python/gunicorn.conf.py), well past a live
  * compute: a hung one falls back to the last shared copy (a 504, passing) instead of holding the page. Aborting here does
  * not free the processor's thread. */
-export const LIVE_COMPUTE_TIMEOUT_MS = 120_000;
+const LIVE_COMPUTE_TIMEOUT_MS = 120_000;
 
 /**
  * requestProcess, through the shared live copy (resources/liveCopy.ts) when 'live-shared-copy' is on and this is a live
@@ -1721,7 +1721,7 @@ export const settledKey = (league: League, gameId: string | number) => `processe
  * not just the last: a fallback is never written forward, so a final that stopped processing after one bump has
  * only its older copy, and the next bump must not cost it that.
  */
-export const previousSettledKeys = (league: League, gameId: string | number): string[] => {
+const previousSettledKeys = (league: League, gameId: string | number): string[] => {
     const n = Number(CACHE_GENERATION);
     if (!Number.isInteger(n)) return [];
     return Array.from({ length: Math.max(0, n - 1) }, (_, i) => `processed/g${n - 1 - i}/${league}/${gameId}.json.gz`);

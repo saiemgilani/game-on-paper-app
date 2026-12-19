@@ -18,7 +18,7 @@ import { playerCache, seasonCache, setCache, uncacheable } from './cache';
 /** The series tables follow the nightly season products. */
 const TTL = 6 * 60 * 60;
 /** The first season sdv-db's playoff_series_games is built for (the ESPN schedule release's first postseason). */
-export const SERIES_FIRST_SEASON: Record<ProLeague, number> = { nba: 2002, wnba: 2003 };
+const SERIES_FIRST_SEASON: Record<ProLeague, number> = { nba: 2002, wnba: 2003 };
 
 export interface SeriesGameRow {
     season: number;
@@ -65,8 +65,8 @@ export interface SeriesTeamRow {
 }
 
 /** the per-game stats the producer compares with the regular season */
-export const SHIFT_STATS = ['min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fg3m'] as const;
-export type ShiftStat = (typeof SHIFT_STATS)[number];
+const SHIFT_STATS = ['min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fg3m'] as const;
+type ShiftStat = (typeof SHIFT_STATS)[number];
 
 export type SeriesPlayerRow = {
     team_id: number;
@@ -162,7 +162,7 @@ export async function prepareSeries(Astro: AstroGlobal, league: ProLeague): Prom
     return { league, id: key.id, season: key.season, games, teams, players, spoilerFree: Astro.url.searchParams.get('spoilers') === 'off' };
 }
 
-export interface SeriesIndexEntry {
+interface SeriesIndexEntry {
     id: string;
     round: number | null;
     roundName: string | null;

@@ -11,7 +11,7 @@ import { LEAGUES, leaguePath, teamLogoUrl } from '../utils/league';
 import type { ProLeague } from '../utils/playoffPicture';
 import { seriesSide, seriesStatus, type SeriesGameRow } from '../routes/basketball/series';
 
-export interface SeriesCardSide {
+interface SeriesCardSide {
     id: number; abbr: string; name: string; color: string | null; alternateColor: string | null
     /** absolute: the API fetches art only from this site and ESPN's CDN (python/app.py LOGO_HOSTS) */
     logo: string

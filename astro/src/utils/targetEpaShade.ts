@@ -69,7 +69,7 @@ export const LOW_ATTRIBUTION_SEASONS: Partial<Record<League, readonly number[]>>
  * whose named targets are 68% caught, names 83-93% (10th-90th percentile); 2025 92-97%; a 2026 game 90% or more
  * in 95 of 100. An nfl team-game names 89-96% or more (10th percentile) from 2009; 2008's run from 2% to 100%.
  */
-export const MIN_NAMED_SHARE = 0.8;
+const MIN_NAMED_SHARE = 0.8;
 
 /** Whether the league has target EPA figures at all (the read selects target_epa only then). */
 export const hasTargetEpa = (league: League | undefined): boolean => league != null && TARGET_EPA_BASE[league] != null;
@@ -83,7 +83,7 @@ export const hasTargetEpa = (league: League | undefined): boolean => league != n
 export const SEASON_TARGET_EPA: readonly League[] = ['cfb', 'nfl'];
 
 /** A league whose colouring has a flag of its own beside 'target-tree-epa': a per-league switch (nfl's is on). */
-export const TARGET_EPA_LEAGUE_FLAG: Partial<Record<League, string>> = { nfl: 'target-tree-epa-nfl' };
+const TARGET_EPA_LEAGUE_FLAG: Partial<Record<League, string>> = { nfl: 'target-tree-epa-nfl' };
 
 /** Whether the trees colour this league's receivers for this viewer: 'target-tree-epa', the league's own flag, figures. */
 export function targetEpaEnabled(league: League | undefined, locals: Parameters<typeof isFeatureEnabled>[1]): boolean {

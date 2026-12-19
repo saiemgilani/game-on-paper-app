@@ -123,7 +123,7 @@ export function hasEspnLogo(c: { team?: { logo?: unknown } } | undefined, league
     return espnLogoLeague(league) !== 'ncaa' || !!c?.team?.logo;
 }
 
-export type StatusSectionKey = 'live' | 'upcoming' | 'final';
+type StatusSectionKey = 'live' | 'upcoming' | 'final';
 export interface StatusSection { key: StatusSectionKey; label: 'Live' | 'Upcoming' | 'Final'; events: ESPNScheduleEvent[] }
 const SECTIONS = [['live', 'Live'], ['upcoming', 'Upcoming'], ['final', 'Final']] as const;
 /**

@@ -11,7 +11,7 @@ type ScorePlay = Pick<NbaPlay, 'period' | 'clock' | 'homeScore' | 'awayScore'>;
 /** Overtime is five minutes in every basketball league GOP covers. */
 const OT_SECONDS = 5 * 60;
 /** A run the chart marks: the producer's `runs_10` threshold. */
-export const RUN_MIN = 10;
+const RUN_MIN = 10;
 
 /** "5:32" or "45.2" (under a minute) as seconds left in the period; null for anything else. */
 export function clockSeconds(clock: string): number | null {

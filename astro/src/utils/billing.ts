@@ -16,11 +16,11 @@
 import { entitlementParts, entitlementRow, grantEntitlement, revokeEntitlement, type EntitlementRow, type EntitlementTier } from './entitlements';
 import { normalizeEmail } from './pro';
 
-export type Interval = 'monthly' | 'annual';
+type Interval = 'monthly' | 'annual';
 export interface Plan { key: string; product: 'plus' | 'pro'; tier: EntitlementTier; interval: Interval; label: string; flag: 'gop-plus' | 'pro' }
 
 /** Self-serve card plans; their Stripe prices carry these lookup keys. Program, Agency and the add-ons are invoiced (/admin). */
-export const PLANS: readonly Plan[] = [
+const PLANS: readonly Plan[] = [
     { key: 'gop_plus_annual', product: 'plus', tier: 'plus', interval: 'annual', label: 'Plus, annual', flag: 'gop-plus' },
     { key: 'gop_plus_monthly', product: 'plus', tier: 'plus', interval: 'monthly', label: 'Plus, monthly', flag: 'gop-plus' },
     { key: 'gop_analyst_annual', product: 'pro', tier: 'analyst', interval: 'annual', label: 'Analyst, annual', flag: 'pro' },
@@ -50,7 +50,7 @@ export function planOf(sub: any, item: any): Plan | null {
 /** Access runs this long past the paid period's end, so a renewal charged a few hours late never locks anyone out. */
 export const GRACE_MS = 3 * 86_400_000;
 /** Stripe's default tolerance for a signed timestamp. */
-export const SIGNATURE_TOLERANCE_S = 300;
+const SIGNATURE_TOLERANCE_S = 300;
 /** Stripe events are a few KB; anything this big is not one. */
 export const MAX_WEBHOOK_BYTES = 256 * 1024;
 

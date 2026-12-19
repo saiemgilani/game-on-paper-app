@@ -11,7 +11,7 @@ import { leagueSource, type BasketballLeague } from '../utils/league';
 
 /** Nightly tables; the cache key also carries the table's ingest stamp, so a new ingest is a new read. */
 const TTL = 6 * 60 * 60;
-export const WAR_BOARD_SIZE = 25;
+const WAR_BOARD_SIZE = 25;
 
 export function retrieveWarLeaders(league: BasketballLeague, season: number): Promise<WarRow[]> {
     return retrieveRowsFrom<WarRow>(leagueSource(league), 'player_war',

@@ -12,7 +12,7 @@ import { retrieveRowsFrom, retrieveTeamColors } from './sdv';
 
 export const MULTIPLES_COLUMNS = 'season_type,week,game_id,team_id,opponent_id,is_home,neutral_site,points_for,points_against,epa_per_play,game_date';
 /** Past the largest season (1,912 rows, college 2025). */
-export const MULTIPLES_LIMIT = 5000;
+const MULTIPLES_LIMIT = 5000;
 const TTL = ttlOf(3 * 60 * 60);
 const TEAMS_TTL = ttlOf(3 * 24 * 60 * 60);
 const TIMEOUT_MS = 8000;

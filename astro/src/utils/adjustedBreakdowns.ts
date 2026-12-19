@@ -29,7 +29,7 @@ export interface Breakdown {
 export const BREAKDOWNS_FIRST_SEASON = 2004;
 
 /** The last season whose ESPN play-by-play covers too few FBS games (67-90%) for the breakdowns to be as reliable. */
-export const BREAKDOWNS_LOW_COVERAGE_LAST_SEASON = 2007;
+const BREAKDOWNS_LOW_COVERAGE_LAST_SEASON = 2007;
 
 /** Whether the table marks a season as less reliable (2004-2007: low play-by-play coverage). */
 export function isLowCoverageSeason(season: unknown): boolean {

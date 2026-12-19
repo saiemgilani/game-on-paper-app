@@ -14,7 +14,7 @@ export const ROLE_LABEL = {
     fumrec: "Fumble recoveries", fumble: "Fumbles", punt: "Punts",
     fg: "Field goals", kickoff: "Kickoffs", kret: "Kick returns", pret: "Punt returns",
 } as const;
-export type Role = keyof typeof ROLE_LABEL;
+type Role = keyof typeof ROLE_LABEL;
 
 const ROLE_FIELDS: Record<Role, [string, string]> = {
     pass: ["passer_player_id", "passer_player_name"],
@@ -78,7 +78,7 @@ export const PLAY_TAGS = {
     explosive: "Explosive plays", success: "Successful plays", thirdDown: "Third downs",
     fourthDown: "Fourth downs", redZone: "Red zone", sp: "Special teams",
 } as const;
-export type PlayTag = keyof typeof PLAY_TAGS;
+type PlayTag = keyof typeof PLAY_TAGS;
 
 const TAG_TEST: Record<PlayTag, (p: any) => boolean> = {
     scoring: (p) => p.scoring_play === true || p.scoringPlay === true,
@@ -92,7 +92,7 @@ const TAG_TEST: Record<PlayTag, (p: any) => boolean> = {
     sp: (p) => p.sp === true || p.kickoff_play === true || p.punt_play === true || p.fg_attempt === true,
 };
 
-export interface PlayerOption {
+interface PlayerOption {
     id: string;
     name: string;
     teamId: string;

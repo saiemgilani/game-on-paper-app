@@ -17,7 +17,7 @@ export const PRO_VIEWS = [
     { key: 'bracket', label: 'Bracket', leagues: ['nba', 'wnba'] },
     { key: 'lottery', label: 'Lottery', leagues: ['nba', 'wnba'] },
 ] as const;
-export type ProView = (typeof PRO_VIEWS)[number]['key'];
+type ProView = (typeof PRO_VIEWS)[number]['key'];
 
 export const viewsFor = (league: ProLeague) => PRO_VIEWS.filter((v) => (v.leagues as readonly string[]).includes(league));
 

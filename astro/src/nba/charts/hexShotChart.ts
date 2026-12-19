@@ -10,7 +10,7 @@ import { emitDistance, onDistance } from "./link";
 import { fmtDec, fmtPct, fmtPts } from "../format";
 import { chartTheme, diffColor, drawDiffLegend, drawNotes, FONT_PX, motionMs, setViewBox, SHRINK_NOTE, tooltip, TOKENS, uniqueId, type ChartTheme, type G } from "./theme";
 
-export interface ZoneComparison {
+interface ZoneComparison {
   player: Split;
   league: Split;
 }
@@ -56,7 +56,7 @@ export function colourDiff(makes: number, attempts: number, league: number | nul
 }
 
 /** A square of side `s` px centred on the origin (sdvplot-js's squarePath). */
-export const squarePath = (s: number): string => `M${-s / 2},${-s / 2}h${s}v${s}h${-s}z`;
+const squarePath = (s: number): string => `M${-s / 2},${-s / 2}h${s}v${s}h${-s}z`;
 
 /** Cells away from the linked distance fade to this opacity. */
 const DIM = 0.2;

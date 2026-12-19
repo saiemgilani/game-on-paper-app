@@ -5,9 +5,9 @@ import { playerPath } from './players';
 import { teamIdByAbbr, teamIdByName } from './teams';
 
 /** What the header search returns, in the order its groups are shown. */
-export const SEARCH_TYPES = ['team', 'player', 'game'] as const;
+const SEARCH_TYPES = ['team', 'player', 'game'] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
-export const MAX_HITS = 8;
+const MAX_HITS = 8;
 
 /** One row of the Data API's `GET /v1/search`. Its `path` is ignored: GOP builds its own hrefs. */
 export interface SearchRow {
@@ -27,7 +27,7 @@ export interface SearchHit {
 }
 
 /** A team's light and dark logo, overrides first, as DarkModeLogos.astro resolves them. */
-export function teamLogos(league: League, id: string): { logo: string; logoDark: string } {
+function teamLogos(league: League, id: string): { logo: string; logoDark: string } {
     const special = SPECIAL_IMAGES[id];
     return {
         logo: special ?? teamLogoUrl(league, id, false),

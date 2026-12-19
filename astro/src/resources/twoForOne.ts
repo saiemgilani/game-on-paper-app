@@ -22,7 +22,7 @@ const TTL = 6 * 60 * 60;
 /** A full NBA regular season has ~3,700 went and held possessions; the cap keeps a bad filter from paging silently. */
 export const SEASON_LIMIT = 10_000;
 /** A game has at most a few flagged possessions a period. */
-export const GAME_LIMIT = 100;
+const GAME_LIMIT = 100;
 const SEASON_SELECT = 'game_id,offense_team_id,period,two_for_one,change_clock,extra_possession,sequence_net,margin_at_change,is_garbage_time';
 const GAME_SELECT = 'offense_team_id,period,two_for_one,first_shot_clock,margin_at_change,is_garbage_time';
 

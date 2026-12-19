@@ -45,7 +45,7 @@ export type AccountView = {
     mustChange?: boolean; created?: string; createdBy?: string; updated?: string; updatedBy?: string;
 };
 
-export const ACCOUNT_PREFIX = 'admin:account:';
+const ACCOUNT_PREFIX = 'admin:account:';
 export const accountKey = (u: string) => `${ACCOUNT_PREFIX}${u}`;
 /** not under ACCOUNT_PREFIX ('-' after 'account', not ':'), so listing accounts never picks it up */
 export const emailKey = (u: string) => `admin:account-email:${u}`;

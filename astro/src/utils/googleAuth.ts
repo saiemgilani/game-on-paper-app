@@ -12,10 +12,10 @@
 
 import { isEmail, normalizeEmail } from './pro';
 
-export const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
+const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 export const GOOGLE_CERTS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
-export const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
+const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 const GMAIL = new Set(['gmail.com', 'googlemail.com']);
 const SKEW_S = 60;
 /** A stalled Google is a failed sign-in, answered promptly, not a request left hanging. */
@@ -27,12 +27,12 @@ const GOOGLE_FETCH_TIMEOUT_MS = 5_000;
  * minted by this site for this browser.
  * ponytail: an abandoned attempt's cookie lives out its 10 minutes; dozens of abandoned starts in that
  * window would bloat this browser's Cookie header. Cap the count at /pro/google if that ever shows up. */
-export const GOOGLE_FLOW_COOKIE = '__Host-gop_pro_g';
+const GOOGLE_FLOW_COOKIE = '__Host-gop_pro_g';
 const STATE_RE = /^[A-Za-z0-9_-]{43}$/;
 export const flowCookieName = (state: string): string => `${GOOGLE_FLOW_COOKIE}_${state.slice(0, 12)}`;
 export const isFlowState = (state: string | null): state is string => STATE_RE.test(state ?? '');
 export const GOOGLE_FLOW_TTL_S = 600;
-export const GOOGLE_CALLBACK_PATH = '/pro/google/callback';
+const GOOGLE_CALLBACK_PATH = '/pro/google/callback';
 /** The one origin whose callback is registered on the OAuth client. Anywhere else (a workers.dev or
  * preview host, astro dev) Google would stop on redirect_uri_mismatch, so Google sign-in is offered
  * only here; www redirects to it at the edge. */
@@ -78,7 +78,7 @@ export type GoogleKeys = (kid: string) => Promise<Jwk | null>;
 
 // Google's signing keys, cached per isolate for an hour; a kid we don't hold refetches once.
 let cached: { at: number; keys: Jwk[] } | null = null;
-export const googleKeys: GoogleKeys = async (kid) => {
+const googleKeys: GoogleKeys = async (kid) => {
     const find = () => cached?.keys.find((k) => k.kid === kid) ?? null;
     if (cached && Date.now() - cached.at < 3_600_000 && find()) return find();
     const res = await fetch(GOOGLE_CERTS_URL, { signal: AbortSignal.timeout(GOOGLE_FETCH_TIMEOUT_MS) });

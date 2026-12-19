@@ -164,7 +164,7 @@ export async function plusViewer(cookieHeader: string | null, secret: string | u
 }
 
 /** The page whose entitlement the game pages' Pro panels share (features.ts BBALL_PRO_FLAGS, NFL_PRO_FLAGS): the Pro odds board. */
-export const PRO_ODDS_PATH = '/pro/odds';
+const PRO_ODDS_PATH = '/pro/odds';
 
 /**
  * The Pro viewer a request's gop_pro cookie names when its entitlement opens the odds board (the /pro gate's own check:
@@ -349,7 +349,7 @@ export async function proLoginLimited(headers: Headers): Promise<boolean> {
 export const PRO_FORM_MAX_BYTES = 4096;
 
 /** How long a sign-in form's body may take to arrive: a client that opens a body and stalls gets no form. */
-export const PRO_FORM_DEADLINE_MS = 10_000;
+const PRO_FORM_DEADLINE_MS = 10_000;
 
 /** A sign-in form's fields, or 'too-large' past PRO_FORM_MAX_BYTES (read capped, never whole), or
  * null for a body that is no form or did not arrive within PRO_FORM_DEADLINE_MS. */

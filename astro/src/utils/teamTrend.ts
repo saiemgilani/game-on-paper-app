@@ -15,7 +15,7 @@ export const TREND_FONT = 14;
 /** the logo's side in viewBox units */
 export const TREND_LOGO = 28;
 /** under this many games the note says the line is noisy */
-export const TREND_EARLY = 10;
+const TREND_EARLY = 10;
 
 export interface TrendDot {
     id: number;

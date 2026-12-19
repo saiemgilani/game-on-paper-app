@@ -15,10 +15,10 @@ const TTL = ttlOf(3 * 60 * 60);
 const TIMEOUT_MS = 8000;
 const DEADLINE_MS = 10_000;
 
-export const POLL_COLUMNS = 'season_type,week,poll,team_id,rank,prev_rank,entered,exited,points,first_place_votes';
-export const SUMMARY_COLUMNS = 'season_type,week,poll,volatility,chaos,entries,exits';
-export const CFB_RATING_COLUMNS = 'team_id,through_week,net_rank,games';
-export const NFL_RATING_COLUMNS = 'team_id,as_of_week,net_rank,off_rank,def_rank,adj_net';
+const POLL_COLUMNS = 'season_type,week,poll,team_id,rank,prev_rank,entered,exited,points,first_place_votes';
+const SUMMARY_COLUMNS = 'season_type,week,poll,volatility,chaos,entries,exits';
+const CFB_RATING_COLUMNS = 'team_id,through_week,net_rank,games';
+const NFL_RATING_COLUMNS = 'team_id,as_of_week,net_rank,off_rank,def_rank,adj_net';
 /** Past the largest season of any of them (2,132 rows, college ratings 2025). */
 export const RANKINGS_LIMIT = 5000;
 

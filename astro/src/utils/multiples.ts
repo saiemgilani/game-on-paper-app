@@ -63,7 +63,7 @@ export function pickConference(options: readonly ConferenceOption[], asked: stri
     return { conference: found ?? options[0], known: slug === '' || found !== undefined };
 }
 
-export interface MultiplesGame {
+interface MultiplesGame {
     /** the week's place on the axis; a second game in one week sits half a step after the first */
     x: number;
     y: number;
@@ -72,7 +72,7 @@ export interface MultiplesGame {
 }
 export interface MultiplesTeam { id: string; name: string; games: MultiplesGame[] }
 /** A week's median, and how many of the conference's teams played in it; null under MEDIAN_MIN_TEAMS, so the line breaks there. */
-export interface MultiplesMedian { x: number; y: number | null; teams: number }
+interface MultiplesMedian { x: number; y: number | null; teams: number }
 export interface Multiples {
     teams: MultiplesTeam[];
     /** every place on the shared axis: the regular season's weeks, then the postseason's as P1, P2, ... */
@@ -84,7 +84,7 @@ export interface Multiples {
 }
 
 /** Fewer teams than this in a week and there is no median: it would be one or two teams' own lines. */
-export const MEDIAN_MIN_TEAMS = 3;
+const MEDIAN_MIN_TEAMS = 3;
 /** On a defensive metric, the note the site's other charts draw when they flip an axis (TrendsChart, ChartBuilder), word for word. */
 export const FLIPPED_NOTE = "NOTE: y-axis is flipped to ensure 'good' performances are towards the top and 'bad' performances are towards the bottom.";
 /** the y scale's bounds are whole multiples of this */

@@ -31,7 +31,7 @@ export interface GameInfoReads {
 }
 
 /** official_seasons keys the NBA and MBB by the whitespace-normalised name; case is folded here too. */
-export const officialKey = (name: string | null | undefined): string => (name ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+const officialKey = (name: string | null | undefined): string => (name ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 const num = (v: unknown): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);

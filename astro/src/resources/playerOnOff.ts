@@ -24,8 +24,8 @@ export const PAIR_LIMIT = 100;
 
 export const RATINGS = ['off_rtg', 'def_rtg', 'net_rtg'] as const;
 export type Rating = (typeof RATINGS)[number];
-export const SIDES = ['on', 'off', 'diff'] as const;
-export type Side = (typeof SIDES)[number];
+const SIDES = ['on', 'off', 'diff'] as const;
+type Side = (typeof SIDES)[number];
 
 export type OnOffRow = {
     team_id: number;
@@ -40,8 +40,8 @@ export type OnOffRow = {
     poss_off: number;
 } & { [K in `${Rating}_${Side}`]: number | null } & { [K in `${Rating}_${'on' | 'diff'}_pct`]: number | null };
 
-export const WOWY_SPLITS = ['both', 'a_only', 'b_only', 'neither'] as const;
-export type WowySplit = (typeof WOWY_SPLITS)[number];
+const WOWY_SPLITS = ['both', 'a_only', 'b_only', 'neither'] as const;
+type WowySplit = (typeof WOWY_SPLITS)[number];
 
 /** One pair (player_id_a the smaller id): the team's season split four ways. */
 export type WowyRow = {

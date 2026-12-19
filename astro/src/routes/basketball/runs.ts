@@ -19,7 +19,7 @@ export type CollegeLeague = 'mbb' | 'wbb';
 
 const TTL = 6 * 60 * 60;
 /** The first season sdv-db's tournament_run_games is built for (the ESPN schedule release's first postseason). */
-export const RUNS_FIRST_SEASON: Record<CollegeLeague, number> = { mbb: 2003, wbb: 2006 };
+const RUNS_FIRST_SEASON: Record<CollegeLeague, number> = { mbb: 2003, wbb: 2006 };
 
 export interface RunGameRow {
     season: number;
@@ -54,7 +54,7 @@ export interface RunGameRow {
     run_result: string;
 }
 
-export type RunTeamRow = Omit<SeriesTeamRow, 'opponent_team_id'>;
+type RunTeamRow = Omit<SeriesTeamRow, 'opponent_team_id'>;
 
 /** "2025-22-57": the season, the tournament key (ESPN's id, or an event-name slug) and the ESPN team id. */
 const RUN_ID = /^(\d{4})-([a-z0-9-]{1,60})-(\d{1,9})$/;

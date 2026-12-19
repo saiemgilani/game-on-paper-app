@@ -46,7 +46,7 @@ export const PLAYER_STAT_MINIMUMS: Record<string, string> = {
  * category's player to watch is drawn from. Green Bay's 2026 preview named Tucker Kraft, a tight
  * end with 4 carries (+1.56 EPA), as its rusher; rows with no group (ESPN's "TEAM" line) never count.
  */
-export const WATCH_POSITIONS: Record<PlayerCategory, string[]> = {
+const WATCH_POSITIONS: Record<PlayerCategory, string[]> = {
     passing: ['QB'],
     rushing: ['RB', 'QB'],
     receiving: ['WR', 'TE', 'RB'],
@@ -549,7 +549,7 @@ export function percentileFromBreaks(breaks: number[] | undefined, value: unknow
 }
 
 /** The split metrics shaded and ranked (Situational Splits): the rate/value cells; plays is a count and gets neither. */
-export const SPLIT_SHADED_KEYS = ['epa_per_play', 'epa', 'success_rate'] as const;
+const SPLIT_SHADED_KEYS = ['epa_per_play', 'epa', 'success_rate'] as const;
 
 /** Where a split's number sits in its league-season distribution, 0..100; null under the play floor or with no breaks. */
 export function splitLeaguePct(row: SDVPlayerSplit | undefined, key: string, breaks: Record<string, Record<string, number[]>>, minPlays: number): number | null {

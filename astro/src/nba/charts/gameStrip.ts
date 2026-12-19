@@ -43,7 +43,7 @@ export function stripLayout(games: PlayerGame[], width: number): { cells: StripC
 }
 
 /** Raw difference: one game is too few shots to shrink toward anything meaningful. */
-export function gameDiff(g: Pick<PlayerGame, "fgPct">, seasonFgPct: number | null): number | null {
+function gameDiff(g: Pick<PlayerGame, "fgPct">, seasonFgPct: number | null): number | null {
   return g.fgPct === null || seasonFgPct === null ? null : g.fgPct - seasonFgPct;
 }
 

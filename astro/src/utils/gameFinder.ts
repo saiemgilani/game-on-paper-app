@@ -11,7 +11,7 @@ import { isBasketball, type League } from './league';
 export type FinderUnit = 'player' | 'team' | 'coach';
 
 /** The leagues whose route has a head coach of record per game (sdv-db COACH_LEAGUES); the rest answer 400 to unit=coach. */
-export const COACH_LEAGUES: readonly League[] = ['nba', 'wnba', 'nfl'];
+const COACH_LEAGUES: readonly League[] = ['nba', 'wnba', 'nfl'];
 
 export const finderUnits = (league: League): FinderUnit[] => (COACH_LEAGUES.includes(league) ? ['player', 'team', 'coach'] : ['player', 'team']);
 
@@ -87,7 +87,7 @@ export function finderStats(league: League, unit: FinderUnit): [string, FinderSt
 
 /** The rows the page asks for and the count rows it shows (the API caps them at 500 and 200). */
 export const FINDER_ROWS = 100;
-export const FINDER_COUNTS = 25;
+const FINDER_COUNTS = 25;
 
 /** A threshold is a whole number of at most four digits, what the form's `min=0 step=1` field submits. */
 const THRESHOLD_RE = /^\d{1,4}$/;

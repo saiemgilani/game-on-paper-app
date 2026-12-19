@@ -154,8 +154,8 @@ export function activeByDefault(league: FormLeague, rows: FormRow[], now: number
 
 /** `pos`: the row's place in the whole ordering, a tie sharing its first place plus .5, which formatRank prints as T-n. */
 export interface FormEntry { r: FormRow; pos: number }
-export const FORM_TABLE_ROWS = 25;
-export const FORM_SIDE_ROWS = 10;
+const FORM_TABLE_ROWS = 25;
+const FORM_SIDE_ROWS = 10;
 
 /**
  * The rows a view shows. Hottest and Coldest: the top 25 by the last window. Most Improved: the 10 biggest rises on the

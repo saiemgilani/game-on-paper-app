@@ -26,7 +26,7 @@ const ROW_CAP = 700;
 const PAGE_CAP = 20;
 const HOLD_CAP = 100;
 
-export type Mismatch = { sub: string; customer: string | null; why: string };
+type Mismatch = { sub: string; customer: string | null; why: string };
 export type StripeCheck = {
     at: number;
     /** why it could not run ('not set up: …' while the Stripe key is missing) */

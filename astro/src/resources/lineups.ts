@@ -37,10 +37,10 @@ const PAIR_LIMIT = '100';
 
 /** The rated metrics the tab shows; each has the producer's `<m>_pct` (0-100, higher = better; null below its rank gate). */
 export const RATED = ['off_rtg', 'def_rtg', 'net_rtg', 'efg_pct', 'tov_pct', 'orb_pct', 'ft_rate', 'opp_efg_pct', 'opp_tov_pct', 'opp_orb_pct', 'opp_ft_rate'] as const;
-export type Rated = (typeof RATED)[number];
+type Rated = (typeof RATED)[number];
 /** College only: the rim / mid-range / three shares of field-goal attempts and their make rates, for and against, each with `_pct`. */
 export const ZONES = ['rim_rate', 'mid_rate', 'fg3_rate', 'rim_pct', 'mid_pct', 'fg3_pct', 'opp_rim_rate', 'opp_mid_rate', 'opp_fg3_rate', 'opp_rim_pct', 'opp_mid_pct', 'opp_fg3_pct'] as const;
-export type Zone = (typeof ZONES)[number];
+type Zone = (typeof ZONES)[number];
 
 export type LineupRow = {
     lineup_id: string;
@@ -63,7 +63,7 @@ export type LineupRow = {
 
 /** BB-G58 ('bball-factor-points'): net rating split into four-factor points per 100 (sdv-py BB-D42); the four add up to net_rtg. */
 export const FACTOR_POINTS = ['efg_pts', 'tov_pts', 'orb_pts', 'ft_pts'] as const;
-export type FactorPoints = (typeof FACTOR_POINTS)[number];
+type FactorPoints = (typeof FACTOR_POINTS)[number];
 
 const BASE_SELECT = ['lineup_id', 'n_players', 'player_1', 'player_2', 'player_3', 'player_4', 'player_5', 'minutes', 'poss', 'opp_poss', 'pts', 'opp_pts', 'plus_minus'];
 const withPct = (ms: readonly string[]) => [...ms, ...ms.map((m) => `${m}_pct`)];
@@ -98,7 +98,7 @@ export async function retrieveNcaaNames(league: BasketballLeague, season: number
 }
 
 /** The gate's API filter. */
-export function gateQuery(gate: Gate): Record<string, string> {
+function gateQuery(gate: Gate): Record<string, string> {
     return gate === 'ranked' ? { net_rtg_pct__isnull: 'false' } : { poss__gte: gate };
 }
 

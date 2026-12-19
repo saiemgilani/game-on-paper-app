@@ -3,10 +3,10 @@ import type { PlayerSeason } from "./players";
 
 /** Where a player sits league-wide (Buckets-style rank lists). Higher is better for every metric. */
 
-export const RANK_METRICS = ["fga", "fgPct", "efgPct", "fg3Pct", "tsPct"] as const;
+const RANK_METRICS = ["fga", "fgPct", "efgPct", "fg3Pct", "tsPct"] as const;
 export type RankMetric = (typeof RANK_METRICS)[number];
 
-export const RANK_LABELS: Record<RankMetric, string> = {
+const RANK_LABELS: Record<RankMetric, string> = {
   fga: "FGA",
   fgPct: "FG%",
   efgPct: "eFG%",

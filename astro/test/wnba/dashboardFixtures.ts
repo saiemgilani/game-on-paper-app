@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import type { LeagueContextRow, PlayerGameRow, SeasonPlayerRow, ShotApiRow } from '../../src/resources/nbaShots';
 
 export const SEA = 1611661328;
-export function readFix<T>(name: string): T {
+function readFix<T>(name: string): T {
     // a path, not `new URL(…, import.meta.url)`: under `@vitest-environment jsdom` Vite rewrites that form to a web asset URL
     const bytes = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../fixtures/wnba/dashboards', name));
     return JSON.parse((name.endsWith('.gz') ? gunzipSync(bytes) : bytes).toString('utf8')) as T;

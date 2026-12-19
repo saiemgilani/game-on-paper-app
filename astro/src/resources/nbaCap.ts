@@ -7,7 +7,7 @@ import { getSecret } from 'astro:env/server';
 import { isCapFile, type CapFile } from '../utils/nbaCap';
 
 export const CAP_RELEASE_URL = 'https://api.github.com/repos/sportsdataverse/nba-cap-data/releases/tags/nba_cap_sheets';
-export const CAP_ASSET = 'gop_team_cap.json';
+const CAP_ASSET = 'gop_team_cap.json';
 export const CAP_TTL_MS = 6 * 60 * 60 * 1000;
 
 export type CapRead = { ok: true; file: CapFile } | { ok: false; reason: 'unconfigured' | 'unavailable' };

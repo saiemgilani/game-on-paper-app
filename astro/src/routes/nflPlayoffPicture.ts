@@ -18,7 +18,7 @@ export const NFL_VIEWS = [
     { key: 'bracket', label: 'Bracket' },
     { key: 'draft', label: 'Draft order' },
 ] as const;
-export type NflView = (typeof NFL_VIEWS)[number]['key'];
+type NflView = (typeof NFL_VIEWS)[number]['key'];
 
 /** The snapshots move once a day: the season pages' window. */
 const NFL_SEASON_CACHE = { maxAge: 6 * 60 * 60, swr: 6 * 60 * 60, tags: ['nfl'] };

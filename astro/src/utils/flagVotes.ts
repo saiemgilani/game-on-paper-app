@@ -25,24 +25,24 @@ import type { AdminUser } from './adminSession';
 
 /** where the nightly flag-evidence job publishes (the pr-previews branch; .github/workflows/flag-evidence.yml) */
 export const EVIDENCE_BASE = 'https://raw.githubusercontent.com/saiemgilani/game-on-paper-app/pr-previews/flag-evidence/';
-export const VOTE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+const VOTE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 export const CARD_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 export const LIMITS = { reason: 500, spotcheck: 500, note: 4000, gateNote: 500, link: 500, backfill: 20, item: 200, producer: 100 } as const;
 
-export const DECISIONS = ['approve', 'abstain', 'block', 'withdraw'] as const;
+const DECISIONS = ['approve', 'abstain', 'block', 'withdraw'] as const;
 export type Decision = (typeof DECISIONS)[number];
 /** the checks a card carries from the nightly job; E7 (feedback), E8 (gates) and E9 (notes) are joined in here */
-export const BLOCKING_AUTOMATED = ['E1', 'E2', 'E3', 'E4'] as const;
+const BLOCKING_AUTOMATED = ['E1', 'E2', 'E3', 'E4'] as const;
 const KNOWN_STATES: readonly string[] = ['passing', 'failing', 'incomplete'];
 /** E3 and E4 warn are shown, not blocking (spec §2.2); E1 warn needs a known-lag caveat; E2 has no warn */
 const KNOWN_STATUSES: readonly string[] = ['pass', 'warn', 'fail', 'n/a'];
 
 export const voteKey = (flag: string, user: string) => `flagvote:${flag}:${user}`;
-export const votePrefix = (flag: string) => `flagvote:${flag}:`;
+const votePrefix = (flag: string) => `flagvote:${flag}:`;
 /** the append-only history, per flag, newest first in key order (see logId) */
-export const logKey = (flag: string, id: string) => `flagvote-log:${flag}:${id}`;
+const logKey = (flag: string, id: string) => `flagvote-log:${flag}:${id}`;
 export const overrideKey = (flag: string, user: string) => `flagoverride:${flag}:${user}`;
-export const overridePrefix = (flag: string) => `flagoverride:${flag}:`;
+const overridePrefix = (flag: string) => `flagoverride:${flag}:`;
 export const gateKey = (flag: string, gate: string) => `flaggate:${flag}:${gate}`;
 export const noteKey = (flag: string) => `flagnote:${flag}`;
 export const noteRevKey = (flag: string, rev: number) => `flagnote:${flag}:${rev}`;
@@ -63,7 +63,7 @@ export interface Vote {
 /** `block_id` names the block it lifts; `block_ts` is the fallback for a block cast before votes had ids */
 export interface Override { flag: string; user: string; by: string; reason: string; block_ts: string; block_id?: string; ts: string }
 export interface Gate { cleared: boolean; note: string; link: string; by: string; ts: string }
-export interface BackfillItem { item: string; when: 'before' | 'after'; done: boolean }
+interface BackfillItem { item: string; when: 'before' | 'after'; done: boolean }
 export interface Note { rev: number; text: string; lag: { producer: string; expected: string } | null; backfill: BackfillItem[]; by: string; ts: string }
 
 /** the parts of a published card the tab reads (scripts/flag-evidence.mjs writeCards) */
@@ -176,7 +176,7 @@ export function checkBlockers(card: Pick<Card, 'automated_state' | 'checks' | 'g
     return out;
 }
 
-export type FlagState = 'incomplete' | 'failing' | 'ready for votes' | 'approved';
+type FlagState = 'incomplete' | 'failing' | 'ready for votes' | 'approved';
 export interface Tally {
     state: FlagState;
     blockers: string[];
@@ -366,7 +366,7 @@ export async function readAll(kv: KVNamespace, flags: { flag: string; gates: str
 }
 
 /** newest first in key order: an inverted time in base 36, then 8 random hex (unique within a millisecond) */
-export function logId(now = Date.now()): string {
+function logId(now = Date.now()): string {
     const r = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join('');
     return `${(9_999_999_999_999 - now).toString(36).padStart(9, '0')}-${r}`;
 }

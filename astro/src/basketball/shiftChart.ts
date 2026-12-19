@@ -10,9 +10,9 @@ import { periodShort } from './periods';
 import { cleanAbbreviation } from '../utils/misc';
 
 /** The highlight param: comma-separated ESPN athlete ids. */
-export const SHIFT_PARAM = 'shift_on';
+const SHIFT_PARAM = 'shift_on';
 /** At most a five-man unit is highlighted. */
-export const SHIFT_MAX = 5;
+const SHIFT_MAX = 5;
 /** Every league's overtime period is five minutes. */
 const OT_SECONDS = 300;
 
@@ -28,9 +28,9 @@ export function parseShiftOn(q: URLSearchParams): string[] {
 }
 
 /** A bar: `from` / `to` in percent of the game's length. */
-export interface ShiftBar { from: number; to: number; pm: number | null; label: string }
-export interface ShiftRow { id: string; name: string; starter: boolean; minutes: string; bars: ShiftBar[]; on: boolean }
-export interface ShiftSide {
+interface ShiftBar { from: number; to: number; pm: number | null; label: string }
+interface ShiftRow { id: string; name: string; starter: boolean; minutes: string; bars: ShiftBar[]; on: boolean }
+interface ShiftSide {
     key: 'away' | 'home'; abbr: string; name: string; rows: ShiftRow[]
     /** with two or more of this side highlighted: the stretches they were all on, and how long */
     together: { bars: { from: number; to: number }[]; minutes: string } | null

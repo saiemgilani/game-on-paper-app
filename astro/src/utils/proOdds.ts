@@ -19,11 +19,11 @@ export function proOddsItems(enabled: (flag: string) => boolean): string[] {
     ];
 }
 
-export interface OddsBook {
+interface OddsBook {
     book: string; updated: string | null; away_price: number; home_price: number; hold: number
     away_fair: number | null; home_fair: number | null; note: string | null
 }
-export interface OddsGame {
+interface OddsGame {
     id: string; start: string; away: string; home: string
     consensus: { away: number; home: number } | null
     /** edge: consensus fair minus the best price's implied chance; positive = the price pays more than fair. */

@@ -25,7 +25,7 @@ export function bballTeamAbbr(league: BasketballLeague, id: number, season: numb
 }
 
 /** The class a WNBA logo carries for its era's dark rule (wnbaDarkLogoCss). */
-export const wnbaLogoClass = (id: number, season: number): string => `team-logo-wnba-${wnbaLogoId(id, season).replace(/[^a-z0-9]/gi, "")}`;
+const wnbaLogoClass = (id: number, season: number): string => `team-logo-wnba-${wnbaLogoId(id, season).replace(/[^a-z0-9]/gi, "")}`;
 
 /** A logo's `<img>` class: DarkModeLogos' `team-logo-<id>`, and a WNBA cell's era class beside it. */
 export const bballLogoClass = (league: BasketballLeague, id: number, season: number): string =>

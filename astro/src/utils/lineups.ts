@@ -9,7 +9,7 @@ import { dotLabels } from '../nba/scatterMetrics';
 import type { SortDir } from '../nba/table';
 import type { BasketballLeague } from './league';
 
-export const BASES = ['per100', 'totals', 'zones', 'points'] as const;
+const BASES = ['per100', 'totals', 'zones', 'points'] as const;
 export type Basis = (typeof BASES)[number];
 export const BASIS_LABEL: Record<Basis, string> = { per100: 'Per 100 possessions', totals: 'Totals', zones: 'Shot zones', points: 'Four-factor points' };
 /** The shot-zone columns are college's only (the pros' lineup_seasons has none); `points` (BB-G58) is 'bball-factor-points'. */
@@ -98,7 +98,7 @@ export function playerPages(seasonRows: Pick<SeasonPlayerRow, 'person_id'>[], pa
     return out;
 }
 
-export interface UnitPlayer {
+interface UnitPlayer {
     /** the surname (first initial, or the first name, added where two of the team's listed players would read alike) */
     label: string;
     name: string;

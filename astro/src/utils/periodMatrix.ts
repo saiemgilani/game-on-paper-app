@@ -19,7 +19,7 @@ const COLUMN_LABELS: Record<string, string> = {
     q1: 'Q1', q2: 'Q2', q3: 'Q3', q4: 'Q4', ot: 'OT', h1: '1st half', h2: '2nd half', all: 'Game',
 };
 
-export interface PeriodMatrixCell {
+interface PeriodMatrixCell {
     span: string;
     value: number | null;
     /** the cell as printed: a number, a whole percentage, or an em dash */
@@ -27,7 +27,7 @@ export interface PeriodMatrixCell {
     /** a hulk-bg-level-* class, or null for an unshaded cell */
     shade: string | null;
 }
-export interface PeriodMatrixRow {
+interface PeriodMatrixRow {
     key: string;
     label: string;
     teamId: string;

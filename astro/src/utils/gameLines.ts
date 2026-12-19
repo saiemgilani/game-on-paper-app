@@ -23,7 +23,7 @@ export interface GameLine {
 export const LINES_FROM: Record<BasketballLeague, number> = { nba: 2020, wnba: 2022, mbb: 2021, wbb: 2025 };
 
 /** The quote a result or a pace is measured against: the close, else the open (an unplayed or unmapped close is null). */
-export const latest = (open: number | null, close: number | null): number | null => close ?? open;
+const latest = (open: number | null, close: number | null): number | null => close ?? open;
 
 export const lineSpread = (l: GameLine) => latest(l.spread_home_open, l.spread_home_close);
 export const lineTotal = (l: GameLine) => latest(l.total_open, l.total_close);
@@ -58,7 +58,7 @@ export const hasLine = (l: GameLine): boolean => [l.spread_home_open, l.spread_h
  * underdog (neither side prints under 50%, a pick'em with no WP, or no market). The league hub's card (basketball/hub.ts)
  * uses the same rule on the one percent it prints, the favourite's.
  */
-export function underdog(l: GameLine): 'home' | 'away' | null {
+function underdog(l: GameLine): 'home' | 'away' | null {
     const hw = marketHomeWp(l);
     if (hw != null) {
         // each side's percent as the panel prints it (fmtPct, toFixed(0)): 50.5 / 49.5 can print 51% / 50%, and that is no underdog

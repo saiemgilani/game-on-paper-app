@@ -132,7 +132,7 @@ const ON_OFF_SELECT = 'team_id,player_id,minutes_on,minutes_off,poss_on,opp_poss
     + 'plus_minus_on,plus_minus_off,off_rtg_on,off_rtg_off,def_rtg_on,def_rtg_off,net_rtg_on,net_rtg_off,off_rtg_diff,def_rtg_diff,net_rtg_diff';
 
 /** A team's season net rating (sdv-db team_season_rates, split `all`, BB-D3): the in-game units' reference line. */
-export interface SeasonNetRow { team_id: number; games: number | null; net_rtg: number | null }
+interface SeasonNetRow { team_id: number; games: number | null; net_rtg: number | null }
 /** One row a team (~365 in college); a read at the cap is truncated, so it fails */
 const SEASON_RATES_LIMIT = 1000;
 

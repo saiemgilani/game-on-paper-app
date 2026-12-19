@@ -39,7 +39,7 @@ export function finderTeams(league: League): FinderTeam[] {
  * college football's seasons start at 2004, its box's first. ponytail: one floor for every league; a season the boxes don't
  * hold answers "no games", never an error.
  */
-export const FINDER_FIRST_SEASON = 2002;
+const FINDER_FIRST_SEASON = 2002;
 
 export interface GameFinderParams {
     league: League;

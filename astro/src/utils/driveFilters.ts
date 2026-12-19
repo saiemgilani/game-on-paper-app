@@ -24,8 +24,8 @@ export interface DriveFacts {
 }
 
 /** The Result column's red and green, the shading guide's groups (DriveRow.astro classText). */
-export const TURNOVER_RESULTS = ["TURNOVER", "DOWNS", "MISSED FG", "FUMBLE", "SAFETY", "INT"];
-export const SCORE_RESULTS = ["TD", "FG"];
+const TURNOVER_RESULTS = ["TURNOVER", "DOWNS", "MISSED FG", "FUMBLE", "SAFETY", "INT"];
+const SCORE_RESULTS = ["TD", "FG"];
 
 const GROUPS = ['score', 'turnover'] as const;
 
@@ -56,7 +56,7 @@ export function resultOptions(results: string[]): [string, string][] {
     return [['g:score', 'Scoring drives'], ['g:turnover', 'Turnovers'], ...each];
 }
 
-export function resultMatches(choice: string, d: Pick<DriveFacts, 'result' | 'group'>): boolean {
+function resultMatches(choice: string, d: Pick<DriveFacts, 'result' | 'group'>): boolean {
     if (!choice) return true;
     if (choice.startsWith('g:')) return d.group === choice.slice(2);
     return d.result === choice.slice(2);

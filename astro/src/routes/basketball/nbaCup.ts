@@ -18,7 +18,7 @@ export const CUP_VIEWS = [
     { key: 'bracket', label: 'Knockout' },
     { key: 'odds', label: 'Odds' },
 ] as const;
-export type CupView = (typeof CUP_VIEWS)[number]['key'];
+type CupView = (typeof CUP_VIEWS)[number]['key'];
 
 export interface NbaCupParams {
     seasons: number[];

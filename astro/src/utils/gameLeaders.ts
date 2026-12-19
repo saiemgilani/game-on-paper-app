@@ -21,7 +21,7 @@ export const TS_MIN_ATTEMPTS: Record<BasketballLeague, number> = { nba: 10, wnba
 export const MIN_MINUTES = 8;
 export const OVER_UNDER_N = 3;
 
-export const CATEGORIES: LeaderCategory[] = [
+const CATEGORIES: LeaderCategory[] = [
     { key: 'pts', label: 'PTS', title: 'Points' },
     { key: 'reb', label: 'REB', title: 'Total rebounds' },
     { key: 'ast', label: 'AST', title: 'Assists' },
@@ -36,7 +36,7 @@ export const CATEGORIES: LeaderCategory[] = [
 ];
 
 /** "7-15" -> [7, 15]; a dash (not recorded) is null. */
-export function madeAttempted(s: string): [number, number] | null {
+function madeAttempted(s: string): [number, number] | null {
     const m = /^(\d+)-(\d+)$/.exec(s);
     return m ? [Number(m[1]), Number(m[2])] : null;
 }
@@ -116,7 +116,7 @@ export function zoneOf(p: NbaPlay): Zone {
     return RIM.test(p.typeText ?? p.text) ? 'rim' : 'two';
 }
 
-export interface AssistPair { passer: number; scorer: number; ast: number; pts: number }
+interface AssistPair { passer: number; scorer: number; ast: number; pts: number }
 export interface AssistWeb {
     /** false when no made field goal in the game carries a second athlete (the feed links no assists): no pairs and no split */
     linked: boolean;

@@ -54,7 +54,7 @@ export const ADMIN_USERNAME_RE = /^[a-z0-9-]{2,24}$/;
 /** the Workers runtime refuses PBKDF2 above 100,000 iterations; every account uses exactly that */
 export const PBKDF2_ITER = 100_000;
 /** longer input is refused before hashing, so a huge form field costs nothing */
-export const MAX_PASSWORD_LEN = 256;
+const MAX_PASSWORD_LEN = 256;
 
 function b64Bytes(s: unknown, len: number): Uint8Array<ArrayBuffer> | null {
     if (typeof s !== 'string') return null;

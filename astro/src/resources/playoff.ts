@@ -27,7 +27,7 @@ const SCHEDULE_LIMIT = 5000;
 const SCHEDULE_COLUMNS = ['game_id', 'week', 'season_type', 'completed', 'neutral_site', 'home_id', 'home_points', 'away_id', 'away_points', 'notes'];
 const TEAM_COLUMNS = ['team_id', 'pos_team', 'conference', 'net_adj_epa'];
 
-export type PlayoffRound = 'quarterfinal' | 'semifinal' | 'final' | 'champion';
+type PlayoffRound = 'quarterfinal' | 'semifinal' | 'final' | 'champion';
 
 export interface PlayoffSeed {
     seed: number
@@ -38,7 +38,7 @@ export interface PlayoffSeed {
     reach: Record<PlayoffRound, number>
 }
 
-export interface PlayoffTeam {
+interface PlayoffTeam {
     team_id: string
     name: string
     conference: string

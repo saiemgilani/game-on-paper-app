@@ -20,8 +20,8 @@ export const SPLITS = ['all', 'home', 'away', 'close', 'clutch'] as const;
 export type Split = (typeof SPLITS)[number];
 
 /** The rated metrics of one split row; each has `<m>_rank` (1 = best), `<m>_pct` (0-100, higher = better) and `<m>_n`. */
-export const RATED = ['off_rtg', 'def_rtg', 'net_rtg', 'pace', 'efg_pct', 'tov_pct', 'orb_pct', 'ft_rate', 'opp_efg_pct', 'opp_tov_pct', 'opp_orb_pct', 'opp_ft_rate'] as const;
-export type Rated = (typeof RATED)[number];
+const RATED = ['off_rtg', 'def_rtg', 'net_rtg', 'pace', 'efg_pct', 'tov_pct', 'orb_pct', 'ft_rate', 'opp_efg_pct', 'opp_tov_pct', 'opp_orb_pct', 'opp_ft_rate'] as const;
+type Rated = (typeof RATED)[number];
 
 export type TeamSeasonRateRow = {
     season: number;
@@ -152,7 +152,7 @@ export function retrieveTeamLuck(league: BasketballLeague, season: number): Prom
 }
 
 /** One team-game's play-by-play totals (sdv-db team_game_possessions, split 'all'), the columns BB-G14's summed sets add. */
-export interface TeamGamePossRow {
+interface TeamGamePossRow {
     game_id: number | string;
     poss: number | null;
     opp_poss: number | null;

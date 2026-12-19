@@ -3,7 +3,7 @@
 // no imports, so both can load it.
 
 /** the GameOnPaper Discord server that holds #gop-inbox (ClaudeCowork ledgers/gop-inbox/config.json guild_id) */
-export const GOP_GUILD = '1575285163464728751';
+const GOP_GUILD = '1575285163464728751';
 
 /** a #gop-inbox post's thread
  * @param {string} id the thread id

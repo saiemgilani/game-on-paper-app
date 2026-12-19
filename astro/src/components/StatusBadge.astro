@@ -17,7 +17,7 @@
 // Narrowed to the variants an actual caller uses (Live: danger, QA: secondary) --
 // grep before adding one back; `warning`/`info` render white-on-yellow or
 // cyan at ~2:1 contrast and were never used.
-export type StatusVariant = 'danger' | 'secondary';
+type StatusVariant = 'danger' | 'secondary';
 
 interface Props {
     /** the pill's word -- short, one or two words */

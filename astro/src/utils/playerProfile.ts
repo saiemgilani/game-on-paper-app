@@ -15,8 +15,8 @@ import { formatNumber, formatPercent, formatRank, numberOrNull } from './misc';
 import type { SeasonRow } from './players';
 import type { UsageRow } from './usageBoard';
 
-export interface ProfileTeam { id: string; name: string }
-export interface ProfileRow { key: string; label: string; title: string; cells: { value: string; note: string | null }[] }
+interface ProfileTeam { id: string; name: string }
+interface ProfileRow { key: string; label: string; title: string; cells: { value: string; note: string | null }[] }
 export interface ProfileTable { teams: ProfileTeam[]; rows: ProfileRow[] }
 
 type Row = Record<string, unknown>;

@@ -33,7 +33,7 @@ export const LEDGER_COLUMNS = ['game_id', 'week', 'season_type', 'team_id', 'opp
     'raw_net_epa', 'schedule_adj', 'adj_net_epa', 'raw_contribution', 'schedule_contribution', 'contribution', 'net_adj_epa',
     'game_influence'];
 
-export interface LedgerGame extends LedgerRow { opponent: string }
+interface LedgerGame extends LedgerRow { opponent: string }
 
 export interface ScheduleEffect {
     /** the team's own net EPA/play on the fit's plays, unadjusted (sum of the raw parts) */
@@ -55,7 +55,7 @@ export interface ScheduleEffect {
 }
 
 /** Rows that do not add up to their own season value (to 1e-6) are not shown: the panel would contradict the number. */
-export const SUM_TOLERANCE = 1e-6;
+const SUM_TOLERANCE = 1e-6;
 
 const sideName = (g: SDVGame, teamId: string): string | undefined =>
     (String(g.home_id) === teamId ? g.home_team : String(g.away_id) === teamId ? g.away_team : undefined) || undefined;

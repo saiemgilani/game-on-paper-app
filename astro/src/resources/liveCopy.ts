@@ -11,7 +11,7 @@ import { ProcessorError } from './processorErrors'
  * reach the processor read). Off: never called, so no R2 read or write and no X-GOP-Live header (python/app.py
  * live_games_capped) -- the processor call is today's, byte for byte.
  */
-export const LIVE_COPY_FLAG = 'live-shared-copy';
+const LIVE_COPY_FLAG = 'live-shared-copy';
 export const liveCopyOn = (): boolean => FLAGS[LIVE_COPY_FLAG] === 'on';
 
 /** ESPN calls the game in progress (state 'in': halftime and a mid-game delay too), so it is read through the shared copy */
@@ -19,7 +19,7 @@ export const isLiveGame = (comp: any): boolean => comp?.status?.type?.state === 
 
 /** the oldest copy ever served (computed ten minutes ago): past it, a viewer whose refresh failed or who waits on another's
  * gets the processor's 503 page, as with no copy */
-export const LIVE_STALE_MAX_MS = 10 * 60 * 1000;
+const LIVE_STALE_MAX_MS = 10 * 60 * 1000;
 const R2_WAIT_MS = 2000;
 const within = <T,>(p: Promise<T>, what: string): Promise<T> => Promise.race([p,
     new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`live copy ${what} took over ${R2_WAIT_MS} ms`)), R2_WAIT_MS))]);

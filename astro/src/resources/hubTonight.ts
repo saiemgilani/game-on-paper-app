@@ -15,7 +15,7 @@ const TTL = 6 * 60 * 60;
 const BOX = 'game_id,athlete_id,athlete_display_name,team_id,team_abbreviation,opponent_team_abbreviation,minutes,points,field_goals_made,field_goals_attempted,free_throws_made,free_throws_attempted,offensive_rebounds,defensive_rebounds,rebounds,assists,steals,blocks,turnovers,fouls';
 // ponytail: the day's top scorers stand in for "every line" (an all-D-I day is ~4,000 rows and game score is not an API column);
 // a top-5 game score from outside the top 200 scorers is a 15-and-15 night on a full college slate. A game_score column if it matters.
-export const STANDOUT_CANDIDATES = 200;
+const STANDOUT_CANDIDATES = 200;
 
 /** A day's player_box lines, its top scorers first. Empty for a day the nightly has not ingested yet. */
 export async function retrieveDayBox(league: BasketballLeague, season: number, day: string): Promise<StandoutBoxRow[]> {

@@ -20,7 +20,7 @@ export interface Lens { key: LensKey; label: string; values: number[] }
 /** One charted play for the margin overlay and the readout: its period and clock, and the score after it. */
 export interface Moment { at: string; a: number; h: number }
 
-export const LENS_LABELS: Record<LensKey, string> = { model: 'Our model', naive: 'Score and clock only', market: 'Market prior' };
+const LENS_LABELS: Record<LensKey, string> = { model: 'Our model', naive: 'Score and clock only', market: 'Market prior' };
 export const LENS_NOTES: Record<LensKey, string> = {
     model: 'our model starts from the pregame prior',
     naive: 'score and clock only starts every game at 50%',
@@ -95,7 +95,7 @@ export function stretchText(from: Moment, to: Moment, wpFrom: number, wpTo: numb
 }
 
 /** Game-clock seconds elapsed at a play; null when its clock does not parse. */
-export function playTime(p: Pick<NbaPlay, 'period' | 'clock'>, regulation: number, periodSeconds: number): number | null {
+function playTime(p: Pick<NbaPlay, 'period' | 'clock'>, regulation: number, periodSeconds: number): number | null {
     const left = clockSeconds(p.clock);
     if (left == null) return null;
     const len = p.period > regulation ? 5 * 60 : periodSeconds;
@@ -109,7 +109,7 @@ export function stampAt(t: number, periods: number, regulation: number, periodSe
     return `${periodShort(p, regulation, kind)} ${fmtClock(Math.max(0, periodStart(p + 1, regulation, periodSeconds) - t))}`;
 }
 
-export interface Drought { side: 'home' | 'away'; seconds: number; from: number; to: number }
+interface Drought { side: 'home' | 'away'; seconds: number; from: number; to: number }
 export interface Peak { wp: number; play: NbaPlay }
 export interface FlowExtras {
     runs: Run[];
