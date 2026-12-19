@@ -198,6 +198,7 @@ describe("college (NM-0408, 'bball-college-coaches')", () => {
         rows.calls = [];
         const pre = await prepareBasketballCoaches(astroFor('https://gameonpaper.com/mbb/coaches?season=2013'), 'mbb');
         expect(rows.calls[0][1]).toBe('coach_careers'); // before the college tables start: the careers board
+        if (!('season' in pre)) throw new Error('Expected pre-season result');
         expect(pre.season).toBeNull();
     });
     test("a whole D-I season: every row, the producer's rank 1 first, the college coverage notice", async () => {

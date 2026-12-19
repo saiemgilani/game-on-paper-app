@@ -1,5 +1,6 @@
 // ACC-2026-0360 ('bball-scatter-extras', owner 2026-12-12 NM-0396): football's chart-builder extras on the basketball
 // scatter. Helpers on real 2025-26 rows (the byte-identity suite's season player rows), and the page with the flag on and off.
+import { renderLocals } from '../helpers/renderLocals';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -106,7 +107,7 @@ describe('/nba/scatter with and without the flag', () => {
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
     const render = async (flags: Record<string, boolean>) => {
         const { default: Page } = await import('../../src/pages/nba/scatter.astro');
-        return container.renderToString(Page, { request: new Request('https://gameonpaper.com/nba/scatter?season=2026'), locals: { flagOverrides: { nba: true, 'bball-impact-scatter': false, ...flags } } as App.Locals });
+        return container.renderToString(Page, { request: new Request('https://gameonpaper.com/nba/scatter?season=2026'), locals: renderLocals({ flagOverrides: { nba: true, 'bball-impact-scatter': false, ...flags } }) });
     };
 
     test('on: the flag root, the generated title, Copy link and the summary around the same explorer', async () => {
@@ -122,7 +123,7 @@ describe('/nba/scatter with and without the flag', () => {
 
     test('a shared link opens on its axes in the server\'s HTML (no switch after hydration); a foreign axis keeps the default', async () => {
         const { default: Page } = await import('../../src/pages/nba/scatter.astro');
-        const at = (q: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/nba/scatter?season=2026${q}`), locals: { flagOverrides: { nba: true, 'bball-impact-scatter': false, 'bball-scatter-extras': true } } as App.Locals });
+        const at = (q: string) => container.renderToString(Page, { request: new Request(`https://gameonpaper.com/nba/scatter?season=2026${q}`), locals: renderLocals({ flagOverrides: { nba: true, 'bball-impact-scatter': false, 'bball-scatter-extras': true } }) });
         expect(await at('&x=tsPct&y=usgPct')).toMatch(/id="nba-scatter-title">USG% vs TS% \(NBA 2025-26\)</);
         expect(await at('&x=netRtg&y=usgPct')).toMatch(/id="nba-scatter-title">USG% vs PTS\/g \(NBA 2025-26\)</);
     }, 60_000);

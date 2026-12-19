@@ -225,6 +225,7 @@ export function gradeLocalStoreLoads(loads, stores) {
  * challenged after its retries, or any Lighthouse path whose every run was challenged, sends the whole run there.
  * `loads` are page-phase loads ({ url, status, blocked }); `paths` maps a Lighthouse path to { blocked, status }.
  */
+/** @param {{loads?: Array<{url: string, status: number, blocked: boolean}>, paths?: object, bypass?: boolean}} options */
 export function fallbackReason({ loads = [], paths = {}, bypass = false }) {
     const how = bypass ? 'even with the bypass cookie' : 'and no bypass cookie was set (secret CF_EVIDENCE_BYPASS)';
     const name = (xs) => xs.slice(0, 3).join(', ') + (xs.length > 3 ? `, +${xs.length - 3} more` : '');
@@ -299,6 +300,7 @@ export function flagSummary(featuresSrc, flag) {
  * local build (`method` 'local-build') grades less (no LCP, no KV/R2 pages), so its digest differs from a production
  * card with the same statuses: a vote cast on one never carries to the other. A production card's digest is unchanged.
  */
+/** @param {string | null} [noteRev] */
 export function verdictDigest(checks, prs, noteRev = null, gates = {}, method = 'production-preview') {
     const statuses = Object.fromEntries(Object.keys(checks).sort().map((k) => [k, checks[k].status]));
     const g = Object.fromEntries(Object.keys(gates).sort().map((k) => [k, gates[k]]));

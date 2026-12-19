@@ -1,6 +1,7 @@
 // BB-G12 ('bball-rank-neighbors'): football's nearby-rank lists on the basketball team pages, on real Data API reads
 // (fixtures/README.md, "BB-G12 nearby ranks"): every 2025-26 NBA team_strength row and Duke's D-I top 12 by net rating,
 // twelve measures each. Player lists are held (no producer-ranked player table with a minimum yet): no read, no section.
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -149,7 +150,7 @@ describe('rendered', () => {
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
     const render = async (file: string, url: string, id: string, flags: Record<string, boolean>) => {
         const { default: Page } = await import(/* @vite-ignore */ `../src/pages/nba/${file}`);
-        return container.renderToString(Page, { params: { id }, request: new Request(`https://gameonpaper.com${url}`), locals: { flagOverrides: { nba: true, ...flags } } as App.Locals });
+        return container.renderToString(Page, { params: { id }, request: new Request(`https://gameonpaper.com${url}`), locals: renderLocals({ flagOverrides: { nba: true, ...flags } }) });
     };
     test('team page: the Nearby ranks section, its link, twelve tables, the Nets row marked', async () => {
         const html = await render('team/[id].astro', `/nba/team/${NETS}?season=2026`, String(NETS), ON);
@@ -183,7 +184,7 @@ describe('rendered, empty', () => {
         reads.teams.mockResolvedValue([]);
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const { default: Page } = await import('../src/pages/nba/team/[id].astro');
-        const html = await container.renderToString(Page, { params: { id: String(NETS) }, request: new Request(`https://gameonpaper.com/nba/team/${NETS}?season=2026`), locals: { flagOverrides: { nba: true, ...ON } } as App.Locals });
+        const html = await container.renderToString(Page, { params: { id: String(NETS) }, request: new Request(`https://gameonpaper.com/nba/team/${NETS}?season=2026`), locals: renderLocals({ flagOverrides: { nba: true, ...ON } }) });
         const section = html.split('id="nearby-ranks"')[1].split('</section>')[0];
         expect(section).toContain('There are no 2025-26 ranks for Brooklyn Nets.');
         expect(section).not.toContain('<table');

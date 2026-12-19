@@ -1,4 +1,5 @@
 ---
+import { rowCollapse } from '../../../utils/rowCollapse';
 import type { ProcessedPlay } from "../../../resources/python"
 import { teamLogoUrl } from '../../../utils/league';
 import { leaguePath } from "../../../utils/league"
@@ -39,7 +40,7 @@ const ids = playIcons(play as any);
 const shouldMarkExplosive = ids.includes("explosive")
 ---
 
-<tr role="row" data-period={play.period} data-play-row="1" data-bs-toggle={expandable ? "collapse" : ""} href={expandable ? `#play-${prefix}-${play.game_play_number}` : ''} class=`accordion-toggle ${classText}`>
+<tr role="row" data-period={play.period} data-play-row="1" {...rowCollapse(expandable, expandable ? `#play-${prefix}-${play.game_play_number}` : '')} class=`accordion-toggle ${classText}`>
     <td role="cell" style="text-align: left;">{gameClock}</td>
     <td role="cell" class="text-center"><a href={leaguePath(Astro.locals.league, `/year/${play.season}/team/${play.start.pos_team.id}`)}><img class={`img-fluid team-logo-${play.start.pos_team.id}`} width="35px" src={teamLogoUrl(Astro.locals.league, play.pos_team, false)} alt={`ESPN team id ${play.start.pos_team.id}`}/></a></td>
     <td role="cell" class="pbp-text" style="text-align: left;">({downText}) {play.text} - {play.scoringPlay ? (<strong>{cleanAbbreviation(awayTeam)} {play.awayScore}, {cleanAbbreviation(homeTeam)} {play.homeScore}</strong>) : (<span>{cleanAbbreviation(awayTeam)} {play.awayScore}, {cleanAbbreviation(homeTeam)} {play.homeScore}</span>)}</td>

@@ -1,3 +1,4 @@
+import { z } from 'astro/zod';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -83,10 +84,10 @@ describe('the write routes answer 413 past their cap', () => {
         expect(res.status).toBe(303);
         const link = await previewLinkPost(ctx(post('/admin/api/preview-link', JSON.stringify({ path: '/nba' }), jsonType)));
         expect(link.status).toBe(200);
-        expect(new URL((await link.json()).url).pathname).toBe('/nba'); // the body was read, not defaulted to /
+        expect(new URL(z.object({ url: z.string() }).parse(await link.json()).url).pathname).toBe('/nba'); // the body was read, not defaulted to /
         const cache = { invalidate: async () => {}, set: () => {} };
         const purged = await purgePost({ ...ctx(post('/admin/api/purge-game', JSON.stringify({ ids: ['401628374'] }), jsonType)), cache });
-        expect(Object.keys((await purged.json()).results)).toEqual(['401628374']); // the id came from the body
+        expect(Object.keys(z.object({ results: z.record(z.string(), z.string()) }).parse(await purged.json()).results)).toEqual(['401628374']); // the id came from the body
         const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
         const logged = await clientLogPost(ctx(post('/api/client-log', JSON.stringify({ type: 'web_vital', name: 'LCP', value: 1200, path: '/' }), jsonType)));
         expect(logged.status).toBe(200);

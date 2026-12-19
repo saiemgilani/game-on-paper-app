@@ -13,7 +13,7 @@ vi.mock('astro:env/server', () => ({
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
-import { memEnv } from './helpers/memKV';
+import { memEnv, SESSION as kv } from './helpers/memKV';
 import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -23,7 +23,6 @@ import { mintProCookie, PRO_AUTH_NONCE_COOKIE, PRO_COOKIE, PRO_COOKIE_TTL_S, pro
 import { createLoginToken, proSessionEmail, redeemLoginSession, redeemLoginToken, signOutEverywhere } from '../src/resources/pro';
 import { POST as profile } from '../src/pages/account/profile';
 
-const kv = memEnv.SESSION;
 const nowS = () => Math.floor(Date.now() / 1000);
 const header = async (email: string, mintedS: number) => `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret', mintedS)}`;
 const soon = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
@@ -155,7 +154,7 @@ describe('sign out everywhere', () => {
         // every cookie minted before the press expires before the key does
         expect(kv.m.get('pro:since:a@example.com')!.exp!).toBeGreaterThanOrEqual(Math.floor(pressed / 1000) * 1000 + PRO_COOKIE_TTL_S * 1000);
         const put = kv.put.bind(kv);
-        vi.spyOn(kv, 'put').mockImplementation(async (k: string, ...rest: any[]) => { if (k.startsWith('pro:since:')) throw new Error('429'); return put(k, ...rest); });
+        vi.spyOn(kv, 'put').mockImplementation(async (k, ...rest) => { if (k.startsWith('pro:since:')) throw new Error('429'); return put(k, ...rest); });
         expect((await press(await header('a@example.com', nowS()))).headers.get('location')).toContain('signout-failed');
         vi.restoreAllMocks();
         for (const junk of ['junk', '', ' ', '0', '-5', '1e3']) {

@@ -1,5 +1,6 @@
 // astro/test/mbb/pages.render.test.ts
 // Every MBB dashboard page on the real captures (Task 2), through the real loaders; only resources/nbaShots is mocked.
+import { renderLocals } from '../helpers/renderLocals';
 import { ldOfType } from '../helpers/jsonLd';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -74,12 +75,12 @@ let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 async function page(file: string, url: string, params: Record<string, string> = {}) {
     const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/mbb/${file}`);
-    return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false } } as App.Locals });
+    return container.renderToString(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-hub': false } }) });
 }
 /** The same render as a Response, for its headers. */
 async function pageResponse(file: string, url: string, params: Record<string, string> = {}) {
     const { default: Page } = await import(/* @vite-ignore */ `../../src/pages/mbb/${file}`);
-    return container.renderToResponse(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: { preview: true, flagOverrides: { 'bball-hub': false } } as App.Locals });
+    return container.renderToResponse(Page, { params, request: new Request(`https://gameonpaper.com${url}`), locals: renderLocals({ preview: true, flagOverrides: { 'bball-hub': false } }) });
 }
 const noScripts = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, '');
 const plain = (h: string) => noScripts(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

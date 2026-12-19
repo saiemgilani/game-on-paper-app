@@ -62,7 +62,8 @@ function dispatch(given: { tags?: string; game_ids?: string }) {
         writeFileSync(curlFile, '');
         writeFileSync(sshFile, '');
         // nothing from the outer environment may stand in for a variable the step does not map
-        const outer = Object.fromEntries(Object.entries(process.env).filter(([k]) => !(k in stepEnv) && !['TAGS', 'GAME_IDS'].includes(k)));
+        const outer = { ...process.env };
+        for (const k of Object.keys(outer)) if (k in stepEnv || ['TAGS', 'GAME_IDS'].includes(k)) Reflect.deleteProperty(outer, k);
         const run = spawnSync('bash', ['-c', `PATH="$(cd "$STUB_DIR" && pwd):$PATH"\n${stepRun}`], {
             encoding: 'utf8',
             env: { ...outer, ...env, STUB_DIR: dir, CURL_ARGS: curlFile, SSH_ARGS: sshFile },

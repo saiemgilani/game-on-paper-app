@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -93,7 +94,7 @@ async function render(league: 'cfb' | 'nfl', id: string, query: string) {
         request: new Request(`https://gameonpaper.com${path}${query}`),
         // the pages are behind the 'player-pages' flag, so the only viewer who
         // reaches one holds the preview cookie
-        locals: { preview: true },
+        locals: renderLocals({ preview: true }),
     });
 }
 const renderPage = (league: 'cfb' | 'nfl', id: string, season: number) => render(league, id, `?season=${season}`);
@@ -1171,7 +1172,7 @@ describe('nearby ranks on the player page', () => {
         rankedRowsCalls = 0;
         const off = await container.renderToString(Page, {
             params: { id: '4433971' }, request: new Request('https://gameonpaper.com/players/4433971?season=2024'),
-            locals: { preview: true, flagOverrides: { 'rank-neighbors': false } },
+            locals: renderLocals({ preview: true, flagOverrides: { 'rank-neighbors': false } }),
         });
         expect(off).not.toContain('data-neighbor-ranks');
         // program risk #3: the flag-off gate has to stop the read, not just hide

@@ -3,7 +3,8 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { GLOBAL_GROUP_LIST, SEASON_GROUP_MAP, groupsForSeason } from '../src/resources/schedule';
-import { AVAILABLE_SEASONS } from '../src/utils/constants';
+import { LEAGUES } from '../src/utils/league';
+import { AVAILABLE_SEASONS, CURRENT_YEAR } from '../src/utils/constants';
 
 // 'disagreed-results' is on, so a CFB loadWeek also reads the week's Paper Index rows: answered here with none (a
 // week without such a final), so the route's cache config is the games read's alone, as before the flag
@@ -19,6 +20,12 @@ const label = (season: number, id: number) => groupsForSeason(season).find((g) =
 const ids = (season: number) => groupsForSeason(season).map((g) => g.id);
 
 describe('groupsForSeason', () => {
+    test('the CFB picker includes every published season through the build year, in order', () => {
+        const years = Object.keys(SEASON_GROUP_MAP).map(Number).filter(year => year >= 2004 && year <= CURRENT_YEAR);
+        expect(LEAGUES.cfb.seasons).toEqual(years);
+        expect(AVAILABLE_SEASONS).toEqual(years);
+    });
+
     test('ESPN 179 carries each season\'s OVC-lineage name; 26 is the OVC only up to 2022', () => {
         expect(label(2022, 26)).toBe('OVC');
         expect(label(2022, 179)).toBeUndefined();

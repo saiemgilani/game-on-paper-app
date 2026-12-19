@@ -18,6 +18,7 @@ export const VERSIONED_KINDS = ['css', 'js'];
 
 /** `/assets/<kind>/<file>` -> `/assets/<kind>-v/<name>.<12 hex of sha256><ext>`, for every .css and .js file. */
 export function versionedAssetMap(publicDir) {
+    /** @type {Record<string, string>} */
     const map = {};
     for (const kind of VERSIONED_KINDS) {
         let entries;

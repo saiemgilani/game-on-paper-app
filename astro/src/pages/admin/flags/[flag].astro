@@ -240,6 +240,7 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
 </style>
 
 <script>
+  import { selectElement } from '../../../utils/selectElement';
   const root = document.getElementById('admin-flag');
   const err = document.getElementById('fl-error');
   let busy = false;
@@ -255,7 +256,7 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
         body.lag = { producer: fd.get('producer'), expected: fd.get('expected') };
         body.backfill = [...form.querySelectorAll<HTMLElement>('[data-backfill]')].map((row) => ({
           item: row.querySelector<HTMLInputElement>('[name=item]')!.value,
-          when: row.querySelector<HTMLSelectElement>('[name=when]')!.value,
+          when: selectElement(row, '[name=when]')!.value,
           done: row.querySelector<HTMLInputElement>('[name=done]')!.checked,
         }));
       } else {

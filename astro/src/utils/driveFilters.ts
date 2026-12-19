@@ -1,3 +1,5 @@
+import { selectElement } from './selectElement';
+
 // G23 (ACC-2026-0152), 'game-drive-filters': the game page's Drives section gets a filter and sort bar
 // (components/game/drives/DrivesTable.astro). Each drive's summary row carries what the bar reads as data attributes;
 // the bar's script (DriveFilterBar.astro) hides and reorders the row pairs (summary + chart) in the page. Pure, so the
@@ -109,7 +111,7 @@ export function wireDriveFilters(root: ParentNode): void {
         const pairs = [...tbody.querySelectorAll<HTMLTableRowElement>('tr[data-drive-order]')]
             .map((row) => ({ row, chart: row.nextElementSibling as HTMLElement | null, facts: readFacts(row) }));
         const count = bar.querySelector<HTMLElement>('[data-drive-count]');
-        const choice = (k: keyof DriveChoice) => bar.querySelector<HTMLSelectElement>(`[data-drive-choice="${k}"]`)?.value ?? '';
+        const choice = (k: keyof DriveChoice) => selectElement(bar, `[data-drive-choice="${k}"]`)?.value ?? '';
         const apply = () => {
             const c: DriveChoice = { team: choice('team'), period: choice('period'), result: choice('result'), sort: choice('sort') };
             let shown = 0;
@@ -117,10 +119,10 @@ export function wireDriveFilters(root: ParentNode): void {
                 const visible = driveVisible(c, p.facts);
                 shown += visible ? 1 : 0;
                 p.row.hidden = !visible;
-                tbody.append(p.row);
+                tbody.appendChild(p.row);
                 if (p.chart) {
                     p.chart.hidden = !visible;
-                    tbody.append(p.chart);
+                    tbody.appendChild(p.chart);
                 }
             }
             if (count) count.textContent = shown === pairs.length ? '' : `Showing ${shown} of ${pairs.length} drives`;

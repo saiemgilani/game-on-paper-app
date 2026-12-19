@@ -101,6 +101,11 @@ describe('the server copy against the chart', () => {
         try {
             const { render } = await import('svelte/server');
             const { default: WinProbabilityChart } = await import('../src/components/charts/WinProbabilityChart.svelte');
+            const required = ['id', 'homeComp', 'awayComp', 'gameStatus', 'homeTeamSpread', 'overUnder', 'plays', 'percentiles', 'gei'] as const;
+            function assertChartProps(value: Record<string, unknown>): asserts value is import('svelte').ComponentProps<typeof WinProbabilityChart> {
+                for (const key of required) if (!(key in value)) throw new Error('Missing chart prop ' + key);
+            }
+            assertChartProps(props);
             return render(WinProbabilityChart, { props }).body;
         } finally {
             vi.unstubAllGlobals();

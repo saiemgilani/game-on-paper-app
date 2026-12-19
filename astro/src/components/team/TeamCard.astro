@@ -9,7 +9,7 @@ import { cleanLocation, generateColorRampValue, getNumberWithOrdinal, isTeamFavo
 interface Props {
     team: ESPNTeam
     season: string | number
-    teamSeason: SDVTeamSeasonInformation
+    teamSeason: SDVTeamSeasonInformation | null
     summary?: SDVTeamSummary | null
     hideNavigation: boolean
 }
@@ -22,10 +22,10 @@ const league = Astro.locals.league ?? DEFAULT_LEAGUE;
 const teamCount = teamCountOf(summary, league);
 
 
-const overall = teamSeason.record || "0-0";
+const overall = teamSeason ? teamSeason.record || "0-0" : "—";
 
 let conf = ""
-if (teamSeason.confRecord) {
+if (teamSeason?.confRecord) {
     // nfl.espn_schedule's conference_game is nflverse div_game, so the split is a division record there
     conf = ` (${league === 'nfl' ? 'Div' : 'Conf'}: ${teamSeason.confRecord})`;
 } else {

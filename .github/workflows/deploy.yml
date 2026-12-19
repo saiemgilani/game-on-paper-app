@@ -149,10 +149,7 @@ jobs:
           repository: saiemgilani/game-on-paper-app
       - name: Resolve sportsdataverse-py main
         id: sdvpy
-        # The image re-resolves sportsdataverse-py main at build time; this SHA is
-        # the cache-buster that makes a new main commit invalidate that layer. A
-        # repository_dispatch from sportsdataverse-py carries it directly -- through env
-        # and checked as a sha, never interpolated into the script.
+        # Use the dispatched revision or take one snapshot of main.
         env:
           DISPATCH_SHA: ${{ github.event.client_payload.sportsdataverse_py_sha }}
         run: |
@@ -164,39 +161,36 @@ jobs:
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a sportsdataverse-py sha: '$sha'"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "sportsdataverse-py main @ $sha"
-      - name: Publish Python container to GitHub
-        uses: mr-smithers-excellent/docker-build-push@d5c61b2f16a7e023c9bc5a81335ad0030486980d # v7.2
-        with:
-          image: saiemgilani/game-on-paper-python-api
-          registry: ghcr.io
-          username: ${{ secrets.GH_USERNAME }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-          directory: ./python
-          dockerfile: ./python/Dockerfile
-          addLatest: true
-          tags: ${{ github.sha }}
-          buildArgs: SDV_PY_MAIN_SHA=${{ steps.sdvpy.outputs.sha }}
-      # what the image actually installed (it re-resolves main, which can move past the sha
-      # above): deploy-web keys the API-layer cache on it. Before the host deploy, so a
-      # failure here leaves the running API alone. The tag is docker-compose.do.yml's image.
-      - name: sportsdataverse-py the image installed
+      - name: Build and test the processor candidate
+        id: candidate
+        env:
+          REVISION: ${{ steps.sdvpy.outputs.sha }}
+        run: bash scripts/test-processor-image.sh "$REVISION"
+      - name: Publish the tested image and pin Compose to its digest
+        env:
+          IMAGE: ${{ steps.candidate.outputs.image }}
+          REVISION: ${{ steps.candidate.outputs.revision }}
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          sha="$(docker run --rm --entrypoint cat "ghcr.io/saiemgilani/saiemgilani/game-on-paper-python-api:${GITHUB_SHA}" /code/sdv_py_sha.txt)"
-          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the image reports no sportsdataverse-py sha: '$sha'"; exit 1; }
-          printf '%s' "$sha" > sdv_py_sha.txt
-          echo "image installed sportsdataverse-py @ $sha"
+          set -euo pipefail
+          repo=ghcr.io/saiemgilani/saiemgilani/game-on-paper-python-api
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GH_USERNAME" --password-stdin
+          docker tag "$IMAGE" "$repo:$GITHUB_SHA"
+          docker push "$repo:$GITHUB_SHA"
+          digest=$(docker image inspect "$IMAGE" --format '{{range .RepoDigests}}{{println .}}{{end}}' | sed -n "s|^$repo@||p")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          grep -Fq "$repo:REPLACE_ME" docker-compose.do.yml
+          sed -i "s|:REPLACE_ME|@$digest|" docker-compose.do.yml
+          docker tag "$IMAGE" "$repo:latest"
+          docker push "$repo:latest"
+          printf '%s' "$REVISION" > sdv_py_sha.txt
+          echo "Deploying $repo@$digest with sportsdataverse-py $REVISION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdv-py-sha
           path: sdv_py_sha.txt
           retention-days: 30  # GitHub's re-run window: a re-run deploy-web still finds it
-      - name: Update SHA for docker compose
-        run: |
-          DOCKER_COMPOSE_CONTENT="$(cat ./docker-compose.do.yml)"
-          SHA="${{ github.sha }}"
-          DOCKER_COMPOSE_CONTENT="${DOCKER_COMPOSE_CONTENT//REPLACE_ME/$SHA}"
-          echo "$DOCKER_COMPOSE_CONTENT" > ./docker-compose.do.yml
-          cat ./docker-compose.do.yml
       - name: Configure SSH
         run: |
           mkdir -p ~/.ssh

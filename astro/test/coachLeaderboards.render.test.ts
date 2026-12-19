@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -40,7 +41,7 @@ async function renderBoard(league: 'cfb' | 'nfl', board: string, opts: { season?
         request: new Request(`https://gameonpaper.com${path}`),
         // the boards are behind the 'coaches' flag, so the only viewer who reaches
         // one holds the preview cookie -- render as that viewer (header entry included)
-        locals: { league, preview: opts.preview ?? true, ...(opts.flagOverrides ? { flagOverrides: opts.flagOverrides } : {}) },
+        locals: renderLocals({ league, preview: opts.preview ?? true, ...(opts.flagOverrides ? { flagOverrides: opts.flagOverrides } : {}) }),
     });
 }
 
@@ -448,7 +449,7 @@ describe('nfl page files render the shared component as NFL', () => {
         const html = await container.renderToString(Page, {
             params: { year: '2024', board: 'fourth-downs' },
             request: new Request('https://gameonpaper.com/nfl/year/2024/coaches/fourth-downs'),
-            locals: { preview: true },
+            locals: renderLocals({ preview: true }),
         });
         expect(html).toContain('2024 NFL Head Coach Fourth Down Decisions');
         expect(html).toContain('href="/nfl/year/2024/team/12"');
@@ -460,7 +461,7 @@ describe('nfl page files render the shared component as NFL', () => {
         const html = await container.renderToString(Page, {
             params: { board: 'pace' },
             request: new Request('https://gameonpaper.com/nfl/coaches/pace'),
-            locals: { preview: true },
+            locals: renderLocals({ preview: true }),
         });
         expect(html).toContain('NFL Head Coach Career Pace: Seconds per Play');
         expect(html).toContain(`href="/nfl/year/${METRIC_YEAR}/coaches/pace"`);
@@ -471,7 +472,7 @@ describe('nfl page files render the shared component as NFL', () => {
         const html = await container.renderToString(Page, {
             params: { year: '2024', board: 'pace' },
             request: new Request('https://gameonpaper.com/year/2024/coaches/pace'),
-            locals: { preview: true },
+            locals: renderLocals({ preview: true }),
         });
         expect(html).toContain('2024 College Football Head Coach Pace');
         expect(html).toContain('href="/year/2024/team/12"');
@@ -534,7 +535,7 @@ describe('the current season Situations board early in the year', () => {
             const res = await container.renderToResponse(Page, {
                 params: { year: `${CURRENT_YEAR}`, board: 'situations' },
                 request: new Request(`https://gameonpaper.com/year/${CURRENT_YEAR}/coaches/situations?season_view=current`),
-                locals: { preview: true },
+                locals: renderLocals({ preview: true }),
             });
             expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
             return res.text();

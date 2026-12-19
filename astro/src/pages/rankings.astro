@@ -156,8 +156,9 @@ const viewHref = (view: RankingsView) => rankingsHref({ view, poll: shown });
     </div>
     <DarkModeLogos teamIds={teamIds} />
     <script>
+        import { selectElement } from '../utils/selectElement';
         import { carryAdminParams } from "../utils/adminView";
-        const sel = document.querySelector<HTMLSelectElement>("[data-poll-select]");
+        const sel = selectElement(document, "[data-poll-select]");
         sel?.addEventListener("change", () => {
             window.location.href = carryAdminParams(`/rankings?poll=${sel.value}`, window.location.search);
         });

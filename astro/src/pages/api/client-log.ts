@@ -28,10 +28,11 @@ export const POST: APIRoute = async (context) => {
     if (capped === null) return json({ ok: false }, 413);
     const body = await capped?.json().catch(() => null);
     const cookie = context.request.headers.get('cookie');
+    const isFeature = typeof body === 'object' && body !== null && 'type' in body && body.type === 'feature';
     // the evidence job's loads and a crawler's are not a reader's
-    if (body?.type === 'feature' && isJobRequest(cookie, context.request.headers.get('user-agent') ?? '')) return json({ ok: true }, 200);
+    if (isFeature && isJobRequest(cookie, context.request.headers.get('user-agent') ?? '')) return json({ ok: true }, 200);
     const event = validateClientEvent(body ?? {}, context.request.headers.get('user-agent') ?? '',
-      ip === 'unknown' ? null : ip, body?.type === 'feature' ? await viewerTier(cookie) : undefined);
+      ip === 'unknown' ? null : ip, isFeature ? await viewerTier(cookie) : undefined);
     if (!event) return json({ ok: false }, 400);
     // a signed-in customer's script error carries their key (never the address), for /admin's Customers tab
     if (event.table === 'error_log' && cookie?.includes('gop_pro=')) {

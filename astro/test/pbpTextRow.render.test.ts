@@ -5,6 +5,7 @@
 // captured ON MAIN (7df72684a, a detached worktree), so the layout measured against main is main's layout. Basketball's
 // plain table (controls off) is main's markup untouched: stacked it was longer at every phone width. A later change to
 // these tables updates the pins with `vitest -u`; the additions stay checked below.
+import { renderLocals } from './helpers/renderLocals';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +37,7 @@ const football = async (league: string, file: string, props: { expandable?: bool
 }));
 const basketball = async (lg: BasketballLeague, id: string, controls: boolean) => normalize(await container.renderToString(NbaPlaysTable, {
     props: { game: bball(lg, id) }, request: new Request(`https://gameonpaper.com/${lg}/game/${id}`),
-    locals: { league: lg, preview: true, flagOverrides: { 'bball-pbp-controls': controls } } as App.Locals,
+    locals: renderLocals({ league: lg, preview: true, flagOverrides: { 'bball-pbp-controls': controls } }),
 }));
 
 /** the markup less exactly what the stacked row adds: what is left must be main's markup */

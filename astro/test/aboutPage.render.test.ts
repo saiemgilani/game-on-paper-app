@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test } from 'vitest';
 
@@ -7,7 +8,7 @@ beforeAll(async () => { container = await AstroContainer.create(); });
 
 const footer = async (locals: Record<string, unknown>) => {
     const { default: Footer } = await import('../src/components/Footer.astro');
-    return container.renderToString(Footer, { locals: locals as App.Locals });
+    return container.renderToString(Footer, { locals: renderLocals(locals) });
 };
 
 describe('footer About link', () => {

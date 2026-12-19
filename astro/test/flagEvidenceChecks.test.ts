@@ -146,7 +146,7 @@ describe('Cloudflare and the local-build fallback', () => {
     });
 
     test('a store-reading page on a local build fails only on a broken request, and never passes', () => {
-        const load = (problems) => ({ route: '/predictions', device: 'mobile', ok: !problems.length, problems });
+        const load = (problems: string[]) => ({ route: '/predictions', device: 'mobile', ok: !problems.length, problems });
         const stores = ['KV: pred:v1:'];
         expect(gradeLocalStoreLoads([load([])], stores).status).toBeUndefined();
         expect(gradeLocalStoreLoads([load(['no [data-flag="x"]'])], stores)).toMatchObject({ status: undefined, reason: expect.stringContaining('Seen: /predictions') });
@@ -157,7 +157,7 @@ describe('Cloudflare and the local-build fallback', () => {
 
     test('any page load or any fully challenged Lighthouse path sends the run to the local build', () => {
         const ok = { url: 'https://gameonpaper.com/preview/nba', status: 200, blocked: false };
-        const hit = (path, status = 403) => ({ url: `https://gameonpaper.com${path}`, status, blocked: true });
+        const hit = (path: string, status = 403) => ({ url: `https://gameonpaper.com${path}`, status, blocked: true });
         expect(fallbackReason({ loads: [ok, ok] })).toBeNull();
         const r = fallbackReason({ loads: [ok, hit('/preview/nba/teams'), hit('/mbb', 429)], bypass: true });
         expect(r).toBe('Cloudflare challenged 2 of 3 page loads (HTTP 403/429: /preview/nba/teams, /mbb) even with the bypass cookie');

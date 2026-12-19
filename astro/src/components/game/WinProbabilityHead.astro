@@ -32,7 +32,7 @@ const awayTeam = awayComp.team;
 const lastPlay = plays[plays.length - 1];
 const geiVal = Math.round((gei || 0) * 100) / 100;
 const geiPctl = geiRamp(percentiles, geiVal);
-const geiTitle = `%ile: ${getNumberWithOrdinal(geiPctl.pctl)}\nMost Boring: ${geiPctl.min}\nMedian: ${geiPctl.mid}\nMost Exciting: ${geiPctl.max}`;
+const geiTitle = geiPctl.pctl == null ? "%ile: unavailable" : `%ile: ${getNumberWithOrdinal(geiPctl.pctl)}\nMost Boring: ${geiPctl.min}\nMedian: ${geiPctl.mid}\nMost Exciting: ${geiPctl.max}`;
 const spread = parseFloat(String(homeTeamSpread));
 const printSpread = spread > 0 ? `${cleanAbbreviation(homeTeam)} -${homeTeamSpread}` : spread < 0 ? `${cleanAbbreviation(awayTeam)} ${homeTeamSpread}` : 'PUSH';
 const GEI_HELP = "Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.";

@@ -185,7 +185,7 @@ const gameInProgress = !(gameStatus.type.completed == true) && ((gameStatus.type
 
 const geiVal = (Math.round((gei || 0) * 100) / 100) 
 const geiPctl = geiGenerateColorRampValue(geiVal)
-const geiTitle = `%ile: ${getNumberWithOrdinal(geiPctl.pctl)}\nMost Boring: ${geiPctl.min}\nMedian: ${geiPctl.mid}\nMost Exciting: ${geiPctl.max}`;
+const geiTitle = geiPctl.pctl == null ? "%ile: unavailable" : `%ile: ${getNumberWithOrdinal(geiPctl.pctl)}\nMost Boring: ${geiPctl.min}\nMedian: ${geiPctl.mid}\nMost Exciting: ${geiPctl.max}`;
 
 // The shareable image: title band, the chart on the page background, URL footer.
 // Colours and font are the page's, read when the chart drew (see generateChart), so the

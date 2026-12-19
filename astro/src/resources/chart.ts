@@ -20,7 +20,7 @@ export function chartTeamLogo(league: League, teamId: string | number, dark: boo
 // canvas's computed `color`), faded. 0.3 on white reads as a grid line; 0.2 on the dark background keeps
 // the grid quiet under the brighter axis lines.
 export function chartGridColor(ink: string, dark: boolean): string {
-    return color(ink).alpha(dark ? 0.2 : 0.3).rgbString();
+    return color(ink).alpha(dark ? 0.2 : 0.3).rgbString() ?? ink;
 }
 
 type GridContext = { tick?: { value?: number } };
@@ -30,7 +30,7 @@ type GridContext = { tick?: { value?: number } };
 // nearly as dark, so the zero line disappeared into the grid.
 export function chartGridLines(ink: string, dark: boolean) {
     const grid = chartGridColor(ink, dark);
-    const zero = color(ink).alpha(0.75).rgbString();
+    const zero = color(ink).alpha(0.75).rgbString() ?? ink;
     return {
         color: (c: GridContext) => (c.tick?.value === 0 ? zero : grid),
         lineWidth: (c: GridContext) => (c.tick?.value === 0 ? 2 : 1),

@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -148,7 +149,7 @@ describe('nfl page file renders the shared component as NFL', () => {
         const html = await container.renderToString(Page, {
             params: { year: '2025', category: 'differential' },
             request: new Request('https://gameonpaper.com/nfl/year/2025/teams/differential'),
-            locals: {},
+            locals: renderLocals({}),
         });
         expect(html).toContain('2025 NFL Team Rankings by Net EPA per Play');
         expect(html).toContain('href="/nfl/year/2025/team/14"');
@@ -161,7 +162,7 @@ describe('nfl page file renders the shared component as NFL', () => {
         const html = await container.renderToString(Page, {
             params: { year: '2025', category: 'differential' },
             request: new Request('https://gameonpaper.com/year/2025/teams/differential'),
-            locals: {},
+            locals: renderLocals({}),
         });
         expect(html).toContain('href="/year/2025/team/14"');
         expect(html).toContain('teamlogos/ncaa/500/14.png');

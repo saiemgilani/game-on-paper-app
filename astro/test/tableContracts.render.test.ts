@@ -674,7 +674,8 @@ for (const league of Object.keys(FIXTURES) as Lg[]) {
             const meters = html.match(/<[^>]*\brole="meter"[^>]*>/g) ?? [];
             expect(meters, 'exactly one meter').toHaveLength(1);
             expect(meters[0]?.match(/\baria-valuenow="([^"]*)"/)?.[1]).toBe(String(homePct));
-            const at = html.indexOf(meters[0]);
+            if (meters[0] === undefined) throw new Error('Missing first meter');
+        const at = html.indexOf(meters[0]);
             expect(text(html.slice(0, at)).split(' ').at(-1)).toBe(`${100 - homePct}%`);
             expect(text(html.slice(at)).split(' ')[0]).toBe(`${homePct}%`);
         }, 30_000);

@@ -14,6 +14,11 @@ export const FOOTBALL_SEASON_FLIP = { month: 8, day: 20 } as const; // August 20
  * the last full season until the new one has a few weeks of games. 2026's were released on September 21. */
 export const METRIC_SEASON_RELEASE = { month: 9, day: 21 } as const; // September 21
 
+/** Inclusive years in ascending order, shared by the football and basketball season pickers. */
+export function seasonRange(first: number, last: number): number[] {
+    return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+}
+
 export function footballSeason(at: Date, flip: { month: number; day: number } = FOOTBALL_SEASON_FLIP): number {
     const year = at.getUTCFullYear();
     const month = at.getUTCMonth() + 1;

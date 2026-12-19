@@ -1,3 +1,5 @@
+import { selectElement } from '../utils/selectElement';
+
 /**
  * The Latest strip's refresh (BB-G41, 'bball-latest-strip'; Nov 17 decisions, #445): every 30 s while the game is live,
  * `next` refetches the page's own render and swaps the strip in. It answers false once the refetched page is a final: the
@@ -27,7 +29,7 @@ export function swapLatest(page: Document, fetched: Document): boolean {
         (nav?.closest('li') ?? nav)?.remove();
         // the phone-width section picker's entry; a selected Latest hands the selection back to the placeholder first, so
         // picking the next section still fires `change`
-        const picker = page.querySelector<HTMLSelectElement>('#game-section-picker');
+        const picker = selectElement(page, '#game-section-picker');
         const opt = picker?.querySelector<HTMLOptionElement>('option[value="#latest"]');
         if (picker && opt?.selected) picker.selectedIndex = 0;
         opt?.remove();

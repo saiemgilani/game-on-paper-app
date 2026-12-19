@@ -4,7 +4,6 @@
 // across set() calls and set(false) clears them, which is what the middleware relies on. The class is not exported,
 // so it is imported by path: an Astro upgrade that moves it fails this file loudly instead of testing a stand-in.
 import { describe, expect, test, vi } from 'vitest';
-// @ts-expect-error -- Astro's runtime cache class has no public export or types
 import { AstroCache } from '../node_modules/astro/dist/core/cache/runtime/cache.js';
 
 const secrets = vi.hoisted(() => ({}) as Record<string, string | undefined>); // vi.mock factories run before module code
@@ -19,7 +18,7 @@ const ctx = (cache: unknown, extra: Record<string, unknown> = {}) => ({ cache, r
 
 describe('withPageCacheTag', () => {
     test('a cacheable page gets the tag next to its own', () => {
-        const cache = new AstroCache(undefined);
+        const cache = new AstroCache(null);
         cache.set({ maxAge: 3600, tags: ['game-completed'] });
         withPageCacheTag(ctx(cache), html());
         expect(cache.options.tags).toEqual(['game-completed', PAGE_CACHE_TAG]);
@@ -27,20 +26,20 @@ describe('withPageCacheTag', () => {
     });
 
     test('a page seeded only by a route rule (a maxAge and no tag of its own) is tagged too', () => {
-        const cache = new AstroCache(undefined);
+        const cache = new AstroCache(null);
         cache.set({ maxAge: 60 * 60 * 24 * 3 });
         withPageCacheTag(ctx(cache), html());
         expect(cache.options.tags).toEqual([PAGE_CACHE_TAG]);
     });
 
     test('a page that set no maxAge stays uncached: the tag alone would make Astro emit cache headers', () => {
-        const cache = new AstroCache(undefined);
+        const cache = new AstroCache(null);
         withPageCacheTag(ctx(cache), html());
         expect(cache.options).toEqual({ tags: [] });
     });
 
     test('a page that opted out with set(false) stays out', () => {
-        const cache = new AstroCache(undefined);
+        const cache = new AstroCache(null);
         cache.set({ maxAge: 3600, tags: ['season'] });
         cache.set(false);
         withPageCacheTag(ctx(cache), html());
@@ -48,7 +47,7 @@ describe('withPageCacheTag', () => {
     });
 
     test('an admin render, opted out by withPreviewCacheGuard first, is not tagged', () => {
-        const cache = new AstroCache(undefined);
+        const cache = new AstroCache(null);
         cache.set({ maxAge: 3600, tags: ['season'] });
         const c = ctx(cache, { locals: { adminAuthed: true } });
         withPageCacheTag(c, withPreviewCacheGuard(c, html()));
@@ -56,7 +55,7 @@ describe('withPageCacheTag', () => {
     });
 
     test('a JSON or image response is left alone', () => {
-        const cache = new AstroCache(undefined);
+        const cache = new AstroCache(null);
         cache.set({ maxAge: 3600, tags: ['share-card'] });
         withPageCacheTag(ctx(cache), new Response('png', { headers: { 'content-type': 'image/png' } }));
         withPageCacheTag(ctx(cache), Response.json({}));
@@ -68,7 +67,7 @@ describe('withPageCacheTag', () => {
         secrets.GOP_INGEST_KEY = key;
         vi.stubGlobal('fetch', async () => new Response('{}')); // the telemetry path posts its rows; nothing leaves the test
         try {
-            const cache = new AstroCache(undefined);
+            const cache = new AstroCache(null);
             const context: any = {
                 request: new Request('https://gameonpaper.com/year/2026/players/passing'), locals: {}, cache,
                 redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),

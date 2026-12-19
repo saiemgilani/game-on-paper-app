@@ -14,14 +14,13 @@ vi.mock('astro:env/server', () => ({ getSecret: (k: string) => secrets[k] }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 vi.mock('cloudflare:workers', async () => ({ env: (await import('./helpers/memKV')).memEnv }));
 
-import { memEnv } from './helpers/memKV';
+import { memEnv, SESSION as kv } from './helpers/memKV';
 import { mintProCookie, PRO_COOKIE } from '../src/utils/pro';
 import { proSessionEmail, sha256Hex } from '../src/resources/pro';
 import { finishEmailChange, startDeletion } from '../src/resources/account';
 import { GET as exportRoute } from '../src/pages/account/export';
 import { POST as profile } from '../src/pages/account/profile';
 
-const kv = memEnv.SESSION;
 const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const T = Math.floor(Date.now() / 1000);
 let calls: { method: string; path: string; body: string }[] = [];
@@ -168,7 +167,7 @@ describe('/account/export', () => {
     test("an unreadable customer row is an incomplete invoice list, not an empty one", async () => {
         await seedTwo();
         const get = kv.get.bind(kv);
-        vi.spyOn(kv, 'get').mockImplementation(((k: string, ...rest: any[]) => k.startsWith('pro:cust:') ? Promise.reject(new Error('KV down')) : (get as any)(k, ...rest)) as any);
+        vi.spyOn(kv, 'get').mockImplementation((k, type) => typeof k === 'string' && k.startsWith('pro:cust:') ? Promise.reject(new Error('KV down')) : get(k, type));
         const d = JSON.parse(await (await exportAs('a@example.com')).text());
         expect(d.invoices).toEqual([]);
         expect(d.invoices_complete).toBe(false);
@@ -177,7 +176,7 @@ describe('/account/export', () => {
     test('any section unreadable marks the export incomplete; a refused cursor stops the list instead of repeating it', async () => {
         await seedTwo();
         const get = kv.get.bind(kv);
-        const spy = vi.spyOn(kv, 'get').mockImplementation(((k: string, ...rest: any[]) => k.startsWith('pro:board:') ? Promise.reject(new Error('KV down')) : (get as any)(k, ...rest)) as any);
+        const spy = vi.spyOn(kv, 'get').mockImplementation((k, type) => typeof k === 'string' && k.startsWith('pro:board:') ? Promise.reject(new Error('KV down')) : get(k, type));
         let d = JSON.parse(await (await exportAs('a@example.com')).text());
         expect(d.complete).toBe(false);
         expect(d.invoices_complete).toBe(true);

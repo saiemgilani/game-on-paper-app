@@ -1,4 +1,4 @@
-import type { ESPNCompetition, ESPNScheduleEvent, ESPNTeam, ESPNCompetitor, ESPNStatus } from "../resources/espn";
+import type { ESPNCompetition, ESPNScheduleEvent, ESPNCompetitor, ESPNStatus } from "../resources/espn";
 import { MEME_LIST, SDV_BASE_METRIC_TITLES, FBS_CONFERENCES, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, TEAM_SEASON_PCTILES, NATIONAL_TRENDS_METRICS } from "./constants";
 import { teamLogoUrl, leaguePath, type League } from "./league";
 import { GLOBAL_GROUP_LIST } from "../resources/schedule"
@@ -193,16 +193,6 @@ export async function waitForElement(document: HTMLDocument, id: string, delay: 
     return target
 }
 
-// function generateChecksum(game) {
-//     return crypto.createHash('sha256').update(JSON.stringify(game)).digest('hex');
-// }
-
-
-// https://stackoverflow.com/questions/8273047/javascript-function-similar-to-python-range
-export function range(start: number, end: number): number[] {
-    return Array.from(Array(end + 1).keys()).slice(start);
-}
-
 /** "2004 to 2025", a single year, or a placeholder when a table returned nothing (never "undefined"). */
 export function yearRange(seasons: number[]): string {
     const s = [...new Set(seasons)].sort();
@@ -378,7 +368,7 @@ export function metricDecimalPoints(decimalPoints: number | null | undefined): n
     return decimalPoints ?? 1;
 }
 
-export function hexToRgb(hex: string): RGBColor | null {
+export function hexToRgb(hex: string | null | undefined): RGBColor | null {
     if (!hex) {
         return null;
     }    
@@ -560,12 +550,6 @@ export function getAxisTitleSizeForViewport(viewport: 'xs' | 'sm' | 'md' | 'lg' 
 }
 
 /**
- * Normalize an ESPN team color into a usable CSS hex.
- * ESPN omits `color` entirely for some schools (LIU 2341, West Florida 110242,
- * most non-FBS), which used to throw on `.startsWith` and 500 the team page /
- * kill DriveChart hydration. Always returns a paintable color.
- */
-/**
  * Join class names, dropping anything falsy.
  *
  * Interpolating an optional class straight into a template literal renders the
@@ -577,6 +561,12 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
     return parts.filter(Boolean).join(" ");
 }
 
+/**
+ * Normalize an ESPN team color into a usable CSS hex.
+ * ESPN omits `color` entirely for some schools (LIU 2341, West Florida 110242,
+ * most non-FBS), which used to throw on `.startsWith` and 500 the team page /
+ * kill DriveChart hydration. Always returns a paintable color.
+ */
 export function teamColorHex(color: string | null | undefined, fallback: string = STANDARD_THEME_COLOR): string {
     const c = (color ?? "").trim();
     if (!c) return fallback;

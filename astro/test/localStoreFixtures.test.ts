@@ -37,7 +37,7 @@ describe('local-build store fixtures', () => {
     });
 
     test('the predictions are this season\'s records, keyed as the tracker lists them, one still to play', () => {
-        const preds = kv.filter((e) => e.key.startsWith('pred:v1:'));
+        const preds = kv.filter((e) => 'metadata' in e).filter((e) => e.key.startsWith('pred:v1:'));
         expect(preds.length).toBeGreaterThanOrEqual(2);
         for (const p of preds) {
             expect(p.metadata).toMatchObject({ v: 1, league: 'cfb', season: CURRENT_YEAR });
@@ -51,7 +51,7 @@ describe('local-build store fixtures', () => {
     });
 
     test("each prediction's pHome is the site's own win probability for its margin, so the pick and the Brier agree", () => {
-        for (const p of kv.filter((e) => e.key.startsWith('pred:v1:'))) {
+        for (const p of kv.filter((e) => 'metadata' in e).filter((e) => e.key.startsWith('pred:v1:'))) {
             const { margin, pHome } = p.metadata;
             expect(pHome, p.key).toBeCloseTo(calculatePredictedWinProb(margin, 'cfb')!, 3);
             expect(Math.sign(pHome - 0.5), p.key).toBe(Math.sign(margin));

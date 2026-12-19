@@ -285,7 +285,7 @@ describe('review fixes, round 2 (#490)', () => {
             { team_id: 5, category: 'defensive', athlete_id: null, athlete: 'Bob Two', totalTackles: 2, soloTackles: 2 },
             { team_id: 5, category: 'interceptions', athlete_id: null, athlete: 'Bob Two', interceptions: 1 },
         ] as EspnPlayerRow[];
-        const out = officialDefense([], espn, 5, new Map(), 'cfb');
+        const out = officialDefense<import('../src/utils/officialBox').DefenseLike>([], espn, 5, new Map(), 'cfb');
         expect(out.map((r) => [r.name, r.INT])).toEqual([['Ann One', 0], ['Bob Two', 1]]);
     });
 

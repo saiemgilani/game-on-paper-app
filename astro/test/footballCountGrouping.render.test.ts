@@ -4,6 +4,7 @@
  * which the byte-identity captures (test/__consistency_byte_identity__, __class_filter_byte_identity__,
  * __nfl_player_boards_byte_identity__) hold for the boards; the off cases below pin the same for the team table.
  */
+import { renderLocals } from './helpers/renderLocals';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -25,8 +26,8 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 }));
 
 const ON = { 'football-count-grouping': true };
-const on = (league: string) => ({ league, flagOverrides: ON }) as App.Locals;
-const off = (league: string) => ({ league }) as App.Locals;
+const on = (league: NonNullable<App.Locals['league']>) => renderLocals({ league, flagOverrides: ON });
+const off = (league: NonNullable<App.Locals['league']>) => renderLocals({ league });
 
 let container: AstroContainer;
 beforeAll(async () => {

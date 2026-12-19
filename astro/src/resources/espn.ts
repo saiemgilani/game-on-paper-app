@@ -726,8 +726,8 @@ export async function retrieveGamePageGuarded(gameId: string | number, league: L
     // Only write when the mark actually moves: KV allows one write per second
     // per key, and a live game is read far more often than it advances.
     const merged = mergeHighWater(highWater, best.state);
-    if (merged && (!highWater || merged.period > highWater.period
-                   || merged.plays > highWater.plays || merged.completed !== highWater.completed)) {
+    if (merged && (!highWater || (merged.period ?? 0) > (highWater.period ?? 0)
+                   || (merged.plays ?? 0) > (highWater.plays ?? 0) || merged.completed !== highWater.completed)) {
         await safeCachePut(env.ESPN_API_CACHE, key, JSON.stringify(merged), GAME_STATE_TTL);
         await safeCachePut(env.ESPN_API_CACHE, gameContentKey, JSON.stringify(page), GAME_STATE_TTL);
     }

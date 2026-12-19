@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -106,7 +107,7 @@ const render = async (league: 'cfb' | 'nfl', flagOverrides: Record<string, boole
     const html = await container.renderToString(PreGamePage, {
         props: { id, espnGame: payloads[league].playbyplay, league },
         request: new Request(`https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/game/${id}`),
-        locals: { league, preview: true, flagOverrides },
+        locals: renderLocals({ league, preview: true, flagOverrides }),
     });
     if (process.env.DUMP_HTML) writeFileSync(`${process.env.DUMP_HTML}.${league}.html`, html);
     return html;
@@ -214,7 +215,7 @@ describe('PreGamePage: nfl-pregame-projection', () => {
             const html = await container.renderToString(PreGamePage, {
                 props: { id, espnGame: payloads.nfl.playbyplay, league: 'nfl' },
                 request: new Request(`https://gameonpaper.com/nfl/game/${id}`),
-                locals: { league: 'nfl', preview: false, flagOverrides: {} },
+                locals: renderLocals({ league: 'nfl', preview: false, flagOverrides: {} }),
             });
             expect(html).toContain(ROOT);
             expect(html).toContain('<span>ATL by 2.1</span>');
@@ -305,7 +306,7 @@ describe('PreGamePage: championship-gold-contrast on a title game', () => {
         return container.renderToString(PreGamePage, {
             props: { id: FIXTURES.cfb.id, espnGame, league: 'cfb' },
             request: new Request(`https://gameonpaper.com/game/${FIXTURES.cfb.id}`),
-            locals: { league: 'cfb', preview, flagOverrides },
+            locals: renderLocals({ league: 'cfb', preview, flagOverrides }),
         });
     };
     const body = (html: string) => html.match(/<body[^>]*>/)?.[0];

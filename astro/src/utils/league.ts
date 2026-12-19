@@ -1,4 +1,5 @@
 import { AVAILABLE_SEASONS, CURRENT_YEAR, SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from './constants';
+import { seasonRange } from './season';
 import { wnbaLogoId } from '../nba/data/wnbaTeams';
 import { canvasFallback } from './imageFallback';
 import { FIRST_SEASON as NBA_FIRST_SEASON, LAST_KNOWN_SEASON as NBA_LAST_KNOWN_SEASON, WNBA_FIRST_SEASON, WNBA_LAST_KNOWN_SEASON, MBB_FIRST_SEASON, MBB_LAST_KNOWN_SEASON, WBB_FIRST_SEASON, WBB_LAST_KNOWN_SEASON } from '../nba/seasonRange';
@@ -62,17 +63,13 @@ export interface LeagueConfig {
     extraTeamCategories: string[];
 }
 
-const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-
 export const LEAGUES: Record<League, LeagueConfig> = {
     cfb: {
         slug: 'cfb', sport: 'football', name: 'College Football', shortName: 'CFB', urlPrefix: '',
         espnPath: 'college-football', espnCoreLeague: 'college-football',
         scoreboardQuery: 'group=80&limit=1000&', defaultGroup: 80, scoreboardCacheKey: 'scoreboard',
         sdvApiBase: 'https://data.sportsdataverse.org/v1/cfb', sdvSchema: 'cfb', sdvEnabled: true, scheduleTable: 'schedule',
-        // getters, not values: constants.ts -> misc.ts -> league.ts -> constants.ts is a
-        // cycle, and an eager read here sees AVAILABLE_SEASONS before it is initialised
-        get seasons() { return AVAILABLE_SEASONS; }, regularSeasonWeeks: 15, postseasonWeeks: 1,
+        seasons: AVAILABLE_SEASONS, regularSeasonWeeks: 15, postseasonWeeks: 1,
         logoLeague: 'ncaa', teamCount: 134, pool: 'FBS', extraTeamCategories: [],
     },
     nfl: {
@@ -81,7 +78,7 @@ export const LEAGUES: Record<League, LeagueConfig> = {
         scoreboardQuery: '', defaultGroup: null, scoreboardCacheKey: 'scoreboard:nfl',
         sdvApiBase: 'https://data.sportsdataverse.org/v1/nfl', sdvSchema: 'nfl', sdvEnabled: true, scheduleTable: 'espn_schedule',
         // ESPN play-by-play for the NFL is reliable from the 2002 realignment on
-        get seasons() { return range(2002, CURRENT_YEAR); }, regularSeasonWeeks: 18,
+        get seasons() { return seasonRange(2002, CURRENT_YEAR); }, regularSeasonWeeks: 18,
         // the most any season has; nothing reads it for the NFL: a season's count is nflPostseasonWeeks(season).length
         postseasonWeeks: 5,
         logoLeague: 'nfl', teamCount: 32, pool: 'NFL',
@@ -98,7 +95,7 @@ export const LEAGUES: Record<League, LeagueConfig> = {
         sdvApiBase: 'https://data.sportsdataverse.org/v1/nba_stats', sdvSchema: 'nba_stats', sdvEnabled: true,
         scheduleTable: 'schedule',
         // END years: 1998 is 1997-98, the first season every shots file has the legacy frame
-        get seasons() { return range(NBA_FIRST_SEASON, NBA_LAST_KNOWN_SEASON); },
+        get seasons() { return seasonRange(NBA_FIRST_SEASON, NBA_LAST_KNOWN_SEASON); },
         regularSeasonWeeks: 0, postseasonWeeks: 0,
         logoLeague: 'nba', teamCount: 30, pool: 'NBA', extraTeamCategories: [],
     },
@@ -111,7 +108,7 @@ export const LEAGUES: Record<League, LeagueConfig> = {
         sdvApiBase: 'https://data.sportsdataverse.org/v1/wnba_stats', sdvSchema: 'wnba_stats', sdvEnabled: true,
         scheduleTable: 'schedule',
         // a WNBA season is its calendar year
-        get seasons() { return range(WNBA_FIRST_SEASON, WNBA_LAST_KNOWN_SEASON); },
+        get seasons() { return seasonRange(WNBA_FIRST_SEASON, WNBA_LAST_KNOWN_SEASON); },
         regularSeasonWeeks: 0, postseasonWeeks: 0,
         logoLeague: 'wnba', teamCount: 15, pool: 'WNBA', extraTeamCategories: [],
     },
@@ -124,7 +121,7 @@ export const LEAGUES: Record<League, LeagueConfig> = {
         // one schema for the ESPN-keyed game tables (BASKETBALL.mbb.gamesSource) and plans #7/#9's stats.ncaa.org shot tables
         sdvApiBase: 'https://data.sportsdataverse.org/v1/mbb', sdvSchema: 'mbb', sdvEnabled: true,
         scheduleTable: 'schedule',
-        get seasons() { return range(MBB_FIRST_SEASON, MBB_LAST_KNOWN_SEASON); },
+        get seasons() { return seasonRange(MBB_FIRST_SEASON, MBB_LAST_KNOWN_SEASON); },
         regularSeasonWeeks: 0, postseasonWeeks: 0,
         // ESPN's core D-I list for 2026 (D34); a season's page list is plan #9's withSeasonMembers (D43/D47)
         logoLeague: 'ncaa', teamCount: 366, pool: 'D-I', extraTeamCategories: [],
@@ -137,7 +134,7 @@ export const LEAGUES: Record<League, LeagueConfig> = {
         // one schema for the ESPN-keyed game tables (BASKETBALL.wbb.gamesSource) and plans #7/#11's stats.ncaa.org shot tables
         sdvApiBase: 'https://data.sportsdataverse.org/v1/wbb', sdvSchema: 'wbb', sdvEnabled: true,
         scheduleTable: 'schedule',
-        get seasons() { return range(WBB_FIRST_SEASON, WBB_LAST_KNOWN_SEASON); },
+        get seasons() { return seasonRange(WBB_FIRST_SEASON, WBB_LAST_KNOWN_SEASON); },
         regularSeasonWeeks: 0, postseasonWeeks: 0,
         // D38: ESPN's 357 core D-I programs + the six reclassifiers that played a full 2026 D-I schedule (WBB_OTHER_DI)
         logoLeague: 'ncaa', teamCount: 363, pool: 'D-I', extraTeamCategories: [],

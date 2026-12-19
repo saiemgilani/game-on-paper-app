@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -118,7 +119,7 @@ describe('the links are gated with the pages', () => {
         return container.renderToString(Table, {
             props: { season: 2025, category: 'passing', metric: 'TEPA' },
             request: new Request('https://gameonpaper.com/year/2025/players/passing'),
-            locals: { league, ...locals },
+            locals: renderLocals({ league, ...locals }),
         });
     };
 
@@ -155,7 +156,7 @@ describe('the links are gated with the pages', () => {
         const render = (locals: Record<string, unknown>) => container.renderToString(Usage, {
             props: { box, teamId: 183, season: 2024 },
             request: new Request('https://gameonpaper.com/game/401634304'),
-            locals: { league: 'cfb', ...locals },
+            locals: renderLocals({ league: 'cfb', ...locals }),
         });
 
         const on = await render({});
@@ -170,7 +171,7 @@ describe('the links are gated with the pages', () => {
         const render = (id: unknown, league: 'cfb' | 'nfl' = 'cfb') => container.renderToString(Link, {
             props: { id, season: 2024 },
             request: new Request('https://gameonpaper.com/'),
-            locals: { league, preview: true },
+            locals: renderLocals({ league, preview: true }),
             slots: { default: 'Name' },
         });
         for (const id of [null, undefined, '', 'Kyle McCord', '4433971.0']) {

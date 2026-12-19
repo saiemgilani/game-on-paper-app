@@ -138,13 +138,17 @@ export function playIcons(play: FlagBag | null | undefined, ctx: PlayIconContext
     return out;
 }
 
+type DrivePlay = Partial<Record<
+    'drive.id' | 'game_play_number' | 'scrimmage_play' | 'punt' | 'first_down_created' | 'first_down_earned'
+    | 'firstD_by_yards' | 'firstD_by_penalty' | 'first_by_penalty' | 'firstD_by_poss', unknown>>;
+
 /**
  * Annotate a game's plays with drive context for playIcons(). A three-and-out is
  * a punt ending a drive whose scrimmage plays before it numbered three or fewer
  * with no first down gained. Keyed by `drive.id`; plays without one are skipped.
  */
-export function threeAndOutPlays(plays: FlagBag[]): Set<unknown> {
-    const byDrive = new Map<unknown, FlagBag[]>();
+export function threeAndOutPlays(plays: DrivePlay[]): Set<unknown> {
+    const byDrive = new Map<unknown, DrivePlay[]>();
     for (const p of plays) { const id = p['drive.id']; if (id == null) continue; if (!byDrive.has(id)) byDrive.set(id, []); byDrive.get(id)!.push(p); }
     const out = new Set<unknown>();
     for (const drive of byDrive.values()) {
@@ -154,7 +158,7 @@ export function threeAndOutPlays(plays: FlagBag[]): Set<unknown> {
         // drive); first_down_earned/created sit on the converting play itself,
         // so checking both makes the drive-level "any first down?" test robust
         // to where the lag lands.
-        const firstDown = drive.some((p) => p.first_down_created === true || (p as any).first_down_earned === true
+        const firstDown = drive.some((p) => p.first_down_created === true || p.first_down_earned === true
             || p.firstD_by_yards === true || p.firstD_by_penalty === true || p.first_by_penalty === true || p.firstD_by_poss === true);
         if (punt && scrimmage.length <= 3 && scrimmage.length > 0 && !firstDown) out.add(punt.game_play_number);
     }

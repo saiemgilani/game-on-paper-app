@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -17,7 +18,7 @@ describe('NeighborRanks', () => {
     test('one table per list, the team marked once per table, league links and logos, leaderboard shading', async () => {
         const { default: NeighborRanks } = await import('../src/components/leaderboards/NeighborRanks.astro');
         const lists = teamNeighborLists(fx.nfl_team_summaries_2025, 14, 'nfl', 2025);
-        const html = await container.renderToString(NeighborRanks, { props: { lists, kind: 'team' }, locals: { league: 'nfl' } });
+        const html = await container.renderToString(NeighborRanks, { props: { lists, kind: 'team' }, locals: renderLocals({ league: 'nfl' }) });
         expect((html.match(/data-nb-metric=/g) ?? []).length).toBe(lists.length);
         expect((html.match(/class="table-secondary"/g) ?? []).length).toBe(lists.length);
         expect(html).toMatch(/href="\/nfl\/year\/2025\/team\/\d+"/);

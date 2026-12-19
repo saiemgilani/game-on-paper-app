@@ -1,3 +1,4 @@
+import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -73,7 +74,7 @@ async function teams(league: 'cfb' | 'nfl', category: string, metric: string, qu
     return container.renderToString(Page, {
         props: { season: 2025, category, metric },
         request: new Request(`https://gameonpaper.com${prefix}/year/2025/teams/${category}${query}`),
-        locals: { league, flagOverrides: flags },
+        locals: renderLocals({ league, flagOverrides: flags }),
     });
 }
 async function passing(query = '', flags: Record<string, boolean> = ON, category = 'passing') {
@@ -82,7 +83,7 @@ async function passing(query = '', flags: Record<string, boolean> = ON, category
         // the route hands the page ?sort= as its metric
         props: { season: 2025, category, metric: new URLSearchParams(query).get('sort') ?? 'EPAplay' },
         request: new Request(`https://gameonpaper.com/nfl/year/2025/players/${category}${query}`),
-        locals: { league: 'nfl', flagOverrides: flags },
+        locals: renderLocals({ league: 'nfl', flagOverrides: flags }),
     });
 }
 

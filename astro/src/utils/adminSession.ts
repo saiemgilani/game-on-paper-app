@@ -56,7 +56,7 @@ export const PBKDF2_ITER = 100_000;
 /** longer input is refused before hashing, so a huge form field costs nothing */
 export const MAX_PASSWORD_LEN = 256;
 
-function b64Bytes(s: unknown, len: number): Uint8Array | null {
+function b64Bytes(s: unknown, len: number): Uint8Array<ArrayBuffer> | null {
     if (typeof s !== 'string') return null;
     try {
         const bin = atob(s);

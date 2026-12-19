@@ -46,7 +46,7 @@ test('every small chart and the enlarged one draw from props the client has wrap
     // a week without a median breaks its line: two pieces, nothing drawn or hovered at the gap, and a dash in both tables
     large.resize(600, 400);
     const line = large.getDatasetMeta(1);
-    expect(line.data.map((p) => p.skip)).toEqual([false, true, false]);
+    expect(line.data.map((p) => 'skip' in p ? p.skip : undefined)).toEqual([false, true, false]);
     expect((line.dataset as any).segments.map((s: any) => [s.start, s.end])).toEqual([[0, 0], [2, 2]]);
     const hovered = (week: number) => large.getElementsAtEventForMode({ type: 'mousemove', native: {}, x: large.scales.x.getPixelForValue(week), y: 100 } as any, 'nearest', { axis: 'x', intersect: false }, true).map((e) => [e.datasetIndex, e.index]);
     expect([hovered(1), hovered(2), hovered(3)]).toEqual([[[0, 0], [1, 0]], [[0, 1]], [[1, 2]]]);

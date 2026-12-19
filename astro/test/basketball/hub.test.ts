@@ -34,7 +34,7 @@ const linesFrom = (lg: string) => async (_src: unknown, table: string, q: Record
     return LINES[lg].filter((r) => String(r.game_id) === q.game_id);
 };
 // the flag-off landing (the teams index) is rendered by the leagues' own page tests; here it only has to be what is called
-const teams = vi.fn(async () => ({ unavailable: true }));
+const teams = vi.fn(async (..._args: unknown[]) => ({ unavailable: true }));
 vi.mock('../../src/routes/basketball/teams', async (orig) => ({ ...(await orig<typeof import('../../src/routes/basketball/teams')>()), prepareBasketballTeams: (...a: unknown[]) => teams(...a) }));
 beforeEach(() => { sb.mockReset(); rows.mockReset(); teams.mockClear(); });
 

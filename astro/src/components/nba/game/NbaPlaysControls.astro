@@ -89,6 +89,7 @@ const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
 )}
 
 <script>
+    import { selectElement } from '../../../utils/selectElement';
     // Deferred module: the bar sits above the groups it drives. Filters set inline `display` (no stylesheet to fail);
     // the order button flips the groups and rows in place and keeps `?order=` in the URL, so a reload renders the same.
     for (const bar of document.querySelectorAll<HTMLElement>('[data-pbp-controls]')) {
@@ -96,7 +97,7 @@ const label = (newest: boolean) => (newest ? 'Newest first' : 'Oldest first');
         const none = bar.parentElement?.querySelector<HTMLElement>('[data-pbp-none]');
         const out = bar.querySelector<HTMLElement>('[data-pbp-count]');
         if (!root) continue;
-        const val = (f: string) => bar.querySelector<HTMLSelectElement>(`select[data-f="${f}"]`)?.value ?? '';
+        const val = (f: string) => selectElement(bar, `select[data-f="${f}"]`)?.value ?? '';
         const total = root.querySelectorAll('tbody tr').length;
         const apply = () => {
             const k = val('k'), team = val('team'), period = val('period'), player = val('player');

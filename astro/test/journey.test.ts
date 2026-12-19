@@ -12,7 +12,6 @@ import { memEnv } from './helpers/memKV';
 import { POST } from '../src/pages/api/journey-token';
 import { redeemLoginSession } from '../src/resources/pro';
 import { verifyPreviewCookie } from '../src/utils/preview';
-// @ts-expect-error a plain .mjs script module
 import { gradeJourneyPage, JOURNEY_PAGES, journeyAlert, journeySignIn, keepCookies, mintPreviewCookie, sessionHolds, sessionPaths } from '../scripts/lib/journey.mjs';
 
 const KEY = 'k'.repeat(40);
@@ -94,9 +93,10 @@ describe('scripts/lib/journey.mjs', () => {
     const site = (over: Record<string, () => Response> = {}) => {
         const calls: { url: string; method: string; cookie: string; auth: string | null; origin: string | null; body: string }[] = [];
         const token = 'ab'.repeat(32);
-        const fetchFn = async (url: string, init: any) => {
+        const fetchFn: typeof fetch = async (input, init = {}) => {
+            const url = input instanceof Request ? input.url : String(input);
             const h = new Headers(init.headers);
-            calls.push({ url, method: init.method, cookie: h.get('cookie') ?? '', auth: h.get('authorization'), origin: h.get('origin'), body: String(init.body ?? '') });
+            calls.push({ url, method: init.method ?? 'GET', cookie: h.get('cookie') ?? '', auth: h.get('authorization'), origin: h.get('origin'), body: String(init.body ?? '') });
             const step = url.endsWith('/api/journey-token') ? 'token' : init.method === 'POST' ? 'post' : 'get';
             if (over[step]) return over[step]();
             if (step === 'token') return Response.json({ ok: true, token });

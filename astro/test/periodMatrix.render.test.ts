@@ -1,3 +1,4 @@
+import { selectElement } from '../src/utils/selectElement';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -157,7 +158,7 @@ describe('the View select', () => {
         const { document } = dom.window;
         if (hash) dom.window.location.hash = hash;
         wirePeriodMatrixView(document, dom.window as any);
-        const select = document.getElementById('team-stats-view') as HTMLSelectElement;
+        const select = selectElement(document, '#team-stats-view')!;
         const matrix = document.getElementById('period-matrix')!;
         const others = () => [...matrix.parentElement!.children].filter((e) => e !== matrix) as HTMLElement[];
         const pick = (v: string) => { select.value = v; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); };
@@ -166,7 +167,7 @@ describe('the View select', () => {
     test('By period hides the rest of the panel; Tables puts back exactly what it hid', async () => {
         const { document, matrix, others, pick } = await wired();
         // one sibling hidden already, by something else: it stays hidden
-        const own = document.createElement('div'); own.hidden = true; matrix.parentElement!.append(own);
+        const own = document.createElement('div'); own.hidden = true; matrix.parentElement!.appendChild(own);
         const before = others().map((e) => e.hidden);
         expect(before).toContain(false);
         expect(before).toContain(true);
@@ -186,7 +187,7 @@ describe('the View select', () => {
         const { dom, document, matrix, others, pick } = await wired();
         const inside = others().flatMap((e) => [...e.querySelectorAll<HTMLElement>('[id]')]).find((e) => e.id === 'decision-summary-panel')!;
         expect(inside).toBeDefined();
-        const jump = (href: string) => { const a = document.createElement('a'); a.href = href; document.body.append(a); a.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true })); };
+        const jump = (href: string) => { const a = document.createElement('a'); a.href = href; document.body.appendChild(a); a.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true })); };
         pick('matrix');
         jump('#wp-section');
         expect(matrix.hidden).toBe(false);
@@ -200,7 +201,7 @@ describe('the View select', () => {
         const picker = document.createElement('select');
         picker.id = 'game-section-picker';
         document.getElementById('game-section-picker')?.remove();
-        document.body.append(picker);
+        document.body.appendChild(picker);
         for (const [to, hidden] of [['#wp-section', false], ['#decision-summary-panel', true]] as const) {
             picker.innerHTML = `<option value="${to}" selected></option>`;
             picker.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
@@ -221,7 +222,7 @@ describe('the View select', () => {
     test('each switch tells the phone tabs, which are hidden with the tables', async () => {
         const { document, pick } = await wired();
         const seen: boolean[] = [];
-        document.addEventListener('gop:team-stats-view', () => seen.push(document.querySelector<HTMLElement>('.gp-tabs')!.hidden));
+        document.addEventListener('gop:team-stats-view', () => seen.push(document.querySelector<HTMLElement>('.gp-tabs')!.hidden === true));
         pick('matrix'); pick('tables');
         expect(seen).toEqual([true, false]);
     });

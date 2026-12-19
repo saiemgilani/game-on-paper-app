@@ -19,7 +19,7 @@ const POINTS = Array.from({ length: 12 }, (_, i) => {
 
 function draw(width: number, x: 'tsPct' | 'adjDefRtg', y: 'ptsPg' | 'adjNetRtg', withCorners: boolean, transform = zoomIdentity) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    document.body.append(svg);
+    document.body.appendChild(svg);
     renderScatter(svg, POINTS, { width, x, y, faces: false, filter: '', transform, onZoom: () => {}, canvas: null, ...(withCorners ? { quadrants: scatterQuadrants(x, y) } : {}) });
     return svg;
 }
