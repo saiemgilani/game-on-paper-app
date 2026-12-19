@@ -45,7 +45,7 @@ set of working rules. This file carries the ones that apply to PR authoring and 
 
 ## Other rules
 - Branch + PR; never push `main`. One logical change per PR.
-- Preview-gated work stays behind its flag in `astro/src/utils/features.ts`.
+- Preview-gated work stays behind its flag in `astro/src/features/flags/states/`.
 - Admin-only UI (the game page's admin tools) renders only when `Astro.locals.adminAuthed === true`,
   and the `feedback-inbox` Feedback button only for an admin or a render made for a live entitlement
   (`locals.plus`/`locals.pro`); either render must stay out of Workers

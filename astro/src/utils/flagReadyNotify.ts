@@ -12,6 +12,7 @@
 // would inherit them.
 
 import { ADMIN_USERNAME_RE, type AdminAccount, type AdminRole } from './adminSession';
+import { flagStatePath } from '../features/flags/registry';
 import type { FeatureState } from './features';
 import { isEmail } from './pro';
 
@@ -323,7 +324,7 @@ export function composeReadyEmail(o: {
     const { flag, entry, shots, reviewer, owner, origin } = o;
     const pages = (Array.isArray(entry.routes) ? entry.routes : []).map((r) => previewUrl(origin, r)).filter((u): u is string => !!u).slice(0, 4);
     const when = typeof entry.generated_at === 'string' ? entry.generated_at.slice(0, 16).replace('T', ' ') + ' UTC' : 'the latest run';
-    const comment = `the comment above '${flag}' in astro/src/utils/features.ts`;
+    const comment = `the comment above '${flag}' in ${flagStatePath(flag)}`;
     const summary = typeof entry.summary === 'string' && entry.summary.trim() ? briefSummary(entry.summary.trim()) : null;
     const lines = [
         `Hi ${reviewer.name},`,

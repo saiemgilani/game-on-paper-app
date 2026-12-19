@@ -37,14 +37,13 @@ open the reference page it lists for your surface and build beside it; and check
 
 **Everything that is not a fix to already-public behaviour ships behind a
 preview flag.** New pages, features, sections, restyles, data surfaces: add a
-`'preview'` entry to `FLAGS` in `src/utils/features.ts` (namespace-wide gating
-goes in `src/middleware.ts`, as `nfl` and `coaches` do; a per-page or per-component
-switch reads `isFeatureEnabled` where it branches, as `game-page-v2` does in
-`components/routes/GameRoute.astro`), mint a
-link from `/admin` → *Copy preview link*, and put it in the PR. Promotion to
-`'on'` is a separate reviewed one-liner that Akshay and Saiem decide. A fix to
-public behaviour must reach the twin the public renders —
-`components/game/classic/**` while `game-page-v2` is `'preview'`.
+`'preview'` entry in the owner module under `astro/src/features/flags/states/`.
+Add the matching evidence under `astro/src/features/flags/evidence/`. Follow the
+[registry guide](astro/src/features/flags/README.md). Use `isFeatureEnabled`
+at the component branch or middleware for an entire namespace. Mint a link
+from `/admin` via *Copy preview link* and include it in the PR. Akshay and
+Saiem decide when to promote a flag in a separate reviewed change.
+For public fixes, verify the public route with preview disabled.
 
 Self-check before opening a PR: the checklists in `docs/design-conventions.md`
 §10–11, plus the four-shot matrix and the PR evidence workflow below.
@@ -148,10 +147,10 @@ node scripts/pr-evidence-comment.mjs --out img/lighthouse/<base>-<head>   # the 
 
 Why the method is what it is (the script enforces all of it):
 - **Builds:** production `astro build` of both trees, never `astro dev`, with every
-  `preview` flag forced on in **both**. Otherwise one side measures the classic page.
+  `preview` flag forced on in **both**. This keeps gated sections comparable.
   A `preview` flag normally renders only for a viewer holding the signed preview
   cookie. Nothing a headless Lighthouse run can present, so the script instead
-  rewrites `'preview'` → `'on'` in `src/utils/features.ts` inside its throwaway
+  rewrites `'preview'` → `'on'` in the flag owner files inside its throwaway
   worktrees (never in your checkout). `--flags a,b` limits which flags it rewrites.
 - **Frontend-only by default:** uncached local page generation (15–20 s on a game
   page) swamps frontend differences, so each tree's rendered HTML is served with its
@@ -182,12 +181,12 @@ so later pushes can't change an old comment. No workflow triggers on that branch
 
 ## Feature flags and admin tools
 
-Flags live in `astro/src/utils/features.ts` and the rules for them are
+Flags live in `astro/src/features/flags/states/` and the rules for them are
 `docs/design-conventions.md` §9: anything that is not a fix to already-public
 behaviour ships `'preview'`, and promotion to `'on'` is its own reviewed
 one-line commit.
 
-Every `'preview'` flag has an entry in `astro/src/utils/flagEvidence.ts`
+Every `'preview'` flag has an entry in `astro/src/features/flags/evidence/`
 (`test/flagEvidence.test.ts` enforces it). The `flag-evidence` workflow turns
 each entry into an evidence card nightly (Data API support, the flagged root
 on production's `/preview` surface at 390 and 1280 px, phone CLS/LCP, tests,
@@ -211,7 +210,7 @@ and has its own digest. Its KV and R2 start empty, apart from synthetic fixtures
 written by `scripts/seed-local-stores.mjs` before the preview serves; a failed seed leaves them empty and the
 run unseeded): a page reading only seeded sources (`SEEDED_SOURCES`) is graded, its E2 reason saying it ran
 against fixtures, and one reading any other KV or R2 source is left not measured.
-A deploy that changes `features.ts` or `flagEvidence.ts` starts a full run (it
+A deploy that changes registry TypeScript files or the compatibility modules starts a full run (it
 waits for a running one, never cancels it); for one flag's card sooner, run it
 by hand with a flag list (`workflow_dispatch`).
 Locally: `node astro/scripts/flag-evidence.mjs --out <dir> --flags a,b
@@ -229,7 +228,7 @@ the exception (spec §3, owner 2026-12-05): it stands until its author withdraws
 evidence, and while it stands the flag gets no email; an owner override (`flagoverride:<flag>:<user>`) names
 the block it lifts by `block_id` (`block_ts` for an older block). The email holds:
 - what the flag does: whole sentences, up to 400 characters, of the first paragraph of its comment in
-  `features.ts`, which the evidence job copies onto each card and index entry;
+  its owner file, which the evidence job copies onto each card and index entry;
 - up to 4 of its routes on the uncached `/preview/<path>` surface, never `?admin_view=preview`, which only an
   admin session reads (anyone else is keyed without it and gets the cached public page); a Pro route also says it needs an entitlement;
 - the preview screenshots, the card and the vote link.
@@ -343,7 +342,7 @@ The four that exist, all on the game page (the first three in
 
 | Control | Parameter | What it does |
 |---|---|---|
-| View | `?admin_view=live\|preview` | The base flag state for this request only. Named `?view=` until 2026-12-11, which the page tabs also use (bracketology, the playoff pictures, the NBA Cup); the old `?view=live\|preview` is still read when `?admin_view=` is absent, since no tab is named `live` or `preview`. The navigating selects (`SELECT_NAV`, every `onchange` select except the game page's own admin tools), the link helpers (`carryAdminParams`) and the forms that list them as hidden fields (`adminParams`) carry `?admin_view=` / `?flags=` along; other GET forms and the Svelte dropdowns do not yet. `live` renders what an anonymous visitor gets (every `'preview'` entry off) even while the admin holds a preview cookie; `preview` renders them all on. It lands on `locals.preview`, so every `isFeatureEnabled` call follows it: the classic/v2 twin choice in `GameRoute.astro` and the middleware's `nfl` / `coaches` namespace gates included A signed-in admin reads Plus-gated boards and the basketball Plus sections whole, as a Plus viewer does (`locals.adminPlus`, `features.ts` `hasPlusView`); `live` drops that, so `?admin_view=live&flags=gop-plus:on,plus-teasers:on` shows a Plus board's teaser (unless the admin also holds a real Plus sign-in, which still reads Plus). `/plus/**` still needs a real entitlement. |
+| View | `?admin_view=live\|preview` | The base flag state for this request only. Named `?view=` until 2026-12-11, which the page tabs also use (bracketology, the playoff pictures, the NBA Cup); the old `?view=live\|preview` is still read when `?admin_view=` is absent, since no tab is named `live` or `preview`. The navigating selects (`SELECT_NAV`, every `onchange` select except the game page's own admin tools), the link helpers (`carryAdminParams`) and the forms that list them as hidden fields (`adminParams`) carry `?admin_view=` / `?flags=` along; other GET forms and the Svelte dropdowns do not yet. `live` renders what an anonymous visitor gets (every `'preview'` entry off) even while the admin holds a preview cookie; `preview` renders them all on. It lands on `locals.preview`, so every `isFeatureEnabled` call follows it: including the pregame sections in `PreGamePage.astro` and middleware namespace gates. A signed-in admin reads Plus-gated boards and the basketball Plus sections whole, as a Plus viewer does (`locals.adminPlus`, `features.ts` `hasPlusView`); `live` drops that, so `?admin_view=live&flags=gop-plus:on,plus-teasers:on` shows a Plus board's teaser (unless the admin also holds a real Plus sign-in, which still reads Plus). `/plus/**` still needs a real entitlement. |
 | Flags | `?flags=game-page-v2:off,coaches:on` | Per-flag overrides on top of that base, via `locals.flagOverrides`. Anything that is not exactly `name:on` or `name:off` is dropped |
 | Source | `?source=<name>` | Which feed the API processed the game from. Needs an admin session **and** the `'source-switch'` flag; the list is the sportsdataverse-py contract's registry, read from `GET /{league}/{id}/sources` |
 | Pin | *Pin <source>* / *Unpin* beside the source select | A durable per-game source override: kept in KV (`source-override:<league>:<id>` in `ESPN_API_CACHE`, no expiry) until removed here or from `/admin` → Games → *Source overrides*. Every viewer's game page, share card and player-log QA badge for that game then process from it, wherever `'source-switch'` is on; an admin's explicit `?source=` still wins. Set/remove go through `POST /admin/api/source-override`, validated against the game's registry, purge the page and card, and land in `admin_audit` as `source-override` (`utils/sourceOverride.ts`). Kept share cards are keyed per source. **When `'source-switch'` is promoted**, purge every pinned game (`/admin` → Purge, ids from the overrides table): pages cached while the flag was off never read the pin. Once promoted, purge a pinned game again a minute after changing its pin, since KV takes up to 60 s to reach every colo and a colo still reading the old value can re-cache the page |
@@ -573,7 +572,7 @@ per colo, and 35% of those calls answered 503 busy. The flag is infrastructure, 
   tests in `test/liveSharedCopy.test.ts` and `python/tests/test_live_cap.py` hold both sides to that).
 - **R2 lifecycle rule (in place):** `live-copies-2d` on bucket `gop-pro` deletes `processed/live/` after 2 days (added 2026-12-12 UTC).
   Nothing in code deletes a live copy, and there is one per live game (~320 KB gzipped for football).
-- **Flip (done, #784):** `'live-shared-copy': 'on'` in `astro/src/utils/features.ts`, its own reviewed one-line commit; the deploy
+- **Flip (done, #784):** `'live-shared-copy': 'on'` in `astro/src/features/flags/states/platform.ts`, its own reviewed one-line commit; the deploy
   that ships it turns both halves on (the processor half deploys with the code and stays inert until the header comes). Watch `gop.request_log` for
   `/process` rows with `render_outcome = 'live-cap'` and the `error_log` message above. `GOP_LIVE_BUDGET` in the API
   host's environment (`docker-compose.do.yml`, read at start: recreate the container) tunes the cap without a Worker deploy.

@@ -9,6 +9,7 @@
 // Feedback convention (the PR template, CLAUDE.md): a PR body line `Feedback: <ref>[, <ref>...]`, where a ref is
 // a #gop-inbox Discord thread id (or its discord.com/channels URL) or an intake id ACC-YYYY-NNNN.
 // ACC ids and Discord thread URLs anywhere else in the body count too.
+import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -68,7 +69,7 @@ const FLAG_CALL = /isFeature(?:Enabled|Public)|flagOverrides|[?&]flags=/;
 /**
  * Flags a PR touched: a flag name quoted ('x', "x" or `x`) on a line it added or removed in the site source
  * (astro/src; tests live in astro/test), plus any FLAGS entry it added, changed or deleted in
- * utils/features.ts -- so a retired flag still shows on the PR that removed it. A one-word name ('nfl', 'pro',
+ * a registry file -- so a retired flag still shows on the PR that removed it. A one-word name ('nfl', 'pro',
  * 'coaches') is also a league slug or a plain string, so it counts only on a line that reads a flag.
  * `files` is the merge commit's diff split by file (splitDiff: filename, patch).
  */
@@ -77,7 +78,7 @@ export function flagsTouched(files, flagNames) {
     const found = new Set();
     for (const f of files) {
         if (!f.filename.startsWith('astro/src/') || !f.patch) continue;
-        if (f.filename === 'astro/src/utils/features.ts') for (const [, name] of f.patch.matchAll(FLAG_ENTRY)) found.add(name);
+        if (f.filename === 'astro/src/utils/features.ts' || f.filename.startsWith('astro/src/features/flags/states/')) for (const [, name] of f.patch.matchAll(FLAG_ENTRY)) found.add(name);
         for (const line of f.patch.split('\n')) {
             if (!/^[+-]/.test(line) || /^(\+\+\+|---)/.test(line)) continue;
             const flagLine = FLAG_CALL.test(line);
@@ -110,8 +111,8 @@ export function summarize(body, max = 320) {
 
 function stripComments(s) { return s.replace(/<!--[\s\S]*?-->/g, ''); }
 
-/** The flag names in utils/features.ts FLAGS. */
-export function flagNames(src = readFileSync(join(ROOT, 'src/utils/features.ts'), 'utf8')) {
+/** Read the owner files without importing app code. */
+export function flagNames(src = flagSource(ROOT)) {
     return [...src.matchAll(/^\s*['"]([a-z0-9-]+)['"]\s*:\s*'(?:off|preview|on)'/gm)].map((m) => m[1]);
 }
 

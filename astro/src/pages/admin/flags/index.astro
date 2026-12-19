@@ -79,7 +79,7 @@ const voteLine = (t: Tally) => {
   {approved.length > 0 && (
     <div class="alert alert-success small" id="fl-approved">
       <div class="fw-semibold mb-1">Approved, ready to promote ({approved.length})</div>
-      <p class="mb-1">Promotion is a reviewed PR that changes each line <code>'&lt;flag&gt;': 'preview'</code> to <code>'on'</code> in <code>astro/src/utils/features.ts</code>; the owner opens and merges it, then deploys, purges and smokes as usual. Nothing turns on from here.</p>
+      <p class="mb-1">Promotion is a reviewed PR that changes each line <code>'&lt;flag&gt;': 'preview'</code> to <code>'on'</code> in <code>astro/src/features/flags/states/</code> and removes the matching evidence entry. Promotion requires owner approval. Nothing turns on from here.</p>
       <code class="d-block user-select-all">{approved.map((r) => r.flag).join(" ")}</code>
     </div>
   )}

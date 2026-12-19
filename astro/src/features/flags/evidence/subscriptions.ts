@@ -1,0 +1,43 @@
+import type { FlagName } from '../registry';
+import { UNKNOWN, type FlagEvidence } from './shared';
+
+export const subscriptions = {
+    'nfl-site-pricing': {
+        leagues: ['nfl'], routes: ['/nfl/pricing'], reads: [], sources: ['static: utils/plus.ts, utils/pro.ts'], requires: ['gop-plus'],
+        // off, the route is the 404; on, it renders the pricing page's Plus card
+        selector: '#plus', prs: [853],
+    },
+    'plus-teasers': {
+        // the teaser renders only for a reader without Plus once 'gop-plus' is on: a preview viewer gets it on a Plus board
+        leagues: ['cfb', 'nfl'], routes: ['/year/2025/teams/turnover-luck', '/all-time/players/passing', '/nfl/year/2025/teams/situational'],
+        reads: [], sources: ["no read of its own: the boards' reads (team_summaries, the Plus boards' tables, the all-time read)"],
+        requires: ['gop-plus'], gates: ['owner-decision'], prs: [770],
+        todo: "SEO plan option B (owner, 2026-12-11): promote with 'gop-plus'. After the flip, check a gated board as anonymous answers 200 with #plus-teaser and the sitemap lists it",
+    },
+    'plus-gold-logo': {
+        // the gold shield shows only in a browser signed into Plus; the job's sampled pages are read without the hint, so
+        // they show the blue shield and the swap script, which is what a reader without Plus gets (a game page has its own header, GameHeader, with no site logo)
+        leagues: ['site'], routes: ['/', '/glossary'], reads: [],
+        sources: ['static: /assets/img/favicon-plus.svg', 'localStorage: gop:plus (the Plus hint, utils/plusLogo.ts)'],
+        gates: ['owner-decision'], prs: [844],
+        todo: 'before promotion: sign into Plus on a phone and a desktop browser, check the gold shield on a cached page and '
+            + 'on /plus, then sign out and check it turns blue; after the promoting deploy, purge-game-cache tags=league-flip',
+    },
+    'pro': {
+        leagues: ['cfb'], routes: ['/pricing'], reads: [UNKNOWN],
+        sources: ['R2: PRO_BUCKET (gop-pro files)', 'KV: entitlements'], gates: ['owner-decision'], prs: [381],
+        todo: 'list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement',
+    },
+    'pro-odds': {
+        leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
+        requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
+    },
+    'gop-plus': {
+        // Promoting this takes the routes after /pricing from free readers (#720): they go to the Plus card without Plus.
+        // (one board stands for the three college and two NFL boards; a card names at most 4 routes)
+        leagues: ['cfb', 'nfl'], routes: ['/pricing', '/year/2025/teams/deserved-wins', '/search/seasons', '/all-time/players/passing'],
+        reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
+        gates: ['owner-decision'], prs: [541, 720, 721],
+        todo: "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first (the nightly journey's test customer has one)",
+    },
+} satisfies Partial<Record<FlagName, FlagEvidence>>;

@@ -1,3 +1,4 @@
+import { flagSource } from '../scripts/lib/flag-sources.mjs';
 // "Ready to proof" emails (ACC-2026-0143): utils/flagReadyNotify.ts and resources/flagReadyNotify.ts, run against the
 // evidence index and the slate-sorts and nba cards the nightly job published on 2026-12-04 (fixtures/flag-evidence/). The runs
 // use fixed flag states (PINNED: every flag on the index in preview except season-target-tree, which stands in for a
@@ -20,7 +21,7 @@ import {
 const INDEX: EvidenceIndex = JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/flag-evidence/index-2026-12-04.json.gz', import.meta.url))).toString());
 const CARD = JSON.parse(readFileSync(new URL('./fixtures/flag-evidence/slate-sorts-2026-12-04.json', import.meta.url), 'utf8'));
 const NBA_CARD = JSON.parse(readFileSync(new URL('./fixtures/flag-evidence/nba-2026-12-04.json', import.meta.url), 'utf8'));
-const FEATURES_SRC = readFileSync(new URL('../src/utils/features.ts', import.meta.url), 'utf8');
+const FEATURES_SRC = flagSource();
 const ORIGIN = 'https://gameonpaper.com';
 const PINNED = Object.fromEntries(Object.keys(INDEX.flags!).map((f) => [f, f === 'season-target-tree' ? 'on' : 'preview'])) as Record<string, FeatureState>;
 const SLATE = INDEX.flags!['slate-sorts'];
@@ -195,7 +196,7 @@ describe('what the email says', () => {
     const reviewers = () => parseReviewerEmails(EMAILS, ACCOUNTS).reviewers;
     const about = () => ({ ...SLATE, summary: flagSummary(FEATURES_SRC, 'slate-sorts'), routes: CARD.manifest.routes });
 
-    test("the first paragraph of the flag's own comment in features.ts is the summary", () => {
+    test("the first paragraph of the flag's own comment in its owner file is the summary", () => {
         const s = flagSummary(FEATURES_SRC, 'slate-sorts')!;
         expect(s.startsWith('TFD-3: the CFB scoreboard gets a sort row')).toBe(true);
         expect(s).toContain('Off: `?sort=` is never read and the scoreboard is unchanged.');
@@ -216,7 +217,7 @@ describe('what the email says', () => {
         expect(b.text).not.toContain("Promote to 'on'");
         const [owner] = parseReviewerEmails(EMAILS, ACCOUNTS).reviewers;
         const m = composeReadyEmail({ flag: 'nba', entry: { ...INDEX.flags!.nba, summary: nba }, shots: [], reviewer: owner, owner, origin: ORIGIN });
-        expect(m.text).toContain(`What it does:\n${b.text} (more in the comment above 'nba' in astro/src/utils/features.ts)\n`);
+        expect(m.text).toContain(`What it does:\n${b.text} (more in the comment above 'nba' in astro/src/features/flags/states/basketball.ts)\n`);
         expect(briefSummary('One. Two.')).toEqual({ text: 'One. Two.', cut: false });
         expect(briefSummary('x'.repeat(500))).toEqual({ text: `${'x'.repeat(399)}…`, cut: true });
         // a first sentence over the limit is cut too, though more sentences follow
@@ -299,7 +300,7 @@ describe('what the email says', () => {
     test('no description and no card: the email still names the flag, its card and the vote link', () => {
         const [owner] = reviewers();
         const m = composeReadyEmail({ flag: 'nba', entry: INDEX.flags!.nba, shots: [], reviewer: owner, owner, origin: ORIGIN });
-        expect(m.text).toContain("(no description yet: see the comment above 'nba' in astro/src/utils/features.ts)");
+        expect(m.text).toContain("(no description yet: see the comment above 'nba' in astro/src/features/flags/states/basketball.ts)");
         expect(m.text).not.toContain('Pages to check');
         expect(m.text).toContain(`- the full card: ${FLAG_EVIDENCE_BASE}nba/evidence.json`);
     });

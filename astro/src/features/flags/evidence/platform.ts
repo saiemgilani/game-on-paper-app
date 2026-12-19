@@ -1,0 +1,49 @@
+import type { FlagName } from '../registry';
+import { CFB_FINAL, type FlagEvidence } from './shared';
+
+export const platform = {
+    'about-page': {
+        leagues: ['site'], routes: ['/about'], reads: [], sources: ["the page's own copy"], gates: ['owner-decision'], prs: [376],
+    },
+    'pwa': {
+        // the install line is hidden until the browser offers an install (or on iOS), so its root is found, not seen
+        leagues: ['site'], routes: ['/', CFB_FINAL], reads: [],
+        sources: ['static files: public/app.webmanifest, public/sw.js, public/offline.html',
+            "the middleware's X-GOP-Offline header on a settled final (utils/pwa.ts)"],
+        gates: ['owner-decision'], prs: [825],
+        todo: 'before promotion: signed out of /admin (an admin render is never kept), install from Android Chrome and iOS Safari, '
+            + 'then read a final game offline in each; after the promoting deploy, purge-game-cache tags=league-flip',
+    },
+    'web-push': {
+        // the bell renders only with the VAPID public key set and on a game that has not finished, and stays hidden until
+        // the browser shows it has push, so no sample page can show it: the final is measured to show the page unchanged
+        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL], reads: [], selector: null,
+        sources: ["ESPN's game summary (the cron's final check)", 'KV: ESPN_API_CACHE push:watch:* follows',
+            'secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY; WEB_PUSH_SEND (go-live switch)'],
+        requires: ['pwa'], gates: ['owner-decision'], prs: [827],
+        todo: 'before promotion: set the VAPID pair, follow a game from an installed app on Android Chrome and iOS (16.4+), '
+            + 'set WEB_PUSH_SEND=1 and see the final arrive; for scale, key follows by kickoff (the list reads 5,000 at most, '
+            + 'sorted by subscription) and read finals from the scoreboard (one call a league, not a summary a game), and bound '
+            + 'follows made from fabricated endpoints (Turnstile on a first follow, or a global cap); '
+            + 'after the promoting deploy, purge-game-cache tags=league-flip',
+    },
+    'agent-demo': {
+        leagues: ['cfb'], routes: ['/for/agents', '/for/agents?player=4428993&season=2025'], reads: [],
+        sources: ['links into the free player and team pages; no read of its own'], prs: [469],
+    },
+    'print-export': {
+        // a board (tables only: Print), a team page and its NFL twin (radar PNGs), the Matchup Builder (radar PNGs)
+        leagues: ['cfb', 'nfl'],
+        routes: ['/year/2025/teams', '/year/2025/team/333', '/game/matchup', '/nfl/year/2025/team/12'],
+        reads: [], sources: ["each surface's own rendered tables and charts (no new read)"],
+        prs: [854],
+    },
+    'admin-accounts': {
+        // owner-only, behind the admin login: no public route renders it, and no preview viewer without an owner session sees it
+        leagues: ['site'], routes: ['/admin/login'], reads: [],
+        sources: ['KV: GOP_ADMIN admin:account:<user> and admin:sessver:<user>', 'the ADMIN_ACCOUNTS secret'],
+        selector: null, gates: ['owner-decision'], prs: [767],
+        todo: 'before promotion: the owner adds a reviewer, signs in as them through the first-sign-in password change, '
+            + 'resets and removes them, and checks each step in the Audit tab; then the README calls admin-accounts.ps1 break-glass only',
+    },
+} satisfies Partial<Record<FlagName, FlagEvidence>>;

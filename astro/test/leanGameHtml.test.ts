@@ -5,6 +5,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { flagSource } from '../scripts/lib/flag-sources.mjs';
 import { firstRenderSpans, ladderOnly, laterSpans, LADDER_FIELDS, spansDigest } from '../src/utils/leanGameHtml';
 import { withoutUsageSections } from '../src/utils/usage';
 import { BOX_PERCENTILE_KEYS } from '../src/utils/binionBox';
@@ -305,7 +306,7 @@ describe('demoting the flag', () => {
         for (const s of ['`purge-game-cache`', '`tags=game-completed`', "`'lean-game-html'`", "`'lean-game-css'`", '--prune']) expect(step).toContain(s);
         const workflow = readFileSync(new URL('../../.github/workflows/purge-game-cache.yml', import.meta.url), 'utf8');
         expect(workflow).toContain('tags=game-completed');
-        const features = readFileSync(new URL('../src/utils/features.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+        const features = flagSource().replace(/\r\n/g, '\n');
         const comment = features.slice(features.indexOf('// Phone LCP step 2'), features.indexOf("'lean-game-html':"));
         expect(comment).toContain('purge-game-cache with tags=game-completed');
     });

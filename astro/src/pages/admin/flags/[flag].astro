@@ -2,6 +2,7 @@
 // One preview flag's evidence card, its gates and note, the votes on it and the outcome (spec ACC-2026-0134 §2-§5).
 // Admin-only like every /admin path (middleware.ts) and never cached. Writes go to /admin/api/flag-vote.
 import GenericPage from "../../../layouts/GenericPage.astro";
+import { flagStatePath } from "../../../features/flags/registry";
 import { FLAGS } from "../../../utils/features";
 import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig } from "../../../utils/adminAuth";
@@ -82,12 +83,12 @@ const backfillRows = [...(s.note?.backfill ?? []), ...((s.note?.backfill ?? []).
   {!kv && <div class="alert alert-warning py-2 small mt-2" role="status">Votes aren't set up yet: the GOP_ADMIN KV namespace is not bound.</div>}
   {kv && !store && <div class="alert alert-warning py-2 small mt-2" role="status">The vote store could not be read; votes, gates and notes are missing from this view.</div>}
 
-  <p class="mt-2 mb-1 fl-summary">{card?.summary ?? "No summary on this card yet: the next evidence run copies it from the flag's comment in features.ts."}</p>
+  <p class="mt-2 mb-1 fl-summary">{card?.summary ?? "No summary on this card yet: the next evidence run copies it from the flag's registry comment."}</p>
   <div class="small mb-3">Pages (preview surface): {manifest.routes.map((r) => { const h = previewHref(r); return h ? <a class="me-2" href={h}>{r}</a> : <code class="me-2">{r}</code>; })}</div>
 
   {t.state === "approved" && (
     <div class="alert alert-success small" id="fl-ready">
-      <b>Approved: ready to promote.</b> The owner opens a PR that changes <code>'{flag}': 'preview'</code> to <code>'on'</code> in <code>astro/src/utils/features.ts</code>, merges it, then deploys, purges and smokes as usual. Nothing turns on from this page.
+      <b>Approved: ready to promote.</b> The owner opens a PR that changes <code>'{flag}': 'preview'</code> to <code>'on'</code> in <code>{flagStatePath(flag)}</code> and removes the matching evidence entry. Promotion requires owner approval. Nothing turns on from this page.
       {(s.note?.backfill ?? []).some((b) => b.when === "after") && <div class="mt-1">Carry into the PR body (after promotion): {(s.note?.backfill ?? []).filter((b) => b.when === "after").map((b) => b.item).join("; ")}</div>}
     </div>
   )}
