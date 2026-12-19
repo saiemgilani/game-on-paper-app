@@ -89,7 +89,7 @@ proposal, not design guidance — it is a precedent for *proposing before buildi
     green/purple to represent good/bad to match site style"*.
 - **The one place red is correct is play-row shading**, and it is not a metric judgement:
   `utils/playShade.ts` — yellow = penalty, red = possession lost, green = score. Use the
-  shared helper, do not re-derive it (see the classic/v2 note in §9).
+  shared helper, do not re-derive it (see the football routing note in §9).
 - Otherwise use Bootstrap's semantic classes (`text-muted`, `text-success`, `text-danger`,
   `badge bg-danger`) as the existing components use them. **No hex literals in components.**
 
@@ -98,7 +98,7 @@ proposal, not design guidance — it is a precedent for *proposing before buildi
 - Spacing is **Bootstrap utilities only** (`mb-3`, `mb-md-3`, `gap-1`, `gap-2`, `me-2`, `px-md-4`,
   `p-2`). No inline `margin`/`padding`, no new spacing class.
 - **Check the responsive infix is real.** `9f70f26c` "game: fix unknown margin class" replaced
-  `mb-xs-3` with `mb-3` in `game/classic/GamePage.astro` — Bootstrap has **no `xs` infix**, so
+  `mb-xs-3` with `mb-3` in the retired game page — Bootstrap has **no `xs` infix**, so
   `mb-xs-3` was dead markup that silently applied no margin.
 - **Panels need `mb-md-3`.** Akshay on #224: *"Needs a `mb-md-3` to add margin on smaller screen
   sizes"* — `PaperIndex.astro` now renders `<Panel … class="mb-md-3">`. Read the infix
@@ -288,19 +288,19 @@ Promotion is a **separate, reviewed one-line commit**: `'preview'` → `'on'` in
 the flag's entry in the corresponding evidence file, nothing else. `features.ts` says it in the file: *"Ship a feature as 'preview', eyeball it on production
 data via the admin panel's Preview toggle, then PROMOTE it with a one-line 'preview' -> 'on'
 change -- promotion stays a reviewed commit."* **Akshay and Saiem decide when a flag flips**; the
-author's job is to hand them a preview link. Once a flag is `'on'`, delete the superseded tree
-(the `game-page-v2` comment: *"Promote by flipping to 'on' and deleting classic/"*).
+author's job is to hand them a preview link. Before removing an old implementation,
+check every caller, including pregame sections and admin overrides.
 
-### The classic/v2 twin — consequence for bug fixes
+### Which football page to check
 
-Because `game-page-v2` is `'preview'`, **public traffic renders
-`astro/src/components/game/classic/`** while `components/game/**` is preview-only. A fix to public
-behaviour must reach the twin the public actually sees. PR #250 fixed 4th-down penalty shading in
-`game/plays/PlayRow.astro`; the deployed page was still wrong because the public renders
-`classic/PlayRow.astro` — fixed a second time in #251. Put shared logic in `astro/src/utils/`
-(as `playShade.ts` and `latestDrive.ts` did) and grep `classic/` for a twin before you call a
-game-page fix done. Note that **`pr-evidence.yml` forces preview flags on**, so its screenshots
-and Lighthouse runs only ever see v2 — they cannot catch a classic-only regression.
+[GameRoute](../astro/src/components/routes/GameRoute.astro) chooses the view for both CFB and NFL.
+It renders [GamePage](../astro/src/components/game/GamePage.astro) for a renderable live or
+finished game. [PreGamePage](../astro/src/components/game/PreGamePage.astro) still checks
+`game-page-v2` for Game Essentials, Players to Watch and Recent Form. The flag is on.
+It no longer selects a separate page tree.
+
+Check the affected game state in both leagues. When a section is gated, verify the public view
+as well as the preview. The PR evidence workflow enables preview flags for both revisions.
 
 ---
 
@@ -320,7 +320,7 @@ and Lighthouse runs only ever see v2 — they cannot catch a classic-only regres
    class toggle; mobile must be a real narrow viewport. Shoot a `/nfl` route together with its `cfb`
    twin — they share components. See the repo `CLAUDE.md` for the full recipe.
 5. **Check the flag** (§9): is this a bug fix to public behaviour? If not, it is `'preview'`, and
-   the PR includes the preview link you minted. If it *is* a public fix, check `classic/` for a twin.
+   the PR includes the preview link you minted. For a public fix, verify the affected route with preview flags off.
 6. **Let `.github/workflows/pr-evidence.yml` post the evidence** — the four screenshots plus a
    base-vs-head Lighthouse comparison, in one PR comment. Never paste numbers it didn't measure.
    Run it locally with `astro/scripts/lighthouse-compare.mjs`.
@@ -347,5 +347,5 @@ Read your own diff against this list before he has to.
 - [ ] New page is linked from the nav header; a new footer sentence is its own `<p>`.
 - [ ] Changelog entry only if the UI is public.
 - [ ] Shared/reusable logic lives in `src/utils/` (or `sportsdataverse-py` for processor logic), not `src/lib/` and not duplicated.
-- [ ] Not a public bug fix → behind a `'preview'` flag, with a preview link in the PR. Public fix → the `classic/` twin got it too.
+- [ ] Not a public bug fix → behind a `'preview'` flag, with a preview link in the PR. Public fix → verify the public view in each affected league.
 - [ ] The four screenshots and the Lighthouse comparison are on the PR.
