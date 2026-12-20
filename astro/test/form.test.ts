@@ -123,6 +123,14 @@ describe('the order', () => {
             }
         }
     });
+    test("offenses go by the same rule; a season with nothing before it lists nobody", async () => {
+        // every 2025 offense has the plays, so the missing ones are blanked: the first three here, then all of them
+        const rows = (await rowsOf('nfl', 'play', 'epa', 150)).map((r, i) => (i < 3 ? { ...r, season_start: null, delta_season: null } : r));
+        const { top } = formRows(rows.slice(0, 20), 'hottest', 'season');
+        expect(top.map((e) => e.r.entity_id).sort()).toEqual(rows.slice(3, 20).map((r) => r.entity_id).sort());
+        const first = rows.map((r) => ({ ...r, season_start: null, delta_season: null }));
+        for (const view of ['hottest', 'improved', 'coldest'] as const) expect(formRows(first, view, 'season'), view).toEqual({ top: [], bottom: [] });
+    });
     test.each(BOTH)('%s improved: ten rises, then ten drops with the worst last, on the chosen basis', async (lg) => {
         const rows = await rowsOf(lg, 'dropback', 'epa', 100);
         for (const [basis, key] of [['prev', 'delta_prev'], ['season', 'delta_season'], ['career', 'delta_career']] as const) {
@@ -449,7 +457,7 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(await render('cfb')).toContain(`data-entity="${star.entity_id}"`); // the season is over: everyone
         const active = await render('cfb', '?active=1');
         expect(active).not.toContain(`data-entity="${star.entity_id}"`);
-        expect(bodyRows(active)).toHaveLength(listed('cfb', 'dropback_100_epa').filter((r) => idle(r) <= 35 * DAY).slice(0, 25).length);
+        expect(bodyRows(active)).toHaveLength(listed('cfb', 'dropback_100_epa').filter((r) => r.prev !== null && idle(r) <= 35 * DAY).slice(0, 25).length);
         expect(active).toContain('>Played in Last 35 Days</option>');
         expect(await render('nfl')).toContain('>Played in Last 35 Days</option>'); // the newest play is the Super Bowl's
         reads.mockImplementation(async (_s, table) => (table === 'team_summaries' ? FX.nfl.teams : FX.nfl.dropback_100_epa.map((r) => ({ ...r, as_of_date: '2025-11-30' }))));
