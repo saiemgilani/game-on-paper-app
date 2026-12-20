@@ -42,8 +42,8 @@ const upperBound = {
     career: `. The cutoff is an upper bound here: the career side holds ${windowN} ${noun} or more`,
 }[state.basis];
 const changeHover = `Last ${windowN} minus ${basis.label(windowN)}. Gray: within one standard error, so it may be noise. A colored change can still be chance${upperBound}`;
-// who can be listed (utils/form.ts formRows): a full last window, and a full one to compare it with
-const needs = state.basis === 'season' ? `${windowN} ${noun} before the season` : `${windowN * 2} ${noun}`;
+// who can be listed: a full last window (resources/form.ts) and a full one to compare it with (utils/form.ts formRows)
+const needs = state.basis === 'season' ? `a full window of ${windowN} ${noun} before the season` : `two full windows of ${windowN} ${noun}`;
 const DESKTOP_ONLY = 'd-none d-md-table-cell';
 
 const pageUrl = leaguePath(league, `/year/${season}/form`);
@@ -71,7 +71,7 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{h1}</h1>
-                <p class="m-0 mb-2 text-muted text-small">{cfg.pool} {isTeam ? 'offenses' : 'players'} with at least {needs}{through && `, through ${through}`}. A window can reach back into earlier seasons.</p>
+                <p class="m-0 mb-2 text-muted text-small">{cfg.pool} {isTeam ? 'offenses' : 'players'} with {needs}.{through && ` Through ${through}.`} A window can reach back into earlier seasons.</p>
                 <div class="d-flex flex-wrap gap-2" id="form-controls">
                     <select id="form-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
                         {/* each season opens on its own default of who is shown */}

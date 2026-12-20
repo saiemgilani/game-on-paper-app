@@ -393,16 +393,16 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(html).not.toContain('teamlogos/ncaa/');
         expect(html.match(/<select/g)).toHaveLength(6);
         expect(options(html)).toContain('/nfl/year/2025/form?unit=dropback&metric=epa&window=100-prev&view=improved');
-        expect(html).toContain('NFL players with at least 200 dropbacks, through February 8, 2026.');
+        expect(html).toContain('NFL players with two full windows of 100 dropbacks. Through February 8, 2026. A window can reach back into earlier seasons.');
         const main = text(html.split('data-flag="form"')[1].split('</table>')[0]);
         for (const bad of ['NaN', 'undefined', 'null']) expect(main, bad).not.toContain(bad);
     });
     test.each(BOTH)('%s: every row has a value to compare with, and the intro says how many plays that takes', async (lg) => {
-        for (const [basis, needs] of [['prev', '100 carries'], ['season', '50 carries before the season'], ['career', '100 carries']] as const) for (const view of ['hottest', 'coldest']) {
+        for (const [basis, needs] of [['prev', 'two full windows of 50 carries'], ['season', 'a full window of 50 carries before the season'], ['career', 'two full windows of 50 carries']] as const) for (const view of ['hottest', 'coldest']) {
             const html = await render(lg, `?unit=carry&metric=success_rate&window=50-${basis}&view=${view}`);
             expect(bodyRows(html), basis).toHaveLength(25);
             expect(bodyRows(html).flatMap(cells), `${basis} ${view}`).not.toContain('—');
-            expect(html, basis).toContain(`players with at least ${needs}, through `);
+            expect(html, basis).toContain(`players with ${needs}. Through `);
         }
     });
     test('one h1, and a head as wide as every row', async () => {
