@@ -118,7 +118,8 @@ describe('the order', () => {
                 const kept = listed(lg, `${unit}_${n}_${metric}` as Read).filter((r) => r[column] !== null);
                 const { top } = formRows(rows, view, basis);
                 expect(top.filter((e) => e.r[column] === null).map((e) => e.r.entity_name), at).toEqual([]);
-                expect(top.map((e) => e.r.cur), at).toEqual(kept.map((r) => r.cur!).sort((a, b) => (view === 'hottest' ? b - a : a - b)).slice(0, 25));
+                const order = kept.toSorted((a, b) => (view === 'hottest' ? b.cur! - a.cur! : a.cur! - b.cur!) || a.entity_name.localeCompare(b.entity_name));
+                expect(top.map((e) => e.r.entity_id), at).toEqual(order.slice(0, 25).map((r) => String(r.entity_id)));
                 for (const e of top) expect(Math.floor(e.pos), at).toBe(kept.filter((r) => (view === 'hottest' ? r.cur! > e.r.cur! : r.cur! < e.r.cur!)).length + 1);
             }
         }
