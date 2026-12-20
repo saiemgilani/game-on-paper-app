@@ -25,7 +25,7 @@ jobs:
       # what runs; Dependabot's github-actions entry bumps the SHA and the comment together. Local reusable workflows
       # (`uses: ./...`) are exempt. The check parses the YAML (.github/scripts/check_action_pins.py) and runs before the
       # audits, so an advisory failure can't skip it.
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: actions pinned to a commit SHA
         run: uv run --no-project --with pyyaml==6.0.3 python .github/scripts/check_action_pins.py
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
