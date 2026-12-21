@@ -77,6 +77,21 @@ describe('prepareNbaGame', () => {
         expect(proc).not.toHaveBeenCalled(); expect(espn).not.toHaveBeenCalled();
         expect(store.render_outcome).toBe('ok');
     });
+    test("the final's panels read beside its shot quality, not after it", async () => {
+        const { prepareNbaGame } = await import('../../src/routes/nba/game');
+        sched.mockResolvedValue(api().schedule[0]); rows.mockResolvedValue(api());
+        let answer!: (v: unknown[]) => void;
+        poe.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+        info.mockResolvedValue(null); story.mockResolvedValue(null);
+        const { astro } = fakeAstro('401766458', { 'bball-poe': true, 'bball-game-info': true, 'game-story': true });
+        const page = prepareNbaGame(astro);
+        // shot quality has not answered: the panels' reads are out already
+        await vi.waitFor(() => { expect(poe).toHaveBeenCalled(); expect(info).toHaveBeenCalled(); expect(story).toHaveBeenCalled(); });
+        answer([]);
+        const r = await page;
+        expect('game' in r && r.poe).toEqual({});
+        expect('game' in r && r.info).toBeNull();
+    });
     test('a truncated pbp falls through to the processor, logs degraded, and is not cached for a year', async () => {
         const bad = api(); bad.pbp = bad.pbp.slice(0, 100);
         sched.mockResolvedValueOnce(bad.schedule[0]); rows.mockResolvedValueOnce(bad);

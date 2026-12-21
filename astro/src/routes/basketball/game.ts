@@ -110,19 +110,18 @@ export type BasketballGamePrep = { notFound: true } | { unavailable: true }
  * final with no rows yet (the nightly per-game build has not reached it) is held for the season pages' 6 hours, not the
  * final's year, so the panel fills once the rows land.
  */
-async function withSituations<T extends { game: NbaGame }>(Astro: AstroGlobal, league: BasketballLeague, prep: T): Promise<T & { situations?: GameSituationsTab }> {
-    const { game } = prep;
-    if (!isFeatureEnabled('bball-situational', Astro.locals) || !game.status.completed || game.season == null) return prep;
+async function readSituations(Astro: AstroGlobal, league: BasketballLeague, game: NbaGame): Promise<{ situations?: GameSituationsTab }> {
+    if (!isFeatureEnabled('bball-situational', Astro.locals) || !game.status.completed || game.season == null) return {};
     const options = situationsFor(league, game.season);
     const situation = parseSituation(Astro.url.searchParams.get('situation'), options);
     try {
         const reads = await retrieveGameSituational(league, game.season, game.id, game.home.team.id, game.away.team.id);
         if (game.source === 'data_api' && reads.home.length === 0 && reads.away.length === 0) setCache(Astro, seasonCache(league));
-        return { ...prep, situations: { situation, options, reads } };
+        return { situations: { situation, options, reads } };
     } catch (e) {
         console.error(`ERROR while loading the ${league} game ${game.id} situational splits:`, e);
         uncacheable(Astro);
-        return { ...prep, situations: { situation, options, reads: null } };
+        return { situations: { situation, options, reads: null } };
     }
 }
 
@@ -180,17 +179,20 @@ function degraded(id: string, message: string, league: BasketballLeague): void {
 }
 
 export async function prepareBasketballGame(Astro: AstroGlobal, league: BasketballLeague): Promise<BasketballGamePrep> {
-    const r = await prepareGame(Astro, league);
+    const started = await prepareGame(Astro, league);
+    if (!('game' in started)) return finalPanels(Astro, league, started);
+    const { game, beside } = started;
+    const r: BasketballGamePrep = { game };
     // BB-G42's Game info and BB-G43's Lines and markets, live or final (the pregame page reads its own)
     const withInfo = isFeatureEnabled('bball-game-info', Astro.locals);
     const withLines = isFeatureEnabled('bball-lines', Astro.locals);
     // BB-G45's WP lenses: a Data API final's play_wp variants, read beside the final's panels; flag off is today's page. Only
     // the Data API's plays share play_wp's game_play_number (the same ingest); a processor-served game keeps our model alone.
-    const withLenses = 'game' in r && r.game.source === 'data_api' && r.game.status.completed && r.game.season != null && isFeatureEnabled('bball-wp-lenses', Astro.locals);
-    if (!('game' in r) || (!withInfo && !withLines && !withLenses)) return finalPanels(Astro, league, r);
-    const game = r.game;
+    const withLenses = game.source === 'data_api' && game.status.completed && game.season != null && isFeatureEnabled('bball-wp-lenses', Astro.locals);
+    const panels = Promise.all([beside, finalPanels(Astro, league, r)]).then(([b, p]) => ({ ...b, ...p }));
+    if (!withInfo && !withLines && !withLenses) return panels;
     const [p, info, read, rows] = await Promise.all([
-        finalPanels(Astro, league, r),
+        panels,
         withInfo ? retrieveGameInfo(league, game).catch((e: unknown) => {
             console.error(`ERROR while loading the ${league} game info for game ${game.id}:`, e);
             return null;
@@ -383,7 +385,25 @@ async function readPanel<T>(what: string, league: BasketballLeague, game: NbaGam
     }
 }
 
-async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promise<BasketballGamePrep> {
+type BesideReads = Pick<Extract<BasketballGamePrep, { game: NbaGame }>, 'poe' | 'sourceTools' | 'situations'>;
+/** A game to render, with the reads already under way that no panel waits on (readBeside). */
+type StartedGame = { game: NbaGame; beside: Promise<BesideReads> };
+
+/**
+ * The reads that need only the game, started together and left running, so the caller's panels read beside them rather
+ * than after them: each was a round trip or more in front of every panel on an uncached render.
+ */
+async function readBeside(Astro: AstroGlobal, league: BasketballLeague, game: NbaGame, withPoe: boolean, tools: Promise<BasketballSourceTools> | BasketballSourceTools | undefined): Promise<BesideReads> {
+    const [poe, situations, sourceTools] = await Promise.all([
+        withPoe ? readGamePoe(game.id, game, league) : undefined,
+        readSituations(Astro, league, game),
+        tools,
+    ]);
+    if (poe === null) uncacheable(Astro); // decorative: a failed read keeps the page, never cached
+    return { ...(sourceTools ? { sourceTools } : {}), ...(poe !== undefined ? { poe } : {}), ...situations };
+}
+
+async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promise<Exclude<BasketballGamePrep, { game: NbaGame }> | StartedGame> {
     Astro.locals.league = league;
     const cfg = BASKETBALL[league];
     const id = Astro.params.id ?? '';
@@ -423,9 +443,7 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
                     if (ex === null) uncacheable(Astro);
                     else setCache(Astro, ex && !drawsGei(game.excitement) ? { ...finalCache(league), maxAge: 60 * 60 } : finalCache(league));
                     // BB-G15: shot quality is built at the ingest tail, so only an ingested final reads it; flag off, no read
-                    const poe = isFeatureEnabled('bball-poe', Astro.locals) ? { poe: await readGamePoe(id, game, league) } : {};
-                    if (poe.poe === null) uncacheable(Astro); // decorative: a failed read keeps the page, never cached
-                    return withSituations(Astro, league, sourceSwitch ? { game, sourceTools: await sourceTools(id, league, 0, undefined), ...poe } : { game, ...poe });
+                    return { game, beside: readBeside(Astro, league, game, isFeatureEnabled('bball-poe', Astro.locals), sourceSwitch ? sourceTools(id, league, 0, undefined) : undefined) };
                 } catch (e) { bad = `adapter: ${e instanceof Error ? e.message : String(e)}`; }
             }
             fellThrough = true;
@@ -479,7 +497,7 @@ async function prepareGame(Astro: AstroGlobal, league: BasketballLeague): Promis
         // a sanity-gate fall-through must not be pinned, nor a live payload the processor cached
         // moments before ESPN called the game final (it would read "LIVE" for the final's day)
         if (fellThrough || (espnCompleted && !game.status.completed)) uncacheable(Astro); else cache();
-        return withSituations(Astro, league, tools ? { game, sourceTools: tools } : { game });
+        return { game, beside: readBeside(Astro, league, game, false, tools) };
     } catch (e) {
         // a 404 is "no plays yet" only before the game ends; on a final it is a broken payload
         if (e instanceof ProcessorError && e.status === 404 && !espnCompleted) { cache(); return { pregame: true, espnGame }; }
