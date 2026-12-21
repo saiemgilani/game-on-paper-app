@@ -18,13 +18,19 @@ test('the adapter carries every Wrangler setting and binding into Vite', () => {
 });
 
 test('the deploy action uses the installed Wrangler and explicitly selects the compiled Worker', () => {
-    const workflow = readFileSync(new URL('../../.github/workflows/deploy.yml', import.meta.url), 'utf8');
-    const [before, deploy] = workflow.split('uses: cloudflare/wrangler-action@');
+    const workflow = readFileSync(new URL('../../.github/workflows/deploy.yml', import.meta.url), 'utf8').replace(/\r/g, '');
+    const web = workflow.split('\n  deploy-web:\n')[1]?.split(/^  [\w-]+:/m)[0] ?? '';
+    const steps = web.split(/^      - /m);
+    const action = steps.findIndex((step) => step.startsWith('uses: cloudflare/wrangler-action@'));
+    expect(action).toBeGreaterThan(0);
+
     // The action resolves Wrangler before running preCommands. Its implicit
     // deploy fails on Cloudflare Build Output even when --dry-run succeeds.
-    expect(before).toMatch(/working-directory: astro\s+run: npm ci\s*$/m);
-    const command = deploy.match(/^ +command: (.+)$/m)?.[1];
-    expect(command).toBe(`deploy --config ${workerOutput}/bundle/wrangler.json`);
+    const installed = steps.slice(0, action).some((step) =>
+        /^        working-directory: astro$/m.test(step) && /^        run: npm ci$/m.test(step));
+    expect(installed).toBe(true);
+    const inputs = steps[action].split('\n        with:\n')[1]?.split(/^        \S/m)[0] ?? '';
+    expect(inputs.split('\n')).toContain(`          command: deploy --config ${workerOutput}/bundle/wrangler.json`);
 });
 
 test.each(['v15', 'v14'])('local evidence overrides the %s preview without changing the deployment', (version) => {
