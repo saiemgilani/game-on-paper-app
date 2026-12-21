@@ -1,0 +1,484 @@
+{
+ "flag": "bball-situational",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "The Situations sections (BB-G25) on /<league>/team/[id] and /<league>/players/[id], inside each league's flag: one Situation select of URLs (All / Clutch / by period / Leading / Tied / Trailing / Home / Away / Transition / Half court / Garbage time out / vs top N) over the team, its players and its five-man units, or over the player's own rows (sdv-db's situational_team / _player / _lineup); and on /<league>/game/[id] for a final, a Situations panel over both teams' rows in the game (situational_team_games). Off: no read and the pages are today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/team/1610612750?season=2027",
+   "/nba/players/1630162?season=2027",
+   "/nba/game/401809773"
+  ],
+  "reads": [
+   "nba_stats/situational_team",
+   "nba_stats/situational_player",
+   "nba_stats/situational_lineup",
+   "nba_stats/situational_team_games",
+   "wnba_stats/situational_team",
+   "wnba_stats/situational_player",
+   "wnba_stats/situational_lineup",
+   "wnba_stats/situational_team_games",
+   "mbb/situational_team",
+   "mbb/situational_player",
+   "mbb/situational_lineup",
+   "mbb/situational_team_games",
+   "wbb/situational_team",
+   "wbb/situational_player",
+   "wbb/situational_lineup",
+   "wbb/situational_team_games",
+   "mbb/ncaa_team_box",
+   "mbb/ncaa_player_crosswalk",
+   "wbb/ncaa_team_box",
+   "wbb/ncaa_player_crosswalk",
+   "nba/schedule_crosswalk",
+   "wnba/schedule_crosswalk"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "22 reads current",
+   "reads": [
+    {
+     "read": "nba_stats/situational_team",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T16:00:50.582187+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/situational_player",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T16:00:50.783771+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/situational_lineup",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T16:00:51.005844+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba_stats/situational_team_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T16:00:51.268880+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba_stats/situational_team",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T16:02:07.357330+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/situational_player",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T16:02:07.508785+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/situational_lineup",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T16:02:07.693135+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba_stats/situational_team_games",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T16:02:07.903875+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/situational_team",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T22:30:46.056007+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/situational_player",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T22:30:46.997802+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/situational_lineup",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T22:30:47.448486+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/situational_team_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T22:30:48.219752+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/situational_team",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T22:31:30.860810+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/situational_player",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T22:31:31.895494+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/situational_lineup",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T22:31:32.416037+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/situational_team_games",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T22:31:33.243105+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/ncaa_team_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-18T15:03:25.160601+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:02:47.030313+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_team_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-18T15:21:25.634502+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/ncaa_player_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-11-30T15:21:34.780532+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-18T21:29:27.970505+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/schedule_crosswalk",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T00:37:20.922763+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x6, not counted)",
+   "loads": [
+    {
+     "route": "/nba/team/1610612750?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/team/1610612750?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1630162?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1630162?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/game/401809773",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/game/401809773",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/team/1610612750?season=2027: CLS 0.000, LCP 3041 ms; /nba/players/1630162?season=2027: CLS 0.000, LCP 2512 ms; /nba/game/401809773: CLS 0.000, LCP 2998 ms",
+   "routes": [
+    {
+     "route": "/nba/team/1610612750?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3041.1879999999996,
+     "runs": 3,
+     "cls_observed": 0.0003227095699652541,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/players/1630162?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2511.6083,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/game/401809773",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2998.2351000000003,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "11 tests turn it on",
+   "covering": [
+    "astro/test/gamePageFlagRoots.test.ts",
+    "astro/test/gameSituations.test.ts",
+    "astro/test/lineups.test.ts",
+    "astro/test/situations.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/mbb/pages.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/nba/team.render.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/gamePageFlagRoots.test.ts",
+    "astro/test/gameSituations.test.ts",
+    "astro/test/lineups.test.ts",
+    "astro/test/situations.test.ts",
+    "astro/test/teamSeason.test.ts",
+    "astro/test/mbb/pages.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/player.render.test.ts",
+    "astro/test/nba/team.render.test.ts",
+    "astro/test/wbb/pages.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613,
+    683
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/team/1610612750?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612750_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612750_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-team-1610612750_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/team/1610612750?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-team-1610612750_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1630162?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1630162_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1630162?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1630162_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1630162?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1630162_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1630162?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1630162_season_2027/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401809773",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-game-401809773/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401809773",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-game-401809773/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/game/401809773",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-game-401809773/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/game/401809773",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-game-401809773/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "801fc6844969d181d3a4d09da569d203827dc67248248567a0f9657a9105ba5d"
+}

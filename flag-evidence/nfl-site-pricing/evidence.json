@@ -1,0 +1,139 @@
+{
+ "flag": "nfl-site-pricing",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/pricing"
+  ],
+  "reads": [],
+  "sources": [
+   "static: utils/plus.ts, utils/pro.ts"
+  ],
+  "requires": [
+   "gop-plus"
+  ],
+  "selector": "#plus",
+  "prs": [
+   853
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static: utils/plus.ts, utils/pro.ts)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN",
+   "loads": [
+    {
+     "route": "/nfl/pricing",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/pricing",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/pricing: CLS 0.058, LCP 2270 ms",
+   "routes": [
+    {
+     "route": "/nfl/pricing",
+     "cls": 0.05806605835970177,
+     "lcp_ms": 2270.4034,
+     "runs": 3,
+     "cls_observed": 0.056516890041518865,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/nflSitePages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflSitePages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusTeasers.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    853
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-pricing/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-pricing/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-pricing/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-pricing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "1578cade24a3888c107b321eb0c645160d3c32fa3d95c09236a9410c53defe61"
+}

@@ -1,0 +1,445 @@
+{
+ "flag": "game-finder",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for the NBA, WNBA and NFL, the leagues with a head coach of record per game. While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl",
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/games/find",
+   "/nfl/games/find",
+   "/nba/games/find",
+   "/mbb/games/find"
+  ],
+  "reads": [
+   "cfb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "nfl/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "nba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "wnba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "mbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+   "wbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date"
+  ],
+  "prs": [
+   507,
+   746
+  ],
+  "evidence": [
+   746
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "cfb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_finder?unit=player&season_from={season}&season_to={season}&order=-game_date",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": null,
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/games/find @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nfl/games/find @ desktop: no [data-flag=\"game-finder\"]; /nba/games/find @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ desktop: no [data-flag=\"game-finder\"]; /mbb/games/find @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /mbb/games/find @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]",
+   "loads": [
+    {
+     "route": "/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"game-finder\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 4
+     }
+    },
+    {
+     "route": "/nfl/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"game-finder\"]"
+     ],
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 12
+     }
+    },
+    {
+     "route": "/nba/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"game-finder\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 0
+     }
+    },
+    {
+     "route": "/nba/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"game-finder\"]"
+     ],
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 4
+     }
+    },
+    {
+     "route": "/mbb/games/find",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"game-finder\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 0
+     }
+    },
+    {
+     "route": "/mbb/games/find",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN",
+      "no [data-flag=\"game-finder\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
+     "root_retry": {
+      "missing": [
+       "game-finder"
+      ],
+      "first_errors": 8
+     }
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/games/find: CLS 0.065, LCP 2671 ms; /nba/games/find: CLS 0.065, LCP 2679 ms; /mbb/games/find: CLS 0.000, LCP 2501 ms",
+   "routes": [
+    {
+     "route": "/games/find",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/nfl/games/find",
+     "cls": 0.06496236423345744,
+     "lcp_ms": 2671.0874,
+     "runs": 3,
+     "cls_observed": 0.06296972215359044,
+     "status": "warn"
+    },
+    {
+     "route": "/nba/games/find",
+     "cls": 0.06496236423345744,
+     "lcp_ms": 2679.4819500000003,
+     "runs": 3,
+     "cls_observed": 0.06296972215359044,
+     "status": "warn"
+    },
+    {
+     "route": "/mbb/games/find",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2501.4906500000006,
+     "runs": 3,
+     "cls_observed": 0.06296715206134357,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "16 tests turn it on",
+   "covering": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/gameFinder.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/gameFinder.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/plusMarks.render.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    507,
+    746,
+    764
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/games-find/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-games-find/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-games-find/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-games-find/public-desktop.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-games-find/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-games-find/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-games-find/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-games-find/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-games-find/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-games-find/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/games/find",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-games-find/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "51d506931f23c30d7733be330f85c6c23232097723b172a55c49915f255e3733"
+}

@@ -1,0 +1,161 @@
+{
+ "flag": "bball-current-impact",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "Season impact and Current impact (BB-G56) as two rows of the NBA player page's Impact table, inside 'nba': the season's prior-informed RAPM (player_impact's reml_rapm, BB-D38) beside his expected impact as of the season's latest weekly date (current_impact, BB-D39), each with its prior in the hover and Current impact's date in the table caption. NBA from 2006-07 only. Off: no read and the player page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "nba"
+  ],
+  "routes": [
+   "/nba/players/1629029?season=2027"
+  ],
+  "reads": [
+   "nba/current_impact",
+   "nba/player_impact"
+  ],
+  "prs": [
+   470
+  ],
+  "todo": "nba current_impact had no 2026-27 rows at the 12-02 evidence run"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nba/current_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-14T04:07:09.258096+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-18T15:06:20.976772+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "2 loads clean (2 loads reported ResizeObserver loop completed with undelivered notifications. x2, not counted)",
+   "loads": [
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2196.918,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/currentImpact.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/player.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/currentImpact.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/nba/player.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    828
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-players-1629029_season_2027/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/players/1629029?season=2027",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-players-1629029_season_2027/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "a34d253f77b21e235926bdf1afb945f49b8585ba5ad62698766b39271d5cecfb"
+}

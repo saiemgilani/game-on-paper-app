@@ -1,0 +1,329 @@
+{
+ "flag": "bball-all-time",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0395): all-time player boards for basketball (/nba|wnba|mbb|wbb/all-time/players/<category>, inside each league's flag), football's all-time boards over the Data API's {lg}.player_career_box: the top 100 careers by points, rebounds, assists, games, minutes, or a per-game or per-36 rate (careers of 500+ minutes), with a Leaderboards entry in the Header. A Plus board once 'gop-plus' is on, teased like football's ('plus-teasers'). Off: the paths are the site's 404, nothing is read and the Header is today's.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/all-time/players/pts",
+   "/wnba/all-time/players/reb",
+   "/mbb/all-time/players/ast_pg",
+   "/wbb/all-time/players/pts_per36"
+  ],
+  "reads": [
+   "nba/player_career_box",
+   "wnba/player_career_box",
+   "mbb/player_career_box",
+   "wbb/player_career_box"
+  ],
+  "prs": [
+   815
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "nba/player_career_box",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-19T16:01:40.373041+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "wnba/player_career_box",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-19T16:02:49.177758+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "mbb/player_career_box",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-19T16:06:20.976622+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "wbb/player_career_box",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-19T16:09:47.259654+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/nba/all-time/players/pts",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/all-time/players/pts",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/all-time/players/reb",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/all-time/players/reb",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/all-time/players/ast_pg",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/all-time/players/ast_pg",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/all-time/players/pts_per36",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/all-time/players/pts_per36",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nba/all-time/players/pts: CLS 0.000, LCP 3787 ms; /mbb/all-time/players/ast_pg: CLS 0.000, LCP 3934 ms; /wbb/all-time/players/pts_per36: CLS 0.000, LCP 2904 ms",
+   "routes": [
+    {
+     "route": "/nba/all-time/players/pts",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3787.2205,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/wnba/all-time/players/reb",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2311.1454999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/all-time/players/ast_pg",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3933.7334500000006,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/wbb/all-time/players/pts_per36",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2903.6987,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "11 tests turn it on",
+   "covering": [
+    "astro/test/bballAllTime.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/sitemapBballAllTime.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballAllTime.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/sitemapBballAllTime.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    815
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/all-time/players/pts",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-all-time-players-pts/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/all-time/players/pts",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-all-time-players-pts/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/all-time/players/pts",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-all-time-players-pts/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/all-time/players/pts",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-all-time-players-pts/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/all-time/players/reb",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-all-time-players-reb/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/all-time/players/reb",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-all-time-players-reb/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/all-time/players/reb",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-all-time-players-reb/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/all-time/players/reb",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-all-time-players-reb/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/all-time/players/ast_pg",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-all-time-players-ast_pg/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/all-time/players/ast_pg",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-all-time-players-ast_pg/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/all-time/players/ast_pg",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-all-time-players-ast_pg/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/all-time/players/ast_pg",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-all-time-players-ast_pg/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/all-time/players/pts_per36",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-all-time-players-pts_per36/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/all-time/players/pts_per36",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-all-time-players-pts_per36/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/all-time/players/pts_per36",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-all-time-players-pts_per36/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/all-time/players/pts_per36",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-all-time-players-pts_per36/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "3079dff468872c973558e3493b0bb07d9bc7481da91f4f6ebc98ea57826e3032"
+}

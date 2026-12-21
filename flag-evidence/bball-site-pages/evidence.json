@@ -1,0 +1,282 @@
+{
+ "flag": "bball-site-pages",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "The basketball leagues' copies of the pages the site shares (/nba/glossary, /wnba/about, /mbb/pricing, /wbb/data-sources, /nba/changelog; utils/sitePages.ts, pages/[league]/): the Header, Footer and Plus links keep a basketball reader under their league's header, as the NFL's copies do. Off: the copies are the site's 404 and the links go to the college pages, as before (ACC-2026-0390).",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/glossary",
+   "/wnba/data-sources",
+   "/mbb/changelog",
+   "/wbb/data-sources"
+  ],
+  "reads": [],
+  "sources": [
+   "static: glossary.json",
+   "static: pages/changelog/*.md"
+  ],
+  "selector": "a.dropdown-item[href$=\"/changelog\"]:not([href=\"/changelog\"])",
+  "prs": [
+   853
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static: glossary.json; static: pages/changelog/*.md)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/nba/glossary",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/glossary",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/data-sources",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/data-sources",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/changelog",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/changelog",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/data-sources",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/data-sources",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 4 routes",
+   "routes": [
+    {
+     "route": "/nba/glossary",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2329.9860000000003,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/data-sources",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2157.7902,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/changelog",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2152.242,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/data-sources",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2163.3006000000005,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/nflSitePages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/nflSitePages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    853
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/glossary",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-glossary/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/glossary",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-glossary/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/glossary",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-glossary/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/glossary",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-glossary/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/data-sources",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-data-sources/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/data-sources",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-data-sources/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/data-sources",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-data-sources/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/data-sources",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-data-sources/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/changelog",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-changelog/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/changelog",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-changelog/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/changelog",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-changelog/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/changelog",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-changelog/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/data-sources",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-data-sources/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/data-sources",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-data-sources/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/data-sources",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-data-sources/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/data-sources",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-data-sources/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "dc365cb0005126e9b7e1e09a7470f56848bfdfe9ab24a26ff9957b512668ee30"
+}

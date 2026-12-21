@@ -1,0 +1,204 @@
+{
+ "flag": "bball-scatter-full-logos",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "ACC-2026-0383, inside 'bball-college-impact-scatter': the college team view's Faces mode draws each team's whole logo, unclipped, as football's scatters do, while the logos would cover at most a fifth of the plot (nba/charts/scatterChart.ts logosUncrowded: every conference; All D-I keeps the crop while more than ~107 teams are rated), the dark-mode file in dark mode; crowded, the circle crop stays. Off: the circle crop everywhere and the page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/scatter?season=2026&view=teams&conference=sec",
+   "/wbb/scatter?season=2026&view=teams&conference=sec"
+  ],
+  "reads": [],
+  "sources": [
+   "the scatter team view's own reads",
+   "ESPN team logos (a.espncdn.com combiner)"
+  ],
+  "requires": [
+   "bball-college-impact-scatter"
+  ],
+  "prs": [
+   850
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the scatter team view's own reads; ESPN team logos (a.espncdn.com combiner))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2333.9566000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "cls": 0,
+     "lcp_ms": 2314.4829,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/mbb/scatterConferenceMedians.test.ts"
+   ],
+   "naming": [
+    "astro/test/mbb/scatterConferenceMedians.test.ts",
+    "astro/test/mbb/scatterFullLogos.dom.test.ts",
+    "astro/test/mbb/scatterMediansProps.dom.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    850
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "263e09bd309c4db75b551b39f337fed59cf400a192cb27d9383a2710d2aacb8a"
+}

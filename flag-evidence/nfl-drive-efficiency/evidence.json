@@ -1,0 +1,196 @@
+{
+ "flag": "nfl-drive-efficiency",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": null,
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/teams/drive-efficiency",
+   "/nfl/year/2015/teams/drive-efficiency"
+  ],
+  "reads": [
+   "nfl/team_summaries",
+   "nfl/team_tendencies"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   759
+  ],
+  "todo": "a Plus board without the opponent-adjusted drive rating until an NFL producer publishes fei_*; while 'gop-plus' is in preview the live check needs a Plus session"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T23:00:15.617935+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_tendencies",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T23:01:06.497605+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/teams/drive-efficiency",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/drive-efficiency",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2015/teams/drive-efficiency",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2015/teams/drive-efficiency",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 3182 ms; /nfl/year/2015/teams/drive-efficiency: CLS 0.000, LCP 2752 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/teams/drive-efficiency",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3182.088628677897,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2015/teams/drive-efficiency",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2751.7313155627985,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/nflParityBoards.render.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflParityBoards.render.test.ts",
+    "astro/test/plus.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    759
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/teams/drive-efficiency",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-drive-efficiency/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/drive-efficiency",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-drive-efficiency/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/drive-efficiency",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-drive-efficiency/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/drive-efficiency",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-drive-efficiency/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2015/teams/drive-efficiency",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2015-teams-drive-efficiency/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2015/teams/drive-efficiency",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2015-teams-drive-efficiency/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2015/teams/drive-efficiency",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2015-teams-drive-efficiency/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2015/teams/drive-efficiency",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2015-teams-drive-efficiency/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "8888615968c65dcd2d6a77ef56342c2bfdfc22455e617082d291156cbfbb6665"
+}

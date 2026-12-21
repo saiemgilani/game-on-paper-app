@@ -1,0 +1,247 @@
+{
+ "flag": "pregame-models",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "Model ratings in the college matchup view (S18, owner 2026-12-15): a game's pregame page and the Matchup Builder add each team's ESPN FPI with its rank and the day it is from, and its preseason projected wins in the seasons that have them. The Data API's cfb.fpi_weekly and cfb.recruiting_proj (2016 to 2025), one read of each per team-season (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). FPI is ESPN's number and free to everyone (owner 2026-12-16); the projected wins are ours and Plus once 'gop-plus' is on: a reader without Plus gets the Plus card in their place, where the season has them (routes/pregameModels.ts readProjectedWins). The NFL is unchanged. Off: no table and no read. The entitlement is read on the builder only (utils/plus.ts isMatchupBuilderPath). Before cfb.recruiting_proj publishes a season with games to play (2026 or later), the pregame page needs the same without taking finals off their year-long cache; until then a subscriber there would get the shared copy, with the Plus card. Promotion: the page a signed-out reader gets is public and cached as today, FPI included. Turned on with or after 'gop-plus', there is nothing to purge. Turned on before it, the pages cached until then carry the projected wins free (the builder's for a day, a pregame page's for 6 hours), so purge PAGE_CACHE_TAG once 'gop-plus' is on.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/game/401874396",
+   "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+   "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194"
+  ],
+  "reads": [
+   "cfb/fpi_weekly",
+   "cfb/recruiting_proj"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   869
+  ],
+  "todo": "the sample game is a 2026 bowl, pregame only until it kicks off (2026-12-31): swap in a scheduled game after. cfb.recruiting_proj has no 2026 rows yet, so a 2026 team has no projected wins. After the gop-plus flip, check the 2025 matchup signed out: FPI, then the Plus card in place of the projected wins"
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "cfb/recruiting_proj: newest season 2025, 1 behind 2026 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "cfb/fpi_weekly",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-08T15:00:45.977341+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/recruiting_proj",
+     "http": 200,
+     "newest_season": 2025,
+     "ingested_at": "2026-10-17T20:34:29.667071+00:00",
+     "status": "warn",
+     "reason": "newest season 2025, 1 behind 2026 (a producer lag needs a caveat naming the producer and date)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/game/401874396",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/401874396",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/game/401874396: CLS 0.000, LCP 2584 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 3033 ms; /game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194: CLS 0.000, LCP 2509 ms",
+   "routes": [
+    {
+     "route": "/game/401874396",
+     "cls": 0,
+     "lcp_ms": 2583.87945,
+     "runs": 3,
+     "cls_observed": 0.028826865274594556,
+     "status": "warn"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3033.1063978314933,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2509.1316500000003,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/matchupProjection.golden.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/pregameModels.test.ts"
+   ],
+   "naming": [
+    "astro/test/matchupProjection.golden.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/pregameModels.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    869
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/game/401874396",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401874396/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/401874396",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401874396/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/401874396",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401874396/public-mobile.jpg"
+    },
+    {
+     "route": "/game/401874396",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401874396/public-desktop.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-matchup_awaySeason_2025_awayTeamId_61_homeSeason_2025_homeTeamId_333/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-matchup_awaySeason_2025_awayTeamId_61_homeSeason_2025_homeTeamId_333/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-matchup_awaySeason_2025_awayTeamId_61_homeSeason_2025_homeTeamId_333/public-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-matchup_awaySeason_2025_awayTeamId_61_homeSeason_2025_homeTeamId_333/public-desktop.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-matchup_awaySeason_2019_awayTeamId_99_homeSeason_2026_homeTeamId_194/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-matchup_awaySeason_2019_awayTeamId_99_homeSeason_2026_homeTeamId_194/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-matchup_awaySeason_2019_awayTeamId_99_homeSeason_2026_homeTeamId_194/public-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-matchup_awaySeason_2019_awayTeamId_99_homeSeason_2026_homeTeamId_194/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "90a0115df20f9f38f7dca84c9520c4fcbdaedbf6e547414fe29d830f911f2b56"
+}

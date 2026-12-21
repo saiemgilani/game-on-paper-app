@@ -1,0 +1,199 @@
+{
+ "flag": "pro",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/pricing"
+  ],
+  "reads": [
+   "unknown"
+  ],
+  "sources": [
+   "R2: PRO_BUCKET (gop-pro files)",
+   "KV: entitlements"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   381
+  ],
+  "todo": "list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement"
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "reads not traced yet: list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN",
+   "loads": [
+    {
+     "route": "/pricing",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    },
+    {
+     "route": "/pricing",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "routes": [
+    {
+     "route": "/pricing",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2463.7160000000003,
+     "runs": 3,
+     "cls_observed": 0.056516890041518865,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "21 tests turn it on",
+   "covering": [
+    "astro/test/account.test.ts",
+    "astro/test/accountBilling.test.ts",
+    "astro/test/accountData.test.ts",
+    "astro/test/accountProfile.test.ts",
+    "astro/test/accountSessions.test.ts",
+    "astro/test/adminChangelog.test.ts",
+    "astro/test/billing.test.ts",
+    "astro/test/entitlements.test.ts",
+    "astro/test/feedbackButton.render.test.ts",
+    "astro/test/impactPlus.test.ts",
+    "astro/test/journey.test.ts",
+    "astro/test/mailCaps.test.ts",
+    "astro/test/playerPages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/pro.test.ts",
+    "astro/test/proGoogle.test.ts",
+    "astro/test/proOdds.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/signinLog.test.ts"
+   ],
+   "naming": [
+    "astro/test/account.test.ts",
+    "astro/test/accountBilling.test.ts",
+    "astro/test/accountData.test.ts",
+    "astro/test/accountProfile.test.ts",
+    "astro/test/accountSessions.test.ts",
+    "astro/test/adminChangelog.test.ts",
+    "astro/test/adminCustomers.test.ts",
+    "astro/test/billing.test.ts",
+    "astro/test/dailyDigest.test.ts",
+    "astro/test/entitlements.test.ts",
+    "astro/test/feedbackButton.render.test.ts",
+    "astro/test/impactPlus.test.ts",
+    "astro/test/journey.test.ts",
+    "astro/test/localStoreFixtures.test.ts",
+    "astro/test/mailCaps.test.ts",
+    "astro/test/playerPages.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/pro.test.ts",
+    "astro/test/proGoogle.test.ts",
+    "astro/test/proOdds.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts",
+    "astro/test/signinLog.test.ts",
+    "astro/test/telemetry.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    381,
+    541,
+    613,
+    692,
+    695,
+    706,
+    711,
+    713,
+    778,
+    853,
+    856
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pricing/preview-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pricing/preview-desktop.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pricing/public-mobile.jpg"
+    },
+    {
+     "route": "/pricing",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pricing/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "01010d53e561be48fe0552309e1bf3ae76bdfc7544093e8c9b91ee2c98f22b09"
+}

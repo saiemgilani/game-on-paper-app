@@ -1,0 +1,245 @@
+{
+ "flag": "plus-gold-logo",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "The gold GP+ shield (Jack's pick, S3 of the gold-badge mockups, 2026-12-13) as the Header logo, on every page, for a browser signed into Plus. A render for a Plus viewer draws it outright; any other render, which may be cached for everyone, draws the blue shield and a few bytes of inline script that swap in the gold one before the first paint when the browser holds the Plus hint (localStorage gop:plus, kept current by Plus renders, /account and sign-out: utils/plusLogo.ts). A Pro tier counts (it includes Plus). The server-drawn shield and the hint it keeps need 'gop-plus' on for the request too: without it every viewer gets the same page (the swap script). Off: the Header is byte for byte today's. Promoting it changes every page's Header: after that deploy, purge with tags=league-flip, or cached pages keep the blue shield with no swap until they expire.",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/",
+   "/glossary"
+  ],
+  "reads": [],
+  "sources": [
+   "static: /assets/img/favicon-plus.svg",
+   "localStorage: gop:plus (the Plus hint, utils/plusLogo.ts)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   844
+  ],
+  "todo": "before promotion: sign into Plus on a phone and a desktop browser, check the gold shield on a cached page and on /plus, then sign out and check it turns blue; after the promoting deploy, purge-game-cache tags=league-flip"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (static: /assets/img/favicon-plus.svg; localStorage: gop:plus (the Plus hint, utils/plusLogo.ts))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/glossary @ mobile: left the preview surface for /glossary/, no [data-flag=\"plus-gold-logo\"]; /glossary @ desktop: left the preview surface for /glossary/, no [data-flag=\"plus-gold-logo\"]",
+   "loads": [
+    {
+     "route": "/",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/glossary",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "left the preview surface for /glossary/",
+      "no [data-flag=\"plus-gold-logo\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/glossary",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "left the preview surface for /glossary/",
+      "no [data-flag=\"plus-gold-logo\"]"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/glossary: left the preview surface for /glossary/",
+   "routes": [
+    {
+     "route": "/",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2215.794,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/glossary",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "fail",
+     "error": "left the preview surface for /glossary/"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "31 tests turn it on",
+   "covering": [
+    "astro/test/account.test.ts",
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/conferenceHubFlagOff.render.test.ts",
+    "astro/test/defenseVsPositionFlagOff.render.test.ts",
+    "astro/test/deservedWinsFlagOff.render.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/driveEfficiencyFlagOff.render.test.ts",
+    "astro/test/imageFallback.render.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/playerStatNulls.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/scoreboard.render.test.ts",
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/teamLeaderIds.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/scoreboard.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/account.test.ts",
+    "astro/test/bestDeservingFlagOff.render.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/conferenceHubFlagOff.render.test.ts",
+    "astro/test/defenseVsPositionFlagOff.render.test.ts",
+    "astro/test/deservedWinsFlagOff.render.test.ts",
+    "astro/test/disagreedResults.render.test.ts",
+    "astro/test/driveEfficiencyFlagOff.render.test.ts",
+    "astro/test/imageFallback.render.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/myTeams.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/playerStatNulls.render.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusGoldLogo.render.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingTrajectoryFlagOff.render.test.ts",
+    "astro/test/scoreboard.render.test.ts",
+    "astro/test/slateSort.byteIdentity.test.ts",
+    "astro/test/slateSort.test.ts",
+    "astro/test/teamLeaderIds.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts",
+    "astro/test/mbb/game.render.test.ts",
+    "astro/test/mbb/scoreboard.render.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/game.render.test.ts",
+    "astro/test/wbb/scoreboardDay.render.test.ts",
+    "astro/test/wnba/game.render.test.ts",
+    "astro/test/wnba/pages.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    844
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/home/preview-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/home/preview-desktop.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/home/public-mobile.jpg"
+    },
+    {
+     "route": "/",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/home/public-desktop.jpg"
+    },
+    {
+     "route": "/glossary",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/glossary/preview-mobile.jpg"
+    },
+    {
+     "route": "/glossary",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/glossary/preview-desktop.jpg"
+    },
+    {
+     "route": "/glossary",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/glossary/public-mobile.jpg"
+    },
+    {
+     "route": "/glossary",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/glossary/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "704d21ff7c17c9ff331c6ea3af1de8f98c61228dd2f3bc54caab9e190f1445c2"
+}

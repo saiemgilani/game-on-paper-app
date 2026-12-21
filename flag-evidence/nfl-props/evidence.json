@@ -1,0 +1,141 @@
+{
+ "flag": "nfl-props",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "ACC-2026-0367: the NFL game page's player props panel, basketball's 'bball-props' for football: each player's closing line for passing yards and TDs, rushing yards, receptions and receiving yards with the no-vig over chance (sdv-db's nfl.player_props), beside the page's box score count. No panel when the game has no matched lines or the read fails (the table is not loaded yet). Off: no read and the game page is today's. A Pro panel (NFL_PRO_FLAGS): on, it still renders and reads only for a viewer whose entitlement opens /pro/odds, or a signed-in admin.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/game/401873094"
+  ],
+  "reads": [
+   "nfl/player_props"
+  ],
+  "prs": [
+   822
+  ],
+  "todo": "sdv-db nfl.player_props is not loaded yet (the read 404s and the panel is dropped); and a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session"
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "nfl/player_props: HTTP 404",
+   "reads": [
+    {
+     "read": "nfl/player_props",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/game/401873094 @ mobile: no [data-flag=\"nfl-props\"]; /nfl/game/401873094 @ desktop: no [data-flag=\"nfl-props\"]",
+   "loads": [
+    {
+     "route": "/nfl/game/401873094",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-props\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-props\"]"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2761 ms",
+   "routes": [
+    {
+     "route": "/nfl/game/401873094",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2760.8248999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/nflPlayerProps.render.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflPlayerProps.render.test.ts",
+    "astro/test/proOddsCopy.test.ts",
+    "astro/test/proPanelsCache.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    822
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873094/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873094/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873094/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873094/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "14564f14dc6d19ade78e64b5e0939e5ce57e20e4f229369fb845e62b572c62f4"
+}

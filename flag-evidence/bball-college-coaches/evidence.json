@@ -1,0 +1,270 @@
+{
+ "flag": "bball-college-coaches",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "The same boards for college (NM-0408): /mbb/coaches and /wbb/coaches and their Header entry, inside each league's flag, on sdv-db's mbb / wbb coach_seasons / coach_careers (the stats.ncaa.org coach cards, 2014 on). The card names one head coach per team-season, credited with every game of it, postseason included. Off: the pages are the site's 404 and the Header is today's.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/coaches",
+   "/mbb/coaches?season=2025",
+   "/wbb/coaches?season=2025&board=four-factors"
+  ],
+  "reads": [
+   "mbb/coach_careers",
+   "mbb/coach_seasons",
+   "wbb/coach_careers",
+   "wbb/coach_seasons"
+  ],
+  "prs": [
+   826
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "warn",
+   "reason": "mbb/coach_seasons: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date); wbb/coach_seasons: newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)",
+   "reads": [
+    {
+     "read": "mbb/coach_careers",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-13T04:18:08.994349+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "mbb/coach_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T04:18:08.557077+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    },
+    {
+     "read": "wbb/coach_careers",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-13T04:22:31.429076+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "wbb/coach_seasons",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T04:22:31.006012+00:00",
+     "status": "warn",
+     "reason": "newest season 2026, 1 behind 2027 (a producer lag needs a caveat naming the producer and date)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/mbb/coaches",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/coaches",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/coaches?season=2025",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/coaches?season=2025",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/coaches?season=2025&board=four-factors",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wbb/coaches?season=2025&board=four-factors",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "routes": [
+    {
+     "route": "/mbb/coaches",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2431.077,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb/coaches?season=2025",
+     "cls": 0.001973492768647357,
+     "lcp_ms": 2419.4748999999993,
+     "runs": 3,
+     "cls_observed": 0.011095133786799834,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/coaches?season=2025&board=four-factors",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2222.538,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "7 tests turn it on",
+   "covering": [
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballCoaches.test.ts",
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/pregameProjectionOff.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    826
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/coaches",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-coaches/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/coaches",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-coaches/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/coaches",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-coaches/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/coaches",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-coaches/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/coaches?season=2025",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-coaches_season_2025/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/coaches?season=2025",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-coaches_season_2025/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/coaches?season=2025",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-coaches_season_2025/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/coaches?season=2025",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-coaches_season_2025/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/coaches?season=2025&board=four-factors",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-coaches_season_2025_board_four-factors/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/coaches?season=2025&board=four-factors",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-coaches_season_2025_board_four-factors/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/coaches?season=2025&board=four-factors",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-coaches_season_2025_board_four-factors/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/coaches?season=2025&board=four-factors",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-coaches_season_2025_board_four-factors/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "db1ba0accd90678f4353c76779c662fbd2c25c5e55bdf978c04aceb754bb84f5"
+}

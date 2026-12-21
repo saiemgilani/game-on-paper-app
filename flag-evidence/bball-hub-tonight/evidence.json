@@ -1,0 +1,287 @@
+{
+ "flag": "bball-hub-tonight",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "BB-G48's \"Tonight\" on that hub (so it shows only where 'bball-hub' is on too): the night's five best games by game score from `{league}.player_box` (the board's day once the nightly has its finals, else the day before), linked to their game pages, and a win-probability sparkline from `{league}.play_wp` on each final's card. Off: the hub of 'bball-hub' alone, byte for byte, with no player_box or play_wp read.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba",
+   "/mbb"
+  ],
+  "reads": [
+   "nba/player_box",
+   "nba/play_wp",
+   "wnba/player_box",
+   "wnba/play_wp",
+   "mbb/player_box",
+   "mbb/play_wp",
+   "wbb/player_box",
+   "wbb/play_wp"
+  ],
+  "requires": [
+   "bball-hub"
+  ],
+  "prs": [
+   460
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-18T21:27:48.704128+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/play_wp",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T01:11:24.044359+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/player_box",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T00:34:08.771519+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/play_wp",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T01:14:46.787134+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-18T21:18:44.872072+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/play_wp",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T05:10:13.821112+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/player_box",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T00:28:06.582709+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/play_wp",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T07:51:08.075308+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nba @ mobile: no [data-flag=\"bball-hub-tonight\"]; /nba @ desktop: no [data-flag=\"bball-hub-tonight\"]; /mbb @ mobile: no [data-flag=\"bball-hub-tonight\"]; /mbb @ desktop: no [data-flag=\"bball-hub-tonight\"]",
+   "loads": [
+    {
+     "route": "/nba",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-hub-tonight"
+      ],
+      "first_errors": 0
+     }
+    },
+    {
+     "route": "/nba",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-hub-tonight"
+      ],
+      "first_errors": 0
+     }
+    },
+    {
+     "route": "/mbb",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-hub-tonight"
+      ],
+      "first_errors": 0
+     }
+    },
+    {
+     "route": "/mbb",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"bball-hub-tonight\"]"
+     ],
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "bball-hub-tonight"
+      ],
+      "first_errors": 0
+     }
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2293.2045,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/mbb",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2459.3850999999995,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "3 tests turn it on",
+   "covering": [
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts"
+   ],
+   "naming": [
+    "astro/test/basketball/hub.test.ts",
+    "astro/test/basketball/hubDashboards.test.ts",
+    "astro/test/basketball/hubTonight.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    460,
+    613
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba/public-mobile.jpg"
+    },
+    {
+     "route": "/nba",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "02c011a76697e188484a4bb7c72a491574f4a3f405f7198af83fd4dc7fe45fb8"
+}

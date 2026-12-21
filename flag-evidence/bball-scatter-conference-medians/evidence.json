@@ -1,0 +1,202 @@
+{
+ "flag": "bball-scatter-conference-medians",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "ACC-2026-0374 (BB-G64), inside 'bball-college-impact-scatter': the college team view of one conference (/mbb/scatter?view=teams&conference=sec) gets a medians select, the conference's own medians (the default) or every D-I team's (`?medians=di`, each metric's median over the season's rated teams, the plot widened to show them). All D-I has no select. Off: the crosshair is the plotted teams' medians and the page is today's, byte for byte.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+   "/wbb/scatter?season=2026&view=teams&conference=sec"
+  ],
+  "reads": [],
+  "sources": [
+   "the scatter team view's own reads (team_strength, team_group_seasons, group_seasons)"
+  ],
+  "requires": [
+   "bball-college-impact-scatter"
+  ],
+  "prs": [
+   850
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the scatter team view's own reads (team_strength, team_group_seasons, group_seasons))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2486.4001,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "cls": 0,
+     "lcp_ms": 2314.4829,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/mbb/scatterConferenceMedians.test.ts"
+   ],
+   "naming": [
+    "astro/test/mbb/scatterConferenceMedians.test.ts",
+    "astro/test/mbb/scatterMediansDraw.dom.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    850
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec_medians_di/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec_medians_di/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec_medians_di/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/scatter?season=2026&view=teams&conference=sec&medians=di",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-scatter_season_2026_view_teams_conference_sec_medians_di/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/scatter?season=2026&view=teams&conference=sec",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-scatter_season_2026_view_teams_conference_sec/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "263e09bd309c4db75b551b39f337fed59cf400a192cb27d9383a2710d2aacb8a"
+}

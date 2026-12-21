@@ -1,0 +1,216 @@
+{
+ "flag": "usage-leaderboard",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL): each player's share of his team's touches, targets and first downs, from sdv-py's season usage table (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. A Plus page once 'gop-plus' is on (owner 2026-12-12, \"Plus with a teaser\"): utils/plus.ts isUsageBoardPage, and a reader without Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/year/2026/players/usage",
+   "/nfl/year/2026/players/usage"
+  ],
+  "reads": [
+   "cfb/usage_players",
+   "cfb/team_summaries",
+   "nfl/usage_players"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   813
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "3 reads current",
+   "reads": [
+    {
+     "read": "cfb/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-17T15:03:06.042358+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-18T15:01:49.159115+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/usage_players",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T23:01:01.564263+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/year/2026/players/usage",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2026/players/usage",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2026/players/usage",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2026/players/usage",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/year/2026/players/usage: CLS 0.000, LCP 3333 ms; /nfl/year/2026/players/usage: CLS 0.000, LCP 3636 ms",
+   "routes": [
+    {
+     "route": "/year/2026/players/usage",
+     "cls": 0,
+     "lcp_ms": 3333.1972999999994,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2026/players/usage",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3636.4491999999996,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "7 tests turn it on",
+   "covering": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/usageLeaderboard.pin.test.ts",
+    "astro/test/usageLeaderboard.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/usageLeaderboard.pin.test.ts",
+    "astro/test/usageLeaderboard.render.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    813,
+    816
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2026/players/usage",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2026-players-usage/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2026/players/usage",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2026-players-usage/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2026/players/usage",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2026-players-usage/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2026/players/usage",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2026-players-usage/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/players/usage",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-players-usage/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/players/usage",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-players-usage/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/players/usage",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-players-usage/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/players/usage",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-players-usage/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "c7c7f513e66df1c43408a8a67ddb221009e860409f4df05b21528990635f9186"
+}

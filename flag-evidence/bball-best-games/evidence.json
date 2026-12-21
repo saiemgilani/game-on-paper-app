@@ -1,0 +1,264 @@
+{
+ "flag": "bball-best-games",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba",
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/nba/best-games",
+   "/mbb/best-games"
+  ],
+  "reads": [
+   "nba/game_excitement",
+   "nba/schedule",
+   "wnba/game_excitement",
+   "wnba/schedule",
+   "mbb/game_excitement",
+   "mbb/schedule",
+   "wbb/game_excitement",
+   "wbb/schedule"
+  ],
+  "prs": [
+   470
+  ],
+  "evidence": [
+   596
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "8 reads current",
+   "reads": [
+    {
+     "read": "nba/game_excitement",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T01:11:23.680393+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-18T21:29:15.931531+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/game_excitement",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T01:14:46.409802+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T00:36:42.946809+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "mbb/game_excitement",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T05:10:11.451370+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-18T21:19:40.469397+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/game_excitement",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T07:51:06.164036+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/schedule",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-19T00:29:21.362795+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/best-games",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/best-games",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/best-games",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/mbb/best-games",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nba/best-games: CLS 0.000, LCP 4090 ms",
+   "routes": [
+    {
+     "route": "/nba/best-games",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4089.9024,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "fail"
+    },
+    {
+     "route": "/mbb/best-games",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2174.41,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/bestGames.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/bestGames.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    470,
+    596,
+    613,
+    785,
+    814
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/best-games",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-best-games/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/best-games",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-best-games/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/best-games",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-best-games/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/best-games",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-best-games/public-desktop.jpg"
+    },
+    {
+     "route": "/mbb/best-games",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-best-games/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/best-games",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-best-games/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/best-games",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-best-games/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/best-games",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-best-games/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "663b3ef60579551480817d2c537ccfa06e47289891904989eba86a695c98a202"
+}

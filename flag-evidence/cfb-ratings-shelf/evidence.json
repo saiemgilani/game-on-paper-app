@@ -1,0 +1,176 @@
+{
+ "flag": "cfb-ratings-shelf",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts). Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: the page byte for byte.",
+ "manifest": {
+  "leagues": [
+   "cfb"
+  ],
+  "routes": [
+   "/year/2025/team/333",
+   "/year/2025/team/2390"
+  ],
+  "reads": [],
+  "sources": [
+   "the TeamCard's team_summaries row (net_adj_epa, net_adj_epa_rank)"
+  ],
+  "prs": [
+   855
+  ],
+  "todo": "SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the TeamCard's team_summaries row (net_adj_epa, net_adj_epa_rank))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/year/2025/team/333",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/team/333",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/year/2025/team/333: CLS 0.000, LCP 2882 ms; /year/2025/team/2390: CLS 0.000, LCP 2882 ms",
+   "routes": [
+    {
+     "route": "/year/2025/team/333",
+     "cls": 0,
+     "lcp_ms": 2882.4397000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "cls": 0,
+     "lcp_ms": 2882.2244,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/projectedScheduleFlagOff.render.test.ts",
+    "astro/test/ratingsShelf.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    855
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/team/333",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-team-333/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-team-333/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-team-333/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/333",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-team-333/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-team-2390/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-team-2390/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-team-2390/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/team/2390",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-team-2390/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "829252208064cac8050cafa5f1a295e87078f9ccf146cd38176b7e307328e0b1"
+}

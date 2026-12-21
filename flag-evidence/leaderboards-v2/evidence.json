@@ -1,0 +1,377 @@
+{
+ "flag": "leaderboards-v2",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "Leaderboards v2 (roadmap S5 + S5.7, owner 2026-12-15) on the football season boards, both leagues. The team boards read from team_summaries open with an \"FBS Avg\" / \"NFL Avg\" row (the producer's league_averages mean); on the offensive, defensive and net boards a value on the worse side of it is muted and left unshaded; a Plays column carries the producer's sample behind the sorted column where it publishes one (`<metric>_n`). The player season boards get the average row, muted rate cells and a Qualified / All Players select (?qualified=all lists the non-qualifiers by volume under a divider, unranked). \"Chart This\" opens the chart builder on the sorted metric (offense vs defense from a team board; Players mode from a player board, with 'chart-builder-players'), and the NFL team boards get the All NFL / AFC / NFC / division select. Off: none of it is read or rendered.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/year/2025/teams/offensive",
+   "/nfl/year/2025/teams/offensive?conference=afc",
+   "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
+   "/year/2025/players/receiving?sort=EPAplay"
+  ],
+  "reads": [
+   "cfb/league_averages",
+   "nfl/league_averages",
+   "cfb/team_summaries",
+   "nfl/team_summaries",
+   "cfb/passing",
+   "cfb/rushing",
+   "cfb/receiving",
+   "nfl/passing",
+   "nfl/rushing",
+   "nfl/receiving"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   859
+  ],
+  "todo": "sdv-db publishes no `<metric>_n` for the opponent-adjusted ratings or the margins, so the Plays column shows only on the other offensive and defensive sorts"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "10 reads current",
+   "reads": [
+    {
+     "read": "cfb/league_averages",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-18T20:54:33.857215+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/league_averages",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T23:00:17.864114+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-18T15:01:49.159115+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/team_summaries",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T23:00:15.617935+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-18T20:56:27.752391+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/rushing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-18T21:02:11.163580+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/receiving",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-18T21:00:37.999309+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/passing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T23:00:16.080647+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/rushing",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T23:00:16.519786+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/receiving",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T23:00:17.074480+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/year/2025/teams/offensive",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/teams/offensive",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/offensive?conference=afc",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/teams/offensive?conference=afc",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/players/receiving?sort=EPAplay",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/players/receiving?sort=EPAplay",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/year/2025/teams/offensive: CLS 0.000, LCP 2885 ms; /nfl/year/2025/teams/offensive?conference=afc: CLS 0.000, LCP 3481 ms; /nfl/year/2025/players/passing?sort=EPAplay&qualified=all: CLS 0.000, LCP 3030 ms; /year/2025/players/receiving?sort=EPAplay: CLS 0.000, LCP 2888 ms",
+   "routes": [
+    {
+     "route": "/year/2025/teams/offensive",
+     "cls": 0.0003398609299689685,
+     "lcp_ms": 2885.2918499999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2025/teams/offensive?conference=afc",
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3480.5403093010127,
+     "runs": 3,
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3029.7247000000007,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/year/2025/players/receiving?sort=EPAplay",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2888.0009,
+     "runs": 3,
+     "cls_observed": 0.00000842299139731812,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "7 tests turn it on",
+   "covering": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/classFilter.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/leaderboardsV2.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/playersFlag.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/classFilter.byteIdentity.test.ts",
+    "astro/test/classFilter.test.ts",
+    "astro/test/leaderboardConsistency.render.test.ts",
+    "astro/test/leaderboardsV2.render.test.ts",
+    "astro/test/nflPlayerBoards.render.test.ts",
+    "astro/test/playersFlag.test.ts",
+    "astro/test/weeklyLeaders.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    859
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/year/2025/teams/offensive",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-offensive/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/offensive",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-offensive/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/teams/offensive",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-teams-offensive/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/teams/offensive",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-teams-offensive/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/offensive?conference=afc",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-offensive_conference_afc/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/offensive?conference=afc",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-offensive_conference_afc/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/offensive?conference=afc",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-teams-offensive_conference_afc/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/teams/offensive?conference=afc",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-teams-offensive_conference_afc/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-passing_sort_EPAplay_qualified_all/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-passing_sort_EPAplay_qualified_all/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-players-passing_sort_EPAplay_qualified_all/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-players-passing_sort_EPAplay_qualified_all/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/players/receiving?sort=EPAplay",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-players-receiving_sort_EPAplay/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/players/receiving?sort=EPAplay",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-players-receiving_sort_EPAplay/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/players/receiving?sort=EPAplay",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-players-receiving_sort_EPAplay/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/players/receiving?sort=EPAplay",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-players-receiving_sort_EPAplay/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "74685cd67009b3d0d7b53c8fdb64f6a2b148898ddc816768db82be523576b11b"
+}

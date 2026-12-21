@@ -1,0 +1,182 @@
+{
+ "flag": "game-drive-summary",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "G2 (NM-0211): the Drives panel opens with a condensed Drive Summary, one row per team for the whole game: drives, touchdowns, field goals, punts, turnovers and average starting field position, from the payload's driveSummary (sportsdataverse-py's drive summary, already sent; utils/driveSummary.ts, components/game/drives/DriveSummary.astro). Off: the Drives panel is unchanged. One game's own drives on that game's page, a per-game value, so free under the Plus rule (owner 2026-12-07). It was a full table in Team Stats ('on' 2026-12-12); back to preview and moved here (owner 2026-12-13, Jack: not needed in Team Stats, condense it into Drives).",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/game/401856682",
+   "/nfl/game/401772944"
+  ],
+  "reads": [],
+  "sources": [
+   "processor: GET /{league}/{id}/process (driveSummary)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   812,
+   836,
+   840
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (processor: GET /{league}/{id}/process (driveSummary))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/game/401856682",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/401856682",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/game/401856682: CLS 0.000, LCP 2759 ms; /nfl/game/401772944: CLS 0.000, LCP 2711 ms",
+   "routes": [
+    {
+     "route": "/game/401856682",
+     "cls": 0,
+     "lcp_ms": 2758.6729500000006,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2711.3940000000002,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/driveSummary.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/driveSummary.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    812,
+    819,
+    836,
+    840
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401856682/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401856682/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401856682/public-mobile.jpg"
+    },
+    {
+     "route": "/game/401856682",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401856682/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401772944/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401772944/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401772944/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401772944",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401772944/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "d9e53256f1d70ac0087f03f0ab6994741418401c6922848a6e12a145d9ce429e"
+}

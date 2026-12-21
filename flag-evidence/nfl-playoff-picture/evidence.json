@@ -1,0 +1,244 @@
+{
+ "flag": "nfl-playoff-picture",
+ "generated_at": "2026-12-20T11:09:45.537Z",
+ "base": "https://gameonpaper.com",
+ "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "method": "production-preview",
+ "summary": "GoP N15 (owner 2026-12-10, \"build it now\"): the NFL playoff picture at /nfl/playoff-picture, the NBA standings page's layout on sdv-db's daily NFL season snapshots (nfl.season_sims and nfl.season_standings: sdv-py's nflseedR port and the official tiebreakers). Views: the standings with division / bye / playoff / title odds, the seed distribution, the divisions, each round's odds, the wild-card bracket and the draft order; /nfl/standings links it. Off: the page is the site's 404 and /nfl/standings is today's.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/playoff-picture",
+   "/nfl/playoff-picture?view=seeds",
+   "/nfl/playoff-picture?view=bracket"
+  ],
+  "reads": [
+   "nfl/season_sims",
+   "nfl/season_standings"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   761
+  ],
+  "todo": "needs sdv-db #382 merged and deployed, then its first production run and the 2020-2025 final snapshots the season select offers (an owner ask with a timeline); until then a preview viewer gets the 503 page"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "2 reads current",
+   "reads": [
+    {
+     "read": "nfl/season_sims",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T16:10:28.869559+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/season_standings",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-19T16:10:00.573166+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/playoff-picture",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/playoff-picture",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/playoff-picture?view=seeds",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/playoff-picture?view=seeds",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/playoff-picture?view=bracket",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/playoff-picture?view=bracket",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "fail",
+   "reason": "/nfl/playoff-picture: CLS 0.000, LCP 4836 ms; /nfl/playoff-picture?view=seeds: CLS 0.000, LCP 3781 ms; /nfl/playoff-picture?view=bracket: CLS 0.000, LCP 5887 ms",
+   "routes": [
+    {
+     "route": "/nfl/playoff-picture",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 4835.911969052031,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "fail"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=seeds",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3781.3952,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=bracket",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 5886.62758145956,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "fail"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/nflPlayoffPicture.test.ts"
+   ],
+   "naming": [
+    "astro/test/explicitRoutes.test.ts",
+    "astro/test/nflPlayoffPicture.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    761
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-20T11:09:45.537Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/playoff-picture",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-playoff-picture/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-playoff-picture/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-playoff-picture/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-playoff-picture/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=seeds",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-playoff-picture_view_seeds/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=seeds",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-playoff-picture_view_seeds/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=seeds",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-playoff-picture_view_seeds/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=seeds",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-playoff-picture_view_seeds/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=bracket",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-playoff-picture_view_bracket/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=bracket",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-playoff-picture_view_bracket/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=bracket",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-playoff-picture_view_bracket/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/playoff-picture?view=bracket",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-playoff-picture_view_bracket/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "328e4d40be8349711f33d1f1d14e5a6c3c74ebbdc01b82d5660abd0247868dc8"
+}
