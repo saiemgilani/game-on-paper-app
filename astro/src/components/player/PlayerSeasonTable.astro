@@ -28,7 +28,7 @@
  * minimum -- is named in the table's caption rather than left as a row of blanks.
  */
 import { cleanTextForTeam, formatRank, generateColorRampValue, joinWithAnd, numberOrNull, ordinal } from '../../utils/misc';
-import { teamLogoUrl, leaguePath } from '../../utils/league';
+import { smallTeamLogo, leaguePath } from '../../utils/league';
 import { categoryColumns, formatPlayerMetric, percentileOf, playerPath, PLAYER_CATEGORIES, PLAYER_STAT_MINIMUMS, rollUpSeasons, unrankedSeasons, type SeasonRow } from '../../utils/players';
 import { teamAbbr } from '../../utils/teams';
 import { isFeatureEnabled } from '../../utils/features';
@@ -111,7 +111,7 @@ const careerValue = (b: Block, key: string): unknown => (b.career ? b.career[key
                         <td class="text-left text-nowrap" colspan="1">
                             <a href={leaguePath(league, `/year/${row.season}/team/${row.team_id}`)}>
                                 <img class={`img-fluid team-logo-${row.team_id} me-2`} width="20px"
-                                    src={teamLogoUrl(league, String(row.team_id), false)}
+                                    src={smallTeamLogo(league, String(row.team_id))}
                                     alt={`${row.pos_team ?? row.team_id} logo`} title={String(row.pos_team ?? '')} />
                                 <span class="d-md-none">{cleanTextForTeam(teamAbbr(league, String(row.team_id ?? ''), String(row.pos_team ?? '')), row.team_id)}</span>
                                 <span class="d-none d-md-inline">{cleanTextForTeam(row.pos_team, row.team_id)}</span>

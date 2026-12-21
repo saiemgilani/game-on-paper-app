@@ -6,7 +6,7 @@
  * (`utils/playerProfile.ts` says which column each row reads). The team cells mirror the Team Context panel's.
  */
 import Panel from '../../layouts/panel/GenericPanel.astro';
-import { leaguePath, teamLogoUrl, type League } from '../../utils/league';
+import { leaguePath, smallTeamLogo, type League } from '../../utils/league';
 import { cleanTextForTeam } from '../../utils/misc';
 import type { ProfileTable } from '../../utils/playerProfile';
 
@@ -41,7 +41,7 @@ const parts = [rushing ? 'carries by yards gained' : null, usage ? "share of the
                                     <th class="text-center text-nowrap" colspan="1">
                                         {t.id ? (
                                             <a class="d-inline-flex align-items-center gap-1" href={leaguePath(league, `/year/${season}/team/${t.id}`)}>
-                                                <img class={`img-fluid team-logo-${t.id}`} width="20px" src={teamLogoUrl(league, t.id, false)} alt={`${t.name} logo`} />
+                                                <img class={`img-fluid team-logo-${t.id}`} width="20px" src={smallTeamLogo(league, t.id)} alt={`${t.name} logo`} />
                                                 <span class="d-none d-md-inline">{cleanTextForTeam(t.name, t.id)}</span>
                                             </a>
                                         ) : cleanTextForTeam(t.name, null)}

@@ -48,7 +48,7 @@ import { passDirectionLocked } from '../../utils/plus';
 import { passDirectionTable } from '../../utils/passDirection';
 import type { SDVPlayer } from '../../resources/sdv';
 import type { PlayerSections } from '../../routes/player';
-import { LEAGUES, teamLogoUrl, leaguePath, teamCountOf } from '../../utils/league';
+import { playerPhotoSrc, smallTeamLogo, leaguePath, teamCountOf } from '../../utils/league';
 import { cleanTextForTeam, formatRank, formatNumber, formatPercent, generateColorRampValue, groupCount, numberOrNull, cleanField } from '../../utils/misc';
 import { datasetJsonLd, playerDescription, playerTitle, PLAYER_PAGE_VARIABLES } from '../../utils/seo';
 import { formatHeight, playerPath, splitPercentileCaption, totalGameLog } from '../../utils/players';
@@ -67,7 +67,6 @@ interface Props {
 }
 const { player, season, sections } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
-const cfg = LEAGUES[league];
 
 const { seasonRows, games, splits, espnGameIds, leagueBreaks, leagueCohort, splitBreaks, splitCohorts, teamRows, neighborLists, passPlays, war, failed } = sections;
 // 'player-profile-tiles' (TFD-13): the rushing half reads the season rows above, the usage half its own read (routes/player.ts)
@@ -157,8 +156,7 @@ const dataset = datasetJsonLd({
     ...(season === null ? {} : { season }),
 });
 
-const headshot = player.headshot_url
-    ?? `https://a.espncdn.com/combiner/i?img=/i/headshots/${cfg.espnPath}/players/full/${player.espn_id}.png&w=150`;
+const headshot = playerPhotoSrc(league, player.espn_id, player.headshot_url);
 // the bio line, from whatever the league's roster published: both leagues store
 // a height in inches, so it is written the way the site writes one ("6-3")
 const weight = numberOrNull(player.weight);
@@ -217,7 +215,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                             {headerTeamId && (
                                 <a href={leaguePath(league, `/year/${crumbSeason}/team/${headerTeamId}`)}>
                                     <img class={`h2 img img-fluid team-logo-${headerTeamId}`} width="50px"
-                                        src={teamLogoUrl(league, headerTeamId, false)}
+                                        src={smallTeamLogo(league, headerTeamId)}
                                         alt={`${realTeamName} logo`} />
                                 </a>
                             )}
@@ -339,7 +337,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                                     <td class="text-left text-nowrap" colspan="1">
                                         <a class="d-flex align-items-center gap-1" href={leaguePath(league, `/year/${season}/team/${t.team_id}`)}>
                                             <img class={`img-fluid team-logo-${t.team_id}`} width="20px"
-                                                src={teamLogoUrl(league, t.team_id, false)}
+                                                src={smallTeamLogo(league, t.team_id)}
                                                 alt={`${t.pos_team} logo`} />
                                             <span class="d-none d-md-inline">{cleanField(t, "pos_team")}</span>
                                         </a>
