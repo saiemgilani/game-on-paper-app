@@ -3,7 +3,8 @@
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve, extname, sep } from 'node:path';
+import { resolve, extname, sep } from 'node:path';
+import { clientAssets } from './worker-output.mjs';
 import { pageKey } from './browser.mjs';
 
 const TYPES = {
@@ -13,7 +14,7 @@ const TYPES = {
   '.gif': 'image/gif', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
 export function serveStatic(tree, pages, port) {
-  const client = existsSync(join(tree.astro, 'dist', 'client')) ? join(tree.astro, 'dist', 'client') : join(tree.astro, 'dist');
+  const client = clientAssets(tree.astro);
   const html = new Map(Object.entries(pages).map(([route, p]) => [pageKey(route), p.file]));
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
