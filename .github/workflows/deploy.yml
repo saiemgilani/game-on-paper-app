@@ -72,6 +72,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/admin-changelog.mjs
+      # Resolve the lockfile's Wrangler before the action checks for an installed CLI.
+      - name: Install web dependencies
+        working-directory: astro
+        run: npm ci
       - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         env:
           PYTHON_HTTP_TOKEN: ${{ secrets.PYTHON_HTTP_TOKEN }}
@@ -87,6 +91,9 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: "./astro"
+          # The default deploy refuses Cloudflare Build Output. Select the
+          # compiled Worker config written by integrations/wrangler-output.mjs.
+          command: deploy --config .cloudflare/output/v1/workers/default/bundle/wrangler.json
           # PYTHON_HTTP_URL is intentionally NOT pushed as a secret: it already
           # exists as a plaintext var in wrangler.jsonc and a same-name secret
           # would collide with that binding.
@@ -103,7 +110,6 @@ jobs:
           # lean-css.mjs regenerates the game page's lean stylesheet ('lean-game-css') from the merged tree, so two PRs
           # that each kept it current can't ship a stale one
           preCommands: |
-            npm ci
             node scripts/lean-css.mjs
             npm run build
       # The web half of the post-deploy smoke check (astro/scripts/smoke-check.mjs): about ten real routes, each

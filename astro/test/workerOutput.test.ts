@@ -17,6 +17,16 @@ test('the adapter carries every Wrangler setting and binding into Vite', () => {
     expect(convertToWranglerConfig(CloudflareConfigSchema.parse(config))).toEqual(expected);
 });
 
+test('the deploy action uses the installed Wrangler and explicitly selects the compiled Worker', () => {
+    const workflow = readFileSync(new URL('../../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+    const [before, deploy] = workflow.split('uses: cloudflare/wrangler-action@');
+    // The action resolves Wrangler before running preCommands. Its implicit
+    // deploy fails on Cloudflare Build Output even when --dry-run succeeds.
+    expect(before).toMatch(/working-directory: astro\s+run: npm ci\s*$/m);
+    const command = deploy.match(/^ +command: (.+)$/m)?.[1];
+    expect(command).toBe(`deploy --config ${workerOutput}/bundle/wrangler.json`);
+});
+
 test.each(['v15', 'v14'])('local evidence overrides the %s preview without changing the deployment', (version) => {
     const root = mkdtempSync(join(tmpdir(), 'gop-preview-'));
     try {
