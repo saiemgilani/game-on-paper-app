@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LEAGUES, NBA_LOGO_ABBR, NFL_LOGO_ABBR, headshotSrc, leagueFromLocation, leaguePath, meetingLabel, nflPostseasonWeeks, nflRegularSeasonWeeks, splitLeague, teamLogoSrc, teamLogoUrl, weekLabel } from '../src/utils/league';
+import { LEAGUES, NBA_LOGO_ABBR, NFL_LOGO_ABBR, headshotSrc, playerPhotoSrc, smallTeamLogo, leagueFromLocation, leaguePath, meetingLabel, nflPostseasonWeeks, nflRegularSeasonWeeks, splitLeague, teamLogoSrc, teamLogoUrl, weekLabel } from '../src/utils/league';
 
 describe('splitLeague', () => {
     test('strips the nfl prefix and keeps everything else', () => {
@@ -277,6 +277,34 @@ describe('teamLogoSrc', () => {
   });
   test('the college special images apply to college ids only', () => {
     expect(teamLogoSrc('nfl', '61', false)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/61.png');
+  });
+});
+
+describe('smallTeamLogo', () => {
+  test("a league's light logo at one size; a site-hosted logo as it is", () => {
+    expect(smallTeamLogo('nfl', 12)).toBe('https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/kc.png&w=100&h=100');
+    expect(smallTeamLogo(undefined, '183')).toBe('https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/183.png&w=100&h=100');
+    expect(smallTeamLogo('wnba', '2')).toBe(teamLogoUrl('wnba', '2', false));
+  });
+});
+
+// every host's resized answer was fetched on 2026-12-21 (200, 2-20 KB, against 266-677 KB for the originals)
+describe('playerPhotoSrc', () => {
+  test("NFL.com's photo at 150px, from either of its stores", () => {
+    expect(playerPhotoSrc('nfl', '16800', 'https://static.www.nfl.com/image/upload/f_auto,q_auto/league/tdzluk4xau3arxqk9zsl'))
+      .toBe('https://static.www.nfl.com/image/upload/f_auto,q_auto,w_150,c_limit/league/tdzluk4xau3arxqk9zsl');
+    expect(playerPhotoSrc('nfl', '1', 'https://static.www.nfl.com/image/private/f_auto,q_auto/league/a014sgzctarbvhwb35lw'))
+      .toBe('https://static.www.nfl.com/image/private/f_auto,q_auto,w_150,c_limit/league/a014sgzctarbvhwb35lw');
+  });
+  test("ESPN's photo through the combiner, by the roster's URL or, with none, by id", () => {
+    expect(playerPhotoSrc('cfb', '1', 'https://a.espncdn.com/i/headshots/college-football/players/full/4433971.png'))
+      .toBe('https://a.espncdn.com/combiner/i?img=/i/headshots/college-football/players/full/4433971.png&w=150');
+    for (const none of [null, undefined, '']) expect(playerPhotoSrc('nfl', '3139477', none))
+      .toBe('https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/3139477.png&w=150');
+  });
+  test('a URL neither host would resize is served as published', () => {
+    for (const url of ['https://example.com/x.png', 'https://static.www.nfl.com/image/upload/v1/league/x.png', 'https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/1.png&w=96'])
+      expect(playerPhotoSrc('nfl', '1', url)).toBe(url);
   });
 });
 

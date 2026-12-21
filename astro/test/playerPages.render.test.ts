@@ -152,6 +152,8 @@ describe('CFB player page', () => {
         expect(html).toContain('headshots/college-football/players/full/4433971.png');
         expect(html).toContain('teamlogos/ncaa/500/183.png');
         expect(html).not.toContain('teamlogos/nfl/');
+        // no full-size photo or logo loads with the page (the ranks panel's are lazy): each was 40-680 KB for a 20-72px slot, and the photo was a phone's largest paint
+        expect(html).not.toMatch(/<img(?![^>]*loading="lazy")[^>]*src="https:\/\/(?:a\.espncdn\.com\/(?:i\/|combiner\/(?![^"]*(?:&|&amp;)w=\d))|static\.www\.nfl\.com\/image\/upload\/f_auto,q_auto\/)/);
     }, 60_000);
 
     test('the summary row is the game log summed, in the same table format as every other section', async () => {
@@ -627,6 +629,9 @@ describe('NFL player page', () => {
         expect(cells(rows[rows.length - 1])[0]).toBe('Career');
         expect(html).toContain('teamlogos/nfl/500/nyj.png');
         expect(html).not.toContain('teamlogos/ncaa/');
+        expect(html).toContain('f_auto,q_auto,w_150,c_limit/league/tdzluk4xau3arxqk9zsl');
+        // no full-size photo or logo loads with the page (the ranks panel's are lazy): each was 40-680 KB for a 20-72px slot, and the photo was a phone's largest paint
+        expect(html).not.toMatch(/<img(?![^>]*loading="lazy")[^>]*src="https:\/\/(?:a\.espncdn\.com\/(?:i\/|combiner\/(?![^"]*(?:&|&amp;)w=\d))|static\.www\.nfl\.com\/image\/upload\/f_auto,q_auto\/)/);
         expect(html).toContain('href="/nfl/year/2024/team/20"');
         expect(html).not.toMatch(/href="\/year\/2024\/team\//);
         expect(html).toContain('Rosters from nflverse');

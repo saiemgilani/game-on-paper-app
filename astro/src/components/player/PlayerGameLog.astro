@@ -54,7 +54,7 @@
  * so an unplayed game cannot come out purple.
  */
 import { cleanTextForTeam, formatNumber, formatPercent, generateColorRampValue, numberOrNull, ordinal } from '../../utils/misc';
-import { leaguePath, teamLogoUrl, weekLabel } from '../../utils/league';
+import { leaguePath, smallTeamLogo, weekLabel } from '../../utils/league';
 import { espnGameId, gameStatLine, NO_COHORT, percentileFromBreaks, type GameLadderCohort, type PlayerGameRow } from '../../utils/players';
 import { nflTeamIdByAbbr } from '../../utils/teams';
 import { badgeText, type LiveGameStatus, type LiveQaBadge } from '../../utils/liveQa';
@@ -221,7 +221,7 @@ const opponentIds = [...new Set(games.map(opponentId).filter(Boolean))] as (stri
                             <a class="d-flex align-items-center gap-1" href={opponentId(g) ? leaguePath(league, `/year/${g.season}/team/${opponentId(g)}`) : undefined}>
                                 {opponentId(g) && (
                                     <img class={`img-fluid team-logo-${opponentId(g)}`} width="20px"
-                                        src={teamLogoUrl(league, opponentId(g) as string | number, false)}
+                                        src={smallTeamLogo(league, opponentId(g) as string | number)}
                                         alt={`${g.opponent ?? opponentId(g)} logo`} />
                                 )}
                                 <span>{cleanTextForTeam(g.opponent, opponentId(g))}</span>

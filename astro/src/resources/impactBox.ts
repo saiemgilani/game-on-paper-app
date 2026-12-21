@@ -16,6 +16,7 @@ import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
+import { gopStorage } from '../utils/telemetry';
 
 /** The tables are rebuilt once a day (16:00 UTC season products): the season pages' window. */
 const TTL = 6 * 60 * 60;
@@ -169,10 +170,26 @@ export const titleCase = (raw: string) => raw.replace(/[._]+/g, ' ').toLowerCase
 
 /**
  * An ESPN NBA / WNBA game's stats.nba.com / stats.wnba.com game and team ids, from the games schema's schedule_crosswalk;
- * null when the crosswalk has no row. One capped, season-filtered read, shared (same query, same cache entry) by every
- * game page panel that reads the stats schema (the Impact box, BB-G28's Game flow).
+ * null when the crosswalk has no row. One capped, season-filtered read, shared by every game page panel that reads the
+ * stats schema (the Impact box, BB-G28's Game flow and six more). They all ask at once, so one request's panels share the
+ * read under way: on a cold cache each sent its own, and a Worker holds only six connections open, so the copies made
+ * every other panel's read wait. Shared within the request only: a Worker may not await another request's I/O.
  */
-export async function retrieveProGame(league: BasketballLeague, season: number, espnGameId: string): Promise<{ gameId: string; teams: { home: number; away: number } } | null> {
+export function retrieveProGame(league: BasketballLeague, season: number, espnGameId: string): Promise<ProGame | null> {
+    const request = gopStorage.getStore();
+    if (!request) return readProGame(league, season, espnGameId);
+    const reads = proGames.get(request) ?? new Map<string, Promise<ProGame | null>>();
+    proGames.set(request, reads);
+    const key = `${league}/${season}/${espnGameId}`;
+    const read = reads.get(key) ?? readProGame(league, season, espnGameId);
+    reads.set(key, read);
+    return read;
+}
+
+interface ProGame { gameId: string; teams: { home: number; away: number } }
+const proGames = new WeakMap<object, Map<string, Promise<ProGame | null>>>();
+
+async function readProGame(league: BasketballLeague, season: number, espnGameId: string): Promise<ProGame | null> {
     const p = league; // the crosswalk's prefix: nba_game_id / wnba_game_id
     const [x] = await retrieveRowsFrom<ProCrosswalk>(BASKETBALL[league].gamesSource, 'schedule_crosswalk',
         { season: String(season), espn_game_id: espnGameId, select: `${p}_game_id,${p}_home_team_id,${p}_away_team_id`, limit: '1' }, TTL, true, NBA_READ_TIMEOUT_MS);

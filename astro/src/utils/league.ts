@@ -268,6 +268,31 @@ export function headshotSrc(league: League | undefined, athleteId: string | numb
 }
 
 /**
+ * A team's light logo for a header or table row (50px and under), at one size so a page asks for each logo once: ~5 KB
+ * against ~40 KB for the 500px original. A site-hosted logo is served as it is.
+ */
+export function smallTeamLogo(league: League | undefined, teamId: string | number): string {
+    const url = teamLogoUrl(league, teamId, false);
+    return url.startsWith('https://') ? espnCombiner(new URL(url).pathname, 100, 100) : url;
+}
+
+/** NFL.com's photo store with its automatic format and quality, the form the NFL rosters publish. */
+const NFL_PHOTO = /^(https:\/\/static\.www\.nfl\.com\/image\/(?:upload|private)\/f_auto,q_auto)\//;
+
+/**
+ * A football player's photo for the 72px circle beside a name, 150px wide (two pixels a point). The roster's own URL is
+ * the camera original: 508 KB (3400x2450) from NFL.com and 266 KB (600x436) from ESPN, against 3 KB and 20 KB resized
+ * (2026-12-21), and on a phone that download was the page's largest paint. Both hosts resize by URL. A roster with no
+ * photo asks ESPN by id; a URL from any other host is served as published.
+ */
+export function playerPhotoSrc(league: League | undefined, athleteId: string | number, rosterUrl: string | null | undefined): string {
+    if (rosterUrl && NFL_PHOTO.test(rosterUrl)) return rosterUrl.replace(NFL_PHOTO, '$1,w_150,c_limit/');
+    const path = rosterUrl ? /^https:\/\/a\.espncdn\.com(\/i\/headshots\/[^?#]+)$/.exec(rosterUrl)?.[1]
+        : `/i/headshots/${HEADSHOT_DIR[league ?? DEFAULT_LEAGUE]}/players/full/${athleteId}.png`;
+    return path ? `https://a.espncdn.com/combiner/i?img=${path}&w=150` : rosterUrl!;
+}
+
+/**
  * A logo `<img>` whose dark variant failed: try the light one, once. `img.src` reads back
  * absolute, so the comparison is absolute too; comparing against a site-hosted (root-relative)
  * light logo would never match, and a failing one would re-request itself forever.

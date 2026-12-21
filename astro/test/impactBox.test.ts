@@ -388,3 +388,23 @@ describe('NbaImpactBox', () => {
         expect(await render(EMPTY_IMPACT, 'nba')).toContain('id="impact-empty"');
     });
 });
+
+describe("the crosswalk read a game page's panels share", () => {
+    const crosswalkReads = () => api.calls.filter((c) => c.table === 'schedule_crosswalk').length;
+    test('one request asks once however many panels need it; another request, or none, asks for itself', async () => {
+        const { retrieveProGame } = await import('../src/resources/impactBox');
+        const { createCollector, gopStorage } = await import('../src/utils/telemetry');
+        const { league, season, espnGameId } = CAPTURES.nba;
+        const ask = () => Promise.all([1, 2, 3].map(() => retrieveProGame(league, season, espnGameId)));
+        api.cap = CAPTURES.nba; api.fail = false; api.calls = [];
+        const [a, b, c] = await gopStorage.run(createCollector(), ask);
+        expect(a?.gameId).toMatch(/^\d+$/); expect([b, c]).toEqual([a, a]);
+        expect(crosswalkReads()).toBe(1);
+        await gopStorage.run(createCollector(), ask);
+        expect(crosswalkReads()).toBe(2);
+        await gopStorage.run(createCollector(), () => Promise.all([retrieveProGame(league, season, '1'), retrieveProGame(league, season, '2')]));
+        expect(crosswalkReads()).toBe(4);
+        await ask();
+        expect(crosswalkReads()).toBe(7);
+    });
+});
