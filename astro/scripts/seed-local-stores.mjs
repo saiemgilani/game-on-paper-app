@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Fill a local build's KV and R2 with the flag evidence fixtures (scripts/lib/local-store-fixtures.mjs), before
 // `astro preview` serves it: the flag-evidence workflow's local-build step runs this after `astro build`.
-//   node scripts/seed-local-stores.mjs      (from astro/, after the build: it reads dist/server/wrangler.json)
-// Local only: every write is `wrangler ... --local` into .wrangler/state, the directory `astro preview` persists its
+//   node scripts/seed-local-stores.mjs      (from astro/, after the build: it reads the generated Wrangler config)
+// Local only: every write is `wrangler ... --local` into .cloudflare/state, the directory `astro preview` persists its
 // bindings to (@cloudflare/vite-plugin's default), so nothing here reaches a deployed namespace or bucket. `--local`
 // is what guarantees that: the child's env is an allowlist (no CLOUDFLARE_* or job token), but a developer's own
 // `wrangler login` under HOME would still be readable to it. Every write is read back; any failure exits non-zero, and the workflow then
@@ -13,9 +13,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { localStoreFixtures } from './lib/local-store-fixtures.mjs';
 import { footballSeason } from '../src/utils/season.ts';
+import { workerOutput } from './lib/worker-output.mjs';
 
-const CONFIG = 'dist/server/wrangler.json';
-const PERSIST = '.wrangler/state';
+const CONFIG = join(workerOutput, 'bundle/wrangler.json');
+const PERSIST = '.cloudflare/state';
 // CURRENT_YEAR's rule (utils/constants.ts): this runs right after the build, so today is the build's date
 const season = footballSeason(new Date());
 const bucket = JSON.parse(readFileSync(CONFIG, 'utf8')).r2_buckets?.find((b) => b.binding === 'PRO_BUCKET')?.bucket_name;

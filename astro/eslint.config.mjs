@@ -6,7 +6,7 @@ import ts from 'typescript-eslint';
 // Astro check owns type diagnostics. These rules catch defects in control
 // flow, object literals and component markup without imposing a formatter.
 export default defineConfig(
-  { ignores: ['dist/**', '.astro/**', '.wrangler/**', 'public/assets/js/bootstrap*.js', 'public/assets/js/*.min.js', 'worker-configuration.d.ts'] },
+  { ignores: ['dist/**', '.astro/**', '.wrangler/**', '.cloudflare/**', 'public/assets/js/bootstrap*.js', 'public/assets/js/*.min.js', 'worker-configuration.d.ts'] },
   {
     files: ['**/*.ts'],
     languageOptions: { parser: ts.parser },

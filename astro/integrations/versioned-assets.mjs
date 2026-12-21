@@ -12,6 +12,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { workerOutput } from '../scripts/lib/worker-output.mjs';
 import { fileURLToPath } from 'node:url';
 
 const VERSIONED_KINDS = ['css', 'js'];
@@ -58,7 +59,7 @@ export default function versionedAssets() {
                 updateConfig({ vite: { define: { __GOP_ASSET_MAP__: JSON.stringify(map) } } });
             },
             'astro:config:done': ({ config }) => {
-                clientDir = fileURLToPath(config.build.client);
+                clientDir = join(fileURLToPath(config.root), workerOutput, 'assets');
             },
             'astro:build:done': ({ logger }) => {
                 const made = new Set();
