@@ -14,7 +14,7 @@
 //
 // Modes (--mode):
 //   frontend (default): Lighthouse against each tree's saved HTML plus its own
-//     dist/client, from an in-process gzip server. TTFB is ~0, so the numbers
+//     built client assets, from an in-process gzip server. TTFB is ~0, so the numbers
 //     measure what the branch ships, not uncached local processing (15-20 s on a
 //     game page, which swamps any frontend delta). Base and head runs alternate so
 //     machine drift hits both sides. `astro preview` doesn't compress, so this
@@ -40,6 +40,7 @@
 // (glibc < 2.35), set LH_ASTRO_PREFIX to a command prefix for the npm/astro steps.
 // `{cwd}` expands to the tree's astro dir, e.g.
 //   LH_ASTRO_PREFIX='docker run --rm --init --network host -v /tmp:/tmp -v {cwd}:{cwd} -w {cwd} node:22-bookworm'
+import { clientAssets, configurePreview } from './lib/worker-output.mjs';
 import { flagFiles } from './lib/flag-sources.mjs';
 import { parseArgs } from 'node:util';
 import { spawn, spawnSync, execFileSync, execSync } from 'node:child_process';
@@ -254,20 +255,7 @@ function prepareTree(name) {
   rmSync(join(astro, 'dist'), { recursive: true, force: true });
   runStep(astro, ['node', 'node_modules/astro/bin/astro.mjs', 'build'], log);
 
-  // The build copies only *secrets* into dist/server/.dev.vars; PYTHON_HTTP_URL is
-  // a plain var in wrangler.jsonc, so it has to be rewritten in the generated config.
-  const wrangler = join(astro, 'dist', 'server', 'wrangler.json');
-  if (opt['python-url'] && existsSync(wrangler)) {
-    const cfg = JSON.parse(readFileSync(wrangler, 'utf8'));
-    cfg.vars = { ...(cfg.vars ?? {}), PYTHON_HTTP_URL: opt['python-url'] };
-    if (['127.0.0.1', 'localhost'].includes(new URL(opt['python-url']).hostname)) {
-      // this flag makes workerd refuse fetches to private addresses
-      cfg.compatibility_flags = (cfg.compatibility_flags ?? []).filter((f) => f !== 'global_fetch_strictly_public');
-    }
-    // the NBA cap sheet has no private data here: render its synthetic fixture (routes/nba/teamCap.ts evidenceFixtureOn)
-    if (process.env.NBA_CAP_EVIDENCE_FIXTURE === '1') cfg.vars.NBA_CAP_EVIDENCE_FIXTURE = '1';
-    writeFileSync(wrangler, JSON.stringify(cfg, null, 2));
-  }
+  if (opt['python-url']) configurePreview(astro, opt['python-url'], process.env.NBA_CAP_EVIDENCE_FIXTURE === '1');
   return { name, sha: sha[name], dir, astro, log, flagsOn };
 }
 
@@ -457,7 +445,7 @@ function markdown(summary) {
 // Hash of every file under a tree's built client output (path + bytes). Astro names
 // bundles by content, so identical sources give identical fingerprints.
 function clientFingerprint(tree) {
-  const root = existsSync(join(tree.astro, 'dist', 'client')) ? join(tree.astro, 'dist', 'client') : join(tree.astro, 'dist');
+  const root = clientAssets(tree.astro);
   const hash = createHash('sha256');
   const walk = (dir) => {
     for (const name of readdirSync(dir).sort()) {

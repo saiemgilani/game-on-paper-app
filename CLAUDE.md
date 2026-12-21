@@ -154,7 +154,7 @@ Why the method is what it is (the script enforces all of it):
   worktrees (never in your checkout). `--flags a,b` limits which flags it rewrites.
 - **Frontend-only by default:** uncached local page generation (15–20 s on a game
   page) swamps frontend differences, so each tree's rendered HTML is served with its
-  own `dist/client` from a gzip server. `astro preview` doesn't compress, so
+  own built client assets from a gzip server. `astro preview` doesn't compress, so
   this is also the only place HTML/JS sizes match production. `--mode both` adds
   end-to-end runs.
 - **Run ranges and floors:** Performance varies by 10+ points between identical
@@ -588,8 +588,9 @@ the cron pushes the score to each follower once. Logic and tests: `utils/webPush
   - With the secrets `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` unset, malformed or not one key pair, there is no
     bell, `/api/push` answers 503 and the cron sends nothing. A mismatched pair also fails the cron task once an
     hour (the pass at minute 1), which the daily digest lists.
-  - Local `wrangler dev`/`astro preview` loads only the secrets in `secrets.required` from `.dev.vars`, so to see the
-    bell locally add the two names there in the built `dist/server/wrangler.json`, never in `wrangler.jsonc`.
+  - To see the bell in `astro preview`, place the keys in `astro/.dev.vars` and add the two names as
+    `{ "type": "secret" }` entries in `env` in the built `.cloudflare/output/v1/workers/default/worker.config.json`.
+    Keep them out of `wrangler.jsonc`.
   - With the pair set, a viewer the flags are on for can follow a game, and still nothing is sent.
   - Sending starts only when `WEB_PUSH_SEND` is `"1"`, the go-live switch (`pushSendingOn`).
   - `VAPID_SUBJECT` (a `mailto:` or `https:` contact for the push services) is optional; it defaults to the site's URL.

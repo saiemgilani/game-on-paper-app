@@ -81,6 +81,18 @@ Cloudflare frontend. Its explicit HTTPS host allowlist includes
 `sports.core.api.espn.com` for CFB and NFL team information; without that host,
 team pages can return 404 even while the API healthcheck succeeds.
 
+## Worker configuration
+
+Edit bindings and settings in `astro/wrangler.jsonc`. The adapter reads them
+through `astro/cloudflare.config.ts`. The parity test catches any new field
+that needs a translation. Keep secret values in `.dev.vars` for local work.
+
+From `astro/`, run `npm run build` before `npm run preview` or
+`npx wrangler deploy --dry-run`. The adapter writes the Worker bundle and
+assets under `.cloudflare/output/v1/workers/default/`. The build redirects
+Wrangler to the compiled bundle through `.wrangler/deploy/config.json`.
+Local evidence changes the preview manifest only. Rebuild to reset it.
+
 ## Local checks
 
 Run each block from the repository root. The [test workflow](.github/workflows/test.yml)
@@ -173,7 +185,7 @@ disables. Setup runbook: sdv-db `docs/gop-telemetry-runbook.md`. Local dev:
 Cloud (tag in `GenericPage.astro`).
 `astro/wrangler.jsonc` sets `global_fetch_strictly_public`, so on Workers the
 `http://python:7000` fallback is refused by the runtime — `PYTHON_HTTP_URL`
-must be set as a wrangler secret to python's public URL.
+is a plaintext Worker variable set to the public API URL.
 
 ## Admin accounts
 
