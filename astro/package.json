@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/svelte": "^9.1.7",
     "@sentry/cloudflare": "^11.28.0",
     "@sgratzl/chartjs-chart-boxplot": "^4.4.5",
@@ -44,12 +44,14 @@
     "d3-shape": "^3.2.1",
     "d3-transition": "^3.0.2",
     "d3-zoom": "^3.0.1",
+    "jsonc-parser": "^3.3.1",
     "luxon": "^3.7.2",
     "svelte": "^5.61.1",
     "typescript": "^6.0.3",
     "wrangler": "^4.175.0"
   },
   "devDependencies": {
+    "@cloudflare/config": "^1.2.0",
     "@types/d3-array": "^3.2.2",
     "@types/d3-brush": "^3.0.6",
     "@types/d3-delaunay": "^6.0.4",
@@ -62,7 +64,7 @@
     "@types/jsdom": "^30.0.0",
     "@types/luxon": "^3.7.6",
     "eslint": "10.17.0",
-    "eslint-plugin-astro": "1.7.0",
+    "eslint-plugin-astro": "3.2.3",
     "eslint-plugin-svelte": "3.24.1",
     "jsdom": "^31.3.0",
     "knip": "6.56.2",

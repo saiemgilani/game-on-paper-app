@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -123,6 +123,22 @@ describe('pageKey (saved-page lookup)', () => {
     expect(pageKey('/players/4837248')).toBe('/players/4837248');
     expect(pageKey('/')).toBe('/');
     expect(pageKey('//a/b')).toBe('/a/b'); // a path, not the host `a`
+  });
+  test.each(['dist/client', '.cloudflare/output/v1/workers/default/assets'])('replays built JavaScript from %s', async (assets) => {
+    const dir = mkdtempSync(join(tmpdir(), 'gop-replay-'));
+    const script = readFileSync(new URL('../public/assets/js/feather.min.js', import.meta.url), 'utf8');
+    mkdirSync(join(dir, assets, '_astro'), { recursive: true });
+    writeFileSync(join(dir, assets, '_astro/entry.js'), script);
+    const server = await serveStatic({ astro: dir }, {}, 0);
+    try {
+      const response = await fetch(`http://127.0.0.1:${server.address().port}/_astro/entry.js`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('text/javascript');
+      expect(await response.text()).toBe(script);
+    } finally {
+      server.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
   test('the static server serves each route its own saved page', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gop-serve-'));

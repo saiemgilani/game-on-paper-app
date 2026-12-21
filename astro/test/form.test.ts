@@ -103,12 +103,34 @@ describe('the view a redirect keeps', () => {
 describe('the order', () => {
     test.each(BOTH)('%s hottest and coldest: by the last window, 25 rows, places from 1', async (lg) => {
         const rows = await rowsOf(lg, 'dropback', 'epa', 100);
-        const raw = listed(lg, 'dropback_100_epa').toSorted((a, b) => b.cur! - a.cur!);
+        const raw = listed(lg, 'dropback_100_epa').filter((r) => r.prev !== null).toSorted((a, b) => b.cur! - a.cur!);
         const hot = formRows(rows, 'hottest', 'prev');
         expect(hot.top.map((e) => e.r.entity_id)).toEqual(raw.slice(0, 25).map((r) => r.entity_id));
         expect(hot.top.map((e) => e.pos)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
         expect(hot.bottom).toEqual([]);
         expect(formRows(rows, 'coldest', 'prev').top.map((e) => e.r.entity_id)).toEqual(raw.toReversed().slice(0, 25).map((r) => r.entity_id));
+    });
+    test.each(BOTH)('%s hottest and coldest list only players with a value to compare with, on every basis, and number those', async (lg) => {
+        for (const [unit, metric, n] of [['dropback', 'epa', 100], ['carry', 'success_rate', 50]] as const) {
+            const rows = await rowsOf(lg, unit, metric, n);
+            for (const [basis, column] of [['prev', 'prev'], ['season', 'season_start'], ['career', 'career_baseline']] as const) for (const view of ['hottest', 'coldest'] as const) {
+                const at = `${unit} ${basis} ${view}`;
+                const kept = listed(lg, `${unit}_${n}_${metric}` as Read).filter((r) => r[column] !== null);
+                const { top } = formRows(rows, view, basis);
+                expect(top.filter((e) => e.r[column] === null).map((e) => e.r.entity_name), at).toEqual([]);
+                const order = kept.toSorted((a, b) => (view === 'hottest' ? b.cur! - a.cur! : a.cur! - b.cur!) || a.entity_name.localeCompare(b.entity_name));
+                expect(top.map((e) => e.r.entity_id), at).toEqual(order.slice(0, 25).map((r) => String(r.entity_id)));
+                for (const e of top) expect(Math.floor(e.pos), at).toBe(kept.filter((r) => (view === 'hottest' ? r.cur! > e.r.cur! : r.cur! < e.r.cur!)).length + 1);
+            }
+        }
+    });
+    test("offenses go by the same rule; a season with nothing before it lists nobody", async () => {
+        // every 2025 offense has the plays, so the missing ones are blanked: the first three here, then all of them
+        const rows = (await rowsOf('nfl', 'play', 'epa', 150)).map((r, i) => (i < 3 ? { ...r, season_start: null, delta_season: null } : r));
+        const { top } = formRows(rows.slice(0, 20), 'hottest', 'season');
+        expect(top.map((e) => e.r.entity_id).sort()).toEqual(rows.slice(3, 20).map((r) => r.entity_id).sort());
+        const first = rows.map((r) => ({ ...r, season_start: null, delta_season: null }));
+        for (const view of ['hottest', 'improved', 'coldest'] as const) expect(formRows(first, view, 'season'), view).toEqual({ top: [], bottom: [] });
     });
     test.each(BOTH)('%s improved: ten rises, then ten drops with the worst last, on the chosen basis', async (lg) => {
         const rows = await rowsOf(lg, 'dropback', 'epa', 100);
@@ -138,7 +160,7 @@ describe('the order', () => {
     });
     test('a tie shares its first place, as T-n: success over 50 carries takes few values', async () => {
         const { top } = formRows(await rowsOf('nfl', 'carry', 'success_rate', 50), 'hottest', 'prev');
-        const values = listed('nfl', 'carry_50_success_rate').map((r) => r.cur!);
+        const values = listed('nfl', 'carry_50_success_rate').filter((r) => r.prev !== null).map((r) => r.cur!);
         expect(top.some((e) => !Number.isInteger(e.pos))).toBe(true);
         for (const e of top) {
             const same = values.filter((v) => v === e.r.cur).length;
@@ -369,20 +391,28 @@ describe('the page', { timeout: 60_000 }, () => {
         const rows = bodyRows(html);
         const best = listed('nfl', 'dropback_100_epa').toSorted((a, b) => b.cur! - a.cur!);
         expect(rows).toHaveLength(25);
-        // Malik Willis has no full window of earlier dropbacks: no change, and no rank of one
+        // Malik Willis has the best last 100 but no full window of earlier dropbacks to compare it with, so no row
         expect(best[0]).toMatchObject({ entity_name: 'Malik Willis', prev: null });
-        expect(cells(rows[0])).toEqual(['1', 'Malik Willis', 'GB', '0.41', '—', '—', '—']);
-        expect(cells(rows[1])).toEqual(['2', 'Joe Burrow', 'CIN', '0.30', '0.16', '▲ +0.13 EPA', String(best[1].delta_prev_rank)]);
-        expect(rows[1]).toContain('href="/nfl/year/2025/team/4"');
-        expect(rows[1]).toContain('href="/nfl/players/3915511');
+        expect(html).not.toContain(`data-entity="${best[0].entity_id}"`);
+        expect(cells(rows[0])).toEqual(['1', 'Joe Burrow', 'CIN', '0.30', '0.16', '▲ +0.13 EPA', String(best[1].delta_prev_rank)]);
+        expect(rows[0]).toContain('href="/nfl/year/2025/team/4"');
+        expect(rows[0]).toContain('href="/nfl/players/3915511');
         expect(html).toContain('teamlogos/nfl/500/cin.png');
         expect(html).toContain('img.team-logo-4 {'); // DarkModeLogos' dark-mode rule
         expect(html).not.toContain('teamlogos/ncaa/');
         expect(html.match(/<select/g)).toHaveLength(6);
         expect(options(html)).toContain('/nfl/year/2025/form?unit=dropback&metric=epa&window=100-prev&view=improved');
-        expect(html).toContain('NFL players with at least 100 dropbacks, through February 8, 2026.');
+        expect(html).toContain('NFL players with two full windows of 100 dropbacks. Through February 8, 2026. A window can reach back into earlier seasons.');
         const main = text(html.split('data-flag="form"')[1].split('</table>')[0]);
         for (const bad of ['NaN', 'undefined', 'null']) expect(main, bad).not.toContain(bad);
+    });
+    test.each(BOTH)('%s: every row has a value to compare with, and the intro says how many plays that takes', async (lg) => {
+        for (const [basis, needs] of [['prev', 'two full windows of 50 carries'], ['season', 'a full window of 50 carries before the season'], ['career', 'two full windows of 50 carries']] as const) for (const view of ['hottest', 'coldest']) {
+            const html = await render(lg, `?unit=carry&metric=success_rate&window=50-${basis}&view=${view}`);
+            expect(bodyRows(html), basis).toHaveLength(25);
+            expect(bodyRows(html).flatMap(cells), `${basis} ${view}`).not.toContain('—');
+            expect(html, basis).toContain(`players with ${needs}. Through `);
+        }
     });
     test('one h1, and a head as wide as every row', async () => {
         for (const query of ['', '?view=improved', '?unit=play&window=150-prev', '?unit=play&window=150-career&view=improved']) {
@@ -428,7 +458,7 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(await render('cfb')).toContain(`data-entity="${star.entity_id}"`); // the season is over: everyone
         const active = await render('cfb', '?active=1');
         expect(active).not.toContain(`data-entity="${star.entity_id}"`);
-        expect(bodyRows(active)).toHaveLength(listed('cfb', 'dropback_100_epa').filter((r) => idle(r) <= 35 * DAY).slice(0, 25).length);
+        expect(bodyRows(active)).toHaveLength(listed('cfb', 'dropback_100_epa').filter((r) => r.prev !== null && idle(r) <= 35 * DAY).slice(0, 25).length);
         expect(active).toContain('>Played in Last 35 Days</option>');
         expect(await render('nfl')).toContain('>Played in Last 35 Days</option>'); // the newest play is the Super Bowl's
         reads.mockImplementation(async (_s, table) => (table === 'team_summaries' ? FX.nfl.teams : FX.nfl.dropback_100_epa.map((r) => ({ ...r, as_of_date: '2025-11-30' }))));

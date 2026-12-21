@@ -20,6 +20,10 @@ sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
-    "ruff==0.15.17",
+    "ruff==0.17.7",
     "ty==1.5.0",
 ]
+
+[tool.ruff.lint]
+# Preserve the pre-0.17 CI rule set across changes to Ruff defaults.
+select = ["E4", "E7", "E9", "F"]

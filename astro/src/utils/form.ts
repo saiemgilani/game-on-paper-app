@@ -24,7 +24,7 @@ export interface FormRow {
     cur: number | null;
     /** the N events before those; null without a full window of them */
     prev: number | null;
-    /** the last N events BEFORE the season began (the producer's name is older than its meaning) */
+    /** the last N events BEFORE the season began (the producer's name is older than its meaning); null without a full window of them */
     season_start: number | null;
     /** every event before the last N; null without a full window of them */
     career_baseline: number | null;
@@ -159,12 +159,14 @@ const FORM_SIDE_ROWS = 10;
 
 /**
  * The rows a view shows. Hottest and Coldest: the top 25 by the last window. Most Improved: the 10 biggest rises on the
- * chosen basis, then (`bottom`) the 10 biggest drops, worst last. A row without the value has no place in the order.
+ * chosen basis, then (`bottom`) the 10 biggest drops, worst last. A row with nothing to compare with on that basis has no
+ * change, and no place in any of the three orders.
  */
 export function formRows(rows: FormRow[], view: FormView, basis: FormBasis): { top: FormEntry[]; bottom: FormEntry[] } {
-    const key = view === 'improved' ? FORM_BASES[basis].delta : 'cur';
+    const { delta } = FORM_BASES[basis];
+    const key = view === 'improved' ? delta : 'cur';
     const sign = view === 'coldest' ? 1 : -1;
-    const sorted = rows.flatMap((r) => { const v = numberOrNull(r[key]); return v === null ? [] : [{ r, v }]; })
+    const sorted = rows.flatMap((r) => { const v = numberOrNull(r[key]); return v === null || numberOrNull(r[delta]) === null ? [] : [{ r, v }]; })
         .sort((a, b) => sign * (a.v - b.v) || a.r.entity_name.localeCompare(b.r.entity_name));
     let first = 0;
     const entries = sorted.map(({ r, v }, i) => {
