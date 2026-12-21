@@ -88,9 +88,15 @@ through `astro/cloudflare.config.ts`. The parity test catches any new field
 that needs a translation. Keep secret values in `.dev.vars` for local work.
 
 From `astro/`, run `npm run build` before `npm run preview` or
-`npx wrangler deploy --dry-run`. The adapter writes the Worker bundle and
-assets under `.cloudflare/output/v1/workers/default/`. The build redirects
-Wrangler to the compiled bundle through `.wrangler/deploy/config.json`.
+checking the deploy package with the same config used in production.
+
+```sh
+npx wrangler deploy --config .cloudflare/output/v1/workers/default/bundle/wrangler.json --dry-run
+```
+
+The build generates this config beside the compiled Worker. Keep the explicit
+`--config` in the deploy workflow. A plain `wrangler deploy` refuses projects
+with Cloudflare Build Output, even when the implicit dry run succeeds.
 Local evidence changes the preview manifest only. Rebuild to reset it.
 
 ## Local checks
