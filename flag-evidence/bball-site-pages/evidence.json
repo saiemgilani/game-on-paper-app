@@ -1,6 +1,6 @@
 {
  "flag": "bball-site-pages",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -112,7 +112,7 @@
     {
      "route": "/nba/glossary",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2329.9860000000003,
+     "lcp_ms": 2196.4227499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,7 +120,7 @@
     {
      "route": "/wnba/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2157.7902,
+     "lcp_ms": 2161.3862999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -128,7 +128,7 @@
     {
      "route": "/mbb/changelog",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2152.242,
+     "lcp_ms": 2164.12425,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -136,7 +136,7 @@
     {
      "route": "/wbb/data-sources",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2163.3006000000005,
+     "lcp_ms": 2165.32395,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -172,7 +172,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

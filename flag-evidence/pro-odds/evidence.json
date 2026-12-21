@@ -1,6 +1,6 @@
 {
  "flag": "pro-odds",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -98,7 +98,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

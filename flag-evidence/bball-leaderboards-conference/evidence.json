@@ -1,6 +1,6 @@
 {
  "flag": "bball-leaderboards-conference",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -147,7 +147,7 @@
     {
      "route": "/mbb/leaderboards?season=2026&board=teams&conference=sec",
      "cls": 0.00001278580154512398,
-     "lcp_ms": 2331.6834,
+     "lcp_ms": 2206.485,
      "runs": 3,
      "cls_observed": 0.000009135706054014267,
      "status": "pass"
@@ -155,15 +155,15 @@
     {
      "route": "/wbb/leaderboards?season=2026&board=teams&conference=sec",
      "cls": 0.00001278580154512398,
-     "lcp_ms": 2166.3360000000002,
+     "lcp_ms": 2237.4539999999997,
      "runs": 3,
      "cls_observed": 0.000009135706054014267,
      "status": "pass"
     },
     {
      "route": "/mbb/leaderboards?season=2026&conference=sec",
-     "cls": 0,
-     "lcp_ms": 2319.327,
+     "cls": 0.0000124991243804351,
+     "lcp_ms": 2314.8735,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -193,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,6 +1,6 @@
 {
  "flag": "bball-league-shots",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -42,7 +42,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T00:51:41.771315+00:00",
+     "ingested_at": "2026-12-20T15:38:18.348550+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T00:56:39.827914+00:00",
+     "ingested_at": "2026-12-20T15:43:03.242644+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +58,7 @@
      "read": "wnba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T01:11:30.856595+00:00",
+     "ingested_at": "2026-12-20T15:45:00.498737+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -66,7 +66,7 @@
      "read": "wnba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T01:11:39.302994+00:00",
+     "ingested_at": "2026-12-20T15:45:10.728758+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T07:52:56.940285+00:00",
+     "ingested_at": "2026-12-20T16:10:48.440184+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T07:54:10.464818+00:00",
+     "ingested_at": "2026-12-20T16:12:11.334474+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T07:56:11.861937+00:00",
+     "ingested_at": "2026-12-20T16:14:23.147102+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T07:57:21.021359+00:00",
+     "ingested_at": "2026-12-20T16:15:38.564396+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -168,21 +168,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/shots: CLS 0.036, LCP 2615 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/nba/shots",
      "cls": 0.03550262617246123,
-     "lcp_ms": 2614.832000000001,
+     "lcp_ms": 2387.0020000000004,
      "runs": 3,
      "cls_observed": 0.038373790868786214,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/mbb/shots",
      "cls": 0.02056702249084127,
-     "lcp_ms": 2473.2897,
+     "lcp_ms": 2383.1220000000003,
      "runs": 3,
      "cls_observed": 0.02276318644500233,
      "status": "pass"
@@ -230,7 +230,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",
@@ -288,5 +288,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "46893363316560d2a367be733a400ff1e46a2973340a4c149930b1becbcd3e9a"
+ "verdict_digest": "03317f86145a6e6dc5245dfd09cdcd1e8298de3016d1bcd6bf65cfd5effd87e5"
 }

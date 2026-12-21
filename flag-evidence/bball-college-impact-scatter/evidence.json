@@ -1,6 +1,6 @@
 {
  "flag": "bball-college-impact-scatter",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -52,7 +52,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T22:30:13.593407+00:00",
+     "ingested_at": "2026-12-20T22:30:17.035215+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -76,7 +76,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T22:30:59.844539+00:00",
+     "ingested_at": "2026-12-20T22:31:06.400598+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -174,13 +174,13 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 3 routes",
+   "status": "warn",
+   "reason": "/mbb/scatter?season=2026&view=teams: CLS 0.000, LCP 2505 ms",
    "routes": [
     {
      "route": "/mbb/scatter?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2339.16835,
+     "lcp_ms": 2331.5653,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -188,15 +188,15 @@
     {
      "route": "/mbb/scatter?season=2026&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2491.0443000000005,
+     "lcp_ms": 2505.1390500000007,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/wbb/scatter?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2487.9800000000005,
+     "lcp_ms": 2338.2242,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -228,7 +228,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",
@@ -310,5 +310,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "4acdf21b554f2d61532cdc13324783d0707463e18d2499196c84e789845efae3"
+ "verdict_digest": "ceb7f71ff724d26ed0ab8abfd8b08a826f227e051bf8d2fc8916aa28be9e144b"
 }

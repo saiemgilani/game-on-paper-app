@@ -1,6 +1,6 @@
 {
  "flag": "bball-college-coaches",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -126,23 +126,23 @@
     {
      "route": "/mbb/coaches",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2431.077,
+     "lcp_ms": 2468.6003000000005,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb/coaches?season=2025",
-     "cls": 0.001973492768647357,
-     "lcp_ms": 2419.4748999999993,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2391.5696249999996,
      "runs": 3,
-     "cls_observed": 0.011095133786799834,
+     "cls_observed": 0.0019337606687624797,
      "status": "pass"
     },
     {
      "route": "/wbb/coaches?season=2025&board=four-factors",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2222.538,
+     "lcp_ms": 2396.6148749999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -184,7 +184,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

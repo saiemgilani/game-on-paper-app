@@ -1,6 +1,6 @@
 {
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -33,15 +33,26 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/nfl/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN; /nfl/pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/nfl/pricing",
      "device": "mobile",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
     },
     {
      "route": "/nfl/pricing",
@@ -49,9 +60,13 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN"
+      "8 console errors: %c%d font-size:0;color:transparent NaN"
      ],
      "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
       "%c%d font-size:0;color:transparent NaN",
       "%c%d font-size:0;color:transparent NaN",
       "%c%o font-size:0;color:transparent {}",
@@ -62,12 +77,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/pricing: CLS 0.058, LCP 2270 ms",
+   "reason": "/nfl/pricing: CLS 0.058, LCP 2390 ms",
    "routes": [
     {
      "route": "/nfl/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2270.4034,
+     "lcp_ms": 2390.1505000000006,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -101,7 +116,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

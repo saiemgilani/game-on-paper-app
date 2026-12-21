@@ -1,6 +1,6 @@
 {
  "flag": "nfl-slate-sorts",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -36,7 +36,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:15.617935+00:00",
+     "ingested_at": "2026-12-20T23:30:20.838466+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -99,12 +99,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl: CLS 0.000, LCP 2583 ms",
+   "reason": "/nfl: CLS 0.000, LCP 2577 ms; /nfl?sort=wp: CLS 0.000, LCP 2578 ms",
    "routes": [
     {
      "route": "/nfl",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2582.7442499999997,
+     "lcp_ms": 2576.6876500000008,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -112,7 +112,7 @@
     {
      "route": "/nfl?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2311.8818,
+     "lcp_ms": 2296.3800500000007,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,10 +120,10 @@
     {
      "route": "/nfl?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2293.3734500000005,
+     "lcp_ms": 2578.3302,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0.00009451388252965037,
+     "status": "warn"
     }
    ]
   },
@@ -150,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

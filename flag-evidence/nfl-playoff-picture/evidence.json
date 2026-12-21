@@ -1,6 +1,6 @@
 {
  "flag": "nfl-playoff-picture",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -35,7 +35,7 @@
      "read": "nfl/season_sims",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T16:10:28.869559+00:00",
+     "ingested_at": "2026-12-20T16:11:12.119027+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -43,7 +43,7 @@
      "read": "nfl/season_standings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T16:10:00.573166+00:00",
+     "ingested_at": "2026-12-20T16:10:49.096034+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -106,31 +106,31 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nfl/playoff-picture: CLS 0.000, LCP 4836 ms; /nfl/playoff-picture?view=seeds: CLS 0.000, LCP 3781 ms; /nfl/playoff-picture?view=bracket: CLS 0.000, LCP 5887 ms",
+   "reason": "/nfl/playoff-picture: CLS 0.000, LCP 5874 ms; /nfl/playoff-picture?view=bracket: CLS 0.000, LCP 3329 ms",
    "routes": [
     {
      "route": "/nfl/playoff-picture",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4835.911969052031,
+     "lcp_ms": 5874.265000000001,
      "runs": 3,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "fail"
     },
     {
      "route": "/nfl/playoff-picture?view=seeds",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3781.3952,
+     "lcp_ms": 2317.6464,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     },
     {
      "route": "/nfl/playoff-picture?view=bracket",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 5886.62758145956,
+     "lcp_ms": 3328.9542500000002,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "fail"
+     "cls_observed": 0.00033688523501441845,
+     "status": "warn"
     }
    ]
   },
@@ -158,7 +158,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

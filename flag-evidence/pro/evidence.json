@@ -1,6 +1,6 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -36,22 +36,15 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/pricing",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/pricing",
@@ -71,16 +64,16 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 1 routes",
+   "status": "warn",
+   "reason": "/pricing: CLS 0.058, LCP 2315 ms",
    "routes": [
     {
      "route": "/pricing",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2463.7160000000003,
+     "cls": 0.05806605835970177,
+     "lcp_ms": 2314.8428000000004,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
@@ -161,7 +154,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",
@@ -195,5 +188,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "01010d53e561be48fe0552309e1bf3ae76bdfc7544093e8c9b91ee2c98f22b09"
+ "verdict_digest": "160609fe53e713b74b6b18ba98b78f63e5a11b5cab03ce71268fc0a7946d76fa"
 }

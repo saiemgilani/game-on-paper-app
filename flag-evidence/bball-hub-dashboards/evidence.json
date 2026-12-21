@@ -1,6 +1,6 @@
 {
  "flag": "bball-hub-dashboards",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -48,7 +48,7 @@
      "read": "nba_stats/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T16:01:10.504747+00:00",
+     "ingested_at": "2026-12-20T16:01:15.005266+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -56,7 +56,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T16:00:13.460362+00:00",
+     "ingested_at": "2026-12-20T16:00:07.882601+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -64,7 +64,7 @@
      "read": "wnba_stats/player_war",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T16:02:20.958757+00:00",
+     "ingested_at": "2026-12-20T16:02:34.916197+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -72,7 +72,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T16:01:48.092076+00:00",
+     "ingested_at": "2026-12-20T16:01:58.576121+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -80,7 +80,7 @@
      "read": "mbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T16:04:57.186589+00:00",
+     "ingested_at": "2026-12-20T16:05:34.401374+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -88,7 +88,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T22:30:13.593407+00:00",
+     "ingested_at": "2026-12-20T22:30:17.035215+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -96,7 +96,7 @@
      "read": "wbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T16:08:26.074232+00:00",
+     "ingested_at": "2026-12-20T16:09:07.851201+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -104,7 +104,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T22:30:59.844539+00:00",
+     "ingested_at": "2026-12-20T22:31:06.400598+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -112,7 +112,7 @@
      "read": "nba_stats/season_standings",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T16:00:15.576313+00:00",
+     "ingested_at": "2026-12-20T16:00:09.402623+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -120,7 +120,7 @@
      "read": "wnba_stats/season_standings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T16:01:48.465391+00:00",
+     "ingested_at": "2026-12-20T16:01:59.021556+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -128,7 +128,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-18T21:29:15.931531+00:00",
+     "ingested_at": "2026-12-20T15:06:55.525826+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -144,7 +144,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-18T21:19:40.469397+00:00",
+     "ingested_at": "2026-12-20T15:06:02.748220+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -152,7 +152,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T00:29:21.362795+00:00",
+     "ingested_at": "2026-12-20T15:32:18.235852+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -204,7 +204,7 @@
     {
      "route": "/nba?follow=25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2305.5679,
+     "lcp_ms": 2314.0434999999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -212,7 +212,7 @@
     {
      "route": "/mbb?follow=150",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2303.1941000000006,
+     "lcp_ms": 2318.8709,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -247,7 +247,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

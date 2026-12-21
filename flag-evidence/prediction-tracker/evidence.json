@@ -1,6 +1,6 @@
 {
  "flag": "prediction-tracker",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -47,7 +47,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-18T15:01:49.159115+00:00",
+     "ingested_at": "2026-12-20T15:02:55.329467+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -55,7 +55,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:15.617935+00:00",
+     "ingested_at": "2026-12-20T23:30:20.838466+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -63,7 +63,7 @@
      "read": "nba/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T16:01:38.979067+00:00",
+     "ingested_at": "2026-12-20T16:01:47.545122+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -71,7 +71,7 @@
      "read": "wnba/rated_priors",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T16:02:47.902089+00:00",
+     "ingested_at": "2026-12-20T16:03:05.197765+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -79,7 +79,7 @@
      "read": "mbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T16:06:05.936886+00:00",
+     "ingested_at": "2026-12-20T16:06:46.986664+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -87,7 +87,7 @@
      "read": "wbb/rated_priors",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T16:09:34.872028+00:00",
+     "ingested_at": "2026-12-20T16:10:17.983092+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -96,7 +96,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/mbb/predictions @ mobile: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3167.png; /mbb/predictions @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3167.png",
+   "reason": "/mbb/predictions @ desktop: 1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/2518.png",
    "loads": [
     {
      "route": "/predictions",
@@ -150,13 +150,9 @@
      "route": "/mbb/predictions",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3167.png"
-     ],
-     "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3167.png"
-     ]
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb/predictions",
@@ -164,10 +160,10 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3167.png"
+      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/2518.png"
      ],
      "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/3167.png"
+      "Failed to load resource: the server responded with a status of 404 () https://a.espncdn.com/i/teamlogos/ncaa/500/2518.png"
      ]
     }
    ]
@@ -178,8 +174,8 @@
    "routes": [
     {
      "route": "/predictions",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2346.2520999999997,
+     "cls": 0.0003398609299689685,
+     "lcp_ms": 2338.214,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -187,7 +183,7 @@
     {
      "route": "/nfl/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2325.4611,
+     "lcp_ms": 2221.7219999999998,
      "runs": 3,
      "cls_observed": 0,
      "status": "pass"
@@ -195,7 +191,7 @@
     {
      "route": "/nba/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2190.4083,
+     "lcp_ms": 2384.7430499999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -203,7 +199,7 @@
     {
      "route": "/mbb/predictions",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2312.4964000000004,
+     "lcp_ms": 2151.38955,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -239,7 +235,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

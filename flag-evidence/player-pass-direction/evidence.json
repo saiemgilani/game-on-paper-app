@@ -1,6 +1,6 @@
 {
  "flag": "player-pass-direction",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -34,7 +34,7 @@
      "read": "cfb/pbp?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-17T15:01:46.681288+00:00",
+     "ingested_at": "2026-12-20T15:01:50.436476+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -42,7 +42,7 @@
      "read": "nfl/espn_pbp?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:36.544179+00:00",
+     "ingested_at": "2026-12-20T23:30:43.366009+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -89,12 +89,12 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/players/5141629?season=2026: CLS 0.000, LCP 3414 ms; /nfl/players/3139477?season=2025: CLS 0.000, LCP 6338 ms",
+   "reason": "/players/5141629?season=2026: CLS 0.000, LCP 3626 ms; /nfl/players/3139477?season=2025: CLS 0.000, LCP 6331 ms",
    "routes": [
     {
      "route": "/players/5141629?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3414.4259250000005,
+     "lcp_ms": 3625.5395499999995,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,7 +102,7 @@
     {
      "route": "/nfl/players/3139477?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 6338.397999999999,
+     "lcp_ms": 6331.4605999999985,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

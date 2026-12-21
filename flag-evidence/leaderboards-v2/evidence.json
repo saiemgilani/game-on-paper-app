@@ -1,6 +1,6 @@
 {
  "flag": "leaderboards-v2",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -45,7 +45,7 @@
      "read": "cfb/league_averages",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-18T20:54:33.857215+00:00",
+     "ingested_at": "2026-12-20T15:01:10.151844+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -53,7 +53,7 @@
      "read": "nfl/league_averages",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:17.864114+00:00",
+     "ingested_at": "2026-12-20T23:30:23.300900+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -61,7 +61,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-18T15:01:49.159115+00:00",
+     "ingested_at": "2026-12-20T15:02:55.329467+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -69,7 +69,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:15.617935+00:00",
+     "ingested_at": "2026-12-20T23:30:20.838466+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -77,7 +77,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-18T20:56:27.752391+00:00",
+     "ingested_at": "2026-12-20T15:01:17.950979+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -85,7 +85,7 @@
      "read": "cfb/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-18T21:02:11.163580+00:00",
+     "ingested_at": "2026-12-20T15:02:51.152017+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -93,7 +93,7 @@
      "read": "cfb/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-18T21:00:37.999309+00:00",
+     "ingested_at": "2026-12-20T15:02:46.898435+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -101,7 +101,7 @@
      "read": "nfl/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:16.080647+00:00",
+     "ingested_at": "2026-12-20T23:30:21.416956+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -109,7 +109,7 @@
      "read": "nfl/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:16.519786+00:00",
+     "ingested_at": "2026-12-20T23:30:21.875716+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -117,7 +117,7 @@
      "read": "nfl/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:17.074480+00:00",
+     "ingested_at": "2026-12-20T23:30:22.411796+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -196,20 +196,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/offensive: CLS 0.000, LCP 2885 ms; /nfl/year/2025/teams/offensive?conference=afc: CLS 0.000, LCP 3481 ms; /nfl/year/2025/players/passing?sort=EPAplay&qualified=all: CLS 0.000, LCP 3030 ms; /year/2025/players/receiving?sort=EPAplay: CLS 0.000, LCP 2888 ms",
+   "reason": "/year/2025/teams/offensive: CLS 0.000, LCP 3026 ms; /nfl/year/2025/teams/offensive?conference=afc: CLS 0.000, LCP 3475 ms; /nfl/year/2025/players/passing?sort=EPAplay&qualified=all: CLS 0.000, LCP 3252 ms; /year/2025/players/receiving?sort=EPAplay: CLS 0.000, LCP 3251 ms",
    "routes": [
     {
      "route": "/year/2025/teams/offensive",
-     "cls": 0.0003398609299689685,
-     "lcp_ms": 2885.2918499999996,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3026.36345,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000011705798300888258,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/teams/offensive?conference=afc",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3480.5403093010127,
+     "lcp_ms": 3475.3458,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -217,15 +217,15 @@
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3029.7247000000007,
+     "lcp_ms": 3251.685922213701,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/year/2025/players/receiving?sort=EPAplay",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2888.0009,
+     "cls": 0.00001181109918518179,
+     "lcp_ms": 3251.2916,
      "runs": 3,
      "cls_observed": 0.00000842299139731812,
      "status": "warn"
@@ -267,7 +267,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",

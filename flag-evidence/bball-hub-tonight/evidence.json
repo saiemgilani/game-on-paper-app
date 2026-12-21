@@ -1,6 +1,6 @@
 {
  "flag": "bball-hub-tonight",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -42,7 +42,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-18T21:27:48.704128+00:00",
+     "ingested_at": "2026-12-20T15:06:44.625046+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T01:11:24.044359+00:00",
+     "ingested_at": "2026-12-20T15:44:53.637211+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-18T21:18:44.872072+00:00",
+     "ingested_at": "2026-12-20T15:05:33.982144+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T05:10:13.821112+00:00",
+     "ingested_at": "2026-12-20T15:57:00.509549+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T00:28:06.582709+00:00",
+     "ingested_at": "2026-12-20T15:31:48.746582+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-19T07:51:08.075308+00:00",
+     "ingested_at": "2026-12-20T16:08:49.451814+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -106,72 +106,40 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nba @ mobile: no [data-flag=\"bball-hub-tonight\"]; /nba @ desktop: no [data-flag=\"bball-hub-tonight\"]; /mbb @ mobile: no [data-flag=\"bball-hub-tonight\"]; /mbb @ desktop: no [data-flag=\"bball-hub-tonight\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-tonight\"]"
-     ],
-     "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-hub-tonight"
-      ],
-      "first_errors": 0
-     }
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/nba",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-tonight\"]"
-     ],
-     "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-hub-tonight"
-      ],
-      "first_errors": 0
-     }
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-tonight\"]"
-     ],
-     "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-hub-tonight"
-      ],
-      "first_errors": 0
-     }
+     "ok": true,
+     "problems": [],
+     "errors": []
     },
     {
      "route": "/mbb",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"bball-hub-tonight\"]"
-     ],
-     "errors": [],
-     "root_retry": {
-      "missing": [
-       "bball-hub-tonight"
-      ],
-      "first_errors": 0
-     }
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
@@ -182,7 +150,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2293.2045,
+     "lcp_ms": 2313.5258000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -190,7 +158,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2459.3850999999995,
+     "lcp_ms": 2315.1481999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -225,7 +193,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",
@@ -282,6 +250,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "02c011a76697e188484a4bb7c72a491574f4a3f405f7198af83fd4dc7fe45fb8"
+ "automated_state": "passing",
+ "verdict_digest": "91264f645c8187b720450660b89556712b59f575e29fc09bebe754f79443a515"
 }

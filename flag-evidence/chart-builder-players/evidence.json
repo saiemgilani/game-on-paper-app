@@ -1,6 +1,6 @@
 {
  "flag": "chart-builder-players",
- "generated_at": "2026-12-20T11:09:45.537Z",
+ "generated_at": "2026-12-21T11:12:12.197Z",
  "base": "https://gameonpaper.com",
  "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
  "method": "production-preview",
@@ -40,7 +40,7 @@
      "read": "cfb/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-18T20:56:27.752391+00:00",
+     "ingested_at": "2026-12-20T15:01:17.950979+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -48,7 +48,7 @@
      "read": "cfb/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-18T21:02:11.163580+00:00",
+     "ingested_at": "2026-12-20T15:02:51.152017+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -56,7 +56,7 @@
      "read": "cfb/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-18T21:00:37.999309+00:00",
+     "ingested_at": "2026-12-20T15:02:46.898435+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -64,7 +64,7 @@
      "read": "nfl/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:16.080647+00:00",
+     "ingested_at": "2026-12-20T23:30:21.416956+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -72,7 +72,7 @@
      "read": "nfl/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:16.519786+00:00",
+     "ingested_at": "2026-12-20T23:30:21.875716+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -80,7 +80,7 @@
      "read": "nfl/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T23:00:17.074480+00:00",
+     "ingested_at": "2026-12-20T23:30:22.411796+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -89,7 +89,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/charts/builder?entity=player&category=passing @ mobile: 12 console errors: %c%d font-size:0;color:transparent NaN, no #builder-entity; /nfl/charts/builder?entity=player&category=passing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no #builder-entity",
+   "reason": "/nfl/charts/builder?entity=player&category=passing @ mobile: no #builder-entity; /nfl/charts/builder?entity=player&category=passing @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN, no #builder-entity",
    "loads": [
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
@@ -117,6 +117,22 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "no #builder-entity"
+     ],
+     "errors": [],
+     "root_retry": {
+      "missing": [
+       "chart-builder-players"
+      ],
+      "first_errors": 0
+     }
+    },
+    {
+     "route": "/nfl/charts/builder?entity=player&category=passing",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
       "12 console errors: %c%d font-size:0;color:transparent NaN",
       "no #builder-entity"
      ],
@@ -138,35 +154,13 @@
       "missing": [
        "chart-builder-players"
       ],
-      "first_errors": 8
-     }
-    },
-    {
-     "route": "/nfl/charts/builder?entity=player&category=passing",
-     "device": "desktop",
-     "http": 200,
-     "ok": false,
-     "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN",
-      "no #builder-entity"
-     ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ],
-     "root_retry": {
-      "missing": [
-       "chart-builder-players"
-      ],
       "first_errors": 12
      }
     }
    ]
   },
   "E3": {
-   "reason": "/charts/builder?entity=player&category=passing&season=2026: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/charts/builder?entity=player&category=passing: CLS 0.065, LCP 2420 ms",
+   "reason": "/charts/builder?entity=player&category=passing&season=2026: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nfl/charts/builder?entity=player&category=passing: CLS 0.065, LCP 2339 ms",
    "routes": [
     {
      "route": "/charts/builder?entity=player&category=passing&season=2026",
@@ -178,7 +172,7 @@
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
      "cls": 0.06496236423345744,
-     "lcp_ms": 2419.6228499999997,
+     "lcp_ms": 2338.6613000000007,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
      "status": "warn"
@@ -218,7 +212,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-20T11:09:45.537Z"
+   "generated_at": "2026-12-21T11:12:12.197Z"
   },
   "E5": {
    "status": "n/a",
