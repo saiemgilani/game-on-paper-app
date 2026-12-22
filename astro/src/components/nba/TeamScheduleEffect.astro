@@ -30,25 +30,25 @@ const figures = data ? [
   {data === null ? (<p class="text-muted" id="schedule-effect-unavailable">The {label} schedule effect is temporarily unavailable.</p>) : (<Fragment>
   <p class="mb-2" id="schedule-effect-summary">{effectSentence(teamName, data)}</p>
   <div class="table-responsive">
-    <table class="table table-sm align-middle mb-2 w-auto" id="schedule-effect-figures">
-      <caption class="small text-muted">Points per 100 possessions, averaged over {data.games.length} rated {data.games.length === 1 ? 'game' : 'games'}. Raw, Schedule and Home court add up to Adj. EM.</caption>
+    <table class="table table-sm align-middle mb-2 w-auto" id="schedule-effect-figures" aria-describedby="schedule-effect-note">
       <thead><tr>{figures.map((f) => (<th scope="col" class="text-center">{f.label}</th>))}</tr></thead>
       <tbody><tr>{figures.map((f) => (<td class:list={['numeral', 'text-center', f.key === 'adjusted' && 'fw-bold']} data-figure={f.key}>{fmtEm(f.value)}</td>))}</tr></tbody>
     </table>
   </div>
+  <p class="small text-muted mb-2" id="schedule-effect-note">Points per 100 possessions, averaged over {data.games.length} rated {data.games.length === 1 ? 'game' : 'games'}. Raw, Schedule and Home court add up to Adj. EM.</p>
   {mismatch != null && (<p class="small text-muted mb-2" id="schedule-effect-mismatch">The published Adj. EM is {fmtEm(mismatch)}. It comes from the ratings file and this split from the game rows, and the two can differ.</p>)}
   <details>
     <summary class="small">Every game</summary>
+    <p class="small text-muted mt-2 mb-1">Moved: the change in the season's Adj. EM from having played this game.</p>
     <div class="table-responsive">
       <table class="table table-sm align-middle mb-0" id="schedule-effect-games">
-        <caption class="small text-muted">Moved: the change in the season's Adj. EM from having played this game.</caption>
         <thead>
           <tr>
             <th scope="col">Date</th><th scope="col">Opponent</th>
             <th scope="col" class="text-center"><abbr title="Points scored minus allowed per 100 possessions, unadjusted">Raw</abbr></th>
-            <th scope="col" class="text-center"><abbr title="The opponent's season Adj. EM">Schedule</abbr></th>
+            <th scope="col" class="text-center"><abbr title="The opponent's season Adj. EM"><span class="d-none d-md-inline">Schedule</span><span class="d-md-none">Sched.</span></abbr></th>
             <th scope="col" class="text-center"><abbr title="Home-court edge taken out: off a home game, onto a road game">Court</abbr></th>
-            <th scope="col" class="text-center"><abbr title="Raw + Schedule + Court">Adjusted</abbr></th>
+            <th scope="col" class="text-center"><abbr title="Raw + Schedule + Court"><span class="d-none d-md-inline">Adjusted</span><span class="d-md-none">Adj.</span></abbr></th>
             <th scope="col" class="text-center"><abbr title="The season's Adj. EM minus what it would be without this game">Moved</abbr></th>
           </tr>
         </thead>

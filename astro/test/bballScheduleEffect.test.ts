@@ -1,6 +1,7 @@
 // B1.3 ('bball-schedule-effect', ACC-2026-0331): the college team page's Schedule effect section, on real rows of the published
 // ledger (fixtures/README.md, team-adjustment-ledger-college.json.gz): Duke (150) and South Carolina (2579) 2024-25, men and women,
-// and Texas (251) men 2025-26 for the page, beside the real dashboard captures (mbb/dashboardFixtures.ts). The section only averages the producer's rows, so its figures are checked against the ledger's own adj_em.
+// and Texas (251) men 2025-26 for the page, beside the real dashboard captures (mbb/dashboardFixtures.ts).
+// The section only averages the producer's rows, so its figures are checked against the ledger's own adj_em.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
