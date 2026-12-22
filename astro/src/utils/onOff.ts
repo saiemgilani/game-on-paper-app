@@ -6,19 +6,22 @@ import type { OnOffRow, Rating, WowyRow } from '../resources/onOff';
 import { PRO_LEAGUES, type BasketballLeague } from './league';
 
 /**
- * What the On − off half of the caption says about its rank (ACC-2026-0408): which of its ratings the producer ever ranks. From
- * sdv-py _common/rate_gates.py ON_OFF_MIN_N, whose On − off gate counts the thinner of the on and off samples: every rating for
- * the NBA (the net one needs 7,300 possessions each way), offense alone for the WNBA, none for college.
+ * What the caption says of the On − off ranks (ACC-2026-0408): which of its ratings the producer ever ranks. From sdv-py
+ * _common/rate_gates.py ON_OFF_MIN_N, whose On − off gate counts the thinner of the on and off samples. Of a team's ~8,000 NBA
+ * possessions each way a season, ORtg needs 2,500 both with and without the player (about 210 players in 2024-25), DRtg 4,000
+ * and Net 7,300 counting both ends, so only a player on the floor for about half of them; the WNBA ranks ORtg alone (780); college none.
  */
 const DIFF_RANKED: Record<BasketballLeague, string> = {
-    nba: 'On − off needs a large sample both with and without the player, so few players are ranked on it, and only late in the season',
-    wnba: 'On − off is ranked for ORtg only, late in the season; a WNBA season is too short to rank it for DRtg or Net',
+    nba: 'On − off needs a large sample both with and without the player: DRtg and Net are ranked for few players',
+    wnba: 'On − off is ranked for ORtg only: a WNBA season is too short to rank it for DRtg or Net',
     mbb: 'On − off is never ranked: a college season is too short',
     wbb: 'On − off is never ranked: a college season is too short',
 };
-/** The On/Off table's caption, the team page's and the player page's: `who` is ranked ("the player", or his name). */
-export const onOffCaption = (league: BasketballLeague, who: string, anySpan = false): string =>
-    `Per 100 possessions. A shaded rating is one ${who} is ranked on in the league, by percentile; a plain one has too few possessions to rank or is near the middle. ${DIFF_RANKED[league]}${anySpan && PRO_LEAGUES.includes(league) ? "; a † player's, over his time with the team, is never ranked" : ''}.`;
+/** The On/Off table's caption, the team page's and the player page's: `who` is ranked ("the player", or his name). The off side has no rank anywhere. */
+export const onOffCaption = (league: BasketballLeague, who: string, anySpan = false): string => {
+    const pro = PRO_LEAGUES.includes(league);
+    return `Per 100 possessions. Shaded by league percentile where ${who} is ranked (on the floor${pro ? ' and On − off' : ''}); a plain rating there has too few possessions to rank or is near the middle. ${DIFF_RANKED[league]}${anySpan && pro ? "; a † player's, over his time with the team, is never ranked" : ''}.`;
+};
 
 /** One split of a pair: the team's minutes and net rating in it. */
 interface WowySide {

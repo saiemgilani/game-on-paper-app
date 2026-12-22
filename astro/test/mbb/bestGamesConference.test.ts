@@ -25,7 +25,7 @@ const { default: BestGamesRoute } = await import('../../src/components/routes/Be
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 const MARCH = new Date('2026-03-20T12:00:00Z'); // 2025-26 is the current season
-let failConferences = false;
+let failConferences: boolean | 'hang' = false;
 beforeEach(() => {
     failConferences = false;
     reads.mockReset();
@@ -33,6 +33,7 @@ beforeEach(() => {
         if (q.season !== '2026') return [];
         if (table === 'game_excitement') return FIX.game_excitement;
         if (table === 'schedule') return FIX.schedule;
+        if (failConferences === 'hang') return new Promise(() => {});
         if (failConferences) throw new Error('503');
         if (table === 'team_group_seasons') return conferences(2026);
         if (table === 'group_seasons') return conferenceNames(2026);
@@ -130,6 +131,18 @@ describe('the page', () => {
         const html = await render(r);
         expect(html).toContain('id="best-games-conference-unavailable"');
         expect(html).not.toContain('id="best-games-conference"');
+    });
+    test('a conference read that never answers counts as failed after 4 s: the loaded board still renders', async () => {
+        failConferences = 'hang';
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.useFakeTimers();
+        try {
+            const p = prep('');
+            await vi.advanceTimersByTimeAsync(4000);
+            expect((await p).r).toMatchObject({ conferenceFailed: true, matched: 6275 });
+        } finally {
+            vi.useRealTimers();
+        }
     });
     test("on the fallback the conferences are the shown season's", async () => {
         const { r } = await prep('', new Date('2026-11-04T12:00:00Z'));

@@ -6,6 +6,7 @@
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveBestGamesSeason } from '../../resources/bestGames';
+import { withDeadline } from '../../resources/footballBestGames';
 import { retrieveConferenceRows, type GroupRow, type TeamGroupRow } from '../../resources/nbaShots';
 import { boardConferences, BOARD_SIZE, filterBestGames, isDay, joinBestGames, teamOptions, type BestGame, type BestGamesFilter } from '../../utils/bestGames';
 import type { ConferenceOption } from '../../basketball/dashboards';
@@ -23,6 +24,9 @@ const GEI_FIRST_SEASON: Record<BasketballLeague, number> = { nba: 2002, wnba: 20
 
 /** The default board shows last season while the current one has fewer ranked games (finals) than this (Nov 17 decisions, #397). */
 export const FALLBACK_BELOW = 25;
+
+/** The conference rows' deadline: they load after the board, which renders without them rather than wait longer than this. */
+const CONFERENCE_DEADLINE_MS = 4000;
 
 export interface BestGamesParams {
     /** a basketball league, or 'cfb' / 'nfl' (routes/footballBestGames.ts, ACC-2026-0363) */
@@ -114,7 +118,7 @@ export async function prepareBoard(Astro: AstroGlobal, src: BoardSource): Promis
     let conferenceFailed = false;
     if (src.conferences && all.length > 0) {
         try {
-            conferences = boardConferences(all, await src.conferences(season), season);
+            conferences = boardConferences(all, await withDeadline(src.conferences(season), CONFERENCE_DEADLINE_MS, 'the conference read'), season);
         } catch (e: any) {
             console.error(`ERROR while loading the ${league} conferences for the ${season} best games: ${e}, ${e?.stack}`);
             conferenceFailed = true;

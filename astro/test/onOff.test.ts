@@ -230,9 +230,11 @@ const NBA_TAB = (all = false) => tabOf(NBA, playerNames(NBA_NAMES, []), null, al
 
 describe('the caption (ACC-2026-0408)', () => {
     test("each league's says which On − off ratings are ever ranked", () => {
-        expect(onOffCaption('nba', 'the player')).toContain('few players are ranked on it, and only late in the season.');
+        expect(onOffCaption('nba', 'the player')).toContain('(on the floor and On − off)');
+        expect(onOffCaption('nba', 'the player')).toContain('DRtg and Net are ranked for few players.');
         expect(onOffCaption('wnba', 'the player')).toContain('On − off is ranked for ORtg only');
         for (const lg of ['mbb', 'wbb'] as const) {
+            expect(onOffCaption(lg, 'the player')).toContain('(on the floor);');
             expect(onOffCaption(lg, 'the player')).toContain('On − off is never ranked');
             expect(onOffCaption(lg, 'the player', true)).toBe(onOffCaption(lg, 'the player')); // nothing left for the † clause to say
         }
