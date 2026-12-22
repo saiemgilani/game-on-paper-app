@@ -77,13 +77,17 @@ describe('the Ratings panel on the season team page', () => {
 
     test('flag on: one row with the value, rank and basis', async () => {
         summaryRow = ALABAMA_2025;
-        const html = await render(CFB, '333', { flagOverrides: { 'cfb-ratings-shelf': true } });
+        const html = await render(CFB, '333', { flagOverrides: { 'cfb-ratings-shelf': true, 'method-notes': true } });
         expect(html).toContain('data-flag="cfb-ratings-shelf"');
         const shelf = html.slice(html.indexOf('data-flag="cfb-ratings-shelf"'));
         expect(shelf).toContain('Net Adj EPA/Play');
         expect(shelf).toContain('+0.29');
         expect(shelf).toContain('#13');
         expect(shelf).toContain('accounting for quality of opponent');
+        // its own note: the season tables' one says "not adjusted for opponent", which contradicts the row
+        const subtitle = shelf.slice(0, shelf.indexOf('<table'));
+        expect(subtitle).toContain('FBS vs FBS games only.');
+        expect(subtitle).not.toMatch(/not adjusted/i);
     });
     test('flag on, no rating this season (no row, or last season\'s fallback): no panel', async () => {
         summaryRow = null;
