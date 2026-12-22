@@ -154,8 +154,8 @@ const sizerRanks = longest(content.map(rankText), 3);
 const sizerSeasons = longest(content.map((p) => String(p.season ?? "")), 3);
 const sizerMetric = (m: string, k: number) => longest(sized.map((p) => metricText(p, m)), 3)[k] ?? "";
 const sizers = content.length > 1 ? [0, 1, 2].map((k) => ({ k, name: sizerNames[k] ?? "", school: sizerSchools[k] ?? "" })) : [];
-// the row logos' stand-in: a blank image with their class and width, so it takes the same width in every browser
-// (Firefox lets an img-fluid image shrink in a table cell; an inline-block would not)
+// the row logos' stand-in: a blank image with their class and width, so it takes the same width in every browser.
+// None is img-fluid: its max-width: 100% drops the logo from the column's minimum width, and the school ran into Games
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 ---
@@ -192,7 +192,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                     <td class="text-left text-nowrap" colspan="1"><strong data-sizer={name}></strong></td>
                                     {phoneSorted && <td class={`text-center ${PHONE_ONLY}`} colspan="1"><span data-sizer={sizerMetric(metric, k)}></span></td>}
                                     {allTime && <td class="text-center numeral" colspan="1"><span data-sizer={sizerSeasons[k] ?? ""}></span></td>}
-                                    <td class="text-left text-nowrap" colspan="1"><img class="img-fluid me-2" width="20px" src={BLANK} alt="" /><span data-sizer={school}></span></td>
+                                    <td class="text-left text-nowrap" colspan="1"><img class="me-2" width="20px" src={BLANK} alt="" /><span data-sizer={school}></span></td>
                                     <td class="text-center" colspan="1"><span data-sizer={sizerMetric("games", k)}></span></td>
                                     {Object.keys(columns).map((m) => <td class={`text-center${phoneSorted && m == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1"><span data-sizer={sizerMetric(m, k)}></span></td>)}
                                 </tr>
@@ -215,7 +215,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                     <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                     {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY)} />}
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}
-                                    <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
+                                    <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
                                     <Fragment set:html={generateMetricCell(p, category, "games")} />
                                     <Fragment set:html={generateMetricRow(p)} />
                                 </tr>
@@ -232,7 +232,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                 <td class="text-right text-muted" colspan="1">—</td>
                                 <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                 {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY, true)} />}
-                                <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
+                                <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
                                 <Fragment set:html={generateMetricCell(p, category, "games", "", true)} />
                                 <Fragment set:html={generateMetricRow(p, true)} />
                             </tr>

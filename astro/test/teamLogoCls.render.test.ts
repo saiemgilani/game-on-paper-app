@@ -1,5 +1,5 @@
 /**
- * Team-logo CLS: the leaderboard tables write `<img class="img-fluid team-logo-<id>" width="20px">` with no height,
+ * Team-logo CLS: the leaderboard tables write `<img class="team-logo-<id>" width="20px">` with no height,
  * so before the PNG loads the row has no ratio to size the logo by and is drawn short, then grows when it lands
  * (Lighthouse mobile layout-shift sources: the board rows, after the heading fix of #558 / #561). One rule in the
  * global base.css reserves a square box for every team logo that states no height.
@@ -60,6 +60,9 @@ function logos(html: string) {
         .map((tag) => ({ tag, width: tag.match(/\swidth="([^"]*)"/)?.[1], height: tag.match(/\sheight="([^"]*)"/)?.[1] }));
 }
 
+/** img-fluid's max-width: 100% drops the logo from its column's minimum width, so on a phone the name ran into the next column. */
+const NOT_FLUID = 'an img-fluid logo lets the team name overflow its column';
+
 /** Whether SELECTOR matches the logo, and its width attribute as HTML's dimension parsing reads it ("20px" is 20). */
 const ruled = (l: { tag: string; width?: string; height?: string }) => ({
     selected: /\bclass="[^"]*team-logo-/.test(l.tag) && l.height === undefined,
@@ -93,6 +96,7 @@ describe('team logos reserve their box before the image loads', () => {
             expect(found.length, 'one logo per team row').toBe(c.rows().length);
             for (const l of found) {
                 expect(ruled(l), l.tag).toEqual({ selected: true, width: 20 });
+                expect(l.tag, NOT_FLUID).not.toContain('img-fluid');
             }
         }, 60_000);
     }
@@ -108,6 +112,7 @@ describe('team logos reserve their box before the image loads', () => {
         expect(found.length, 'one logo per passer row').toBe(nfl.passing.length);
         for (const l of found) {
             expect(ruled(l), l.tag).toEqual({ selected: true, width: 20 });
+            expect(l.tag, NOT_FLUID).not.toContain('img-fluid');
         }
     }, 60_000);
 });
