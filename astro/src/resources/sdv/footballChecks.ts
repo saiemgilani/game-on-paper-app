@@ -1,3 +1,4 @@
+import { numericTeamFields, validPropFields } from './footballFields.mjs';
 import type { TableCheck } from './response';
 
 function positiveId(id: unknown): boolean {
@@ -8,7 +9,7 @@ function positiveId(id: unknown): boolean {
 export function seasonRow(season: number, key: 'team_id' | 'player_id', id: string | number, columns: string[]): TableCheck {
     return ({ data, count, next }) => next == null && (count == null || count === data.length) &&
         data.length <= 1 && data.every(row => row.season === season && positiveId(row[key]) && String(row[key]) === String(id) &&
-            columns.every(k => Object.hasOwn(row, k) && (k === key || row[k] === null || Number.isFinite(row[k]))));
+            numericTeamFields(row, columns));
 }
 
 export const PROP_VALUES = ['athlete_id', 'team_id', 'player_name', 'stat', 'line', 'n_books', 'over_price', 'under_price', 'over_prob'];
@@ -17,9 +18,7 @@ export const NFL_PROP_COLUMNS = ['season', 'game_id', ...PROP_VALUES];
 export function nflGameProps(season: number, game: string, limit: number): TableCheck {
     return ({ data, count, next }) => next == null && (count == null || count === data.length) && data.length < limit &&
         data.every(row => row.season === season && positiveId(row.game_id) && String(row.game_id) === game &&
-            NFL_PROP_COLUMNS.every(k => Object.hasOwn(row, k)) && typeof row.stat === 'string' &&
-            (row.line === null || Number.isFinite(row.line)) &&
-            (row.athlete_id === null || (Number.isSafeInteger(row.athlete_id) && Number(row.athlete_id) > 0)));
+            NFL_PROP_COLUMNS.every(k => Object.hasOwn(row, k)) && validPropFields(row));
 }
 
 /** Check both representations during the Luck projection rollout. A tied rank can be fractional.

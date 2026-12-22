@@ -51,13 +51,16 @@ test('wrong rows and bad metrics cannot certify a sample, and values stay privat
 test('props can have unmapped players and missing lines before a usable row', async () => {
     const sample = FLAG_EVIDENCE['nfl-props'].samples![0];
     const row = { ...Object.fromEntries(sample.columns!.map(k => [k, null])),
-        season: sample.season, ...sample.filter, athlete_id: 1, stat: 'pass_tds', line: 0 };
+        season: sample.season, ...sample.filter, player_name: 'Player', athlete_id: 1, stat: 'pass_tds', line: 0 };
     const check = (data: unknown[]) => checkSample(api, sample, async () => ({ status: 200, body: { data } }));
     expect((await check([{ ...row, line: null }, row])).status).toBe('pass');
     expect((await check([{ ...row, line: null }, { ...row, athlete_id: null }])).status).toBe('fail');
     expect((await check([{ ...row, line: 'NaN' }, row])).status).toBe('fail');
     expect((await check([{ ...row, stat: 'unexpected' }])).status).toBe('fail');
     expect((await check([{ ...row, athlete_id: -1 }])).status).toBe('fail');
+    for (const field of [{ player_name: null }, { over_prob: 1.1 }, { n_books: -1 }, { under_price: 'bad' }]) {
+        expect((await check([{ ...row, ...field }, row])).status).toBe('fail');
+    }
     expect((await check(Array(300).fill(row))).status).toBe('fail');
 });
 
@@ -69,6 +72,10 @@ test('the complete NFL projections are required, including nullable columns', as
             epa_all_off_shrunk: 0, epa_all_def_shrunk: 0, st_epa_per_game: 0 };
         const check = () => checkSample(api, sample, async () => ({ status: 200, body: { data: [row] } }));
         expect((await check()).status).toBe('pass');
+        const metric = columns.find(k => !['season', 'team_id', ...sample.metrics].includes(k))!;
+        Reflect.set(row, metric, 'invalid');
+        expect((await check()).status).toBe('fail');
+        Reflect.set(row, metric, null);
         Reflect.deleteProperty(row, columns.at(-1)!);
         expect((await check()).status).toBe('fail');
     }

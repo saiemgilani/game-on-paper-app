@@ -66,6 +66,9 @@ test('the NFL reader rejects mismatched and truncated games before caching', () 
     expect(check({ data: [{ ...data[0], game_id: GAMES.cfb.id }] })).toBe(false);
     expect(check({ data: [{ ...data[0], season: 2025 }] })).toBe(false);
     expect(check({ data: [{ ...data[0], line: 'N/A' }] })).toBe(false);
+    for (const field of [{ player_name: null }, { team_id: -1 }, { over_prob: 1.1 }, { n_books: -1 }, { under_price: 'bad' }]) {
+        expect(check({ data: [{ ...data[0], ...field }] })).toBe(false);
+    }
     expect(check({ data: [{ ...data[0], line: null, athlete_id: null }] })).toBe(true);
 });
 

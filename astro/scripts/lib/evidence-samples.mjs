@@ -1,3 +1,5 @@
+import { numericTeamFields, validPropFields } from '../../src/resources/sdv/footballFields.mjs';
+
 // These results go to public evidence. Keep only the query, status and
 // missing column names. Do not copy the API response or any player values.
 export async function checkSample(api, sample, getJson) {
@@ -25,10 +27,9 @@ export async function checkSample(api, sample, getJson) {
         return fail('sample identity mismatch');
     }
     if (rows.some(row => columns.some(key => !Object.hasOwn(row, key)))) return fail('missing sample columns');
-    if (props && rows.some(row => typeof row.stat !== 'string' || (row.line !== null && !Number.isFinite(row.line)) ||
-        (row.athlete_id !== null && (!Number.isSafeInteger(row.athlete_id) || row.athlete_id <= 0)))) {
-        return fail('invalid player props row');
-    }
+    if (props && !rows.every(validPropFields)) return fail('invalid player props row');
+    if ((read === 'nfl/adjusted_breakdowns' || read === 'nfl/special_teams_phase') &&
+        !rows.every(row => numericTeamFields(row, columns))) return fail('invalid team projection');
     const supported = ['pass_yds', 'pass_tds', 'rush_yds', 'receptions', 'rec_yds'];
     if (!rows.some(row => metrics.every(name => Number.isFinite(row[name])) && (!props || supported.includes(row.stat)))) {
         return fail(`no row with valid sample metrics: ${metrics.join(', ')}`);
