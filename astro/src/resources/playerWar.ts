@@ -128,12 +128,39 @@ export interface NflPlayerWarRow {
  * (as the percentile routes do), not as an outage.
  */
 export async function retrieveNflPlayerWar(season: number, gsisId: string | undefined): Promise<NflPlayerWarRow[]> {
-    if (!gsisId) return [];
+    return gsisId ? footballWar<NflPlayerWarRow>('nfl', season, gsisId) : [];
+}
+
+/**
+ * One `cfb.player_war` row ('cfb-player-war'; the `cfb_player_war` release, sportsdataverse-py cfb_player_war): one
+ * regular-season row per rated FBS player season, keyed by his ESPN id. `model_set` says which parts it carries: 'qb'
+ * (2004-2013, QBs only) and 'pass' (2014-2025) have one pass model, 'split' (from 2026) splits a receiver's into air
+ * yards and yards after catch and leaves a QB's `air_*` / `yac_*` null. `pass_war` is there in every season.
+ */
+export interface CfbPlayerWarRow extends Omit<NflPlayerWarRow, 'player_id'> {
+    /** ESPN athlete id */
+    player_id: number;
+    team_id: number | null;
+    model_set: 'qb' | 'pass' | 'split' | null;
+    /** FBS teams in the season, the replacement level's count */
+    n_teams: number | null;
+    /** win probability added per pass or target; null where air and yards after catch are split */
+    pass_ipa: number | null;
+    pass_war: number | null;
+}
+
+/** The rows of a football `player_war` read. A 404 is the route not being served yet, which reads as no row (as the
+ *  percentile routes do), not as an outage; any other failure throws. */
+async function footballWar<T>(league: 'cfb' | 'nfl', season: number, playerId: string): Promise<T[]> {
     try {
-        return await retrieveRowsFrom<NflPlayerWarRow>(leagueSource('nfl'), 'player_war',
-            { season: String(season), player_id: gsisId, limit: WAR_LIMIT }, TTL, true, PLAYER_READ_TIMEOUT_MS);
+        return await retrieveRowsFrom<T>(leagueSource(league), 'player_war',
+            { season: String(season), player_id: playerId, limit: WAR_LIMIT }, TTL, true, PLAYER_READ_TIMEOUT_MS);
     } catch (e) {
         if (e instanceof SDVRequestError && e.status === 404) return [];
         throw e;
     }
 }
+
+/** His `cfb/player_war` row for a season (one, or none: an unrated position, a receiver before 2014, an FCS season). */
+export const retrieveCfbPlayerWar = (season: number, espnId: string | number): Promise<CfbPlayerWarRow[]> =>
+    footballWar<CfbPlayerWarRow>('cfb', season, String(espnId));

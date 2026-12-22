@@ -399,6 +399,28 @@ teams), trimmed by `select` to `pos_team`, `team_id`, `season`, `conference`,
 **Used by:** `test/cfbParityBoards.render.test.ts` (the college Situational board, and
 the FBS membership the college Fourth Downs board joins to).
 
+## `cfb-luck.json`
+The college Luck board's columns for every FBS team in 2025 (136) and 2004 (118): `pos_team`, `team_id`, `season`,
+`conference`, `division`, `fbs_class`, `luck_fumble_rec_pct_off`, `luck_fumble_rec_pct_def`, `luck_opp_fg_pct_def` and
+their `_rank`s. Six 2004 teams have a null: no opponent fumble or field goal in their FBS games.
+
+**Provenance (2026-12-22):** `cfb_team_summaries_2025.parquet` and `cfb_team_summaries_2004.parquet` of the
+`espn_cfb_team_summaries` release (sportsdataverse/sportsdataverse-data, updated 2026-12-15), the files sdv-db loads into
+`cfb.team_summaries`; sorted by `team_id`, no other edits.
+
+**Used by:** `test/cfbLuckBoard.render.test.ts`. **To regenerate:** download the two assets and select the columns.
+
+## `cfb-player-war.json`
+Seven whole rows of the `cfb_player_war` release's `cfb_player_war.parquet`: Tim Tebow 2007 (`model_set` `qb`), Joe Burrow
+2019, Ashton Jeanty 2024, Jeremiah Smith and Jaron-Keawe Sagapolutele 2025 (`pass`), Jeremiah Smith and Bear Bachmeier 2026
+(`split`; a QB's `air_*` and `yac_*` stay null).
+
+**Provenance (2026-12-22):** sportsdataverse/sportsdataverse-data, updated 2026-12-15; no edits. The Data API does not serve
+`cfb.player_war` yet.
+
+**Used by:** `test/cfbPlayerWar.render.test.ts`. **To regenerate:** filter a newer file to the same players and seasons; the
+numbers the test types by hand change with a retrain.
+
 ## `cfb-fourth-downs-tendencies-2025.json`
 The Data API's `GET /v1/cfb/team_tendencies?season=2025&limit=400` body (all 236
 teams, FCS included), trimmed by `select` to `season`, `pos_team_id`, `pos_team`,

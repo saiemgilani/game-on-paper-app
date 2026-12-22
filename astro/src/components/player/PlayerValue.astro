@@ -1,14 +1,20 @@
 ---
-// 'nfl-player-war': the NFL player page's Value block. His season WAR and its three parts (air yards, yards after
-// catch, rushing) from sdv-db's nfl.player_war, with the win probability added per play behind each part and, when the
-// release resampled drives, the 95% interval. Every number is the producer's: the block reads and formats.
+// The football player page's Value block. 'nfl-player-war': his season WAR and its three parts (air yards, yards after catch,
+// rushing) from sdv-db's nfl.player_war, with the win probability added per play behind each part and, when the release
+// resampled drives, the 95% interval. 'cfb-player-war' (cfb.player_war): one passing or receiving part, split into air yards
+// and yards after catch only for receivers from 2026, and the resamples' standard deviation instead of an interval: the
+// release draws 50, and its card says to read war_sd as the spread, since 1.8% of its points sit outside their own interval.
+// Every number is the producer's: the block reads and formats.
 import Panel from '../../layouts/panel/GenericPanel.astro';
-import type { NflPlayerWarRow } from '../../resources/playerWar';
+import type { CfbPlayerWarRow, NflPlayerWarRow } from '../../resources/playerWar';
 import { formatNumber, numberOrNull } from '../../utils/misc';
 
-interface Props { rows: NflPlayerWarRow[] | null; season: number; name: string }
+interface Props { rows: NflPlayerWarRow[] | CfbPlayerWarRow[] | null; season: number; name: string }
 const { rows, season, name } = Astro.props;
 const row = rows?.[0];
+const college = Astro.locals.league !== 'nfl';
+// the college row's one pass model, or null where it is split (and on every NFL row)
+const whole = row && 'model_set' in row && (row.position === 'QB' || row.model_set !== 'split') ? row : null;
 const UNAVAILABLE = 'This section is unavailable right now. Everything else on the page is unaffected.';
 const war = (v: unknown) => formatNumber(v, 2);
 const ipa = (v: unknown) => formatNumber(v, 4, 4);
@@ -21,23 +27,29 @@ const passN = row ? count(qb ? row.pass_attempts : row.targets) : 0;
 const rushN = row ? count(row.rush_attempts) + sacks : 0;
 // a part with no plays has no per-play estimate: the producer's 0 default would read as a measured value
 const parts = row ? [
-    { id: 'air', label: 'Air yards', title: 'Win probability added through the air: air yards on his passes or targets', war: row.air_war, ipa: passN > 0 ? row.air_ipa : null, plays: passes },
-    { id: 'yac', label: 'Yards after catch', title: 'Win probability added after the catch on his passes or targets', war: row.yac_war, ipa: passN > 0 ? row.yac_ipa : null, plays: passes },
+    ...(whole ? [{ id: 'pass', label: qb ? 'Passing' : 'Receiving', title: qb ? 'Win probability added on his passes' : 'Win probability added on his targets', war: whole.pass_war, ipa: passN > 0 ? whole.pass_ipa : null, plays: passes }] : [
+        { id: 'air', label: 'Air yards', title: 'Win probability added through the air: air yards on his passes or targets', war: row.air_war, ipa: passN > 0 ? row.air_ipa : null, plays: passes },
+        { id: 'yac', label: 'Yards after catch', title: 'Win probability added after the catch on his passes or targets', war: row.yac_war, ipa: passN > 0 ? row.yac_ipa : null, plays: passes },
+    ]),
     { id: 'rush', label: 'Rushing', title: qb ? 'Win probability added on his rushes and sacks' : 'Win probability added on his rushes', war: row.rush_war, ipa: rushN > 0 ? row.rush_ipa : null, plays: rushes },
 ] : [];
 const lo = numberOrNull(row?.war_lower);
 const hi = numberOrNull(row?.war_upper);
+const sd = numberOrNull(row?.war_sd);
+// ESPN names the target on fewer incompletions in these seasons (68.6-81.9% of attempts carry one, against 87.8-88.9% in
+// 2014-2020; the cfb_player_war release card), so a receiver's rating leans on the passes that name him
+const thinTargets = college && !qb && passN > 0 && season >= 2021 && season <= 2024;
 ---
-<div class="mb-md-3" data-flag="nfl-player-war">
+<div class="mb-md-3" data-flag={college ? 'cfb-player-war' : 'nfl-player-war'}>
 <Panel id="player-value" title="Value" show={true}>
     <p slot="panel-subtitle" class="m-0 text-muted text-small" id="player-value-method">
-        A wins-above-replacement model built on the SportsDataverse NFL play-by-play: the win probability he adds per pass and per rush over a replacement-level player at his position, regular season only.
+        A wins-above-replacement model built on the SportsDataverse {college ? 'college football' : 'NFL'} play-by-play: the win probability he adds per pass and per rush over a replacement-level player at his position, regular season only.
     </p>
     <Fragment slot="panel-body">
         {rows === null ? (
             <p class="m-0 text-muted text-small" id="player-value-unavailable">{UNAVAILABLE}</p>
         ) : !row ? (
-            <p class="m-0 text-muted text-small" id="player-value-empty">No {season} WAR for {name} yet. The model rates QBs, RBs, WRs and TEs from 2006 on, each season once it is built.</p>
+            <p class="m-0 text-muted text-small" id="player-value-empty">No {season} WAR for {name} yet. {college ? 'The model rates FBS QBs from 2004 and RBs, WRs and TEs from 2014 on' : 'The model rates QBs, RBs, WRs and TEs from 2006 on'}, each season once it is built.</p>
         ) : (
             <div class="table-responsive" id="player-value-table">
                 <table class="table table-sm">
@@ -67,10 +79,14 @@ const hi = numberOrNull(row?.war_upper);
                     </tbody>
                 </table>
                 <p class="m-0 text-muted text-small numeral" id="player-value-interval">
-                    {lo !== null && hi !== null
+                    {college ? (sd !== null
+                        ? `Give or take ${war(sd)} WAR: one standard deviation over ${count(row.n_boot)} resamples of the season's drives.`
+                        : 'No spread for this season.')
+                        : lo !== null && hi !== null
                         ? `95% interval: ${war(lo)} to ${war(hi)}, from ${count(row.n_boot)} resamples of the season's drives.`
                         : 'No interval for this season.'}
                 </p>
+                {thinTargets && <p class="m-0 text-muted text-small" id="player-value-targets">ESPN names the target on fewer incompletions from 2021 to 2024, so his receiving WAR leans on the passes that name him.</p>}
             </div>
         )}
     </Fragment>

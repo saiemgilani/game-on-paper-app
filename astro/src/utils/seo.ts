@@ -315,7 +315,7 @@ export const LEADERBOARD_COPY: Record<string, LeaderboardCopy> = {
         description: (s, l) => `Every ${poolNoun(l)} team in ${s} ranked by net adjusted EPA per play (offense minus defense), with success rate margin and explosiveness. The advanced-stats power ranking, updated after every game.`,
         intro: 'Net EPA per play is a team\'s offensive EPA per play minus the EPA per play its defense allows -- the single best play-by-play measure of how much better a team is than its opponents. The adjusted version corrects for opponent strength.',
     },
-    // NFL-only categories (rbsdm.com parity); the college grid has no such columns
+    // the rbsdm.com parity categories: public for the NFL; the college Fourth Downs and Luck boards are behind their own flags
     tendencies: {
         h1: (s, l) => `${s} ${sportTitle(l)} Pass Rate Over Expected`,
         title: (s, l) => `${s} ${sportTitle(l)} Pass Rate Over Expected and Neutral-Situation Pass Rate | Game on Paper`,
