@@ -1,6 +1,7 @@
 // CFBE-2: with 'cfb-matchup-builder-v2' off, the CFB Matchup Builder renders byte for byte as main's. The snapshots in
 // __matchup_v2_byte_identity__/ were written by main's code (96d5d458f), before the flag existed, from the real 2024
 // team_summaries rows in fixtures/cfb-summaries-2024.json (Ohio State hosting Notre Dame);
+// rewritten since only for the radar charts' loading slot, which reserves their height for every viewer;
 // this file imports nothing the change added under src/, so it runs unchanged on both. A `site` in the props (the
 // flag's selector) must change nothing while the flag is off.
 import { fileURLToPath } from 'node:url';
