@@ -290,4 +290,9 @@ export const football = {
         prs: [855],
         todo: 'SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)',
     },
+    'team-leaders': {
+        leagues: ['cfb', 'nfl'], routes: ['/leaders/teams', '/leaders/teams?season=2025&sort=success_off_rush', '/leaders/teams?view=programs&sort=EPAplay_def', '/nfl/leaders/teams'],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960],
+        todo: 'owner decides whether the all-time and programs views are free or a Plus page, as the all-time player boards are once gop-plus is on',
+    },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

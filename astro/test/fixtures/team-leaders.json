@@ -1,0 +1,1088 @@
+{
+ "cfb_all_time": [
+  {
+   "season": 2019,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "net_adj_epa": 0.6462114614922768,
+   "net_adj_epa_rank": 1.0,
+   "adj_off_epa": 0.4671799418239549,
+   "adj_off_epa_rank": 1.0,
+   "adj_def_epa": -0.17903151966832195,
+   "adj_def_epa_rank": 13.0,
+   "EPAplay_off": 0.30551886604958445,
+   "EPAplay_off_rank": 1.0,
+   "EPAplay_def": 0.025800201431550877,
+   "EPAplay_def_rank": 60.0
+  },
+  {
+   "season": 2018,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "net_adj_epa": 0.6388889751764155,
+   "net_adj_epa_rank": 1.0,
+   "adj_off_epa": 0.3671442882336318,
+   "adj_off_epa_rank": 2.0,
+   "adj_def_epa": -0.27174468694278364,
+   "adj_def_epa_rank": 2.0,
+   "EPAplay_off": 0.2378985335715271,
+   "EPAplay_off_rank": 2.0,
+   "EPAplay_def": -0.03132746428161892,
+   "EPAplay_def_rank": 37.0
+  },
+  {
+   "season": 2019,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "net_adj_epa": 0.6325273383793184,
+   "net_adj_epa_rank": 2.0,
+   "adj_off_epa": 0.3926722665280402,
+   "adj_off_epa_rank": 2.0,
+   "adj_def_epa": -0.23985507185127825,
+   "adj_def_epa_rank": 3.0,
+   "EPAplay_off": 0.22113424992402847,
+   "EPAplay_off_rank": 4.0,
+   "EPAplay_def": -0.14835913828708086,
+   "EPAplay_def_rank": 1.0
+  },
+  {
+   "season": 2019,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "net_adj_epa": 0.6187401989562483,
+   "net_adj_epa_rank": 3.0,
+   "adj_off_epa": 0.3792440186765586,
+   "adj_off_epa_rank": 3.0,
+   "adj_def_epa": -0.23949618027968975,
+   "adj_def_epa_rank": 4.0,
+   "EPAplay_off": 0.2628904903546358,
+   "EPAplay_off_rank": 2.0,
+   "EPAplay_def": -0.05796789158953399,
+   "EPAplay_def_rank": 27.0
+  },
+  {
+   "season": 2013,
+   "team_id": 52,
+   "pos_team": "Florida State",
+   "conference": "ACC",
+   "net_adj_epa": 0.6181351517025544,
+   "net_adj_epa_rank": 1.0,
+   "adj_off_epa": 0.362027185398019,
+   "adj_off_epa_rank": 1.0,
+   "adj_def_epa": -0.2561079663045354,
+   "adj_def_epa_rank": 1.0,
+   "EPAplay_off": 0.2942261549085815,
+   "EPAplay_off_rank": 1.0,
+   "EPAplay_def": -0.12434080556186652,
+   "EPAplay_def_rank": 4.0
+  }
+ ],
+ "nfl_all_time": [
+  {
+   "season": 2007,
+   "team_id": 17,
+   "pos_team": "NE",
+   "conference": "AFC",
+   "net_adj_epa": 0.3929173033833973,
+   "net_adj_epa_rank": 1.0,
+   "adj_off_epa": 0.3196030644106106,
+   "adj_off_epa_rank": 1.0,
+   "adj_def_epa": -0.07331423897278673,
+   "adj_def_epa_rank": 6.0,
+   "EPAplay_off": 0.2612259849414634,
+   "EPAplay_off_rank": 1.0,
+   "EPAplay_def": -0.08253173011689796,
+   "EPAplay_def_rank": 8.0
+  },
+  {
+   "season": 2019,
+   "team_id": 33,
+   "pos_team": "BAL",
+   "conference": "AFC",
+   "net_adj_epa": 0.3627178214725048,
+   "net_adj_epa_rank": 1.0,
+   "adj_off_epa": 0.2689323887417652,
+   "adj_off_epa_rank": 1.0,
+   "adj_def_epa": -0.0937854327307396,
+   "adj_def_epa_rank": 7.0,
+   "EPAplay_off": 0.21006786697271643,
+   "EPAplay_off_rank": 1.0,
+   "EPAplay_def": -0.13601011661884546,
+   "EPAplay_def_rank": 4.0
+  },
+  {
+   "season": 2010,
+   "team_id": 17,
+   "pos_team": "NE",
+   "conference": "AFC",
+   "net_adj_epa": 0.341010862576017,
+   "net_adj_epa_rank": 1.0,
+   "adj_off_epa": 0.2856651157717313,
+   "adj_off_epa_rank": 1.0,
+   "adj_def_epa": -0.05534574680428567,
+   "adj_def_epa_rank": 9.0,
+   "EPAplay_off": 0.20547110954446024,
+   "EPAplay_off_rank": 1.0,
+   "EPAplay_def": -0.021562623840262307,
+   "EPAplay_def_rank": 16.0
+  },
+  {
+   "season": 2013,
+   "team_id": 26,
+   "pos_team": "SEA",
+   "conference": "NFC",
+   "net_adj_epa": 0.3362311015758019,
+   "net_adj_epa_rank": 1.0,
+   "adj_off_epa": 0.11431165447331984,
+   "adj_off_epa_rank": 5.0,
+   "adj_def_epa": -0.22191944710248204,
+   "adj_def_epa_rank": 1.0,
+   "EPAplay_off": 0.06762392021790492,
+   "EPAplay_off_rank": 7.0,
+   "EPAplay_def": -0.1787693547567685,
+   "EPAplay_def_rank": 1.0
+  },
+  {
+   "season": 2024,
+   "team_id": 33,
+   "pos_team": "BAL",
+   "conference": "AFC",
+   "net_adj_epa": 0.32553094708067964,
+   "net_adj_epa_rank": 1.0,
+   "adj_off_epa": 0.26510838182361574,
+   "adj_off_epa_rank": 1.0,
+   "adj_def_epa": -0.06042256525706393,
+   "adj_def_epa_rank": 7.0,
+   "EPAplay_off": 0.21525118909481802,
+   "EPAplay_off_rank": 1.0,
+   "EPAplay_def": -0.05494594376135714,
+   "EPAplay_def_rank": 8.0
+  }
+ ],
+ "cfb_programs": [
+  {
+   "season": 2004,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.16304002291740338,
+   "plays_def": 574
+  },
+  {
+   "season": 2005,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.23675132677621077,
+   "plays_def": 709
+  },
+  {
+   "season": 2006,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.11507303764871349,
+   "plays_def": 692
+  },
+  {
+   "season": 2007,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.056911525064503254,
+   "plays_def": 776
+  },
+  {
+   "season": 2008,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.21226484739679696,
+   "plays_def": 858
+  },
+  {
+   "season": 2009,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.2605120439606546,
+   "plays_def": 796
+  },
+  {
+   "season": 2010,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.12211051400607595,
+   "plays_def": 754
+  },
+  {
+   "season": 2011,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.37034868015549505,
+   "plays_def": 624
+  },
+  {
+   "season": 2012,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.14453799117838134,
+   "plays_def": 789
+  },
+  {
+   "season": 2013,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.06162618757890803,
+   "plays_def": 700
+  },
+  {
+   "season": 2014,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.0702917791047209,
+   "plays_def": 888
+  },
+  {
+   "season": 2015,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.20079129572810703,
+   "plays_def": 912
+  },
+  {
+   "season": 2016,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.23564167482023304,
+   "plays_def": 925
+  },
+  {
+   "season": 2017,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.1727690328558681,
+   "plays_def": 849
+  },
+  {
+   "season": 2018,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.03132746428161892,
+   "plays_def": 917
+  },
+  {
+   "season": 2019,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.05796789158953399,
+   "plays_def": 820
+  },
+  {
+   "season": 2020,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": 0.02183260918515832,
+   "plays_def": 907
+  },
+  {
+   "season": 2021,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.04728871311371525,
+   "plays_def": 900
+  },
+  {
+   "season": 2022,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.046762550585728535,
+   "plays_def": 837
+  },
+  {
+   "season": 2023,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.021211261007218932,
+   "plays_def": 817
+  },
+  {
+   "season": 2024,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.09866792555992569,
+   "plays_def": 831
+  },
+  {
+   "season": 2025,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.013205762039761097,
+   "plays_def": 855
+  },
+  {
+   "season": 2026,
+   "team_id": 333,
+   "pos_team": "Alabama",
+   "conference": "SEC",
+   "EPAplay_def": -0.059142591775571844,
+   "plays_def": 753
+  },
+  {
+   "season": 2004,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.08360214605841927,
+   "plays_def": 871
+  },
+  {
+   "season": 2005,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.1540141972005319,
+   "plays_def": 771
+  },
+  {
+   "season": 2006,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.17172330821930915,
+   "plays_def": 797
+  },
+  {
+   "season": 2007,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.20618822574137877,
+   "plays_def": 780
+  },
+  {
+   "season": 2008,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.09722031147451206,
+   "plays_def": 807
+  },
+  {
+   "season": 2009,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.2126003613283333,
+   "plays_def": 827
+  },
+  {
+   "season": 2010,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.20455943540494836,
+   "plays_def": 787
+  },
+  {
+   "season": 2011,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.07062439451510288,
+   "plays_def": 830
+  },
+  {
+   "season": 2012,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.07909240973948022,
+   "plays_def": 845
+  },
+  {
+   "season": 2013,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": 0.09758793538786172,
+   "plays_def": 921
+  },
+  {
+   "season": 2014,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.04150906489553563,
+   "plays_def": 1024
+  },
+  {
+   "season": 2015,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.1156314211443299,
+   "plays_def": 898
+  },
+  {
+   "season": 2016,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.1890680403904756,
+   "plays_def": 878
+  },
+  {
+   "season": 2017,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.11330672214890636,
+   "plays_def": 946
+  },
+  {
+   "season": 2018,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": 0.015193526003240924,
+   "plays_def": 970
+  },
+  {
+   "season": 2019,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.14835913828708086,
+   "plays_def": 869
+  },
+  {
+   "season": 2020,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": 0.08127739648882519,
+   "plays_def": 544
+  },
+  {
+   "season": 2021,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": 0.05103528496512599,
+   "plays_def": 904
+  },
+  {
+   "season": 2022,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.06689929018860653,
+   "plays_def": 803
+  },
+  {
+   "season": 2023,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.16017322295022654,
+   "plays_def": 759
+  },
+  {
+   "season": 2024,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.09889677159629948,
+   "plays_def": 841
+  },
+  {
+   "season": 2025,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.14503944181540812,
+   "plays_def": 704
+  },
+  {
+   "season": 2026,
+   "team_id": 194,
+   "pos_team": "Ohio State",
+   "conference": "Big Ten",
+   "EPAplay_def": -0.04684999927032587,
+   "plays_def": 735
+  },
+  {
+   "season": 2004,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.17987100850717935,
+   "plays_def": 678
+  },
+  {
+   "season": 2005,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.2081514248148009,
+   "plays_def": 778
+  },
+  {
+   "season": 2006,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.198780007207697,
+   "plays_def": 754
+  },
+  {
+   "season": 2007,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.17664044204847387,
+   "plays_def": 913
+  },
+  {
+   "season": 2008,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.11368080532037247,
+   "plays_def": 766
+  },
+  {
+   "season": 2009,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.1250813193262618,
+   "plays_def": 914
+  },
+  {
+   "season": 2010,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.1547304363356102,
+   "plays_def": 758
+  },
+  {
+   "season": 2011,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.20113621086015232,
+   "plays_def": 840
+  },
+  {
+   "season": 2012,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.13927415466638243,
+   "plays_def": 821
+  },
+  {
+   "season": 2013,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": 0.07309231367342327,
+   "plays_def": 784
+  },
+  {
+   "season": 2014,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.0980524093113524,
+   "plays_def": 779
+  },
+  {
+   "season": 2015,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": 0.022847372094418075,
+   "plays_def": 801
+  },
+  {
+   "season": 2016,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.11775184239068344,
+   "plays_def": 716
+  },
+  {
+   "season": 2017,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.03844934019613712,
+   "plays_def": 748
+  },
+  {
+   "season": 2018,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.03405629274406307,
+   "plays_def": 834
+  },
+  {
+   "season": 2019,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": 0.025800201431550877,
+   "plays_def": 940
+  },
+  {
+   "season": 2020,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": 0.10281743026642481,
+   "plays_def": 671
+  },
+  {
+   "season": 2021,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": 0.1045150126857053,
+   "plays_def": 819
+  },
+  {
+   "season": 2022,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "ACC",
+   "EPAplay_def": -0.026987148405807675,
+   "plays_def": 866
+  },
+  {
+   "season": 2023,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": 0.1895790143148499,
+   "plays_def": 816
+  },
+  {
+   "season": 2024,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": 0.05159273172468755,
+   "plays_def": 738
+  },
+  {
+   "season": 2025,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.04235372510827651,
+   "plays_def": 785
+  },
+  {
+   "season": 2026,
+   "team_id": 99,
+   "pos_team": "LSU",
+   "conference": "SEC",
+   "EPAplay_def": -0.14749528394344075,
+   "plays_def": 686
+  },
+  {
+   "season": 2004,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.09871171826263121,
+   "plays_def": 606
+  },
+  {
+   "season": 2005,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.08790825044226674,
+   "plays_def": 848
+  },
+  {
+   "season": 2006,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.2329854076110831,
+   "plays_def": 712
+  },
+  {
+   "season": 2007,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.07565243068609373,
+   "plays_def": 811
+  },
+  {
+   "season": 2008,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.07751816788670754,
+   "plays_def": 743
+  },
+  {
+   "season": 2009,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.020707233861052495,
+   "plays_def": 822
+  },
+  {
+   "season": 2010,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.008760654874519953,
+   "plays_def": 777
+  },
+  {
+   "season": 2011,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.1763529798487334,
+   "plays_def": 814
+  },
+  {
+   "season": 2012,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.09263061532425894,
+   "plays_def": 906
+  },
+  {
+   "season": 2013,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": 0.12511269166539724,
+   "plays_def": 804
+  },
+  {
+   "season": 2014,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.014214475584837297,
+   "plays_def": 840
+  },
+  {
+   "season": 2015,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.1578240683985493,
+   "plays_def": 777
+  },
+  {
+   "season": 2016,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.05609852598124259,
+   "plays_def": 740
+  },
+  {
+   "season": 2017,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.12067249733236642,
+   "plays_def": 882
+  },
+  {
+   "season": 2018,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": 0.010559532479076329,
+   "plays_def": 835
+  },
+  {
+   "season": 2019,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.13952099836847093,
+   "plays_def": 838
+  },
+  {
+   "season": 2020,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.046807324149178084,
+   "plays_def": 659
+  },
+  {
+   "season": 2021,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.14457839112252296,
+   "plays_def": 899
+  },
+  {
+   "season": 2022,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.09893954167580275,
+   "plays_def": 868
+  },
+  {
+   "season": 2023,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.02893380155178759,
+   "plays_def": 778
+  },
+  {
+   "season": 2024,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.00255860364426695,
+   "plays_def": 859
+  },
+  {
+   "season": 2025,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.011974758584687425,
+   "plays_def": 786
+  },
+  {
+   "season": 2026,
+   "team_id": 61,
+   "pos_team": "Georgia",
+   "conference": "SEC",
+   "EPAplay_def": -0.05655297482949593,
+   "plays_def": 734
+  },
+  {
+   "season": 2004,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "Big East",
+   "EPAplay_def": -0.07341523289543953,
+   "plays_def": 764
+  },
+  {
+   "season": 2005,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.21038471376218737,
+   "plays_def": 856
+  },
+  {
+   "season": 2006,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.18148241511177549,
+   "plays_def": 791
+  },
+  {
+   "season": 2007,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.15310285465671075,
+   "plays_def": 941
+  },
+  {
+   "season": 2008,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.2567663153991413,
+   "plays_def": 817
+  },
+  {
+   "season": 2009,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.12447214664536572,
+   "plays_def": 840
+  },
+  {
+   "season": 2010,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.18538059921736277,
+   "plays_def": 824
+  },
+  {
+   "season": 2011,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.02021717890404547,
+   "plays_def": 780
+  },
+  {
+   "season": 2012,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.0468763584205139,
+   "plays_def": 904
+  },
+  {
+   "season": 2013,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.0867038121879171,
+   "plays_def": 849
+  },
+  {
+   "season": 2014,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -6.855225611117578e-05,
+   "plays_def": 775
+  },
+  {
+   "season": 2015,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.25982741833504297,
+   "plays_def": 657
+  },
+  {
+   "season": 2016,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.14077177581023723,
+   "plays_def": 748
+  },
+  {
+   "season": 2017,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.09759964268330647,
+   "plays_def": 920
+  },
+  {
+   "season": 2018,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": -0.05143084812887831,
+   "plays_def": 865
+  },
+  {
+   "season": 2019,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.15303210551011182,
+   "plays_def": 911
+  },
+  {
+   "season": 2020,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.13577797428357619,
+   "plays_def": 676
+  },
+  {
+   "season": 2021,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.023158236959589584,
+   "plays_def": 689
+  },
+  {
+   "season": 2022,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.04759656144449344,
+   "plays_def": 650
+  },
+  {
+   "season": 2023,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.0917353555560112,
+   "plays_def": 734
+  },
+  {
+   "season": 2024,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.025239965937159083,
+   "plays_def": 777
+  },
+  {
+   "season": 2025,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.2025087897839782,
+   "plays_def": 728
+  },
+  {
+   "season": 2026,
+   "team_id": 103,
+   "pos_team": "Boston College",
+   "conference": "ACC",
+   "EPAplay_def": 0.0745013850670705,
+   "plays_def": 741
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+/** The Team Leaders board's one read of `{league}.team_summaries` ('team-leaders'; utils/teamLeaders.ts). */
+import { LEAGUES, leagueSource } from '../utils/league';
+import {
+    floorColumn, lowLeads, playsColumn, TEAM_LEADERS_COMPANIONS, TEAM_LEADERS_LIMIT, TEAM_LEADERS_MIN_PLAYS,
+    type FootballLeague, type TeamLeaderRow, type TeamLeadersView,
+} from '../utils/teamLeaders';
+import { requestTable, type SdvPin } from './sdv/transport';
+
+/** Every team-season since 2004 is 2,907 rows (2026-12-22). A read that fills this throws rather than average part of the table. */
+const PROGRAM_ROWS_LIMIT = 5000;
+const TIMEOUT_MS = 20_000;
+
+export function teamLeadersQuery(league: FootballLeague, metric: string, view: TeamLeadersView): URLSearchParams {
+    const programs = view.kind === 'programs';
+    const columns = programs ? [metric, playsColumn(metric)] : [metric, ...TEAM_LEADERS_COMPANIONS].flatMap((m) => [m, ...(hasRank(m) ? [`${m}_rank`] : [])]);
+    const q = new URLSearchParams({
+        select: [...new Set(['season', 'team_id', 'pos_team', 'conference', ...columns])].join(','),
+        order: programs ? 'season' : `${lowLeads(metric) ? '' : '-'}${metric}`,
+        limit: String(programs ? PROGRAM_ROWS_LIMIT : view.kind === 'season' ? 200 : TEAM_LEADERS_LIMIT),
+        // drops the rows without the stat, which a descending order would list first
+        [`${metric}__gte`]: '-1000000',
+    });
+    if (view.kind === 'season') q.set('season', String(view.season));
+    else {
+        q.set('season__gte', String(LEAGUES[league].seasons[0]));
+        q.set(`${floorColumn(metric)}__gte`, String(TEAM_LEADERS_MIN_PLAYS));
+    }
+    return q;
+}
+
+/** The two stats the producer publishes without a rank (both leagues' tables, 2026-12-22). */
+export const hasRank = (metric: string): boolean => !/^total_(gained|available)_yards_(off|def)$/.test(metric);
+
+/** `null` when the read failed, so the page says the board is unavailable rather than showing an empty one as the truth. */
+export async function retrieveTeamLeaders(league: FootballLeague, metric: string, view: TeamLeadersView, pin?: SdvPin): Promise<TeamLeaderRow[] | null> {
+    try {
+        const body = await requestTable<TeamLeaderRow>('team_summaries', {
+            source: leagueSource(league), query: teamLeadersQuery(league, metric, view), cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: TIMEOUT_MS, pin,
+        });
+        if (view.kind === 'programs' && body.data.length >= PROGRAM_ROWS_LIMIT) throw new Error(`more than ${PROGRAM_ROWS_LIMIT} team-seasons`);
+        return body.data;
+    } catch (err) {
+        console.error(`ERROR while loading ${league} team leaders by ${metric}: ${err}`);
+        return null;
+    }
+}

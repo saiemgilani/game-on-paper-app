@@ -1,0 +1,154 @@
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { metricRail } from '../src/utils/chartBuilder';
+import { teamLeadersQuery } from '../src/resources/teamLeaders';
+import {
+    floorColumn, formatTeamStat, isTeamLeadersPath, parseTeamLeaders, playsColumn, rankPrograms, TEAM_LEADER_METRICS, teamLeadersPath, type TeamLeaderRow,
+} from '../src/utils/teamLeaders';
+
+// 'team-leaders' (ACC-2026-0450). Rows are the live Data API's (fixtures/team-leaders.json, 2026-12-22): the top five team-seasons
+// by net adjusted EPA in each league, and five schools' whole defensive EPA/play history.
+const fx = JSON.parse(readFileSync(new URL('./fixtures/team-leaders.json', import.meta.url)).toString());
+const params = (s: string) => new URLSearchParams(s);
+
+describe('controls', () => {
+    test('the default is all-time net adjusted EPA, and a URL round-trips', () => {
+        expect(parseTeamLeaders(params(''), 'cfb')).toEqual({ metric: 'net_adj_epa', view: { kind: 'all-time' } });
+        for (const url of ['/leaders/teams', '/leaders/teams?season=2025&sort=success_off_rush', '/leaders/teams?view=programs&sort=EPAplay_def']) {
+            const { metric, view } = parseTeamLeaders(new URL(url, 'https://x.y').searchParams, 'cfb');
+            expect(teamLeadersPath('cfb', metric, view)).toBe(url);
+        }
+    });
+
+    test('a stat or season the board does not list falls back, so no arbitrary column reaches the select', () => {
+        for (const bad of ['constructor', 'luck_z', 'net_adj_epa_rank', 'play_stuffed_off_pass', 'EPAplay_off,team_id']) {
+            expect(parseTeamLeaders(params(`sort=${encodeURIComponent(bad)}`), 'cfb').metric).toBe('net_adj_epa');
+        }
+        for (const bad of ['1998', '2025junk', '9999']) expect(parseTeamLeaders(params(`season=${bad}`), 'cfb').view.kind).toBe('all-time');
+        expect(parseTeamLeaders(params('season=2003'), 'cfb').view.kind).toBe('all-time');
+        expect(parseTeamLeaders(params('season=2003'), 'nfl').view).toEqual({ kind: 'season', season: 2003 });
+    });
+
+    test('the menu leaves out the six pass-play line stats the tables never fill, and nothing else the builder plots', () => {
+        const menu = TEAM_LEADER_METRICS.flatMap((f) => f.metrics.map((m) => m.key));
+        const builder = metricRail(undefined, true).flatMap((f) => f.metrics.map((m) => m.key));
+        expect(builder.filter((k) => !menu.includes(k)).sort()).toEqual([
+            'line_yards_def_pass', 'line_yards_off_pass', 'opportunity_rate_def_pass', 'opportunity_rate_off_pass', 'play_stuffed_def_pass', 'play_stuffed_off_pass']);
+    });
+
+    test('only the board itself is the namespace', () => {
+        expect(['/leaders/teams', '/nfl/leaders/teams', '/leaders/teams/'].every(isTeamLeadersPath)).toBe(true);
+        expect(['/leaders', '/nba/leaders', '/leaders/teams/333'].some(isTeamLeadersPath)).toBe(false);
+    });
+});
+
+describe('the read', () => {
+    test('a stat that is better low is read lowest first, and rows without it are dropped', () => {
+        const q = teamLeadersQuery('cfb', 'EPAplay_def', { kind: 'all-time' });
+        expect(q.get('order')).toBe('EPAplay_def');
+        expect(q.get('EPAplay_def__gte')).toBe('-1000000');
+        expect(q.get('plays_def__gte')).toBe('400');
+        expect(q.get('season__gte')).toBe('2004');
+        expect(teamLeadersQuery('cfb', 'EPAplay_off', { kind: 'all-time' }).get('order')).toBe('-EPAplay_off');
+    });
+
+    test('one season has no plays floor; programs read the plays they weight by', () => {
+        const season = teamLeadersQuery('nfl', 'success_off_rush', { kind: 'season', season: 2025 });
+        expect(season.get('season')).toBe('2025');
+        expect([...season.keys()].filter((k) => k.startsWith('plays_'))).toEqual([]);
+        expect(teamLeadersQuery('nfl', 'success_off_rush', { kind: 'programs' }).get('select')).toContain('plays_off_rush');
+    });
+
+    test('no select names a rank the tables lack', () => {
+        const q = teamLeadersQuery('cfb', 'total_gained_yards_off', { kind: 'all-time' });
+        expect(q.get('select')).not.toContain('total_gained_yards_off_rank');
+        expect(q.get('select')).toContain('net_adj_epa_rank');
+    });
+});
+
+describe('programs', () => {
+    test('a stat is weighted by its own plays', () => {
+        expect(['EPAplay_def', 'success_off_rush', 'EPAplay_margin_pass', 'net_adj_epa', 'adj_def_epa'].map(playsColumn))
+            .toEqual(['plays_def', 'plays_off_rush', 'plays_off_pass', 'plays_off', 'plays_def']);
+        expect(floorColumn('success_off_rush')).toBe('plays_off');
+    });
+
+    test('real rows: the best defense is the lowest, and the average is the plays-weighted one', () => {
+        const ranked = rankPrograms(fx.cfb_programs, 'EPAplay_def');
+        // recomputed from the same rows in Python (notes/2026-12-22-atlas-leaders-gap fx_teams.py)
+        expect(ranked.map((p) => [p.pos_team, p.seasons, p.first, p.value.toFixed(6)])).toEqual([
+            ['Alabama', 23, 2004, '-0.116787'], ['Ohio State', 23, 2004, '-0.093060'], ['Georgia', 23, 2004, '-0.069957'],
+            ['LSU', 23, 2004, '-0.061822'], ['Boston College', 23, 2004, '-0.040212']]);
+    });
+
+    test('a renamed school is one program under its latest name; two seasons are not enough; a missing value is not a zero', () => {
+        const row = (season: number, team_id: number, pos_team: string, v: number | null, plays = 800): TeamLeaderRow => ({ season, team_id, pos_team, conference: null, EPAplay_off: v, plays_off: plays });
+        const ranked = rankPrograms([
+            row(2022, 1, 'New Name', 0.1), row(2004, 1, 'Old Name', 0.3, 400), row(2010, 1, 'Old Name', 0.1), row(2011, 1, 'Old Name', null),
+            row(2020, 2, 'Short', 0.9), row(2021, 2, 'Short', 0.9)], 'EPAplay_off');
+        expect(ranked).toHaveLength(1);
+        expect(ranked[0]).toMatchObject({ pos_team: 'New Name', seasons: 3, first: 2004, last: 2022 });
+        expect(ranked[0].value).toBeCloseTo(0.14, 10);
+    });
+});
+
+test('values print in the stat\'s own format', () => {
+    expect(formatTeamStat('net_adj_epa', 0.6462)).toBe('0.65');
+    expect(formatTeamStat('success_off_rush', 0.4712)).toBe('47.1%');
+    expect(formatTeamStat('red_zone_success_off', 0.5)).toBe('50.0%');
+    expect(formatTeamStat('EPAplay_def', null)).toBe('-');
+    expect(formatTeamStat('EPAplay_def', 0)).toBe('0.00');
+});
+
+describe('render', () => {
+    let container: AstroContainer;
+    beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+    async function render(lg: 'cfb' | 'nfl', props: Record<string, unknown>) {
+        const { default: Page } = await import('../src/components/leaderboards/TeamLeadersPage.astro');
+        return container.renderToString(Page, {
+            props: { metric: 'net_adj_epa', view: { kind: 'all-time' }, stamp: null, ...props },
+            request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/leaders/teams`), locals: { league: lg, preview: true } as App.Locals,
+        });
+    }
+    const body = (html: string) => html.match(/<table[^>]*id="team-leaders"[\s\S]*?<\/table>/)?.[0].split('<tbody>')[1].split('<tr').slice(1) ?? [];
+
+    test('all-time: each row links its own season, and the head matches the cells', async () => {
+        const html = await render('cfb', { rows: fx.cfb_all_time });
+        const rows = body(html);
+        expect(rows).toHaveLength(5);
+        expect(rows[0]).toContain('/year/2019/team/99');
+        expect(rows[0]).toContain('LSU');
+        expect(rows[0]).toContain('hulk-bg-level');
+        const head = html.match(/id="team-leaders"[\s\S]*?<\/thead>/)![0];
+        expect(rows[0].match(/<td/g)!.length).toBe(head.match(/<th[ >]/g)!.length);
+        expect(html).toContain('data-flag="team-leaders"');
+    }, 60_000);
+
+    test('programs link the team page; the NFL calls them franchises', async () => {
+        const html = await render('cfb', { rows: fx.cfb_programs, metric: 'EPAplay_def', view: { kind: 'programs' } });
+        expect(body(html)[0]).toContain('href="/team/333"');
+        expect(await render('nfl', { rows: [], view: { kind: 'programs' } })).toContain('Franchise Leaders');
+    }, 60_000);
+
+    test('a failed read says so, and an empty one is not a failure', async () => {
+        expect(await render('nfl', { rows: null })).toContain('id="team-leaders-unavailable"');
+        const empty = await render('nfl', { rows: [] });
+        expect(empty).toContain('id="team-leaders-empty"');
+        expect(empty).not.toContain('team-leaders-unavailable');
+    }, 60_000);
+});
+
+test('off, both pages ask for the 404 before any read (the container has no /404, so the rewrite throws)', async () => {
+    const read = vi.fn(() => { throw new Error('read while off'); });
+    vi.stubGlobal('fetch', read);
+    const container = await AstroContainer.create();
+    const pages = [await import('../src/pages/leaders/teams.astro'), await import('../src/pages/nfl/leaders/teams.astro')];
+    for (const { default: page } of pages) {
+        await expect(container.renderToString(page, { locals: { league: 'cfb' } as App.Locals, request: new Request('https://gameonpaper.com/leaders/teams') })).rejects.toThrow(/route \/404/);
+    }
+    expect(read).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+}, 60_000);
