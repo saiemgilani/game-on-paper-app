@@ -114,7 +114,7 @@ const bodyRows = (html: string, id: string): string[] => {
 // the logo when sizing the cell, so team or opponent names can cover the next stat.
 function expectFixedTeamLogo(row: string) {
     const logo = row.match(/<img [^>]*team-logo-\d+[^>]*>/)?.[0];
-    expect(logo).toContain('width="20px"');
+    expect(logo).toMatch(/\swidth="20px"/);
     expect(logo).not.toContain('img-fluid');
 }
 
