@@ -38,7 +38,7 @@ test.each(['', '&admin_view=preview&flags=cfb-luck%3Aon'])('team selection keeps
     } });
     const location = { pathname: '/preview/year/2025/teams/luck', href: '' };
     const choose = (label: string, value: string) => {
-        const select = target.querySelector<HTMLSelectElement>(`[aria-label="${label}"]`)!;
+        const select = [...target.querySelectorAll('select')].find(el => el.getAttribute('aria-label') === label)!;
         select.value = value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
         return location.href;

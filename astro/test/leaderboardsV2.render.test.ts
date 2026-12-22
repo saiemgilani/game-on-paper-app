@@ -214,7 +214,7 @@ describe('team boards, flag on', () => {
         expect(html).toMatch(/<option value="\/nfl\/year\/2025\/teams\/offensive\?sort=EPAplay_off&amp;conference=afc-east" selected[^>]*>AFC East<\/option>/);
         // NFL clearing uses this native select, independent of the island that keeps a division across sorts.
         const doc = new JSDOM(html).window.document;
-        const select = doc.querySelector<HTMLSelectElement>('#lb-nfl-filter')!;
+        const select = [...doc.querySelectorAll('select')].find(el => el.id === 'lb-nfl-filter')!;
         const all = [...select.options].find(option => option.textContent === 'All NFL')!;
         const { pathname, search, href } = new URL('https://gameonpaper.com/preview/nfl/year/2025/teams/offensive?conference=afc-east&admin_view=preview');
         const location = { pathname, search, href };
