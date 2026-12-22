@@ -514,6 +514,16 @@ def test_the_trainer_reads_no_preseason_plays(monkeypatch, tmp_path, league, typ
     assert got.columns == ["game_id", "pos_team_id"]
 
 
+@pytest.mark.parametrize("kind", ["games", "ext"])
+def test_a_change_to_the_reader_drops_the_cached_rows(monkeypatch, kind):
+    """Rows cached before the reader left the preseason out can't serve a refit."""
+    import tools.fit_paper_index as fpi
+
+    before = fpi._feature_spec(kind)
+    monkeypatch.setattr(fpi, "_read_pbp", lambda season, columns: None)
+    assert fpi._feature_spec(kind) != before
+
+
 def test_parity_fixture_is_the_ported_copy():
     canonical = json.dumps(PARITY, sort_keys=True, separators=(",", ":")).encode()
     assert hashlib.sha256(canonical).hexdigest() == PARITY_SHA256, (

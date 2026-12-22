@@ -275,10 +275,15 @@ def season_input(season: int) -> dict:
 
 
 def _feature_spec(kind: str) -> str:
-    """A hash of the code that builds one kind of cached row: the aggregation
-    function's source plus the constants it reads. Any edit to how a row is
+    """A hash of the code that builds one kind of cached row: the reader's and the
+    aggregation function's source plus the constants it reads. Any edit to how a row is
     built changes the key, so stale rows cannot serve a refit by default."""
-    shared = [inspect.getsource(_cast_ids), inspect.getsource(_assert_join_kept), str(JOIN_KEEP_FLOOR)]
+    shared = [
+        inspect.getsource(_read_pbp),
+        inspect.getsource(_cast_ids),
+        inspect.getsource(_assert_join_kept),
+        str(JOIN_KEEP_FLOOR),
+    ]
     if kind == "games":
         parts = shared + [
             inspect.getsource(season_game_rows),
