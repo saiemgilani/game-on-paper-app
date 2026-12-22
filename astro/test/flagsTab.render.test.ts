@@ -60,3 +60,23 @@ describe('the Flags tab renders data of the wrong shape', () => {
         expect(await container.renderToString(Page, { locals })).toContain(PLAIN);
     });
 });
+
+test('a partial refresh retains the prior card revision and reports missing cards and queue activity', async () => {
+    const { evidenceQueue, evidenceRevision } = await import('../src/utils/flagVotes');
+    const manifest = FLAG_EVIDENCE[PLAIN];
+    const { createHash } = await import('node:crypto');
+    const manifestDigest = createHash('sha256').update(JSON.stringify(manifest)).digest('hex');
+    const entry = { manifestDigest, commit: '28c7314d', verdict_digest: 'b'.repeat(64) };
+    expect(await evidenceRevision(undefined, manifest)).toBe('Missing');
+    expect(await evidenceRevision(entry, manifest, entry.commit)).toBe('');
+    expect(await evidenceRevision(entry, manifest, '76203819')).toBe('Different revision');
+    expect(await evidenceRevision(entry, { ...manifest, routes: [] })).toBe('Inputs changed');
+    const feed = vi.fn(async (_url: string) => Response.json({ workflow_runs: [
+        { status: 'pending', head_branch: 'main' }, { status: 'in_progress', head_branch: 'manual' },
+    ] }));
+    vi.stubGlobal('fetch', feed);
+    expect(await evidenceQueue()).toBe('Running and queued');
+    expect(new URL(feed.mock.calls[0][0]).searchParams.has('branch')).toBe(false);
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 403 }));
+    expect(await evidenceQueue()).toBe('Queue unavailable');
+});
