@@ -1,0 +1,889 @@
+{
+ "401752665": {
+  "teams": {
+   "52": {
+    "total_drives": 10
+   },
+   "333": {
+    "total_drives": 10
+   }
+  },
+  "chart": [
+   {
+    "team_id": "333",
+    "period": 1,
+    "start_clock": "15:00",
+    "end_clock": "6:10",
+    "result": "TD"
+   },
+   {
+    "team_id": "52",
+    "period": 1,
+    "start_clock": "6:10",
+    "end_clock": "3:04",
+    "result": "TD"
+   },
+   {
+    "team_id": "333",
+    "period": 1,
+    "start_clock": "3:04",
+    "end_clock": "13:12",
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "start_clock": "13:12",
+    "end_clock": "9:13",
+    "result": "TD"
+   },
+   {
+    "team_id": "333",
+    "period": 2,
+    "start_clock": "9:13",
+    "end_clock": "8:23",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "start_clock": "8:23",
+    "end_clock": "3:44",
+    "result": "FG"
+   },
+   {
+    "team_id": "333",
+    "period": 2,
+    "start_clock": "3:44",
+    "end_clock": "1:36",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "start_clock": "1:36",
+    "end_clock": null,
+    "result": "END OF HALF"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "start_clock": "15:00",
+    "end_clock": "12:19",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "start_clock": "12:19",
+    "end_clock": "10:22",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "start_clock": "10:22",
+    "end_clock": "9:45",
+    "result": "TD"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "start_clock": "9:45",
+    "end_clock": "5:59",
+    "result": "FG"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "start_clock": "5:59",
+    "end_clock": "3:16",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "start_clock": "3:16",
+    "end_clock": "1:56",
+    "result": "FUMBLE"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "start_clock": "1:56",
+    "end_clock": "0:55",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "start_clock": "0:55",
+    "end_clock": "14:16",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "333",
+    "period": 4,
+    "start_clock": "14:16",
+    "end_clock": "11:00",
+    "result": "TD"
+   },
+   {
+    "team_id": "52",
+    "period": 4,
+    "start_clock": "11:00",
+    "end_clock": "7:17",
+    "result": "TD"
+   },
+   {
+    "team_id": "333",
+    "period": 4,
+    "start_clock": "7:17",
+    "end_clock": "5:39",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "52",
+    "period": 4,
+    "start_clock": "5:39",
+    "end_clock": null,
+    "result": "END OF GAME"
+   }
+  ],
+  "scores": [
+   {
+    "team_id": "333",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Ty Simpson pass complete to Josh Cuevas for 2 yds for a TD (Conor Talty KICK)"
+   },
+   {
+    "team_id": "52",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Tommy Castellanos run for 9 yds for a TD (Jake Weinberg KICK)"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "result": "TD",
+    "finishing_play": "Micahi Danzy run for 32 yds for a TD (Jake Weinberg KICK)"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "result": "FG",
+    "finishing_play": "Jake Weinberg 45 yd FG GOOD"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "Caziah Holmes run for 4 yds for a TD (Jake Weinberg KICK)"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "result": "FG",
+    "finishing_play": "Conor Talty 40 yd FG GOOD"
+   },
+   {
+    "team_id": "333",
+    "period": 4,
+    "result": "TD",
+    "finishing_play": "Ty Simpson pass complete to Rico Scott for 6 yds for a TD (Conor Talty KICK)"
+   },
+   {
+    "team_id": "52",
+    "period": 4,
+    "result": "TD",
+    "finishing_play": "Gavin Sawchuk run for 14 yds for a TD (Jake Weinberg KICK)"
+   }
+  ]
+ },
+ "401752802": {
+  "teams": {
+   "127": {
+    "total_drives": 13
+   },
+   "2711": {
+    "total_drives": 12
+   }
+  },
+  "chart": [
+   {
+    "team_id": "2711",
+    "period": 1,
+    "start_clock": null,
+    "end_clock": "11:12",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "127",
+    "period": 1,
+    "start_clock": "1:42",
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "127",
+    "period": 1,
+    "start_clock": null,
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "2711",
+    "period": 1,
+    "start_clock": null,
+    "end_clock": "1:42",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 2,
+    "start_clock": null,
+    "end_clock": "10:05",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "start_clock": "10:05",
+    "end_clock": "5:46",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 2,
+    "start_clock": "5:46",
+    "end_clock": "4:15",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "start_clock": null,
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "2711",
+    "period": 2,
+    "start_clock": null,
+    "end_clock": "0:50",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "start_clock": null,
+    "end_clock": "0:20",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 2,
+    "start_clock": null,
+    "end_clock": "0:10",
+    "result": "INT"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "start_clock": "0:10",
+    "end_clock": "0:03",
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "127",
+    "period": 3,
+    "start_clock": null,
+    "end_clock": "14:05",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 3,
+    "start_clock": "2:36",
+    "end_clock": "14:14",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 3,
+    "start_clock": "14:05",
+    "end_clock": "11:34",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "127",
+    "period": 3,
+    "start_clock": "11:42",
+    "end_clock": "8:06",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 3,
+    "start_clock": "8:01",
+    "end_clock": "8:01",
+    "result": "SF"
+   },
+   {
+    "team_id": "127",
+    "period": 3,
+    "start_clock": null,
+    "end_clock": "6:19",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 3,
+    "start_clock": "6:19",
+    "end_clock": "2:36",
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "2711",
+    "period": 4,
+    "start_clock": "14:14",
+    "end_clock": null,
+    "result": "Not provided"
+   },
+   {
+    "team_id": "127",
+    "period": 4,
+    "start_clock": null,
+    "end_clock": null,
+    "result": "Not provided"
+   },
+   {
+    "team_id": "2711",
+    "period": 4,
+    "start_clock": "5:40",
+    "end_clock": "3:14",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 4,
+    "start_clock": null,
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "2711",
+    "period": 4,
+    "start_clock": null,
+    "end_clock": null,
+    "result": "Not provided"
+   },
+   {
+    "team_id": "127",
+    "period": 4,
+    "start_clock": null,
+    "end_clock": null,
+    "result": "END OF GAME"
+   }
+  ],
+  "scores": [
+   {
+    "team_id": "127",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Aidan Chiles pass complete to Nick Marsh for 7 yds for a TD (Blake Sislo KICK)"
+   },
+   {
+    "team_id": "127",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Brandon Tullis run for 12 yds for a TD (Blake Sislo KICK)"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "result": "TD",
+    "finishing_play": "Makhi Frazier run for 9 yds for a TD (Blake Sislo KICK)"
+   },
+   {
+    "team_id": "2711",
+    "period": 3,
+    "result": "SF",
+    "finishing_play": "Team Safety"
+   },
+   {
+    "team_id": "127",
+    "period": 4,
+    "result": "TD",
+    "finishing_play": "Tate Hallock 32 Yd Interception Return (Two-Point Pass Conversion Failed)"
+   }
+  ]
+ },
+ "401756963": {
+  "teams": {
+   "252": {
+    "total_drives": 10
+   },
+   "2116": {
+    "total_drives": 12
+   }
+  },
+  "chart": [
+   {
+    "team_id": "2116",
+    "period": 1,
+    "start_clock": "15:00",
+    "end_clock": "9:27",
+    "result": "TD"
+   },
+   {
+    "team_id": "252",
+    "period": 1,
+    "start_clock": "9:27",
+    "end_clock": "7:19",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2116",
+    "period": 1,
+    "start_clock": "7:12",
+    "end_clock": "3:39",
+    "result": "TD"
+   },
+   {
+    "team_id": "252",
+    "period": 1,
+    "start_clock": "3:33",
+    "end_clock": "13:34",
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 2,
+    "start_clock": "13:34",
+    "end_clock": "13:20",
+    "result": "INT"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "start_clock": "13:14",
+    "end_clock": "10:00",
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "2116",
+    "period": 2,
+    "start_clock": "9:53",
+    "end_clock": "8:55",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "start_clock": "8:48",
+    "end_clock": "4:54",
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 2,
+    "start_clock": "4:53",
+    "end_clock": "2:10",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "start_clock": "2:00",
+    "end_clock": "0:09",
+    "result": "FG"
+   },
+   {
+    "team_id": "2116",
+    "period": 2,
+    "start_clock": "0:09",
+    "end_clock": "0:06",
+    "result": "END OF HALF"
+   },
+   {
+    "team_id": "252",
+    "period": 3,
+    "start_clock": "15:00",
+    "end_clock": "8:54",
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "start_clock": "8:54",
+    "end_clock": "7:13",
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "start_clock": "7:06",
+    "end_clock": "3:24",
+    "result": "TD"
+   },
+   {
+    "team_id": "252",
+    "period": 3,
+    "start_clock": "3:24",
+    "end_clock": "0:47",
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "start_clock": "0:47",
+    "end_clock": "14:18",
+    "result": "FUMBLE"
+   },
+   {
+    "team_id": "252",
+    "period": 4,
+    "start_clock": "14:12",
+    "end_clock": "10:39",
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "2116",
+    "period": 4,
+    "start_clock": "10:34",
+    "end_clock": "7:37",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "252",
+    "period": 4,
+    "start_clock": "7:33",
+    "end_clock": "3:53",
+    "result": "FG"
+   },
+   {
+    "team_id": "2116",
+    "period": 4,
+    "start_clock": "3:53",
+    "end_clock": "3:03",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "252",
+    "period": 4,
+    "start_clock": "3:03",
+    "end_clock": "0:26",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "2116",
+    "period": 4,
+    "start_clock": "0:11",
+    "end_clock": "0:11",
+    "result": "END OF QUARTER"
+   }
+  ],
+  "scores": [
+   {
+    "team_id": "2116",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "(09:30) Shotgun #2 T.Jackson pass complete short left to #0 D.Wade caught at BYU00, for 4 yards to the BYU00 TOUCHDOWN, clock 09:27 #16 N.Ruelas kick attempt good (H: #40 A.Venneri, LS: #47 D.Riggs)"
+   },
+   {
+    "team_id": "2116",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "(03:39) Shotgun #2 T.Jackson pass complete short left to #35 A.Addae caught at BYU05, for 20 yards to the BYU00 TOUCHDOWN, clock 03:39, 1ST DOWN #16 N.Ruelas kick attempt good (H: #40 A.Venneri, LS: #47 D.Riggs)"
+   },
+   {
+    "team_id": "252",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "(13:37) Shotgun #4 L.Martin rush middle for 1 yard gain to the UCF00 TOUCHDOWN, clock 13:34 #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "result": "TD",
+    "finishing_play": "(04:57) Shotgun #4 L.Martin rush middle for 1 yard gain to the UCF00 TOUCHDOWN, clock 04:54 #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "result": "FG",
+    "finishing_play": "(00:12) #44 W.Ferrin field goal attempt from 26 yards GOOD (H: #35 S.Vander Haar, LS: #26 G.Grimes), clock 00:09"
+   },
+   {
+    "team_id": "252",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "(09:08) Shotgun #4 L.Martin rush middle for 4 yards gain to the UCF00 TOUCHDOWN, clock 08:54. The previous play is under automatic review - \"Runner broke the plane\". CALL UPHELD #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "(07:26) #40 A.Venneri punt 39 yards to the BYU45 #11 P.Kingston return 55 yards to the UCF00 TOUCHDOWN, clock 07:13 #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "(03:28) Shotgun #35 A.Addae pass complete short left to #2 T.Jackson caught at BYU03, for 4 yards to the BYU00 TOUCHDOWN, clock 03:24 #16 N.Ruelas kick attempt good (H: #40 A.Venneri, LS: #47 D.Riggs)"
+   },
+   {
+    "team_id": "252",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "(00:57) Shotgun #47 B.Bachmeier pass complete short middle to #11 P.Kingston caught at UCF34, for 46 yards to the UCF00 TOUCHDOWN, clock 00:47, 1ST DOWN #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "252",
+    "period": 4,
+    "result": "FG",
+    "finishing_play": "(03:58) #44 W.Ferrin field goal attempt from 50 yards GOOD (H: #35 S.Vander Haar, LS: #26 G.Grimes), clock 03:53"
+   }
+  ]
+ },
+ "401757261": {
+  "teams": {
+   "2032": {
+    "total_drives": 13
+   },
+   "338": {
+    "total_drives": 13
+   }
+  },
+  "chart": [
+   {
+    "team_id": "2032",
+    "period": 1,
+    "start_clock": "14:15",
+    "end_clock": "13:19",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "338",
+    "period": 1,
+    "start_clock": "2:27",
+    "end_clock": "13:00",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "338",
+    "period": 1,
+    "start_clock": "13:11",
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "2032",
+    "period": 1,
+    "start_clock": "11:51",
+    "end_clock": "11:00",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "338",
+    "period": 1,
+    "start_clock": "10:47",
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "2032",
+    "period": 1,
+    "start_clock": "8:07",
+    "end_clock": "8:07",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "338",
+    "period": 1,
+    "start_clock": "7:15",
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "2032",
+    "period": 1,
+    "start_clock": "4:28",
+    "end_clock": "2:01",
+    "result": "FUMBLE"
+   },
+   {
+    "team_id": "2032",
+    "period": 2,
+    "start_clock": "12:43",
+    "end_clock": "10:34",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "338",
+    "period": 2,
+    "start_clock": "10:26",
+    "end_clock": "5:21",
+    "result": "FUMBLE"
+   },
+   {
+    "team_id": "2032",
+    "period": 2,
+    "start_clock": "5:58",
+    "end_clock": "1:29",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "338",
+    "period": 2,
+    "start_clock": "2:00",
+    "end_clock": null,
+    "result": "Not provided"
+   },
+   {
+    "team_id": "2032",
+    "period": 2,
+    "start_clock": "0:13",
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "338",
+    "period": 3,
+    "start_clock": "14:23",
+    "end_clock": "12:59",
+    "result": "FUMBLE"
+   },
+   {
+    "team_id": "2032",
+    "period": 3,
+    "start_clock": "0:04",
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "2032",
+    "period": 3,
+    "start_clock": "12:46",
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "338",
+    "period": 3,
+    "start_clock": "11:19",
+    "end_clock": null,
+    "result": "TD"
+   },
+   {
+    "team_id": "2032",
+    "period": 3,
+    "start_clock": "7:58",
+    "end_clock": "5:19",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "338",
+    "period": 3,
+    "start_clock": "5:51",
+    "end_clock": "0:09",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "338",
+    "period": 4,
+    "start_clock": "10:04",
+    "end_clock": "6:14",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2032",
+    "period": 4,
+    "start_clock": "6:10",
+    "end_clock": "5:29",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "338",
+    "period": 4,
+    "start_clock": "5:26",
+    "end_clock": "3:12",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2032",
+    "period": 4,
+    "start_clock": "3:05",
+    "end_clock": "2:11",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2032",
+    "period": 4,
+    "start_clock": "2:09",
+    "end_clock": "1:01",
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "338",
+    "period": 4,
+    "start_clock": "1:58",
+    "end_clock": "1:39",
+    "result": "PUNT"
+   },
+   {
+    "team_id": "338",
+    "period": 4,
+    "start_clock": "0:19",
+    "end_clock": null,
+    "result": "Not provided"
+   }
+  ],
+  "scores": [
+   {
+    "team_id": "338",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Gabriel Benyard 54 Yd pass from Amari Odom (Britton Williams Kick)"
+   },
+   {
+    "team_id": "338",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Alexander Diggs 7 Yd Run (Britton Williams Kick)"
+   },
+   {
+    "team_id": "338",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Amari Odom run for 14 yds for a TD (Britton Williams KICK)"
+   },
+   {
+    "team_id": "2032",
+    "period": 2,
+    "result": "TD",
+    "finishing_play": "Jaylen Raynor pass complete to Hunter Summers for 28 yds for a TD (Clune Van Andel KICK)"
+   },
+   {
+    "team_id": "2032",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "Jaylen Raynor pass complete to Kenyon Clay for 6 yds for a TD (Clune Van Andel KICK) (Clune Van Andel KICK)"
+   },
+   {
+    "team_id": "2032",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "Jaylen Raynor run for 1 yd for a TD (Clune Van Andel KICK)"
+   },
+   {
+    "team_id": "338",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "Coleman Bennett 10 Yd Run (Britton Williams Kick)"
+   }
+  ]
+ }
+}
