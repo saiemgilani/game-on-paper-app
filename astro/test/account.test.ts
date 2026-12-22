@@ -385,7 +385,7 @@ describe('/billing/success', () => {
         await kv.put('pro:ent:buyer@example.com', JSON.stringify({ tier: 'analyst', expires: future(30), sub: 'sub_1' }));
         const at = (next: string) => render('buyer@example.com', undefined, true, next);
         expect(await at(encodeURIComponent('/search/seasons?a=1&b=2'))).toMatch(/<a href="\/search\/seasons\?a=1&(amp;|#38;)?b=2" id="billing-success-back">the page you came from<\/a>/);
-        for (const none of ['', encodeURIComponent('//evil.example/')]) expect(await at(none), none).not.toContain('billing-success-back');
+        for (const none of ['', encodeURIComponent('//evil.example/'), encodeURIComponent('/account')]) expect(await at(none), none).not.toContain('billing-success-back');
     });
 
     test('anyone else sees the plan name only, never the address; a signed-out buyer is sent to sign in', async () => {

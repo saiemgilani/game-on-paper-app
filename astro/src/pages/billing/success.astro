@@ -50,7 +50,8 @@ const ent = mine ? activeStoredEntitlement(await (env as any).SESSION.get(`pro:e
 const RANK: Record<string, number> = { plus: 0, analyst: 1, pro: 2, program: 3, agency: 3 };
 const on = !!ent && !!plan && (RANK[ent.tier] ?? -1) >= RANK[plan.tier];
 // the page a gated link sent them away from, if this browser still remembers it (utils/plus.ts PLUS_NEXT_COOKIE)
-const back = isFeatureEnabled('gop-plus', Astro.locals) ? plusReturnPath(readCookie(Astro.request.headers.get('cookie'), PLUS_NEXT_COOKIE)) : null;
+const next = isFeatureEnabled('gop-plus', Astro.locals) ? plusReturnPath(readCookie(Astro.request.headers.get('cookie'), PLUS_NEXT_COOKIE)) : null;
+const back = next === '/account' ? null : next;  // already linked beside it
 // where the tier held starts, if its flag is on here
 const home = !ent ? null : ent.tier !== 'plus' && isFeatureEnabled('pro', Astro.locals) ? '/pro' : isFeatureEnabled('gop-plus', Astro.locals) ? '/plus' : null;
 ---

@@ -412,7 +412,8 @@ export function plusReturnPath(raw: string | null | undefined): string | null {
     try { u = new URL(v, NEXT_BASE); } catch { return null; }
     if (u.origin !== NEXT_BASE) return null;
     const out = `${u.pathname}${u.search}`;
-    return returnable(u.pathname) ? out : null;
+    // checked after resolving too: '/x/..//host' resolves to '//host', which a browser reads as another site
+    return !out.startsWith('//') && returnable(u.pathname) ? out : null;
 }
 
 /** The leagues whose game pages export: football's game page, and basketball's with 'bball-csv-export' (plusPieceLive). */

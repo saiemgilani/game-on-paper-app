@@ -1420,6 +1420,7 @@ describe('return-to after sign-in', () => {
             encodeURIComponent('/' + 'a'.repeat(1100))]) {
             expect(plusReturnPath(raw), raw).toBeNull();
         }
+        for (const v of ['/x/..//evil.example/p', '/.//evil.example', '/%2e%2e//evil.example']) expect(plusReturnPath(encodeURIComponent(v)), v).toBeNull();
         // dot segments resolve inside the site, and land on the page they name
         expect(plusReturnPath(encodeURIComponent('/a/../pro/login'))).toBeNull();
         expect(plusReturnPath(encodeURIComponent('/x/../search/seasons'))).toBe('/search/seasons');
