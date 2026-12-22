@@ -62,7 +62,7 @@ beforeEach(async () => {
         }
         if (u.pathname === '/v1/subscriptions/search') {
             const who = /'([^']+)'$/.exec(u.searchParams.get('query') ?? '')?.[1];
-            const found = Object.values(SUBS).filter((s) => s.metadata.gop_email === who);
+            const found = Object.values(SUBS).filter((s) => s.metadata?.gop_email === who);
             if (searchPaged && found.length > 1) {
                 const second = u.searchParams.get('page') === 'p2';
                 return json({ data: second ? found.slice(1) : found.slice(0, 1), has_more: !second, next_page: second ? null : 'p2' });
@@ -304,6 +304,55 @@ describe('account deletion', () => {
         expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
         expect(calls.some((c) => c.path === '/v1/subscriptions/sub_l')).toBe(false);
         expect(SUBS.sub_l.status).toBe('active');
+    });
+
+    test.each([
+        { id: 'sub_b' }, { status: null }, { status: ' ' }, { status: 'unknown' },
+        { metadata: [] }, { metadata: 'bad' }, { metadata: { gop_email: 42 } },
+        { metadata: { gop_email: null } }, { metadata: { gop_email: 'invalid' } },
+    ])('a malformed subscription lookup (%j) stops deletion before any subscription write', async invalid => {
+        await seedTwo();
+        const t = await startDeletion('a@example.com');
+        Object.assign(SUBS.sub_l, invalid);
+        calls = [];
+        expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-retry');
+        expect(calls.some(c => c.path.startsWith('/v1/subscriptions/') && c.method !== 'GET')).toBe(false);
+        expect(await kv.get('pro:ent:a@example.com')).not.toBeNull();
+    });
+
+    test.each([null, undefined, {}])('absent metadata (%j) is not proof of ownership on a first deletion', async metadata => {
+        await seedTwo();
+        SUBS.sub_l.metadata = metadata;
+        const t = await startDeletion('a@example.com');
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(SUBS.sub_l.status).toBe('active');
+    });
+
+    test('ambiguous ownership stops an email change before any subscription or customer write', async () => {
+        await seedTwo();
+        const token = 'd'.repeat(64);
+        await kv.put(`pro:chg:${token}`, JSON.stringify({ from: 'a@example.com', to: 'n@example.com' }));
+        SUBS.sub_l.metadata.gop_email = 42;
+        expect((await finishEmailChange(token, 'a@example.com')).result).toBe('failed');
+        expect(calls.some(c => c.method !== 'GET')).toBe(false);
+        expect(await kv.get('pro:ent:a@example.com')).not.toBeNull();
+        expect(await kv.get('pro:ent:n@example.com')).toBeNull();
+    });
+
+    test('a recorded deletion retry distinguishes malformed ownership from absent metadata', async () => {
+        await seedTwo();
+        const t = await startDeletion('a@example.com');
+        failOnce = { method: 'DELETE', path: '/v1/subscriptions/sub_x', status: 500 };
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-retry');
+        calls = [];
+        SUBS.sub_x.metadata = { gop_email: 42 };
+        expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-retry');
+        expect(calls.some(c => c.method !== 'GET')).toBe(false);
+        expect(SUBS.sub_x.status).toBe('active');
+        delete SUBS.sub_x.metadata;
+        expect((await confirm(t, await cookie('a@example.com'))).headers.get('location')).toBe('/account/delete?deleted=1');
+        expect(SUBS.sub_x.status).toBe('canceled');
     });
 
     test('a failure part-way is finished by the same link; a refused key is logged as an error', async () => {

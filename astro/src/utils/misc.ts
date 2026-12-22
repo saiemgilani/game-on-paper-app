@@ -1,10 +1,12 @@
 import { roundNumber } from './numberDisplay';
+import { cleanField } from './teamDisplay';
+export * from './teamDisplay';
 export * from './statDisplay';
 export * from './viewport';
 export { numberOrNull, roundNumber } from './numberDisplay';
 export { type Ties, type RankTies, tiedRanks, rankTies, tiesOfRow, formatRank, ordinal } from './rankDisplay';
 import type { ESPNCompetition, ESPNScheduleEvent, ESPNCompetitor, ESPNStatus } from "../resources/espn";
-import { MEME_LIST, SDV_BASE_METRIC_TITLES, FBS_CONFERENCES, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, TEAM_SEASON_PCTILES, NATIONAL_TRENDS_METRICS } from "./constants";
+import { SDV_BASE_METRIC_TITLES, FBS_CONFERENCES, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, TEAM_SEASON_PCTILES, NATIONAL_TRENDS_METRICS } from "./constants";
 import { teamLogoUrl, leaguePath, type League } from "./league";
 import { GLOBAL_GROUP_LIST } from "../resources/schedule"
 import type { ResolvedMetric } from "../resources/metricRegistry";
@@ -137,7 +139,7 @@ export function calculateSpiceLevel(g: ESPNScheduleEvent, league?: string): Spic
 }
 
 
-export function cleanUpParams(payload: any): any {
+export function cleanUpParams<T extends object>(payload: T): Partial<T> {
     let query = {...payload};
     for (let param in query) { 
         if (query[param] === undefined /* In case of undefined assignment */
@@ -289,62 +291,6 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 export function calculateCumulativeSums(arr: number[]): number[] {
     const cumulativeSum = (sum => (value: number) => sum += value)(0);
     return arr.map(cumulativeSum);
-}
-
-/** Is THIS team id on a meme list? The one place the list is consulted. */
-export function isMemeTeam(id: unknown): boolean {
-    if (id === null || id === undefined || id === "") return false
-    return MEME_LIST.includes(Number(id))
-}
-
-/**
- * A piece of text lowercased when the team it belongs to is on a meme list.
- *
- * `cleanField` reads the id off the ROW, which is right when the row is a team
- * and wrong when it is not: a player's game log row carries HIS team's id, so
- * every opponent in it was lowercased once his team made the list (review on
- * #267). Anything that names a team other than the row's own -- an opponent, a
- * player -- names the id it means here instead.
- */
-export function cleanTextForTeam(text: unknown, teamId: unknown): string {
-    const s = text === null || text === undefined ? "" : String(text)
-    return isMemeTeam(teamId) ? s.toLocaleLowerCase() : s
-}
-
-export function cleanField(team: any, field: string): string {
-    if (!team) {
-        return ""
-    }
-
-    if ([team.pos_team_id, team.team_id, team.teamId, team.id].some(isMemeTeam)) {
-        return team[field]?.toLocaleLowerCase() || ""
-    }
-    return team[field] || ""
-}
-
-export function cleanAbbreviation(team: any): string {
-    return cleanField(team, "abbreviation")
-}
-
-export function cleanName(team: any): string {
-    return cleanField(team, "name")
-}
-
-export function cleanLocation(team: any): string {
-    return cleanField(team, "location")
-}
-
-/**
- * A football team as a page <title> names it: "Georgia Football", and an NFL team by its full name ("New York Giants"),
- * since two teams share New York and two share Los Angeles.
- */
-export function teamTitleName(team: any, league: string): string {
-    if (league !== 'nfl') return `${cleanLocation(team)} Football`
-    return cleanField(team, "displayName") || `${cleanLocation(team)} ${cleanName(team)}`.trim()
-}
-
-export function cleanNickname(team: any): string {
-    return cleanField(team, "nickname")
 }
 
 export function translateValue(input: number, inMin: number, inMax: number, outMin: number, outMax: number): number {
@@ -663,8 +609,8 @@ export async function safeCachePut(cache: KVNamespace, key: string, value: strin
                                    metadata?: Record<string, unknown>): Promise<void> {
     try {
         await cache.put(key, value, { expirationTtl: ttl, metadata })
-    } catch (e: any) {
-        console.error(`ERROR while writing to KV with key ${key}: ${e}, ${e.stack}`)
+    } catch (e) {
+        console.error(`ERROR while writing to KV with key ${key}: ${e}, ${e instanceof Error ? e.stack : undefined}`)
     }
 }
 
@@ -746,10 +692,10 @@ export function capitalizeFirstLetter(val: string): string {
     return String(val).charAt(0).toUpperCase() + String(val).slice(1);
 }
 
-export function deduplicateByKey(array: any[], key: string): any[] {
+export function deduplicateByKey<T>(array: T[], key: keyof T): T[] {
     const seen: Record<string, boolean> = Object.create(null);
     return array.filter(function(item) {
-        const val = item[key]
+        const val = String(item[key]);
         return Object.hasOwn(seen, val) ? false : (seen[val] = true);
     });
 }

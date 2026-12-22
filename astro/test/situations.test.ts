@@ -346,11 +346,6 @@ describe('SituationsTab', () => {
 });
 
 describe('the player page (Q28: the control there too)', () => {
-    const playerAstro = (search: string, league: 'nba' | 'mbb' = 'nba') => {
-        const cache: unknown[] = [];
-        const headers = new Headers();
-        return { astro: { params: {}, url: new URL(`https://gameonpaper.com/${league}/players/1${search}`), locals: { preview: true }, cache: { set: (v: unknown) => cache.push(v) }, response: { headers } } as any, cache, headers };
-    };
     const renderPlayer = (league: 'nba' | 'mbb', rows: any[] | null, key: string, season = 2026) => {
         const options = situationsFor(league, season);
         return container.renderToString(PlayerSituations, {

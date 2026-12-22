@@ -32,7 +32,7 @@ describe('chartFrame', () => {
         expect(calls).toEqual([[300, true], [320, false]]);
         expect(cleanups).toEqual([300]);
         // a new draw function (data changed) redraws at the known width, no animation
-        action.update!((s, w, a) => { calls.push([w, a]); return () => cleanups.push(-w); });
+        action.update!((_s, w, a) => { calls.push([w, a]); return () => cleanups.push(-w); });
         expect(calls.at(-1)).toEqual([320, false]);
         expect(cleanups).toEqual([300, 320]);
         action.destroy!();

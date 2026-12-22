@@ -5,7 +5,6 @@ import { describe, expect, test, vi } from 'vitest';
 import { BASKETBALL } from '../../src/basketball/config';
 import { withSeasonMembers } from '../../src/basketball/dashboards';
 import { WBB_MEMBERS_2027 } from '../../src/nba/data/wbbMembers';
-import { teamsFromSeasonRows } from '../../src/nba/tables';
 import { NOLA, conferenceNames, conferences, coverage, leagueContext, nolaShots2026, scheduleTeams, seasonPlayers, type Season } from './dashboardFixtures';
 
 vi.mock('../../src/resources/nbaShots', async (orig) => ({

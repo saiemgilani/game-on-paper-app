@@ -9,7 +9,7 @@ import { roundNumber } from './misc';
 import { entrantKey, proAllows, sortNullsLast, type ProViewer } from './pro';
 
 /** Every file says which snapshot it was built from and when; the pages print both. */
-export interface MbbMeta { season: number; snapshot: string; rendered: string }
+interface MbbMeta { season: number; snapshot: string; rendered: string }
 
 export interface MbbEntrant {
     espn_id: number | null; name: string; position: string | null; height: string | null
@@ -41,7 +41,7 @@ export interface MbbPlayersIndex extends MbbMeta {
     players: { espn_id: number; name: string | null; team: string | null; team_id: number | null; position: string | null; portal: boolean }[]
 }
 
-export interface MbbMetric {
+interface MbbMetric {
     key: string; label: string; value: number; pct: number | null
     lo?: number | null; hi?: number | null; offense?: number | null; defense?: number | null; poss?: number | null
 }
@@ -60,13 +60,13 @@ export interface MbbProfile extends MbbMeta {
     limits: string[]
 }
 
-export interface MbbRosterTotals {
+interface MbbRosterTotals {
     returning_war: number | null; returning_war_seniors: number | null; lost_war: number | null; incoming_war: number | null
     /** returning + incoming */
     net_war: number | null
     returning: number; lost: number; lost_unmatched: number; incoming: number
 }
-export type MbbRosterTeam = { team_id: number; team: string } & MbbRosterTotals;
+type MbbRosterTeam = { team_id: number; team: string } & MbbRosterTotals;
 export interface MbbRosterIndex extends MbbMeta { teams: MbbRosterTeam[] }
 export interface MbbRosterPlayer {
     espn_id: number | null; name: string; position: string | null; class: string | null; min: number | null

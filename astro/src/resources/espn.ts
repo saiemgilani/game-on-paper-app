@@ -117,6 +117,7 @@ export interface ESPNCompetition {
     recent: boolean
     competitors: ESPNCompetitor[]
     status: ESPNStatus
+    venue?: { fullName?: string }
     broadcasts?: ESPNBroadcast[]
     format: { regulation: { periods: number } }
     startDate: string

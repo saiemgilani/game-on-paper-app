@@ -4,7 +4,8 @@
  * stay declarative and the rules are unit-testable.
  */
 import type { ProcessedBoxScore } from '../resources/python';
-import { formatNumber, formatPercent } from './misc';
+import { formatNumber, formatPercent } from './statDisplay';
+import { recordOrNull } from './record';
 
 /** Every section sportsdataverse.football.usage_box emits. */
 const USAGE_SECTIONS = [
@@ -15,8 +16,8 @@ const USAGE_SECTIONS = [
 /** The sections the two-team Situational & Special Teams panel reads. */
 const SITUATIONAL_SECTIONS = ['team_usage', 'drive_scripting', 'st_team'] as const;
 
-const anyRows = (box: Partial<ProcessedBoxScore> | null | undefined, keys: readonly string[]): boolean =>
-    !!box && keys.some((k) => Array.isArray((box as any)[k]) && (box as any)[k].length > 0);
+const anyRows = (box: Partial<ProcessedBoxScore> | null | undefined, keys: readonly (keyof ProcessedBoxScore)[]): boolean =>
+    !!box && keys.some((k) => Array.isArray(box[k]) && box[k].length > 0);
 
 /** The usage box is "present" when the processor emitted any section with at least one row. */
 export function hasUsageBox(box: Partial<ProcessedBoxScore> | null | undefined): boolean {
@@ -34,10 +35,10 @@ export function hasSituationalSplits(box: Partial<ProcessedBoxScore> | null | un
  * are serialized into the SituationalSection island's props, where those rows
  * were pure page weight (+86 KB gzipped on an NFL game in PR #252's evidence).
  */
-export function withoutUsageSections<T extends Record<string, any>>(spans: Record<string, T> | null | undefined): Record<string, T> {
+export function withoutUsageSections<T extends object>(spans: Record<string, T> | null | undefined): Record<string, T> {
     const out: Record<string, T> = {};
     for (const [span, box] of Object.entries(spans ?? {})) {
-        const kept: Record<string, any> = {};
+        const kept: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(box ?? {})) {
             if (!(USAGE_SECTIONS as readonly string[]).includes(k)) kept[k] = v;
         }
@@ -47,20 +48,21 @@ export function withoutUsageSections<T extends Record<string, any>>(spans: Recor
 }
 
 /** Rows of one team, by the section's team column. */
-export function teamRows<T extends Record<string, any>>(rows: T[] | undefined, teamId: string | number, key = 'pos_team'): T[] {
+export function teamRows<T extends object>(rows: readonly T[] | undefined, teamId: string | number, key = 'pos_team'): T[] {
     if (!Array.isArray(rows)) return [];
-    return rows.filter((r) => String(r?.[key]) === String(teamId));
+    return rows.filter((r) => String(recordOrNull(r)?.[key]) === String(teamId));
 }
 
 /** Descending sort on a numeric key, nulls last, stable on the name. */
-export function sortDesc<T extends Record<string, any>>(rows: T[], key: string, nameKey = 'player_name'): T[] {
+export function sortDesc<T extends object>(rows: T[], key: string, nameKey = 'player_name'): T[] {
     return [...rows].sort((a, b) => {
-        const av = a?.[key], bv = b?.[key];
+        const left = recordOrNull(a), right = recordOrNull(b);
+        const av = left?.[key], bv = right?.[key];
         const an = av == null || Number.isNaN(Number(av)), bn = bv == null || Number.isNaN(Number(bv));
-        if (an && bn) return String(a?.[nameKey] ?? '').localeCompare(String(b?.[nameKey] ?? ''));
+        if (an && bn) return String(left?.[nameKey] ?? '').localeCompare(String(right?.[nameKey] ?? ''));
         if (an) return 1;
         if (bn) return -1;
-        return Number(bv) - Number(av) || String(a?.[nameKey] ?? '').localeCompare(String(b?.[nameKey] ?? ''));
+        return Number(bv) - Number(av) || String(left?.[nameKey] ?? '').localeCompare(String(right?.[nameKey] ?? ''));
     });
 }
 
@@ -109,7 +111,7 @@ export function madeOf(made: number | null | undefined, att: number | null | und
 export function playerIdsByName(box: Partial<ProcessedBoxScore> | null | undefined, teamId: string | number): Map<string, string> {
     const out = new Map<string, string>();
     const ambiguous = new Set<string>();
-    const add = (rows: any[]) => {
+    const add = (rows: readonly { player_name?: string | null; player_id?: string | number | null }[]) => {
         for (const r of rows) {
             if (!r?.player_name || r?.player_id == null) continue;
             const name = String(r.player_name);
@@ -124,18 +126,18 @@ export function playerIdsByName(box: Partial<ProcessedBoxScore> | null | undefin
             }
         }
     };
-    add(teamRows(box?.player_usage as any[], teamId));
-    add(teamRows(box?.st_kickers as any[], teamId));
-    add(teamRows(box?.st_punters as any[], teamId));
-    add(teamRows(box?.st_returners as any[], teamId));
-    add(teamRows(box?.tackles as any[], teamId, 'def_pos_team'));
-    add(teamRows(box?.st_blocks as any[], teamId, 'def_pos_team'));
+    add(teamRows(box?.player_usage, teamId));
+    add(teamRows(box?.st_kickers, teamId));
+    add(teamRows(box?.st_punters, teamId));
+    add(teamRows(box?.st_returners, teamId));
+    add(teamRows(box?.tackles, teamId, 'def_pos_team'));
+    add(teamRows(box?.st_blocks, teamId, 'def_pos_team'));
     return out;
 }
 
 /** The scripted / non-scripted pair for a team, keyed by script. */
-export function scriptSplit<T extends { script: string }>(rows: T[] | undefined, teamId: string | number): Record<string, T | undefined> {
-    const mine = teamRows(rows as any[], teamId) as T[];
+export function scriptSplit<T extends { script: string }>(rows: readonly T[] | undefined, teamId: string | number): Record<string, T | undefined> {
+    const mine = teamRows(rows, teamId);
     return {
         scripted: mine.find((r) => r.script === 'scripted'),
         non_scripted: mine.find((r) => r.script === 'non_scripted'),

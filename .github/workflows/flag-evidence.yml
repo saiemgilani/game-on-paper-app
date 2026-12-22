@@ -249,6 +249,20 @@ jobs:
         if: always()
         run: find "$GITHUB_WORKSPACE" -name '.dev.vars' -type f -print -delete 2>/dev/null || true
 
+      - name: Summarize recorded route times
+        if: always()
+        run: |
+          file="$RUNNER_TEMP/flag-evidence/timings.jsonl"
+          if [ -s "$file" ]; then
+            node --input-type=module - "$file" >> "$GITHUB_STEP_SUMMARY" <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { timingSummary } from './astro/scripts/lib/evidence-timing.mjs';
+          console.log(timingSummary(readFileSync(process.argv[2], 'utf8')));
+          JS
+          else
+            echo "No route times recorded." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Keep the cards as an artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

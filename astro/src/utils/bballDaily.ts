@@ -26,7 +26,7 @@ export interface Mover {
 export interface Movers { up: Mover[]; down: Mover[] }
 
 /** The players listed each way. */
-export const MOVERS_SHOWN = 10;
+const MOVERS_SHOWN = 10;
 
 const values = (r: CurrentImpactRow) => {
     const v = [r.current_impact, r.o_current_impact, r.d_current_impact, r.o_prior, r.d_prior, r.off_poss, r.def_poss].map(numberOrNull);
