@@ -182,7 +182,8 @@ export const football = {
     // /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked
     // here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and
     // the category menu does not offer them, as today.
-    // 'cfb-fourth-downs' on (owner 2026-12-22, with Akshay's agreement): free, like the NFL's board; Plus keeps the decision search (/plus/fourth-downs).
+    // 'cfb-fourth-downs' on (owner 2026-12-22, with Akshay's agreement): free, like the NFL's board; Plus keeps the
+    // decision search (/plus/fourth-downs).
     'cfb-situational': 'preview',
     'cfb-fourth-downs': 'on',
     // S10 (parity C2, NM-0300): the college Luck board, /year/<y>/teams/luck: the share of its own fumbles a team kept, the
