@@ -234,14 +234,15 @@ const bball = football ? null : (() => {
             gap: .5rem;
         }
 
-        /* Override Bootstrap's expanded flex row and its stacked-menu margins. */
+        /* Place the controls independently of Bootstrap's flex order and auto margins. */
         #navOptions { display: contents !important; }
-        #navOptions > form { margin: 0 !important; }
+        #navOptions > form { grid-area: 1 / 2; margin: 0 !important; }
+        #site-search { grid-area: 1 / 3; }
         #navOptions > ul {
             grid-column: 1 / -1;
             grid-row: 2;
             flex-wrap: wrap;
-            margin-bottom: 0 !important;
+            margin: 0 !important;
         }
 
         /* Tools is the last dropdown, even when the Admin link follows it. */
