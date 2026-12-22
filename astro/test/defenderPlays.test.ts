@@ -108,8 +108,8 @@ describe("a defender ESPN's box leaves out of a game it covers", () => {
         const team = 27;
         g.advBoxScore.defensive_players.push({ def_pos_team: team, player_name: 'Zeb Quill', sacks: 1 }, { def_pos_team: team, player_name: 'Yan Quarry', forced_fumbles: 1 });
         const html = await render(g, team, 'nfl', true);
-        expect(html).toMatch(/1 sack<span title="Not in ESPN[^"]*"> \(play-by-play\)<\/span>/);
-        expect(html).toMatch(/>1 FF<\/td>/);
+        expect(lineOf(html, 'Zeb Quill')).toBe('1 sack (play-by-play)');
+        expect(lineOf(html, 'Yan Quarry')).toBe('1 FF');
     });
 });
 
