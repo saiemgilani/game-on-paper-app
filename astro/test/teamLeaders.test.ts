@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { metricRail } from '../src/utils/chartBuilder';
 import { teamLeadersQuery } from '../src/resources/teamLeaders';
 import {
-    floorColumn, formatTeamStat, isTeamLeadersPath, parseTeamLeaders, playsColumn, rankPrograms, TEAM_LEADER_METRICS, teamLeadersPath, type TeamLeaderRow,
+    floorColumn, formatTeamStat, parseTeamLeaders, playsColumn, rankPrograms, TEAM_LEADER_METRICS, teamLeadersPath, type TeamLeaderRow,
 } from '../src/utils/teamLeaders';
 
 // 'team-leaders' (ACC-2026-0450). Rows are the live Data API's (fixtures/team-leaders.json, 2026-12-22): the top five team-seasons
@@ -36,12 +36,17 @@ describe('controls', () => {
         const menu = TEAM_LEADER_METRICS.flatMap((f) => f.metrics.map((m) => m.key));
         const builder = metricRail(undefined, true).flatMap((f) => f.metrics.map((m) => m.key));
         expect(builder.filter((k) => !menu.includes(k)).sort()).toEqual([
-            'line_yards_def_pass', 'line_yards_off_pass', 'opportunity_rate_def_pass', 'opportunity_rate_off_pass', 'play_stuffed_def_pass', 'play_stuffed_off_pass']);
+            'line_yards_def_pass', 'line_yards_off_pass', 'opportunity_rate_def_pass', 'opportunity_rate_off_pass',
+            'passrate_def_pass', 'passrate_off_pass', 'play_stuffed_def_pass', 'play_stuffed_off_pass', 'rushrate_def_rush', 'rushrate_off_rush']);
     });
 
-    test('only the board itself is the namespace', () => {
-        expect(['/leaders/teams', '/nfl/leaders/teams', '/leaders/teams/'].every(isTeamLeadersPath)).toBe(true);
-        expect(['/leaders', '/nba/leaders', '/leaders/teams/333'].some(isTeamLeadersPath)).toBe(false);
+    test('a total that is best low is ranked within a season only: over many, the shortest season would win', () => {
+        expect(parseTeamLeaders(params('sort=yards_def&season=2025'), 'nfl').metric).toBe('yards_def');
+        for (const s of ['yards_def', 'TEPA_def_rush', 'turnovers_off', 'total_gained_yards_def']) {
+            expect(parseTeamLeaders(params(`sort=${s}`), 'nfl').metric).toBe('net_adj_epa');
+            expect(parseTeamLeaders(params(`view=programs&sort=${s}`), 'cfb').metric).toBe('net_adj_epa');
+        }
+        for (const s of ['yards_off', 'yardsgame_def', 'yardsplay_def', 'plays_def']) expect(parseTeamLeaders(params(`sort=${s}`), 'cfb').metric).toBe(s);
     });
 });
 
@@ -62,10 +67,14 @@ describe('the read', () => {
         expect(teamLeadersQuery('nfl', 'success_off_rush', { kind: 'programs' }).get('select')).toContain('plays_off_rush');
     });
 
-    test('no select names a rank the tables lack', () => {
-        const q = teamLeadersQuery('cfb', 'total_gained_yards_off', { kind: 'all-time' });
-        expect(q.get('select')).not.toContain('total_gained_yards_off_rank');
-        expect(q.get('select')).toContain('net_adj_epa_rank');
+    test('no stat on the menu asks for a rank the live tables lack, which the API answers with a 400', () => {
+        // `ranked`: the menu stats with a _rank column in both leagues' live schemas, 2026-12-22
+        const menu = TEAM_LEADER_METRICS.flatMap((f) => f.metrics.map((m) => m.key));
+        expect(menu.length).toBeGreaterThan(150);
+        for (const m of menu) {
+            const select = teamLeadersQuery('cfb', m, { kind: 'season', season: 2025 }).get('select')!.split(',');
+            expect(select.includes(`${m}_rank`), m).toBe(fx.ranked.includes(m));
+        }
     });
 });
 
@@ -82,6 +91,11 @@ describe('programs', () => {
         expect(ranked.map((p) => [p.pos_team, p.seasons, p.first, p.value.toFixed(6)])).toEqual([
             ['Alabama', 23, 2004, '-0.116787'], ['Ohio State', 23, 2004, '-0.093060'], ['Georgia', 23, 2004, '-0.069957'],
             ['LSU', 23, 2004, '-0.061822'], ['Boston College', 23, 2004, '-0.040212']]);
+    });
+
+    test('a season total is averaged by season, not by plays', () => {
+        const rows = [[2010, 1000, 1000], [2011, 500, 500], [2012, 600, 600]].map(([season, v, plays]): TeamLeaderRow => ({ season, team_id: 1, pos_team: 'A', conference: null, plays_off: plays, yards_off: v }));
+        expect(rankPrograms(rows, 'yards_off')[0].value).toBe(700);
     });
 
     test('a renamed school is one program under its latest name; two seasons are not enough; a missing value is not a zero', () => {
@@ -125,6 +139,15 @@ describe('render', () => {
         const head = html.match(/id="team-leaders"[\s\S]*?<\/thead>/)![0];
         expect(rows[0].match(/<td/g)!.length).toBe(head.match(/<th[ >]/g)!.length);
         expect(html).toContain('data-flag="team-leaders"');
+        expect(html).not.toContain('team-leaders-total');
+    }, 60_000);
+
+    test('the canonical URL keeps the view, a total says what it favors, and a stat with no better side shows no season rank', async () => {
+        const html = await render('cfb', { rows: fx.cfb_all_time, metric: 'plays_def' });
+        expect(html).toMatch(/<link rel="canonical" href="[^"]*\/leaders\/teams\?sort=plays_def"/);
+        expect(html).toContain('id="team-leaders-total"');
+        expect(await render('cfb', { rows: fx.cfb_all_time, metric: 'playsgame_def' })).not.toContain('Season Rk');
+        expect(await render('cfb', { rows: fx.cfb_all_time })).toContain('Season Rk');
     }, 60_000);
 
     test('programs link the team page; the NFL calls them franchises', async () => {

@@ -47,13 +47,13 @@ const TEAM_TENDENCY_KEYS = ['season', 'pos_team_id', 'pos_team', 'games', 'plays
 const COACH_TENDENCY_KEYS = [...TEAM_TENDENCY_KEYS, 'coach', 'role'];
 const COACH_CAREER_KEYS = ['coach', 'role', 'teams', 'seasons', 'first_season', 'last_season', 'games', 'plays', 'drives'];
 
-async function requestTendencyTable<T>(table: string, keys: string[], filters: Record<string, string>, columns: string[] | undefined, league: League, timeoutMs?: number, strict = false): Promise<T[]> {
+async function requestTendencyTable<T>(table: string, keys: string[], filters: Record<string, string>, columns: string[] | undefined, league: League, timeoutMs?: number, strict = false, limit = COACH_ROW_LIMIT): Promise<T[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
     const metrics = columns && columns.length > 0 ? columns : coachMetricColumns(league);
     const payload: Record<string, string> = {
         ...filters,
         select: [...new Set([...keys, ...metrics])].join(','),
-        limit: String(COACH_ROW_LIMIT),
+        limit: String(limit),
     };
     try {
         const content = await requestTable<T>(table, {
@@ -62,7 +62,7 @@ async function requestTendencyTable<T>(table: string, keys: string[], filters: R
         });
         const rows = content.data;
         // a truncated board would rank against a partial field: fail loudly, never rank it
-        if (rows.length >= COACH_ROW_LIMIT) throw new Error(`${rows.length} rows hit the ${COACH_ROW_LIMIT}-row limit`);
+        if (rows.length >= limit) throw new Error(`${rows.length} rows hit the ${limit}-row limit`);
         return rows;
     } catch (err) {
         console.error(`ERROR while loading ${table} from SDV (${JSON.stringify(filters)}): ${err}`);
@@ -98,6 +98,13 @@ export async function retrieveTeamCoachSeasons({ team_id, league = 'cfb' }: { te
     } catch {
         return null; // requestTendencyTable logged it
     }
+}
+
+/** Every head-coach season with enough plays for a rank, for the all-time view; throws when the read fails, so an empty board is never shown as the truth. */
+export async function retrieveCoachAllSeasons({ league = 'cfb', columns, minPlays }: { league?: League; columns?: string[]; minPlays: number }): Promise<SDVCoachTendency[]> {
+    // 2,768 college seasons through 2025 (2026-12-22)
+    return requestTendencyTable<SDVCoachTendency>('coach_tendencies', COACH_TENDENCY_KEYS,
+        { role: 'HC', season__gte: String(LEAGUES[league].seasons[0]), plays__gte: String(minPlays) }, columns, league, undefined, true, 6000);
 }
 
 export async function retrieveCoachCareers({ league = 'cfb', columns }: { league?: League; columns?: string[] } = {}): Promise<SDVCoachCareer[]> {

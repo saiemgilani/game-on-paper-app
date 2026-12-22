@@ -1,0 +1,13 @@
+---
+import SpecialTeamsPage from "../../../components/leaderboards/SpecialTeamsPage.astro";
+import { loadSpecialTeams } from "../../../routes/teamLeaders";
+import { isFeatureEnabled } from "../../../utils/features";
+
+if (!isFeatureEnabled("special-teams-leaders", Astro.locals)) {
+    return Astro.rewrite("/404");
+}
+// the read and the cache policy run here, while the response headers are open
+const r = await loadSpecialTeams(Astro, 'nfl');
+---
+
+<SpecialTeamsPage {...r} />

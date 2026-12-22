@@ -1,5 +1,5 @@
 ---
-import { COACH_BOARDS, COACH_MIN_PLAYS, coachBoardColumns, coachGamesFloor, formatCoachCell, formatSeasonSpan, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow } from '../../utils/coaches';
+import { COACH_ALL_TIME_LIMIT, COACH_BOARDS, COACH_MIN_PLAYS, COACH_VIEW_SEASONS, coachBoardColumns, coachGamesFloor, formatCoachCell, formatSeasonSpan, numericValue, rankCoachRows, resolveCoachSort, sortCoachRows, splitByMinPlays, type CoachRow } from '../../utils/coaches';
 import { MEME_STRING_LIST } from '../../utils/constants';
 import { teamLogoUrl, leaguePath } from '../../utils/league';
 import { cleanField, countRegexMatches, generateColorRampValue } from '../../utils/misc';
@@ -15,11 +15,13 @@ interface Props {
     rows: CoachRow[]
     /** the early-season opt-out, kept on the column-header sort links */
     seasonView?: string
+    /** every coach's every season: a Season column, the top COACH_ALL_TIME_LIMIT rows, none below the floors */
+    allTime?: boolean
 }
 
-const { season, board, metric, rows, seasonView } = Astro.props;
+const { season, board, metric, rows, seasonView, allTime = false } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
-const careers = season === undefined;
+const careers = season === undefined && !allTime;
 const def = { ...COACH_BOARDS[board], columns: coachBoardColumns(COACH_BOARDS[board], league) };
 const sortKey = resolveCoachSort(board, metric, league);
 const sortColumn = def.columns.find((c) => c.key === sortKey) ?? def.columns[0];
@@ -29,7 +31,11 @@ const minPlays = careers ? COACH_MIN_PLAYS.careers : COACH_MIN_PLAYS.season;
 const floor = coachGamesFloor(def, sortColumn, careers);
 const minGames = floor && { key: floor.key, min: floor.min };
 const gamesLabel = floor?.label;
-const { qualified, partial } = splitByMinPlays(sortCoachRows(rows, sortColumn), minPlays, minGames);
+const split = splitByMinPlays(sortCoachRows(rows, sortColumn), minPlays, minGames);
+const { qualified } = split;
+const partial = allTime ? [] : split.partial;
+// ranked and shaded over every season that qualifies, then cut to the page's length
+const listed = allTime ? qualified.filter((r) => numericValue(r, sortKey) !== null).slice(0, COACH_ALL_TIME_LIMIT) : qualified;
 const ranks = rankCoachRows(qualified, sortKey);
 // every quality cell is shaded by its own column's rank, as the team grid does;
 // a style column (pace, pass rate, go rate) has no good end, so it stays plain
@@ -46,21 +52,21 @@ const shade = (row: CoachRow, key: string) => {
     const col = columnRank.get(key);
     return generateColorRampValue(col?.ranks.get(row) ?? null, col?.n ?? qualified.length, true) ?? '';
 };
-const hrefFor = (key: string) => (seasonView ? `?sort=${key}&season_view=${seasonView}` : `?sort=${key}`);
+const hrefFor = (key: string) => (allTime ? `?view=${COACH_VIEW_SEASONS}&sort=${key}` : seasonView ? `?sort=${key}&season_view=${seasonView}` : `?sort=${key}`);
 const arrow = sortColumn.lowerIsBetter ? 'up' : 'down';
 const teamHref = (row: CoachRow) => leaguePath(league, `/year/${row.season}/team/${row.pos_team_id}`);
 const logoSrc = (row: CoachRow) => teamLogoUrl(league, String(row.pos_team_id), false);
-const teamIds = careers ? [] : [...new Set(qualified.concat(partial).map((r) => String(r.pos_team_id)))];
+const teamIds = careers ? [] : [...new Set(listed.concat(partial).map((r) => String(r.pos_team_id)))];
 // Rk, Coach, Team|Teams, G|Seasons, Plays (unless the board drops it), then the board's metrics
 const showPlays = !def.hidePlays;
-const totalColumns = (showPlays ? 5 : 4) + def.columns.length;
+const totalColumns = (showPlays ? 5 : 4) + (allTime ? 1 : 0) + def.columns.length;
 // board options (the situations board): a sticky coach column for phones, and the
 // top `pageSize` rows with the rest server-rendered but hidden until "Show all"
 const sticky = def.stickyCoach === true;
 const coachCellClass = sticky ? 'text-left text-nowrap coach-name-cell' : 'text-left text-nowrap';
-const total = qualified.length + partial.length;
+const total = listed.length + partial.length;
 const pageSize = def.pageSize;
-const paged = pageSize !== undefined && total > pageSize;
+const paged = !allTime && pageSize !== undefined && total > pageSize;
 const shown = paged ? pageSize : Infinity;
 /** a row's class past the page: undefined keeps an unpaged board's markup as it was */
 const more = (index: number, base?: string) => (index >= shown ? (base ? `${base} coach-more` : 'coach-more') : base);
@@ -114,6 +120,7 @@ function formatTeamStrings(teams?: string | number | null): string {
                     <thead>
                         <tr>
                             <th class="text-right text-nowrap" colspan="1">Rk</th>
+                            {allTime && <th class="text-center" colspan="1">Season</th>}
                             <th class={coachCellClass} colspan="1">Head Coach</th>
                             {careers ? (
                                 <Fragment>
@@ -136,9 +143,10 @@ function formatTeamStrings(teams?: string | number | null): string {
                         </tr>
                     </thead>
                     <tbody>
-                        {qualified.map((row, i) => (
+                        {listed.map((row, i) => (
                             <tr class={more(i)}>
                                 <td class="text-right" colspan="1">{ranks[i] ?? '—'}</td>
+                                {allTime && <td class="text-center" colspan="1">{row.season}</td>}
                                 <td class={coachCellClass} colspan="1"><strong>{formatCoachString(row)}</strong></td>
                                 {careers ? (
                                     <Fragment>

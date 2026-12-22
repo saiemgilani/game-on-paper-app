@@ -1,28 +1,38 @@
-/** Page-side step of the Team Leaders board (/leaders/teams and the /nfl twin): the controls, the read and the cache policy. */
+/** Page-side step of the /leaders/* boards and their /nfl twins: the controls, the read and the cache policy. */
 import type { AstroGlobal } from 'astro';
-import { sdvIngestStamp, sdvPin } from '../resources/sdv';
+import { sdvIngestStamp, sdvPin, type SdvPin } from '../resources/sdv';
+import { retrieveSpecialTeams } from '../resources/specialTeams';
 import { retrieveTeamLeaders } from '../resources/teamLeaders';
 import { freshnessStamp } from '../utils/freshness';
+import { parseSpecial, SPECIAL_BOARDS, type SpecialRow, type SpecialView } from '../utils/specialTeams';
 import { parseTeamLeaders, type FootballLeague, type TeamLeaderRow, type TeamLeadersView } from '../utils/teamLeaders';
 import { ALL_TIME_CACHE } from './allTime';
+import { uncacheable } from './player';
 
-export interface TeamLeadersLoad {
-    metric: string;
-    view: TeamLeadersView;
+interface BoardRead<T> {
     /** null: the read failed */
-    rows: TeamLeaderRow[] | null;
+    rows: T[] | null;
     stamp: ReturnType<typeof freshnessStamp> | null;
+}
+export type TeamLeadersLoad = BoardRead<TeamLeaderRow> & { metric: string; view: TeamLeadersView };
+export type SpecialTeamsLoad = BoardRead<SpecialRow> & { view: SpecialView };
+
+async function readBoard<T>(Astro: AstroGlobal, league: FootballLeague, table: string, read: (pin?: SdvPin) => Promise<T[] | null>): Promise<BoardRead<T>> {
+    Astro.locals.league = league;
+    const pin = sdvPin(await sdvIngestStamp(league, table));
+    const rows = await read(pin);
+    // the all-time player boards' policy (routes/allTime.ts): a failed read is never cached
+    if (rows === null) uncacheable(Astro);
+    else try { (Astro as any).cache?.set(ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
+    return { rows, stamp: pin?.held ? freshnessStamp(pin.version) : null };
 }
 
 export async function loadTeamLeaders(Astro: AstroGlobal, league: FootballLeague): Promise<TeamLeadersLoad> {
-    Astro.locals.league = league;
     const { metric, view } = parseTeamLeaders(Astro.url.searchParams, league);
-    const pin = sdvPin(await sdvIngestStamp(league, 'team_summaries'));
-    const rows = await retrieveTeamLeaders(league, metric, view, pin);
-    // the all-time player boards' policy (routes/allTime.ts): a failed read is never cached
-    try { (Astro as any).cache?.set(rows === null ? false : ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
-    if (rows === null) {
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
-    }
-    return { metric, view, rows, stamp: pin?.held ? freshnessStamp(pin.version) : null };
+    return { metric, view, ...await readBoard(Astro, league, 'team_summaries', (pin) => retrieveTeamLeaders(league, metric, view, pin)) };
+}
+
+export async function loadSpecialTeams(Astro: AstroGlobal, league: FootballLeague): Promise<SpecialTeamsLoad> {
+    const view = parseSpecial(Astro.url.searchParams, league);
+    return { view, ...await readBoard(Astro, league, SPECIAL_BOARDS[view.board].table, (pin) => retrieveSpecialTeams(league, view, pin)) };
 }

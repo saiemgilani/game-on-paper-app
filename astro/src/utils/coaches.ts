@@ -105,6 +105,26 @@ export const COACH_BOARDS: Record<string, CoachBoard> = {
             style(pct('pass_rate_trailing', 'Trailing', 'Pass rate while behind on the scoreboard')),
         ],
     },
+    // ACC-2026-0450: what the Run/Pass and Efficiency boards leave out, the same numbers split by play type and down
+    splits: {
+        slug: 'splits',
+        title: 'Run/Pass Splits',
+        defaultSort: 'epa_per_pass',
+        flag: 'coach-all-time',
+        // an option offense throws 100 passes a season, and Army's 2018 would lead EPA per pass over all of history
+        minGames: { season: 200, careers: 1000 },
+        previousSeasonEarly: true,
+        columns: [
+            { ...num('epa_per_rush', 'EPA/Rush', 'Expected points added per rush', 'num2'), games: 'rushes', gamesLabel: 'rushes' },
+            { ...num('epa_per_pass', 'EPA/Pass', 'Expected points added per dropback', 'num2'), games: 'passes', gamesLabel: 'passes' },
+            { ...pct('success_rate_rush', 'Rush Success', 'Share of rushes with positive EPA'), games: 'rushes', gamesLabel: 'rushes' },
+            { ...pct('success_rate_pass', 'Pass Success', 'Share of dropbacks with positive EPA'), games: 'passes', gamesLabel: 'passes' },
+            { ...num('ypp_rush', 'Yards/Rush', 'Yards per rush', 'num1'), games: 'rushes', gamesLabel: 'rushes' },
+            { ...num('ypp_pass', 'Yards/Pass', 'Yards per dropback', 'num1'), games: 'passes', gamesLabel: 'passes' },
+            style(pct('pass_rate_standard_down', 'Standard Down Pass', 'Pass rate on first down, second and under 8, and third or fourth and under 5')),
+            style(pct('pass_rate_passing_down', 'Passing Down Pass', 'Pass rate on second and 8 or more, and third or fourth and 5 or more')),
+        ],
+    },
     efficiency: {
         slug: 'efficiency',
         title: 'Efficiency',
@@ -244,6 +264,10 @@ export function isCoachBoardPath(pathname: string): boolean {
     const p = pathname === '/nfl' || pathname.startsWith('/nfl/') ? pathname.slice(4) || '/' : pathname;
     return /^\/coaches(\/|$)/.test(p) || /^\/year\/[^/]+\/coaches(\/|$)/.test(p);
 }
+
+/** `/coaches/<board>?view=seasons` ('coach-all-time'): every coach's every season on one board, the top COACH_ALL_TIME_LIMIT listed. */
+export const COACH_VIEW_SEASONS = 'seasons';
+export const COACH_ALL_TIME_LIMIT = 100;
 
 /** Rows with fewer plays sit below a divider, unranked: interim stints and partial seasons. */
 export const COACH_MIN_PLAYS = { season: 300, careers: 1500 } as const;

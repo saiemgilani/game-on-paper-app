@@ -84,6 +84,7 @@ const bball = football ? null : (() => {
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/passing`)}>Passing</a></li>
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/rushing`)}>Rushing</a></li>
                             <li><a class="dropdown-item" href={lp(`/year/${METRIC_YEAR}/players/receiving`)}>Receiving</a></li>
+                            {isFeaturePublic("special-teams-leaders", Astro.locals) && (<li><a class="dropdown-item" href={carryAdminParams(lp("/leaders/special-teams"), Astro.url.search)} id="nav-special-teams-leaders">Special Teams</a></li>)}
                             {/* behind the 'all-time-leaderboards' flag (on): an admin ?flags=all-time-leaderboards:off drops the entry, and middleware 404s the boards */}
                             {isFeatureEnabled("all-time-leaderboards", Astro.locals) && (
                                 <li><a class="dropdown-item" href={lp("/all-time/players/passing")}>All-Time{pm("/all-time/players/passing")}</a></li>

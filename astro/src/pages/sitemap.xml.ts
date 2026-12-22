@@ -164,7 +164,8 @@ function buildEntries(): SitemapEntry[] {
         if (FLAGS['champions'] === 'on') out.push({ loc: lp('/history/champions'), lastmod: today, changefreq: 'monthly', priority: '0.5' });
         // the Form page (S1) once its flag is public: the season being played, the one that moves every week
         if (FLAGS['form'] === 'on') out.push({ loc: lp(`/year/${METRIC_YEAR}/form`), lastmod: today, changefreq: 'daily', priority: '0.6' });
-        // the Team Leaders board (ACC-2026-0450) once its flag is public
+        // the Team Leaders and Special Teams boards (ACC-2026-0450) once their flags are public
+        if (FLAGS['special-teams-leaders'] === 'on') out.push({ loc: lp('/leaders/special-teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         if (FLAGS['team-leaders'] === 'on') out.push({ loc: lp('/leaders/teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         // the league small multiples (S11) once their flag is public
         if (FLAGS['league-multiples'] === 'on') out.push({ loc: lp('/charts/league'), lastmod: today, changefreq: 'weekly', priority: '0.5' });

@@ -293,6 +293,16 @@ export const football = {
     'team-leaders': {
         leagues: ['cfb', 'nfl'], routes: ['/leaders/teams', '/leaders/teams?season=2025&sort=success_off_rush', '/leaders/teams?view=programs&sort=EPAplay_def', '/nfl/leaders/teams'],
         reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960],
-        todo: 'owner decides whether the all-time and programs views are free or a Plus page, as the all-time player boards are once gop-plus is on',
+        todo: 'owner decides whether the all-time and programs views are free or a Plus page, as the all-time player boards are once gop-plus is on, and about the menu stats the chart builder gates then (havoc, line yards)',
+    },
+    'special-teams-leaders': {
+        leagues: ['cfb', 'nfl'], routes: ['/leaders/special-teams', '/leaders/special-teams?view=punting&season=2025', '/leaders/special-teams?view=kick-returns', '/nfl/leaders/special-teams'],
+        reads: ['cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/usage_st_returners', 'nfl/usage_st_kickers', 'nfl/usage_st_punters', 'nfl/usage_st_returners'], gates: ['owner-decision'], prs: [960],
+        todo: 'about half of the 2023 college returns are missing from usage_st_returners (the page says so); a producer fix and reload needs the owner',
+    },
+    'coach-all-time': {
+        leagues: ['cfb', 'nfl'], routes: ['/coaches/efficiency?view=seasons', '/coaches/splits', '/year/2025/coaches/splits', '/nfl/coaches/fourth-downs?view=seasons'],
+        reads: ['cfb/coach_tendencies', 'nfl/coach_tendencies', 'cfb/coach_careers', 'nfl/coach_careers'], gates: ['owner-decision'], prs: [960],
+        todo: '87 college team-seasons at seven renamed schools have no coach row, so the all-time view misses them; the producer fix and reload needs the owner',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

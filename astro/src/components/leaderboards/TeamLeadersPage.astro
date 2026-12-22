@@ -17,7 +17,7 @@ import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } f
 import { datasetJsonLd } from "../../utils/seo";
 import {
     formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, TEAM_LEADERS_COMPANIONS, TEAM_LEADERS_LIMIT,
-    TEAM_LEADERS_MIN_PLAYS, TEAM_LEADER_METRICS, teamLeadersPath, type TeamLeadersView,
+    TEAM_LEADERS_MIN_PLAYS, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
 } from "../../utils/teamLeaders";
 import "../../styles/bootstrap-icons-subset.css";
 
@@ -55,11 +55,13 @@ const columns = [metric, ...TEAM_LEADERS_COMPANIONS.filter((m) => m !== metric)]
 const rampSize = view.kind === "season" ? (teams?.length ?? 0) : teamCount;
 const shade = (m: string, rank: unknown, size = rampSize) =>
     metricHasBetterSide(m) && rank !== null && rank !== undefined ? generateColorRampValue(Number(rank), size, true) : null;
+// the producer ranks a stat with no better side lowest first on defense, which would contradict the page's highest first
+const seasonRank = allTime && hasRank(metric) && metricHasBetterSide(metric);
 const arrow = `bi bi-arrow-${lowLeads(metric) ? "up" : "down"}`;
 const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
 ---
 
-<GenericPage title={`${h1}: ${title} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} breadcrumbs={breadcrumbs}
+<GenericPage title={`${h1}: ${title} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs}
     jsonLd={[datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageUrl, season: view.kind === "season" ? String(view.season) : `${first}/${last}`, league, variables: [title] })]}>
     <div class="container" data-flag="team-leaders">
         <div class="row mb-3">
@@ -69,7 +71,8 @@ const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
                 <PhoneFold>
                 {allTime && <p class="m-0 mb-2 text-muted text-small">The top {TEAM_LEADERS_LIMIT} team-seasons by {title}. A season needs at least {TEAM_LEADERS_MIN_PLAYS} plays. Cells are shaded by the team's rank within its own season.</p>}
                 {view.kind === "season" && <p class="m-0 mb-2 text-muted text-small">Every {pool} team by {title}. Cells are shaded by {pool} rank.</p>}
-                {view.kind === "programs" && <p class="m-0 mb-2 text-muted text-small">Each {programNoun.toLowerCase()}'s average season by {title}, weighted by plays, over its seasons with at least {TEAM_LEADERS_MIN_PLAYS} plays. A {programNoun.toLowerCase()} needs {PROGRAM_MIN_SEASONS} of them.{league === "cfb" && " Listed under its latest name and conference."}</p>}
+                {view.kind === "programs" && <p class="m-0 mb-2 text-muted text-small">Each {programNoun.toLowerCase()}'s average season by {title}{isTotal(metric) ? '' : ', weighted by plays'}, over its seasons with at least {TEAM_LEADERS_MIN_PLAYS} plays. A {programNoun.toLowerCase()} needs {PROGRAM_MIN_SEASONS} of them.{league === "cfb" && " Listed under its latest name and conference."}</p>}
+                {view.kind !== "season" && isTotal(metric) && <p class="m-0 mb-2 text-muted text-small" id="team-leaders-total">{title} is a season total, so a longer season ranks higher.</p>}
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>
@@ -82,7 +85,7 @@ const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
                     </div>
                     <div class="col-auto mb-3 mb-sm-0">
                         <select class="form-select form-select-md" aria-label="Metric" onchange={SELECT_NAV}>
-                            {TEAM_LEADER_METRICS.map((f) => (
+                            {teamLeaderMetrics(view).map((f) => (
                                 <optgroup label={f.family}>
                                     {f.metrics.map((m) => <option value={teamLeadersPath(league, m.key, view)} selected={m.key === metric}>{m.label}</option>)}
                                 </optgroup>
@@ -107,7 +110,7 @@ const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
                             {programs
                                 ? <Fragment><th class="text-center">{title} <i class={arrow}></i></th><th class="text-center">Seasons</th><th class="text-center">First</th><th class="text-center">Last</th></Fragment>
                                 : columns.map((m) => <th class="text-center">{metricTitle(m, true)}{m === metric && <Fragment> <i class={arrow}></i></Fragment>}</th>)}
-                            {allTime && hasRank(metric) && <th class="text-center">Season Rk</th>}
+                            {seasonRank && <th class="text-center">Season Rk</th>}
                             <th class="text-left">Conference</th>
                         </tr>
                     </thead>
@@ -129,7 +132,7 @@ const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
                                 {allTime && <td class="text-center numeral">{t.season}</td>}
                                 <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${t.season}/team/${t.team_id}`)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={teamLogoUrl(league, t.team_id, false)} alt="" loading="lazy" /><strong>{cleanField(t, "pos_team")}</strong></a></td>
                                 {columns.map((m) => <td class:list={["text-center numeral", shade(m, t[`${m}_rank`])]}>{formatTeamStat(m, t[m])}</td>)}
-                                {allTime && hasRank(metric) && <td class="text-center numeral">{t[`${metric}_rank`] == null ? "-" : formatRank(Number(t[`${metric}_rank`]))}</td>}
+                                {seasonRank && <td class="text-center numeral">{t[`${metric}_rank`] == null ? "-" : formatRank(Number(t[`${metric}_rank`]))}</td>}
                                 <td class="text-left text-nowrap">{t.conference ?? "-"}</td>
                             </tr>
                         ))}

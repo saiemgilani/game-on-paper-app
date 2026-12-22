@@ -21,10 +21,18 @@ export const PROGRAM_MIN_SEASONS = 3;
 /** Shown beside whichever stat is sorted. */
 export const TEAM_LEADERS_COMPANIONS = ['net_adj_epa', 'adj_off_epa', 'adj_def_epa', 'EPAplay_off', 'EPAplay_def'];
 
-/** Run-blocking stats have no pass-play value: the tables carry these columns empty (every CFB row, all but 5 of 893 NFL rows, 2026-12-22). */
-const NO_VALUE = /^(play_stuffed|line_yards|opportunity_rate)_(off|def)_pass$/;
+/** Run-blocking stats have no pass-play value: the tables carry these columns empty (every CFB row, all but 5 of 893 NFL rows, 2026-12-22).
+ *  The pass rate on pass plays (and rush on rush) is 100% for everyone. */
+const NO_VALUE = /^(play_stuffed|line_yards|opportunity_rate)_(off|def)_pass$|^(pass|rush)rate_(off|def)_\3$/;
 export const TEAM_LEADER_METRICS: RailFamily[] = metricRail(undefined, true)
     .map((f) => ({ ...f, metrics: f.metrics.filter((m) => !NO_VALUE.test(m.key)) }));
+
+/** A season's running total rather than a rate: it grows with the games played. */
+export const isTotal = (metric: string): boolean => /^((TEPA|yards|plays|drives|turnovers|total_(available|gained)_yards)_|turnover_margin$)/.test(metric);
+
+/** The menu of a view. Over many seasons the lowest total belongs to the shortest season (2020's, and the one being played), so those stats are ranked within one season only. */
+export const teamLeaderMetrics = (view: TeamLeadersView): RailFamily[] => (view.kind === 'season' ? TEAM_LEADER_METRICS
+    : TEAM_LEADER_METRICS.map((f) => ({ ...f, metrics: f.metrics.filter((m) => !(isTotal(m.key) && lowLeads(m.key))) })));
 
 export interface TeamLeaderRow {
     season: number
@@ -36,17 +44,14 @@ export interface TeamLeaderRow {
 
 export interface ProgramRow { team_id: number | string; pos_team: string; conference: string | null; seasons: number; first: number; last: number; value: number }
 
-/** Is this the board's URL? The namespace the flag gates (middleware.ts). */
-export const isTeamLeadersPath = (pathname: string): boolean => /^(\/nfl)?\/leaders\/teams\/?$/.test(pathname);
-
 /** The stat and view a URL asks for. The stat reaches the Data API's select, so one the menu does not list falls back; so does a season the site has no pages for. */
 export function parseTeamLeaders(params: URLSearchParams, league: FootballLeague): { metric: string; view: TeamLeadersView } {
-    const sort = params.get('sort');
-    const metric = sort && TEAM_LEADER_METRICS.some((f) => f.metrics.some((m) => m.key === sort)) ? sort : TEAM_LEADERS_DEFAULT;
-    if (params.get('view') === 'programs') return { metric, view: { kind: 'programs' } };
     const raw = params.get('season') ?? '';
     const season = /^\d{4}$/.test(raw) ? Number(raw) : null;
-    return { metric, view: season !== null && LEAGUES[league].seasons.includes(season) ? { kind: 'season', season } : { kind: 'all-time' } };
+    const view: TeamLeadersView = params.get('view') === 'programs' ? { kind: 'programs' }
+        : season !== null && LEAGUES[league].seasons.includes(season) ? { kind: 'season', season } : { kind: 'all-time' };
+    const sort = params.get('sort');
+    return { metric: sort && teamLeaderMetrics(view).some((f) => f.metrics.some((m) => m.key === sort)) ? sort : TEAM_LEADERS_DEFAULT, view };
 }
 
 export function teamLeadersPath(league: FootballLeague, metric: string, view: TeamLeadersView): string {
@@ -81,14 +86,15 @@ export function formatTeamStat(metric: string, value: unknown): string {
 }
 
 /**
- * Each program's average season, weighted by the plays behind the stat, best first. Keyed on the team id, so a school that
+ * Each program's average season, weighted by the plays behind the stat (a season total is not), best first. Keyed on the team id, so a school that
  * changed its name is one program; it is listed under its latest counted season's name and conference.
  */
 export function rankPrograms(rows: TeamLeaderRow[], metric: string): ProgramRow[] {
     const plays = playsColumn(metric);
     const programs = new Map<string, ProgramRow & { weight: number; sum: number }>();
     for (const r of rows) {
-        const [value, weight] = [r[metric], r[plays]].map((x) => (x === null || x === undefined ? NaN : Number(x)));
+        // a total is averaged season by season: weighted by plays, a long season would count twice over
+        const [value, weight] = [r[metric], isTotal(metric) ? 1 : r[plays]].map((x) => (x === null || x === undefined ? NaN : Number(x)));
         if (!Number.isFinite(value) || !(weight > 0)) continue;
         const key = String(r.team_id);
         const p = programs.get(key) ?? { team_id: r.team_id, pos_team: r.pos_team, conference: r.conference, seasons: 0, first: r.season, last: r.season, value: 0, weight: 0, sum: 0 };

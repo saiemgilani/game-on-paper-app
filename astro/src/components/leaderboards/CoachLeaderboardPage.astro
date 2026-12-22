@@ -3,7 +3,8 @@ import { SELECT_NAV } from "../../utils/adminView";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { retrieveCoachCareers, retrieveCoachTendencies, retrieveTeamSummaries } from "../../resources/sdv";
 import { CURRENT_YEAR, METRIC_YEAR } from "../../utils/constants";
-import { COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, coachBoardColumns, coachBoardSlugs, coachColumnSources, coachGamesFloor, coachRankedCount, numericValue, resolveCoachSort, teamsWithoutCoach, withDerivedColumns, withSchoolNames, type CoachRow } from "../../utils/coaches";
+import { COACH_ALL_TIME_LIMIT, COACH_BOARDS, COACH_EARLY_SEASON_MIN_RANKED, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, COACH_VIEW_SEASONS, coachBoardColumns, coachBoardSlugs, coachColumnSources, coachGamesFloor, coachRankedCount, numericValue, resolveCoachSort, teamsWithoutCoach, withDerivedColumns, withSchoolNames, type CoachRow } from "../../utils/coaches";
+import { isFeatureEnabled } from "../../utils/features";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { cleanField } from "../../utils/misc";
 import { COACH_BOARD_COPY, datasetJsonLd } from "../../utils/seo";
@@ -16,12 +17,15 @@ interface Props {
     metric: string
     /** 'current' renders the current season even while it is too sparse to rank (`?season_view=current`) */
     seasonView?: typeof COACH_SEASON_VIEW_CURRENT
+    /** the all-time view's rows (?view=seasons, 'coach-all-time'), read by the page; null is a failed read, absent every other view */
+    allSeasons?: CoachRow[] | null
 }
 
-const { season: requestedSeason, board, metric, seasonView } = Astro.props;
+const { season: requestedSeason, board, metric, seasonView, allSeasons } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
-const careers = requestedSeason === undefined;
+const allTime = allSeasons !== undefined;
+const careers = requestedSeason === undefined && !allTime;
 const def = COACH_BOARDS[board];
 const copy = COACH_BOARD_COPY[board];
 
@@ -29,7 +33,9 @@ const copy = COACH_BOARD_COPY[board];
 const columnKeys = [...new Set(coachBoardColumns(def, league).flatMap(coachColumnSources))];
 const seasonRows = async (y: number) => withDerivedColumns(await retrieveCoachTendencies({ season: y, league, columns: columnKeys }));
 let season = requestedSeason;
-let rows: CoachRow[] = requestedSeason === undefined
+let rows: CoachRow[] = allTime
+    ? withDerivedColumns(allSeasons ?? [])
+    : requestedSeason === undefined
     ? withDerivedColumns(await retrieveCoachCareers({ league, columns: columnKeys }))
     : await seasonRows(requestedSeason);
 
@@ -53,11 +59,13 @@ if (requestedSeason === CURRENT_YEAR && def.previousSeasonEarly && seasonView !=
 const seasonOrNull = season ?? null;
 
 // the season boards live under the year; careers under a bare /coaches
-const boardBase = careers ? leaguePath(league, '/coaches') : leaguePath(league, `/year/${season}/coaches`);
-const pageUrl = `${boardBase}/${board}`;
-const pageTitle = copy.title(seasonOrNull, league);
-const heading = copy.h1(seasonOrNull, league);
-const description = copy.description(seasonOrNull, league);
+const boardBase = careers || allTime ? leaguePath(league, '/coaches') : leaguePath(league, `/year/${season}/coaches`);
+const viewQuery = allTime ? `?view=${COACH_VIEW_SEASONS}` : '';
+const pageUrl = `${boardBase}/${board}${viewQuery}`;
+const allTimeHeading = `${cfg.shortName} All-Time Coach Seasons: ${def.title}`;
+const pageTitle = allTime ? `${allTimeHeading} | Game on Paper` : copy.title(seasonOrNull, league);
+const heading = allTime ? allTimeHeading : copy.h1(seasonOrNull, league);
+const description = allTime ? `The top ${COACH_ALL_TIME_LIMIT} single seasons by a ${cfg.shortName} head coach: ${copy.variables.join(', ')}.` : copy.description(seasonOrNull, league);
 // the seasons the tables can hold; the current season redirects, so it is not offered
 const seasons = cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b - a);
 
@@ -67,7 +75,7 @@ const seasons = cfg.seasons.filter((y) => y <= METRIC_YEAR).toSorted((a, b) => b
 // to the site's index, utils/coaches.ts withSchoolNames).
 const fbsTeams = league === 'cfb' && rows.length > 0
     ? (await retrieveTeamSummaries({ season: season ?? METRIC_YEAR, league, columns: ['EPAplay_off'] }))
-        .filter((t) => careers || t.season == season) as unknown as CoachRow[]
+        .filter((t) => careers || allTime || t.season == season) as unknown as CoachRow[]
     : [];
 if (league === 'cfb') {
     rows = withSchoolNames(rows, new Map(fbsTeams.map((t) => [String(t.team_id), String(t.pos_team ?? '')] as [string, string]).filter(([, name]) => name)));
@@ -76,7 +84,7 @@ if (league === 'cfb') {
 // A college coach is credited with a team-season only when he led 80% of its
 // games, so a school that changed coach mid-season has no row: name those FBS
 // teams (team_summaries is FBS only) rather than drop them silently.
-const uncoached = league === 'cfb' && !careers && rows.length > 0
+const uncoached = league === 'cfb' && !careers && !allTime && rows.length > 0
     ? teamsWithoutCoach(fbsTeams, rows, (t) => cleanField(t, 'pos_team'))
     : [];
 
@@ -93,7 +101,7 @@ const dataset = datasetJsonLd({
     name: heading,
     description,
     url: pageUrl,
-    season: careers ? careerInterval() : season,
+    season: careers ? careerInterval() : allTime ? `${seasons.at(-1)}/${seasons[0]}` : season,
     league,
     variables: copy.variables,
 });
@@ -102,6 +110,11 @@ const breadcrumbs: PageBreadcrumb[] = careers
     ? [
         { title: "Head Coaches", active: false },
         { title: "Careers", url: boardBase, active: false },
+        { title: def.title, url: pageUrl, active: true },
+    ]
+    : allTime ? [
+        { title: "Head Coaches", active: false },
+        { title: "All-Time Seasons", url: `${boardBase}/${board}${viewQuery}`, active: false },
         { title: def.title, url: pageUrl, active: true },
     ]
     : [
@@ -119,23 +132,25 @@ const hasRecords = def.columns.some((c) => c.record);
 // (its own sort kept). The page is a copy of last season's board, so it canonicalises there.
 const earlyFloors = floor ? `${COACH_MIN_PLAYS.season} plays and ${floor.min === 1 ? `any ${floor.label}` : `${floor.min} ${floor.label}`}` : `${COACH_MIN_PLAYS.season} plays`;
 const earlyHref = early && `${leaguePath(league, `/year/${early.season}/coaches/${board}`)}?${new URLSearchParams([...(sortKey !== def.defaultSort ? [['sort', sortKey]] : []), ['season_view', COACH_SEASON_VIEW_CURRENT]]).toString()}`;
-const subtitle = careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
+const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCase()}` : careers ? `Head coach ${def.title.toLowerCase()} across every season` : `Head coach ${def.title.toLowerCase()} during the ${season} season`;
 ---
 
-<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]} heading={heading} canonicalPath={early ? pageUrl : undefined}>
+<GenericPage title={pageTitle} subtitle={subtitle} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]} heading={heading} canonicalPath={early || allTime ? pageUrl : undefined}>
     <div class="container">
         {early && (
             <p class="alert alert-info coach-early-season" role="note">Early in {early.season}, only {early.ranked} {early.ranked === 1 ? 'coach has' : 'coaches have'} the {earlyFloors} a rank needs, so this shows {season}. <a href={earlyHref}>See {early.season} so far →</a></p>
         )}
         <div class="row mb-3">
             <div class="col-lg-7 col-xs-12 mb-xs-3">
-                <h3>{careers ? `${cfg.shortName} Head Coach Careers: ${def.title}` : `${season} ${cfg.shortName} Head Coaches: ${def.title}`}</h3>
+                <h3>{allTime ? allTimeHeading : careers ? `${cfg.shortName} Head Coach Careers: ${def.title}` : `${season} ${cfg.shortName} Head Coaches: ${def.title}`}</h3>
                 <p class="m-0 mb-2 text-muted">{copy.intro}</p>
                 <p class="m-0 text-muted text-small">
-                    {careers
+                    {allTime
+                        ? <Fragment>The top {COACH_ALL_TIME_LIMIT} seasons since {seasons.at(-1)}. A season needs at least {COACH_MIN_PLAYS.season} plays{floor && ` and ${floor.min} ${floor.label}`}. Cells are shaded by rank among every season that qualifies.</Fragment>
+                        : careers
                         ? <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.careers} plays are listed below the divider without a rank.</Fragment>
                         : <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
-                    {floor && ` So are coaches with ${minGamesText(floor.min, floor.label)}, the situation the board is sorted by.`}
+                    {floor && !allTime && ` So are coaches with ${minGamesText(floor.min, floor.label)}, the situation the board is sorted by.`}
                     {hasRecords && (league === 'nfl' ? ' A situation shows the wins out of its games and the share won; a tie is not a win.' : ' A situation shows the record (wins–losses) and the share won; losses are games not won.')}
                     {league === 'cfb' && " Includes all games (including bowls/CFP and those against FCS opponents)."}{league === 'nfl' && " Regular season and playoffs."}
                 </p>
@@ -151,6 +166,7 @@ const subtitle = careers ? `Head coach ${def.title.toLowerCase()} across every s
                             <label class="visually-hidden" for="coach-season">Season</label>
                             <select id="coach-season" class="form-select form-select-md" onchange={SELECT_NAV}>
                                 <option value={leaguePath(league, `/coaches/${board}`)}>Career</option>
+                                {isFeatureEnabled('coach-all-time', Astro.locals) && <option data-flag="coach-all-time" value={`${leaguePath(league, `/coaches/${board}`)}?view=${COACH_VIEW_SEASONS}`} selected={allTime}>All-Time</option>}
                                 {seasons.map((y) => (
                                     <option value={leaguePath(league, `/year/${y}/coaches/${board}`)} selected={y === season}>{y}</option>
                                 ))}
@@ -160,7 +176,7 @@ const subtitle = careers ? `Head coach ${def.title.toLowerCase()} across every s
                             <label class="visually-hidden" for="coach-board">Leaderboard option</label>
                             <select id="coach-board" class="form-select form-select-md" onchange={SELECT_NAV}>
                                 {coachBoardSlugs(Astro.locals).map((b) => (
-                                    <option value={`${boardBase}/${b}`} selected={b === board}>{COACH_BOARDS[b].title}</option>
+                                    <option value={`${boardBase}/${b}${viewQuery}`} selected={b === board}>{COACH_BOARDS[b].title}</option>
                                 ))}
                             </select>
                         </div>
@@ -169,5 +185,7 @@ const subtitle = careers ? `Head coach ${def.title.toLowerCase()} across every s
             </div>
         </div>
     </div>
-    <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} />
+    {allSeasons === null
+        ? <div class="container"><p class="text-muted" id="coach-seasons-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p></div>
+        : <CoachLeaderboardTable season={season} board={board} metric={metric} rows={rows} seasonView={seasonView} allTime={allTime} />}
 </GenericPage>

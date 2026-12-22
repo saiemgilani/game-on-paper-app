@@ -1,0 +1,153 @@
+import { readFileSync } from 'node:fs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { loadRenderers } from 'astro:container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { specialTeamsQuery } from '../src/resources/specialTeams';
+import { loadCoachAllSeasons } from '../src/routes/leaderboards';
+import { formatSpecial, parseSpecial, SPECIAL_BOARDS, specialGaps, specialPath, type SpecialRow } from '../src/utils/specialTeams';
+
+// 'special-teams-leaders' and 'coach-all-time' (ACC-2026-0450). Rows are the live Data API's (fixtures/leaders-more.json, 2026-12-22).
+const fx = JSON.parse(readFileSync(new URL('./fixtures/leaders-more.json', import.meta.url)).toString());
+const params = (s: string) => new URLSearchParams(s);
+const kicking = (key: string) => SPECIAL_BOARDS.kicking.stats.find((s) => s.key === key)!;
+let container: AstroContainer;
+beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
+const body = (html: string) => html.split('<tbody>')[1].split('</tbody>')[0].split('<tr').slice(1);
+const cellsMatchHead = (html: string, row: string) => expect(row.match(/<td/g)!.length).toBe(html.match(/<thead>[\s\S]*?<\/thead>/)![0].match(/<th[ >]/g)!.length);
+
+describe('special teams controls and read', () => {
+    test('a URL round-trips, and anything the menus do not list falls back', () => {
+        for (const url of ['/leaders/special-teams', '/leaders/special-teams?view=punting&season=2025&sort=punt_epa', '/leaders/special-teams?view=kick-returns']) {
+            expect(specialPath('cfb', parseSpecial(new URL(url, 'https://x.y').searchParams, 'cfb'))).toBe(url);
+        }
+        expect(parseSpecial(params('view=constructor&sort=player_id&season=2003'), 'cfb')).toEqual({ board: 'kicking', sort: 'fg_made', season: null });
+        // a stat of another board is not this one's
+        expect(parseSpecial(params('view=punting&sort=fg_made'), 'nfl').sort).toBe('punt_net_avg');
+        expect(parseSpecial(params('season=2003'), 'nfl').season).toBe(2003);
+    });
+
+    test('a rate needs its count; a total needs one try', () => {
+        const q = (s: string) => specialTeamsQuery('cfb', parseSpecial(params(s), 'cfb'));
+        expect(q('sort=fg_pct').get('fg_attempts__gte')).toBe('10');
+        expect(q('').get('fg_attempts__gte')).toBe('1');
+        expect(q('').get('season__gte')).toBe('2004');
+        expect(q('view=punt-returns&sort=punt_return_avg').get('punt_returns__gte')).toBe('10');
+        expect(q('season=2025').get('season')).toBe('2025');
+        expect(q('season=2025').has('season__gte')).toBe(false);
+    });
+
+    test('the 109-yard field goal is neither ranked nor shown', () => {
+        expect(specialTeamsQuery('cfb', parseSpecial(params('sort=fg_long'), 'cfb')).get('fg_long__lte')).toBe('70');
+        const [bad] = fx.cfb_long_error as SpecialRow[];
+        expect(bad.fg_long).toBe(109);
+        expect(formatSpecial('cfb', bad, kicking('fg_long'))).toBe('-');
+        expect(formatSpecial('cfb', bad, kicking('fg_made'))).toBe('7');
+        expect(formatSpecial('cfb', fx.cfb_kicking[0], kicking('fg_long'))).toBe('59');
+    });
+
+    test("the NFL's unrecorded extra points are a dash, not zero", () => {
+        const [row] = fx.nfl_2004 as SpecialRow[];
+        expect(row.xp_made).toBe(0);
+        expect(formatSpecial('nfl', row, kicking('xp_made'))).toBe('-');
+        expect(formatSpecial('nfl', { ...row, season: 2005 }, kicking('xp_made'))).toBe('0');
+    });
+
+    test('each board says what its seasons miss', () => {
+        const gaps = (s: string, lg: 'cfb' | 'nfl' = 'cfb') => specialGaps(lg, parseSpecial(params(s), lg));
+        expect(gaps('view=kick-returns&season=2023')).toBe('About half of the 2023 returns are missing.');
+        expect(gaps('view=punting&season=2023')).toBeNull();
+        expect(gaps('season=2025')).toBeNull();
+        expect(gaps('view=punt-returns')).toMatch(/before 2008.*through 2011.*2023/);
+        expect(gaps('', 'nfl')).toBe('Extra points start in 2005.');
+        expect(gaps('season=2010', 'nfl')).toBeNull();
+    });
+});
+
+describe('special teams render', () => {
+    async function render(props: Record<string, unknown>, league: 'cfb' | 'nfl' = 'cfb') {
+        const { default: Page } = await import('../src/components/leaderboards/SpecialTeamsPage.astro');
+        return container.renderToString(Page, {
+            props: { view: { board: 'kicking', sort: 'fg_made', season: null }, stamp: null, ...props },
+            request: new Request('https://gameonpaper.com/leaders/special-teams'), locals: { league, preview: true } as App.Locals,
+        });
+    }
+
+    test('ties share a rank, teams go by school, and the head matches the cells', async () => {
+        const html = await render({ rows: fx.cfb_kicking });
+        const rows = body(html);
+        expect(rows.map((r) => r.match(/numeral text-nowrap"[^>]*>\s*([T\d-]+)/)?.[1])).toEqual(['T-1', 'T-1', 'T-3', 'T-3', 'T-3']);
+        expect(rows[0]).toContain('Nolan Hauser');
+        expect(rows[0]).toMatch(/Clemson\s*</);
+        expect(rows[0]).not.toContain('Clemson Tigers');
+        expect(rows[0]).toContain('/year/2026/team/228');
+        cellsMatchHead(html, rows[0]);
+        expect(html).toContain('data-flag="special-teams-leaders"');
+    }, 60_000);
+
+    test('a kicker without an id is listed without a link', async () => {
+        const [row] = body(await render({ rows: fx.cfb_no_id }));
+        expect(row).toContain('Chris Nendick');
+        expect(row).not.toContain('/players/');
+    }, 60_000);
+
+    test('a failed read says so, and an empty one is not a failure', async () => {
+        expect(await render({ rows: null })).toContain('id="special-teams-unavailable"');
+        const empty = await render({ rows: [] }, 'nfl');
+        expect(empty).toContain('id="special-teams-empty"');
+        expect(empty).not.toContain('special-teams-unavailable');
+    }, 60_000);
+
+    test('off, both pages ask for the 404 (the container has none, so the rewrite throws)', async () => {
+        for (const { default: page } of [await import('../src/pages/leaders/special-teams.astro'), await import('../src/pages/nfl/leaders/special-teams.astro')]) {
+            await expect(container.renderToString(page, { locals: { league: 'cfb' } as App.Locals, request: new Request('https://gameonpaper.com/leaders/special-teams') })).rejects.toThrow(/route \/404/);
+        }
+    }, 60_000);
+});
+
+describe('all-time coach seasons', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const table = async (props: Record<string, unknown>) => {
+        const { default: Table } = await import('../src/components/leaderboards/CoachLeaderboardTable.astro');
+        return container.renderToString(Table, { props: { board: 'splits', metric: 'epa_per_pass', rows: fx.cfb_coach_seasons, ...props }, locals: { league: 'cfb', preview: true } as App.Locals });
+    };
+    // the fixture's select has no counts, so give each row its real order of magnitude: Army and Air Force threw under 200 passes
+    const withCounts = fx.cfb_coach_seasons.map((r: { coach: string; plays: number }) => ({ ...r, rushes: 400, passes: /Monken|Calhoun|Lewis|Lester/.test(r.coach) ? 120 : 420 }));
+
+    test('one row per coach-season with its season, the option offenses and partial seasons left out', async () => {
+        const html = await table({ rows: withCounts, allTime: true });
+        const rows = body(html);
+        expect(rows.map((r) => r.match(/<strong>([^<]+)</)![1])).toEqual(['Lincoln Riley', 'Lincoln Riley']);
+        expect(rows[0]).toMatch(/>2018</);
+        expect(rows[0]).toContain('/year/2018/team/201');
+        cellsMatchHead(html, rows[0]);
+        expect(html).toContain('?view=seasons&amp;sort=epa_per_rush');
+        expect(html).not.toContain('coach-partial');
+    }, 60_000);
+
+    test('without the view the board keeps its divider and has no Season column', async () => {
+        const html = await table({ rows: withCounts, season: 2018 });
+        expect(html).toContain('coach-partial-divider');
+        expect(html).not.toMatch(/<th[^>]*>Season<\/th>/);
+    }, 60_000);
+
+    const astro = (url: string, locals: Record<string, unknown>) => {
+        const headers = new Headers();
+        return { url: new URL(url, 'https://gameonpaper.com'), locals, response: { headers }, headers } as any;
+    };
+    test('the view needs the flag and the parameter; neither reads a thing without the other', async () => {
+        const read = vi.fn(async () => { throw new Error('down'); });
+        vi.stubGlobal('fetch', read);
+        expect(await loadCoachAllSeasons(astro('/coaches/pace?view=seasons', {}), 'cfb', 'pace')).toBeUndefined();
+        expect(await loadCoachAllSeasons(astro('/coaches/pace', { preview: true }), 'cfb', 'pace')).toBeUndefined();
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    test('a failed read is null and is not cached', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const a = astro('/coaches/pace?view=seasons', { preview: true });
+        expect(await loadCoachAllSeasons(a, 'cfb', 'pace')).toBeNull();
+        expect(a.headers.get('Cache-Control')).toBe('no-store');
+    });
+});

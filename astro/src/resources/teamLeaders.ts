@@ -28,8 +28,8 @@ export function teamLeadersQuery(league: FootballLeague, metric: string, view: T
     return q;
 }
 
-/** The two stats the producer publishes without a rank (both leagues' tables, 2026-12-22). */
-export const hasRank = (metric: string): boolean => !/^total_(gained|available)_yards_(off|def)$/.test(metric);
+/** The counts the producer publishes without a rank, in both leagues' tables; asking for one is a 400 (test/fixtures/team-leaders.json `ranked`). */
+export const hasRank = (metric: string): boolean => !/^(total_(gained|available)_yards|plays|drives)_(off|def)(_pass|_rush)?$/.test(metric);
 
 /** `null` when the read failed, so the page says the board is unavailable rather than showing an empty one as the truth. */
 export async function retrieveTeamLeaders(league: FootballLeague, metric: string, view: TeamLeadersView, pin?: SdvPin): Promise<TeamLeaderRow[] | null> {

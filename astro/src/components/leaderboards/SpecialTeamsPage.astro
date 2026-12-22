@@ -1,0 +1,106 @@
+---
+/** The Special Teams Leaders boards ('special-teams-leaders', ACC-2026-0450): utils/specialTeams.ts has the boards and their columns. */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import DarkModeLogos from "../DarkModeLogos.astro";
+import FreshnessStamp from "../FreshnessStamp.astro";
+import PlayerLink from "../player/PlayerLink.astro";
+import PhoneFold from "./PhoneFold.astro";
+import { allTimeRanks } from "../../routes/allTime";
+import type { SpecialTeamsLoad } from "../../routes/teamLeaders";
+import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
+import { withSchoolNames } from "../../utils/coaches";
+import { leaguePath, teamLogoUrl } from "../../utils/league";
+import { cleanField } from "../../utils/misc";
+import { datasetJsonLd } from "../../utils/seo";
+import { formatSpecial, SPECIAL_BOARDS, SPECIAL_LIMIT, specialGaps, specialPath, specialSeasons, type SpecialRow, type SpecialView } from "../../utils/specialTeams";
+import "../../styles/bootstrap-icons-subset.css";
+
+type Props = SpecialTeamsLoad;
+
+const { view, stamp } = Astro.props;
+const league = Astro.locals.league === "nfl" ? "nfl" : "cfb";
+// college teams by school name, as the other college boards name them
+const rows = Astro.props.rows && league === "cfb" ? withSchoolNames(Astro.props.rows, new Map()) as SpecialRow[] : Astro.props.rows;
+const seasons = specialSeasons(league);
+const board = SPECIAL_BOARDS[view.board];
+const sorted = board.stats.find((s) => s.key === view.sort)!;
+const pageUrl = specialPath(league, view);
+const allTime = view.season === null;
+const h1 = `${allTime ? "All-Time" : view.season} ${board.title} Leaders`;
+const span = allTime ? `${seasons[0]} to ${seasons.at(-1)}` : String(view.season);
+const description = `${league === "nfl" ? "NFL" : "College football"} ${board.title.toLowerCase()} leaders by ${sorted.label}, ${span}.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: "Special Teams Leaders", active: false }, { title: h1, url: pageUrl, active: true }];
+const gaps = specialGaps(league, view);
+const ranks = allTimeRanks((rows ?? []).map((r) => Number(r[view.sort])));
+const to = (change: Partial<SpecialView>) => specialPath(league, { ...view, ...change });
+const minimum = sorted.min && `at least ${sorted.min[1]} ${{ fg_attempts: "field goal attempts", xp_attempts: "extra point attempts", punts: "punts", kick_returns: "returns", punt_returns: "returns" }[sorted.min[0]]}`;
+---
+
+<GenericPage title={`${h1}: ${sorted.label} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs}
+    jsonLd={[datasetJsonLd({ name: h1, description, url: pageUrl, season: allTime ? `${seasons[0]}/${seasons.at(-1)}` : String(view.season), league, variables: board.stats.map((s) => s.hover) })]}>
+    <div class="container" data-flag="special-teams-leaders">
+        <div class="row mb-3">
+            <div class="col-lg-6 col-12 mb-3 mb-lg-0">
+                <h1 class="h3">{h1}</h1>
+                <p class="m-0 text-muted"><strong>Seasons covered:</strong> {span}. Regular season and postseason.</p>
+                {gaps && <p class="m-0 text-muted" id="special-teams-gaps">{gaps}</p>}
+                <PhoneFold>
+                <p class="m-0 mb-2 text-muted text-small">The top {SPECIAL_LIMIT} {allTime ? "player-seasons" : "players"} by {sorted.label}{minimum && `, with ${minimum}`}. A player who changed teams mid-season has a row for each. Click a column heading to sort by it.</p>
+                </PhoneFold>
+                <FreshnessStamp stamp={stamp} />
+            </div>
+            <div class="ms-auto col-lg-6 col-12">
+                <div class="row justify-content-lg-end">
+                    <div class="col-auto mb-3 mb-sm-0">
+                        <select class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV}>
+                            <option value={to({ season: null })} selected={allTime}>All-Time</option>
+                            {seasons.toReversed().map((s) => <option value={to({ season: s })} selected={s === view.season}>{s}</option>)}
+                        </select>
+                    </div>
+                    <div class="col-auto mb-3 mb-sm-0">
+                        <select class="form-select form-select-md" aria-label="Category" onchange={SELECT_NAV}>
+                            {Object.entries(SPECIAL_BOARDS).map(([k, b]) => <option value={to({ board: k, sort: b.defaultSort })} selected={k === view.board}>{b.title}</option>)}
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {rows === null && <p class="m-0 mb-3 text-muted text-small" id="special-teams-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p>}
+        {rows !== null && rows.length === 0 && <p class="m-0 mb-3 text-muted text-small" id="special-teams-empty">No players on this board yet.</p>}
+        {rows !== null && rows.length > 0 && (
+            <Fragment>
+            <DarkModeLogos teamIds={[...new Set(rows.map((r) => r.pos_team_id))]} league={league} />
+            <div class="table-responsive position-relative mb-3" role="region" aria-label="Special teams leaders" tabindex="0">
+                <table class="table table-sm table-responsive" id="special-teams-leaders">
+                    <thead>
+                        <tr>
+                            <th class="text-right">Rk</th>
+                            {allTime && <th class="text-center">Season</th>}
+                            <th class="text-left">Player</th>
+                            <th class="text-left">Team</th>
+                            <th class="text-center">Games</th>
+                            {board.stats.map((s) => (
+                                <th class="text-center text-nowrap" aria-sort={s.key === view.sort ? "descending" : undefined}>
+                                    <a class="text-reset text-decoration-none" href={carryAdminParams(to({ sort: s.key }), Astro.url.search)}><abbr title={s.hover}>{s.label}</abbr></a>{s.key === view.sort && <Fragment> <i class="bi bi-arrow-down"></i></Fragment>}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((r, i) => (
+                            <tr>
+                                <td class="text-right numeral text-nowrap">{ranks[i]}</td>
+                                {allTime && <td class="text-center numeral">{r.season}</td>}
+                                <td class="text-left text-nowrap"><PlayerLink id={r.player_id} season={r.season}><strong>{r.player_name}</strong></PlayerLink></td>
+                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${r.season}/team/${r.pos_team_id}`)}><img class={`team-logo-${r.pos_team_id} me-2`} width="20" height="20" src={teamLogoUrl(league, r.pos_team_id, false)} alt="" loading="lazy">{cleanField(r, "pos_team")}</a></td>
+                                <td class="text-center numeral">{r.games}</td>
+                                {board.stats.map((s) => <td class:list={["text-center numeral", { "fw-bold": s.key === view.sort }]}>{formatSpecial(league, r, s)}</td>)}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>
