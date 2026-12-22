@@ -85,7 +85,9 @@
                     <button type="button" class="btn btn-outline-secondary" class:active={theme === 'dark'} aria-pressed={theme === 'dark'} onclick={() => (theme = 'dark')}>Dark</button>
                 </div>
             </div>
-            <canvas bind:this={canvas} width={GRAPHIC_W} height={GRAPHIC_H} class="d-block mx-auto border rounded" role="img" aria-label={described}></canvas>
+            <div role="img" aria-label={described}>
+                <canvas bind:this={canvas} width={GRAPHIC_W} height={GRAPHIC_H} class="d-block mx-auto border rounded" aria-hidden="true"></canvas>
+            </div>
             {#if error}<p class="text-danger small mt-2 mb-0" role="alert">{error}</p>{/if}
         </div>
         <div class="modal-footer">
