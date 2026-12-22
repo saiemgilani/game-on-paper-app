@@ -13,6 +13,7 @@ import { basketball } from '../../basketball/config';
 import { proSeasonOf, type ProLeague } from '../../features/playoffPicture/basketball/standings';
 import { currentImpactFlag, hasCurrentImpact, retrieveImpactUpdate } from '../../resources/currentImpact';
 import { retrieveGameLines, type GameLineRow } from '../../resources/gameLines';
+import { IMPACT_FLOOR } from '../../resources/leaderboards';
 import type { HubLine } from '../../basketball/hub';
 import { movers, type Movers } from '../../utils/bballDaily';
 import { isFeatureEnabled, isFlagLive } from '../../utils/features';
@@ -28,7 +29,7 @@ type DailyRatings =
     | { state: 'failed' }
     /** no rating date yet this season, or only opening night's (asOf) */
     | { state: 'none'; asOf: string | null }
-    | { state: 'ok'; asOf: string; previous: string; movers: Movers };
+    | { state: 'ok'; asOf: string; previous: string; movers: Movers; /** the offensive possessions a listed player had by `previous` */ floor: number };
 
 export interface DailyParams {
     league: ProLeague;
@@ -53,7 +54,7 @@ async function prepareRatings(Astro: AstroGlobal, league: ProLeague, season: num
         // both dates have players, or the table is mid-reload: never "nobody moved"
         if (!u.now.length || !u.before.length || !u.players.length) throw new Error(`no rows on ${u.previous} or ${u.asOf}`);
         setCache(Astro, seasonCache(league));
-        return { state: 'ok', asOf: u.asOf, previous: u.previous, movers: movers(u) };
+        return { state: 'ok', asOf: u.asOf, previous: u.previous, movers: movers(u, IMPACT_FLOOR[league]), floor: IMPACT_FLOOR[league] };
     } catch (e: any) {
         console.error(`ERROR while loading the ${league} ${season} ratings update for The Daily: ${e}, ${e?.stack}`);
         uncacheable(Astro);

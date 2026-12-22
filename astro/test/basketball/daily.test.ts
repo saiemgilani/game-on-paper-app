@@ -9,6 +9,7 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ImpactUpdate } from '../../src/resources/currentImpact';
+import { IMPACT_FLOOR } from '../../src/resources/leaderboards';
 import { gamesBetween, movers, signed2 } from '../../src/utils/bballDaily';
 import { bballOnly } from '../helpers/flags';
 import { withoutRoot } from '../helpers/astroRoot';
@@ -74,25 +75,38 @@ const card = (games: string, id: string) => text(games.split('class="col-xl-3 co
 const tableRows = (html: string, id: string) => section(html, id).split('<tbody>')[1].split('</tr>').map(text).filter(Boolean);
 
 describe('movers', () => {
-    test('the NBA from Dec 15 to Dec 21, 2026: the ten biggest rises and falls of the 387 who played, largest first', () => {
-        const { up, down } = movers(UPDATES.nba);
+    test('the NBA from Dec 15 to Dec 21, 2026: the ten biggest rises and falls of the 324 who played and clear the floor, largest first', () => {
+        const { up, down } = movers(UPDATES.nba, IMPACT_FLOOR.nba);
         expect(up).toHaveLength(10);
         expect(down).toHaveLength(10);
-        expect(up.slice(0, 3).map((m) => m.name)).toEqual(['Gary Trent Jr.', 'Sam Merrill', 'Collin Murray-Boyles']);
-        expect(down.slice(0, 3).map((m) => m.name)).toEqual(['Georges Niang', 'Herbert Jones', 'Nikola Topić']);
-        expect(up[0].change).toBeCloseTo(0.5088, 4);
-        expect(up[0].boxChange).toBeCloseTo(0.2444, 4);
+        expect(up.slice(0, 3).map((m) => m.name)).toEqual(['Sam Merrill', 'Collin Murray-Boyles', 'Cooper Flagg']);
+        expect(down.slice(0, 3).map((m) => m.name)).toEqual(['Georges Niang', 'Herbert Jones', 'Yaxel Lendeborg']);
+        expect(up[0].change).toBeCloseTo(0.4861, 4);
         expect(down[0].change).toBeCloseTo(-0.6569, 4);
-        const every = movers(UPDATES.nba, Infinity);
-        // 387 played; the ones whose change prints as 0.00 are not listed
-        expect(every.up.length + every.down.length).toBeGreaterThan(370);
-        expect(every.up.length + every.down.length).toBeLessThanOrEqual(387);
+        const every = movers(UPDATES.nba, IMPACT_FLOOR.nba, Infinity);
+        // the ones whose change prints as 0.00 are not listed
+        expect(every.up.length + every.down.length).toBeGreaterThan(310);
+        expect(every.up.length + every.down.length).toBeLessThanOrEqual(324);
+    });
+    test('the floor is on the possessions by the earlier date: 243 by Dec 15 is under the NBA\'s 250, whatever he has since', () => {
+        const u = UPDATES.nba;
+        const trent = u.players.find((p) => p.player_name === 'Gary Trent Jr.')!.player_id;
+        const at = (rs: typeof u.now) => rs.find((r) => r.player_id === trent)!;
+        expect(at(u.before).off_poss).toBe(243);
+        expect(at(u.now).off_poss!).toBeGreaterThan(IMPACT_FLOOR.nba);
+        // the largest rise of the update without the floor
+        expect(movers(u, 0).up[0].playerId).toBe(trent);
+        expect(movers(u, 243).up[0].playerId).toBe(trent);
+        expect(movers(u, IMPACT_FLOOR.nba, Infinity).up.map((m) => m.playerId)).not.toContain(trent);
+        // the WNBA's largest falls were players with 31 and 59 possessions
+        expect(movers(UPDATES.wnba, 0).down.slice(0, 2).map((m) => m.name)).toEqual(['Kitija Laksa', 'Zaay Green']);
+        expect(movers(UPDATES.wnba, IMPACT_FLOOR.wnba).down[0].name).toBe('Ornella Bankole');
     });
     for (const lg of ['nba', 'wnba'] as const) {
         test(`${lg}: each move is the difference of two published ratings, and both splits add up to it`, () => {
             const u = UPDATES[lg];
             const at = (rs: typeof u.now, id: number) => rs.find((r) => r.player_id === id)!;
-            const { up, down } = movers(u);
+            const { up, down } = movers(u, IMPACT_FLOOR[lg]);
             for (const m of [...up, ...down]) {
                 expect(m.change).toBeCloseTo(at(u.now, m.playerId).current_impact! - at(u.before, m.playerId).current_impact!, 10);
                 expect(m.offChange + m.defChange).toBeCloseTo(m.change, 10);
@@ -109,17 +123,17 @@ describe('movers', () => {
         expect(one(u.now)[0].current_impact! - one(u.before)[0].current_impact!).toBeCloseTo(-1.399, 3);
         // named, so the possession count alone keeps him off
         const players = [{ player_id: idle, player_name: 'Idle', team_abbreviation: null, teams: null }];
-        expect(movers({ now: one(u.now), before: one(u.before), players })).toEqual({ up: [], down: [] });
+        expect(movers({ now: one(u.now), before: one(u.before), players }, 0)).toEqual({ up: [], down: [] });
     });
     test('a player on one date only, one with a null value and one without a name are left out', () => {
         const u = UPDATES.nba;
-        const id = movers(u).up[0].playerId;
+        const id = movers(u, 0).up[0].playerId;
         const now = u.now.filter((r) => r.player_id === id), before = u.before.filter((r) => r.player_id === id);
         const none = { up: [], down: [] };
-        expect(movers({ now, before, players: u.players }).up).toHaveLength(1);
-        expect(movers({ now, before: [], players: u.players })).toEqual(none);
-        expect(movers({ now: [{ ...now[0], o_prior: null }], before, players: u.players })).toEqual(none);
-        expect(movers({ now, before, players: [] })).toEqual(none);
+        expect(movers({ now, before, players: u.players }, 0).up).toHaveLength(1);
+        expect(movers({ now, before: [], players: u.players }, 0)).toEqual(none);
+        expect(movers({ now: [{ ...now[0], o_prior: null }], before, players: u.players }, 0)).toEqual(none);
+        expect(movers({ now, before, players: [] }, 0)).toEqual(none);
     });
     test('the dates and the signs in words', () => {
         expect(gamesBetween('2026-12-15', '2026-12-21')).toBe('Dec 15 to 20');
@@ -134,11 +148,11 @@ describe('the page', () => {
         serve('nba');
         const { html } = await page('nba');
         expect(html).toContain('data-flag="bball-daily"');
-        expect(text(html)).toContain('Current impact after the games of Dec 15 to 20, for players who played in them.');
+        expect(text(html)).toContain('Current impact after the games of Dec 15 to 20, for players who played in them and had at least 250 offensive possessions this season before them.');
         expect(tableRows(html, 'daily-up')).toHaveLength(10);
-        expect(tableRows(html, 'daily-up')[0]).toBe('Gary Trent Jr. MIL −4.4 +0.51 +0.24 +0.26 +0.55 −0.04');
+        expect(tableRows(html, 'daily-up')[0]).toBe('Sam Merrill CLE +1.5 +0.49 +0.12 +0.37 +0.23 +0.26');
         expect(tableRows(html, 'daily-down')[0]).toMatch(/^Georges Niang GSW −1\.7 −0\.66 −0\.39 −0\.27 /);
-        expect(section(html, 'daily-up')).toContain('href="/nba/players/1629018');
+        expect(section(html, 'daily-up')).toContain('href="/nba/players/1630241');
         expect(section(html, 'daily-up')).toContain('hulk-text-green');
         expect(section(html, 'daily-down')).toContain('hulk-text-purple');
         const games = html.slice(html.indexOf('id="daily-games"'));
@@ -158,7 +172,7 @@ describe('the page', () => {
     test('WNBA: its own ratings and games', async () => {
         serve('wnba');
         const { html } = await page('wnba');
-        expect(text(html)).toContain('after the games of Sep 18 to 24');
+        expect(text(html)).toContain('after the games of Sep 18 to 24, for players who played in them and had at least 100 offensive possessions');
         expect(tableRows(html, 'daily-up')[0]).toMatch(/^Juste Jocyte GSV −2\.6 \+1\.03 /);
         expect(html).toContain(`/wnba/game/${events('wnba')[0].id}`);
         expect(body(html)).not.toMatch(/NaN|undefined|\[object/);

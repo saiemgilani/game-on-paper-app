@@ -30,15 +30,18 @@ const MOVERS_SHOWN = 10;
 
 const values = (r: CurrentImpactRow) => {
     const v = [r.current_impact, r.o_current_impact, r.d_current_impact, r.o_prior, r.d_prior, r.off_poss, r.def_poss].map(numberOrNull);
-    return v.every((x): x is number => x != null) ? { net: v[0], off: v[1], def: v[2], prior: v[3] + v[4], poss: v[5] + v[6] } : null;
+    return v.every((x): x is number => x != null) ? { net: v[0], off: v[1], def: v[2], prior: v[3] + v[4], offPoss: v[5], poss: v[5] + v[6] } : null;
 };
 
 /**
  * The biggest rises and falls among players who played between the two dates. A player who sat out still drifts (the
  * producer fades old games and re-reads the prior), which is not a move, so the possession count has to have grown. A
- * player missing from either date, or from the season's named players, is left out.
+ * player with little court time moves on every game (22 offensive possessions to 86 was the largest NBA move of Dec 21,
+ * 2026), so a listed player has `floor` offensive possessions this season by the earlier date: the impact board's own
+ * floor, below which it lists no one (resources/leaderboards.ts IMPACT_FLOOR). A player missing from either date, or from
+ * the season's named players, is left out.
  */
-export function movers(u: Pick<ImpactUpdate, 'now' | 'before' | 'players'>, shown = MOVERS_SHOWN): Movers {
+export function movers(u: Pick<ImpactUpdate, 'now' | 'before' | 'players'>, floor: number, shown = MOVERS_SHOWN): Movers {
     const before = new Map(u.before.map((r) => [Number(r.player_id), r]));
     const named = new Map(u.players.map((p) => [Number(p.player_id), p]));
     const all: Mover[] = u.now.flatMap((row) => {
@@ -47,7 +50,7 @@ export function movers(u: Pick<ImpactUpdate, 'now' | 'before' | 'players'>, show
         const player = named.get(playerId);
         const a = old && values(old);
         const b = values(row);
-        if (!a || !b || !player?.player_name || b.poss <= a.poss) return [];
+        if (!a || !b || !player?.player_name || b.poss <= a.poss || a.offPoss < floor) return [];
         const change = b.net - a.net;
         const boxChange = b.prior - a.prior;
         return [{

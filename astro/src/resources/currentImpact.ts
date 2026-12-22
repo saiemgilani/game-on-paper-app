@@ -2,8 +2,8 @@
  * The Data API read behind the player page's Season impact / Current impact rows (BB-G56, behind 'bball-current-impact';
  * the WNBA's behind 'wnba-current-impact', NM-0407): the games schema's `current_impact` (BB-D39; the WNBA's at SDs fit
  * on WNBA seasons), one row per player per `as_of` date (opening night, then every 7 days, and in the season being
- * played the day after the latest game), keyed by the stats.nba.com /
- * stats.wnba.com person id. Current impact is his expected impact as of that date, from games before it; the
+ * played the day after the latest game; the producer may add that last game day itself, so never assume the dates are a
+ * week apart), keyed by the stats.nba.com / stats.wnba.com person id. Current impact is his expected impact as of that date, from games before it; the
  * page reads the season's latest `as_of` row. Season impact (BB-D38's `reml_rapm` trio) rides on the `player_impact` row
  * the Impact panel already reads (resources/playerImpact.ts). Every number is the producer's (rule B6).
  */
