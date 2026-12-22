@@ -109,7 +109,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                             <tr>
                                 <td class="numeral text-center">{current.teams}</td>
                                 {LADDER_METRIC_KEYS.map((m) => <td class="numeral text-center text-nowrap">{value(current.values[m])} <span class="text-small text-muted">{place(current, m)}</span></td>)}
-                                <td class="text-left text-nowrap">{topTeam && <a href={teamHref(topTeam)}><img class={`img-fluid team-logo-${topTeam.team_id} me-2`} width="20" height="20" src={logo(topTeam)} alt="" />{cleanField(topTeam, "pos_team")}</a>}</td>
+                                <td class="text-left text-nowrap">{topTeam && <a href={teamHref(topTeam)}><img class={`team-logo-${topTeam.team_id} me-2`} width="20" height="20" src={logo(topTeam)} alt="" />{cleanField(topTeam, "pos_team")}</a>}</td>
                             </tr>
                         </tbody>
                     </table>

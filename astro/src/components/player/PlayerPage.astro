@@ -336,7 +336,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                                 <tr>
                                     <td class="text-left text-nowrap" colspan="1">
                                         <a class="d-flex align-items-center gap-1" href={leaguePath(league, `/year/${season}/team/${t.team_id}`)}>
-                                            <img class={`img-fluid team-logo-${t.team_id}`} width="20px"
+                                            <img class={`team-logo-${t.team_id}`} width="20px"
                                                 src={smallTeamLogo(league, t.team_id)}
                                                 alt={`${t.pos_team} logo`} />
                                             <span class="d-none d-md-inline">{cleanField(t, "pos_team")}</span>

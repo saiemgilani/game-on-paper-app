@@ -11,7 +11,7 @@
  * in Chromium for the PR (a 20px-wide logo is 20 x 0 without the rule, 20 x 20 with it).
  * Fixtures: real published rows, `cfb-summaries-2024.json` and `nfl-summaries-2025.json` (fixtures/README.md).
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -115,4 +115,14 @@ describe('team logos reserve their box before the image loads', () => {
             expect(l.tag, NOT_FLUID).not.toContain('img-fluid');
         }
     }, 60_000);
+
+    test('no one-line table cell in the source holds an img-fluid team logo', () => {
+        const dir = new URL('../src/', import.meta.url);
+        const files = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /\.(astro|svelte)$/.test(f));
+        const cells = files.flatMap((f) => [...readFileSync(new URL(f.replaceAll('\\', '/'), dir), 'utf8').matchAll(/<td\b[^>]*\btext-nowrap\b(?:(?!<\/td>)[\s\S])*/g)]
+            .filter((m) => m[0].includes('team-logo-')).map((m) => ({ f, cell: m[0] })));
+        expect(cells.map((c) => c.f)).toEqual(expect.arrayContaining(['UsageLeaderboardPage', 'WeeklyLeaderboardTable', 'CoachLeaderboardTable', 'NeighborRanks']
+            .map((name) => expect.stringContaining(name))));
+        expect(cells.filter((c) => c.cell.includes('img-fluid')).map((c) => c.f), NOT_FLUID).toEqual([]);
+    });
 });
