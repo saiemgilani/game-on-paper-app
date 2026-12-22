@@ -24,6 +24,7 @@
 import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { liveGame, reviewQueue, reviewSummary, routeOrder } from './lib/evidence-review.mjs';
+import { checkUsage } from './lib/usage-parity.mjs';
 import { dataReadPacer } from './lib/evidence-pacing.mjs';
 import { deploymentTracker } from './lib/evidence-deployment.mjs';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -168,6 +169,16 @@ const readResults = Object.fromEntries(await pool(reads, 2, async (read) => {
     const grade = gradeRead(schema, { status: r.status, rows: rows.length > 0, newest, season: asked }, now);
     return [read, { read, http: r.status, newest_season: newest ?? null, ingested_at: meta[`${schema}.${table}`] ?? null, ...grade }];
 }));
+// The NFL season board and player tiles share one release. A current year
+// alone cannot distinguish a regular-season leaderboard from one counting August.
+const usageRead = readResults['nfl/usage_players'];
+const usageParity = [];
+if (usageRead) {
+    // Keep the first contaminated season covered even after the next rollover.
+    const seasons = new Set([2025, 2026]);
+    if (Number.isInteger(usageRead.newest_season) && usageRead.newest_season > 2026) seasons.add(usageRead.newest_season);
+    for (const season of seasons) usageParity.push(await checkUsage(API, season, getJson));
+}
 const samples = flags.flatMap(flag => (entries[flag].samples ?? []).map(sample => ({ flag, sample })));
 const sampleResults = await pool(samples, 2, async ({ flag, sample }) => ({
     flag, result: await checkSample(API, sample, getJson),
@@ -187,6 +198,7 @@ function e1(flag) {
     const e = entries[flag];
     if (e.reads.includes(UNKNOWN)) return { status: 'fail', reason: `reads not traced yet: ${e.todo ?? 'see the manifest'}`, reads: [], releases: [] };
     const rs = e.reads.map((r) => readResults[r]);
+    if (usageRead && e.reads.includes(usageRead.read)) rs.push(...usageParity);
     rs.push(...sampleResults.filter(s => s.flag === flag).map(s => s.result));
     const rel = (e.releases ?? []).map((t) => releaseResults[t]);
     if (!rs.length && !rel.length) return { status: 'n/a', reason: `no Data API reads (${(e.sources ?? []).join('; ')})`, reads: [], releases: [] };

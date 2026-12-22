@@ -1,4 +1,5 @@
 // Run from astro with SDV_AUTH_TOKEN. No browser, KV, writes, or response bodies in output.
+import { checkUsage } from './lib/usage-parity.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { evidenceRegistry } from './lib/evidence-registry.mjs';
@@ -36,4 +37,12 @@ for (const flag of flags) {
         console.log(JSON.stringify({ flag, passed, listed, ingested: stamped ? stamp : null, ...result, parity }));
         if (!passed) process.exitCode = 1;
     }
+}
+
+// Keep the postseason control even after the regular-season rebuild.
+for (const season of [2025, 2026]) {
+    const result = await checkUsage(api, season, get);
+    const passed = result.status === 'pass';
+    console.log(JSON.stringify({ flags: ['usage-leaderboard', 'player-profile-tiles'], passed, ...result }));
+    if (!passed) process.exitCode = 1;
 }
