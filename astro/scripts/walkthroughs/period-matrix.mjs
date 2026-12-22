@@ -23,6 +23,7 @@ export default async (page, base) => {
   if (!(await matrix.isVisible())) throw new Error('the link did not open the pop-out');
   await page.waitForTimeout(1500);
   await page.keyboard.press('Escape');
-  if (page.url().includes('#period-matrix')) throw new Error('the address kept the closed pop-out');
+  // the dialog's close event, which clears the address, comes just after the key press
+  await page.waitForURL((u) => u.hash !== '#period-matrix', { timeout: 5_000 }).catch(() => { throw new Error('the address kept the closed pop-out'); });
   await page.waitForTimeout(1000);
 };
