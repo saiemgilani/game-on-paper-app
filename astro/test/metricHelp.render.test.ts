@@ -190,8 +190,15 @@ describe("the NFL boards' own help (flag nfl-metric-help)", () => {
             }
             const pops = html.match(/<div id="help-[^"]+" popover[^]*?<\/div><\/div>/g)!;
             expect(pops).toHaveLength(targets(html).length);
-            for (const p of pops) expect(p).not.toMatch(/FBS|college|\/glossary\//i);
+            for (const p of pops) {
+                expect(p).not.toMatch(/FBS|college|\/glossary\//i);
+                const [, term, definition] = p.match(/<strong>(.+?)<\/strong><div>([^]+)<\/div><\/div>$/)!;
+                expect(definition, term).toBe(NFL_METRIC_HELP[term]);
+            }
             expect(html).toContain('data-flag="nfl-metric-help"');
+            const off = await render({ flagOverrides: { 'nfl-metric-help': false } }, 'nfl');
+            expect(off).not.toMatch(/metric-help|popovertarget|nfl-metric-help/);
+            // the college board does not read the flag
             expect(await render(NFL_ON)).toBe(await render({ flagOverrides: { 'nfl-metric-help': false } }));
         }, 60_000);
     }

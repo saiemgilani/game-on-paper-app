@@ -210,11 +210,17 @@ describe('the pop-out', () => {
         dialog.close();
         expect(dom.window.location.hash).toBe('');
     });
-    test('a link to it opens it, also with the hash already in the address; a jump elsewhere closes it', async () => {
-        const { document, dialog, fire, go } = await wired();
+    test('a link to it opens it and puts it in the address, again after closing; a jump elsewhere closes it', async () => {
+        const { dom, document, dialog, go } = await wired();
         const a = document.createElement('a'); a.href = '#period-matrix'; document.body.appendChild(a);
-        fire(a, 'click');
-        expect(dialog.open).toBe(true);
+        for (let i = 0; i < 2; i++) {
+            const moved = new Promise((r) => dom.window.addEventListener('hashchange', r, { once: true }));
+            a.click();
+            await moved;
+            expect(dialog.open).toBe(true);
+            expect(dom.window.location.hash).toBe('#period-matrix');
+            if (i === 0) dialog.close();
+        }
         await go('#wp-section');
         expect(dialog.open).toBe(false);
         await go('#period-matrix');

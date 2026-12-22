@@ -24,13 +24,8 @@ export function wirePeriodMatrixView(doc: Document, win: Window & typeof globalT
     };
     if (win.location.hash === MATRIX_HASH) fromHash();
     win.addEventListener('hashchange', fromHash);
-    // delegated: the opener is inside a hydrating island. A link to the hash already in the address fires no hashchange
-    doc.addEventListener('click', (e) => {
-        const hit = (e.target as HTMLElement).closest?.(`${OPENER}, a[href="${MATRIX_HASH}"]`);
-        if (!hit) return;
-        e.preventDefault();
-        show();
-    });
+    // delegated: the opener is inside a hydrating island. A link needs nothing here: it changes the hash, and closing clears it
+    doc.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.(OPENER)) show(); });
     dialog.querySelector('[data-period-matrix-close]')?.addEventListener('click', () => dialog.close());
     // a press on the backdrop is a press on the dialog itself: its content fills it
     let pressed = false;
