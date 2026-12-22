@@ -124,7 +124,12 @@ jobs:
           # the key of the zone's CI skip rule (the flag-evidence job's), sent as the cookie gop_evidence: without
           # it Cloudflare challenges the runner, and the check fails saying so
           SMOKE_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
-        run: node scripts/smoke-check.mjs
+        run: |
+          set -o pipefail
+          node scripts/smoke-check.mjs | awk '
+            /^::warning title=Smoke check skipped::/ { skipped++ }
+            { print }
+            END { if (skipped) print "Web smoke checks skipped due to ESPN outage — " skipped ". Recheck after recovery." >> ENVIRON["GITHUB_STEP_SUMMARY"] }'
 
   deploy-api:
     # GitHub Environment 'production' (main only, no reviewers; owner 2026-12-15, ACC-2026-0183): the SSH, admin and deploy
@@ -291,7 +296,11 @@ jobs:
         # the script arrives on stdin (bash -s), so nothing is left on the host; it reads the API token from the
         # deployed .env there and never prints it
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o HostKeyAlias=gop-api -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" bash -s < scripts/api-host/gop-api-smoke.sh
+          set -o pipefail
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o HostKeyAlias=gop-api -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" bash -s < scripts/api-host/gop-api-smoke.sh | awk '
+            /^::warning title=API smoke skipped::/ { skipped++ }
+            { print }
+            END { if (skipped) print "API smoke checks skipped due to ESPN outage — " skipped ". Recheck after recovery." >> ENVIRON["GITHUB_STEP_SUMMARY"] }'
 
   generation-bump:
     # A deploy that changes the python/CACHE_GENERATION value re-keys every settled final's processed copy, and a cached

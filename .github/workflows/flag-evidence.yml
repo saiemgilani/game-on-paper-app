@@ -39,6 +39,11 @@ jobs:
     outputs:
       run: ${{ steps.changed.outputs.run }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'workflow_run'
+        with:
+          persist-credentials: false
+          sparse-checkout: astro/scripts
       - id: changed
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,43 +55,49 @@ jobs:
           DEPLOY_ID: ${{ github.event.workflow_run.id }}
         run: |
           if [ "$EVENT" != workflow_run ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          # everything since the previous successful deploy went live now (rapid merges collapse into one deploy)
-          # Public repository: workflow runs and jobs allow public reads. Keep the
-          # gate's current token for quota without granting additional permissions.
-          # A rerun keeps its original run ID and creation time. Sort completed deploys
-          # by update time, paging without API filters to include older reruns beyond 1,000.
-          deploys="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?per_page=100" --paginate \
-            --jq '.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success") | {updated_at,id,head_sha}' |
-            jq -sc 'sort_by(.updated_at, .id) | reverse')"
-          latest="$(jq -er '.[0].id' <<< "$deploys" | tr -d '\r')"
-          prev="$(jq -r '.[1].head_sha // empty' <<< "$deploys" | tr -d '\r')"
+          # Use the same attempt-specific deploy-web completions as publication and the live verifier.
+          deploys="$(node astro/scripts/deployed-build.mjs --history)"
+          latest="$(jq -er '.[0].build' <<< "$deploys" | tr -d '\r')"
+          attempt="$(jq -er '.[0].attempt' <<< "$deploys" | tr -d '\r')"
+          if [ "$latest" != "$SHA-$DEPLOY_ID" ] || [ "$attempt" != "$ATTEMPT" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped superseded event for $SHA-$DEPLOY_ID attempt $ATTEMPT. Latest rollout $latest attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          prev="$(jq -r '.[1] | select(.success) | .build | split("-")[0]' <<< "$deploys" | tr -d '\r')"
           if [ -n "$prev" ]; then files="$(gh api "repos/$REPO/compare/$prev...$SHA" --jq '.files[]?.filename')"
           else files="$(gh api "repos/$REPO/commits/$SHA" --jq '.files[].filename')"; fi
           n="$(printf '%s\n' "$files" | grep -c . || true)"
           # both endpoints list at most 300 files: a diff that large counts as a change
-          if [ "$n" -ge 300 ] || printf '%s\n' "$files" | grep -qxE 'astro/src/(utils/(features|flagEvidence)|features/flags/.+)\.ts'; then run=true; else run=false; fi
+          if [ "$n" -ge 300 ] || printf '%s\n' "$files" | grep -qxE 'astro/src/(utils/(features|flagEvidence)|features/flags/.+)\.ts|\.github/workflows/flag-evidence\.yml|astro/scripts/(lib/)?(flag-evidence|evidence-[^/]+|check-evidence-[^/]+|deployed-build|live-publication)\.mjs'; then run=true; else run=false; fi
           echo "deploy of ${SHA:0:7} (since ${prev:0:7}, $n files): flag files changed = $run"
           # Comparing to an ancestor during a rollback can show no changed files.
-          if [ "$ATTEMPT" -gt 1 ]; then run=true; fi
+          if [ "$ATTEMPT" -gt 1 ] || [ -z "$prev" ]; then run=true; fi
           # A slow run can see the new Worker before this gate starts. Include jobs
           # that finished during the rollout, but never chain off a skipped gate.
           if [ "$run" = false ]; then
+            # A cancelled full job may finish before the next deploy starts.
+            # Include a failed or cancelled most recent automatic run.
+            # Ignore partial dispatches for this recovery path.
             candidates="$(gh api "repos/$REPO/actions/workflows/flag-evidence.yml/runs?branch=main&per_page=100" |
-              jq -r --arg self "$GITHUB_RUN_ID" --arg start "$START" '.workflow_runs[] |
-                select((.id | tostring) != $self and (.status != "completed" or .updated_at >= $start)) | .id')"
+              jq -r --arg self "$GITHUB_RUN_ID" --arg start "$START" '.workflow_runs | map(select((.id | tostring) != $self)) |
+                (map(select(.event != "workflow_dispatch")) | first) as $auto |
+                .[] | select(.status != "completed" or .updated_at >= $start or
+                  (.id == $auto.id and (.conclusion == "failure" or .conclusion == "cancelled"))) | .id')"
             for id in $candidates; do
               overlap="$(gh api "repos/$REPO/actions/runs/$id/jobs" |
                 jq -r --arg start "$START" 'any(.jobs[]; .name == "evidence" and .conclusion != "skipped" and
-                  (.completed_at == null or .completed_at >= $start))')"
+                  (.completed_at == null or .completed_at >= $start or .conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out"))')"
               if [ "$overlap" = true ]; then
-                echo "Replacing evidence run $id overtaken by deploy $DEPLOY_ID" >> "$GITHUB_STEP_SUMMARY"
+                echo "Replacing interrupted evidence run $id for deploy $DEPLOY_ID" >> "$GITHUB_STEP_SUMMARY"
                 run=true
                 break
               fi
             done
           fi
-          # A delayed event must not displace a newer queued measurement.
-          if [ "$latest" != "$DEPLOY_ID" ]; then run=false; fi
+          if [ "$run" = false ]; then
+            echo "Skipped unrelated deployment. No interrupted measurement found." >> "$GITHUB_STEP_SUMMARY"
+          fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "Deploy $SHA-$DEPLOY_ID. Latest successful deploy $latest. Queue measurement = $run." >> "$GITHUB_STEP_SUMMARY"
 
@@ -346,18 +357,18 @@ jobs:
           # PR evidence pushes here too, and the weekly prune squashes the branch: on a rejected push,
           # re-stage onto the new tip (never rebase: after a prune the old history is unrelated)
           latest_deploy() {
-            GH_TOKEN="$PUSH_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?per_page=100" --paginate \
-                --jq '.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success") | {updated_at,id,head_sha}' |
-                jq -ser 'max_by(.updated_at, .id) | select(. != null) | .head_sha + "-" + (.id | tostring)'
+            GH_TOKEN="$PUSH_TOKEN" node astro/scripts/deployed-build.mjs
           }
           for attempt in 1 2 3 4 5; do
             if [ "$(jq -r .method "$src/index.json")" != local-build ]; then
               latest=$(latest_deploy)
+              read -r build _ completed <<< "$latest"
               if ! node --input-type=module -e '
                 import fs from "node:fs";
                 import { currentDeployment } from "./astro/scripts/lib/evidence-deployment.mjs";
-                if (!currentDeployment(JSON.parse(fs.readFileSync(process.argv[1], "utf8")), process.argv[2])) process.exit(1);
-              ' "$src/index.json" "$latest"; then
+                const index = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                if (!currentDeployment(index, process.argv[2]) || !(Date.parse(index.generated_at) >= Number(process.argv[3]))) process.exit(1);
+              ' "$src/index.json" "$build" "$completed"; then
                 echo "::warning::Deployment changed before publication. Prior cards retained."
                 echo 'result=superseded before publication' >> "$GITHUB_OUTPUT"
                 echo 'Superseded before publication. No cards published.' >> "$GITHUB_STEP_SUMMARY"
@@ -365,7 +376,7 @@ jobs:
               fi
             fi
             if [ -z "$FLAGS_INPUT" ] && [ "$(jq -r .method "$src/index.json")" = production-preview ]; then
-              node astro/scripts/check-evidence-publication.mjs "$wt/flag-evidence/index.json" "$latest"
+              node astro/scripts/check-evidence-publication.mjs "$wt/flag-evidence/index.json" "$build"
             fi
             g push -q origin HEAD:refs/heads/pr-previews && break
             [ "$attempt" = 5 ] && exit 1
@@ -390,7 +401,7 @@ jobs:
             fi
           fi
           verify >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$FLAGS_INPUT" ]; then result='published partial refresh'
+          if [ -n "$FLAGS_INPUT" ]; then result="published partial refresh ($(jq -r .method "$src/index.json"))"
           elif [ "$(jq -r .method "$src/index.json")" = production-preview ]; then result='published full production evidence'
           else result='published local build'
           fi
@@ -401,9 +412,10 @@ jobs:
       - name: Check age of published production evidence
         # A run can finish green without publishing. A partial dispatch or
         # local fallback must not restart the 48-hour production clock.
-        if: ${{ !cancelled() }}
+        if: always()
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLICATION_RESULT: ${{ steps.publish.outputs.result || steps.publish.outcome }}
+          JOB_RESULT: ${{ job.status }}
         run: node astro/scripts/evidence-health.mjs

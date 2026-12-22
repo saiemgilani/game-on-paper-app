@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { publicationProblems } from './lib/evidence-deployment.mjs';
 import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
 
+import { publicationHealth } from './lib/evidence-health.mjs';
 import { livePublication, requireServedBuild } from './lib/live-publication.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -22,6 +23,8 @@ const expected = Object.fromEntries(Object.keys(FLAGS).filter(name => FLAGS[name
 }));
 const index = live?.index ?? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const issues = publicationProblems(index, build, expected);
+const health = publicationHealth(index, build, Date.now(), live?.completed);
+if (health.status !== 'matches latest deploy') issues.push(health.status);
 if (live) {
     live.verify();
     console.log(`Published index at ${index.commit} with ${Object.keys(index.flags ?? {}).length} cards`);

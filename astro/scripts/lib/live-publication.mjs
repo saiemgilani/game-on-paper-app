@@ -5,13 +5,65 @@ const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuf
 const api = (path, ...args) => run('gh', 'api', repo + path, ...args);
 const blob = () => api('/contents/flag-evidence/index.json?ref=pr-previews', '--jq', '.sha');
 
-export function latestBuild(lines) {
-    // An older workflow may have been rerun. Creation order is not completion order.
-    const [latest] = lines.split('\n').filter(Boolean).map(line => JSON.parse(line))
-        .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at) || b.id - a.id);
-    if (!latest || !Number.isSafeInteger(latest.id) || !/^[a-f0-9]{40}$/.test(latest.head_sha)
-        || !Number.isFinite(Date.parse(latest.updated_at))) throw new Error('Cannot identify a successful main deployment');
-    return latest.head_sha + '-' + latest.id;
+// Deploys are serialized, but GitHub can update the metadata of any old run.
+// Only the deploy-web job tells us when a Worker rollout finished. Treat the
+// run's updated_at as an upper bound on job completion, never as its rank.
+export function resolveDeployments(runs, jobsFor, count = 1) {
+    const ranked = [];
+    const seen = new Set();
+    const finished = runs.filter(run => run.status === 'completed');
+    for (const run of finished) {
+        if (!Number.isSafeInteger(run.id) || !Number.isSafeInteger(run.run_attempt) ||
+            !/^[a-f0-9]{40}$/.test(run.head_sha) || !Number.isFinite(Date.parse(run.updated_at))) {
+            throw new Error('Invalid deployment history');
+        }
+    }
+    finished.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+    for (const run of finished) {
+        if (ranked.length >= count && Date.parse(run.updated_at) < ranked[count - 1].completed) break;
+        if (seen.has(run.id)) throw new Error('Deployment history changed while paging. Retry.');
+        seen.add(run.id);
+        const jobs = jobsFor(run);
+        const web = jobs.filter(job => job.name === 'deploy-web');
+        // A cancelled queue entry or failed API job may never have touched the Worker.
+        if (!web.length || web[0].conclusion === 'skipped') {
+            if (run.conclusion !== 'success') continue;
+            throw new Error('Missing successful deploy-web for ' + run.id);
+        }
+        const [job] = web;
+        const completed = Date.parse(job.completed_at);
+        if (web.length !== 1 || job.run_id !== run.id || job.run_attempt !== run.run_attempt ||
+            job.head_sha !== run.head_sha || !Number.isFinite(completed) || completed > Date.parse(run.updated_at)) {
+            throw new Error('Unverified deploy-web attempt for ' + run.id);
+        }
+        const smokeSkipped = jobs.some(j => j.name === 'smoke-api' && j.conclusion === 'skipped') ||
+            job.steps?.some(s => s.name === 'Smoke check the site' && s.conclusion === 'skipped');
+        ranked.push({
+            build: run.head_sha + '-' + run.id, attempt: run.run_attempt, completed,
+            success: run.conclusion === 'success' && job.conclusion === 'success' && !smokeSkipped,
+        });
+        ranked.sort((a, b) => b.completed - a.completed);
+    }
+    if (!ranked.length) throw new Error('Cannot identify a successful main deployment');
+    if (!ranked[0].success) throw new Error('Latest rollout failed or skipped smoke checks. Verify production before measuring ' + ranked[0].build);
+    if (ranked.some((r, i) => i > 0 && i <= count && r.completed === ranked[i - 1].completed)) {
+        throw new Error('Ambiguous Worker rollout order. Verify production before measuring.');
+    }
+    return ranked.slice(0, count);
+}
+
+export function deployments(count = 1) {
+    // No API filters. Filtered lists can omit older reruns beyond the first 1,000 results.
+    const lines = api('/actions/workflows/deploy.yml/runs?per_page=100', '--paginate', '--jq',
+        '.workflow_runs[] | select(.head_branch=="main") | {status,conclusion,updated_at,id,head_sha,run_attempt} | @json');
+    const runs = lines.split('\n').filter(Boolean).map(line => JSON.parse(line));
+    return resolveDeployments(runs, run => JSON.parse(
+        api('/actions/runs/' + run.id + '/attempts/' + run.run_attempt + '/jobs?per_page=100')
+    ).jobs, count);
+}
+
+export function latestDeployment() {
+    return deployments()[0];
 }
 
 // Deploy smoke checks can fail after the Worker is already serving a new build.
@@ -26,13 +78,8 @@ export function publishedIndex(sha = blob()) {
     return JSON.parse(api('/git/blobs/' + sha, '-H', 'Accept: application/vnd.github.raw+json'));
 }
 
-export function latestDeployment() {
-    return latestBuild(api('/actions/workflows/deploy.yml/runs?per_page=100', '--paginate', '--jq',
-        '.workflow_runs[] | select(.head_branch=="main" and .conclusion=="success") | {updated_at,id,head_sha} | @json'));
-}
-
 export function livePublication(root) {
-    const build = latestDeployment();
+    const { build, attempt, completed } = latestDeployment();
     const git = (...args) => run('git', '-C', root, ...args);
     const check = () => {
         if (git('rev-parse', 'HEAD') !== build.split('-')[0] || git('status', '--porcelain', '--', 'src', 'scripts', 'test/stubs')) {
@@ -42,8 +89,9 @@ export function livePublication(root) {
     check();
     const sha = blob();
     const index = publishedIndex(sha);
-    return { build, index, verify() {
+    return { build, index, completed, verify() {
         check();
-        if (sha !== blob() || build !== latestDeployment()) throw new Error('Publication or deployment changed. Retry.');
+        const latest = latestDeployment();
+        if (sha !== blob() || build !== latest.build || attempt !== latest.attempt) throw new Error('Publication or deployment changed. Retry.');
     } };
 }

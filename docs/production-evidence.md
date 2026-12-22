@@ -38,3 +38,40 @@ For a skipped publication, inspect the job summary and the artifact's `supersede
 The Data API probes share a five-requests-per-second start limit. A 429 pauses both workers for the server's Retry-After interval or the existing backoff. A requested wait beyond the remaining two-minute cooldown budget stops further Data API calls. The remaining checks stay failed.
 
 For missing football data, run the [read-only release probes](football-contracts.md). Keep upstream failures visible while checking the fallback separately.
+
+## Selecting a release
+
+`node astro/scripts/deployed-build.mjs --history` shows the last two main
+Worker rollouts, with the attempt and completion time in UTC milliseconds.
+The gate and publisher use the same resolver. A run's metadata can change
+months later. Its update time is only a bound for the job lookup.
+The resolver orders actual deploy-web jobs from the exact attempts.
+A newer failed rollout, a skipped smoke job, an incomplete successful
+attempt or a tie requires investigation. Review deploy web and API summaries
+for any route skipped during an ESPN outage, then recheck that route.
+
+The public version includes the run ID but omits the attempt number.
+A rerun invalidates evidence collected before its web job finished.
+Compare the measured version again after publication. The live verifier
+also requires a matching full measurement within 48 hours. An offline
+comparison can check the marker and age but cannot verify attempt timing.
+
+If an evidence run stops, check its job summary, the serving version and the
+next queued full run. An overtaking deploy schedules a replacement even
+when its diff is unrelated to flags. If a cancelled or failed measurement
+has no successor for the current build, dispatch flag-evidence on main
+with the flag list blank. Never approve based on a skipped gate or local run.
+
+## Reviewing a batch
+
+The `reviewBatches` array in the Actions artifact's `review.json` puts
+prerequisites ahead of their dependent flags, including basketball league
+switches. Each round names the owner area, leagues, route prefixes,
+prerequisite states and manual gates. A partial run covers just its own
+selection. Check all prerequisites against the current registry, including
+ones outside the selection. The route prefixes are hints for grouping work.
+Verify each paid panel and denied plan in the owner access matrix.
+
+Record a decision to release, retain or retire and a reason on your review
+copy. The blank fields are intentional. No review action updates production
+flags, clears an approval or changes access.

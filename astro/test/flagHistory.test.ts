@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { scanChanges } from '../scripts/lib/flag-history.mjs';
 import { timingSummary } from '../scripts/lib/evidence-timing.mjs';
-import { latestBuild, requireServedBuild } from '../scripts/lib/live-publication.mjs';
+import captured from './fixtures/flag-evidence/deploy-completions-2026-12-22.json';
+import { resolveDeployments, requireServedBuild } from '../scripts/lib/live-publication.mjs';
 
 test('assigns only changed markers to the PR that touched them', async () => {
     const flags = new Map(['nba', 'player-profile-tiles', 'usage-leaderboard'].map(f => [f, new Set<number>()]));
@@ -22,12 +23,31 @@ test('assigns only changed markers to the PR that touched them', async () => {
     expect([...flags.get('usage-leaderboard')!]).toEqual([941, 940]);
 });
 
-test('deployment completion takes precedence over run id', () => {
-    const head_sha = 'a'.repeat(40);
-    const runs = [{ head_sha, id: 8, updated_at: '2026-12-01T00:00:00Z' },
-        { head_sha, id: 2, updated_at: '2026-12-02T00:00:00Z' }];
-    expect(latestBuild(runs.map(r => JSON.stringify(r)).join('\n'))).toBe(head_sha + '-2');
-    expect(() => latestBuild('')).toThrow();
+// Both September runs received metadata updates after #952 deployed.
+// Actual web job timestamps from the attempt-specific Actions jobs API.
+const runs = captured.map(row => row.run);
+const jobs = (run: typeof runs[number]) => captured.find(row => row.run.id === run.id)!.jobs;
+
+test('deployment completion takes precedence over run id and late metadata updates', () => {
+    const completed = resolveDeployments(runs, jobs, 2);
+    expect(completed.map(r => r.build)).toEqual([
+        '9162162e188a5944cc4cc1693b1aa5814f1a9fa4-51142542973',
+        '1963176a00bd8367789b16083d00a1dfc34f561d-51139682928',
+    ]);
+    expect(() => resolveDeployments([], jobs)).toThrow();
+});
+
+test('an older rerun wins only when its own web attempt completed last', () => {
+    const previous = runs[1];
+    const rerun = { ...previous, run_attempt: 2, updated_at: '2026-12-22T19:39:00Z' };
+    const current = [runs[0], rerun];
+    const web = { ...jobs(previous)[0], run_attempt: 2, completed_at: '2026-12-22T19:38:00Z' };
+    const withJob = (j: typeof web) => (run: typeof previous) => run.id === previous.id ? [j] : jobs(run);
+    expect(resolveDeployments(current, withJob(web))[0]).toMatchObject({ attempt: 2, build: previous.head_sha + '-' + previous.id });
+    expect(() => resolveDeployments(current, jobs)).toThrow(/attempt/);
+    expect(() => resolveDeployments(current, withJob({ ...web, completed_at: jobs(runs[0])[0].completed_at }))).toThrow(/Ambiguous/);
+    expect(() => resolveDeployments(current, withJob({ ...web, conclusion: 'failure' }))).toThrow(/failed/);
+    expect(() => resolveDeployments([...current.slice(0, 1), { ...rerun, conclusion: 'failure' }], withJob(web))).toThrow(/failed/);
 });
 
 test('reports slow routes even if the last timing record was interrupted', () => {
