@@ -110,7 +110,7 @@ const careerValue = (b: Block, key: string): unknown => (b.career ? b.career[key
                         <td class="text-left numeral" colspan="1"><a href={playerPath(league, espnId, Number(row.season))}>{row.season}</a></td>
                         <td class="text-left text-nowrap" colspan="1">
                             <a href={leaguePath(league, `/year/${row.season}/team/${row.team_id}`)}>
-                                <img class={`img-fluid team-logo-${row.team_id} me-2`} width="20px"
+                                <img class={`team-logo-${row.team_id} me-2`} width="20px"
                                     src={smallTeamLogo(league, String(row.team_id))}
                                     alt={`${row.pos_team ?? row.team_id} logo`} title={String(row.pos_team ?? '')} />
                                 <span class="d-md-none">{cleanTextForTeam(teamAbbr(league, String(row.team_id ?? ''), String(row.pos_team ?? '')), row.team_id)}</span>
