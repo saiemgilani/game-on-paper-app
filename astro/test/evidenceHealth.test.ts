@@ -44,6 +44,24 @@ describe('published evidence age', () => {
             expect(publicationHealth(index, build, time)).toMatchObject({ timestamp: old, build: 'unverified', stale: false });
             expect(publicationHealth(index, build, time + maxAge).stale).toBe(true);
         }
-        expect(publicationHealth({ ...run, generated_at: 'invalid' }, build, time).stale).toBe(true);
+        for (const generated_at of ['invalid', undefined]) {
+            const prior = { ...legacy, generated_at };
+            for (const index of [prior, publicationIndex(prior, run, true)]) {
+                expect(publicationHealth(index, build, time)).toMatchObject({ timestamp: old, stale: false });
+            }
+        }
+    });
+
+    test('a legacy local or mixed index cannot renew production age', () => {
+        for (const prior of [
+            { ...run, method: 'local-build' },
+            { ...run, flags: { nba: { ...card, method: 'local-build' } } },
+            { ...run, flags: { nba: { ...card, generated_at: 'invalid' } } },
+            { ...run, flags: {} },
+        ]) {
+            for (const index of [prior, publicationIndex(prior, run, true)]) {
+                expect(publicationHealth(index, build, time)).toMatchObject({ timestamp: 'unknown', stale: true });
+            }
+        }
     });
 });

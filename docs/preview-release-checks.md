@@ -1,6 +1,6 @@
 # Preview release checks
 
-Use a clean checkout of the serving revision. The workflow reports how long it has been since the last full production measurement. A partial refresh, local run or superseded measurement cannot renew it. A legacy index without the marker uses the oldest card date for the age alert.
+Use a clean checkout of the serving revision. The workflow reports how long it has been since the last full production measurement. A partial refresh, local run or superseded measurement cannot renew it. A legacy production index without the marker uses the oldest available measurement across the index and all cards. Local, mixed or undated cards cannot reset the clock.
 
 1. Read the current `app_version` at [the authenticated version endpoint](https://gameonpaper.com/admin/api/version).
 2. From the repository root run `node astro/scripts/check-evidence-publication.mjs --live "<app_version>"` with GitHub read access. Require zero differences and review the individual grades. If a newer build superseded the run, follow its replacement first.

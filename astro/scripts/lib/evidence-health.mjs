@@ -10,7 +10,7 @@ function completeProduction(index, build) {
     if (!buildId.test(build) || index.method !== production || index.commit !== build.split('-')[0]) return false;
     const names = index.previewFlags;
     const flags = index.flags ?? {};
-    return Array.isArray(names) && Object.keys(flags).length === names.length
+    return Array.isArray(names) && new Set(names).size === names.length && Object.keys(flags).length === names.length
         && names.every(name => flags[name]?.method === production && flags[name].commit === index.commit)
         && currentDeployment(index, build);
 }
@@ -37,8 +37,15 @@ export function publicationIndex(old, run, partial) {
 }
 
 function oldest(index) {
-    const times = [index.generated_at, ...Object.values(index.flags ?? {}).map(card => card.generated_at)];
-    const time = Math.min(...times.map(t => Date.parse(t)));
+    // A legacy local or mixed measurement cannot establish production age.
+    // Old indexes may lack a usable top-level timestamp. Each card still needs one.
+    const cards = Object.values(index.flags ?? {});
+    if (index.method !== production || !cards.length ||
+        !cards.every(card => card?.method === production && card.commit === index.commit)) return null;
+    const times = cards.map(card => Date.parse(card.generated_at));
+    const generated = Date.parse(index.generated_at);
+    if (Number.isFinite(generated)) times.push(generated);
+    const time = Math.min(...times);
     return Number.isFinite(time) ? new Date(time).toISOString() : null;
 }
 
