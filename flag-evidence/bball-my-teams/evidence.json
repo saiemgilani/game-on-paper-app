@@ -1,8 +1,8 @@
 {
  "flag": "bball-my-teams",
- "generated_at": "2026-12-21T11:12:12.197Z",
+ "generated_at": "2026-12-22T02:08:15.610Z",
  "base": "https://gameonpaper.com",
- "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
  "method": "production-preview",
  "summary": "ACC-2026-0360: Plus's \"My teams\" on the basketball scoreboards (nba/wnba/mbb/wbb), football's MyTeamsFilter: star teams, filter the day's cards to their games, and with Plus the list follows the account (/plus/api/teams, one KV key per league). Off: the scoreboards are today's, byte for byte.",
  "manifest": {
@@ -76,23 +76,23 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/mbb/scoreboard: CLS 0.000, LCP 2520 ms",
+   "reason": "/nba/scoreboard: CLS 0.000, LCP 2530 ms",
    "routes": [
     {
      "route": "/nba/scoreboard",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2446.8085999999994,
+     "lcp_ms": 2529.7236000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/scoreboard",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2520.4167500000003,
+     "lcp_ms": 2493.084,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -111,8 +111,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-21T11:12:12.197Z"
+   "generated_at": "2026-12-22T02:08:15.610Z"
   },
   "E5": {
    "status": "n/a",

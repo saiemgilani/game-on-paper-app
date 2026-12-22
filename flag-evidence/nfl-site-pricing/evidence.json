@@ -1,8 +1,8 @@
 {
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-21T11:12:12.197Z",
+ "generated_at": "2026-12-22T02:08:15.610Z",
  "base": "https://gameonpaper.com",
- "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
  "method": "production-preview",
  "summary": "The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.",
  "manifest": {
@@ -33,7 +33,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN; /nfl/pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/nfl/pricing @ mobile: 12 console errors: %c%d font-size:0;color:transparent NaN; /nfl/pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/nfl/pricing",
@@ -41,9 +41,13 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN"
+      "12 console errors: %c%d font-size:0;color:transparent NaN"
      ],
      "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
       "%c%d font-size:0;color:transparent NaN",
       "%c%d font-size:0;color:transparent NaN",
       "%c%o font-size:0;color:transparent {}",
@@ -60,13 +64,9 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN"
+      "4 console errors: %c%d font-size:0;color:transparent NaN"
      ],
      "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}",
       "%c%d font-size:0;color:transparent NaN",
       "%c%d font-size:0;color:transparent NaN",
       "%c%o font-size:0;color:transparent {}",
@@ -77,12 +77,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/pricing: CLS 0.058, LCP 2390 ms",
+   "reason": "/nfl/pricing: CLS 0.058, LCP 2339 ms",
    "routes": [
     {
      "route": "/nfl/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2390.1505000000006,
+     "lcp_ms": 2339.39355,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -104,8 +104,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
    }
   },
   "E6": {
@@ -116,7 +116,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-21T11:12:12.197Z"
+   "generated_at": "2026-12-22T02:08:15.610Z"
   },
   "E5": {
    "status": "n/a",

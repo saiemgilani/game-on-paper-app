@@ -1,8 +1,8 @@
 {
  "flag": "nfl-slate-sorts",
- "generated_at": "2026-12-21T11:12:12.197Z",
+ "generated_at": "2026-12-22T02:08:15.610Z",
  "base": "https://gameonpaper.com",
- "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
  "method": "production-preview",
  "summary": "ACC-2026-0361: the NFL scoreboard's sort row and \"red zone now\" strip (the college 'slate-sorts': live first, closest projected margin, closest win %, game quality) from the NFL pregame projection on this season's ratings. Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's.",
  "manifest": {
@@ -36,7 +36,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-20T23:30:20.838466+00:00",
+     "ingested_at": "2026-12-21T15:28:23.135477+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -99,12 +99,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl: CLS 0.000, LCP 2577 ms; /nfl?sort=wp: CLS 0.000, LCP 2578 ms",
+   "reason": "/nfl: CLS 0.000, LCP 2587 ms",
    "routes": [
     {
      "route": "/nfl",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2576.6876500000008,
+     "lcp_ms": 2587.2218,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -112,7 +112,7 @@
     {
      "route": "/nfl?sort=quality",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2296.3800500000007,
+     "lcp_ms": 2281.9270500000002,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -120,10 +120,10 @@
     {
      "route": "/nfl?sort=wp",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2578.3302,
+     "lcp_ms": 2021.1973999999998,
      "runs": 3,
-     "cls_observed": 0.00009451388252965037,
-     "status": "warn"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
     }
    ]
   },
@@ -138,8 +138,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
    }
   },
   "E6": {
@@ -150,7 +150,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-21T11:12:12.197Z"
+   "generated_at": "2026-12-22T02:08:15.610Z"
   },
   "E5": {
    "status": "n/a",

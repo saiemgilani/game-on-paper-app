@@ -1,8 +1,8 @@
 {
  "flag": "bball-share-card",
- "generated_at": "2026-12-21T11:12:12.197Z",
+ "generated_at": "2026-12-22T02:08:15.610Z",
  "base": "https://gameonpaper.com",
- "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
  "method": "production-preview",
  "summary": "Basketball game link previews (nba/wnba/mbb/wbb, so inside each league's flag), as 'share-card' is for football: a live or final game page's og:image is its 1200x630 card (`/<league>/game/<id>/card.png`, routes/basketball/ shareCard.ts, python/share_card.py render_basketball): the score, the teams, the WP line and, on a final, the GEI. G-R5: the player and team pages too: og:image is the season card (`/<league>/players/<id>/card.png`, `/<league>/team/<id>/card.png`, routes/basketball/statCard.ts, render_basketball_stats) from the producer's shot_season_players / team_strength row and its ranks, plus a Share button beside the season select. A game page's ?spoilers=off shares the spoiler-free card (variant=spoilerfree: the matchup, Final or Live, the date, a final's GEI; no score, detail or WP line) and a head with no score. With 'bball-series', a series page's og:image is the series card (`/<league>/series/<id>/card.png`, routes/basketball/seriesCard.ts, render_basketball_series), its ?spoilers=off variant the matchup and round only. Off: the heads and pages are today's, byte for byte. The card endpoints are not gated (a crawler carries no cookie).",
  "manifest": {
@@ -45,7 +45,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T15:39:52.189015+00:00",
+     "ingested_at": "2026-12-21T15:32:25.428981+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -53,7 +53,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T16:00:07.882601+00:00",
+     "ingested_at": "2026-12-21T16:00:07.665721+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -61,7 +61,7 @@
      "read": "wnba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-20T15:45:06.144603+00:00",
+     "ingested_at": "2026-12-21T15:38:28.089742+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -69,7 +69,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-20T16:01:58.576121+00:00",
+     "ingested_at": "2026-12-21T16:01:56.688035+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -77,7 +77,7 @@
      "read": "mbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T16:11:38.636215+00:00",
+     "ingested_at": "2026-12-21T16:09:25.798603+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -85,7 +85,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T22:30:17.035215+00:00",
+     "ingested_at": "2026-12-21T22:30:14.434790+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -93,7 +93,7 @@
      "read": "wbb/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T16:15:00.891040+00:00",
+     "ingested_at": "2026-12-21T16:13:18.388767+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -101,7 +101,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T22:31:06.400598+00:00",
+     "ingested_at": "2026-12-21T22:31:05.568998+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -228,36 +228,36 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 5094 ms; /mbb/game/401920536: CLS 0.000, LCP 3093 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2777 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2888 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 5031 ms; /mbb/game/401920536: CLS 0.000, LCP 3163 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3704 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2798 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 5093.6720000000005,
+     "cls": 0,
+     "lcp_ms": 5030.948999999998,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 3093.210000000001,
+     "lcp_ms": 3163.2275999999993,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2777.1549,
+     "cls": 0,
+     "lcp_ms": 3704.4246000000003,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "warn"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0,
-     "lcp_ms": 2887.5476000000003,
+     "lcp_ms": 2798.3050000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -279,8 +279,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
    }
   },
   "E6": {
@@ -293,7 +293,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-21T11:12:12.197Z"
+   "generated_at": "2026-12-22T02:08:15.610Z"
   },
   "E5": {
    "status": "n/a",

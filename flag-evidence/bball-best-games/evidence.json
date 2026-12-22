@@ -1,8 +1,8 @@
 {
  "flag": "bball-best-games",
- "generated_at": "2026-12-21T11:12:12.197Z",
+ "generated_at": "2026-12-22T02:08:15.610Z",
  "base": "https://gameonpaper.com",
- "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
  "method": "production-preview",
  "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
  "manifest": {
@@ -42,7 +42,7 @@
      "read": "nba/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T15:44:53.195553+00:00",
+     "ingested_at": "2026-12-21T15:38:15.024734+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -50,7 +50,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T15:06:55.525826+00:00",
+     "ingested_at": "2026-12-21T15:06:17.313743+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +74,7 @@
      "read": "mbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T15:56:58.515221+00:00",
+     "ingested_at": "2026-12-21T15:52:08.663887+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +82,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T15:06:02.748220+00:00",
+     "ingested_at": "2026-12-21T15:05:14.546185+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +90,7 @@
      "read": "wbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T16:08:47.483535+00:00",
+     "ingested_at": "2026-12-21T16:06:33.668576+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +98,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T15:32:18.235852+00:00",
+     "ingested_at": "2026-12-21T15:24:02.848890+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -144,21 +144,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/mbb/best-games: CLS 0.000, LCP 3040 ms",
+   "status": "fail",
+   "reason": "/nba/best-games: CLS 0.000, LCP 4991 ms; /mbb/best-games: CLS 0.000, LCP 3186 ms",
    "routes": [
     {
      "route": "/nba/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2331.0093000000006,
+     "lcp_ms": 4990.9219,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "fail"
     },
     {
      "route": "/mbb/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3040.0174000000006,
+     "lcp_ms": 3186.035266186951,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -186,8 +186,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
    }
   },
   "E6": {
@@ -202,7 +202,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-21T11:12:12.197Z"
+   "generated_at": "2026-12-22T02:08:15.610Z"
   },
   "E5": {
    "status": "n/a",
@@ -259,6 +259,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "9360dac1c388f541ab7fb45fbb3218333bdd15537907617d30868eb2fe83879c"
+ "automated_state": "failing",
+ "verdict_digest": "663b3ef60579551480817d2c537ccfa06e47289891904989eba86a695c98a202"
 }

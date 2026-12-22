@@ -1,0 +1,228 @@
+{
+ "flag": "matchup-notes-below",
+ "generated_at": "2026-12-22T02:08:15.610Z",
+ "base": "https://gameonpaper.com",
+ "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "method": "production-preview",
+ "summary": "ACC-2026-0410: the Matchup Builder's notes (games counted, data source, sample, method) move from above the projection to under the matchup tables, both leagues; before two team-seasons are picked they sit under the prompt. Off: the notes are where they are today.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+   "/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+   "/game/matchup"
+  ],
+  "reads": [],
+  "sources": [
+   "the page's own notes, moved (no read changes)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   901
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (the page's own notes, moved (no read changes))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/matchup",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/matchup",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 3035 ms; /nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2: CLS 0.000, LCP 2734 ms; /game/matchup: CLS 0.000, LCP 3064 ms",
+   "routes": [
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3034.586496183654,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2734.0042500000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/game/matchup",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 3063.7814999999996,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/matchupNotesBelow.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/matchupBuilderV2.byteIdentity.test.ts",
+    "astro/test/matchupNotesBelow.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    901
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-22T02:08:15.610Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-matchup_awaySeason_2025_awayTeamId_61_homeSeason_2025_homeTeamId_333/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-matchup_awaySeason_2025_awayTeamId_61_homeSeason_2025_homeTeamId_333/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-matchup_awaySeason_2025_awayTeamId_61_homeSeason_2025_homeTeamId_333/public-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-matchup_awaySeason_2025_awayTeamId_61_homeSeason_2025_homeTeamId_333/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-matchup_awaySeason_2025_awayTeamId_12_homeSeason_2025_homeTeamId_2/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-matchup_awaySeason_2025_awayTeamId_12_homeSeason_2025_homeTeamId_2/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-matchup_awaySeason_2025_awayTeamId_12_homeSeason_2025_homeTeamId_2/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-matchup_awaySeason_2025_awayTeamId_12_homeSeason_2025_homeTeamId_2/public-desktop.jpg"
+    },
+    {
+     "route": "/game/matchup",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-matchup/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-matchup/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/matchup",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-matchup/public-mobile.jpg"
+    },
+    {
+     "route": "/game/matchup",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-matchup/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "c8baeb6957567c6618dd20b6a7f13667772184668cfde6da0ab966abef9ebd90"
+}

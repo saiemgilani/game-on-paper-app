@@ -1,8 +1,8 @@
 {
  "flag": "web-push",
- "generated_at": "2026-12-21T11:12:12.197Z",
+ "generated_at": "2026-12-22T02:08:15.610Z",
  "base": "https://gameonpaper.com",
- "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
  "method": "production-preview",
  "summary": "Final-score alerts (NM-0385 Phase 1): a bell beside Share and Watch on a football game that has not finished asks for notifications and follows the game, and the cron pushes the final score once it is in. Needs 'pwa' on too (the push arrives through its service worker). Off until the owner sets it up, in steps: no bell, a 503 from /api/push and no sends while the secrets VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are unset (scripts/vapid-keys.mjs makes the pair); with them set a viewer can follow a game, and nothing is sent until WEB_PUSH_SEND is \"1\", the go-live switch (utils/webPush.ts pushSendingOn). VAPID_SUBJECT (a mailto: or https: contact for the push services) is optional. A follow is a KV key in ESPN_API_CACHE (push:watch:*), deleted once its push is accepted or its subscription is gone, and expiring two days after kickoff.",
  "manifest": {
@@ -61,16 +61,16 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/game/401856682: CLS 0.000, LCP 2899 ms",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 1 routes",
    "routes": [
     {
      "route": "/game/401856682",
      "cls": 0,
-     "lcp_ms": 2898.602999999999,
+     "lcp_ms": 2484.0858000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -87,8 +87,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
    }
   },
   "E6": {
@@ -99,7 +99,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-21T11:12:12.197Z"
+   "generated_at": "2026-12-22T02:08:15.610Z"
   },
   "E5": {
    "status": "n/a",
@@ -133,5 +133,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "e4be6c73dfc0e27011360cc3e8e27defc85435d3735d76acb5bb953263408010"
+ "verdict_digest": "1d0341b3408d14735263555c7cd04784dde8a51d0a3f38fd2e4a437189772972"
 }

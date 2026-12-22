@@ -1,8 +1,8 @@
 {
  "flag": "bball-share-builder",
- "generated_at": "2026-12-21T11:12:12.197Z",
+ "generated_at": "2026-12-22T02:08:15.610Z",
  "base": "https://gameonpaper.com",
- "commit": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
+ "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
  "method": "production-preview",
  "summary": "ACC-2026-0171 (A): a \"Graphic\" button on the basketball player, team and final game pages (nba/wnba/mbb/wbb, so inside each league's flag) that builds a 1080x1350 portrait graphic in the browser from the page's own numbers: the shooting card, the team's ratings card (with 'bball-team-season''s row) or a final's score, light or dark, to download or share (basketball/shareGraphic.ts, components/nba/ShareGraphicBuilder.svelte). No API or Data API read of its own. Off: the pages are today's, byte for byte.",
  "manifest": {
@@ -153,36 +153,36 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 5094 ms; /mbb/game/401920536: CLS 0.000, LCP 3093 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 2777 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2888 ms",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 5031 ms; /mbb/game/401920536: CLS 0.000, LCP 3163 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3704 ms; /nba/team/1610612751?season=2027: CLS 0.000, LCP 2798 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 5093.6720000000005,
+     "cls": 0,
+     "lcp_ms": 5030.948999999998,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.000005140184493747981,
      "status": "fail"
     },
     {
      "route": "/mbb/game/401920536",
      "cls": 0,
-     "lcp_ms": 3093.210000000001,
+     "lcp_ms": 3163.2275999999993,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/nba/players/1629029?season=2027",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2777.1549,
+     "cls": 0,
+     "lcp_ms": 3704.4246000000003,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.00033688523501441845,
      "status": "warn"
     },
     {
      "route": "/nba/team/1610612751?season=2027",
      "cls": 0,
-     "lcp_ms": 2887.5476000000003,
+     "lcp_ms": 2798.3050000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -207,8 +207,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "28c7314d364bbce80ad68b7ee0d7506b93e527b1",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50500844821"
+    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
    }
   },
   "E6": {
@@ -219,7 +219,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-21T11:12:12.197Z"
+   "generated_at": "2026-12-22T02:08:15.610Z"
   },
   "E5": {
    "status": "n/a",
