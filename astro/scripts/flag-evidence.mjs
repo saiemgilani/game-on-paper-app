@@ -35,7 +35,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -263,7 +263,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
     await page.addInitScript(CLIENT_LOG_KEEPER);
     const errors = [];
     // with where each came from: a failed resource's message carries the resource's URL (splitThrottled)
-    page.on('console', (m) => { if (m.type() === 'error') errors.push({ text: m.text().slice(0, 200), url: m.location()?.url ?? '' }); });
+    page.on('console', (m) => { if (m.type() === 'error') errors.push({ text: m.text().slice(0, 200), url: m.location()?.url ?? '', line: m.location()?.lineNumber }); });
     page.on('pageerror', (e) => errors.push({ text: String(e.message ?? e).slice(0, 200), url: '', src: 'pageerror' }));
     const url = BASE + (surface === 'preview' ? '/preview' : '') + route;
     const result = { url, device: device.name, surface };
@@ -298,6 +298,10 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         if (result.blocked) return result;
         // nor the pricing page a gated route was sent to: it would be published as the flag's page (E5 then reads incomplete)
         if (unentitled(route, result.final)) { result.shot_error = 'not taken: redirected to /pricing, needs an entitlement the job does not hold'; return result; }
+        if (surface === 'preview' && route === '/admin/login' && result.final === route) {
+            result.shot_error = 'not taken: owner verification required';
+            return result;
+        }
         const dir = join(OUT, 'shots', stem(route));
         mkdirSync(dir, { recursive: true });
         // ponytail: full-page jpeg at 1x, ~0.2 MB a shot; the weekly pr-previews prune bounds the history
@@ -452,7 +456,7 @@ async function runBrowser() {
     if (!LOCAL && (fallbackReason = whyFallBack({ loads: allLoads, bypass: !!BYPASS }))) return;
     // a challenge page keeps its /preview URL, so a blocked load never counts as reaching the surface
     const previewOk = previewLoads.filter((l) => !l.blocked && onPreview(l.final));
-    if (previewLoads.length && !previewOk.length) {
+    if (previewLoads.length && !previewOk.length && routes.some(r => r !== '/admin/login')) {
         console.error(LOCAL ? 'the local build refused every preview load: does ADMIN_PASS match its .dev.vars?' : 'production refused every preview load: is ADMIN_PASS the deployed one?');
         process.exit(1);
     }
@@ -508,6 +512,10 @@ async function runBrowser() {
             // anywhere must not send Lighthouse to grade the pricing page as the route
             if (ownLoads.some(([r, l]) => unentitled(r, l.final))) {
                 measured[path] = { error: 'not measured: needs an entitlement the job does not hold (redirected to /pricing)', runs: 0, entitlement: true };
+                continue;
+            }
+            if (ownLoads.some(([r, l]) => ownerLoginRedirect(r, l))) {
+                measured[path] = { error: 'not measured: admin login requires owner verification', runs: 0, unmeasured: true };
                 continue;
             }
             const site403 = routes.some((r) => r.split('#')[0] === path && Object.values(pages[r].preview).some((l) => l.status === 403 && !l.blocked));
@@ -588,15 +596,18 @@ function e2(flag) {
         if (tier && !paid && !SEEDED) problems.push(`needs a verified ${tier} test session`);
         if (l.blocked) return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: Cloudflare answered HTTP ${l.status}`], errors: [] };
         // a Pro or Plus page without the entitlement is the pricing page: nothing on it speaks for the flag
-        if (!l.error && unentitled(r, l.final)) {
+        if (!l.error && !l.errors?.length && l.status === 200 && unentitled(r, l.final)) {
             return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: needs an entitlement the job does not hold (redirected to ${l.final})`], errors: [] };
+        }
+        if (flag === 'admin-accounts' && ownerLoginRedirect(r, l)) {
+            return { route: r, device: d.name, http: l.status, ok: null,
+                problems: ['not measured: preview redirects to admin login by design; owner verification required'], errors: [] };
         }
         if (l.error) problems.push(`navigation failed: ${l.error}`);
         else {
             if (l.status !== 200) problems.push(`HTTP ${l.status}`);
-            if (!onPreview(l.final)) problems.push(flag === 'admin-accounts'
-                ? 'admin login cannot prove owner access through preview; owner verification required'
-                : `left the preview surface for ${l.final}`);
+            if (flag === 'admin-accounts') problems.push('expected the owner login redirect to /admin/login');
+            else if (!onPreview(l.final)) problems.push(`left the preview surface for ${l.final}`);
             if (flag === 'nba-team-cap-sheet' && l.status === 404) {
                 problems.push('verify NBA_CAP_DATA_TOKEN access, the current release and the requested team');
             }
@@ -618,7 +629,7 @@ function e2(flag) {
     // a local build's KV and R2 hold only the fixtures: a page reading any other source fails only on a broken request,
     // else it is not measured
     const stores = LOCAL ? localStores(entries[flag], SEEDED ? SEEDED_SOURCES : []) : [];
-    if (stores.length) return { ...gradeLocalStoreLoads(loads, stores), loads };
+    if (stores.length && flag !== 'admin-accounts') return { ...gradeLocalStoreLoads(loads, stores), loads };
     // a pass that read the fixtures says so, so it never reads as a pass on real store data
     const onFixtures = SEEDED && (entries[flag].sources ?? []).some((x) => SEEDED_SOURCES.includes(x)) ? ' (against synthetic store fixtures)' : '';
     return {

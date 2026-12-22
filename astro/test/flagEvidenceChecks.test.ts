@@ -3,7 +3,7 @@ import { PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/utils/plus';
 import { USAGE_FIRST_SEASON } from '../src/utils/usageBoard';
 import {
     automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, panelCookie, panelResult, panelSelector, panelSessionPath, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, panelCookie, panelResult, panelSelector, panelSessionPath, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -344,4 +344,29 @@ describe('beaconErrors', () => {
         expect(r.errors.map((e) => e.text)).toEqual([
             "js error (from the page's error beacon): Error: my ResizeObserver loop broke", `js error (from the page's error beacon): ${tail}`]);
     });
+});
+
+test('the recorded admin login bounce needs owner evidence, and errors stay blocking', () => {
+    const route = '/admin/login';
+    const load = { final: route, status: 200, errors: [] };
+    expect(ownerLoginRedirect(route, load)).toBe(true);
+    for (const problem of [{ status: 403 }, { status: 500 }, { final: '/preview/admin/login' }, { final: 'another origin' },
+        { error: 'timeout' }, { errors: ['uncaught'] }, { blocked: true }]) {
+        expect(ownerLoginRedirect(route, { ...load, ...problem })).toBe(false);
+    }
+    expect(ownerLoginRedirect('/admin/accounts', load)).toBe(false);
+});
+
+test('the game finder console diagnostic still fails and identifies its script without request details', () => {
+    const text = '%c%d font-size:0;color:transparent NaN';
+    expect(splitThrottled([{ text, url: 'https://gameonpaper.com/_astro/app.js?token=private#hash', line: 12 },
+        { text, url: 'https://example.org/private/route#hash' }, { text, url: '' }])).toEqual({
+        errors: [text + ' [gameonpaper.com/app.js:13]', text + ' [example.org]', text], throttled: [],
+    });
+});
+
+test('the NFL game finder keeps its pricing bounce on the same league', () => {
+    expect(entitlementRedirect('/nfl/games/find', '/preview/nfl/pricing')).toBe(true);
+    expect(entitlementRedirect('/nfl/games/find', '/preview/nba/pricing')).toBe(false);
+    expect(entitlementRedirect('/nfl/game/401873094', '/preview/nfl/pricing')).toBe(false);
 });

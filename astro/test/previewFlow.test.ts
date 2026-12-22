@@ -121,11 +121,11 @@ describe('the preview magic link', () => {
         expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
     });
 
-    test('the /preview surface never rewrites into /admin, even with a valid cookie', async () => {
+    test.each(['/admin/login', '/admin/api/purge-game'])('the /preview surface never rewrites into %s, even with a valid cookie', async (path) => {
         // the admin auth gate checks the ORIGINAL pathname; a rewrite would
         // carry a view-only preview cookie past it (Sourcery on #217)
         const ctx: any = {
-            request: new Request('https://gameonpaper.com/preview/admin/api/purge-game', {
+            request: new Request('https://gameonpaper.com/preview' + path, {
                 headers: { cookie: `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}` },
             }),
             locals: {},
@@ -134,7 +134,7 @@ describe('the preview magic link', () => {
         };
         const res = await (onRequest as any)(ctx, async () => new Response('SECRET'));
         expect(res.status).toBe(302);
-        expect(res.headers.get('Location')).toBe('/admin/api/purge-game');
+        expect(res.headers.get('Location')).toBe(path);
         expect(ctx.locals.preview).toBeUndefined();
     });
 
