@@ -15,9 +15,11 @@ import {
     parseMbbFilters, sortMbbBoard, type MbbBoard, type MbbBoardSort,
 } from '../../../utils/proMbb';
 import { PRO_MBB_SEASON, proMbbObject, readBoard } from '../../../resources/pro';
+import { isFeatureEnabled } from '../../../utils/features';
 
 const gate = mbbPageGate(Astro.locals, '/pro/mbb/portal');
 if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
 const viewer = Astro.locals.pro!;
 // before a window opens there is no board for it yet, so the last window's shows, labelled
 const [board, saved] = await Promise.all([proMbbObject<MbbBoard>('portal/board.json'), readBoard(viewer.email, 'mbb')]);

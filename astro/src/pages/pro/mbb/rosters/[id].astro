@@ -11,10 +11,12 @@ import { cleanTextForTeam } from '../../../../utils/misc';
 import { teamLogoUrl } from '../../../../utils/league';
 import { mbbNum, mbbPageGate, mbbRange, mbbSigned, type MbbRosterPlayer, type MbbRosterReport } from '../../../../utils/proMbb';
 import { proMbbObject } from '../../../../resources/pro';
+import { isFeatureEnabled } from '../../../../utils/features';
 
 const id = Astro.params.id ?? '';
 const gate = mbbPageGate(Astro.locals, `/pro/mbb/rosters/${id}`);
 if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
 const doc = /^\d{1,10}$/.test(id) ? await proMbbObject<MbbRosterReport>(`rosters/${id}.json`) : null;
 if (!doc) return Astro.rewrite('/404');
 const team = cleanTextForTeam(doc.team.team, doc.team.team_id);

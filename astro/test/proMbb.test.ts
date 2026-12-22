@@ -81,14 +81,14 @@ describe('who opens what', () => {
     });
 });
 
-async function run(path: string, opts: { preview?: boolean; email?: string } = {}) {
+async function run(path: string, opts: { preview?: boolean; email?: string; locals?: object } = {}) {
     const cookie = [
         opts.preview ? `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}` : null,
         opts.email ? `${PRO_COOKIE}=${await mintProCookie(opts.email, 'pro-secret')}` : null,
     ].filter(Boolean).join('; ');
     let rewrittenTo: string | undefined = 'never-called';
     const ctx: any = {
-        request: new Request(`https://gameonpaper.com${path}`, { headers: cookie ? { cookie } : {} }), locals: {}, cache: { set: () => {} },
+        request: new Request(`https://gameonpaper.com${path}`, { headers: cookie ? { cookie } : {} }), locals: { ...opts.locals }, cache: { set: () => {} },
         redirect: (l: string, status = 302) => new Response(null, { status, headers: { Location: l } }),
     };
     const res: Response = await (onRequest as any)(ctx, async (to?: string) => { rewrittenTo = to; return new Response('ok'); });
@@ -103,7 +103,14 @@ describe('the middleware', () => {
     test('without the flag every basketball Pro path is the site\'s 404, with a paid plan too', async () => {
         for (const path of ['/pro/mbb', '/pro/mbb/portal', '/pro/mbb/players/9000001', '/pro/mbb/rosters/2305', `${FILE}/portal/board.csv`]) {
             expect((await run(path, { email: 'coach@example.edu' })).rewrittenTo, path).toBe('/404');
+            // Pro launched, basketball not: Pro's own gate is open, so this one has to answer
+            expect((await run(path, { email: 'coach@example.edu', locals: { flagOverrides: { pro: true } } })).rewrittenTo, path).toBe('/404');
         }
+    });
+
+    test('without it football Pro is untouched', async () => {
+        const { res, rewrittenTo } = await run('/pro/portal', { email: 'coach@example.edu', locals: { flagOverrides: { pro: true } } });
+        expect([res.status, rewrittenTo]).toEqual([200, undefined]);
     });
 
     test('with it: no plan goes to /pricing (a file is a 403), a plan opens what it covers', async () => {
@@ -304,6 +311,7 @@ describe('the pages', () => {
         for (const s of ['5.25', '4.50 to 6.00', '99']) expect(war, s).toContain(s);
         expect(war).not.toMatch(/>\s*100\s*</);   // 99.9 is the 99th, never the 100th
         expect(row(html, 'data-metric="bpm"')).toContain('+9.4');
+        expect(war).toMatch(/d-md-none[^>]*>\s*99th\s*</);   // a phone gets the number, the track needs a wider column
         expect(html).toContain('href="/pro/file/pro/mbb/2027/players/9000001.pdf"');
         expect(html.split('id="pro-portal-tiles"')[1].split('id="pro-value"')[0]).toContain('Louisville');
         expect(html.split('id="pro-projection"')[1].split('id="pro-history"')[0]).toContain('+7.3');
@@ -317,6 +325,21 @@ describe('the pages', () => {
         for (const id of ['pro-portal', 'pro-projection']) expect(html, id).not.toContain(`id="${id}"`);
         expect(html).toContain('data-note="no_projection"');
         expect(html).not.toContain('data-metric="rapm"');
+    }, 60_000);
+
+    test('search puts matches at the start of a word first, so a team is not crowded out by one that contains its name', async () => {
+        const team = (n: number, name: string, id: number) => Array.from({ length: n }, (_, i) => ({ espn_id: id * 100 + i, name: `Synthetic ${id}-${i}`, team: name, team_id: id, position: 'G', portal: false }));
+        await PRO_BUCKET.put('pro/mbb/2027/players/index.json', JSON.stringify({ season: 2027, snapshot: 's', rendered: 'r', players: [...team(60, 'Arkansas Razorbacks', 8), ...team(3, 'Kansas Jayhawks', 2305)] }));
+        const hits = (await render('/pro/mbb', { url: '/pro/mbb?q=kansas' })).split('id="pro-hits"')[1].split('</table>')[0];
+        expect(hits.match(/Kansas Jayhawks/g)).toHaveLength(3);
+        expect(hits.match(/<tr>/g)).toHaveLength(51);
+        expect(hits.indexOf('Kansas Jayhawks')).toBeLessThan(hits.indexOf('Arkansas'));
+    }, 60_000);
+
+    test('the header is basketball\'s once basketball is open to the viewer, football\'s until then', async () => {
+        const nav = async (mbb: boolean) => (await render('/pro/mbb', { locals: { flagOverrides: { pro: true, 'pro-mbb': true, mbb } } })).split('data-flag="pro-mbb"')[0];
+        expect(await nav(true)).toContain('href="/mbb/teams"');
+        expect(await nav(false)).not.toContain('href="/mbb/teams"');
     }, 60_000);
 
     test('an unknown or malformed id is the 404, not a shell', async () => {
@@ -352,7 +375,7 @@ describe('the pages', () => {
 });
 
 describe('the Pro nav and methodology', () => {
-    const nav = async (locals: object, props: object = {}) => {
+    const nav = async (locals: object, props: Record<string, string> = {}) => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         return container.renderToString((await import('../src/components/pro/ProNav.astro')).default, { props, locals: locals as any });
     };

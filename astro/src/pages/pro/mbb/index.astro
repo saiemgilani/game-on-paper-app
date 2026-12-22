@@ -8,16 +8,21 @@ import ProNav from '../../../components/pro/ProNav.astro';
 import { cleanTextForTeam } from '../../../utils/misc';
 import { mbbPageGate, mbbSeasonLabel, type MbbPlayersIndex } from '../../../utils/proMbb';
 import { PRO_MBB_SEASON, proMbbObject } from '../../../resources/pro';
+import { isFeatureEnabled } from '../../../utils/features';
 
 const gate = mbbPageGate(Astro.locals, '/pro/mbb');
 if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
 const index = await proMbbObject<MbbPlayersIndex>('players/index.json');
 const season = mbbSeasonLabel(index?.season ?? PRO_MBB_SEASON);
 const q = (Astro.url.searchParams.get('q') ?? '').trim();
 const needle = q.toLowerCase();
 const LIMIT = 50;
+const text = (r: MbbPlayersIndex['players'][number]) => ` ${r.name ?? ''} ${r.team ?? ''}`.toLowerCase();
+// a match at the start of a word goes first, so "kansas" doesn't spend the limit on Arkansas
 const hits = !index || needle.length < 2 ? [] : index.players
-    .filter((r) => `${r.name ?? ''} ${r.team ?? ''}`.toLowerCase().includes(needle))
+    .filter((r) => text(r).includes(needle))
+    .toSorted((a, b) => Number(text(b).includes(` ${needle}`)) - Number(text(a).includes(` ${needle}`)))
     .slice(0, LIMIT);
 ---
 <GenericPage title="Men's College Basketball | Game on Paper Pro" subtitle={`${season} player profiles, portal board and roster reports`} slug="/pro/mbb"

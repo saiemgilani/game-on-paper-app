@@ -8,7 +8,7 @@ import Panel from '../../../../layouts/panel/GenericPanel.astro';
 import ProNav from '../../../../components/pro/ProNav.astro';
 import BandBar from '../../../../components/pro/BandBar.astro';
 import DarkModeLogos from '../../../../components/DarkModeLogos.astro';
-import { cleanTextForTeam, roundNumber } from '../../../../utils/misc';
+import { cleanTextForTeam, ordinal, roundNumber } from '../../../../utils/misc';
 import { teamLogoUrl } from '../../../../utils/league';
 import { isFeatureEnabled } from '../../../../utils/features';
 import { mbbNum, mbbPageGate, mbbRange, mbbSeasonLabel, mbbSigned, type MbbProfile } from '../../../../utils/proMbb';
@@ -17,6 +17,7 @@ import { proMbbObject } from '../../../../resources/pro';
 const id = Astro.params.id ?? '';
 const gate = mbbPageGate(Astro.locals, `/pro/mbb/players/${id}`);
 if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
 const doc = /^\d{1,10}$/.test(id) ? await proMbbObject<MbbProfile>(`players/${id}.json`) : null;
 if (!doc) return Astro.rewrite('/404');
 
@@ -112,7 +113,11 @@ const portalTiles: [string, string][] = portal ? [
                                         <td class="text-center numeral" colspan="1">{show(m.key, m.value)}</td>
                                         <td class="text-center numeral text-nowrap" colspan="1">{m.range}</td>
                                         {/* floored, as the PDF prints it: 99.9 is the 99th percentile */}
-                                        <td class="text-center" colspan="1">{m.part ? '—' : <BandBar mid={m.pct === null ? null : Math.floor(m.pct)} />}</td>
+                                        <td class="text-center" colspan="1">{m.pct === null ? '—' : (<>
+                                            {/* a phone has room for the number, not the track */}
+                                            <span class="d-md-none numeral text-nowrap">{ordinal(Math.floor(m.pct))}</span>
+                                            <div class="d-none d-md-block"><BandBar mid={Math.floor(m.pct)} /></div>
+                                        </>)}</td>
                                     </tr>
                                 ))}
                             </tbody>

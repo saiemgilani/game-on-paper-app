@@ -9,9 +9,11 @@ import { cleanTextForTeam } from '../../../../utils/misc';
 import { sortNullsLast } from '../../../../utils/pro';
 import { MBB_ROSTER_SORTS, mbbNum, mbbPageGate, type MbbRosterIndex, type MbbRosterSort } from '../../../../utils/proMbb';
 import { PRO_MBB_SEASON, proMbbObject } from '../../../../resources/pro';
+import { isFeatureEnabled } from '../../../../utils/features';
 
 const gate = mbbPageGate(Astro.locals, '/pro/mbb/rosters');
 if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
 const index = await proMbbObject<MbbRosterIndex>('rosters/index.json');
 const season = index?.season ?? PRO_MBB_SEASON;
 const params = Astro.url.searchParams;
