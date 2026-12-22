@@ -20,7 +20,7 @@ import TeamPanel from '../../layouts/panel/TeamPanel.astro';
 import TeamPlayerStats from './metrics/TeamPlayerStats.astro';
 import PaperIndex from './metrics/PaperIndex.astro';
 import GameStory from '../GameStory.astro';
-import { storyView } from '../../utils/gameStory';
+import { storyView, visibleStory } from '../../utils/gameStory';
 import { retrieveGameStory } from '../../resources/gameStory';
 import Linescore from './metrics/Linescore.astro';
 import QuarterEpa from './metrics/QuarterEpa.astro';
@@ -210,7 +210,7 @@ const storyHeader = sides[0] && sides[1] ? { homeId: sides[1].team.id, awayId: s
 const storyShown = storyOn ? (storyView(apiStory, true, storyHeader) ?? storyView(game.gameStory, true, storyHeader)) : null;
 // 'game-story-partial' (preview, ACC-2026-0304): a story told on a partial play-by-play (StoryView.partial, with its
 // note) shows only in preview; elsewhere such a game keeps no panel, as before sportsdataverse-py told it
-const storyPanel = storyShown?.partial && !isFeatureEnabled('game-story-partial', Astro.locals) ? null : storyShown;
+const storyPanel = visibleStory(storyShown, isFeatureEnabled('game-story-partial', Astro.locals));
 const storyAbbr = storyPanel ? { [String(homeTeam.id)]: cleanAbbreviation(homeTeam), [String(awayTeam.id)]: cleanAbbreviation(awayTeam) } : {};
 // 'nfl-props' (ACC-2026-0367, a Pro panel: features.ts NFL_PRO_FLAGS): each player's closing prop line from sdv-db's
 // nfl.player_props beside this page's box score count. Any failed read (until the table is loaded the read is a 404)

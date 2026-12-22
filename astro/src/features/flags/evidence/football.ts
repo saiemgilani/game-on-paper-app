@@ -4,6 +4,10 @@ import { SPECIAL_TEAMS_COLUMNS } from '../../../utils/specialTeamsColumns';
 import { LEAGUES } from '../../../utils/league';
 import { BB, games, FINDER_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
 
+// The season board asks for the rank beside each rate. A partial projection cannot certify it.
+const luckMetrics = ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck_opp_fg_pct_def'];
+const luckColumns = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', ...luckMetrics, ...luckMetrics.map(k => k + '_rank')];
+
 export const football = {
     // every league's finder ('bball-game-finder' until ACC-2026-0355); a Plus page while 'gop-plus' is on, so on /preview the
     // job lands on the Plus card unless it holds an entitlement (scripts/lib/flag-evidence-checks.mjs entitlementGated)
@@ -16,7 +20,8 @@ export const football = {
     // ---- basketball game page ----
     'game-story-partial': {
         // no read of its own: 'game-story' reads the game_story_* tables; this only lets a partial story through
-        leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024'], reads: [], requires: ['game-story'],
+        leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], reads: [], requires: ['game-story'],
+        selectors: { '/game/401628333': 'body:not(:has([data-story-partial])) [data-flag="game-story"]' },
         sources: ['sdv-db cfb.game_story_summary.pbp_partial (else the football fallback in utils/gameStory storyView)'],
         selector: '[data-story-partial]', prs: [858],
         todo: 'no partial story is in sdv-db until the CFB game-story rebuild of 2007-13 and 2024 (42 games), which rides the CFB reprocess; then re-capture the Data API snapshot so pbp_partial is served',
@@ -193,7 +198,12 @@ export const football = {
         reads: ['cfb/usage_players', 'nfl/usage_players'], gates: ['owner-decision'], prs: [855],
     },
     'nfl-disagreed-results': {
-        leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
+        leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/3', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
+        // In week 3 Buffalo lost with 62.91%. In week 1 every loser was below 60%.
+        selectors: {
+            '/nfl/year/2024/type/3/week/3': '[data-flag="nfl-disagreed-results"] [data-disagreed-game="401671887"]',
+            '/nfl/year/2024/type/3/week/1': 'body:not(:has([data-flag="nfl-disagreed-results"])) a[href$="/nfl/game/401671878"]',
+        },
         gates: ['owner-decision'], prs: [759],
     },
     'cfb-turnover-luck': {
@@ -217,8 +227,8 @@ export const football = {
         leagues: ['cfb'], routes: ['/year/2025/teams/luck', '/year/2004/teams/luck'], reads: ['cfb/team_summaries'],
         gates: ['owner-decision'], prs: [921],
         samples: [
-            { read: 'cfb/team_summaries', season: 2025, filter: { team_id: 333 }, metrics: ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck_opp_fg_pct_def'] },
-            { read: 'cfb/team_summaries', season: 2004, filter: { team_id: 333 }, metrics: ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck_opp_fg_pct_def'] },
+            { read: 'cfb/team_summaries', season: 2025, filter: { team_id: 333 }, columns: luckColumns, metrics: luckMetrics },
+            { read: 'cfb/team_summaries', season: 2004, filter: { team_id: 333 }, columns: luckColumns, metrics: luckMetrics },
         ],
         todo: 'Confirm the API accepts the luck columns in select, then compare both boards with their published rates. Preserve legitimate missing denominators on the 2004 board.',
     },

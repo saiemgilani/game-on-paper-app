@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   gate:
-    # a deploy triggers a run only when it succeeded and a commit it put live changed a flag or the manifest
+    # A successful deploy also replaces a measurement it overtook, even for an unrelated change.
     if: github.repository == 'saiemgilani/game-on-paper-app' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     outputs:
@@ -46,6 +46,8 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          START: ${{ github.event.workflow_run.run_started_at }}
+          DEPLOY_ID: ${{ github.event.workflow_run.id }}
         run: |
           if [ "$EVENT" != workflow_run ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           # everything since the previous successful deploy went live now (rapid merges collapse into one deploy)
@@ -56,8 +58,29 @@ jobs:
           n="$(printf '%s\n' "$files" | grep -c . || true)"
           # both endpoints list at most 300 files: a diff that large counts as a change
           if [ "$n" -ge 300 ] || printf '%s\n' "$files" | grep -qxE 'astro/src/(utils/(features|flagEvidence)|features/flags/.+)\.ts'; then run=true; else run=false; fi
-          echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "deploy of ${SHA:0:7} (since ${prev:0:7}, $n files): flag files changed = $run"
+          # A slow run can see the new Worker before this gate starts. Include jobs
+          # that finished during the rollout, but never chain off a skipped gate.
+          if [ "$run" = false ]; then
+            candidates="$(gh api "repos/$REPO/actions/workflows/flag-evidence.yml/runs?branch=main&per_page=100" |
+              jq -r --arg self "$GITHUB_RUN_ID" --arg start "$START" '.workflow_runs[] |
+                select((.id | tostring) != $self and (.status != "completed" or .updated_at >= $start)) | .id')"
+            for id in $candidates; do
+              overlap="$(gh api "repos/$REPO/actions/runs/$id/jobs" |
+                jq -r --arg start "$START" 'any(.jobs[]; .name == "evidence" and .conclusion != "skipped" and
+                  (.completed_at == null or .completed_at >= $start))')"
+              if [ "$overlap" = true ]; then
+                echo "Replacing evidence run $id overtaken by deploy $DEPLOY_ID" >> "$GITHUB_STEP_SUMMARY"
+                run=true
+                break
+              fi
+            done
+          fi
+          # A delayed event must not displace a newer queued measurement.
+          latest="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')"
+          if [ "$latest" != "$DEPLOY_ID" ]; then run=false; fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Deploy $SHA-$DEPLOY_ID. Latest successful deploy $latest. Queue measurement = $run." >> "$GITHUB_STEP_SUMMARY"
 
   evidence:
     needs: gate
@@ -97,6 +120,16 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm i -g --no-audit --no-fund lighthouse@12 playwright-core@1
+
+      - name: Read previous manifests for route ordering
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous="$RUNNER_TEMP/evidence-previous.json"
+          if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/flag-evidence/index.json?ref=pr-previews" > "$previous" &&
+              jq -e '.flags | type == "object"' "$previous" >/dev/null; then
+            echo "FLAG_EVIDENCE_PREVIOUS=$previous" >> "$GITHUB_ENV"
+          fi
 
       - name: Build the evidence on production
         id: production
@@ -224,9 +257,10 @@ jobs:
           FLAGS_INPUT: ${{ inputs.flags }}
         run: |
           src="$RUNNER_TEMP/flag-evidence"
+          echo "Evidence checkout $(git rev-parse HEAD). Run $GITHUB_RUN_ID." >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$src/superseded.json" ]; then
             echo "::warning::Production changed or was unverified during measurement. Prior evidence retained."
-            echo 'Superseded deployment. Inspect superseded.json in the artifact. No cards published.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Superseded or unverified. Inspect superseded.json in the artifact. No cards published.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           wt="$RUNNER_TEMP/pr-previews"
@@ -249,6 +283,8 @@ jobs:
             if [ -z "$FLAGS_INPUT" ]; then
               rm -rf "$wt/flag-evidence"
               mkdir -p "$wt/flag-evidence" && cp -r "$src"/. "$wt/flag-evidence/"
+              # A later partial publish merges only selected cards. Keep the run-wide queue in artifacts.
+              rm -f "$wt/flag-evidence/review.json"
             else
               # merge this run's flags into the published set; index.json is rebuilt from every card
               mkdir -p "$wt/flag-evidence/shots"
@@ -298,4 +334,5 @@ jobs:
             g commit -qm "chore(previews): flag evidence $(date -u +%Y-%m-%dT%H:%MZ)"
           done
           verify >> "$GITHUB_STEP_SUMMARY"
+          echo "Published $(jq '.flags | length' "$src/index.json") measured cards from $(jq -r .method "$src/index.json")." >> "$GITHUB_STEP_SUMMARY"
           echo "published https://raw.githubusercontent.com/${{ github.repository }}/$(g rev-parse HEAD)/flag-evidence/index.json" >> "$GITHUB_STEP_SUMMARY"

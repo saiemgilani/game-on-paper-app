@@ -44,6 +44,10 @@ describe('flag evidence manifest', () => {
         expect(e.leagues.length).toBeGreaterThan(0);
         expect(e.routes.length).toBeGreaterThan(0);
         expect(e.routes.length).toBeLessThanOrEqual(4);
+        for (const [route, selector] of Object.entries(e.selectors ?? {})) {
+            expect(e.routes).toContain(route);
+            expect(selector.trim()).not.toBe('');
+        }
         for (const r of e.routes) {
             expect(r).toMatch(/^\/[^\s]*$/);
             // a sample page belongs to one of the entry's leagues (an unprefixed path is cfb's, or a site page)

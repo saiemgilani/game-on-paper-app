@@ -10,6 +10,7 @@ export function deploymentTracker(commit, base, onConflict) {
         onConflict({ commit, route, versions: [...seen] });
     }
     return {
+        get conflicted() { return conflict; },
         observe(route, response) {
             if (!response || !response.request().isNavigationRequest()) return;
             const url = new URL(response.url());

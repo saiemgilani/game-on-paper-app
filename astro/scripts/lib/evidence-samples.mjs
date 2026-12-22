@@ -25,5 +25,8 @@ export async function checkSample(api, sample, getJson) {
     if (!rows.some(row => metrics.every(name => Number.isFinite(row[name])))) {
         return fail(`no row with valid sample metrics: ${metrics.join(', ')}`);
     }
+    if (read === 'cfb/team_summaries' && metrics.some(k => k.startsWith('luck_') && (rows[0][k] < 0 || rows[0][k] > 1))) {
+        return fail('luck percentage outside the expected 0 to 1 range');
+    }
     return { ...info, status: 'pass', reason: 'sample row and metrics verified' };
 }

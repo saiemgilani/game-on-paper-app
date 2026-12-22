@@ -1,0 +1,69 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { liveGame, reviewQueue, reviewSummary, routeOrder } from '../scripts/lib/evidence-review.mjs';
+import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
+
+test('new manifest routes lead shared routes and no page is dropped or repeated', () => {
+    const entries = Object.fromEntries(['nfl-disagreed-results', 'bball-latest-strip', 'bball-lines'].map(f => [f, FLAG_EVIDENCE[f]]));
+    const changed = entries['nfl-disagreed-results'].routes;
+    const routes = routeOrder(entries, ['nfl-disagreed-results']);
+    expect(routes.slice(0, changed.length)).toEqual(changed);
+    expect(routes[changed.length]).toBe('/nba/game/401909088');
+    expect(routes.sort()).toEqual([...new Set(Object.values(entries).flatMap(e => e.routes))].sort());
+});
+
+test('only a live schedule ID can add a same-site NBA game path', () => {
+    const event = (id: string, state: string) => ({ id, status: { type: { state } } });
+    expect(liveGame({ events: [event('401910159', 'post'), event('//other', 'in')] })).toBeNull();
+    expect(liveGame({ events: [event('401910159', 'pre'), event('401910160', 'in')] })).toBe('/nba/game/401910160');
+    expect(liveGame(null)).toBeNull();
+});
+
+test('shared routes appear once with every affected flag and missing measurements', () => {
+    const route = '/nba/game/401909088';
+    const flags = ['bball-lines', 'bball-props'];
+    const cards = flags.map(flag => ({ flag, manifest: FLAG_EVIDENCE[flag], automated_state: 'incomplete',
+        checks: { E1: { status: 'pass' }, E4: { status: 'pass' }, E2: { loads: [{ route, ok: null }] },
+            E3: { routes: [{ route, status: 'fail', lcp_ms: 4968, cls: 0 }] } } }));
+    const queue = reviewQueue(cards, { basketball: { 'bball-lines': 'preview', 'bball-props': 'preview' } });
+    expect(queue.routes).toEqual([{ route, flags, failures: flags, unmeasured: flags, lcp_ms: 4968, cls: 0 }]);
+    expect(queue.flags.every(f => f.owner === 'basketball')).toBe(true);
+    const generated_at = '2026-12-22T10:13:40Z';
+    const summary = reviewSummary({ generated_at, commit: '6bb84172b', method: 'production-preview' }, queue, Date.parse(generated_at) + 60_000);
+    expect(summary).toContain('1 min ago');
+    expect(summary).toContain('Failing routes: 1, 1 partially or fully unmeasured');
+});
+
+// Replay the rollout window of #929 against the actual gate with an offline gh stub.
+// Keep the dates and IDs from Actions. The runner controls govern scheduling, not card grades.
+const workflow = readFileSync(new URL('../../.github/workflows/flag-evidence.yml', import.meta.url), 'utf8').replaceAll('\r', '');
+const gate = workflow.split('run: |\n')[1].split('\n  evidence:')[0].replace(/^          /gm, '');
+const tools = spawnSync('bash', ['-c', 'jq --version']).status === 0;
+test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long measurement queues exactly the new build', () => {
+    const stub = `
+    gh() {
+        case "$2" in
+            *per_page=30) echo 6bb84172b ;;
+            */compare/*) echo astro/src/components/routes/GlossaryRoute.astro ;;
+            */flag-evidence.yml/*) echo '{"workflow_runs":[{"id":51031248506,"status":"in_progress"}]}' ;;
+            */jobs) echo "$JOBS" ;;
+            *per_page=1) echo "$LATEST" ;;
+            *) exit 1 ;;
+        esac
+    }
+    `;
+    const check = (conclusion: string | null, latest = '51041116270') => {
+        const result = spawnSync('bash', ['-eo', 'pipefail', '-c', stub + gate.replaceAll('>> "$GITHUB_OUTPUT"', '')], { encoding: 'utf8', env: {
+            ...process.env, EVENT: 'workflow_run', SHA: 'aee691b47', REPO: 'saiemgilani/game-on-paper-app',
+            GITHUB_STEP_SUMMARY: '/dev/null', RUN_NUMBER: '1',
+            GITHUB_RUN_ID: '51042251402', START: '2026-12-22T11:03:54Z', DEPLOY_ID: '51041116270',
+            LATEST: latest, JOBS: JSON.stringify({ jobs: [{ name: 'evidence', conclusion, completed_at: null }] }),
+        } });
+        expect(result.status, result.stderr).toBe(0);
+        return result.stdout;
+    };
+    expect(check(null)).toContain('run=true');
+    expect(check('skipped')).toContain('run=false');
+    expect(check(null, '51041116271')).toContain('run=false');
+}, 30_000);
