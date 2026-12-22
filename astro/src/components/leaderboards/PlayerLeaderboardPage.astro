@@ -2,7 +2,7 @@
 import PrintExport from "../PrintExport.astro";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
+import { retrieveLeagueAverages, retrievePlayerSummaries, retrieveSeasonConferences, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SDVPlayerSummary, type SummaryType } from "../../resources/sdv";
 import { indexLeagueAverages, leaderboardLevel, leagueAverageFor } from "../../utils/leagueAverages";
 import { rankedPlayerRows } from "../../utils/boardRows";
 import { ALL_TIME_MIN_SAMPLE, playerMetricsFor } from "../../utils/constants";
@@ -39,9 +39,11 @@ interface Props {
     classRead?: ClassRead
     /** TFD-1: the page's week read (routes/leaderboards.ts prepareWeekRead); absent where the board has no weeks */
     weekRead?: WeekBoardRead
+    /** 'leaderboards-v2': the page's averages read (routes/leaderboards.ts prepareAveragesRead); absent, the board reads them */
+    averageRows?: SDVLeagueAverage[]
 }
 
-let { season, category, metric, classRead, weekRead } = Astro.props;
+let { season, category, metric, classRead, weekRead, averageRows } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const AVAILABLE_SEASONS = cfg.seasons;
@@ -121,8 +123,8 @@ if (week !== undefined) {
 // the board's own filter, and lists them under a divider in that order (by the metric, one-dropback outliers led it).
 // A class board keeps its own pool and gets no select.
 const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && week === undefined;
-// a failed read (or a thrown one) is no averages: the board renders without its average row
-const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'player', category }, league).catch(() => []), leaderboardLevel(league)) : undefined;
+// a failed read is no averages: the board renders without its average row (the page has marked itself uncacheable)
+const averages = v2 ? indexLeagueAverages(averageRows ?? await retrieveLeagueAverages(season, { entity: 'player', category }, league).catch(() => []), leaderboardLevel(league)) : undefined;
 // The board holds its top BOARD_ROWS qualifiers. All Players lists the non-qualifiers only under a board that holds every
 // qualifier. The count is the ranked rows the page read, when it read them (a filtered or stamped board; the read is
 // ordered by rank, unranked rows last, so fewer than BOARD_ROWS ranked rows is every qualifier; none is a failed read),

@@ -68,7 +68,7 @@ beforeAll(async () => {
 });
 beforeEach(() => { teamReads.length = 0; playerReads.length = 0; averageReads.length = 0; sampleMissing = false; averagesFail = false; qualifiedFail = false; });
 
-const ON = { 'leaderboards-v2': true };
+const ON = { 'leaderboards-v2': true }, OFF = { 'leaderboards-v2': false };
 async function teams(league: 'cfb' | 'nfl', category: string, metric: string, query = '', flags: Record<string, boolean> = ON) {
     const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
     const prefix = league === 'nfl' ? '/nfl' : '';
@@ -162,7 +162,7 @@ describe('team boards, flag on', () => {
     // ACC-2026-0409: below-average cells keep the ramp's purples, as on the public board
     test('every cell is shaded as with the flag off, purple below average included, and none is grey', async () => {
         for (const [league, category, metric] of [['nfl', 'offensive', 'EPAplay_off'], ['nfl', 'defensive', 'EPAplay_def'], ['nfl', 'differential', 'EPAplay_margin'], ['cfb', 'offensive', 'EPAplay_off'], ['cfb', 'defensive', 'EPAplay_def']] as const) {
-            const on = await teams(league, category, metric), off = await teams(league, category, metric, '', {});
+            const on = await teams(league, category, metric), off = await teams(league, category, metric, '', OFF);
             expect(Object.keys(shades(on)), `${league} ${category}`).toHaveLength(fx[league].team_summaries.length);
             expect(shades(on), `${league} ${category}`).toEqual(shades(off));
             expect(levels(on).filter((l) => l <= 3).length, `${league} ${category} purple`).toBeGreaterThan(50);
@@ -225,10 +225,17 @@ describe('team boards, flag on', () => {
     }, 60_000);
 });
 
+test('public: both boards carry it with no preview and no override', async () => {
+    for (const html of [await teams('cfb', 'offensive', 'EPAplay_off', '', {}), await teams('nfl', 'offensive', 'EPAplay_off', '', {}), await passing('', {})]) {
+        expect(html).toContain('leaderboard-average');
+        expect(html).toContain('data-flag="leaderboards-v2"');
+    }
+}, 60_000);
+
 describe('team boards, flag off', () => {
     test('no average row, Plays column, Chart This or NFL select; no `_n` or averages read', async () => {
         for (const league of ['nfl', 'cfb'] as const) {
-            const html = await teams(league, 'offensive', 'EPAplay_off', '?conference=afc', {});
+            const html = await teams(league, 'offensive', 'EPAplay_off', '?conference=afc', OFF);
             expect(html).not.toContain('leaderboards-v2');
             expect(html).not.toContain('>Plays</abbr>');
             expect(greyCells(html)).toEqual([]);
@@ -256,7 +263,7 @@ describe('player boards', () => {
         expect(greyCells(html)).toEqual([]);
         expect(playerReads).toHaveLength(1);
         // ACC-2026-0409: purple below average, as with the flag off
-        expect(shades(html)).toEqual(shades(await passing('?sort=EPAplay', {})));
+        expect(shades(html)).toEqual(shades(await passing('?sort=EPAplay', OFF)));
         expect(levels(html).filter((l) => l <= 3).length).toBeGreaterThan(20);
     }, 60_000);
 
@@ -326,7 +333,7 @@ describe('player boards', () => {
     }, 60_000);
 
     test('flag off: ?qualified=all is ignored, one player read, no averages read', async () => {
-        const html = await passing('?sort=EPAplay&qualified=all', {});
+        const html = await passing('?sort=EPAplay&qualified=all', OFF);
         expect(html).not.toContain('leaderboards-v2');
         expect(html).not.toContain('leaderboard-partial-divider');
         expect(greyCells(html)).toEqual([]);
@@ -350,7 +357,7 @@ describe('the menus share lines, so the table starts where the public board\'s d
         }
     }, 60_000);
     test('off: the public menus as they were, with no wrapper', async () => {
-        for (const html of [await passing('', { 'leaderboards-v2': false }), await teams('nfl', 'offensive', 'EPAplay_off', '', {})]) {
+        for (const html of [await passing('', OFF), await teams('nfl', 'offensive', 'EPAplay_off', '', OFF)]) {
             expect(html).toContain('Choose Season...');
             expect(html).toContain('col-lg-auto mb-3');
             expect(html).not.toContain('d-flex flex-wrap gap-2 align-items-start');
