@@ -273,6 +273,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Publish to pr-previews
+        id: publish
         # a partial run (a flag list) replaces only those flags' folders; a full run replaces the whole folder.
         # Also after a failed build step: the script writes the cards before its Lighthouse phase.
         if: ${{ !cancelled() }}
@@ -283,6 +284,11 @@ jobs:
           src="$RUNNER_TEMP/flag-evidence"
           echo "Evidence checkout $(git rev-parse HEAD). Run $GITHUB_RUN_ID." >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$src/superseded.json" ]; then
+            if [ "$(jq -r .reason "$src/superseded.json")" = unexpected-build ]; then
+              echo 'result=superseded during measurement' >> "$GITHUB_OUTPUT"
+            else
+              echo 'result=unverified production response' >> "$GITHUB_OUTPUT"
+            fi
             echo "::warning::Production changed or was unverified during measurement. Prior evidence retained."
             echo 'Superseded or unverified. Inspect superseded.json in the artifact. No cards published.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -304,6 +310,15 @@ jobs:
             node astro/scripts/check-evidence-coverage.mjs "$wt/flag-evidence/index.json" "$src/index.json" "$(git rev-parse HEAD)" "$FLAGS_INPUT"
           }
           stage() {
+            # Re-read the marker after each fetch so a retry preserves a newer full run.
+            node --input-type=module - "$wt/flag-evidence/index.json" "$src/index.json" "$FLAGS_INPUT" <<'JS' > "$RUNNER_TEMP/staged-index.json"
+          import fs from "node:fs";
+          import { publicationIndex } from "./astro/scripts/lib/evidence-health.mjs";
+          const [prior, current, flags] = process.argv.slice(2);
+          const old = fs.existsSync(prior) ? JSON.parse(fs.readFileSync(prior, "utf8")) : { flags: {} };
+          const run = JSON.parse(fs.readFileSync(current, "utf8"));
+          console.log(JSON.stringify(publicationIndex(old, run, Boolean(flags)), null, 1));
+          JS
             if [ -z "$FLAGS_INPUT" ]; then
               rm -rf "$wt/flag-evidence"
               mkdir -p "$wt/flag-evidence" && cp -r "$src"/. "$wt/flag-evidence/"
@@ -319,21 +334,14 @@ jobs:
               done
               # screenshots are shared between flags: overwrite this run's routes, keep the rest
               if [ -d "$src/shots" ]; then cp -r "$src/shots/." "$wt/flag-evidence/shots/"; fi
-              node --input-type=module -e '
-                import fs from "node:fs";
-                import path from "node:path";
-                import { mergePreviewIndex } from "./astro/scripts/lib/evidence-coverage.mjs";
-                const dir = process.argv[1], run = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-                const old = fs.existsSync(path.join(dir, "index.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "index.json"))) : { flags: {} };
-                fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify(mergePreviewIndex(old, run), null, 1) + "\n");
-              ' "$wt/flag-evidence" "$src/index.json"
             fi
+            cp "$RUNNER_TEMP/staged-index.json" "$wt/flag-evidence/index.json"
             verify
             g add -A flag-evidence
           }
           if g fetch -q --filter=blob:none origin pr-previews; then g checkout -q --detach FETCH_HEAD; else g checkout -q --orphan pr-previews; fi
           stage
-          if g diff --cached --quiet; then echo "no change"; exit 0; fi
+          if g diff --cached --quiet; then echo 'result=no changes' >> "$GITHUB_OUTPUT"; exit 0; fi
           g commit -qm "chore(previews): flag evidence $(date -u +%Y-%m-%dT%H:%MZ)"
           # PR evidence pushes here too, and the weekly prune squashes the branch: on a rejected push,
           # re-stage onto the new tip (never rebase: after a prune the old history is unrelated)
@@ -351,6 +359,7 @@ jobs:
                 if (!currentDeployment(JSON.parse(fs.readFileSync(process.argv[1], "utf8")), process.argv[2])) process.exit(1);
               ' "$src/index.json" "$latest"; then
                 echo "::warning::Deployment changed before publication. Prior cards retained."
+                echo 'result=superseded before publication' >> "$GITHUB_OUTPUT"
                 echo 'Superseded before publication. No cards published.' >> "$GITHUB_STEP_SUMMARY"
                 exit 0
               fi
@@ -381,5 +390,20 @@ jobs:
             fi
           fi
           verify >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$FLAGS_INPUT" ]; then result='published partial refresh'
+          elif [ "$(jq -r .method "$src/index.json")" = production-preview ]; then result='published full production evidence'
+          else result='published local build'
+          fi
+          echo "result=$result" >> "$GITHUB_OUTPUT"
           echo "Published $(jq '.flags | length' "$src/index.json") measured cards from $(jq -r .method "$src/index.json")." >> "$GITHUB_STEP_SUMMARY"
           echo "published https://raw.githubusercontent.com/${{ github.repository }}/$(g rev-parse HEAD)/flag-evidence/index.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check age of published production evidence
+        # A run can finish green without publishing. A partial dispatch or
+        # local fallback must not restart the 48-hour production clock.
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLICATION_RESULT: ${{ steps.publish.outputs.result || steps.publish.outcome }}
+        run: node astro/scripts/evidence-health.mjs

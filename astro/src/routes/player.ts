@@ -9,6 +9,7 @@
  * policy, as `game.ts` / `matchup.ts` / `charts.ts` own theirs.
  */
 import type { AstroGlobal } from 'astro';
+import { readDeadline } from '../utils/readDeadline';
 import { leaguePath, type League } from '../utils/league';
 import { GAME_PERCENTILE_MIN_PLAYS, NO_COHORT, seasonGamePercentileGroup, isEspnAthleteId, isGsisId, PLAYER_NAME_FIELD, type GameLadderCohort, type PlayerCategory, type PlayerGameRow, type SeasonRow } from '../utils/players';
 import {
@@ -24,11 +25,7 @@ import {
  * all at the one place the page waits on them, without changing those helpers' other callers.
  */
 export function withDeadline<T>(read: Promise<T>, ms = PLAYER_READ_TIMEOUT_MS): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const deadline = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`player section read timed out after ${ms}ms`)), ms);
-    });
-    return Promise.race([read, deadline]).finally(() => clearTimeout(timer));
+    return readDeadline(read, ms, () => new Error(`player section read timed out after ${ms}ms`));
 }
 import { isFeatureEnabled } from '../utils/features';
 import { neighborSelfRow, PLAYER_NEIGHBOR_METRICS, playerKey, playerNeighborLists, type NeighborList } from '../utils/neighbors';

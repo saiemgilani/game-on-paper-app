@@ -80,14 +80,14 @@ describe('a game page when ESPN is down (checkRoute)', () => {
     const crashed = { status: 500, ms: 300, body: 'Internal Server Error', headers: {} };
 
     /** `answers`: the site's answer per try (the last repeats); `espn`: what espnDown says. Counts every call. */
-    function run(answers: any[], espn: string | null, route: any = game) {
+    async function run(answers: any[], espn: string | null, route: any = game) {
         const calls = { site: 0, espn: 0, waits: [] as number[] };
         const deps = {
             site: async () => answers[Math.min(calls.site++, answers.length - 1)],
             espnDown: async () => { calls.espn++; return espn; },
             wait: async (ms: number) => { calls.waits.push(ms); },
         };
-        return checkRoute(route, deps).then((r: any) => ({ r, calls }));
+        return { r: await checkRoute(route, deps), calls };
     }
 
     test('the game routes are settled finals per football league, each with the ESPN read and its scored title', () => {

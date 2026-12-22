@@ -109,6 +109,8 @@ export const ESPN_RETRY_PAUSE_MS = 5_000;
  * Returns { path, attempts, status, ms, problem, skipped, oldTitle, title, cache }.
  */
 export async function checkRoute(route, { site, espnDown: down, wait, attempts = 3, pauseMs = 10_000 }) {
+    /** @type {{path: string, attempts: number, status?: number | null, ms?: number | null,
+     * problem?: string | null, oldTitle?: boolean, title?: string, cache?: string, skipped?: string}} */
     const r = { path: route.path, attempts: 0 };
     const attempt = async () => {
         r.attempts++;

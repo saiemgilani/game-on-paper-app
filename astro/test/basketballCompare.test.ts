@@ -93,9 +93,9 @@ const astroAt = (path: string, locals: Record<string, unknown>) => {
     const astro: any = { locals, url: new URL(`https://gameonpaper.com${path}`), params: {}, response: { headers: new Headers() }, cache: { set } };
     return { astro, set };
 };
-const prep = (league: (typeof LEAGUES)[number], query: string, locals: Record<string, unknown> = on()) => {
+const prep = async (league: (typeof LEAGUES)[number], query: string, locals: Record<string, unknown> = on()) => {
     const { astro, set } = astroAt(`/${league}/players/compare${query}`, locals);
-    return prepareBasketballCompare(astro, league).then((r) => ({ r, set, astro }));
+    return { r: await prepareBasketballCompare(astro, league), set, astro };
 };
 
 let container: AstroContainer;
