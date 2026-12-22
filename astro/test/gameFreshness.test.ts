@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { compareGame, gameState, pageSample } from '../scripts/lib/game-freshness.mjs';
+import { readFileSync } from 'node:fs';
+import { compareGame, gameState, liveGameIds, pageSample } from '../scripts/lib/game-freshness.mjs';
 import { SMOKE_ROUTES } from '../scripts/lib/smoke-checks.mjs';
 
 test('a stable final requires both visits to agree with the ESPN home and away scores', () => {
@@ -29,4 +30,28 @@ test('December 22 NFL summary preserves home and away independent of competition
     expect(gameState(summary, id)).toMatchObject({ away: 23, home: 20, state: 'post' });
     expect(gameState(summary, '401772944')).toBeNull();
     expect(gameState(null, id)).toBeNull();
+    summary.header.competitions[0].status.type.state = 'in';
+    expect(gameState(summary, id)).toBeNull(); // cannot establish a stable live interval without period and clock
+});
+
+test('NBA pages from both captured sources agree with the final and identify the requested game', () => {
+    const final = { state: 'post', away: 95, home: 120 };
+    const pages = ['game-data-api', 'game-processor'].map(name => {
+        const body = readFileSync(new URL(`./nba/__byte_identity__/${name}.html`, import.meta.url), 'utf8');
+        const response = { status: 200, headers: {}, body };
+        expect(pageSample(response, '/nba/game/401910168')).not.toHaveProperty('away');
+        return pageSample(response, '/nba/game/401766458');
+    });
+    expect(compareGame(final, final, pages)).toBe('scores match');
+    expect(compareGame(final, final, [pages[0], { ...pages[1], version: 'changed' }])).toBe('build changed');
+});
+
+test('live discovery requires an in-progress event and a valid game ID', () => {
+    const event = (id: string, state: string) => ({ id, status: { type: { state } } });
+    const live = event('401910168', 'in');
+    expect(liveGameIds({ events: [event('401766458', 'post'), live, live] })).toEqual(['401910168']);
+    expect(liveGameIds({ events: [event('401766458', 'pre')] })).toEqual([]);
+    expect(liveGameIds({ events: [event('', 'in')] })).toBeNull();
+    expect(liveGameIds({ events: [{}] })).toBeNull();
+    expect(liveGameIds(null)).toBeNull();
 });
