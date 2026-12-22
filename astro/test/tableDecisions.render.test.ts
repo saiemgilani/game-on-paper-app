@@ -72,7 +72,8 @@ beforeAll(async () => {
  */
 async function renderProduction(twin: 'classic' | 'v2', league: Lg, heading = 'Production'): Promise<{ teams: any[], box: any, table: string }> {
     const { retrieveProcessedGame } = await import('../src/resources/python');
-    const g: any = await retrieveProcessedGame(FIXTURES[league].id, 30, league);
+    const g = await retrieveProcessedGame(FIXTURES[league].id, 30, league);
+    if (!g) throw new Error("Captured game not found");
     
     const spans = withoutUsageSections(g.advBoxScoreSpans);
     const Section = (await import('../src/components/game/metrics/SituationalSection.svelte')).default as any;
@@ -151,10 +152,6 @@ describe('the Binion box rounds through one guard in both twins', () => {
         // cannot show whether the guard is honoured.
         const g = loadGzJson(FIXTURES.cfb.file);
 
-        const props = {
-            title: 'Test', teamKey: 'pos_team', season: g.season.year, columns: ['EPA_per_play'],
-            teamBoxScores: g.advBoxScore.team, useSuffix: true, decimalPoints: 0,
-        };
         const svelteProps = {
             title: 'Test', teamKey: 'pos_team', season: g.season.year, columns: ['EPA_per_play'],
             box: { team: g.advBoxScore.team }, useSuffix: true, decimalPoints: 0,

@@ -105,7 +105,7 @@ describe('A1: each game is ranked against its own season', () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
         const game = await retrieveProcessedGame(GAME_ID, 30);
         const Page = (await import('../src/components/game/GamePage.astro')).default;
-        const html = await container.renderToString(Page, { props: { id: GAME_ID, game }, request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), locals: locals('cfb') });
+        await container.renderToString(Page, { props: { id: GAME_ID, game }, request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), locals: locals('cfb') });
         expect(game.season.year).toBe(2024);
         expect(seasonsAsked()).toEqual(['2024']);
     }, 60_000);
@@ -241,7 +241,7 @@ describe('A7: the previous season ranks the first weeks of a season still being 
         game.header.season = { year: 2026, type: 2, current: true };
         game.header.week = 2;
         const Page = (await import('../src/components/game/GamePage.astro')).default;
-        const html = await container.renderToString(Page, { props: { id: GAME_ID, game }, request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), locals: locals('cfb') });
+        await container.renderToString(Page, { props: { id: GAME_ID, game }, request: new Request(`https://gameonpaper.com/game/${GAME_ID}`), locals: locals('cfb') });
         expect(seasonsAsked()).toEqual(['2025']);
     }, 60_000);
 });

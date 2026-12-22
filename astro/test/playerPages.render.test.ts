@@ -1029,7 +1029,6 @@ describe('round-4 review (PR #267)', () => {
         expect(html).toMatch(/data-shade-mode="league"[^>]*Percentile among every QB game of 5\+ plays in the nation that season[^>]*>2024 Percentiles<\/option>/);
         expect(feed.pctlCalls[0]).toEqual([2024, 'cfb', 'QB', GAME_PERCENTILE_MIN_PLAYS]);
         const rows = logRows(html);
-        const g = cfb.games.data[0];
         const metrics = [...rows[0].matchAll(/<td[^>]*data-shade-player[^>]*>[\s\S]*?<\/td>/g)].map((m) => m[0]);
         expect(metrics).toHaveLength(3);
         // every metric cell carries BOTH shadings, and the league percentile it would

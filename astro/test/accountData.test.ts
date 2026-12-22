@@ -306,6 +306,16 @@ describe('account deletion', () => {
         expect(SUBS.sub_l.status).toBe('active');
     });
 
+    test.each([{ id: 'sub_b' }, { status: null }, { status: ' ' }])('a malformed subscription lookup (%j) stops deletion before any subscription write', async invalid => {
+        await seedTwo();
+        const t = await startDeletion('a@example.com');
+        Object.assign(SUBS.sub_l, invalid);
+        calls = [];
+        expect(note(await confirm(t, await cookie('a@example.com')))).toBe('delete-retry');
+        expect(calls.some(c => c.path.startsWith('/v1/subscriptions/') && c.method !== 'GET')).toBe(false);
+        expect(await kv.get('pro:ent:a@example.com')).not.toBeNull();
+    });
+
     test('a failure part-way is finished by the same link; a refused key is logged as an error', async () => {
         await seedTwo();
         const t = await startDeletion('a@example.com');

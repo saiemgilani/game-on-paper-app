@@ -22,7 +22,7 @@ import { formatSeasonSpan } from "../../utils/coaches";
 // Route component: routes/teamProfile.ts (per-league page) read ESPN + the
 // season tables and made the not-found decision; this renders.
 type Props = TeamProfileData;
-const { league, id, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons } = Astro.props;
+const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons } = Astro.props;
 // the flag's prop reaches the island only for a viewer the flag admits, so the public island is unchanged
 const bandProps = seasonBands ? { seasonBands } : {};
 const timeline = keepPreviewSurface(leaguePath(league, `/charts/team-epa?team=${team.id}`), Astro.originPathname ?? Astro.url.pathname);

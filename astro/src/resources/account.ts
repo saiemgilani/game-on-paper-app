@@ -8,6 +8,7 @@
 //   pro:del:<hex>      {email, subs?}, 15 min        a deletion waiting on the link mailed to the address; 7 days once
 //                      started (subs: the ids it cancels, also in R2 del/<sha256(token)>.json, read strongly)
 
+import { isRecord, recordOrNull } from '../utils/record';
 import { env } from 'cloudflare:workers';
 import {
     cardView, INVOICE_CURSOR, invoiceRow, INVOICES_PER_PAGE, mergeEntitlementRows, mergeViews, parseAccount, subscriptionView,
@@ -22,8 +23,8 @@ import { forgetSignIns } from './signinLog';
 import { forgetPlusViewer, readDownloadUsage, sendEmail, sha256Hex, signOutEverywhere, updateEntitlement } from './pro';
 import { readExportUsage } from './plus';
 
-const kv = (): KVNamespace => (env as any).SESSION;
-const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
+const kv = (): KVNamespace => env.SESSION;
+const bucket = (): R2Bucket | undefined => env.PRO_BUCKET;
 
 export async function readSubscriptionViews(email: string): Promise<Record<string, SubscriptionView>> {
     return mergeViews(await kv().get(`bill:subs:${email}`, 'json'), {});
@@ -38,8 +39,8 @@ const content = (views: Record<string, SubscriptionView>) => JSON.stringify(Obje
  * ponytail: read-modify-write without a lock, like the entitlement row; a write racing another (a webhook, or an
  * /account self-heal working from a KV copy up to 60 s old) can drop that one's view until the next event re-reads
  * it. A per-email Durable Object if that ever matters. */
-export async function writeSubscriptionViews(email: string, subs: any[], readAt = Date.now()): Promise<void> {
-    const fresh = Object.fromEntries(subs.filter((s) => typeof s?.id === 'string').map((s) => [s.id, subscriptionView(s, readAt)]));
+export async function writeSubscriptionViews(email: string, subs: readonly unknown[], readAt = Date.now()): Promise<void> {
+    const fresh = Object.fromEntries(subs.filter(isRecord).filter((s) => typeof s.id === 'string').map((s) => [s.id, subscriptionView(s, readAt)]));
     if (!Object.keys(fresh).length) return;
     const stored = mergeViews(await kv().get(`bill:subs:${email}`, 'json'), {});
     const merged = mergeViews(stored, fresh);
@@ -92,17 +93,17 @@ export async function listInvoices(customer: string, after?: string | null): Pro
     const params: Record<string, string> = { customer, limit: String(INVOICES_PER_PAGE) };
     const cursor = !!after && INVOICE_CURSOR.test(after);
     if (cursor) params.starting_after = after!;
-    let page: any;
+    let page: Record<string, unknown> | null;
     try {
-        page = await stripe('invoices', params, 'GET', DISPLAY_MS);
+        page = recordOrNull(await stripe('invoices', params, 'GET', DISPLAY_MS));
     } catch (err) {
         // only a refused cursor (400, 404): a rate limit or an outage is shown as one
         if (!cursor || !(err instanceof StripeError) || (err.status !== 400 && err.status !== 404)) throw err;
         return { ...(await listInvoices(customer, null)), first: true };
     }
-    const data: any[] = Array.isArray(page?.data) ? page.data : [];
+    const data: unknown[] = Array.isArray(page?.data) ? page.data : [];
     // the cursor is the last invoice Stripe returned, a hidden draft included, so no page is skipped
-    const last = data.length ? String(data[data.length - 1]?.id ?? '') : '';
+    const last = data.length ? String(recordOrNull(data[data.length - 1])?.id ?? '') : '';
     return { rows: data.map(invoiceRow).filter((r): r is InvoiceRow => r !== null), next: page?.has_more && INVOICE_CURSOR.test(last) ? last : null, first: !cursor };
 }
 
@@ -114,10 +115,11 @@ export async function defaultCard(customer: string): Promise<CardView | null> {
     const left = () => Math.max(1, until - Date.now());
     // Stripe's list leaves out canceled ones; a live one is preferred to an incomplete or paused one
     const subs = await stripe('subscriptions', { customer, limit: '10', 'expand[]': 'data.default_payment_method' }, 'GET', left());
-    const all: any[] = Array.isArray(subs?.data) ? subs.data : [];
+    const data: unknown = recordOrNull(subs)?.data;
+    const all = Array.isArray(data) ? data.filter(isRecord) : [];
     const LIVE = ['active', 'trialing', 'past_due'];
     // ponytail: one method shown; two live subscriptions on two cards show the newest subscription's
-    for (const s of [...all.filter((s) => LIVE.includes(s?.status)), ...all]) {
+    for (const s of [...all.filter((s) => typeof s.status === 'string' && LIVE.includes(s.status)), ...all]) {
         if (s?.default_payment_method) return cardView(s.default_payment_method);
     }
     const c = await stripe(`customers/${encodeURIComponent(customer)}`, { 'expand[]': 'invoice_settings.default_payment_method' }, 'GET', left());
@@ -212,31 +214,44 @@ async function lockChange(address: string, token: string): Promise<'mine' | 'new
     return 'busy';
 }
 
+interface AccountSubscription {
+    id: string;
+    customer?: unknown;
+    metadata?: { gop_email?: unknown } | null;
+}
+
 const SUB_ID = /^sub_\w+$/;
 
 /** The address's subscriptions not yet ended, read fresh: its plan row's own (Stripe's search lags up to a minute),
  * the search's (a second purchase, a part past its grace), and `cleared` (ids a deletion's first try recorded).
  * Left out: a stale row's ended subscription, one Stripe no longer has, and one naming another address by now (an
  * email change moved it, and search still lists it here) unless it names `alsoNaming`, or nothing and is `cleared`. */
-async function liveSubscriptions(email: string, ent: unknown, opts: { alsoNaming?: string; cleared?: string[] } = {}): Promise<any[]> {
+async function liveSubscriptions(email: string, ent: unknown, opts: { alsoNaming?: string; cleared?: string[] } = {}): Promise<AccountSubscription[]> {
     const { alsoNaming, cleared = [] } = opts;
     const parts = entitlementParts(ent);
     const ids = new Set([parts.pro?.sub, parts.plus?.sub, ...cleared].filter((s): s is string => !!s && SUB_ID.test(s)));
     for (const who of alsoNaming ? [email, alsoNaming] : [email]) {
         for (const s of await subscriptionsFor(who)) if (typeof s?.id === 'string' && !ENDED.has(s?.status)) ids.add(s.id);
     }
-    const mine = (s: any) => {
+    const mine = (s: AccountSubscription) => {
         const e = subscriptionState(s).email ?? '';
         return e === email || (!!alsoNaming && e === alsoNaming) || (e === '' && cleared.includes(s.id));
     };
     // one id Stripe no longer knows (another mode's, a typo from /admin) is gone, not a reason to fail every retry
-    const got = await Promise.allSettled([...ids].map(getSubscription));
-    const subs = got.map((r) => {
-        if (r.status === 'fulfilled') return r.value;
+    const requested = [...ids];
+    const got = await Promise.allSettled(requested.map(getSubscription));
+    const subs = got.map((r, i) => {
+        if (r.status === 'fulfilled') {
+            // Never migrate or delete a subscription on an ambiguous lookup.
+            const row = recordOrNull(r.value);
+            if (!row || row.id !== requested[i] || !SUB_ID.test(requested[i])
+                || typeof row.status !== 'string' || !row.status.trim()) throw new Error('Malformed subscription');
+            return { ...row, id: requested[i], status: row.status, metadata: recordOrNull(row.metadata) };
+        }
         if (r.reason instanceof StripeError && r.reason.status === 404) return null;
         throw r.reason;
     });
-    return subs.filter((s) => s && !ENDED.has(s?.status) && mine(s));
+    return subs.filter(s => s !== null).filter(s => !ENDED.has(s.status) && mine(s));
 }
 
 export type EmailChange = { result: 'done'; to: string } | { result: 'expired' | 'elsewhere' | 'taken' | 'failed' | 'busy' };
@@ -286,7 +301,7 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
     }
     const oldEnt = await kv().get(`pro:ent:${from}`, 'json');
     const old = await Promise.all(ROWS(from).map((k) => kv().get(k)));
-    let subs: any[];
+    let subs: AccountSubscription[];
     try {
         // on a retry, also the ones the first try already moved (search lists those under the new address now)
         subs = await liveSubscriptions(from, oldEnt, { alsoNaming: lock === 'mine' ? to : undefined });

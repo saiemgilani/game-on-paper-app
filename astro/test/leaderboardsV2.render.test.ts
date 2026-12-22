@@ -6,7 +6,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_STYLE_COLUMNS, playerMetricsFor } from '../src/utils/constants';
+import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, playerMetricsFor } from '../src/utils/constants';
 import { builderUrl, playerBuilderUrl } from '../src/utils/chartBuilder';
 import { indexLeagueAverages, leaderboardLevel, leagueAverageFor } from '../src/utils/leagueAverages';
 import { cleanField, roundNumber } from '../src/utils/misc';
@@ -96,8 +96,6 @@ const levels = (html: string) => Object.values(shades(html)).flat();
 // the grey table cells, wherever text-muted sits in the class list
 const greyCells = (html: string) => html.match(/<td\b[^>]*\bclass="(?:[^"]*\s)?text-muted(?=[\s"])[^>]*>/g) ?? [];
 // a team's row, and the phone copy of the sorted column in it (the first cell that carries d-md-none)
-const rowOf = (html: string, id: number) => html.split('<tr').find((r) => r.includes(`/year/2025/team/${id}"`))!;
-const phoneCell = (row: string) => /<td class="([^"]*) d-md-none"/.exec(row)![1];
 // every body row has as many cells as the head; a one-cell row (the divider) spans them all
 function expectAligned(html: string) {
     const table = html.slice(html.indexOf('<thead>'), html.indexOf('</tbody>'));

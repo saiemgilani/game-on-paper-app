@@ -29,7 +29,7 @@ import {
 } from '../src/utils/coaches';
 import { COACH_BOARD_COPY } from '../src/utils/seo';
 import { prepareCoachBoard, prepareCoachCareers, prepareCoachIndex } from '../src/routes/leaderboards';
-import { CURRENT_YEAR, LAST_YEAR, METRIC_YEAR } from '../src/utils/constants';
+import { CURRENT_YEAR, METRIC_YEAR } from '../src/utils/constants';
 
 // The head-coach boards against the real 2024 builder output
 // (fixtures/nfl-coaches-2024.json): every column a board names must be one

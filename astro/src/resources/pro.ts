@@ -43,8 +43,16 @@ export const PRO_SEASON = CURRENT_YEAR;
 /** The basketball season under way, by its END year as gop-pro keys `pro/mbb/`: football 2026 runs beside 2026-27, 2027. */
 export const PRO_MBB_SEASON = CURRENT_YEAR + 1;
 
-const kv = (): KVNamespace => (env as any).SESSION;
-const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
+// Optional secret bindings are absent from the generated Wrangler declarations.
+interface MailBindings {
+    MAIL_CAP_SIGNIN?: string;
+    MAIL_CAP_PRICING?: string;
+    RESEND_API_KEY?: string;
+    PRO_EMAIL_FROM?: string;
+}
+const mailBindings = (): MailBindings & typeof env => env;
+const kv = (): KVNamespace => env.SESSION;
+const bucket = (): R2Bucket | undefined => env.PRO_BUCKET;
 
 /**
  * The address the request's gop_pro cookie names: signed, unexpired, and minted no earlier than the account's last
@@ -294,8 +302,8 @@ async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: numb
 export async function claimMailBudget(kind: keyof typeof MAIL_BUDGETS, now = Date.now()): Promise<boolean> {
     const b = bucket();
     if (!b) return LOCAL;
-    const name = `MAIL_CAP_${kind.toUpperCase()}`;
-    const raw = String((env as any)[name] ?? '').trim();
+    const name = kind === 'signin' ? 'MAIL_CAP_SIGNIN' : 'MAIL_CAP_PRICING';
+    const raw = String(mailBindings()[name] ?? '').trim();
     if (raw && !/^\d+$/.test(raw)) console.warn(`[pro email] ${name} is not a whole number, using ${MAIL_BUDGETS[kind]}`);
     const limit = /^\d+$/.test(raw) ? Number(raw) : MAIL_BUDGETS[kind];
     if (await claimDailySlot(b, `auth/budget/${kind}.json`, limit, now)) return true;
@@ -480,7 +488,7 @@ export async function readDownloadUsage(email: string, now = new Date()): Promis
 
 /** Which saved board: basketball keeps its own, since the two boards' ESPN athlete ids can coincide. */
 export type ProLeague = 'cfb' | 'mbb';
-export const boardKey = (email: string, league: ProLeague = 'cfb') => (league === 'mbb' ? `pro:board-mbb:${email}` : `pro:board:${email}`);
+const boardKey = (email: string, league: ProLeague = 'cfb') => (league === 'mbb' ? `pro:board-mbb:${email}` : `pro:board:${email}`);
 
 export async function readBoard(email: string, league: ProLeague = 'cfb'): Promise<string[]> {
     const raw = await kv().get(boardKey(email, league), 'json');
@@ -512,7 +520,7 @@ export const redactAddresses = (text: string) => text.replace(/[^\s"'<>,;:]+@[^\
  * Worker logs would be a credential anyone with log access could use. Never throws.
  */
 export async function sendEmail(msg: { to: string; subject: string; text: string; replyTo?: string; idempotencyKey?: string }): Promise<boolean> {
-    const key = (env as any).RESEND_API_KEY as string | undefined;
+    const key = mailBindings().RESEND_API_KEY;
     if (!key) {
         if (LOCAL) {
             console.info(`[pro email, not sent: RESEND_API_KEY unset] to=${msg.to} subject=${msg.subject}\n${msg.text}`);
@@ -530,7 +538,7 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
                 ...(msg.idempotencyKey ? { 'Idempotency-Key': msg.idempotencyKey } : {}),
             },
             body: JSON.stringify({
-                from: (env as any).PRO_EMAIL_FROM || 'Game on Paper <pro@gameonpaper.com>',
+                from: mailBindings().PRO_EMAIL_FROM || 'Game on Paper <pro@gameonpaper.com>',
                 to: [msg.to], subject: msg.subject, text: msg.text,
                 ...(msg.replyTo ? { reply_to: msg.replyTo } : {}),
             }),
@@ -577,7 +585,7 @@ export function isProKey(key: string): boolean {
 /** A JSON artifact from the bucket, parsed; null when missing or unreadable. */
 export async function proObject<T = unknown>(key: string): Promise<T | null> {
     try {
-        const obj = await (env as any).PRO_BUCKET?.get(key);
+        const obj = await env.PRO_BUCKET?.get(key);
         if (obj) return (await obj.json()) as T;
         if (LOCAL) {
             const text = await fixtureText(key);
@@ -620,7 +628,7 @@ const CONTENT_TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'te
 /** A file to stream to an entitled viewer (the route checks entitlement first). */
 export async function proFile(key: string): Promise<{ body: BodyInit; contentType: string } | null> {
     const contentType = CONTENT_TYPES[key.split('.').pop() ?? ''] ?? 'application/octet-stream';
-    const obj = await (env as any).PRO_BUCKET?.get(key);
+    const obj = await env.PRO_BUCKET?.get(key);
     if (obj) return { body: obj.body, contentType };
     if (LOCAL) {
         const text = await fixtureText(key);
@@ -644,8 +652,8 @@ export async function runProDigest(since: string, until: string, origin = 'https
     let sent = 0;
     let cursor: string | undefined;
     do {
-        const page: any = await kv().list({ prefix: 'pro:filters:', cursor });
-        for (const { name } of page.keys as { name: string }[]) {
+        const page: KVNamespaceListResult<unknown, string> = await kv().list({ prefix: 'pro:filters:', cursor });
+        for (const { name } of page.keys) {
             const email = name.slice('pro:filters:'.length);
             if (!(await readEntitlement(email))) continue;
             const f = await readFilters(email);

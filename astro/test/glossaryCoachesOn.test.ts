@@ -8,7 +8,7 @@ vi.mock('../src/utils/features', async (orig) => {
 });
 
 import { generateGlossaryItems } from '../src/resources/glossary';
-import { LAST_YEAR, METRIC_YEAR } from '../src/utils/constants';
+import { METRIC_YEAR } from '../src/utils/constants';
 
 describe('glossary with the coaches flag on', () => {
     test('the board pointers and the board source are back', () => {

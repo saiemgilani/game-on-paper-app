@@ -367,7 +367,7 @@ export function isPlusApiPath(path: string): boolean {
  * (utils/plusReturn.ts), and a browser drops a script's write over an HttpOnly cookie, so the reader would land on an
  * older page. It holds a path on this site and nothing else, and is checked before every use (plusReturnPath).
  */
-export { PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S };
+export { PLUS_NEXT_COOKIE };
 const NEXT_MAX = 1024;
 const NEXT_BASE = 'https://return.invalid';
 
