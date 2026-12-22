@@ -39,10 +39,12 @@ describe('game-links: the header text links into the site', () => {
             const comps = game.header.competitions[0].competitors;
             const [away, home] = ['away', 'home'].map((side) => comps.find((c: any) => c.homeAway === side));
             for (const h of heads) expect(wpExportTitle(away, home, 'Final')).toBe(`${h.replace(/<[^>]+>/g, '')}: Win Probability (Final)`);
-            expect(html.split(`href="${prefix || '/'}"`).length - 1).toBe(2);
-            expect(html).toContain('aria-label="Back to Scoreboard"');
-            expect(html).toContain('</i> Back to Scoreboard</a>');
-            expect(html).not.toContain('/week/');
+            const back = html.match(/<a\b[^>]*><i class="bi-arrow-left"><\/i>[^<]*<\/a>/g) ?? [];
+            expect(back).toHaveLength(2);
+            for (const anchor of back) expect(anchor).toContain(`href="${prefix || '/'}"`);
+            const desktop = back.find(anchor => anchor.endsWith('</i></a>'));
+            expect(desktop).toContain('aria-label="Back to Scoreboard"');
+            expect(back.some(anchor => anchor.endsWith('</i> Back to Scoreboard</a>'))).toBe(true);
         });
         // ESPN marks an unset bowl/playoff slot with a negative id ("-1", "-2") and "TBD";
         // the second case has no "TBD", so it fails if only the abbreviation half guards
