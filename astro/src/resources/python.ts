@@ -25,24 +25,17 @@ export const APP_VERSION = getSecret("APP_VERSION") || "dev";
 // on 2026-10-29 each deploy sent the whole crawl to a cold, ~17-games-a-minute API.
 export const PROCESSOR_VERSION = getSecret("PROCESSOR_VERSION") || APP_VERSION;
 
-function cleanUpBoxScores(baseData: any[], pbp: ProcessedGame): any[] {
-    const statKeys = baseData.length > 0 ? Object.keys(baseData[0]) : []
-    let teamKey = "pos_team"
-    if (statKeys.length > 0 && statKeys.includes("def_pos_team")) {
-        teamKey = "def_pos_team"
-    }
-
-    baseData.sort((a: any, b: any) => {
-        if (a[teamKey] == pbp.teamInfo.away.id && b[teamKey] == pbp.teamInfo.home.id) {
-            return -1;
-        } else if (b[teamKey] == pbp.teamInfo.away.id && a[teamKey] == pbp.teamInfo.home.id) {
-            return 1;
-        } else {
-            return 0;
-        }
+// The processor mixes offense, defense and official rows. The latter may have no
+// possession key. Leave those in their original order and accept string or numeric ids.
+function cleanUpBoxScores(rows: object[], pbp: ProcessedGame): void {
+    const key = rows.length && Object.hasOwn(rows[0], 'def_pos_team') ? 'def_pos_team' : 'pos_team';
+    const id = (row: object) => (row as Partial<Record<typeof key, unknown>>)[key];
+    const { home, away } = pbp.teamInfo;
+    rows.sort((a, b) => {
+        if (id(a) == away.id && id(b) == home.id) return -1;
+        if (id(b) == away.id && id(a) == home.id) return 1;
+        return 0;
     });
-
-    return baseData
 }
 
 // Payloads retrieveProcessedGame served from an older generation's copy because today's processing failed, with how long
@@ -53,7 +46,7 @@ const OLDER_COPY = new WeakMap<object, number>();
 export const olderCopyMaxAge = (game: ProcessedGame | null | undefined): number | null => (game != null ? OLDER_COPY.get(game) ?? null : null);
 // 'live-shared-copy': the older copies that are a live game's last shared copy (resources/liveCopy.ts), not a final's
 const STALE_LIVE = new WeakSet<object>();
-const fallbackInfo = new WeakMap<object, { source: 'live' | 'settled'; ageMs?: number; generationKey?: string }>();
+const fallbackInfo = new WeakMap<object, { source: 'live' | 'settled'; ageMs?: number; generationKey?: string; reason?: LiveRead['copyReason'] | 'invalid-payload' | 'processor-error' | 'read-failed'; status?: number }>();
 /** Expose only metadata, never the payload, URL or raw processor error. */
 export function fallbackContext(game: ProcessedGame) {
     return { processor: PROCESSOR_VERSION, retrySeconds: olderCopyMaxAge(game), ...fallbackInfo.get(game) };
@@ -104,7 +97,7 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
         if (got.stale) {
             OLDER_COPY.set(pbp, cacheTTL);
             STALE_LIVE.add(pbp);
-            fallbackInfo.set(pbp, { source: 'live', ageMs: got.copyAgeMs });
+            fallbackInfo.set(pbp, { source: 'live', ageMs: got.copyAgeMs, reason: got.copyReason, status: got.refreshStatus });
         }
         await got.keep(); // a live payload is shared only once it has shaped
     } catch (e) {
@@ -123,7 +116,11 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
                 const fallback = shapeProcessedGame(decodeFootballGame(old, league, gameId));
                 console.warn(`settled-final ${key} could not be processed again, serving ${previous}: ${e}`);
                 OLDER_COPY.set(fallback, olderCopyHold(answered, e));
-                fallbackInfo.set(fallback, { source: 'settled', generationKey: previous });
+                fallbackInfo.set(fallback, {
+                    source: 'settled', generationKey: previous,
+                    reason: answered ? 'invalid-payload' : e instanceof ProcessorError ? 'processor-error' : 'read-failed',
+                    status: e instanceof ProcessorError ? e.status : undefined,
+                });
                 return fallback;
             } catch { /* this old copy is no better: try an older one, else the original error stands */ }
         }
@@ -140,18 +137,9 @@ function shapeProcessedGame(processed: ProcessedGame): ProcessedGame {
         scoringPlays: processed.plays.filter((p: ProcessedPlay) => ("scoringPlay" in p) && (p.scoringPlay == true)),
     };
 
-    for (let [key, baseData] of Object.entries(pbp.advBoxScore || {})) {
-        baseData = cleanUpBoxScores(baseData, pbp);
-    }
-
-    if (!pbp.advBoxScoreSpans) {
-        pbp.advBoxScoreSpans = {}
-    }
-
-    for (let [span, advBoxScore] of Object.entries(pbp.advBoxScoreSpans)) {
-        for (let [key, baseData] of Object.entries(advBoxScore || {})) {
-            baseData = cleanUpBoxScores(baseData, pbp);
-        }
+    pbp.advBoxScoreSpans ??= {};
+    for (const score of [pbp.advBoxScore, ...Object.values(pbp.advBoxScoreSpans)]) {
+        for (const rows of Object.values(score ?? {})) cleanUpBoxScores(rows, pbp);
     }
 
     pbp.advBoxScoreSpans["all"] = pbp.advBoxScore;
@@ -482,8 +470,8 @@ async function requestProcessorOnce(path: string, cacheTTL: number, query: strin
             }
         })
         text = await req.text();
-    } catch (e: any) {
-        if (timeoutMs && (e?.name === 'TimeoutError' || e?.name === 'AbortError')) throw new ProcessorError(504, `processor timed out after ${timeoutMs}ms: ${path}`);
+    } catch (e: unknown) {
+        if (timeoutMs && e && typeof e === 'object' && 'name' in e && (e.name === 'TimeoutError' || e.name === 'AbortError')) throw new ProcessorError(504, `processor timed out after ${timeoutMs}ms: ${path}`);
         throw e;
     }
     if (!req.ok) throw new ProcessorError(req.status, text.slice(0, 500), req.headers.get('X-GOP-No-Retry') === '1');
@@ -581,7 +569,7 @@ const READ_FAILED = Symbol('settled-final read failed');
 async function readSettled(key: string, waitMs = R2_WAIT_MS): Promise<string | null | typeof READ_FAILED> {
     try {
         return await within((async () => {
-            const obj = await (env as any).PRO_BUCKET?.get(key);
+            const obj = await env.PRO_BUCKET?.get(key);
             return obj ? await new Response(obj.body.pipeThrough(new DecompressionStream('gzip'))).text() : null;
         })(), 'read', waitMs);
     } catch (e) {
@@ -619,7 +607,7 @@ async function writeSettled(key: string, content: string): Promise<number | null
     try {
         return await within((async () => {
             const gz = await new Response(new Blob([content]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-            const bucket = (env as any).PRO_BUCKET;
+            const bucket = env.PRO_BUCKET;
             if (!bucket) throw new Error('no PRO_BUCKET binding');
             await bucket.put(key, gz, { customMetadata: { processor: PROCESSOR_VERSION } });
             return gz.byteLength;
@@ -665,7 +653,7 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
     const t0 = Date.now();
     const key = settledKey(league, gameId);
     let processor: string | undefined;
-    const bucket = (env as any).PRO_BUCKET;
+    const bucket = env.PRO_BUCKET;
     // without the binding every copy would read as missing and the processor would run for a write that cannot land
     if (!bucket) return { state: 'failed', error: 'no PRO_BUCKET binding', ms: 0 };
     try {
@@ -685,13 +673,13 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         const game = decodeFootballGame(content, league, gameId);
         shapeProcessedGame(game); // kept only if it renders, as retrieveProcessedGame does
         // ESPN's word, by the page's own rule: a game still live, or final under two days, is never kept as settled
-        if (!isSettledFinal((game as any).header?.competitions?.[0] ?? {})) {
+        if (!isSettledFinal(game.header?.competitions?.[0] ?? {})) {
             return { state: 'failed', processor, error: 'not a settled final (ESPN: not completed, or under two days)', ms: Date.now() - t0 };
         }
         const gzipBytes = await writeSettled(key, content);
         if (gzipBytes === null) return { state: 'failed', processor, error: 'r2 write failed', ms: Date.now() - t0 };
         return { state: 'built', processor: PROCESSOR_VERSION, gzipBytes, ms: Date.now() - t0 };
-    } catch (e: any) {
-        return { state: 'failed', processor, status: e instanceof ProcessorError ? e.status : undefined, error: String(e?.message ?? e).slice(0, 200), ms: Date.now() - t0 };
+    } catch (e: unknown) {
+        return { state: 'failed', processor, status: e instanceof ProcessorError ? e.status : undefined, error: String(e && typeof e === "object" && "message" in e ? e.message ?? e : e).slice(0, 200), ms: Date.now() - t0 };
     }
 }

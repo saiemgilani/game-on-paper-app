@@ -1,10 +1,10 @@
 ---
-import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank, tiedRanks, numberOrNull } from '../../utils/misc';
+import { formatStat, cleanField, retrieveValue, generateColorRampValue, formatRank, tiedRanks, numberOrNull } from '../../utils/misc';
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
 import { leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
-import { allTimeMetrics, playerMetricsFor, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
+import { allTimeMetrics, playerMetricsFor } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';

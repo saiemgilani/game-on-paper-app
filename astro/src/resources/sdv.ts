@@ -1,19 +1,12 @@
+import { ALL_TIME_TIMEOUT_MS } from './sdv/playerBoards';
 import { URLSearchParams } from "node:url";
-import { ALL_TIME_MIN_SAMPLE, SDV_PLAYER_METRIC_CATEGORIES, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from "../utils/constants";
+import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from "../utils/constants";
 import { cleanUpParams } from "../utils/misc";
 import { LEAGUES, type League, leagueSource } from '../utils/league';
 import { coachMetricColumns, type CoachRow } from '../utils/coaches';
 import { formatRecord } from '../utils/resume';
-import { PLAYER_SPLITS, playerBoardSort } from '../utils/players';
-import { statSearchQuery } from '../utils/statSearch';
+import { PLAYER_SPLITS } from '../utils/players';
 import { earliestFinals, FIRST_FINAL_SPAN, type FinalScoreRow } from '../utils/finalScore';
-import { LEDGER_COLUMNS, type LedgerRow } from '../utils/scheduleEffect';
-import { PASS_PLAY_COLUMNS, type PassPlay } from '../utils/passDirection';
-import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../utils/fourthDownHistory';
-import { breakdownColumns, type BreakdownRow } from '../utils/adjustedBreakdowns';
-import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
-import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../utils/ratingTrajectory';
-import { nflverseTeamAbbr } from '../utils/teams';
 import { SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN, type SeasonUsageRow } from '../utils/seasonTargetTree';
 import { USAGE_COLUMNS, USAGE_MIN_OPPORTUNITIES, type UsageRow } from '../utils/usageBoard';
 import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
@@ -33,8 +26,8 @@ export {
     sdvIngestStamp, sdvPurgeTarget, endpointStamp, sdvPin, type SdvPin,
     retrieveRowsFrom, retrieveRows, retrieveBodyFrom,
 } from './sdv/transport';
-import type { SDVTeamSummary, SDVPlayerSummary } from './sdv/summaries';
-import { retrieveTeamSummaries, type SummaryType } from './sdv/seasonSummaries';
+import type { SDVTeamSummary } from './sdv/summaries';
+import { retrieveTeamSummaries } from './sdv/seasonSummaries';
 export type * from './sdv/summaries';
 export * from './sdv/seasonSummaries';
 export * from './sdv/percentiles';
@@ -241,100 +234,11 @@ export async function retrieveTeamColors(league: League = 'cfb'): Promise<Record
     }
 }
 
-/**
- * The query behind the all-time player boards: one read of a season player table
- * with NO season filter, the top 100 rows by `metric`, each qualified in its own
- * season (`<metric>_rank__gte=1`; the producer leaves a non-qualifier's ranks null).
- * A counting metric (dropbacks, carries, catches, targets) has no `_rank` column,
- * so its qualifier is the board's default ranked column, `TEPA_rank`.
- * Seasons before the league's first site season are left out (the NFL tables hold
- * qualified rows from 1999, the site's NFL seasons start in 2002): their season and
- * team links would land on pages the site does not serve, and they would take top-100 places.
- * A rate metric also needs ALL_TIME_MIN_SAMPLE in the season (`dropbacks__gte=150` etc.).
- */
-export function allTimePlayerQuery(category: string, metric: string, league: League = 'cfb'): URLSearchParams {
-    const qualifier = playerBoardSort(category, metric).ranked ? metric : 'TEPA';
-    const q = new URLSearchParams({ order: `-${metric}`, [`${qualifier}_rank__gte`]: '1', season__gte: String(LEAGUES[league].seasons[0]), limit: '100' });
-    const floor = ALL_TIME_MIN_SAMPLE[category];
-    if (floor && SDV_PLAYER_METRIC_CATEGORIES[category]?.[metric]?.rate) q.set(`${floor.column}__gte`, String(floor.min));
-    return q;
-}
-
-/** A cold all-time read sorts the whole table; past this the page says the board is unavailable instead of hanging. */
-export const ALL_TIME_TIMEOUT_MS = 20_000;
-
-/**
- * The top qualified player-seasons across every season (S17). `null` when the read
- * failed, timed out or answered without a `data` array, so the page can say the board
- * is unavailable rather than show an empty table as the truth.
- */
-export async function retrieveAllTimePlayerSeasons({ category, metric, league = 'cfb', pin }:
-    { category: SummaryType; metric: string; league?: League; pin?: SdvPin }): Promise<SDVPlayerSummary[] | null> {
-    if (!LEAGUES[league].sdvEnabled) return [];
-    try {
-        // cached 3 days like the season boards: the read sorts the whole table
-        const content = await requestTable<SDVPlayerSummary>(category, {
-            source: leagueSource(league), query: allTimePlayerQuery(category, metric, league),
-            cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: ALL_TIME_TIMEOUT_MS, pin,
-        });
-        return content.data;
-    } catch (err) {
-        console.error(`ERROR while loading all-time ${league} ${category} by ${metric} from SDV: ${err}`);
-        return null;
-    }
-}
-
-/** A row of sdv-db F11 `{league}.player_seasons_wide`: box-score season totals (CFB all games, NFL regular season). */
-export interface SDVPlayerSeasonWide {
-    season: number
-    player_id: string | number
-    espn_id: string | null
-    player_name: string
-    team_id: number | null
-    team_abbr: string | null
-    games: number | null
-    [stat: string]: string | number | null
-}
-
-/** The read answers in well under a second (2026-11-02); past this the page says the search is unavailable. */
-export const STAT_SEARCH_TIMEOUT_MS = 10_000;
-
-/**
- * Player-seasons meeting every threshold (S15). `null` when the read failed or timed out,
- * so the page can say so instead of showing "no seasons" as the truth.
- */
-export async function retrievePlayerSeasonsWide({ filters, league = 'cfb' }: { filters: Record<string, number>; league?: League }): Promise<SDVPlayerSeasonWide[] | null> {
-    try {
-        return await retrieveRowsFrom<SDVPlayerSeasonWide>(leagueSource(league), 'player_seasons_wide', statSearchQuery(filters), 60 * 60 * 24, true, STAT_SEARCH_TIMEOUT_MS);
-    } catch (err) {
-        console.error(`ERROR while searching ${league} player_seasons_wide: ${err}`);
-        return null;
-    }
-}
-
-// The largest ranked table is CFB receiving (744 rows in 2025, 538 in 2024); the
-// reader throws rather than truncate if a season ever passes this.
-const RANKED_ROWS_LIMIT = '2000';
-
-/**
- * Every RANKED row of one season leaderboard table, with only the columns a
- * nearby-rank list reads. `<first metric>_rank__gte=1` drops the non-qualifiers
- * (the producer leaves their ranks null). The URL is the same for every page of
- * that season, so it is one KV entry however many pages read it. Strict: a
- * failed read throws, so the page says the section failed instead of showing
- * an empty list as the truth. Cached 1 day, matching the player season rows
- * (`retrievePlayerSeasons`) it is read alongside.
- */
-export async function retrieveRankedRows({ table, season, metrics, idColumns, league = 'cfb' }:
-    { table: string; season: number; metrics: string[]; idColumns: string[]; league?: League }): Promise<Record<string, any>[]> {
-    if (!LEAGUES[league].sdvEnabled) return [];
-    const select = [...new Set([...idColumns, 'season', ...metrics, ...metrics.map((m) => `${m}_rank`)])].join(',');
-    const query = new URLSearchParams({ season: String(season), select, [`${metrics[0]}_rank__gte`]: '1', order: `${metrics[0]}_rank`, limit: RANKED_ROWS_LIMIT });
-    const content = await requestTable(table, { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24, strict: true });
-    // A truncated page would silently drop players ranked past the cut.
-    if (content.next) throw new Error(`ranked rows: ${league}/${table} ${season} has more than ${RANKED_ROWS_LIMIT} ranked rows`);
-    return content.data;
-}
+export {
+    allTimePlayerQuery, ALL_TIME_TIMEOUT_MS, retrieveAllTimePlayerSeasons,
+    type SDVPlayerSeasonWide, STAT_SEARCH_TIMEOUT_MS, retrievePlayerSeasonsWide,
+    retrieveRankedRows,
+} from './sdv/playerBoards';
 
 /** One season of cfb.ratings, the totals model's inputs; null when the read fails or comes back cut short (the page
  *  then says the score is unavailable and is not cached), [] when the season has no rows. */
@@ -766,184 +670,13 @@ export async function retrieveUsageLeaders(season: number, sort: string, league:
     }
 }
 
-/**
- * B2 ('cfb-schedule-effect') and N2.3 ('nfl-schedule-effect'): one team-season's rows of the producer's adjusted-EPA
- * ledger (sdv-py `cfb_adjusted_epa_ledger`, table `team_adjustment_ledger` in the league's schema: cfb, or nfl from
- * nfl-data's nfl_team_adjustment_ledger). Football only. Null on any failure or a non-array body, so the page drops
- * the panel rather than show a partial sum.
- */
-export const TEAM_LEDGER_TIMEOUT_MS = 8000;
-export async function retrieveTeamAdjustmentLedger(season: number, teamId: string | number, league: League = 'cfb'): Promise<LedgerRow[] | null> {
-    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
-    try {
-        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: LEDGER_COLUMNS.join(',') });
-        const content = await requestTable<LedgerRow>('team_adjustment_ledger', {
-            source: leagueSource(league), query,
-            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_LEDGER_TIMEOUT_MS,
-        });
-        return content.data;
-    } catch (e) {
-        console.error(`ERROR while loading team_adjustment_ledger (${season} ${teamId}): ${e}`);
-        return null;
-    }
-}
-
-/**
- * 'cfb-adjusted-breakdowns': one team-season row of the producer's adjusted breakdowns (sdv-py
- * `cfb_adjusted_breakdowns`, table `adjusted_breakdowns`), the table's columns only: `[]` for a team the season does
- * not rate, null on any failure or a non-array body (the page drops the table either way). Football only:
- * 'nfl-team-breakdowns' reads the NFL producer's nfl/adjusted_breakdowns, which publishes fewer breakdowns.
- */
-export const TEAM_BREAKDOWNS_TIMEOUT_MS = 8000;
-export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: string | number, league: League = 'cfb'): Promise<BreakdownRow[] | null> {
-    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
-    try {
-        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: breakdownColumns(league).join(',') });
-        const content = await requestTable<BreakdownRow>('adjusted_breakdowns', {
-            source: leagueSource(league), query,
-            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_BREAKDOWNS_TIMEOUT_MS,
-        });
-        return content.data;
-    } catch (e) {
-        console.error(`ERROR while loading adjusted_breakdowns (${season} ${teamId}): ${e}`);
-        return null;
-    }
-}
-
-/**
- * 'cfb-special-teams-phase': one team-season row of the producer's special teams by phase (sdv-py
- * `cfb_special_teams_phase`, table `special_teams_phase`), the table's columns only: `[]` for a team the season does
- * not rate, null on any failure or a non-array body (the page drops the table either way). Football only:
- * 'nfl-special-teams-phase' reads the NFL producer's nfl/special_teams_phase, the same columns.
- */
-export const TEAM_SPECIAL_TEAMS_TIMEOUT_MS = 8000;
-export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: string | number, league: League = 'cfb'): Promise<SpecialTeamsRow[] | null> {
-    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
-    try {
-        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: SPECIAL_TEAMS_COLUMNS.join(',') });
-        const content = await requestTable<SpecialTeamsRow>('special_teams_phase', {
-            source: leagueSource(league), query,
-            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_SPECIAL_TEAMS_TIMEOUT_MS,
-        });
-        return content.data;
-    } catch (e) {
-        console.error(`ERROR while loading special_teams_phase (${season} ${teamId}): ${e}`);
-        return null;
-    }
-}
-
-/**
- * 'cfb-rating-trajectory': one team-season's weekly ratings (the producer's `cfb_ratings_weekly`, table
- * `ratings_weekly`), one row per `through_week`, the chart's columns only: `[]` for a team-season with no rows, null on
- * any failure or a non-array body (the page drops the chart either way). The cache key carries the table's ingest
- * stamp, so a re-ingest is read fresh. 'nfl-rating-trajectory': nfl/ratings_weekly, keyed by the nflverse abbreviation
- * and read as the college rows (utils/ratingTrajectory.ts nflRatingWeeks); an id the team index does not hold is `[]`.
- */
-export const TEAM_RATINGS_WEEKLY_TIMEOUT_MS = 8000;
-export async function retrieveTeamRatingsWeekly(season: number, teamId: string | number, league: League = 'cfb'): Promise<RatingWeek[] | null> {
-    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
-    const nfl = league === 'nfl';
-    const team = nfl ? nflverseTeamAbbr(teamId) : String(teamId);
-    if (team == null) return [];
-    try {
-        const query = new URLSearchParams({ season: String(season), team_id: team, select: (nfl ? NFL_RATING_WEEK_COLUMNS : RATING_WEEK_COLUMNS).join(',') });
-        const options = { source: leagueSource(league), query, cacheTTL: 86_400, strict: true, timeoutMs: TEAM_RATINGS_WEEKLY_TIMEOUT_MS };
-        if (nfl) {
-            const content = await requestTable<Parameters<typeof nflRatingWeeks>[0][number]>('ratings_weekly', options);
-            return nflRatingWeeks(content.data);
-        }
-        return (await requestTable<RatingWeek>('ratings_weekly', options)).data;
-    } catch (e) {
-        console.error(`ERROR while loading ratings_weekly (${season} ${teamId}): ${e}`);
-        return null;
-    }
-}
-
-export const TEAM_PASS_PLAYS_TIMEOUT_MS = 8000;
-// a team-season is ~300-550 attempts a side; a full page means the read was cut short
-export const TEAM_PASS_PLAYS_LIMIT = 3000;
-
-/**
- * 'team-pass-direction': one team-season's pass attempts from the pbp table, its own (`off`, `pos_team_id`) and its
- * opponents' (`def`, `def_pos_team_id`), carrying only `PASS_PLAY_COLUMNS`. Null on any failure, a timeout or a
- * truncated page included, so the page drops the panel rather than chart part of a season. The cache key carries the
- * pbp ingest stamp, so a re-ingest is read fresh. 'nfl-pass-direction': the NFL reads espn_pbp, the ESPN-shaped table
- * built like the college pbp (ESPN team ids, the same columns), as retrieveTeamFourthDowns does; nfl/pbp is the
- * nflverse mirror, with no pos_team_id.
- */
-export async function retrieveTeamPassPlays(season: number, teamId: string | number, league: League = 'cfb'): Promise<{ off: PassPlay[], def: PassPlay[] } | null> {
-    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
-    try {
-        const [off, def] = await Promise.all([readPassPlays(season, 'pos_team_id', teamId, league), readPassPlays(season, 'def_pos_team_id', teamId, league)]);
-        return { off, def };
-    } catch (e) {
-        console.error(`ERROR while loading pass plays (${season} ${teamId}): ${e}`);
-        return null;
-    }
-}
-
-/**
- * 'player-pass-direction': one passer's season of pass attempts (`passer_player_id`, his ESPN athlete id in both the
- * college pbp and the NFL's espn_pbp), the same read and the same null-on-failure contract as retrieveTeamPassPlays.
- */
-export async function retrievePlayerPassPlays(season: number, espnId: string | number, league: League = 'cfb'): Promise<PassPlay[] | null> {
-    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
-    try {
-        return await readPassPlays(season, 'passer_player_id', espnId, league);
-    } catch (e) {
-        console.error(`ERROR while loading a passer's pass plays (${season} ${espnId}): ${e}`);
-        return null;
-    }
-}
-
-/**
- * nfl/espn_pbp carries preseason games in the season under way (2026: 49 of them, `season_type` 1; none in the 2006-2025
- * seasons read 2026-12-22), and every page on it says regular season and postseason, so its reads take 2 and up.
- */
-const NFL_ESPN_PBP_NO_PRESEASON = { season_type__gte: '2' };
-
-/** one page of pass attempts keyed on `key`; throws on a failure or a truncated page */
-async function readPassPlays(season: number, key: 'pos_team_id' | 'def_pos_team_id' | 'passer_player_id', id: string | number, league: 'cfb' | 'nfl'): Promise<PassPlay[]> {
-    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', ...(league === 'nfl' ? NFL_ESPN_PBP_NO_PRESEASON : {}), select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
-    const content = await requestTable<PassPlay>(league === 'nfl' ? 'espn_pbp' : 'pbp', {
-        source: leagueSource(league), query,
-        cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_PASS_PLAYS_TIMEOUT_MS,
-    });
-    // a continuation page, or a full page (the API leaves `next` null on a page cut short by `limit`), is truncated
-    if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${id}`);
-    return content.data;
-}
-
-export const TEAM_FOURTH_DOWNS_TIMEOUT_MS = 8000;
-// a team-season is ~60-120 graded fourth downs (penalty replays included); a full page means the read was cut short
-export const TEAM_FOURTH_DOWNS_LIMIT = 1000;
-
-/**
- * 'gop-plus': one team-season's graded fourth downs on offense from the pbp table (start.down 4 with a
- * fourth_down_recommendation, the plays the game page's Fourth Down Bot card grades), carrying only
- * `FOURTH_DOWN_COLUMNS`. The NFL reads espn_pbp ('nfl-fourth-down'): nfl/pbp is the nflverse mirror and has no bot
- * columns, while espn_pbp is the ESPN-shaped table built like the college pbp. Null on any failure, a timeout or a
- * truncated page included, so the page says so rather than list part of a season.
- */
-export async function retrieveTeamFourthDowns(season: number, teamId: string | number, league: League = 'cfb'): Promise<FourthDownRow[] | null> {
-    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
-    const query = new URLSearchParams({
-        season: String(season), pos_team_id: String(teamId), 'start.down': '4', fourth_down_recommendation__isnull: 'false',
-        ...(league === 'nfl' ? NFL_ESPN_PBP_NO_PRESEASON : {}),
-        select: FOURTH_DOWN_COLUMNS.join(','), limit: String(TEAM_FOURTH_DOWNS_LIMIT),
-    });
-    try {
-        const content = await requestTable<FourthDownRow>(league === 'nfl' ? 'espn_pbp' : 'pbp', {
-            source: leagueSource(league), query,
-            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_FOURTH_DOWNS_TIMEOUT_MS,
-        });
-        if (content.next || content.data.length >= TEAM_FOURTH_DOWNS_LIMIT) throw new Error(`more rows than one ${TEAM_FOURTH_DOWNS_LIMIT}-row page for team_id=${teamId}`);
-        return content.data;
-    } catch (e) {
-        console.error(`ERROR while loading fourth downs (${season} ${teamId}): ${e}`);
-        return null;
-    }
-}
+export {
+    TEAM_LEDGER_TIMEOUT_MS, retrieveTeamAdjustmentLedger, TEAM_BREAKDOWNS_TIMEOUT_MS,
+    retrieveTeamAdjustedBreakdowns, TEAM_SPECIAL_TEAMS_TIMEOUT_MS, retrieveTeamSpecialTeamsPhase,
+    TEAM_RATINGS_WEEKLY_TIMEOUT_MS, retrieveTeamRatingsWeekly, TEAM_PASS_PLAYS_TIMEOUT_MS,
+    TEAM_PASS_PLAYS_LIMIT, retrieveTeamPassPlays, retrievePlayerPassPlays,
+    TEAM_FOURTH_DOWNS_TIMEOUT_MS, TEAM_FOURTH_DOWNS_LIMIT, retrieveTeamFourthDowns,
+} from './sdv/teamPanels';
 
 /** The columns the Team Stats game-set panel sums; the rest of a row is never read there. */
 export const SEASON_SPLIT_COLUMNS = ['game_id', 'team_id', 'opponent_id', 'season_type', 'week', 'is_home', 'points_for', 'points_against', 'plays', 'epa_per_play', 'success_rate'];

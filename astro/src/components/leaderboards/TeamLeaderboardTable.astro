@@ -1,8 +1,8 @@
 ---
 import { retrieveTeamSummaries, type SDVTeamSummary } from '../../resources/sdv';
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
-import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT, teamBoardColumns } from '../../utils/constants';
-import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, tiedRanks, generateMarginalString, modifyMetricForCategory, numberOrNull, groupCount } from '../../utils/misc';
+import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, teamBoardColumns } from '../../utils/constants';
+import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, formatRank, tiedRanks, generateMarginalString, modifyMetricForCategory, numberOrNull, groupCount } from '../../utils/misc';
 import { leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
 import { siteRankedColumns } from '../../routes/leaderboards';
 import DarkModeLogos from '../DarkModeLogos.astro';

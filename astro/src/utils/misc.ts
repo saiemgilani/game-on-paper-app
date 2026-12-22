@@ -1,3 +1,6 @@
+import { numberOrNull, roundNumber } from './numberDisplay';
+export { numberOrNull, roundNumber } from './numberDisplay';
+export { type Ties, type RankTies, tiedRanks, rankTies, tiesOfRow, formatRank, ordinal } from './rankDisplay';
 import type { ESPNCompetition, ESPNScheduleEvent, ESPNCompetitor, ESPNStatus } from "../resources/espn";
 import { MEME_LIST, SDV_BASE_METRIC_TITLES, FBS_CONFERENCES, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS, teamBoardColumns, TEAM_SEASON_PCTILES, NATIONAL_TRENDS_METRICS } from "./constants";
 import { teamLogoUrl, leaguePath, type League } from "./league";
@@ -196,22 +199,6 @@ export function joinWithAnd(items: (string | number)[]): string {
     return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
 }
 
-export function roundNumber(value: string | number | undefined | null, power10: number, fixed: number): string {
-    if (typeof value == "number") {
-        value = `${value}`;
-    }
-    // round once, at the printed precision: rounding to power10 then toFixed(fixed) rounds twice (4.946 -> 4.95 -> "5.0")
-    const p = Math.min(power10, fixed)
-    const x = parseFloat(value || "0")
-    // half away from zero for either sign (-0.25 -> "-0.3", as 0.25 -> "0.3"); Math.round alone rounds -2.5 up to -2
-    // toPrecision(12) first drops float noise: 0.5495 * 100 is 54.949999..., which must still round to 55.0. Past 1e11
-    // the scaled value has more than 12 integer digits, which toPrecision(12) would drop, so it is left as is there.
-    const scaled = Math.abs(x) * Math.pow(10, p)
-    const out = (Math.sign(x) * Math.round(scaled < 1e11 ? Number(scaled.toPrecision(12)) : scaled) / Math.pow(10, p)).toFixed(fixed)
-    // toFixed keeps the sign of a value that rounds to zero ("-0", "-0.00")
-    return /^-0(\.0*)?$/.test(out) ? out.slice(1) : out
-}
-
 /**
  * A player stat as the tables print it (times `multiplier`, `roundNumber`, then `suffix`), or '' when the producer
  * has no value: null, "NA" or anything else that reads as NaN or Infinity. A table cell holding it is blank, as the
@@ -268,24 +255,6 @@ export function finiteNumber(value: unknown): number | null {
 export function toPercent(value: unknown): number | null {
     const n = finiteNumber(value);
     return n === null ? null : n * 100;
-}
-
-/**
- * Present-and-finite, so a column the producer did not publish reads as absent
- * rather than as a zero. The three formatters below are the only ones the site
- * needs for a producer-backed table cell -- they live here, beside
- * `roundNumber`, rather than being re-declared per component.
- */
-export function numberOrNull(v: unknown): number | null {
-    if (v === null || v === undefined) return null;
-    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
-    if (typeof v !== 'string') return null;
-    // the WHOLE string or nothing: `parseFloat` reads a numeric prefix, so a
-    // malformed producer value ("12abc") used to render and aggregate as 12
-    const text = v.trim();
-    if (text === '' || text === 'NA') return null;
-    const x = Number(text);
-    return Number.isFinite(x) ? x : null;
 }
 
 /**
@@ -940,94 +909,6 @@ export function generateMarginalString(input: number | undefined | null, power10
     } else {
         return roundNumber(input, power10, fixed);
     }
-}
-
-/** A rank column's ties: each shared rank -> the best place its entries hold, the number "T-" prints. */
-export type Ties = ReadonlyMap<number, number>;
-
-/**
- * The ties of one rank column, read from the ranks it holds more than once: a single rank cannot say it is shared.
- * Missing and non-numeric entries are skipped. Two producer conventions:
- * - `min` (the college team summaries since cfbfastR-cfb-data #219): two teams tied for sixth are both 6, the next is 8;
- * - averaged (the basketball tables, the site's averageRanks boards, the college releases until their reprocess), told by
- *   any x.5 in the column: places 8-10 are all 9 and places 8-11 all 9.5, and both read "T-8".
- *
- * A tie counts only where the column proves its place, so a marker is never wrong: exactly `place - 1` entries rank better
- * and, for `min`, the next rank leaves room for every entry of the tie. A filtered or capped read that is missing someone
- * ranked better and an averaged column with no x.5 stay unmarked. Rows must be one per ranked entry: copies of a row are
- * caught where the next rank follows at once (1, 2, 2, 3), not at the column's end.
- *
- * undefined for the NFL, whose pages print a rank as they always have (owner 2026-12-15: "CFB and basketball").
- */
-export function tiedRanks(ranks: Iterable<unknown>, league: League | undefined): Ties | undefined {
-    if (league === 'nfl') return undefined;
-    const tied = new Map<number, number>();
-    const sorted = [...ranks].map(numberOrNull).filter((n) => n !== null).toSorted((a, b) => a - b);
-    const averaged = sorted.some((n) => !Number.isInteger(n));
-    for (let start = 0, end = 0; start < sorted.length; start = end) {
-        while (end < sorted.length && sorted[end] === sorted[start]) end++;
-        const size = end - start;
-        const place = start + 1;
-        const proven = averaged
-            ? sorted[start] === place + (size - 1) / 2
-            : sorted[start] === place && (end === sorted.length || sorted[end] > end);
-        if (size > 1 && proven) tied.set(sorted[start], place);
-    }
-    return tied;
-}
-
-/** Per rank column, the column's tiedRanks over `rows`: what a view hands formatRank as `ties`. */
-export type RankTies = Record<string, Ties | undefined>;
-export function rankTies(rows: readonly object[], columns: readonly string[], league: League | undefined): RankTies {
-    return Object.fromEntries(columns.map((c) => [c, tiedRanks(rows.map((r) => (r as Record<string, unknown> | null)?.[c]), league)]));
-}
-
-/**
- * `ties` for the ranks of `row`, when `row` and the pool `ties` was read from are two separately cached reads: only the
- * metrics whose value and rank agree with `poolRow`, the same entry in the pool. A different season, or no pool row: none.
- */
-export function tiesOfRow(row: object | null | undefined, poolRow: object | null | undefined, metrics: readonly string[], ties: RankTies): RankTies {
-    const a = row as Record<string, unknown> | null | undefined;
-    const b = poolRow as Record<string, unknown> | null | undefined;
-    if (!a || !b) return {};
-    const same = (k: string) => numberOrNull(a[k]) !== null && numberOrNull(a[k]) === numberOrNull(b[k]);
-    if (!same('season')) return {};
-    return Object.fromEntries(metrics.filter((m) => same(m) && same(`${m}_rank`)).map((m) => [`${m}_rank`, ties[`${m}_rank`]]));
-}
-
-/**
- * A rank as a page prints it: "6", or "T-6" for a tie. A view that has the rank's whole column passes its `ties`
- * (tiedRanks): a rank in it reads "T-<best place>" and one the column does not prove is plain, an x.5 too (four entries
- * at places 8-11 are all 9.5, so its floor can be the wrong place). Without `ties` (a view with only one row, and the
- * NFL) an averaged x.5 marks itself, as before: 6.5 reads "T-6".
- */
-export function formatRank(rank: number | undefined | null, ties?: Ties | null) {
-    if (!rank && rank != 0) {
-        return "N/A"
-    }
-
-    const place = ties?.get(Number(rank));
-    if (place !== undefined) return `T-${place}`;
-
-    let tied = !ties && (String(rank)?.includes(".5") || false)
-    let rankString = ""
-    if (rank && tied) {
-        rankString = `T-${roundNumber(Math.floor(rank), 2, 0)}`;
-    } else if (rank) {
-        rankString = `${roundNumber(Math.floor(rank), 2, 0)}`
-    } else {
-        rankString = "N/A"
-    }
-    return rankString
-}
-
-/** "1st", "22nd", "94th" -- for a percentile, which `formatRank` deliberately does not suffix. */
-export function ordinal(n: number): string {
-    const rem100 = Math.abs(n) % 100;
-    const rem10 = rem100 % 10;
-    const suffix = rem100 >= 11 && rem100 <= 13 ? "th"
-        : rem10 === 1 ? "st" : rem10 === 2 ? "nd" : rem10 === 3 ? "rd" : "th";
-    return `${n}${suffix}`;
 }
 
 export function produceTeamLogoLink(team?: { team_id: string | number, school: string, season?: string | number } | null, headerType: string = "h4", showNickname: boolean = false, imgSize: string = "35px", league: League = 'cfb'): string {

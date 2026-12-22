@@ -1,9 +1,8 @@
 ---
 import type { ESPNScheduleEvent } from "../../resources/espn";
 import { DEFAULT_LEAGUE, leaguePath } from "../../utils/league";
-import { isChampionshipEvent, isEventFavorite, cleanScore, cx, calculateSpiceLevel, nflPlayoffBorder, SPICE_LABEL, endedQuarter, footballStatusDetail } from "../../utils/misc";
+import { isChampionshipEvent, cleanScore, cx, calculateSpiceLevel, nflPlayoffBorder, SPICE_LABEL, endedQuarter, footballStatusDetail } from "../../utils/misc";
 import { isFeatureEnabled } from "../../utils/features";
-import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
 import LocalDate from "../LocalDate.svelte";
 import BroadcastButton from "./BroadcastButton.astro";
 import GameSituation from "./GameSituation.astro";

@@ -70,3 +70,10 @@ For degraded football responses, group the existing error log by `context.league
 and `processor`. The context is serialized JSON. `ageMs` measures the live payload's age at service.
 `retrySeconds` is the next refresh interval. Settled fallbacks identify the previous generation by key.
 Compare these rows with the request counts for the same game state and time range.
+
+### Football release checks
+
+1. Record the deployed Worker SHA, the processor version, and the ingest time from `/v1/meta` for each league and table used in this change. Preserve missing stamps as unknown. Collect metadata during the release check to avoid adding extra lookups on game requests.
+2. For CFB and NFL, choose one live game, the latest final and an older final from ESPN. Recheck the state before and after sampling. If no game is live, keep the live check open. Visit each game anonymously twice and record status, served version, clock, score, last play, Age and cache headers. Compare to a fresh, authenticated admin view separately. Never save cookies with the results.
+3. Group the error rows above by league, `gameState`, processor, `reason` and status for the same release window. Compare degraded and unavailable render counts to all game renders for that league and state. Deduplicate events per request. A missing denominator is unmeasured. The live `ageMs` is elapsed time since computation, independent of the HTTP Age header. `policyTags` are the game route's configured tags, empty for a no-store override. Verify effective cache behavior separately.
+4. Hold promotion if an older generation received the normal settled lifetime, a live fallback exceeded the maximum stale age, or a session-specific render became public. Check the processor and data producer before requesting a targeted tag purge. Confirm the same sample after any authorized purge. Route missing source tables to the responsible SDV producer and missing projections to the data API deployment owner.

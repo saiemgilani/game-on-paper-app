@@ -111,6 +111,8 @@ export interface LiveRead {
     stale: boolean;
     /** Age at the time of service, distinct from the next refresh interval. */
     copyAgeMs?: number;
+    copyReason?: 'within-ttl' | 'refresh-in-flight' | 'refresh-failed';
+    refreshStatus?: number;
     /** keeps a freshly computed payload as the shared copy: call it once the payload has parsed (a no-op otherwise) */
     keep: () => Promise<void>;
 }
@@ -147,21 +149,22 @@ export async function sharedLiveCopy(league: string, gameId: string | number, tt
     const now = Date.now();
     const noop = async () => {};
     // ages are taken when served: a fallback comes after a compute that may have run for a while
-    const served = (k: Kept): LiveRead => {
+    const served = (k: Kept, copyReason: LiveRead['copyReason'], refreshStatus?: number): LiveRead => {
         const now = Date.now();
         if (now - k.computedMs >= LIVE_STALE_MAX_MS) throw new ProcessorError(503, `live copy of ${key} is over ten minutes old, its refresh failing or in flight`);
-        return { text: k.text, copyAgeMs: Math.max(0, now - k.computedMs), stale: now - k.computedMs > 2 * ttlSeconds * 1000, keep: noop };
+        return { text: k.text, copyReason, refreshStatus, copyAgeMs: Math.max(0, now - k.computedMs), stale: now - k.computedMs > 2 * ttlSeconds * 1000, keep: noop };
     };
-    if (kept !== null && kept.processor === processor && now - kept.uploadedMs < ttlSeconds * 1000) return served(kept);
+    if (kept !== null && kept.processor === processor && now - kept.uploadedMs < ttlSeconds * 1000) return served(kept, 'within-ttl');
     const claimed = kept !== null ? await claim(key, kept, processor) : null;
-    if (claimed === false) return served(kept!);
+    if (claimed === false) return served(kept!, 'refresh-in-flight');
     let text: string;
     try {
         text = await compute(true);
     } catch (e) {
         if (kept !== null && passing(e) && Date.now() - kept.computedMs < LIVE_STALE_MAX_MS) {
             console.warn(`live copy ${key}: refresh failed, serving the copy from ${new Date(kept.computedMs).toISOString()}: ${e}`);
-            return served(kept);
+            const status = (e as { status?: unknown })?.status;
+            return served(kept, 'refresh-failed', typeof status === 'number' ? status : undefined);
         }
         throw e;
     }
