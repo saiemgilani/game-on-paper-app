@@ -107,9 +107,9 @@ _SECRET_RULES: list[tuple[re.Pattern[str], str]] = [
         FILTERED,
     ),
     # SDV account owner ids (gh:<login>, email:<address>, google:<id>, stripe:<customer>): in a log line, an
-    # owner-scoped path or a constraint error's detail
+    # owner-scoped path (the colon plain or URL-encoded) or a constraint error's detail
     (
-        re.compile(r"(?<![\w])(?:gh|email|google|stripe):[^\s/?#&\"'<>,;)]+", re.I),
+        re.compile(r"(?<![\w])(?:gh|email|google|stripe)(?::|%3A)[^\s/?#&\"'<>,;)]+", re.I),
         FILTERED,
     ),
 ]

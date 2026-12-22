@@ -65,8 +65,8 @@ const SECRET_RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bre_[A-Za-z0-9_]{20,}/g, FILTERED],
   [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, FILTERED],
   // SDV account owner ids (gh:<login>, email:<address>, google:<id>, stripe:<customer>) in a log line or an
-  // owner-scoped path
-  [/(?<!\w)(?:gh|email|google|stripe):[^\s/?#&"'<>,;)]+/gi, FILTERED],
+  // owner-scoped path, the colon plain or URL-encoded
+  [/(?<!\w)(?:gh|email|google|stripe)(?::|%3A)[^\s/?#&"'<>,;)]+/gi, FILTERED],
 ];
 
 // email addresses, plain or URL-encoded (%40). The lookbehind makes a match start

@@ -213,6 +213,7 @@ def test_owner_ids_are_filtered_in_a_log_line_a_path_and_a_constraint_error():
     assert scrub_string("owner email:fan@example.com gone") == f"owner {FILTERED} gone"
     url = "https://data.sportsdataverse.org/v1/admin/accounts/gh:octocat/tier"
     assert scrub_event({"request": {"url": url}})["request"]["url"] == url.replace("gh:octocat", FILTERED)
+    assert scrub_string("GET /v1/admin/accounts/gh%3Aoctocat/tier") == f"GET /v1/admin/accounts/{FILTERED}/tier"
     # a label followed by a space, and a scheme, are not owner ids
     for kept in ("email: sent", "see https://example.org/x", "stage gh: done"):
         assert scrub_string(kept) == kept

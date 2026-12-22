@@ -324,6 +324,7 @@ test('SDV account owner ids are filtered in a log line, a path and a constraint 
   assert.equal(scrubString('Key (owner)=(stripe:evt1) already exists'), `Key (owner)=(${FILTERED}) already exists`);
   assert.equal(scrubString('owner email:fan@example.com gone'), `owner ${FILTERED} gone`);
   assert.equal(scrubString('https://data.sportsdataverse.org/v1/admin/accounts/gh:octocat/tier'), `https://data.sportsdataverse.org/v1/admin/accounts/${FILTERED}/tier`);
+  assert.equal(scrubString('GET /v1/admin/accounts/gh%3Aoctocat/tier'), `GET /v1/admin/accounts/${FILTERED}/tier`);
   // a label followed by a space, and a scheme, are not owner ids
   for (const kept of ['email: sent', 'see https://example.org/x', 'stage gh: done']) assert.equal(scrubString(kept), kept);
 });
