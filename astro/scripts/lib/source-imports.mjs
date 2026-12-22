@@ -7,6 +7,7 @@ function isValueEdge(node) {
   if (ts.isImportDeclaration(node)) {
     const clause = node.importClause;
     if (!clause) return true; // side effects
+    // TS 6 represents all clause-level import type forms with TypeKeyword.
     if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return false;
     if (clause.name || !clause.namedBindings || ts.isNamespaceImport(clause.namedBindings)) return true;
     const names = clause.namedBindings.elements;
