@@ -56,12 +56,13 @@ export function searchQuery(raw: string | null): string | null {
 /**
  * A basketball row's page (and a team's logos), or null when the site has no page to link to. A player or team page shows one
  * season and is a 404 without data in it, so the row's `season` (the newest with a page) rides along as ?season=; the current
- * season, and one the site does not list yet, keep the canonical URL. NBA and WNBA team ids are the stats site's, not ESPN's.
+ * season, and one the site does not list yet, keep the canonical URL; one from before the league's pages start has none. NBA and WNBA team ids are the stats site's, not ESPN's.
  */
 function basketballLink(r: SearchRow, type: SearchType, league: BasketballLeague): Pick<SearchHit, 'href' | 'logo' | 'logoDark'> | null {
     if (type === 'game') return { href: gameHref(league, r.id) };
     const seasons = listedSeasons(league);
     const current = seasons[seasons.length - 1];
+    if (r.season != null && r.season < seasons[0]) return null;
     const season = r.season != null && seasons.includes(r.season) ? r.season : current;
     const q = seasonQuery(season, current);
     if (type === 'player') return { href: playerHref(Number(r.id), q, league) };

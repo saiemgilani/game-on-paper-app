@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { listedSeasons } from '../src/basketball/config';
 import { jsonResponse } from '../src/utils/misc';
 import { BASKETBALL_LEAGUES, type BasketballLeague } from '../src/utils/league';
 import { hrefFor, rankHits, searchQuery, type SearchRow } from '../src/utils/search';
@@ -141,18 +142,20 @@ describe('rankHits', () => {
 
 describe('rankHits, basketball', () => {
     const hits = (key: string) => rankHits(BBALL[key], { players: true, nfl: true, basketball: key.split(':')[0] as BasketballLeague });
+    // a page's URL for one season: the current one is left out, so the rows' seasons can age
+    const at = (league: BasketballLeague, path: string, season: number) => `/${league}${path}${season === listedSeasons(league).at(-1) ? '' : `?season=${season}`}`;
 
     test.each([
-        ['nba:lakers', 'team', 'Los Angeles Lakers', 'LAL / West', '/nba/team/1610612747'],
-        ['nba:luka doncic', 'player', 'Luka Dončić', 'LAL / 2019–2027', '/nba/players/1629029'],
+        ['nba:lakers', 'team', 'Los Angeles Lakers', 'LAL / West', at('nba', '/team/1610612747', 2027)],
+        ['nba:luka doncic', 'player', 'Luka Dončić', 'LAL / 2019–2027', at('nba', '/players/1629029', 2027)],
         ['nba:lakers', 'game', 'Lakers @ Jazz', 'Oct 25, 2026 / 132–123', '/nba/game/401909861'],
         ['wnba:comets', 'team', 'Houston Comets', 'HOU / West', '/wnba/team/1611661316?season=2008'],
-        ['wnba:caitlin clark', 'player', 'Caitlin Clark', 'IND / 2024–2026', '/wnba/players/1642286'],
+        ['wnba:caitlin clark', 'player', 'Caitlin Clark', 'IND / 2024–2026', at('wnba', '/players/1642286', 2026)],
         ['wnba:comets', 'game', 'Comets @ Sun', 'Jul 1, 2008 / 68–78', '/wnba/game/280701018'],
-        ['mbb:duke', 'team', 'Duke', 'DUKE / ACC', '/mbb/team/150'],
+        ['mbb:duke', 'team', 'Duke', 'DUKE / ACC', at('mbb', '/team/150', 2027)],
         ['mbb:cooper flagg', 'player', 'Cooper Flagg', 'DUKE / 2025', '/mbb/players/5041939?season=2025'],
         ['mbb:hartford', 'game', 'Hartford @ Stonehill', 'Dec 17, 2023 / 44–71', '/mbb/game/401589300'],
-        ['wbb:south carolina', 'team', 'South Carolina', 'SC / SEC', '/wbb/team/2579'],
+        ['wbb:south carolina', 'team', 'South Carolina', 'SC / SEC', at('wbb', '/team/2579', 2027)],
         ['wbb:caitlin clark', 'player', 'Caitlin Clark', 'IOWA / 2021–2024', '/wbb/players/4433403?season=2024'],
         ['wbb:south carolina', 'game', 'South Carolina @ Duke', 'Dec 3, 2026 / 77–65', '/wbb/game/401915911'],
     ])('%s: a %s links to its league\'s page, for its last season when that is not the current one', (key, type, label, sublabel, href) => {
@@ -171,7 +174,7 @@ describe('rankHits, basketball', () => {
         const fire = (season: number) => rankHits([{ type: 'team', id: '1611661327', label: 'Portland Fire', sublabel: 'PDX · West', league: 'wnba', season, score: 3 }],
             { players: true, nfl: true, basketball: 'wnba' })[0];
         expect(fire(2002)).toMatchObject({ href: '/wnba/team/1611661327?season=2002', logo: '/assets/img/wnba/por-2000.png' });
-        expect(fire(2026).href).toBe('/wnba/team/1611661327');
+        expect(fire(2026).href).toBe(at('wnba', '/team/1611661327', 2026));
         expect(fire(2026).logo).not.toBe('/assets/img/wnba/por-2000.png');
     });
 
@@ -195,7 +198,15 @@ describe('rankHits, basketball', () => {
         // Hartford left Division I after 2022-23
         expect(rankHits([team('42', 2027, 9), team('150', 2027, 1)], opts).map((h) => h.id)).toEqual(['150']);
         expect(rankHits([...Array.from({ length: 8 }, (_, i) => team(String(900000 + i), 2027, 9)), team('150', 2027, 1)], opts).map((h) => h.id)).toEqual(['150']);
-        expect(rankHits([team('150', 2028, 1)], opts)[0].href).toBe('/mbb/team/150');
+        expect(rankHits([team('150', listedSeasons('mbb').at(-1)! + 1, 1)], opts)[0].href).toBe('/mbb/team/150');
+    });
+
+    test.each(BASKETBALL_LEAGUES)('%s: a player or team last seen before the league\'s pages start is dropped, not sent to the current season', (league) => {
+        const first = listedSeasons(league)[0];
+        const row = (type: string, season: number): SearchRow => ({ type, id: '150', label: 'Someone', league, season, score: 1 });
+        const hrefs = (season: number) => rankHits([row('player', season), row('team', season)], { players: true, nfl: true, basketball: league }).map((h) => h.href);
+        expect(hrefs(first - 1)).toEqual([]);
+        expect(hrefs(first)).toContain(at(league, '/players/150', first));
     });
 });
 
