@@ -1,5 +1,5 @@
 import { NoPlaysError, ProcessorError } from './processorErrors';
-import type { ProcessedGame } from './python';
+import type { ProcessedGame } from './footballGame';
 import type { League } from '../utils/league';
 
 function record(value: unknown): value is Record<string, unknown> {

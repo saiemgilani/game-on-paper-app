@@ -429,6 +429,10 @@ describe('the game page, a live game', () => {
         expect(net.calls.map((c) => c.init.headers['X-GOP-Live'])).toEqual(['1']);
         expect(gop.render_outcome).toBe('degraded');
         expect(gop.events.filter((e: any) => e.table === 'error_log').map((e: any) => e.row.message)).toEqual(['live game served from its last shared copy']);
+        const event = gop.events.find((e: { table: string }) => e.table === 'error_log');
+        const context = JSON.parse(String(event?.row.context));
+        expect(context).toMatchObject({ league: 'cfb', source: 'live', retrySeconds: 60 });
+        expect(context.ageMs).toBeGreaterThanOrEqual(300_000);
         expect(cache.maxAge).toBe(60);
         expect(warmed).toBe(0);
     });

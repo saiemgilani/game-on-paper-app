@@ -55,3 +55,18 @@ The [import check](../astro/test/componentImports.test.ts) looks for relative ru
 Astro and Svelte files in `src/components/` and `src/features/`. It cannot prove that an
 importer is reachable from a page. Check for indirect use, such as Markdown layouts or
 glob imports, before deleting a file. Keep assertions on the actual rendered output.
+
+### Windows and cross-feature diagnostics
+
+From PowerShell, run `./python/scripts/verify.ps1 -Distribution Ubuntu` with uv installed in that distribution.
+The wrapper runs the same Linux checks in a separate environment per worktree. Native Windows does not provide
+the file locking and host statistics used by the telemetry tests.
+
+From `astro/`, run `node scripts/module-graph.mjs --all` to include Astro, Svelte, JavaScript and literal
+dynamic imports in an advisory cycle report. A lazy edge need not form a startup cycle. Keep the default
+`npm run check:cycles` gate for static TypeScript imports.
+
+For degraded football responses, group the existing error log by `context.league`, `source` (live or settled)
+and `processor`. The context is serialized JSON. `ageMs` measures the live payload's age at service.
+`retrySeconds` is the next refresh interval. Settled fallbacks identify the previous generation by key.
+Compare these rows with the request counts for the same game state and time range.
