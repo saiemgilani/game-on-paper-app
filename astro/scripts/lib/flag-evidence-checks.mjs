@@ -389,7 +389,11 @@ export function panelResult(load, route) {
 
 // Middleware deliberately bounces /preview/admin/* before preview auth.
 // A healthy login page cannot prove that the owner exercised the account flow.
+export function ownerRoute(route) {
+    return route === '/admin/login' || route === '/admin/access?admin_view=preview';
+}
+
 export function ownerLoginRedirect(route, load) {
-    return route === '/admin/login' && load.final === route && load.status === 200
+    return ownerRoute(route) && load.final === '/admin/login' && load.status === 200
         && !load.error && !load.blocked && !load.errors?.length;
 }

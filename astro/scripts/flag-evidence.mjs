@@ -38,7 +38,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -327,7 +327,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         if (result.blocked) return result;
         // nor the pricing page a gated route was sent to: it would be published as the flag's page (E5 then reads incomplete)
         if (unentitled(route, result.final)) { result.shot_error = 'not taken: redirected to /pricing, needs an entitlement the job does not hold'; return result; }
-        if (route === '/admin/login') {
+        if (ownerRoute(route)) {
             result.shot_error = 'not taken: owner verification required';
             return result;
         }
@@ -487,7 +487,7 @@ async function runBrowser() {
     if (!LOCAL && (fallbackReason = whyFallBack({ loads: allLoads, bypass: !!BYPASS }))) return;
     // a challenge page keeps its /preview URL, so a blocked load never counts as reaching the surface
     const previewOk = previewLoads.filter((l) => !l.blocked && onPreview(l.final));
-    if (previewLoads.length && !previewOk.length && routes.some(r => r !== '/admin/login')) {
+    if (previewLoads.length && !previewOk.length && routes.some(r => !ownerRoute(r))) {
         console.error(LOCAL ? 'the local build refused every preview load: does ADMIN_PASS match its .dev.vars?' : 'production refused every preview load: is ADMIN_PASS the deployed one?');
         process.exit(1);
     }
@@ -552,7 +552,7 @@ async function runBrowser() {
                 measured[path] = { error: 'not measured: needs an entitlement the job does not hold (redirected to /pricing)', runs: 0, entitlement: true };
                 continue;
             }
-            if (path === '/admin/login') {
+            if (ownerRoute(path)) {
                 measured[path] = { error: 'not measured: admin login requires owner verification', runs: 0, unmeasured: true };
                 continue;
             }
@@ -635,7 +635,7 @@ function e2(flag) {
         if (tier && !paid && !SEEDED) problems.push(`needs a verified ${tier} test session`);
         if (l.blocked) return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: Cloudflare answered HTTP ${l.status}`], errors: [] };
         // a Pro or Plus page without the entitlement is the pricing page: nothing on it speaks for the flag
-        if (!l.error && !l.errors?.length && l.status === 200 && unentitled(r, l.final)) {
+        if (!ownerRoute(r) && !l.error && !l.errors?.length && l.status === 200 && unentitled(r, l.final)) {
             return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: needs an entitlement the job does not hold (redirected to ${l.final})`], errors: [] };
         }
         if (ownerLoginRedirect(r, l)) {
@@ -645,7 +645,7 @@ function e2(flag) {
         if (l.error) problems.push(`navigation failed: ${l.error}`);
         else {
             if (l.status !== 200) problems.push(`HTTP ${l.status}`);
-            if (r === '/admin/login') problems.push('expected the owner login redirect to /admin/login');
+            if (ownerRoute(r)) problems.push('expected the owner login redirect to /admin/login');
             else if (!onPreview(l.final)) problems.push(`left the preview surface for ${l.final}`);
             if (flag === 'nba-team-cap-sheet' && l.status === 404) {
                 problems.push('verify NBA_CAP_DATA_TOKEN access, the current release and the requested team');
@@ -671,7 +671,7 @@ function e2(flag) {
     // a local build's KV and R2 hold only the fixtures: a page reading any other source fails only on a broken request,
     // else it is not measured
     const stores = LOCAL ? localStores(entries[flag], SEEDED ? SEEDED_SOURCES : []) : [];
-    if (stores.length && !entries[flag].routes.includes('/admin/login')) return { ...gradeLocalStoreLoads(loads, stores), loads };
+    if (stores.length && !entries[flag].routes.some(ownerRoute)) return { ...gradeLocalStoreLoads(loads, stores), loads };
     // a pass that read the fixtures says so, so it never reads as a pass on real store data
     const onFixtures = SEEDED && (entries[flag].sources ?? []).some((x) => SEEDED_SOURCES.includes(x)) ? ' (against synthetic store fixtures)' : '';
     return {
@@ -794,6 +794,9 @@ for (const flag of flags) {
     index.flags[flag] = { ...served, generated_at, commit, manifestDigest, method: METHOD, ...methodNote, summary: card.summary, routes: entries[flag].routes, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
 }
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
+const queue = reviewQueue(cards.values(), flagGroups);
+writeFileSync(join(OUT, 'review.json'), JSON.stringify({ generated_at, commit, method: METHOD, ...queue }, null, 1));
+return queue;
 }
 if (opt['no-browser']) lighthouseDone = true; // E3 then says 'not run (--no-browser)'
 else await runBrowser();
@@ -808,10 +811,7 @@ if (fallbackReason) {
     rmSync(OUT, { recursive: true, force: true });
     process.exit(FALLBACK_EXIT);
 }
-writeCards();
-
-const queue = reviewQueue(cards.values(), flagGroups);
-writeFileSync(join(OUT, 'review.json'), JSON.stringify({ generated_at, commit, method: METHOD, ...queue }, null, 1));
+const queue = writeCards();
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reviewSummary(index, queue));
 const counts = Object.values(index.flags).reduce((c, f) => ({ ...c, [f.automated_state]: (c[f.automated_state] ?? 0) + 1 }), {});
 say(`wrote ${flags.length} cards to ${relative(process.cwd(), OUT) || '.'}: ${JSON.stringify(counts)}`);

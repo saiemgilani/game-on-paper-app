@@ -44,26 +44,35 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
     const stub = `
     gh() {
         case "$2" in
-            *per_page=30) echo 6bb84172b ;;
+            */deploy.yml/*) echo "$DEPLOYS" ;;
             */compare/*) echo astro/src/components/routes/GlossaryRoute.astro ;;
             */flag-evidence.yml/*) echo '{"workflow_runs":[{"id":51031248506,"status":"in_progress"}]}' ;;
             */jobs) echo "$JOBS" ;;
-            *per_page=1) echo "$LATEST" ;;
             *) exit 1 ;;
         esac
     }
     `;
-    const check = (conclusion: string | null, latest = '51041116270') => {
+    const check = (conclusion: string | null, latest = '51041116270', attempt = '1') => {
         const result = spawnSync('bash', ['-eo', 'pipefail', '-c', stub + gate.replaceAll('>> "$GITHUB_OUTPUT"', '')], { encoding: 'utf8', env: {
             ...process.env, EVENT: 'workflow_run', SHA: 'aee691b47', REPO: 'saiemgilani/game-on-paper-app',
-            GITHUB_STEP_SUMMARY: '/dev/null', RUN_NUMBER: '1',
+            GITHUB_STEP_SUMMARY: '/dev/null', ATTEMPT: attempt,
             GITHUB_RUN_ID: '51042251402', START: '2026-12-22T11:03:54Z', DEPLOY_ID: '51041116270',
-            LATEST: latest, JOBS: JSON.stringify({ jobs: [{ name: 'evidence', conclusion, completed_at: null }] }),
+            DEPLOYS: [
+                { id: '51041116272', updated_at: '2026-12-22T10:09:40Z', head_sha: '6bb84172b' },
+                { id: latest, updated_at: '2026-12-22T11:09:40Z', head_sha: 'aee691b47' },
+            ].map(d => JSON.stringify(d)).join('\n'),
+            JOBS: JSON.stringify({ jobs: [{ name: 'evidence', conclusion, completed_at: null }] }),
         } });
         expect(result.status, result.stderr).toBe(0);
         return result.stdout;
     };
     expect(check(null)).toContain('run=true');
     expect(check('skipped')).toContain('run=false');
+    expect(check('skipped', '51041116270', '2')).toContain('run=true');
     expect(check(null, '51041116271')).toContain('run=false');
 }, 30_000);
+
+test('partial dispatches cannot replace pending full refreshes', () => {
+    expect(workflow).toContain("inputs.flags != '' && 'flag-evidence-partial' || 'flag-evidence'");
+    expect(workflow).toContain('cancel-in-progress: false');
+});

@@ -102,13 +102,27 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
             console.error('CFB Luck projection failed', error);
             return [];
         }
-        const remaining = (timeoutMs ?? 5000) - (Date.now() - started);
+        const budget = () => (timeoutMs ?? 5000) - (Date.now() - started);
+        const remaining = budget();
         if (remaining <= 0) return [];
+        // An unprojected page may truncate even when count matches the returned rows.
+        // Require the same complete roster as the cheap, independently projected season.
+        const roster = await requestTable<{ team_id: number | string }>(endpoint, {
+            source, query: new URLSearchParams({ season: String(season), limit: '150', select: 'team_id,season' }),
+            cacheTTL: 60 * 60, timeoutMs: remaining, pin,
+            checkTable: ({ data, count, next }) => next === null && count === data.length && data.length < 150 &&
+                data.every(row => row.season === season && Number.isSafeInteger(Number(row.team_id)) && Number(row.team_id) > 0),
+        });
+        const teams = new Set(roster.data.map(row => String(row.team_id)));
+        const timeLeft = budget();
+        if (!teams.size || teams.size !== roster.data.length || timeLeft <= 0) return [];
         // One bounded season only. Preserve the broken pin, and project before anything reaches the view.
         const full = await requestTable<SDVTeamSummary & Record<string, unknown>>(endpoint, {
             source, query: new URLSearchParams({ season: String(season), limit: '150' }),
-            cacheTTL: 60 * 60, timeoutMs: remaining, pin,
-            checkTable: ({ data }) => data.length < 150 && data.every(row => row.season === season &&
+            cacheTTL: 60 * 60, timeoutMs: timeLeft, pin,
+            checkTable: ({ data, count, next }) => next === null && count === data.length && data.length === teams.size &&
+                new Set(data.map(row => String(row.team_id))).size === teams.size &&
+                data.every(row => teams.has(String(row.team_id)) && row.season === season &&
                 selected.every(k => Object.hasOwn(row, k)) && metrics.every(k => row[k] === null ||
                     (typeof row[k] === 'number' && row[k] >= 0 && row[k] <= 1))),
         });

@@ -38,7 +38,7 @@ Before proposing a removal, search the flag name in source, tests and scripts, i
 
 ### Evidence handoff and release checks
 
-When a successful deployment overlaps a measurement, its gate queues a replacement even if no flag file changed. The existing concurrency group keeps only the newest pending job. A superseded measurement leaves the published cards untouched. Check the publish step for the actual SHA and method before relying on the evidence. A local build grades CLS only. The nightly run still covers every preview.
+When a successful deployment overlaps a measurement, its gate queues a replacement even if no flag file changed. Full runs keep the newest pending job. Partial dispatches have their own queue so they cannot displace full measurements. Deploy reruns refresh all cards, ordered by completion time. A superseded measurement leaves the published cards untouched. Check the publish step for the actual SHA and method before relying on the evidence. A local build grades CLS only. The nightly run still covers every preview.
 
 Open `review.json` in the Actions artifact to triage by registry owner, gate, dependency or shared route. It covers the measured selection only. Review changed manifests and failed routes on each deployment, and recheck remaining items on the daily run. The queue cannot approve a gate. The basketball live strip uses the current NBA schedule and retains a final as a negative control. No live game means incomplete evidence. The admin login never proves owner access.
 

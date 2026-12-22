@@ -99,7 +99,16 @@ test('the measured deployment and current Worker are distinct from the index rev
     const ignored = vi.fn();
     const rejected = deploymentTracker(commit, base, ignored);
     rejected.observe('/admin/login', res('bad', base + '/admin/login'));
+    const access = '/admin/access?admin_view=preview';
+    rejected.observe(access, { ...res(build, base + '/preview' + access), status: () => 302 });
+    rejected.observe(access, res('bad', base + '/admin/login'));
+    expect(rejected.forRoutes([access])).toEqual({ [access]: [build] });
     expect(ignored).not.toHaveBeenCalled();
+    for (const destination of [base + '/pricing', base + '/admin/access', 'https://example.org/admin/login']) {
+        const tracker = deploymentTracker(commit, base, vi.fn());
+        tracker.observe(access, res('bad', destination));
+        expect(tracker.conflicted).toBe(true);
+    }
     rejected.observe(route, res('bad', base + route));
     expect(ignored).toHaveBeenCalledOnce();
     track.observe(route, res(build));
