@@ -116,12 +116,43 @@ export async function checkUsage(api, season, getJson, onGap) {
     const query = (table, rest) => getJson(`${api}nfl/${table}?season=${season}&select=${columns}${rest}&limit=${limit}`);
     const games = await query('adv_player_usage', 'game_id,season_type');
     const board = await query('usage_players', 'games,touch_share');
-    const failed = [games, board].find(result => result.status !== 200);
-    if (failed) return { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + failed.status };
+    if (games.status !== 200) return { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + games.status };
     const schedule = await getJson(`${api}nfl/espn_schedule?season=${season}&select=season,game_id,season_type_id,completed,home_id,away_id&limit=${limit}`);
-    const parity = compareUsage(season, games.body, board.body);
+    const parity = board.status === 200 ? compareUsage(season, games.body, board.body)
+        : { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + board.status };
     const { reason, ...counts } = schedule.status === 200 ? coverage(season, games.body, schedule.body, onGap)
         : { reason: 'NFL schedule HTTP ' + schedule.status };
     const result = { ...parity, ...counts, parity: parity.status };
     return reason ? { ...result, status: 'fail', reason: reason + '; ' + parity.reason } : result;
+}
+
+// nfl-raw stores ESPN summaries. Plays belong to the drive list, not the root.
+export function rawGameState(game, data) {
+    if (String(data?.header?.id) !== game) return 'wrong game';
+    const complete = data.header.competitions?.[0]?.status?.type?.completed;
+    if (complete !== true) return 'not final';
+    const drives = data.drives?.previous;
+    return Array.isArray(drives) && drives.some(d => Array.isArray(d?.plays) && d.plays.some(play => id(play?.id)))
+        ? 'final with plays' : 'no plays';
+}
+
+// Only the operator monitor incurs the extra metadata reads. Retry a moving
+// snapshot once and withhold mixed counts if ingestion is still running.
+export async function monitorUsage(api, season, getJson) {
+    async function version() {
+        const meta = await getJson(api + 'meta');
+        if (meta.status !== 200) return null;
+        const stamps = ['adv_player_usage', 'usage_players', 'espn_schedule']
+            .map(name => meta.body?.datasets?.['nfl.' + name]);
+        return stamps.every(s => typeof s === 'string' && Number.isFinite(Date.parse(s))) ? stamps.join('/') : null;
+    }
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const before = await version();
+        const gaps = [];
+        const result = await checkUsage(api, season, getJson, game => gaps.push(game));
+        const after = await version();
+        if (!before || !after) return { result: { ...result, status: 'fail', metadata: 'unavailable' }, gaps };
+        if (before === after) return { result, gaps };
+    }
+    return { result: { status: 'fail', reason: 'ingest changed during comparison' }, gaps: [] };
 }

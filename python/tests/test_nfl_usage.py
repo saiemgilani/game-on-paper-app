@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from tools.nfl_usage import BOARDS, compare
+from tools import nfl_usage
+from tools.nfl_usage import BOARDS, ContractError, MAX_BYTES, compare, download, timestamp
 
 FIXTURE = Path(__file__).resolve().parents[2] / "astro/test/fixtures/nfl-season-usage.json"
 SEASONS = json.loads(FIXTURE.read_text(encoding="utf-8"))
@@ -50,3 +51,66 @@ def test_identity_schema_and_paging_errors_fail_closed():
     ):
         with pytest.raises(ValueError):
             compare("usage_players", 2025, CLEAN, invalid)
+
+
+def test_timestamps_must_identify_an_instant_and_large_assets_are_refused_before_download():
+    assert timestamp("2026-12-22T15:22:53Z")
+    assert timestamp("2026-12-22T02:31:11.304590+00:00")
+    assert not any(timestamp(value) for value in (None, {}, "2026-12-22", "invalid"))
+    for size in (0, -1, MAX_BYTES + 1):
+        with pytest.raises(ContractError, match="size"):
+            download("", {"size": size})
+
+
+def test_metadata_outage_preserves_every_board_result(monkeypatch, capsys):
+    def unavailable(path):
+        raise ContractError("serving API HTTP 503")
+
+    monkeypatch.setattr(nfl_usage, "api", unavailable)
+    monkeypatch.setattr(nfl_usage, "check", lambda table, season: {"passed": True, "release": len(CLEAN)})
+    assert nfl_usage.main(2025) == 1
+    results = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [result["table"] for result in results] == list(BOARDS)
+    assert all(result["release"] == len(CLEAN) and not result["passed"] for result in results)
+
+
+@pytest.mark.parametrize("still_moving", [False, True])
+def test_retry_only_the_changing_board(monkeypatch, capsys, still_moving):
+    times = iter(["2026-12-21T02:31:11Z", "2026-12-22T02:31:11Z"] * 2)
+    calls = []
+
+    def stamps():
+        datasets = {"nfl." + name: "2026-12-22T02:31:11Z" for name in BOARDS}
+        if still_moving or not calls:
+            datasets["nfl.usage_players"] = next(times)
+        return datasets
+
+    def inspect(table, season):
+        calls.append(table)
+        return {"passed": True}
+
+    monkeypatch.setattr(nfl_usage, "stamps", stamps)
+    monkeypatch.setattr(nfl_usage, "check", inspect)
+    assert nfl_usage.main(2026) == int(still_moving)
+    assert calls.count("usage_players") == 2 and len(calls) == len(BOARDS) + 1
+    assert ("ingest changed" in capsys.readouterr().out) == still_moving
+
+
+def test_changed_release_retry(monkeypatch, capsys):
+    def stamps():
+        return {"nfl." + name: "2026-12-22T02:31:11Z" for name in BOARDS}
+
+    attempts = []
+
+    def changing(table, season):
+        if table == "usage_teams":
+            attempts.append(table)
+            if len(attempts) == 1:
+                raise nfl_usage.ReleaseChanged("release changed during comparison")
+        return {"passed": True}
+
+    monkeypatch.setattr(nfl_usage, "stamps", stamps)
+    monkeypatch.setattr(nfl_usage, "check", changing)
+    assert nfl_usage.main(2026) == 0
+    assert len(attempts) == 2
+    assert len(capsys.readouterr().out.splitlines()) == len(BOARDS)

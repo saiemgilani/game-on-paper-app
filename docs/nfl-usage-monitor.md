@@ -7,7 +7,8 @@ check opening week earlier or revisit another release. A failed job is a
 read-only alert. No build, publication or database operation follows it.
 
 From the repository root with the read-only `SDV_AUTH_TOKEN` available,
-run both checks even when one fails. `GH_TOKEN` for public release metadata
+run both checks even when one fails. The workflow runs them in independent
+jobs. Each retries a changing snapshot once and rejects it if still unstable. `GH_TOKEN` for public GitHub requests
 is optional locally.
 
 ```sh
@@ -25,7 +26,9 @@ node astro/scripts/check-nfl-usage.mjs 2026
    counted games. Check the two credited teams against completed regular
    and postseason franchise games in the served schedule. This detects a
    missing final even when the season release and API agree. Missing and
-   one-sided games get a raw source diagnostic for up to 16 games.
+   one-sided games get a raw source diagnostic for up to 16 games. It
+   checks nested drive plays at a single nfl-raw commit. If the commit
+   cannot be resolved, the diagnostic says so and the credit gap still fails.
    The monitor depends on the served schedule having recorded the final.
 
 If the raw file still says scheduled or lacks plays, check the upstream

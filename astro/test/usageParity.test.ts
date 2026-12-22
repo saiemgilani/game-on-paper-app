@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import seasons from './fixtures/nfl-season-usage.json';
-import { compareUsage, checkUsage } from '../scripts/lib/usage-parity.mjs';
+import { compareUsage, checkUsage, monitorUsage, rawGameState } from '../scripts/lib/usage-parity.mjs';
 
 const table = (data: unknown[]) => ({ data, count: data.length, next: null });
 const clean = seasons[2025];
@@ -80,4 +80,43 @@ test('matching rows cannot hide missing games, missing sides or an unreadable sc
     for (const invalid of [null, table([]), table([upcoming]), table([final, final]), { ...table([final]), next: 'more' }]) {
         expect(await check(invalid)).toMatchObject({ status: 'fail', parity: 'pass' });
     }
+});
+
+// Projections of the scheduled and final records for Chiefs-Patriots from
+// nfl-raw (final at f450cba7d2d4ec619ecf65875124eceb8b53400f).
+test('raw status reads plays nested under completed drives', () => {
+    const game = '401873139';
+    const header = { id: game, competitions: [{ status: { type: { completed: true } } }] };
+    const drives = { previous: [{ plays: [{ id: '40187313941' }] }] };
+    expect(rawGameState(game, { header, drives })).toBe('final with plays');
+    expect(rawGameState(game, { header })).toBe('no plays');
+    expect(rawGameState(game, { header: { id: game, competitions: [{ status: { type: { completed: false } } }] } }))
+        .toBe('not final');
+    expect(rawGameState('401772980', { header, drives })).toBe('wrong game');
+});
+
+test('an unavailable season board still diagnoses missing finals', async () => {
+    const gaps: string[] = [];
+    const result = await checkUsage('https://example.org/', 2026, async (url: string) => {
+        if (url.includes('/espn_schedule?')) return { status: 200, body: table([final, missing]) };
+        if (url.includes('/usage_players?')) return { status: 503, body: null };
+        return { status: 200, body: table(stale.adv_player_usage) };
+    }, (game: string) => gaps.push(game));
+    expect(gaps).toEqual([String(missing.game_id)]);
+    expect(result).toMatchObject({ status: 'fail', parity: 'fail', missingGames: 1 });
+    expect(result.reason).toContain('503');
+});
+
+test('operator monitor retries a changing snapshot and fails closed on persistent churn', async () => {
+    const earlier = '2026-12-22T02:31:11Z', later = '2026-12-22T15:33:16Z';
+    const check = (stamps: string[]) => monitorUsage('https://example.org/', 2026, async (url: string) => {
+        if (url.endsWith('meta')) return { status: 200, body: { datasets: {
+            'nfl.usage_players': earlier, 'nfl.adv_player_usage': earlier, 'nfl.espn_schedule': stamps.shift(),
+        } } };
+        if (url.includes('/espn_schedule?')) return { status: 200, body: table([final]) };
+        return { status: 200, body: table(url.includes('/adv_player_usage?') ? stale.adv_player_usage : stale.corrected) };
+    });
+    expect(await check([earlier, later, later, later])).toMatchObject({ result: { status: 'pass' } });
+    expect(await check([earlier, later, earlier, later])).toMatchObject({ result: { status: 'fail', reason: 'ingest changed during comparison' } });
+    expect(await check([])).toMatchObject({ result: { status: 'fail', metadata: 'unavailable' } });
 });

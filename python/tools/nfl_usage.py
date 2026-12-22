@@ -10,6 +10,8 @@ import json
 import math
 import os
 from collections import Counter
+from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import polars as pl
@@ -17,6 +19,7 @@ import requests
 
 REPO = "sportsdataverse/sportsdataverse-data"
 LIMIT = 10_000
+MAX_BYTES = 16 * 1024 * 1024
 # Explicit dimensions make a missing key column a hard failure. A player's
 # position group can change and is a value, not part of the player key.
 BOARDS = {
@@ -37,6 +40,10 @@ type Row = dict[str, Any]
 
 class ContractError(ValueError):
     """Safe diagnostic without upstream response content."""
+
+
+class ReleaseChanged(ContractError):
+    """The downloaded bytes no longer match the observed release."""
 
 
 def index(rows: list[Row], table: str, season: int) -> dict[tuple[str, ...], Row]:
@@ -108,9 +115,31 @@ def api(path: str) -> Row:
     return response.json()
 
 
-def check(table: str, season: int) -> Row:
-    tag = f"espn_nfl_{table}"
-    filename = f"{table}_{season}.parquet"
+def timestamp(value: Any) -> bool:
+    try:
+        return isinstance(value, str) and datetime.fromisoformat(value).tzinfo is not None
+    except ValueError:
+        return False
+
+
+def download(url: str, asset: Row) -> bytes:
+    size = asset["size"]
+    if type(size) is not int or not 0 < size <= MAX_BYTES:
+        raise ContractError("invalid release size")
+    content = bytearray()
+    with requests.get(url, timeout=45, stream=True) as response:
+        if response.status_code != 200:
+            raise ContractError(f"download HTTP {response.status_code}")
+        for chunk in response.iter_content(64 * 1024):
+            if len(content) + len(chunk) > size:
+                raise ReleaseChanged("oversized download")
+            content.extend(chunk)
+    if len(content) != size or "sha256:" + hashlib.sha256(content).hexdigest() != asset["digest"]:
+        raise ReleaseChanged("release size or digest mismatch")
+    return bytes(content)
+
+
+def metadata(tag: str, filename: str) -> Row:
     token = os.getenv("GH_TOKEN")
     meta = requests.get(
         f"https://api.github.com/repos/{REPO}/releases/tags/{tag}",
@@ -122,39 +151,70 @@ def check(table: str, season: int) -> Row:
     assets = [a for a in meta.json()["assets"] if a["name"] == filename]
     if len(assets) != 1:
         raise ContractError("expected one season asset")
-    asset = assets[0]
+    return assets[0]
+
+
+def check(table: str, season: int) -> Row:
+    tag = f"espn_nfl_{table}"
+    filename = f"{table}_{season}.parquet"
+    asset = metadata(tag, filename)
     # Download only from the fixed public repo. No bearer token follows redirects.
-    data = requests.get(f"https://github.com/{REPO}/releases/download/{tag}/{filename}", timeout=45)
-    if data.status_code != 200 or "sha256:" + hashlib.sha256(data.content).hexdigest() != asset["digest"]:
-        raise ContractError("release unavailable or digest mismatch")
-    release = pl.read_parquet(data.content).to_dicts()
+    if not timestamp(asset["updated_at"]):
+        raise ContractError("invalid release timestamp")
+    data = download(f"https://github.com/{REPO}/releases/download/{tag}/{filename}", asset)
+    release = pl.read_parquet(data, n_rows=LIMIT).to_dicts()
     served = api(f"nfl/{table}?season={season}&limit={LIMIT}")
-    return {"published": asset["updated_at"], "digest": asset["digest"], **compare(table, season, release, served)}
+    result = compare(table, season, release, served)
+    if metadata(tag, filename)["digest"] != asset["digest"]:
+        raise ReleaseChanged("release changed during comparison")
+    return {"published": asset["updated_at"], "digest": asset["digest"], **result}
+
+
+def stamps() -> Row:
+    try:
+        datasets = api("meta")["datasets"]
+        return datasets if isinstance(datasets, dict) else {}
+    except (ContractError, KeyError, TypeError, ValueError, requests.RequestException):
+        return {}
+
+
+def inspect_board(table: str, season: int) -> Row:
+    try:
+        return check(table, season)
+    except ReleaseChanged as error:
+        return {"passed": False, "retry": True, "error": str(error)}
+    except ContractError as error:
+        return {"passed": False, "error": str(error)}
+    except (KeyError, TypeError, ValueError, requests.RequestException, pl.exceptions.PolarsError) as error:
+        # Network/decoder errors may include URLs or input data.
+        return {"passed": False, "error": type(error).__name__}
 
 
 def main(season: int) -> int:
-    failed = False
-    try:
-        stamps = api("meta")["datasets"]
-        if not isinstance(stamps, dict):
-            stamps = {}
-    except (KeyError, ValueError, requests.RequestException):
-        stamps = {}
-    for table in BOARDS:
-        try:
-            result = check(table, season)
-            stamp = stamps.get("nfl." + table)
-            if not stamp:
-                result.update(passed=False, error="missing ingestion metadata")
-            result["ingested"] = stamp
-        except ContractError as error:
-            result = {"passed": False, "error": str(error)}
-        except (KeyError, TypeError, ValueError, requests.RequestException, pl.exceptions.PolarsError) as error:
-            # Network/decoder errors may include URLs or input data.
-            result = {"passed": False, "error": type(error).__name__}
-        print(json.dumps({"season": season, "table": table, **result}), flush=True)
-        failed |= not result["passed"]
-    return int(failed)
+    results: dict[str, Row] = {}
+    pending = list(BOARDS)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for _ in range(2):
+            before = stamps()
+            batch = list(pool.map(lambda table: inspect_board(table, season), pending))
+            after = stamps()
+            for table, result in zip(pending, batch, strict=True):
+                name = "nfl." + table
+                stamp = after.get(name)
+                if not timestamp(stamp) or not timestamp(before.get(name)):
+                    result.update(passed=False, error="missing or invalid ingestion timestamp")
+                elif before[name] != stamp:
+                    result = {"passed": False, "retry": True, "error": "ingest changed during comparison"}
+                else:
+                    result["ingested"] = stamp
+                results[table] = result
+            pending = [table for table in pending if results[table].get("retry")]
+            if not pending:
+                break
+    for table, result in results.items():
+        result.pop("retry", None)
+        print(json.dumps({"season": season, "table": table, **result}))
+    return int(any(not result["passed"] for result in results.values()))
 
 
 if __name__ == "__main__":
