@@ -52,7 +52,8 @@
 .container-fluid.border-top a { overflow-wrap: anywhere; }
 
 /* Native selects size to the longest option. Keep each usable when text grows. */
-[data-shot-filters] select, [data-pbp-controls] select { max-width: 100%; }
+.form-select { max-width: 100%; }
+#lines-body { overflow-x: auto; }
 [data-shot-filters] .d-inline-flex,
 #player-box-views .btn-group,
 [data-ingame] .btn-group {

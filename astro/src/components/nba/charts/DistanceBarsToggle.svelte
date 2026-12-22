@@ -11,7 +11,7 @@
     const current = $derived(METRICS.find((m) => m.key === metric)!);
 </script>
 
-<div class="d-flex align-items-center justify-content-between mt-2 gap-2">
+<div class="d-flex flex-wrap align-items-center justify-content-between mt-2 gap-2">
     <h4 class="h6 small text-muted m-0">{current.heading}</h4>
     <div class="btn-group btn-group-sm" role="group" aria-label={`${team}: distance bars`}>
         {#each METRICS as m (m.key)}
