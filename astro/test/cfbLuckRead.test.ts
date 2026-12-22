@@ -1,3 +1,4 @@
+import { luckBoard } from '../src/resources/sdv/footballChecks';
 import { readFileSync } from 'node:fs';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { retrieveTeamSummaries } from '../src/resources/sdv/seasonSummaries';
@@ -72,4 +73,25 @@ test('a next page or a mismatched count blocks even a valid set of teams', async
         envelope = meta;
         expect(await retrieveTeamSummaries({ season: 2025, category: 'luck' })).toEqual([]);
     }
+});
+
+test.each([2025, 2004])('the projected %i response rejects broken boards before caching or widening the request', async season => {
+    failure = 0;
+    const valid = seasons[season];
+    const board = { season, category: 'luck' };
+    rows = valid;
+    expect(await retrieveTeamSummaries(board)).toEqual(valid);
+    for (const first of [valid[1], { ...valid[0], season: 1999 }, { ...valid[0], luck_opp_fg_pct_def: -1 },
+        { ...valid[0], luck_fumble_rec_pct_off_rank: 0 }, { ...valid[0], luck_opp_fg_pct_def_rank: 'unknown' }]) {
+        rows = [first, ...valid.slice(1)];
+        expect(await retrieveTeamSummaries(board)).toEqual([]);
+    }
+    rows = valid;
+    envelope = { next: 'more' };
+    expect(await retrieveTeamSummaries(board)).toEqual([]);
+    expect(calls.every(q => q.get('select')?.includes('luck_fumble_rec_pct_off'))).toBe(true);
+});
+
+test('an empty projected board never qualifies for caching', () => {
+    expect(luckBoard(2025, ['team_id', 'season'], [])({ count: 0, next: null, data: [] })).toBe(false);
 });

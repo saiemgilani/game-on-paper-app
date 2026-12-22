@@ -68,6 +68,17 @@ function ctx(query: string, preview = false) {
         cache: { set: vi.fn() }, response: { headers: new Headers(), status: 200 } } as unknown as AstroGlobal;
 }
 
+test('an explicit timeline override changes access before fetching a captured season', async () => {
+    const request = ctx(`team=333&from=${from}&to=${to}`);
+    request.locals.flagOverrides = { 'team-epa-timeline': false };
+    expect(await prepareTeamEpa(request, 'cfb')).toBeNull();
+    expect(retrieveRows).not.toHaveBeenCalled();
+    request.locals.flagOverrides = { 'team-epa-timeline': true };
+    vi.mocked(retrieveRows).mockResolvedValueOnce(cfb.schedule).mockResolvedValueOnce(cfb.boxes);
+    const page = await prepareTeamEpa(request, 'cfb');
+    expect(page?.result?.games).toHaveLength(15);
+});
+
 test('team-epa-timeline stays private, rejects invalid requests and never caches a failed read', async () => {
     expect(await prepareTeamEpa(ctx(''), 'cfb')).toBeNull();
     const bad = ctx('team=-1', true);
