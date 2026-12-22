@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import sample from './fixtures/wnba-series-2026.json';
-import { missingSides, seriesEvidence, wnbaEvidence } from '../scripts/lib/basketball-season-report.mjs';
+import { missingSides, seriesEvidence, teamOnlyPoints, wnbaEvidence } from '../scripts/lib/basketball-season-report.mjs';
 import { firstGame, postseason, producerRows, regularSeason, rowsOf } from '../scripts/lib/basketball-freshness.mjs';
 
 // SDV API field projections from the 2026-12-22 live checks. Negative cases drop rows or damage a field.
@@ -133,4 +133,16 @@ test('WNBA sample checks the exact projections and league IDs', async () => {
         }
     }
     expect((await wnbaEvidence('bball-two-for-one', async () => ({ status: 400 })))).toMatchObject({ status: 'fail', http: 400 });
+});
+
+test('UCLA vs UCF has a team basket at 1:28 of the first half, separate from the player box', async () => {
+    const play = {"game_id": 401856496, "team_id": 26, "scoring_play": true, "text": "team  makes 82-foot shot", "score_value": 2, "athlete_id_1": null};
+    const side = { team_id: 26, run_id: '2026-22-26' };
+    const game = { ...side, game_id: 401856496, completed: true };
+    const reconcile = (row: object) => teamOnlyPoints([game], [{ ...side, pts: 132 }],
+        [32, 28, 21, 20, 19, 4, 3, 3, 0, 0].map(pts => ({ ...side, pts })), async () => [row]);
+    expect(await reconcile(play)).toEqual([{ ...side, score_value: 2 }]);
+    expect(await reconcile({ ...play, athlete_id_1: 5105794 })).toEqual([]);
+    expect(await reconcile({ ...play, game_id: 401856559 })).toEqual([]);
+    expect(await reconcile({ ...play, scoring_play: false })).toEqual([]);
 });

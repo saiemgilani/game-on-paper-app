@@ -38,15 +38,49 @@ export async function seasonReport(league, season, current, meta, get, includeRe
     const players = await read(series + '_players', 'season,team_id,athlete_id,pts,' + key);
     const result = postseason(league, schedule, games, teams, players, control);
     if (result.state === 'present') {
-        result.missing = missingSides(college, games, teams, players);
+        const teamScores = college ? await teamOnlyPoints(games, teams, players, async id => {
+            const query = new URLSearchParams({ season: String(season), game_id: String(id),
+                select: 'season,game_id,team_id,scoring_play,text,score_value,athlete_id_1', limit: '10000' });
+            const { body, status } = await get(league + '/pbp?' + query);
+            return status === 200 ? rowsOf(body, season) : null;
+        }) : [];
+        result.missing = missingSides(college, games, teams, players, teamScores);
+        result.teamOnlyPoints = teamScores.reduce((sum, play) => sum + play.score_value, 0);
         if (result.missing.length) result.state = 'missing';
     }
     return { league, season, regular, postseason: result, sources, incomplete, control };
 }
 
+// Some official team totals include baskets credited to the team alone. Only
+// count explicit scoring plays without an athlete, on the exact run and team.
+// Bound the extra reads even on a widespread outage. Unproven gaps still fail.
+export async function teamOnlyPoints(games, teams, players, load) {
+    const sums = new Map();
+    for (const p of players) sums.set(p.run_id, (sums.get(p.run_id) ?? 0) + p.pts);
+    const gaps = new Set(teams.filter(t => sums.has(t.run_id) && sums.get(t.run_id) < t.pts).map(t => t.run_id));
+    const scores = [];
+    const seen = new Map();
+    for (const game of games) {
+        if (!game.completed || !gaps.has(game.run_id)) continue;
+        if (!seen.has(game.game_id)) {
+            if (seen.size >= 8) break;
+            seen.set(game.game_id, await load(game.game_id));
+        }
+        const plays = seen.get(game.game_id);
+        if (!plays?.length || plays.some(p => p.game_id !== game.game_id)) continue;
+        for (const play of plays) {
+            if (play.team_id === game.team_id && play.scoring_play === true && play.athlete_id_1 === null &&
+                /^team\s+makes\b/i.test(play.text) && [1, 2, 3].includes(play.score_value)) {
+                scores.push({ run_id: game.run_id, team_id: game.team_id, score_value: play.score_value });
+            }
+        }
+    }
+    return scores;
+}
+
 // Match each completed side to one team total and its player box. A single
 // series key cannot prove coverage of the other team or of a partial box.
-export function missingSides(college, games, teams, players) {
+export function missingSides(college, games, teams, players, teamScores = []) {
     const key = college ? 'run_id' : 'series_id';
     const required = new Map();
     const runs = new Set();
@@ -86,14 +120,16 @@ export function missingSides(college, games, teams, players) {
     for (const k of required.keys()) {
         if (!totals.has(k)) missing.add('teams');
         const box = boxes.get(k);
-        if (!box || box.size < 5 || [...box.values()].reduce((sum, pts) => sum + pts, 0) !== totals.get(k)) {
+        const teamPoints = teamScores.filter(play => side(play, play.team_id) === k)
+            .reduce((sum, play) => sum + play.score_value, 0);
+        if (!box || box.size < 5 || [...box.values()].reduce((sum, pts) => sum + pts, teamPoints) !== totals.get(k)) {
             missing.add('players');
         }
     }
     return [...missing];
 }
 
-export function seriesEvidence({ league, season, postseason: result, incomplete, control }) {
+export function seriesEvidence({ league, season, postseason: result, incomplete = false, control = false }) {
     const read = league + '/postseason coverage ' + season;
     if (incomplete || result.state === 'unavailable' || (control && result.state === 'waiting')) {
         return { read, status: 'fail', reason: 'incomplete schedule, series or ingestion metadata' };
