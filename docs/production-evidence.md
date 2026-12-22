@@ -6,8 +6,13 @@ page in the site footer. Use the full value as `SERVED_BUILD` below. An
 upload can go live even when the deploy smoke test fails, so copying a
 successful run ID from Actions can give a stale answer.
 
-From a clean checkout of the deployed revision with authenticated GitHub CLI
-and locked web dependencies, run
+Use authenticated GitHub CLI and locked web dependencies. Run the current
+verifier from main. When the serving revision differs, install the locked
+dependencies in a separate clean checkout of that revision too, then set
+`FLAG_EVIDENCE_ASTRO_ROOT` to its absolute `astro` directory. This keeps
+the attempt checks even when the rollback predates the verifier. The
+workflow similarly uses the gate revision's scripts with the deployed
+revision's registry. From the current repository root run
 
 ```sh
 node astro/scripts/check-evidence-publication.mjs --live "$SERVED_BUILD"
@@ -19,7 +24,7 @@ a matching observed version before reporting success or grades. If the deploy,
 registry checkout, serving version or index changes, retry with a fresh
 observation. Manual gates and failing grades still need review.
 
-For an offline check, use the deployed revision of the repository and install the locked web dependencies. From the repository root, use the full SHA and run ID of the latest successful main **deploy**, ordered by completion. A rerun of the evidence workflow has its own ID. The version printed in the site footer should match the deploy.
+For an offline check, use the same verifier and registry checkouts. From the repository root, use the full SHA and run ID of the latest successful main **deploy**, ordered by completion. A rerun of the evidence workflow has its own ID. The version printed in the site footer should match the deploy.
 
 ```sh
 gh api -H 'Accept: application/vnd.github.raw+json' \
@@ -75,5 +80,7 @@ ones outside the selection. The route prefixes are hints for grouping work.
 Verify each paid panel and denied plan in the owner access matrix.
 
 Record a decision to release, retain or retire and a reason on your review
-copy. The blank fields are intentional. No review action updates production
+copy. The blank fields are intentional. A dependency cycle leaves affected flags
+in `unresolvedPrerequisites` for manual investigation. Hold them for review
+while route measurement continues. No review action updates production
 flags, clears an approval or changes access.

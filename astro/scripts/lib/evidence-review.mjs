@@ -54,11 +54,13 @@ export function reviewBatches(rows, groups) {
                 gates: row.gates, decision: null, reason: null,
             });
         }
-        if (!batch.length) throw new Error('Cyclic evidence prerequisites: ' + [...pending.keys()].join(', '));
+        // Keep measuring the routes even when a prerequisite cycle prevents
+        // a safe review order. Report both the cycle and downstream flags.
+        if (!batch.length) break;
         batches.push(batch);
         for (const row of batch) pending.delete(row.flag);
     }
-    return batches;
+    return { reviewBatches: batches, unresolvedPrerequisites: [...pending.keys()] };
 }
 
 export function reviewQueue(cards, groups) {
@@ -93,7 +95,7 @@ export function reviewQueue(cards, groups) {
             affected.set(item.route, row);
         }
     }
-    return { flags: rows, reviewBatches: reviewBatches(rows, groups), sources: [...sources.values()].sort((a, b) => b.flags.length - a.flags.length), routes: [...affected.values()].sort((a, b) => b.failures.length - a.failures.length) };
+    return { flags: rows, ...reviewBatches(rows, groups), sources: [...sources.values()].sort((a, b) => b.flags.length - a.flags.length), routes: [...affected.values()].sort((a, b) => b.failures.length - a.failures.length) };
 }
 
 export function reviewSummary(index, queue, now = Date.now()) {
@@ -108,6 +110,9 @@ export function reviewSummary(index, queue, now = Date.now()) {
         ...failed.slice(0, 15).map(r => '- `' + r.route + '` affects ' + r.failures.length + ' flags'),
         ...queue.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.flags.length + ' flags, season ' +
             (Number.isInteger(s.newest_season) ? s.newest_season : 'unknown') + ', ingested ' + ingestionTime(s.ingested_at) + '). ' + s.followUp),
+        ...(queue.unresolvedPrerequisites.length ? [
+            'Hold flags affected by a prerequisite cycle: ' + queue.unresolvedPrerequisites.join(', '),
+        ] : []),
         queue.reviewBatches.length + ' dependency rounds for review only. Verify actual plans in the owner matrix before release.',
         'See review.json in the run artifact for all routes, sources, registry owners, gates, dependencies and follow-ups.',
         '',

@@ -124,10 +124,12 @@ test('groups namespace and explicit prerequisite reviews, keeping external requi
     });
     const groups = { basketball: { nba: 'preview', hub: 'preview' }, subscriptions: { pro: 'on' } };
     const items = [row('today', ['hub', 'pro']), row('hub'), row('nba')];
-    const batches = reviewBatches(items, groups);
+    const { reviewBatches: batches } = reviewBatches(items, groups);
     expect(batches.map(round => round.map(item => item.flag))).toEqual([['nba'], ['hub'], ['today']]);
     expect(batches[2][0]).toMatchObject({ decision: null, gates: ['owner-decision'], prerequisites: [
         { flag: 'hub', state: 'preview' }, { flag: 'pro', state: 'on' }, { flag: 'nba', state: 'preview' },
     ] });
-    expect(() => reviewBatches([row('a', ['b']), row('b', ['a'])], groups)).toThrow(/Cyclic/);
+    const cycle = reviewBatches([...items, row('a', ['b']), row('b', ['a']), row('c', ['b'])], groups);
+    expect(cycle.reviewBatches).toEqual(batches);
+    expect(cycle.unresolvedPrerequisites).toEqual(['a', 'b', 'c']);
 });

@@ -1,6 +1,7 @@
 // Read-only. Use a checkout of the deployed revision to validate its registry.
 // A partial refresh may legitimately fail this whole-publication check.
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicationProblems } from './lib/evidence-deployment.mjs';
 import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
@@ -8,7 +9,9 @@ import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
 import { publicationHealth } from './lib/evidence-health.mjs';
 import { livePublication, requireServedBuild } from './lib/live-publication.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+// Keep the verifier current on rollback, but use the serving checkout's
+// registry, test stubs and git history.
+const root = resolve(process.env.FLAG_EVIDENCE_ASTRO_ROOT || fileURLToPath(new URL('../', import.meta.url)));
 const [file, requestedBuild, completedAt] = process.argv.slice(2);
 const live = file === '--live' ? livePublication(root) : null;
 const build = live?.build ?? requestedBuild;
