@@ -118,3 +118,28 @@ def test_no_dropped_column_is_named_by_the_window_code(processed, league):
     game = processed[league]
     read = columns_tool.columns_read(type(game), game.plays_frame.columns)
     assert not sorted(read & UNREAD), "run: uv run python -m tools.span_box_columns --write"
+
+
+def test_a_class_the_window_code_uses_counts_with_all_its_methods():
+    """A call on another object can't be traced to its method, so none of its columns are dropped."""
+
+    class Helper:
+        def total(self, plays):
+            return plays["helper_only_column"]
+
+        @property
+        def label(self):
+            return "helper_label_column"
+
+    Helper.__module__ = "sportsdataverse.helper"
+    methods = columns_tool._methods(Helper)
+    assert Helper.total in methods and Helper.label.fget in methods
+    assert columns_tool._methods(Helper()) == methods
+    assert columns_tool._methods(pl.DataFrame) == []
+
+
+def test_the_generated_file_holds_any_column_name_as_data():
+    names = {'x"\nraise SystemExit("ran")\n"', "plain_column"}
+    scope = {}
+    exec(columns_tool.render(names), scope)
+    assert scope["UNREAD"] == names
