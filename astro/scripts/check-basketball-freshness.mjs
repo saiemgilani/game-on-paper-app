@@ -20,7 +20,7 @@ async function get(path) {
 }
 
 const meta = (await get('meta')).body?.datasets;
-for (const league of ['wbb', 'mbb', 'nba']) {
+for (const league of ['nba', 'wnba', 'mbb', 'wbb']) {
     const current = expectedSeason(league, asOf);
     for (const season of [current, current - 1]) {
         const { regular, postseason: result, sources, incomplete } = await seasonReport(league, season, current, meta, get);

@@ -186,7 +186,7 @@ if (usageRead) {
 // team/player rows. Keep the normal freshness grades, including previous-season warnings.
 const seriesChecks = [];
 if (flags.includes('bball-series')) {
-    for (const league of ['nba', 'mbb', 'wbb']) {
+    for (const league of ['nba', 'wnba', 'mbb', 'wbb']) {
         const current = expectedSeason(league, now);
         for (const season of [current - 1, current]) {
             const report = await seasonReport(league, season, current, meta, path => getJson(API + path), false);

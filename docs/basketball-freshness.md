@@ -34,9 +34,9 @@ Recheck each postseason feed after its first eligible final. Confirm the regular
 
 ## Evidence and producer handoff
 
-The nightly `bball-series` check uses the same postseason reader for both seasons. Before the first eligible final a waiting season is a warning. Afterward, missing games, teams or player coverage fails the check. A missing ingestion stamp or incomplete page fails even if a sample row exists. The previous season is the control.
+The nightly `bball-series` check uses the same postseason reader for both seasons and all four leagues. Verify both sides, game counts, distinct players and the sum of player points against each team box. A points mismatch warrants investigation, including possible team-only scoring. For example, the December 22 check found 130 player points versus 132 team points for UCLA's 2026 NCAA run. This diagnostic does not establish the cause or detect every omitted scoreless player. Before the first eligible final a waiting season is a warning. Afterward, missing games, teams or player coverage fails the check. A missing ingestion stamp or incomplete page fails even if a sample row exists. The previous season is the control.
 
-For WNBA, test the player identity and the season and game projections independently. On December 22, 2026 the 2025 archetype was available for Arike Ogunbowale (1629481). The WNBA possessions projection for game 1022600040 (ESPN 401856929) still returned HTTP 400. After the producer reload, verify flagged choices and clock values on the page as well.
+For WNBA, test the player identity and the season and game projections independently. On December 22, 2026 the 2025 archetype was available for Arike Ogunbowale (1629481). The full WNBA response for game 1022600040 (ESPN 401856929) returned 147 possessions with four went and two held choices. Its projected request still returned HTTP 400. After the API schema update, verify flagged choices and clock values on the page as well.
 
 The December 22 local WBB league RAPM candidate for 2027 covered 4,605 players with 80.87% usable possessions and a team correlation of 0.9703 across 352 teams. These are build diagnostics only. Check the published season asset and matching Data API player IDs, possession counts and estimates before approving impact, leaderboards or scatter. Keep the within-team product separate.
 
