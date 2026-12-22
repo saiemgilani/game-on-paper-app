@@ -3,6 +3,7 @@
  * `{nba,wnba,mbb}.player_props` (BB-D33) for one ESPN game, a row per player and stat. Women's college has no props
  * upstream, so it is never read. The ESPN-keyed schema (`gamesSource`, `nba` not `nba_stats`). Strict: an outage is never a game with no lines.
  */
+import { NFL_PROP_COLUMNS, PROP_VALUES, nflGameProps } from './sdv/footballChecks';
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
@@ -22,7 +23,7 @@ export interface PropRow {
 const TTL = 6 * 60 * 60;
 /** Two rosters by five stats is ~130 rows; the cap keeps a bad filter from paging silently. */
 const LIMIT = '300';
-const SELECT = 'athlete_id,team_id,player_name,stat,line,n_books,over_price,under_price,over_prob';
+const SELECT = PROP_VALUES.join(',');
 
 export async function retrievePlayerProps(league: BasketballLeague, season: number, espnGameId: string): Promise<PropRow[]> {
     const rows = await retrieveRowsFrom<PropRow>(BASKETBALL[league].gamesSource, 'player_props', { season: String(season), game_id: espnGameId, select: SELECT, limit: LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
@@ -37,7 +38,7 @@ export async function retrievePlayerProps(league: BasketballLeague, season: numb
  * basketball's, so a stalled Data API drops the panel instead of holding the page.
  */
 export async function retrieveNflPlayerProps(season: number, espnGameId: string): Promise<PropRow[]> {
-    const rows = await retrieveRowsFrom<PropRow>(leagueSource('nfl'), 'player_props', { season: String(season), game_id: espnGameId, select: SELECT, limit: LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
-    if (rows.length >= Number(LIMIT)) throw new Error(`nfl player_props: ${rows.length} rows, at the ${LIMIT} cap`);
-    return rows;
+    return retrieveRowsFrom<PropRow>(leagueSource('nfl'), 'player_props', {
+        season: String(season), game_id: espnGameId, select: NFL_PROP_COLUMNS.join(','), limit: LIMIT,
+    }, TTL, true, NBA_READ_TIMEOUT_MS, nflGameProps(season, espnGameId, Number(LIMIT)));
 }

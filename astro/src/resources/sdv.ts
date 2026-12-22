@@ -1,9 +1,7 @@
 import { ALL_TIME_TIMEOUT_MS } from './sdv/playerBoards';
 import { URLSearchParams } from "node:url";
-import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_UNRANKED_COLUMNS } from "../utils/constants";
 import { cleanUpParams } from "../utils/misc";
 import { LEAGUES, type League, leagueSource } from '../utils/league';
-import { coachMetricColumns, type CoachRow } from '../utils/coaches';
 import { formatRecord } from '../utils/resume';
 import { PLAYER_SPLITS } from '../utils/players';
 import { earliestFinals, FIRST_FINAL_SPAN, type FinalScoreRow } from '../utils/finalScore';
@@ -14,8 +12,7 @@ import { FPI_WEEK_COLUMNS, type FpiWeek } from '../utils/pregameModels';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
 import { requestTable, requestPlayerIdentity, retrieveRowsFrom, type SdvPin } from './sdv/transport';
-import { SDVRequestError, type Row } from './sdv/response';
-import { CFB_FOURTH_DOWN_READS, DVP_METRICS, pivotDefenseVsPosition, rankCfbFourthDowns, rankNflDriveEfficiency, type BoardTeam, type DriveRow } from './sdv/rankings';
+import { SDVRequestError } from './sdv/response';
 import type { SDVCfbRating } from './sdv/predictions';
 
 // Keep the existing entry point for routes while the readers move into smaller modules.
@@ -26,8 +23,6 @@ export {
     sdvIngestStamp, sdvPurgeTarget, endpointStamp, sdvPin, type SdvPin,
     retrieveRowsFrom, retrieveRows, retrieveBodyFrom,
 } from './sdv/transport';
-import type { SDVTeamSummary } from './sdv/summaries';
-import { retrieveTeamSummaries } from './sdv/seasonSummaries';
 import { NFL_NO_PRESEASON } from './sdv/teamPanels';
 export type * from './sdv/summaries';
 export * from './sdv/seasonSummaries';
@@ -35,6 +30,8 @@ export * from './sdv/percentiles';
 export * from './sdv/predictions';
 export { averageRanks, CFB_FOURTH_DOWN_READS, DVP_METRICS, pivotDefenseVsPosition, rankCfbFourthDowns } from './sdv/rankings';
 export * from './sdv/playerSitemap';
+export * from './sdv/teamBoards';
+export * from './sdv/tendencies';
 
 export interface SDVAPIResponse<T> {
     data: T[]
@@ -42,139 +39,6 @@ export interface SDVAPIResponse<T> {
 }
 
 export { retrieveQaSeason, type SDVQaRow, type SDVQaSeason } from './sdv/qa';
-
-/**
- * One season baseline row from sdv-db `league_averages`: the distribution of a
- * published metric over its entity rows (teams, qualified players, team-games).
- * `qualifier_min` is the per-team-game gate on player rows (14 / 6.25 / 1.875),
- * null on team rows; `sd` is null when `n` is 1.
- */
-export interface SDVLeagueAverage {
-    season: number
-    level: string
-    entity: 'team' | 'player'
-    category: string
-    metric: string
-    mean: number | null
-    median: number | null
-    sd: number | null
-    n: number
-    qualifier_min: number | null
-}
-
-export async function retrieveLeagueAverages(season: number, filters: { entity?: 'team' | 'player'; category?: string; level?: string } = {}, league: League = 'cfb'): Promise<SDVLeagueAverage[]> {
-    if (!LEAGUES[league].sdvEnabled) return [];
-    // the API defaults to 1000 rows; one season across every level can run past that
-    const query: Record<string, string> = { season: String(season), limit: '5000' };
-    for (const [k, v] of Object.entries(filters)) if (v) query[k] = v;
-    const content = await requestTable<SDVLeagueAverage>('league_averages', { source: leagueSource(league), query: new URLSearchParams(query), cacheTTL: 60 * 60 * 24 });
-    return content.data;
-}
-
-/**
- * CFBE-1g, the 'cfb-drive-efficiency' board: the category's team_summaries columns (points per drive, drives per
- * game, strength faced, each with its producer `_rank`) joined on team_id to cfb.ratings' opponent-adjusted drive
- * rating (`fei_*` and their ranks). Both tables are the season's FBS population, so the join is inner: a team
- * missing from either has no drive rating to show. Nothing is computed here; every value and rank is the API's.
- */
-export const DRIVE_RATING_COLUMNS = ['fei_off', 'fei_def', 'fei_net'];
-
-/** A board read's bound: a stalled Data API answer fails the read instead of holding the page. Every team board with a read
- *  of its own (routes/leaderboards.ts prepareTeamBoardRead) is bounded by it (fourth downs by its own CFB_FOURTH_DOWNS_TIMEOUT_MS), so a stall is an empty, uncacheable board (#644).
- *  It bounds the read itself: the ingest-stamp meta check before it (SDV_META_TIMEOUT_MS) adds up to 5 s, so ~20 s worst case. */
-export const TEAM_BOARD_TIMEOUT_MS = 10_000;
-async function retrieveNflDriveEfficiency(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
-    // strict and bounded: a failed, stalled or empty read throws, and the page (routes/leaderboards.ts
-    // prepareTeamBoardRead) renders the board empty and uncacheable rather than a board with its points columns blank
-    // the pin is team_summaries' own ingest stamp, so only that read carries it (a pin is one table's version)
-    const read = (endpoint: string, select: string, p?: SdvPin) =>
-        requestTable<DriveRow>(endpoint, {
-            source: leagueSource('nfl'), query: new URLSearchParams({ season: String(season), select, limit: '100' }),
-            cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: TEAM_BOARD_TIMEOUT_MS, pin: p,
-        })
-            .then((c) => {
-                if (!c.data.length) throw new Error(`nfl ${endpoint} ${season} returned no rows`);
-                return c.data;
-            });
-    const [summaries, tendencies] = await Promise.all([
-        read('team_summaries', 'team_id,pos_team,season,conference,division,drivesgame_off,drivesgame_off_rank,def_strength_faced,off_strength_faced', pin),
-        read('team_tendencies', 'pos_team_id,pts_per_drive,def_pts_per_drive'),
-    ]);
-    return rankNflDriveEfficiency(summaries, tendencies);
-}
-export async function retrieveDriveEfficiency(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
-    if (league === 'nfl') return retrieveNflDriveEfficiency(season, pin);
-    const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['drive-efficiency']).filter((c) => !DRIVE_RATING_COLUMNS.includes(c));
-    const select = ['team_id', ...DRIVE_RATING_COLUMNS, ...DRIVE_RATING_COLUMNS.map((c) => `${c}_rank`)].join(',');
-    const [summaries, ratings] = await Promise.all([
-        retrieveTeamSummaries({ season, columns, maxLookback: season, league: 'cfb', timeoutMs: TEAM_BOARD_TIMEOUT_MS, ...(pin ? { pin } : {}) }),
-        requestTable('ratings', {
-            source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select, limit: '150' }),
-            cacheTTL: 60 * 60 * 24 * 3, timeoutMs: TEAM_BOARD_TIMEOUT_MS,
-        })
-            .then((c) => c.data)
-            .catch((err: unknown) => { console.error(`ERROR while loading ratings from SDV: ${err}`); return []; }),
-    ]);
-    const byTeam = new Map(ratings.map((r) => [String(r.team_id), r]));
-    return summaries.flatMap((s) => {
-        const r = byTeam.get(String(s.team_id));
-        return r ? [{ ...s, ...r, team_id: s.team_id }] : [];
-    });
-}
-
-/** The NFL table ('nfl-defense-vs-position') has the same columns and every team, so it reads with no division filter. */
-export async function retrieveDefenseVsPosition(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
-    const select = ['team_id', 'pos_team', 'conference', 'position_group', ...DVP_METRICS, ...DVP_METRICS.map((m) => `${m}_pct`)].join(',');
-    const query = new URLSearchParams({ season: String(season), ...(league === 'cfb' ? { division: 'fbs' } : {}), select, limit: '1000' });
-    const content = await requestTable<BoardTeam & Row>('defense_vs_position', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 3, timeoutMs: TEAM_BOARD_TIMEOUT_MS, pin });
-    return pivotDefenseVsPosition(content.data);
-}
-
-/**
- * CFBE-5g, the 'cfb-deserved-wins' board: cfb.team_summaries' Paper Index roll-up as published (cfbfastR-cfb-data
- * #138) -- deserved_wins, luck_wins (wins minus deserved), luck_z, the producer ranks of the two luck columns, the
- * games counted, the wins over those games (paper_index_wins, #188) and the season's fit span (train / holdout /
- * out_of_span). The unranked columns select no `_rank` (retrieveTeamSummaries would ask for one, and an unknown column
- * is a 400). The Data API serves paper_index_wins from sdv-db #291 (2026-12-04); a season whose rows were loaded before
- * the producer published it carries a null there, which the board prints as the dash. Nothing is computed here.
- */
-// The 'nfl-deserved-wins' board: nfl.team_summaries publishes no paper_index_wins (nor fbs_class). luck_wins is wins
-// minus deserved wins over the same games, so the wins are their sum (KC 2025: 8.07 - 2.07 = 6), rounded off the float
-// noise; a tie has no Paper Index row, so the count is whole.
-export async function retrieveDeservedWins(season: number, pin?: SdvPin, league: League = 'cfb'): Promise<SDVTeamSummary[]> {
-    const nfl = league === 'nfl';
-    const columns = Object.keys(SDV_TEAM_METRIC_CATEGORIES['deserved-wins']).filter((c) => !(nfl && c === 'paper_index_wins'));
-    const select = ['pos_team', 'team_id', 'season', 'conference', 'division', ...(nfl ? [] : ['fbs_class']), 'paper_index_span', ...columns,
-        ...columns.filter((c) => !SDV_TEAM_UNRANKED_COLUMNS.includes(c)).map((c) => `${c}_rank`)].join(',');
-    try {
-        const content = await requestTable<SDVTeamSummary>('team_summaries', {
-            source: leagueSource(league), query: new URLSearchParams({ season: String(season), select, limit: '150' }),
-            cacheTTL: 60 * 60 * 24 * 3, timeoutMs: TEAM_BOARD_TIMEOUT_MS, pin,
-        });
-        const rows = content.data;
-        return nfl ? rows.map((r: any) => ({ ...r, paper_index_wins: r.deserved_wins != null && r.luck_wins != null ? Math.round(r.deserved_wins + r.luck_wins) : null })) : rows;
-    } catch (err) {
-        console.error(`ERROR while loading deserved wins from SDV: ${err}`);
-        return [];
-    }
-}
-
-/** each of the board's two reads gives up after this, and the board says it could not be loaded */
-export const CFB_FOURTH_DOWNS_TIMEOUT_MS = 8000;
-export async function retrieveCfbFourthDowns(season: number, pin?: SdvPin): Promise<SDVTeamSummary[]> {
-    const read = <T = Row>(table: string, select: string[], limit: string, p?: SdvPin) => requestTable<T>(table, {
-        source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select: select.join(','), limit }),
-        cacheTTL: 60 * 60 * 24 * 3, timeoutMs: CFB_FOURTH_DOWNS_TIMEOUT_MS, pin: p,
-    })
-        .then((c) => c.data)
-        .catch((err: unknown) => { console.error(`ERROR while loading ${table} for the ${season} fourth-down board: ${err}`); return []; });
-    // the stamp the board shows is team_tendencies' (TeamLeaderboardPage.astro), so only that read is pinned
-    const [teams, tendencies] = await Promise.all([
-        read<BoardTeam>('team_summaries', ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class'], '150'),
-        read('team_tendencies', ['pos_team_id', ...CFB_FOURTH_DOWN_READS], '400', pin),
-    ]);
-    return rankCfbFourthDowns(teams, tendencies);
-}
 
 /**
  * The conferences a season's FBS teams played in, from that season's team_summaries (each row
@@ -708,108 +572,6 @@ export async function retrieveSeasonOpponentSplits(season: number, league: Leagu
         console.error(`ERROR while loading the season's team_opponent_splits (${league} ${season}): ${e}`);
         return null;
     }
-}
-
-// ---- head-coach tendencies ------------------------------------------------
-// Three season tables the nfl-data / cfb-data producers build from the same
-// play-by-play as team_summaries, sharing one metric vocabulary: team_tendencies
-// (season x team), coach_tendencies (season x team x head coach) and
-// coach_careers (one row per coach, every season pooled -- no season column).
-// Read like team_summaries: `select` only columns known to exist (an unknown
-// column is a 400 and an empty page), a multi-day KV TTL, [] on any failure.
-// No season fallback loop: a season the tables lack renders as "no data".
-
-const COACH_TENDENCIES_TTL = 60 * 60 * 24 * 3;
-// cfb coach_careers has 447 head-coach rows (11-02); 400 silently dropped ~47. The API
-// leaves `next` null on a page cut short by `limit`, so a full page counts as truncated.
-const COACH_ROW_LIMIT = 2000;
-
-export interface SDVTeamTendency extends CoachRow {
-    season: number
-    pos_team_id: number | string
-    pos_team: string
-    games: number
-    plays: number
-    drives: number
-}
-
-export interface SDVCoachTendency extends SDVTeamTendency {
-    coach: string
-    role: string
-}
-
-export interface SDVCoachCareer extends CoachRow {
-    coach: string
-    role: string
-    /** comma-joined team display names */
-    teams: string
-    seasons: number
-    first_season: number
-    last_season: number
-    games: number
-    plays: number
-    drives: number
-}
-
-const TEAM_TENDENCY_KEYS = ['season', 'pos_team_id', 'pos_team', 'games', 'plays', 'drives'];
-const COACH_TENDENCY_KEYS = [...TEAM_TENDENCY_KEYS, 'coach', 'role'];
-const COACH_CAREER_KEYS = ['coach', 'role', 'teams', 'seasons', 'first_season', 'last_season', 'games', 'plays', 'drives'];
-
-async function requestTendencyTable<T>(table: string, keys: string[], filters: Record<string, string>, columns: string[] | undefined, league: League, timeoutMs?: number, strict = false): Promise<T[]> {
-    if (!LEAGUES[league].sdvEnabled) return [];
-    const metrics = columns && columns.length > 0 ? columns : coachMetricColumns(league);
-    const payload: Record<string, string> = {
-        ...filters,
-        select: [...new Set([...keys, ...metrics])].join(','),
-        limit: String(COACH_ROW_LIMIT),
-    };
-    try {
-        const content = await requestTable<T>(table, {
-            source: leagueSource(league), query: new URLSearchParams(payload),
-            cacheTTL: COACH_TENDENCIES_TTL, strict, timeoutMs,
-        });
-        const rows = content.data;
-        // a truncated board would rank against a partial field: fail loudly, never rank it
-        if (rows.length >= COACH_ROW_LIMIT) throw new Error(`${rows.length} rows hit the ${COACH_ROW_LIMIT}-row limit`);
-        return rows;
-    } catch (err) {
-        console.error(`ERROR while loading ${table} from SDV (${JSON.stringify(filters)}): ${err}`);
-        // `strict`: the caller must tell a failed read from a team with no rows
-        if (strict) throw err;
-        return [];
-    }
-}
-
-export interface SDVSeasonTendencyRequest { season: number; league?: League; columns?: string[] }
-
-export async function retrieveTeamTendencies({ season, league = 'cfb', columns }: SDVSeasonTendencyRequest): Promise<SDVTeamTendency[]> {
-    return requestTendencyTable<SDVTeamTendency>('team_tendencies', TEAM_TENDENCY_KEYS, { season: String(season) }, columns, league);
-}
-
-/** Head coaches only (`role=HC`); a coordinator row, if the builder ever emits one, never lands on the HC board. */
-export async function retrieveCoachTendencies({ season, league = 'cfb', columns }: SDVSeasonTendencyRequest): Promise<SDVCoachTendency[]> {
-    return requestTendencyTable<SDVCoachTendency>('coach_tendencies', COACH_TENDENCY_KEYS, { season: String(season), role: 'HC' }, columns, league);
-}
-
-/** The team profile waits on this read; past the deadline the page renders without its Head Coaches table. */
-export const TEAM_COACH_READ_TIMEOUT_MS = 8000;
-
-/**
- * One team's head-coach seasons, every season (the team profile's Head Coaches table); keys only, no metrics.
- * `null` when the read failed or timed out, so the page can keep that degraded render out of the cache;
- * `[]` is a team with no coach rows.
- */
-export async function retrieveTeamCoachSeasons({ team_id, league = 'cfb' }: { team_id: string | number; league?: League }): Promise<SDVCoachTendency[] | null> {
-    try {
-        // ponytail: `games` stands in for "no metric columns" -- it is already a key, so the select is the keys alone
-        return await requestTendencyTable<SDVCoachTendency>('coach_tendencies', COACH_TENDENCY_KEYS, { pos_team_id: String(team_id), role: 'HC' }, ['games'], league, TEAM_COACH_READ_TIMEOUT_MS, true);
-    } catch {
-        return null; // requestTendencyTable logged it
-    }
-}
-
-export async function retrieveCoachCareers({ league = 'cfb', columns }: { league?: League; columns?: string[] } = {}): Promise<SDVCoachCareer[]> {
-    return requestTendencyTable<SDVCoachCareer>('coach_careers', COACH_CAREER_KEYS, { role: 'HC' }, columns, league);
 }
 
 // ---------------------------------------------------------------- player reads

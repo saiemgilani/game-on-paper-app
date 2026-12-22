@@ -25,10 +25,10 @@ const rows = samples.map(sample => ({
 }));
 const title = 'Route access';
 ---
-<GenericPage title="Route access | Game on Paper" subtitle={title} slug="/admin/access" breadcrumbs={[]} heading={title} noAnalytics>
+<GenericPage title="Route access | Game on Paper" subtitle={title} slug="/admin/access" breadcrumbs={[]} noAnalytics>
     <main class="container py-3" data-flag="admin-access">
-        <a href="/admin?admin_view=preview">← Admin</a>
-        <h2 class="mt-3">Route access</h2>
+        <a class="text-reset" href="/admin?admin_view=preview">← Admin</a>
+        <h1 class="h2 mt-3">{title}</h1>
         <p>Compare plans using the same feature and subscription rules as the site. Previews are read-only and never use a customer account.</p>
         <form method="get" class="row g-3 align-items-end mb-4">
             <input type="hidden" name="admin_view" value="preview" />
@@ -49,19 +49,20 @@ const title = 'Route access';
             </fieldset>
             <div class="col-sm-2"><button class="btn btn-primary w-100">Apply</button></div>
         </form>
-        {selected && frame && <section id="snapshot" class="mb-4">
-            <a class="float-end" href={'/admin/access?' + params}>Close</a>
-            <h3 class="h5">{selected.name} · {view.tier}</h3>
+        {selected && frame && <section id="snapshot" aria-labelledby="snapshot-title" tabindex="-1" class="mb-4 text-break">
+            <a class="float-end text-reset" href={'/admin/access?' + params}>Close</a>
+            <h2 class="h5" id="snapshot-title">{selected.name} · {view.tier}</h2>
             <p class="small">{selected.path} · {labels[view.surface]} · {frame.reason}</p>
             {readable(frame.access) && <iframe title={selected.name + ' as ' + view.tier} sandbox="" referrerpolicy="no-referrer"
                 class="w-100 border rounded" height="560" src={'/admin/access?' + params + '&frame=' + encodeURIComponent(selected.path)} />}
         </section>}
         <label class="d-block mb-2">Filter routes
-            <input id="route-filter" type="search" class="form-control" placeholder="Search by name or path" />
+            <input id="route-filter" aria-controls="route-table" type="search" class="form-control" placeholder="Search by name or path" />
         </label>
         <p class="small">Open means the gate allows this example. Data availability can still vary. Teaser shows limited rows. Plus requires a subscription. Restricted requires another plan or add-on. Off means a feature is disabled.</p>
+        <p id="route-count" class="small mb-2" role="status">{rows.length} routes</p>
         <div class="table-responsive" tabindex="0" role="region" aria-label="Plan comparison">
-            <table class="table table-sm align-middle">
+            <table class="table table-sm align-middle" id="route-table">
                 <caption>Example routes by plan. Only read-only page examples have a Preview link. Scripts and forms are disabled.</caption>
                 <thead><tr><th scope="col">Route</th>
                     <th scope="col">As {view.tier}</th>
@@ -73,7 +74,7 @@ const title = 'Route access';
                         return <tr data-route={sample.name + ' ' + sample.path}>
                             <th scope="row">{sample.name}<small class="d-block fw-normal">{sample.path}</small></th>
                             <td><strong class="d-lg-none d-block">{current.access}</strong>{!sample.matrixOnly && readable(current.access)
-                                ? <a aria-label={'Preview ' + sample.path + ' as ' + view.tier} href={'/admin/access?' + params + '&page=' + encodeURIComponent(sample.path) + '#snapshot'}>Preview</a>
+                                ? <a class="text-reset" aria-label={'Preview ' + sample.path + ' as ' + view.tier} href={'/admin/access?' + params + '&page=' + encodeURIComponent(sample.path) + '#snapshot'}>Preview</a>
                                 : <small>{sample.matrixOnly ? 'Policy only' : current.reason}</small>}</td>
 
                             {results.map(r => <td class:list={{ chosen: r.tier === view.tier }} title={r.reason}>{r.access}</td>)}
@@ -82,7 +83,6 @@ const title = 'Route access';
                 </tbody>
             </table>
         </div>
-        <p id="no-results" hidden>No matching routes.</p>
     </main>
 </GenericPage>
 <style>
@@ -94,9 +94,14 @@ const title = 'Route access';
 <script>
     const search = document.querySelector<HTMLInputElement>('#route-filter')!;
     const routes = [...document.querySelectorAll<HTMLElement>('tr[data-route]')];
-    search.addEventListener('input', () => {
+    const count = document.getElementById('route-count')!;
+    function filterRoutes() {
         const term = search.value.trim().toLowerCase();
         for (const row of routes) row.hidden = !row.dataset.route?.toLowerCase().includes(term);
-        document.getElementById('no-results')!.hidden = routes.some(row => !row.hidden);
-    });
+        const matches = routes.filter(row => !row.hidden).length;
+        count.textContent = matches ? `${matches} of ${routes.length} routes` : 'No matching routes.';
+    }
+    search.addEventListener('input', filterRoutes);
+    window.addEventListener('pageshow', filterRoutes);
+    filterRoutes();
 </script>

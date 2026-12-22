@@ -302,6 +302,48 @@ describe('POST /billing/webhook', () => {
         expect(kv.m.get('pro:ent:buyer@example.com')).toBe(stored);
     });
 
+    test('a signed malformed envelope is rejected before a subscription read or event marker', async () => {
+        for (const bad of [
+            { id: '', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } },
+            { id: '   ', type: 'customer.subscription.updated', data: { object: { id: 'sub_1' } } },
+            { id: 'evt_invalid', type: '' },
+            { id: 'evt_invalid', type: 123 },
+            { id: 123, type: 'customer.subscription.updated' },
+            { id: 'evt_invalid' },
+        ]) {
+            expect((await deliver(bad)).status).toBe(400);
+        }
+        expect(calls).toEqual([]);
+        expect(await kv.get('bill:evt:evt_invalid')).toBeNull();
+    });
+
+    test.each(['created', 'updated', 'deleted'])('a signed subscription %s event needs an object ID before any KV or Stripe read', async kind => {
+        const event = { id: 'evt_invalid_sub', type: `customer.subscription.${kind}` };
+        const get = vi.spyOn(kv, 'get');
+        try {
+            for (const data of [undefined, null, {}, { object: [] }, { object: {} }, { object: { id: null } },
+                { object: { id: 42 } }, { object: { id: '' } }, { object: { id: '  ' } }]) {
+                expect((await deliver({ ...event, data })).status).toBe(400);
+            }
+            expect(get).not.toHaveBeenCalled();
+        } finally {
+            get.mockRestore();
+        }
+        expect(calls).toEqual([]);
+        expect(await kv.get('bill:evt:evt_invalid_sub')).toBeNull();
+        // No marker was written, so a valid redelivery can still apply.
+        expect(await (await deliver({ ...event, data: { object: { id: 'sub_1' } } })).text()).toBe('ok');
+        // Stripe's current subscription is active even when an older deletion is delivered late.
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
+    });
+
+    test('unhandled subscription event types retain normal acknowledgement and duplicate handling', async () => {
+        const event = { id: 'evt_ignored', type: 'customer.subscription.trial_will_end' };
+        expect(await (await deliver(event)).text()).toBe('ok');
+        expect(await (await deliver(event)).text()).toBe('already applied');
+        expect(calls).toEqual([]);
+    });
+
     test("Stripe's own final 4xx is marked and answered 200; a code error asks for a retry", async () => {
         const r = await deliver({ id: 'evt_404', type: 'customer.subscription.updated', data: { object: { id: 'sub_gone' } } });
         expect(r.status).toBe(200);

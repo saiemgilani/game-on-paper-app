@@ -151,6 +151,12 @@ describe('the NFL reads', () => {
         for (const u of [b, s]) expect([u.searchParams.get('season'), u.searchParams.get('team_id')]).toEqual(['2025', '12']);
         respond = ok([]);
         expect(await retrieveTeamAdjustedBreakdowns(2025, 99, 'nfl')).toEqual([]);
+        respond = ok([rowOf(breakdowns)]);
+        expect(await retrieveTeamAdjustedBreakdowns(2025, 23, 'nfl')).toBeNull();
+        respond = ok([rowOf(teams), rowOf(teams)]);
+        expect(await retrieveTeamSpecialTeamsPhase(2025, KC, 'nfl')).toBeNull();
+        respond = ok([rowOf(teams)]);
+        expect(await retrieveTeamSpecialTeamsPhase(1999, KC, 'nfl')).toBeNull();
         // the table is not served until sdv-db's snapshot PR deploys: a 404 is a failure, never an empty panel
         respond = () => new Response('{"detail":"Not Found"}', { status: 404 });
         expect(await retrieveTeamAdjustedBreakdowns(2024, KC, 'nfl')).toBeNull();

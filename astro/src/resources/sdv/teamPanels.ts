@@ -7,6 +7,7 @@ import { breakdownColumns, type BreakdownRow } from '../../utils/adjustedBreakdo
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
 import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../../utils/ratingTrajectory';
 import { nflverseTeamAbbr } from '../../utils/teams';
+import { seasonRow } from './footballChecks';
 import { requestTable } from './transport';
 
 /**
@@ -45,6 +46,7 @@ export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: str
         const content = await requestTable<BreakdownRow>('adjusted_breakdowns', {
             source: leagueSource(league), query,
             cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_BREAKDOWNS_TIMEOUT_MS,
+            checkTable: league === 'nfl' ? seasonRow(season, 'team_id', teamId, breakdownColumns(league)) : undefined,
         });
         return content.data;
     } catch (e) {
@@ -67,6 +69,7 @@ export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: stri
         const content = await requestTable<SpecialTeamsRow>('special_teams_phase', {
             source: leagueSource(league), query,
             cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_SPECIAL_TEAMS_TIMEOUT_MS,
+            checkTable: league === 'nfl' ? seasonRow(season, 'team_id', teamId, SPECIAL_TEAMS_COLUMNS) : undefined,
         });
         return content.data;
     } catch (e) {

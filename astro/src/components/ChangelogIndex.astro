@@ -32,7 +32,7 @@ for (const log of allLogs) {
   yearLogs[year].push(log)
 }
 
-for (let [year, logs] of Object.entries(yearLogs)) {
+for (const logs of Object.values(yearLogs)) {
   logs.sort((a: any, b: any) => {
       return extractLogDate(b.url).localeCompare(extractLogDate(a.url))
   })

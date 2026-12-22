@@ -20,7 +20,7 @@ interface Props {
     colors?: ThemedGameColors
 }
 
-const { result, homeTeam, awayTeam, completed, colors } = Astro.props;
+const { result, homeTeam, awayTeam, colors } = Astro.props;
 const [awayTeamColor, homeTeamColor] = adjustTeamColorsForContrast(awayTeam, homeTeam)
 
 const clampPct = (share: number) => Math.min(99, Math.max(1, Math.round(share * 100)));

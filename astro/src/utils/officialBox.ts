@@ -384,7 +384,7 @@ export function officialDefense<T extends DefenseLike>(rows: T[], espn: EspnPlay
 }
 
 /** One cell of the official team box: the shown text and whether it fell back to pbp. */
-export interface TeamCell {
+interface TeamCell {
     text: string
     pbp: boolean
 }

@@ -39,7 +39,6 @@ const breadcrumbs: PageBreadcrumb[] = [
     { title: 'Playoff series', url: seriesIndexHref(league, season, lastSeason), active: false },
     { title: `${a.abbreviation} vs. ${b.abbreviation}`, url, active: true },
 ];
-const dash = '—';
 const teamLink = (teamId: number) => teamHrefFromEspn({ id: teamId }, league, season);
 const sides = [a, b].map((s) => ({
     ...s,

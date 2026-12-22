@@ -565,5 +565,3 @@ interface ProcessedTurnoverBoxScore {
   turnover_margin: number
   turnovers: number
 }
-
-export type ProcessedTeamMetricBoxScore = ProcessedTurnoverBoxScore | ProcessedTeamBoxScore | ProcessedDefensiveBoxScore | ProcessedDriveBoxScore | ProcessedSituationalBoxScore;

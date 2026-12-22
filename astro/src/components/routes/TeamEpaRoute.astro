@@ -2,14 +2,18 @@
 import GenericPage from '../../layouts/GenericPage.astro';
 import type { TeamEpaProps } from '../../routes/teamEpa';
 import { LEAGUES, leaguePath } from '../../utils/league';
+import { adminParams, carryAdminParams } from '../../utils/adminView';
 import { keepPreviewSurface } from '../../utils/preview';
 import { metrics, series } from '../../utils/teamEpa';
 
 type Props = TeamEpaProps;
 const { league, team, from, to, result, error } = Astro.props;
-const path = (href: string) => leaguePath(league, href);
-const slug = path('/charts/team-epa');
-const action = keepPreviewSurface(slug, Astro.originPathname ?? Astro.url.pathname);
+// GET replaces the action query. Preserve only the override controls accepted by middleware for this request.
+const overrides = Astro.locals.adminAuthed === true ? Astro.url.search : '';
+const surface = Astro.originPathname ?? Astro.url.pathname;
+const path = (href: string) => carryAdminParams(keepPreviewSurface(leaguePath(league, href), surface), overrides);
+const slug = leaguePath(league, '/charts/team-epa');
+const action = keepPreviewSurface(slug, surface);
 const heading = (result?.name ?? LEAGUES[league].shortName) + ' cumulative EPA';
 const games = result?.games ?? [];
 const totals = games.flatMap(g => metrics.map(m => g.running[m]));
@@ -30,6 +34,7 @@ const breadcrumbs = [{ title: 'Teams', url: path('/teams'), active: false },
     <main class="container" data-flag="team-epa-timeline">
         <h1 class="h3">{heading}</h1>
         <form method="get" action={action} class="row g-2 align-items-end mb-2">
+            {adminParams(overrides).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
             {result?.teams.length ? (
                 <div class="col-12 col-md-4">
                     <label class="form-label" for="epa-team">Team</label>
@@ -50,7 +55,7 @@ const breadcrumbs = [{ title: 'Teams', url: path('/teams'), active: false },
             <div class="col-12 col-md-2"><button class="btn btn-primary w-100" type="submit">Update</button></div>
         </form>
         <p class="text-muted">Up to four seasons, including postseason. Dates are Eastern time. Totals start at zero.</p>
-        {error && <p role="alert">{error} <a href={action}>Reset</a></p>}
+        {error && <p role="alert">{error} <a href={carryAdminParams(action, overrides)}>Reset</a></p>}
         {result && <>
             {result.missing.length > 0 && <details class="mb-3">
                 <summary>{result.missing.length} finals excluded from all totals because of incomplete or conflicting game rows</summary>

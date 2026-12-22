@@ -3,6 +3,18 @@ import { isAdminOwner } from '../utils/adminAuth';
 import { isFeatureEnabled } from '../utils/features';
 import { inspect, samples, selection } from './accessPolicy';
 
+// Report only fixed hints after the owner and policy checks. A route may
+// deliberately hide private data failures behind a 404 or a rewrite.
+function missingDocument(path: string, status: number): string {
+    const prefix = `Plan allows this route. No preview document was returned (HTTP ${status}).`;
+    if (status >= 300 && status < 400) return prefix + ' Check the route’s subscription and flag settings.';
+    if (path === '/pro/odds') return prefix + ' Check the Pro bucket and the latest pro/odds/odds.json snapshot.';
+    if (path === '/nba/team/1610612751/cap') {
+        return prefix + ' Check the cap data configuration, the gop_team_cap.json release and the Brooklyn sheet.';
+    }
+    return prefix + ' Check data availability and route flags.';
+}
+
 // One server-rendered document per explicit selection. Never navigate a real account in the frame.
 export async function renderSample(context: APIContext, next: Parameters<MiddlewareHandler>[1]): Promise<Response> {
     // The sandbox gives the document an opaque origin. Allow site CSS explicitly.
@@ -31,7 +43,7 @@ export async function renderSample(context: APIContext, next: Parameters<Middlew
         const response = await next(target);
         if (response.status !== 200 || !response.headers.get('content-type')?.startsWith('text/html')) {
             await response.body?.cancel();
-            return deny(502, 'This page did not return a document. Check data availability and route flags.');
+            return deny(502, missingDocument(sample.path, response.status));
         }
         // Sandbox in the response too, including direct navigation. No forms, links, scripts,
         // secondary frames, session cookies or redirects can escape the snapshot.
