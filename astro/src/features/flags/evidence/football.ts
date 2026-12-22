@@ -63,7 +63,14 @@ export const football = {
         routes: ['/nfl/year/2025/players/passing?sort=EPAplay_sd', '/nfl/year/2025/players/receiving?sort=boom_rate', '/nfl/year/2008/players/rushing?sort=EPAplay_p10'],
         reads: ['nfl/passing', 'nfl/rushing', 'nfl/receiving'],
         gates: ['owner-decision'], prs: [760],
-        todo: 'the column glossary (metric help) is the college one and stays off on the NFL boards, so the NFL columns have no explainer yet',
+        todo: "the columns' definitions are behind 'nfl-metric-help': promote that one with it or before it",
+    },
+    'nfl-metric-help': {
+        leagues: ['nfl'],
+        routes: ['/nfl/year/2025/teams/offensive', '/nfl/year/2025/players/passing', '/nfl/year/2025/teams/drive-efficiency'],
+        reads: ['nfl/team_summaries', 'nfl/passing'], sources: ['utils/nflMetricHelp.ts (definitions, no new read)'],
+        selector: '[data-flag="nfl-metric-help"]', gates: ['owner-decision'], prs: [901],
+        todo: "the havoc definition lists examples, not the exact rule: check nfl-data's team summaries before naming it in full",
     },
     'nfl-leaderboard-division-filter': {
         leagues: ['nfl'],

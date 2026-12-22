@@ -501,6 +501,10 @@ export const football = {
     // definition in a native popover (utils/metricHelp.ts), linked to its /glossary/ anchor. Works on touch,
     // where the <abbr title> hover never shows. Off: the headers are exactly today's.
     'metric-help': 'on',
+    // ACC-2026-0421: the same "?" on the NFL's season boards, with NFL definitions of their own (utils/nflMetricHelp.ts):
+    // the glossary's copy is about FBS games and links to the college boards. A column with no NFL definition gets no
+    // "?". Off: the NFL boards have no help, as today.
+    'nfl-metric-help': 'preview',
     // Metric help above the title: the leaderboard "?" moves to its own centred line above the column
     // title (both team and player boards), so the titles share one baseline in the bottom-aligned header.
     // Off: the "?" sits after the title, as today.
