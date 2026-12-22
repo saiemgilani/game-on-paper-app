@@ -321,6 +321,14 @@ describe('OnOffTab', () => {
         expect(at(1630178).off_rtg_diff_pct).toBeGreaterThan(90);
         expect([at(202331).off_rtg_diff_pct === null, shownPct(at(202331), 'off_rtg', 'diff')]).toEqual([false, null]);
         expect(shownPct(at(1630178), 'off_rtg', 'off')).toBeNull();
+        // and so in the rendered cells: ORtg on − off is the tenth
+        const diffClass = (id: number) => {
+            const name = BIO.find((b) => b.player_id === id)!.player_name;
+            const r = unescape(html).split('id="on-off-table"')[1].split('<tr>').find((x) => x.includes(name))!;
+            return [...r.matchAll(/<td([^>]*)>[^<]*<\/td>/g)][9][1];
+        };
+        expect(diffClass(1630178)).toMatch(/hulk-bg-level-9/);
+        expect(diffClass(202331)).not.toMatch(/hulk-bg-level/);
         expect(row).toMatch(/title="Played 28 of the team('|&#39;)s 82 games\. The off side and on − off cover only the player('|&#39;)s time with the team: its 34 games from Feb 4 to Apr 13"/);
         expect(unescape(html)).toContain("under three quarters of the team's games; the mark says which of them the off side and on − off cover.");
         // Tyrese Maxey: full season, his own numbers

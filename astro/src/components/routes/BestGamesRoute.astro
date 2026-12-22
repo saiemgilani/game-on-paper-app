@@ -7,7 +7,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BestGamesParams } from '../../routes/basketball/bestGames';
-import { POWER, powerConferences, type BestGame, type BestGameTeam } from '../../utils/bestGames';
+import { POWER, type BestGame, type BestGameTeam } from '../../utils/bestGames';
 import { snapshotDay } from '../../utils/bracketology';
 import { roundNumber } from '../../utils/misc';
 import { LEAGUES, leaguePath, teamLogoUrl, type BasketballLeague } from '../../utils/league';
@@ -17,7 +17,7 @@ import { assetUrl } from '../../utils/assetUrl';
 import { carryAdminParams } from '../../utils/adminView';
 
 interface Props { data: BestGamesParams }
-const { league, seasons, current, season, fallback, currentTotal, filter, teams, conferences, conferenceFailed, games, matched, total, days } = Astro.props.data;
+const { league, seasons, current, season, fallback, currentTotal, filter, teams, conferences, powerNames = [], conferenceFailed, games, matched, total, days } = Astro.props.data;
 const football = LEAGUES[league].sport === 'football';
 const lp = (p: string) => leaguePath(league, p);
 const path = lp('/best-games');
@@ -44,7 +44,6 @@ const scope = filtered
     ? `${count}${teamName ? ` involving ${teamName}` : ''}${conferenceName ? `${teamName ? ',' : ''} with at least one ${conferenceName} team` : ''}${range} (${total.toLocaleString()} in the season).`
     : `${count}.`;
 const power = conferences?.find((c) => c.slug === POWER);
-const powerNames = power ? conferences!.filter((c) => powerConferences(season).includes(c.slug)).map((c) => c.label) : [];
 const powerNote = power ? ` ${power.label} is the ${powerNames.slice(0, -1).join(', ')} and ${powerNames.at(-1)}.` : '';
 const logo = (id: string) => teamLogoUrl(league, id, false, season);
 const won = (g: BestGame, t: BestGameTeam) => t.score != null && t.score > ((t === g.home ? g.away.score : g.home.score) ?? Infinity);

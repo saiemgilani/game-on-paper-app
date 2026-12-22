@@ -230,11 +230,11 @@ export function retrieveCoverageRows(league: BasketballLeague): Promise<Coverage
 export interface TeamGroupRow { team_id: string; conference_id: string }
 export interface GroupRow { group_id: string; short_name: string }
 
-/** The season's conference of every D-I team and the conferences' names (the teams index groups by them). */
-export async function retrieveConferenceRows(season: number, league: BasketballLeague): Promise<{ teams: TeamGroupRow[]; groups: GroupRow[] }> {
+/** The season's conference of every D-I team and the conferences' names (the teams index groups by them). `timeoutMs` aborts each read. */
+export async function retrieveConferenceRows(season: number, league: BasketballLeague, timeoutMs?: number): Promise<{ teams: TeamGroupRow[]; groups: GroupRow[] }> {
     const [teams, groups] = await Promise.all([
-        read<TeamGroupRow>(league, 'team_group_seasons', { season: String(season), select: 'team_id,conference_id', limit: LIMIT }, SEASON_TTL, true),
-        read<GroupRow>(league, 'group_seasons', { season: String(season), level: 'conference', select: 'group_id,short_name', limit: LIMIT }, SEASON_TTL, true),
+        read<TeamGroupRow>(league, 'team_group_seasons', { season: String(season), select: 'team_id,conference_id', limit: LIMIT }, SEASON_TTL, true, undefined, timeoutMs),
+        read<GroupRow>(league, 'group_seasons', { season: String(season), level: 'conference', select: 'group_id,short_name', limit: LIMIT }, SEASON_TTL, true, undefined, timeoutMs),
     ]);
     return { teams, groups };
 }

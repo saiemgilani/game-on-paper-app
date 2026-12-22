@@ -19,6 +19,7 @@ vi.mock('../../src/resources/sdv', async (orig) => ({
 }));
 
 const { boardConferences, filterBestGames, joinBestGames, powerConferences, BOARD_SIZE } = await import('../../src/utils/bestGames');
+const { seasonCache } = await import('../../src/routes/basketball/cache');
 const { prepareBestGames } = await import('../../src/routes/basketball/bestGames');
 const { default: BestGamesRoute } = await import('../../src/components/routes/BestGamesRoute.astro');
 
@@ -26,8 +27,10 @@ let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 const MARCH = new Date('2026-03-20T12:00:00Z'); // 2025-26 is the current season
 let failConferences: boolean | 'hang' = false;
+let emptyTable = '';
 beforeEach(() => {
     failConferences = false;
+    emptyTable = '';
     reads.mockReset();
     reads.mockImplementation(async (_src: unknown, table: string, q: Record<string, string>) => {
         if (q.season !== '2026') return [];
@@ -35,6 +38,7 @@ beforeEach(() => {
         if (table === 'schedule') return FIX.schedule;
         if (failConferences === 'hang') return new Promise(() => {});
         if (failConferences) throw new Error('503');
+        if (table === emptyTable) return [];
         if (table === 'team_group_seasons') return conferences(2026);
         if (table === 'group_seasons') return conferenceNames(2026);
         throw new Error(`unexpected read ${table}`);
@@ -79,6 +83,18 @@ describe('the conferences offered', () => {
         expect(slugs(games).filter((s) => !slugs(without).includes(s))).toHaveLength(1);
         expect(boardConferences(games, { teams: [], groups: [] }, 2026).options).toEqual([]);
     });
+    test('early in a season Power is offered once one of its conferences has played, and still names them all', () => {
+        const offered = (keep: (id: string) => boolean) => boardConferences(games.filter((g) => keep(g.home.id) && keep(g.away.id)), rows(), 2026);
+        const all = boardConferences(games, rows(), 2026);
+        const sec = all.teamsOf('sec');
+        const early = offered((id) => !sec.has(id));
+        expect(early.options[0]).toEqual({ slug: 'power', label: 'Power 5' });
+        expect(early.options.map((o) => o.slug)).not.toContain('sec');
+        expect(early.powerNames).toEqual(['ACC', 'Big 12', 'Big East', 'Big Ten', 'SEC']);
+        const power = all.teamsOf('power');
+        const none = offered((id) => !power.has(id));
+        expect([none.options.some((o) => o.slug === 'power'), none.powerNames]).toEqual([false, []]);
+    });
 });
 
 describe('the filter', () => {
@@ -103,19 +119,24 @@ describe('the filter', () => {
 
 describe('the page', () => {
     test('the select, the scope line and what Power 5 means', async () => {
-        const { r, cache } = await prep('?conference=sec');
+        const { r, cache, headers } = await prep('?conference=sec');
         const html = await render(r);
         expect(html).toContain('<option value="sec" selected>SEC</option>');
         expect(html).toContain('The top 50 of 396 completed games with at least one SEC team (6,275 in the season).');
         expect(html).toContain('Power 5 is the ACC, Big 12, Big East, Big Ten and SEC.');
         expect(html).toContain('id="best-games-clear"');
         for (const bad of ['NaN', 'undefined']) expect(withoutRoot(html)).not.toContain(bad);
-        expect(cache).toHaveLength(1);
+        // held for the season window, like the board without a filter
+        expect([cache, headers.get('Cache-Control')]).toEqual([[seasonCache('mbb')], null]);
     });
     test('a team and a conference together: that team, against or in the conference, every one of them', async () => {
         const { r } = await prep('?conference=sec&team=150'); // Duke
         expect(r.matched).toBeGreaterThan(0);
         expect(r.games).toHaveLength(r.matched);
+        const sec = boardConferences(games, rows(), 2026).teamsOf('sec');
+        const both = (g: any) => [g.home.id, g.away.id].includes('150') && (sec.has(g.home.id) || sec.has(g.away.id));
+        expect(r.games.every(both)).toBe(true);
+        expect(r.matched).toBe(games.filter(both).length);
         expect(await render(r)).toMatch(/(All \d+|The 1) completed games? involving Duke Blue Devils, with at least one SEC team/);
     });
     test('no filter: the board as before, with the select on every conference; an unknown conference is ignored', async () => {
@@ -136,6 +157,20 @@ describe('the page', () => {
         const html = await render(r);
         expect(html).toContain('id="best-games-conference-unavailable"');
         expect(html).not.toContain('id="best-games-conference"');
+    });
+    test('an empty conference table (mid-reload) counts as failed too: the note, and the page is not held', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        for (const empty of ['team_group_seasons', 'group_seasons']) {
+            emptyTable = empty;
+            const { r, cache, headers } = await prep('?conference=sec');
+            expect(r).toMatchObject({ conferenceFailed: true, matched: 6275 });
+            expect([cache, headers.get('Cache-Control')]).toEqual([[false], 'no-store']);
+        }
+    });
+    test('both conference reads carry the deadline, so a stalled one is aborted', async () => {
+        await prep('');
+        const timeouts = reads.mock.calls.filter((c) => /group/.test(c[1])).map((c) => c[6]);
+        expect(timeouts).toEqual([4000, 4000]);
     });
     test('a conference read that never answers counts as failed after 4 s: the loaded board still renders', async () => {
         failConferences = 'hang';

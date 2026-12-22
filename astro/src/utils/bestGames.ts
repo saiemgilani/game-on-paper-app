@@ -81,8 +81,10 @@ export const powerConferences = (season: number): string[] => (season <= PAC12_L
 
 /** The season's conferences for the board, from the reference rows (resources/nbaShots.ts retrieveConferenceRows). */
 export interface BoardConferences {
-    /** the power conferences together (when the season has them all), then each conference A to Z; empty when it has no conference rows */
+    /** the power conferences together (when the season's rows have them all and one has played), then each conference A to Z */
     options: ConferenceOption[];
+    /** the power conferences' names A to Z, played yet or not; empty when they are not offered together */
+    powerNames: string[];
     /** an option's ESPN team ids, in the games' string form */
     teamsOf: (slug: string) => ReadonlySet<string>;
 }
@@ -94,9 +96,13 @@ export function boardConferences(games: BestGame[], rows: { teams: TeamGroupRow[
     const slugs = [...new Set(rows.teams.filter((r) => played.has(String(r.team_id))).map((r) => conferenceSlug(r.conference_id)))];
     const options = slugs.map((slug) => ({ slug, label: names.get(slug) ?? slug })).sort((a, b) => a.label.localeCompare(b.label));
     const power = powerConferences(season);
-    if (power.every((s) => slugs.includes(s))) options.unshift({ slug: POWER, label: `Power ${power.length}` });
+    // by membership: early in a season one of them may have no ranked game yet
+    const members = new Set(rows.teams.map((r) => conferenceSlug(r.conference_id)));
+    const hasPower = power.every((s) => members.has(s)) && power.some((s) => slugs.includes(s));
+    if (hasPower) options.unshift({ slug: POWER, label: `Power ${power.length}` });
     return {
         options,
+        powerNames: hasPower ? power.map((s) => names.get(s) ?? s).sort((a, b) => a.localeCompare(b)) : [],
         teamsOf: (slug) => new Set((slug === POWER ? power : [slug]).flatMap((s) => [...conferenceTeamIds(rows.teams, s)].map(String))),
     };
 }

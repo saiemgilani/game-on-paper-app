@@ -40,8 +40,10 @@ export interface BestGamesParams {
     currentTotal: number;
     filter: BestGamesFilter;
     teams: { id: string; name: string }[];
-    /** college: the season's conferences to pick, Power first; absent for the other leagues and a season with none on record */
+    /** college: the season's conferences to pick, Power first; absent for the other leagues and when the read failed */
     conferences?: ConferenceOption[];
+    /** what the Power option holds, by name; empty when it is not offered */
+    powerNames?: string[];
     /** the conference read failed: the page has no conference select and says so */
     conferenceFailed?: true;
     /** the board: every game that passes the filters when a team is picked, else the first BOARD_SIZE of them */
@@ -65,7 +67,7 @@ export async function prepareBestGames(Astro: AstroGlobal, league: BasketballLea
         league, current: seasonOf(league, today), first: GEI_FIRST_SEASON[league],
         load: async (s) => { const r = await retrieveBestGamesSeason(league, s); return joinBestGames(r.excitement, r.schedule); },
         cache: seasonCache(league),
-        ...(PRO_LEAGUES.includes(league) ? {} : { conferences: (s: number) => retrieveConferenceRows(s, league) }),
+        ...(PRO_LEAGUES.includes(league) ? {} : { conferences: (s: number) => retrieveConferenceRows(s, league, CONFERENCE_DEADLINE_MS) }),
     });
 }
 
@@ -118,7 +120,10 @@ export async function prepareBoard(Astro: AstroGlobal, src: BoardSource): Promis
     let conferenceFailed = false;
     if (src.conferences && all.length > 0) {
         try {
-            conferences = boardConferences(all, await withDeadline(src.conferences(season), CONFERENCE_DEADLINE_MS, 'the conference read'), season);
+            const rows = await withDeadline(src.conferences(season), CONFERENCE_DEADLINE_MS, 'the conference read');
+            // the reference tables hold every season the board offers, so none is a table mid-reload, not a season without conferences
+            if (!rows.teams.length || !rows.groups.length) throw new Error(`no ${season} conference rows`);
+            conferences = boardConferences(all, rows, season);
         } catch (e: any) {
             console.error(`ERROR while loading the ${league} conferences for the ${season} best games: ${e}, ${e?.stack}`);
             conferenceFailed = true;
@@ -139,7 +144,7 @@ export async function prepareBoard(Astro: AstroGlobal, src: BoardSource): Promis
     const matches = filterBestGames(all, filter, conference ? conferences!.teamsOf(conference) : undefined);
     return {
         league, seasons, current, season, fallback, currentTotal, filter, teams,
-        ...(conferences?.options.length ? { conferences: conferences.options } : {}), ...(conferenceFailed ? { conferenceFailed: true as const } : {}),
+        ...(conferences ? { conferences: conferences.options, powerNames: conferences.powerNames } : {}), ...(conferenceFailed ? { conferenceFailed: true as const } : {}),
         // a team's season is short enough to list whole; its mildest games are otherwise nowhere on the page (ACC-2026-0406)
         games: filter.team ? matches : matches.slice(0, BOARD_SIZE), matched: matches.length, total: all.length, days,
     };
