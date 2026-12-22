@@ -371,10 +371,15 @@ def _cast_ids(pbp: pl.DataFrame) -> pl.DataFrame:
 
 
 def _read_pbp(season: int, columns: list[str]) -> pl.DataFrame:
+    # the NFL release holds the preseason from 2026 (season_type 1), and a preseason
+    # game is no evidence of what wins; college has none, and spells its types in words
+    nfl = LEAGUE == "nfl"
+    want = [*columns, "season_type"] if nfl and "season_type" not in columns else columns
     # polars 2.0 can't read a GitHub release URL itself (HTTP 501); pyarrow can
-    return _cast_ids(
-        pl.read_parquet(PBP_URL.format(season=season), columns=columns, use_pyarrow=True)
-    )
+    pbp = pl.read_parquet(PBP_URL.format(season=season), columns=want, use_pyarrow=True)
+    if nfl:
+        pbp = pbp.filter(pl.col("season_type").cast(pl.Int64).ne_missing(1))
+    return _cast_ids(pbp.select(columns))
 
 
 def _assert_join_kept(joined: pl.DataFrame, left: pl.DataFrame, what: str) -> None:

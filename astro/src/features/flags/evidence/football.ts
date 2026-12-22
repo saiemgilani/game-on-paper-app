@@ -49,6 +49,7 @@ export const football = {
         // the college board also needs the season's FBS list (team_summaries): no list, no board
         reads: ['cfb/usage_players', 'cfb/team_summaries', 'nfl/usage_players'],
         gates: ['owner-decision'], prs: [813],
+        todo: "the NFL's 2026 usage_players counts the 49 preseason games (978 players, up to 17 games) until nfl-data's season leaderboards are rebuilt without them (NM-0572, due with the January NFL rebuild): don't promote the NFL board before then",
     },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
@@ -203,6 +204,7 @@ export const football = {
         // the rushing half reads the season rushing row the page already loads (players/<id>/seasons); this adds usage_players
         leagues: ['cfb', 'nfl'], routes: ['/players/5197065?season=2025', '/nfl/players/3117251?season=2025'],
         reads: ['cfb/usage_players', 'nfl/usage_players'], gates: ['owner-decision'], prs: [855],
+        todo: "the NFL's 2026 usage_players counts preseason games until nfl-data's season leaderboards are rebuilt without them (NM-0572, due with the January NFL rebuild): don't promote the NFL tiles before then",
     },
     'nfl-disagreed-results': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/3', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
