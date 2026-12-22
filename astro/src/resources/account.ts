@@ -264,7 +264,7 @@ async function liveSubscriptions(email: string, ent: unknown, opts: { alsoNaming
     return subs.filter(s => s !== null).filter(s => !ENDED.has(s.status) && mine(s));
 }
 
-export type EmailChange = { result: 'done'; to: string } | { result: 'expired' | 'elsewhere' | 'taken' | 'failed' | 'busy' };
+export type EmailChange = { result: 'done'; to: string } | { result: 'expired' | 'elsewhere' | 'taken' | 'failed' | 'busy' | 'moved' };
 
 /**
  * Finish an email change. The link proves the new address, and `signedIn` (the cookie) must be the old one.
@@ -292,16 +292,53 @@ export async function finishEmailChange(token: string, signedIn: string | null):
     }
 }
 
+// The receipt is only an acknowledgement. It contains neither address and never grants a session.
+// R2 covers stale KV reads. KV outlives the daily sweep of auth/ and the started link.
+export async function emailChangeCompleted(token: string): Promise<boolean> {
+    if (!/^[0-9a-f]{64}$/.test(token)) return false;
+    const hash = await sha256Hex(token);
+    return !!(await bucket()?.get(`auth/chgdone/${hash}.json`)) || (await kv().get(`pro:chgdone:${hash}`)) === '1';
+}
+
+interface ChangeAttempt { recovering: boolean; cleanupFailed: boolean }
+
 async function moveAccount(token: string, signedIn: string | null): Promise<EmailChange> {
+    if (await emailChangeCompleted(token)) return { result: 'moved' };
     const key = `pro:chg:${token}`;
     const t = await kv().get(key, 'json') as { from?: unknown; to?: unknown; started?: unknown } | null;
     if (!t || typeof t.from !== 'string' || typeof t.to !== 'string') return { result: 'expired' };
     if (t.from !== signedIn) return { result: 'elsewhere' };
-    const { from, to } = t;
+    const hash = await sha256Hex(token);
+    const b = bucket();
+    const attempt: ChangeAttempt = { recovering: false, cleanupFailed: false };
+    if (!b) return moveLocked(token, hash, t.from, t.to, t.started === true, attempt);
+
+    // Only a finished attempt can mark its own nonce for recovery. Replace that exact attempt
+    // atomically so concurrent clicks cannot both inherit locks left by an R2 outage.
+    const runKey = `auth/chgrun/${hash}.json`;
+    const prior = await b.get(runKey);
+    if (prior && !(await kv().get(`pro:chgfailed:${await prior.text()}`))) return { result: 'busy' };
+    const id = crypto.randomUUID();
+    const onlyIf = prior ? { etagMatches: prior.etag } : { etagDoesNotMatch: '*' };
+    if (!await b.put(runKey, id, { onlyIf })) return { result: 'busy' };
+    attempt.recovering = !!prior;
+    try {
+        if (await emailChangeCompleted(token)) return { result: 'moved' };
+        return await moveLocked(token, hash, t.from, t.to, t.started === true, attempt);
+    } finally {
+        if (!attempt.cleanupFailed) {
+            try { await b.delete(runKey); } catch { attempt.cleanupFailed = true; }
+        }
+        if (attempt.cleanupFailed) await kv().put(`pro:chgfailed:${id}`, '1', { expirationTtl: STARTED_TTL_S });
+    }
+}
+
+async function moveLocked(token: string, hash: string, from: string, to: string, persisted: boolean, attempt: ChangeAttempt): Promise<EmailChange> {
+    const key = `pro:chg:${token}`;
     const b = bucket();
     // A duplicate click can see both locks before the destination has been checked. Mirror the
     // started bit during KV replication lag (auth/ is swept daily). Older changes still have KV.
-    const startedKey = `auth/chg/${await sha256Hex(token)}.json`;
+    const startedKey = `auth/chg/${hash}.json`;
     const source = await lockChange(from, token);
     if (source === 'busy') return { result: 'busy' };
     const acquired = source === 'new' ? [from] : [];
@@ -310,13 +347,17 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
     let subs: AccountSubscription[];
     let started = false;
     try {
-        const retry = t.started === true || (source === 'mine' && !!(await b?.get(startedKey)));
-        // A retry must still own both addresses. A first attempt must acquire both itself.
+        const retry = persisted || (source === 'mine' && !!(await b?.get(startedKey)));
+        // Only the failed preflight's successor can reclaim its locks. It must check
+        // destination availability again. Started moves must still own both locks.
+        const reclaim = !retry && attempt.recovering;
         const expected = retry && b ? 'mine' : 'new';
-        if (source !== expected) return { result: 'busy' };
+        if (source !== expected && !reclaim) return { result: 'busy' };
+        if (source === 'mine' && reclaim) acquired.push(from);
         const destination = await lockChange(to, token);
-        if (destination === 'new') acquired.push(to);
-        if (destination !== expected) return { result: 'busy' };
+        if (destination === 'busy') return { result: 'busy' };
+        if (destination === 'new' || reclaim) acquired.push(to);
+        if (destination !== expected && !reclaim) return { result: 'busy' };
         started = retry;
         oldEnt = await kv().get(`pro:ent:${from}`, 'json');
         old = await Promise.all(ROWS(from).map((k) => kv().get(k)));
@@ -332,7 +373,10 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
             await b?.put(startedKey, '1');
         }
     } finally {
-        if (!started && acquired.length) await b?.delete(await Promise.all(acquired.map(lockKey)));
+        if (!started && acquired.length) {
+            try { await b?.delete(await Promise.all(acquired.map(lockKey))); }
+            catch { attempt.cleanupFailed = true; }
+        }
     }
     // an open Checkout tab of the old address, paid after the move, would grant the old address: expired first; one
     // paid whose webhook hasn't landed yet (or Stripe unsure) waits, and the retry moves what it made
@@ -378,11 +422,14 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         await Promise.all([`pro:ent:${from}`, ...ROWS(from)].map((k) => kv().delete(k)));
         forgetPlusViewer(from);  // resources/pro.ts holds the entitlement read for 15 s; this isolate drops it now
         await forgetSignIns(from, to);  // the sign-in log's rows follow the account (never throws)
-        await b?.delete([await lockKey(from), await lockKey(to), startedKey]);
+        await kv().put(`pro:chgdone:${hash}`, '1', { expirationTtl: STARTED_TTL_S });
+        await b?.put(`auth/chgdone/${hash}.json`, '1');
     } catch (err) {
         console.warn(`[account] email change: rows not moved (${(err as Error)?.name ?? 'error'})`);
         return { result: 'failed' };
     }
+    // The move is committed. If R2 cleanup fails, still retire the token so its locks can be reclaimed.
+    await b?.delete([await lockKey(from), await lockKey(to), startedKey]).catch(() => {});
     // the token's TTL clears it if this delete is refused (one write per key per second)
     await kv().delete(key).catch(() => {});
     await sendEmail({

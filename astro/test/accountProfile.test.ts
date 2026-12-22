@@ -384,6 +384,67 @@ describe('/account profile: email change', () => {
         expect(calls).toEqual([]);
     });
 
+    test('a failed cleanup can be retried once without admitting a concurrent confirmation', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const destination = `chg/lock/${await sha256Hex('new@example.com')}.json`;
+        const bucket = memEnv.PRO_BUCKET;
+        const put = bucket.put.bind(bucket);
+        const unavailable = vi.spyOn(bucket, 'put').mockImplementation(async (key, ...rest) => {
+            if (key === destination) throw new Error('unavailable');
+            return put(key, ...rest);
+        });
+        const cleanup = vi.spyOn(bucket, 'delete').mockRejectedValue(new Error('unavailable'));
+        try {
+            expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
+        } finally {
+            unavailable.mockRestore();
+            cleanup.mockRestore();
+        }
+        expect(calls).toEqual([]);
+        const results = await Promise.all([confirm(t, 'old@example.com'), confirm(t, 'old@example.com')]);
+        expect(results.map(note).sort()).toEqual(['email-busy', 'email-done']);
+        expect(calls.filter(c => c.path === '/v1/subscriptions/sub_l')).toHaveLength(1);
+    });
+
+    test('a committed change with its KV token still present only prompts a fresh sign-in', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const del = kv.delete.bind(kv);
+        const spy = vi.spyOn(kv, 'delete').mockImplementation(async key => {
+            if (key === `pro:chg:${t}`) throw new Error('unavailable');
+            return del(key);
+        });
+        try { expect(note(await confirm(t, 'old@example.com'))).toBe('email-done'); }
+        finally { spy.mockRestore(); }
+        expect(await kv.get(`pro:chg:${t}`, 'json')).toMatchObject({ started: true });
+        calls = [];
+        const before = await kv.get('pro:ent:new@example.com');
+        for (const who of [null, 'old@example.com']) {
+            const response = await confirm(t, who);
+            expect(response.headers.get('set-cookie')).toBeNull();
+            expect(response.headers.get('cache-control')).toBe('no-store');
+            expect(response.status).toBe(200);
+            const html = await response.text();
+            expect(html).toContain('Sign in with your new address');
+            expect(html).not.toContain('id="account-email-confirm"');
+        }
+        expect(calls).toEqual([]);
+        expect(await kv.get('pro:ent:new@example.com')).toBe(before);
+        expect(await kv.get('pro:ent:old@example.com')).toBeNull();
+        const { default: Page } = await import('../src/pages/account/email.astro');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const render = (query: string) => container.renderToString(Page, {
+            request: new Request('https://gameonpaper.com/account/email?' + query), locals: { preview: true } as any,
+        });
+        const body = await render('t=' + t);
+        expect(body).toContain('Sign in with your new address');
+        expect(body).toContain('href="/pro/login"');
+        expect(body).not.toContain('id="account-email-confirm"');
+        expect(body).not.toContain('new@example.com');
+        expect(await render('moved=1')).not.toContain('Sign in with your new address');
+    });
+
     test('a change half-done holds the address until its own link finishes it', async () => {
         await seedOld();
         const t1 = await startEmailChange('old@example.com', 'new@example.com');

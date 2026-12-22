@@ -12,7 +12,7 @@ import { isFeatureEnabled } from '../../utils/features';
 import { mintProCookie, PRO_COOKIE, PRO_COOKIE_TTL_S } from '../../utils/pro';
 import { sessionCookie } from '../../utils/preview';
 import { proSessionEmail, readSignInForm } from '../../resources/pro';
-import { finishEmailChange } from '../../resources/account';
+import { emailChangeCompleted, finishEmailChange } from '../../resources/account';
 
 export const prerender = false;
 
@@ -22,21 +22,30 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 const secret = getSecret('PRO_COOKIE_SECRET');
 const signedIn = await proSessionEmail(Astro.request.headers.get('cookie'), secret);
+const token = Astro.url.searchParams.get('t') ?? '';
+let moved = false;
 if (Astro.request.method === 'POST') {
     const form = await readSignInForm(Astro.request);
     if (form === 'too-large') return new Response('Payload too large', { status: 413, headers: { 'Cache-Control': 'no-store' } });
     const r = await finishEmailChange(String(form?.get('t') ?? ''), signedIn);
-    const headers = new Headers({ Location: `/account?profile=email-${r.result === 'failed' ? 'retry' : r.result}#account-profile`, 'Cache-Control': 'no-store' });
-    if (r.result === 'done' && secret) headers.append('Set-Cookie', sessionCookie(PRO_COOKIE, await mintProCookie(r.to, secret), PRO_COOKIE_TTL_S, Astro.request.url));
-    return new Response(null, { status: 303, headers });
+    if (r.result !== 'moved') {
+        const headers = new Headers({ Location: `/account?profile=email-${r.result === 'failed' ? 'retry' : r.result}#account-profile`, 'Cache-Control': 'no-store' });
+        if (r.result === 'done' && secret) headers.append('Set-Cookie', sessionCookie(PRO_COOKIE, await mintProCookie(r.to, secret), PRO_COOKIE_TTL_S, Astro.request.url));
+        return new Response(null, { status: 303, headers });
+    }
+    moved = true;
+} else {
+    moved = await emailChangeCompleted(token).catch(() => false);
 }
-const token = Astro.url.searchParams.get('t') ?? '';
+const title = moved ? 'Email address changed' : 'Confirm your new address';
 ---
-<GenericPage title="Confirm your new address | Game on Paper" subtitle="Confirm a new email address" slug="/account/email" heading="Confirm your new address" noAnalytics
+<GenericPage title={title + " | Game on Paper"} subtitle={title} slug="/account/email" heading={title} noAnalytics
     breadcrumbs={[{ title: 'Account', url: '/account', active: false }, { title: 'New address', active: true }]}>
     <div class="container mb-4" id="account-email" data-flag={isFeatureEnabled('gop-plus', Astro.locals) ? 'gop-plus' : 'pro'}>
-        <h1 class="fs-3">Confirm your new address</h1>
-        {signedIn ? (
+        <h1 class="fs-3">{title}</h1>
+        {moved ? (
+            <p>This change is complete. <a href="/pro/login">Sign in with your new address</a>.</p>
+        ) : signedIn ? (
             <form method="post" action="/account/email">
                 <input type="hidden" name="t" value={token} />
                 <p>Your account moves to the address this link was sent to. You'll stay signed in here.</p>
