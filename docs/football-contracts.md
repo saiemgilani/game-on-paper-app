@@ -23,3 +23,46 @@ release before refreshing [captured fixtures](../astro/test/fixtures/README.md#c
 
 After the checks pass, run the standard evidence workflow on the deployed version. Confirm browser results, access
 gates and review decisions independently. This script never changes flags or publishes cards.
+
+## Auditing season extremes
+
+From `python/`, compare two complete Parquet captures for the same game set.
+Each argument accepts one season file or a folder with one Parquet per game.
+Keep captures outside Git. Pin the source revision and game list before
+running, then compare the reported game and play counts with that list.
+
+```sh
+uv run --locked python tools/football_extremes.py /data/replay --reference /data/release.parquet --target 401874295199
+```
+
+The denominator includes every play in the supplied cut, including overtime
+and penalties. No-play corrections count as recorded. Missing values, duplicate
+identities, a missing target and inconsistent probability changes stop the check.
+A changed reference comparison also exits nonzero. This is the starting
+offense's WPA in probability units, including on a turnover. Rank is one plus
+the count of strictly lower values before rounding. The page's Big Plays and
+Most Important Plays panels instead order one game by absolute impact.
+Do not recompute EPA from the two EP endpoints alone. Penalty attribution can
+change a play's reported EPA.
+
+For a regression, match the play IDs to the original ESPN summary and the
+processor response. Check nullified plays, scoring corrections and possession
+before comparing the API and rendered row. Compare the same game generation
+and note any settled copy. Neither Parquet proves the current page rendered
+that revision. The pinned Indiana–BYU interception (401874295199) ranked
+37th by WPA and seventh by EPA on the December 19, 2026 CFB replay.
+A new final or correction can legitimately change those ranks.
+
+## Checks that depend on producer timing
+
+- Before clearing `game-story-partial`, recheck the 2007–13 and 2024 CFB
+  story rebuild against the 42 known candidates. The 2024
+  `cfb/game_story_summary?season=2024&select=game_id,pbp_partial&limit=10000`
+  projection returned 400 on December 22. Verify the deployed snapshot,
+  true and false samples and the existing score-based fallback separately.
+- The cumulative EPA history check is in [preview release checks](preview-release-checks.md).
+  Reconfirm the five series against game totals before closing #147.
+- For #574, run `uv run --locked python -m tools.check_paper_index_refit --season 2026`
+  in `python/`. Wait for the championship and confirmation of the final
+  reprocessed play-by-play release. Review the training split before any fit.
+  An accepted refit requires matching SDK weights, parity fixture and both pins.

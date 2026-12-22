@@ -123,3 +123,35 @@ def test_disappearing_asset_is_retryable(monkeypatch):
     monkeypatch.setattr(nfl_usage.requests, "get", lambda *args, **kwargs: nullcontext(SimpleNamespace(status_code=404)))
     with pytest.raises(nfl_usage.ReleaseChanged):
         download("https://github.com/", {"size": 1})
+
+
+def test_default_board_and_individual_reads(monkeypatch):
+    import gzip
+    from urllib.parse import parse_qs, urlparse
+
+    capture = FIXTURE.with_name("usage-board-nfl-2025.json.gz")
+    with gzip.open(capture, "rt", encoding="utf-8") as stream:
+        release = json.load(stream)["usage_players"]
+    board = list(release)
+    calls = []
+
+    def reader(path):
+        query = parse_qs(urlparse(path).query)
+        if "player_id" in query:
+            calls.append(query["player_id"][0])
+            return page([r for r in release if r["player_id"] == calls[-1]])
+        assert query["opportunities__gte"] == ["30"]
+        assert query["order"] == ["-touch_share"]
+        assert query["limit"] == ["150"]
+        assert set(query["select"][0].split(",")) == set(release[0])
+        return page(board)
+
+    monkeypatch.setattr(nfl_usage, "api", reader)
+    result = nfl_usage.reader_views(2025, release)
+    assert result["passed"] and 2 <= len(calls) <= 4
+    board[0], board[1] = board[1], board[0]
+    result = nfl_usage.reader_views(2025, release)
+    assert result["wrong_ranks"] == 2 and not result["passed"]
+    board[0] = board[1]
+    with pytest.raises(ContractError, match="duplicate"):
+        nfl_usage.reader_views(2025, release)

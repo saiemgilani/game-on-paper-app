@@ -37,3 +37,20 @@ for game credits and season publication, then the `sdv-db` ingest for all
 eleven tables. Fresh finals may arrive between jobs. Recheck after those
 jobs settle and compare the published digests before escalating a persistent
 mismatch. A fresh timestamp alone does not clear a discrepancy.
+
+## Reader-facing checks
+
+For seasons from 2005, the player table result includes `views`. It checks
+the app's 30-opportunity floor, projected fields, descending touch-share order
+and 150-row limit against the same verified release. `wrong_rows` counts
+incorrect identities or values among the rows returned. `wrong_ranks` counts
+positions with the wrong share, including missing or extra positions. Rows
+with identical shares may trade places even at the cutoff, but identities
+must remain unique. The API supports one order key.
+
+The profile probes check the leader, the cutoff and first excluded player
+when present, plus a qualifier with multiple team stints when available.
+All season rows for each sampled player must match, including unqualified
+stints. Profile probes are bounded at four. The monitor checks origin reads.
+Separately verify rendered pages using an entitled preview after the same
+ingestion, since a stale page or teaser may differ from the origin response.

@@ -115,6 +115,70 @@ def api(path: str) -> Row:
     return response.json()
 
 
+# Mirror the default usage page request. The API accepts one order key,
+# so a tie can appear in either order, including across the page boundary.
+BOARD_COLUMNS = (
+    "season,pos_team_id,pos_team,player_id,player_name,position_group,games,"
+    "touch_share,target_share,first_down_share,opportunities,touches,rz_touches,"
+    "epa_per_opportunity,success_rate"
+)
+MIN_OPPORTUNITIES = 30
+BOARD_LIMIT = 150
+
+
+def reader_views(season: int, release: list[Row]) -> Row:
+    """Compare ranked data and bounded individual profile reads with the same published cut."""
+    base = f"nfl/usage_players?season={season}"
+    page = api(
+        f"{base}&opportunities__gte={MIN_OPPORTUNITIES}&order=-touch_share"
+        f"&select={BOARD_COLUMNS}&limit={BOARD_LIMIT}"
+    )
+    rows = page["data"]
+    qualified = [row for row in release if row["opportunities"] >= MIN_OPPORTUNITIES]
+    for row in qualified:
+        share = row["touch_share"]
+        if type(share) not in (int, float) or not 0 <= share <= 1:
+            raise ContractError("invalid qualified touch share")
+    ordered = sorted(qualified, key=lambda row: row["touch_share"], reverse=True)
+    expected = ordered[:BOARD_LIMIT]
+    if not isinstance(rows, list) or page["count"] != len(rows) or len(rows) > BOARD_LIMIT or page["next"] is not None:
+        raise ContractError("invalid leaderboard response")
+    if not rows and not expected:
+        return {"qualified": 0, "displayed": 0, "profiles": 0, "passed": True}
+    # The default board intentionally stops after the first page. Every
+    # displayed row must be a distinct qualifier at the correct share.
+    eligible = index(qualified, "usage_players", season) if qualified else {}
+    actual = index(rows, "usage_players", season) if rows else {}
+    columns = BOARD_COLUMNS.split(",")
+    wrong_rows = sum(
+        key not in eligible or any(not same(eligible[key][col], row[col]) for col in columns)
+        for key, row in actual.items()
+    )
+    wrong_ranks = abs(len(expected) - len(rows)) + sum(
+        not same(want["touch_share"], got["touch_share"])
+        for want, got in zip(expected, rows, strict=False)
+    )
+    # Sample the first player, both sides of the cutoff, and a multi-team
+    # player when possible. Profile reads include non-qualifying stints.
+    appearances = Counter(row["player_id"] for row in release if row["player_id"] is not None)
+    sample = [*ordered[:1], *ordered[BOARD_LIMIT - 1:BOARD_LIMIT + 1]]
+    multi = next((row for row in ordered if appearances[row["player_id"]] > 1), None)
+    if multi is not None:
+        sample.append(multi)
+    ids = list(dict.fromkeys(row["player_id"] for row in sample if row["player_id"] is not None))[:4]
+    wrong_profiles = 0
+    for player in ids:
+        profile = api(f"{base}&player_id={player}&limit={LIMIT}")
+        stints = [row for row in release if row["player_id"] == player]
+        if not compare("usage_players", season, stints, profile)["passed"]:
+            wrong_profiles += 1
+    return {
+        "qualified": len(ordered), "displayed": len(rows), "wrong_rows": wrong_rows,
+        "wrong_ranks": wrong_ranks, "profiles": len(ids), "wrong_profiles": wrong_profiles,
+        "passed": not (wrong_ranks or wrong_rows or wrong_profiles),
+    }
+
+
 def timestamp(value: Any) -> bool:
     try:
         return isinstance(value, str) and datetime.fromisoformat(value).tzinfo is not None
@@ -168,6 +232,9 @@ def check(table: str, season: int) -> Row:
     release = pl.read_parquet(data, n_rows=LIMIT).to_dicts()
     served = api(f"nfl/{table}?season={season}&limit={LIMIT}")
     result = compare(table, season, release, served)
+    if table == "usage_players" and season >= 2005:
+        views = reader_views(season, release)
+        result.update(views=views, passed=result["passed"] and views["passed"])
     if metadata(tag, filename)["digest"] != asset["digest"]:
         raise ReleaseChanged("release changed during comparison")
     return {"published": asset["updated_at"], "digest": asset["digest"], **result}

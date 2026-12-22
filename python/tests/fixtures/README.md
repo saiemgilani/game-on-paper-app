@@ -148,3 +148,13 @@ sha256 for its copy.
   2026-11-10, the `data` arrays keyed by league: wnba 2025 401736325, mbb 2026 401820775, wbb 2026 401805076 (two rows each, scored
   as of each game's own date). `test_game_expected_payload.py` checks the processor's counts equal them and its expected points sit
   within 5% (the cells above are a later as-of window). NBA 2023-24 is not built yet, so it has no rows here.
+
+## cfb_extreme_plays.json
+
+Selected fields from the December 19, 2026 CFB ESPN capture replayed at
+sportsdataverse-py bd9bd8942eab. The full replay has 161,353 plays in 929
+games. Keep the union of plays at or below the unrounded WPA or EPA of
+401874295199, plus the first overtime and first Penalty rows ordered by
+(game_id, id). Deduplicate and sort on that pair. The resulting 45 rows
+preserve both ranks for this play only. They are not a full game history.
+See [football checks](../../../docs/football-contracts.md) for the full replay.
