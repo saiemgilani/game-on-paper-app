@@ -48,8 +48,8 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     { what: 'Season Search', plus: page('/search/seasons'), off: ['stat-search'], words: /^Season Search$/ },
     { what: 'all-time boards', plus: page('/all-time/players/passing'), off: ['all-time-leaderboards'], words: /all-time player boards/ },
     // basketball's (ACC-2026-0360): its own flag, and a league whose pages are live (with every league off each board is the 404)
-    { what: 'basketball all-time boards', plus: page('/nba/all-time/players/pts', '/wbb/all-time/players/pts_pg'), off: ['bball-all-time'], words: /^the all-time basketball boards$/ },
-    { what: 'basketball all-time boards, no league live', plus: page('/nba/all-time/players/pts'), off: ['nba', 'wnba', 'mbb', 'wbb'], words: /^the all-time basketball boards$/ },
+    { what: 'basketball all-time boards', plus: page('/nba/all-time/players/pts', '/wbb/all-time/players/pts_pg'), off: ['bball-all-time'], words: /^the basketball career boards$/ },
+    { what: 'basketball all-time boards, no league live', plus: page('/nba/all-time/players/pts'), off: ['nba', 'wnba', 'mbb', 'wbb'], words: /^the basketball career boards$/ },
     { what: 'Usage boards', plus: page('/year/2025/players/usage', '/nfl/year/2025/players/usage'), off: ['usage-leaderboard'], words: /^the player Usage boards$/ },
     { what: 'college rankings views', plus: page('/rankings?view=movement', '/rankings?view=volatility', '/rankings?view=gop'), off: ['rankings-analytics'], words: /^the college poll Movement, Volatility and GoP vs Polls views$/ },
     ...['rankings-analytics', 'nfl'].map((off) => ({ what: `GoP Power Rankings, ${off} off`, plus: page('/nfl/rankings'), off: [off], words: /^the NFL GoP Power Rankings$/ })),

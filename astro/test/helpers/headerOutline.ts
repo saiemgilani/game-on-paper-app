@@ -63,8 +63,8 @@ export function describeBballNav(league: string, expected: { allOn: string[]; al
         });
         // college adds its impact board, RAPM alone (owner 2026-12-11, NM-0374: "BPM free, rest Plus"); the pros' stays free (BPM)
         const college = league === 'mbb' || league === 'wbb';
-        test("'gop-plus' launched: the WAR, Shot Making, All-Time, Lineups, Shot Charts and Game Finder entries (and college's Impact) read (Plus), for a viewer without Plus too", async () => {
-            const sold = college ? /^(  (?:Impact \(RAPM\)|Wins Above Replacement|Shot Making|All-Time|Lineups|Shot Charts|Game Finder)) / : /^(  (?:Wins Above Replacement|Shot Making|All-Time|Lineups|Shot Charts|Game Finder)) /;
+        test("'gop-plus' launched: the WAR, Shot Making, Career Leaders, Lineups, Shot Charts and Game Finder entries (and college's Impact) read (Plus), for a viewer without Plus too", async () => {
+            const sold = college ? /^(  (?:Impact \(RAPM\)|Wins Above Replacement|Shot Making|Career Leaders|Lineups|Shot Charts|Game Finder)) / : /^(  (?:Wins Above Replacement|Shot Making|Career Leaders|Lineups|Shot Charts|Game Finder)) /;
             const marked = expected.allOn.map((l) => l.replace(sold, '$1 (Plus) '));
             expect(marked.filter((l) => l.includes('(Plus)'))).toHaveLength(college ? 7 : 6);
             expect(await render({ 'gop-plus': true })).toEqual(marked);

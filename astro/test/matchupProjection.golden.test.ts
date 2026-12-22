@@ -61,7 +61,6 @@ vi.mock('../src/resources/sdv', async (orig) => {
         retrieveTeamSeasonInformation: async () => null,
         retrieveMatchupHistory: async () => [],
         retrieveFpiWeekly: async () => [], // 'pregame-models': another preview flag's reads
-        retrieveRecruitingProjection: async () => [],
     };
 });
 

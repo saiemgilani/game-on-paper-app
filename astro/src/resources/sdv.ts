@@ -582,8 +582,8 @@ export async function retrieveTeamTalent({ season, team_ids }: { season: number,
     }
 }
 
-const PREGAME_MODELS_LIMIT = 100; // a team-season is at most 18 weekly snapshots, and one projection
-const PREGAME_MODELS_TIMEOUT_MS = 5_000; // extra tables: a stalled read gives up its table instead of holding the page
+const PREGAME_MODELS_LIMIT = 100; // a team-season is at most 18 weekly snapshots
+const PREGAME_MODELS_TIMEOUT_MS = 5_000; // an extra table: a stalled read gives it up instead of holding the page
 
 /** One team-season of a 'pregame-models' table: `[]` without rows; null when the read fails or fills its limit (the API cuts there and still answers `next: null`). */
 async function readTeamSeason<T>(table: string, select: string, { season, team_id }: { season: number, team_id: string | number }): Promise<T[] | null> {
@@ -602,12 +602,6 @@ async function readTeamSeason<T>(table: string, select: string, { season, team_i
 
 /** cfb.fpi_weekly: every weekly FPI snapshot of one team-season ('pregame-models'). Which one a page may show is utils/pregameModels.ts pickSnapshot's. */
 export const retrieveFpiWeekly = (q: { season: number, team_id: string | number }) => readTeamSeason<FpiWeek>('fpi_weekly', FPI_WEEK_COLUMNS.join(','), q);
-
-/**
- * cfb.recruiting_proj: the season's projected win total ('pregame-models'), a ridge fit on earlier seasons only from what is
- * known in the preseason: talent composite, blue-chip ratio, returning production and prior wins. 2016 on.
- */
-export const retrieveRecruitingProjection = (q: { season: number, team_id: string | number }) => readTeamSeason<{ pred_wins: number | null }>('recruiting_proj', 'team_id,pred_wins', q);
 
 export interface SDVTeamScheduleRequest {
     game_id?: string | number

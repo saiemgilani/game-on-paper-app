@@ -94,7 +94,7 @@ export interface BasketballPlayerLdSpec {
 }
 
 /**
- * An all-time board ('bball-all-time'): the league's top careers as a Dataset over the seasons they span (first season's
+ * A career board ('bball-all-time'): the league's top careers as a Dataset over the seasons they span (first season's
  * label to the latest, as `seasonCoverage` writes them), measuring the box totals and rates the table shows.
  */
 export function basketballAllTimeJsonLd(league: BasketballLeague, name: string, description: string, path: string, firstSeason: number) {
@@ -102,7 +102,7 @@ export function basketballAllTimeJsonLd(league: BasketballLeague, name: string, 
     return {
         '@context': 'https://schema.org',
         ...dataset(name, description, abs(path), `${from}/..`),
-        keywords: ['basketball', 'career leaders', 'all-time leaders', 'points', 'rebounds', 'assists'],
+        keywords: ['basketball', 'career leaders', 'points', 'rebounds', 'assists'],
         variableMeasured: ['Games', 'Minutes', 'Points', 'Rebounds', 'Assists', 'Per game', 'Per 36 minutes']
             .map((v) => ({ '@type': 'PropertyValue', name: v })),
     };

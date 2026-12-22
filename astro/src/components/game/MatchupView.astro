@@ -8,7 +8,6 @@ import MatchupHistoryTable from './MatchupHistoryTable.astro';
 import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
 import type { PregameModels } from '../../utils/pregameModels';
 import FpiRatings from './FpiRatings.astro';
-import ProjectedWins from './ProjectedWins.astro';
 
 interface Props {
     homeTeamSeason: SDVTeamSeasonInformation | null
@@ -20,7 +19,7 @@ interface Props {
     colors?: ThemedGameColors
     /** 'pregame-talent': each team's talent composite and blue-chip ratio for the game's season (null: the team has no row). Absent: no table. */
     talent?: { season: number, home: SDVTeamTalent | null, away: SDVTeamTalent | null }
-    /** 'pregame-models': each team's FPI, free, and preseason projected wins, Plus (routes/pregameModels.ts). Absent: neither. */
+    /** 'pregame-models': each team's ESPN FPI (routes/pregameModels.ts). Absent: not read. */
     models?: PregameModels
 }
 
@@ -356,11 +355,10 @@ const matchupData = [
                 )
             }
             {
-                models && (models.fpi || models.wins) && (
+                models?.fpi && (
                     <div class="mb-3" data-flag="pregame-models">
                         <div class="h3 text-center"><Fragment set:html={produceTeamLogoLink(awayTeamSeason?.team, "h3", false, "35px", league)} /> vs <Fragment set:html={produceTeamLogoLink(homeTeamSeason?.team, "h3", false, "35px", league)} /> Model Ratings</div>
-                        {models.fpi && <FpiRatings fpi={models.fpi} seasons={models.seasons} />}
-                        {models.wins && <ProjectedWins wins={models.wins} seasons={models.seasons} />}
+                        <FpiRatings fpi={models.fpi} seasons={models.seasons} />
                     </div>
                 )
             }

@@ -91,13 +91,13 @@ three columns `retrieveTeamTalent` selects: `team_id`, `talent_composite`, `blue
 **Used by:** `test/preGamePage.render.test.ts` ('pregame-talent').
 
 ## `cfb-pregame-models.json.gz`
-`{ fpi_weekly, recruiting_proj }`: every row of `cfb.fpi_weekly` (195) and `cfb.recruiting_proj` (8) for twelve team-seasons:
+`{ fpi_weekly }`: every row of `cfb.fpi_weekly` (195) for twelve team-seasons:
 2026 UCLA, Purdue, Army and Navy; 2025 Georgia and Alabama; 2022 Georgia and Ohio State; 2020 and 2018 Georgia; 2019 LSU;
 2018 Notre Dame. `fpi_weekly` is cut to the columns `retrieveFpiWeekly` selects, plus the keys, `fpirank` (stale on Notre
-Dame's rows) and `numwins` / `numlosses`, which say how many games a snapshot has counted. 2026 has no projection rows.
+Dame's rows) and `numwins` / `numlosses`, which say how many games a snapshot has counted.
 
-**Provenance (2026-12-16):** `GET data.sportsdataverse.org/v1/cfb/fpi_weekly?season=<s>&limit=5000` and
-`/v1/cfb/recruiting_proj?limit=5000`, values unedited. The kickoffs in the test are `cfb.schedule`'s `start_date`.
+**Provenance (2026-12-16):** `GET data.sportsdataverse.org/v1/cfb/fpi_weekly?season=<s>&limit=5000`, values
+unedited. The kickoffs in the test are `cfb.schedule`'s `start_date`.
 
 **Used by:** `test/pregameModels.test.ts` ('pregame-models').
 

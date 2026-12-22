@@ -16,7 +16,7 @@ describeBballNav('wbb', {
         '  Wins Above Replacement /wbb/leaderboards?board=value',
         '  Shot Making /wbb/leaderboards?board=poe',
         '  Recent Form /wbb/leaders',
-        '  All-Time /wbb/all-time/players/pts',
+        '  Career Leaders /wbb/all-time/players/pts',
         '  # Teams',
         '  Team Ratings /wbb/leaderboards?board=teams&group=ratings',
         '  Four Factors /wbb/leaderboards?board=teams&group=factors',
@@ -96,7 +96,7 @@ describeBballNav('wbb', {
             '  Bracketology /wbb/bracketology',
         ],
         'bball-all-time': [
-            '  All-Time /wbb/all-time/players/pts',
+            '  Career Leaders /wbb/all-time/players/pts',
         ],
         'game-finder': [
             '  Game Finder /wbb/games/find',

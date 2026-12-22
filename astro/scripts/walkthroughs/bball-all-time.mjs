@@ -1,4 +1,4 @@
-// Basketball all-time boards ('bball-all-time'; the evidence build forces every 'preview' flag on): open the NBA points
+// Basketball career boards ('bball-all-time'; the evidence build forces every 'preview' flag on): open the NBA points
 // board, check it shows careers in rank order (or says it is unavailable, or has no careers yet),
 // then switch boards by the category select and land on the NBA points-per-game board, and open the WNBA rebounds board.
 // A reader without Plus gets the teaser ('plus-teasers'): the first rows and the Plus card, which this accepts.

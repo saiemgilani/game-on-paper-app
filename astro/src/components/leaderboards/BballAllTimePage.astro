@@ -1,6 +1,6 @@
 ---
 /**
- * The basketball all-time player boards (ACC-2026-0360, 'bball-all-time'): football's AllTimePage (S17) over the top
+ * The basketball career boards (ACC-2026-0360, 'bball-all-time'; "Career", not "All-Time": ACC-2026-0411): football's AllTimePage (S17) over the top
  * 100 careers of `{lg}.player_career_box`, with Season Search's basketball table (team logos by era, ESPN names as plain
  * text: an ESPN id alone can't promise a player page). Read by routes/allTime.ts loadBballAllTime, which also sets the
  * cache policy. A Plus board as football's, teased the same way ('plus-teasers').
@@ -40,9 +40,9 @@ const pageUrl = `/${league}/all-time/players/${category}`;
 const leagueName = LEAGUES[league].name;
 const firstLabel = seasonLabelFor(league, BBALL_ALL_TIME_FIRST[league]);
 const pronoun = BASKETBALL[league].pronoun;
-const h1 = `All-Time ${title} Leaders`;
+const h1 = `Career ${title} Leaders`;
 const description = `The top ${BBALL_ALL_TIME_LIMIT} ${leagueName} careers by ${title.toLowerCase()} since ${firstLabel}, from ESPN box scores.`;
-const dataset = basketballAllTimeJsonLd(league, `All-Time ${leagueName} ${title} Leaders`, description, pageUrl, BBALL_ALL_TIME_FIRST[league]);
+const dataset = basketballAllTimeJsonLd(league, `Career ${leagueName} ${title} Leaders`, description, pageUrl, BBALL_ALL_TIME_FIRST[league]);
 
 // 'plus-teasers': a reader without Plus gets the board's first rows and the Plus card, marked as a paywall (middleware's Plus
 // gate), counted on the rows the table shows: a missing or empty read, or a board no longer than the teaser, is shown as it is
@@ -70,12 +70,12 @@ const wnbaDarkCss = wnbaDarkLogoCss(league, teamCells);
 const darkIds = bballDarkLogoIds(league, teamCells.map((t) => t.id));
 
 const breadcrumbs: PageBreadcrumb[] = [
-    { title: "All-Time", active: false },
+    { title: "Career Leaders", active: false },
     { title, url: pageUrl, active: true },
 ];
 ---
 
-<GenericPage title={`All-Time ${leagueName} ${title} Leaders Since ${firstLabel} | Game on Paper`} subtitle={`Career ${title.toLowerCase()} since ${firstLabel}`} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
+<GenericPage title={`Career ${leagueName} ${title} Leaders | Game on Paper`} subtitle={`Career ${title.toLowerCase()} since ${firstLabel}`} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
     <div class="container" data-flag="bball-all-time">
         <div class="row mb-3">
             <div class="col-lg-6 col-12 mb-3 mb-lg-0">
