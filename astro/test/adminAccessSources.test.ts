@@ -48,7 +48,7 @@ test('only fixed metadata is read, including the previous release used by the MB
 test('reports only cap readability, including when the renderer would refuse private fields', async () => {
     const file = JSON.parse(readFileSync(new URL('./fixtures/nba-team-cap.json', import.meta.url), 'utf8'));
     read.mockResolvedValueOnce({ ok: true, file });
-    expect((await (await check(owner)).json()).netsCap).toBe('present');
+    expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'present' });
     read.mockResolvedValueOnce({ ok: true, file: { ...file, admin_only_fields: ['unrecognized'] } });
-    expect((await (await check(owner)).json()).netsCap).toBe('unsupported');
+    expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'unsupported' });
 });
