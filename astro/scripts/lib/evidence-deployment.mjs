@@ -2,7 +2,7 @@ import { ownerRoute } from './flag-evidence-checks.mjs';
 
 // The preview is never cached. The public half of a comparison can legitimately
 // serve a previous build, so only preview document responses identify the run.
-export function deploymentTracker(commit, base, onConflict) {
+export function deploymentTracker(commit, base, onConflict, deployId = '') {
     const versions = new Map();
     const seen = new Set();
     let conflict = false;
@@ -34,7 +34,10 @@ export function deploymentTracker(commit, base, onConflict) {
             if (!versions.has(route)) versions.set(route, new Set());
             versions.get(route).add(version);
             seen.add(version);
-            if (seen.size > 1 || !version.startsWith(commit + '-')) superseded(route);
+            // A second successful deployment can serve the same source revision.
+            if (seen.size > 1 || !version.startsWith(commit + '-') || (deployId && version !== commit + '-' + deployId)) {
+                superseded(route);
+            }
         },
         forRoutes(routes) {
             for (const route of routes) {
@@ -50,9 +53,28 @@ export function deploymentTracker(commit, base, onConflict) {
 export function currentDeployment(index, latest) {
     if (index.method === 'local-build') return true;
     const cards = Object.values(index.flags);
-    return index.method === 'production-preview' && cards.length > 0 && cards.every(card =>
-        card.routes?.length && card.routes.every(route => {
-            const versions = card.servedVersions?.[route];
-            return Array.isArray(versions) && versions.length === 1 && versions[0] === latest;
-        }));
+    return index.method === 'production-preview' && cards.length > 0 && cards.every(card => servesBuild(card, latest));
+}
+
+function servesBuild(card, build) {
+    return Array.isArray(card?.routes) && card.routes.length > 0 && card.routes.every(route => {
+        const versions = card.servedVersions?.[route];
+        return Array.isArray(versions) && versions.length === 1 && versions[0] === build;
+    });
+}
+
+// The top level describes the last writer, which can be a partial refresh.
+// Compare each card to the checked-out manifest. A live game can add a route.
+export function publicationProblems(index, build, expected) {
+    const commit = build.split('-')[0];
+    const problems = [];
+    if (index.commit !== commit || index.method !== 'production-preview') problems.push('index');
+    const flags = index.flags ?? {};
+    for (const [name, manifest] of Object.entries(expected)) {
+        const card = flags[name];
+        if (!card || card.method !== 'production-preview' || card.commit !== commit
+            || card.manifestDigest !== manifest.manifestDigest || !servesBuild(card, build)
+            || !manifest.routes.every(route => card.routes.includes(route))) problems.push(name);
+    }
+    return problems.concat(Object.keys(flags).filter(name => !Object.hasOwn(expected, name)));
 }

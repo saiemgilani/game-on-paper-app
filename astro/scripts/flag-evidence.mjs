@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 // The nightly flag evidence job (.github/workflows/flag-evidence.yml): one evidence card per 'preview' flag in
 // src/utils/flagEvidence.ts, written as <out>/<flag>/evidence.json plus shared screenshots and an index.json.
 // Spec: ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §2 (checks E1-E6, E10; the Flags tab joins
@@ -31,7 +30,7 @@ import { freemem, tmpdir } from 'node:os';
 import { delimiter, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createServer } from 'vite';
+import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import { checkSample } from './lib/evidence-samples.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
@@ -65,16 +64,7 @@ const say = (m) => console.log(`[flag-evidence] ${m}`);
 const now = new Date();
 
 // ---------------------------------------------------------------- the manifest (TypeScript, loaded through vite)
-const vite = await createServer({
-    root: ASTRO, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false },
-    resolve: { alias: { 'cloudflare:workers': join(ASTRO, 'test/stubs/cloudflare-workers.ts') } },
-});
-let FLAG_EVIDENCE, FLAGS, UNKNOWN, API, flagGroups;
-try {
-    ({ FLAG_EVIDENCE, UNKNOWN } = await vite.ssrLoadModule('/src/utils/flagEvidence.ts'));
-    ({ FLAGS, flagGroups } = await vite.ssrLoadModule('/src/features/flags/registry.ts'));
-    API = new URL('.', (await vite.ssrLoadModule('/src/utils/league.ts')).LEAGUES.cfb.sdvApiBase).toString();
-} finally { await vite.close(); }
+const { FLAG_EVIDENCE, FLAGS, UNKNOWN, API, flagGroups } = await evidenceRegistry(ASTRO);
 
 // each flag's own comment in its owner file, carried on its card and index entry (what the ready-to-proof email says it does)
 const FEATURES_SRC = flagSource(ASTRO);
@@ -98,7 +88,7 @@ if (entries['bball-latest-strip'] && !opt['no-browser']) {
     if (strip.routes.includes(liveRoute)) liveRoute = null;
     if (liveRoute) entries['bball-latest-strip'] = { ...strip, routes: [liveRoute, ...strip.routes] };
 }
-const digest = (f) => createHash('sha256').update(JSON.stringify(FLAG_EVIDENCE[f])).digest('hex');
+const digest = (f) => manifestDigest(FLAG_EVIDENCE[f]);
 // Order work only. Never reuse measurements from another deployment.
 const previous = process.env.FLAG_EVIDENCE_PREVIOUS;
 const last = previous && existsSync(previous) ? JSON.parse(readFileSync(previous, 'utf8')).flags : {};
@@ -441,7 +431,15 @@ function lighthouseRun(cli, url, port, reportPath) {
 }
 
 // called at the end, once everything writeCards reads is defined
+// Append as routes finish so an interrupted run still shows where the time went.
+// Keep diagnostics in the workflow artifact, separate from published verdicts.
+function timing(phase, route, started, runs) {
+    appendFileSync(join(OUT, 'timings.jsonl'), JSON.stringify({ phase, route, ms: Date.now() - started, runs }) + '\n');
+}
+
 async function runBrowser() {
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(join(OUT, 'timings.jsonl'), '');
     if (!process.env.ADMIN_PASS) { console.error('ADMIN_PASS is needed to mint the preview cookie (or pass --no-browser)'); process.exit(2); }
     cookie = mintPreviewCookie(process.env.ADMIN_PASS);
     if (SEEDED) proCookie = mintProCookie(FIXTURE_EMAIL, process.env.PRO_COOKIE_SECRET);
@@ -461,6 +459,7 @@ async function runBrowser() {
         }
         await pool(routes, POOL, async (route, k) => {
             if (deployment?.conflicted) return;
+            const started = Date.now();
             pages[route] = { preview: {}, public: {} };
             for (const surface of ['preview', 'public']) {
                 for (const d of DEVICES) pages[route][surface][d.name] = await loadWithRetry(browser, route, d, surface);
@@ -475,6 +474,7 @@ async function runBrowser() {
                     panels.set(route + ':' + d.name, panelResult(load, route));
                 }
             }
+            timing('page', route, started);
             say(`page ${k + 1}/${routes.length} ${route}`);
         });
     } finally { await browser.close(); }
@@ -557,6 +557,7 @@ async function runBrowser() {
                 continue;
             }
             const site403 = routes.some((r) => r.split('#')[0] === path && Object.values(pages[r].preview).some((l) => l.status === 403 && !l.blocked));
+            const started = Date.now();
             await closeChrome();
             let port;
             // a launch that fails costs this path, never the paths after it, and leaves it not measured, not failed
@@ -570,6 +571,7 @@ async function runBrowser() {
             for (let i = 0; i < RUNS; i++) {
                 let run;
                 for (let attempt = 0; ; attempt++) {
+                    if (deployment?.conflicted) return;
                     run = await lighthouseRun(cli, `${BASE}/preview${path}`, port, join(tmp, `r${i}.json`));
                     if (site403 && run.blocked) run = { error: run.error };
                     if (!run.blocked || attempt >= RETRIES) break;
@@ -583,6 +585,7 @@ async function runBrowser() {
                 ? { cls: median(ok.map((r) => r.cls)), lcp: median(ok.map((r) => r.lcp)), runs: ok.length }
                 : runs.length && runs.every((r) => r.blocked) ? { blocked: true, runs: 0 }
                 : { error: runs.find((r) => !r.blocked)?.error ?? runs[0]?.error ?? 'no runs', runs: 0 };
+            timing('lighthouse', path, started, measured[path].runs);
             // free memory in the log, so the next leak shows as a falling number instead of a runner that vanishes
             say(`lighthouse ${k + 1}/${paths.length} ${path}${measured[path].blocked ? ' (every run blocked by Cloudflare)' : ''} · ${(freemem() / 2 ** 30).toFixed(1)} GiB free`);
         }
@@ -766,7 +769,7 @@ const deployment = LOCAL || opt['no-browser'] ? null : deploymentTracker(commit,
     mkdirSync(OUT, { recursive: true });
     writeFileSync(join(OUT, 'superseded.json'), JSON.stringify(conflict));
     say('Production deployment changed or could not be verified. Retaining the previously published evidence.');
-});
+}, process.env.FLAG_EVIDENCE_DEPLOY_ID);
 let index;
 const cards = new Map();
 function writeCards() {

@@ -154,6 +154,7 @@ jobs:
           # unset = no session, and they stay not measured
           JOURNEY_KEY: ${{ secrets.JOURNEY_KEY }}
           FLAG_EVIDENCE_STEP_MINUTES: '200'
+          FLAG_EVIDENCE_DEPLOY_ID: ${{ github.event.workflow_run.id }}
           GH_TOKEN: ${{ github.token }}
           FLAGS_INPUT: ${{ inputs.flags }}
           RUNS_INPUT: ${{ inputs.runs }}
@@ -293,7 +294,7 @@ jobs:
               rm -rf "$wt/flag-evidence"
               mkdir -p "$wt/flag-evidence" && cp -r "$src"/. "$wt/flag-evidence/"
               # A later partial publish merges only selected cards. Keep the run-wide queue in artifacts.
-              rm -f "$wt/flag-evidence/review.json"
+              rm -f "$wt/flag-evidence/review.json" "$wt/flag-evidence/timings.jsonl"
             else
               # merge this run's flags into the published set; index.json is rebuilt from every card
               mkdir -p "$wt/flag-evidence/shots"
@@ -337,6 +338,9 @@ jobs:
                 exit 0
               fi
             fi
+            if [ -z "$FLAGS_INPUT" ] && [ "$(jq -r .method "$src/index.json")" = production-preview ]; then
+              node astro/scripts/check-evidence-publication.mjs "$wt/flag-evidence/index.json" "$latest"
+            fi
             g push -q origin HEAD:refs/heads/pr-previews && break
             [ "$attempt" = 5 ] && exit 1
             g fetch -q --filter=blob:none origin pr-previews
@@ -344,6 +348,12 @@ jobs:
             stage
             g commit -qm "chore(previews): flag evidence $(date -u +%Y-%m-%dT%H:%MZ)"
           done
+          # Other jobs write PR media to this branch. Compare just the remote index blob.
+          g fetch -q --filter=blob:none origin pr-previews
+          if [ "$(g rev-parse FETCH_HEAD:flag-evidence/index.json)" != "$(g rev-parse HEAD:flag-evidence/index.json)" ]; then
+            echo "::error::Remote evidence index differs from the measured publication."
+            exit 1
+          fi
           verify >> "$GITHUB_STEP_SUMMARY"
           echo "Published $(jq '.flags | length' "$src/index.json") measured cards from $(jq -r .method "$src/index.json")." >> "$GITHUB_STEP_SUMMARY"
           echo "published https://raw.githubusercontent.com/${{ github.repository }}/$(g rev-parse HEAD)/flag-evidence/index.json" >> "$GITHUB_STEP_SUMMARY"
