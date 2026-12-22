@@ -1,0 +1,102 @@
+---
+export const prerender = false;
+
+import GenericPage from '../../layouts/GenericPage.astro';
+import { isAdminOwner } from '../../utils/adminAuth';
+import { isFeatureEnabled } from '../../utils/features';
+import { PRO_ADDONS } from '../../utils/pro';
+import { audiences, inspect, samples, selection, surfaces } from '../../admin/accessPolicy';
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+if (!isAdminOwner(Astro.locals) || !isFeatureEnabled('admin-access', Astro.locals))
+    return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+const query = Astro.url.searchParams;
+const view = selection(query);
+if (!view) return new Response('Unknown plan or surface', { status: 400, headers: { 'Cache-Control': 'no-store' } });
+const selected = samples.find(s => s.path === query.get('page') && !s.matrixOnly);
+const params = new URLSearchParams({ admin_view: 'preview', surface: view.surface, tier: view.tier });
+for (const addon of view.addons) params.append('addon', addon);
+const frame = selected && inspect(selected, view);
+const readable = (access: string) => access === 'Open' || access === 'Teaser';
+const labels = { public: 'Live flags', preview: 'Preview flags', launch: 'Preview + Plus launched' };
+const rows = samples.map(sample => ({
+    sample, results: audiences.map(tier => ({ tier, ...inspect(sample, { ...view, tier }) })),
+}));
+const title = 'Route access';
+---
+<GenericPage title="Route access | Game on Paper" subtitle={title} slug="/admin/access" breadcrumbs={[]} heading={title} noAnalytics>
+    <main class="container py-3" data-flag="admin-access">
+        <a href="/admin?admin_view=preview">← Admin</a>
+        <h2 class="mt-3">Route access</h2>
+        <p>Compare plans using the same feature and subscription rules as the site. Previews are read-only and never use a customer account.</p>
+        <form method="get" class="row g-3 align-items-end mb-4">
+            <input type="hidden" name="admin_view" value="preview" />
+            {selected && <input type="hidden" name="page" value={selected.path} />}
+            <label class="col-sm-3">View as
+                <select name="tier" class="form-select text-capitalize">
+                    {audiences.map(t => <option value={t} selected={view.tier === t}>{t}</option>)}
+                </select>
+            </label>
+            <label class="col-sm-4">Availability
+                <select name="surface" class="form-select">
+                    {surfaces.map(s => <option value={s} selected={view.surface === s}>{labels[s]}</option>)}
+                </select>
+            </label>
+            <fieldset class="col-sm-3">
+                <legend class="fs-6">Pro add-ons</legend>
+                {PRO_ADDONS.map(a => <label class="me-2 text-capitalize"><input type="checkbox" name="addon" value={a} checked={view.addons.includes(a)} /> {a}</label>)}
+            </fieldset>
+            <div class="col-sm-2"><button class="btn btn-primary w-100">Apply</button></div>
+        </form>
+        {selected && frame && <section id="snapshot" class="mb-4">
+            <a class="float-end" href={'/admin/access?' + params}>Close</a>
+            <h3 class="h5">{selected.name} · {view.tier}</h3>
+            <p class="small">{selected.path} · {labels[view.surface]} · {frame.reason}</p>
+            {readable(frame.access) && <iframe title={selected.name + ' as ' + view.tier} sandbox="" referrerpolicy="no-referrer"
+                class="w-100 border rounded" height="560" src={'/admin/access?' + params + '&frame=' + encodeURIComponent(selected.path)} />}
+        </section>}
+        <label class="d-block mb-2">Filter routes
+            <input id="route-filter" type="search" class="form-control" placeholder="Search by name or path" />
+        </label>
+        <p class="small">Open means the gate allows this example. Data availability can still vary. Teaser shows limited rows. Plus requires a subscription. Restricted requires another plan or add-on. Off means a feature is disabled.</p>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Plan comparison">
+            <table class="table table-sm align-middle">
+                <caption>Example routes by plan. Only read-only page examples have a Preview link. Scripts and forms are disabled.</caption>
+                <thead><tr><th scope="col">Route</th>
+                    <th scope="col">As {view.tier}</th>
+                    {audiences.map(t => <th scope="col" class:list={['text-capitalize', { chosen: t === view.tier }]}>{t}</th>)}
+                </tr></thead>
+                <tbody>
+                    {rows.map(({ sample, results }) => {
+                        const current = results.find(r => r.tier === view.tier)!;
+                        return <tr data-route={sample.name + ' ' + sample.path}>
+                            <th scope="row">{sample.name}<small class="d-block fw-normal">{sample.path}</small></th>
+                            <td><strong class="d-lg-none d-block">{current.access}</strong>{!sample.matrixOnly && readable(current.access)
+                                ? <a aria-label={'Preview ' + sample.path + ' as ' + view.tier} href={'/admin/access?' + params + '&page=' + encodeURIComponent(sample.path) + '#snapshot'}>Preview</a>
+                                : <small>{sample.matrixOnly ? 'Policy only' : current.reason}</small>}</td>
+
+                            {results.map(r => <td class:list={{ chosen: r.tier === view.tier }} title={r.reason}>{r.access}</td>)}
+                        </tr>;
+                    })}
+                </tbody>
+            </table>
+        </div>
+        <p id="no-results" hidden>No matching routes.</p>
+    </main>
+</GenericPage>
+<style>
+    .chosen { background: rgba(55, 143, 217, .16); font-weight: 600; }
+    th small { overflow-wrap: anywhere; min-width: 10rem; max-width: 24rem; }
+    td { white-space: nowrap; }
+    td small { white-space: normal; }
+</style>
+<script>
+    const search = document.querySelector<HTMLInputElement>('#route-filter')!;
+    const routes = [...document.querySelectorAll<HTMLElement>('tr[data-route]')];
+    search.addEventListener('input', () => {
+        const term = search.value.trim().toLowerCase();
+        for (const row of routes) row.hidden = !row.dataset.route?.toLowerCase().includes(term);
+        document.getElementById('no-results')!.hidden = routes.some(row => !row.hidden);
+    });
+</script>
