@@ -22,8 +22,8 @@ interface Props {
 const { season, board, metric, rows, seasonView, allTime = false } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const careers = season === undefined && !allTime;
-const def = { ...COACH_BOARDS[board], columns: coachBoardColumns(COACH_BOARDS[board], league) };
-const sortKey = resolveCoachSort(board, metric, league);
+const def = { ...COACH_BOARDS[board], columns: coachBoardColumns(COACH_BOARDS[board], league, allTime) };
+const sortKey = resolveCoachSort(board, metric, league, allTime);
 const sortColumn = def.columns.find((c) => c.key === sortKey) ?? def.columns[0];
 
 const minPlays = careers ? COACH_MIN_PLAYS.careers : COACH_MIN_PLAYS.season;
@@ -31,7 +31,9 @@ const minPlays = careers ? COACH_MIN_PLAYS.careers : COACH_MIN_PLAYS.season;
 const floor = coachGamesFloor(def, sortColumn, careers);
 const minGames = floor && { key: floor.key, min: floor.min };
 const gamesLabel = floor?.label;
-const split = splitByMinPlays(sortCoachRows(rows, sortColumn), minPlays, minGames);
+// the all-time list is cut, sometimes inside a tie (a rate of 100%), so ties go by plays; sortCoachRows keeps the order of equal rows
+const ordered = allTime ? rows.toSorted((a, b) => (numericValue(b, 'plays') ?? 0) - (numericValue(a, 'plays') ?? 0)) : rows;
+const split = splitByMinPlays(sortCoachRows(ordered, sortColumn), minPlays, minGames);
 const { qualified } = split;
 const partial = allTime ? [] : split.partial;
 // ranked and shaded over every season that qualifies, then cut to the page's length
@@ -112,7 +114,7 @@ function formatTeamStrings(teams?: string | number | null): string {
     <div class="row mb-3">
         <div class={paged ? 'col-12 coach-paged' : 'col-12'}>
             {rows.length === 0 && (
-                <p class="text-muted coach-empty">No head coach data {careers ? 'yet' : `for the ${season} season yet`}. It is published once the season's play-by-play has been processed.</p>
+                <p class="text-muted coach-empty">No head coach data {careers || allTime ? 'yet' : `for the ${season} season yet`}. It is published once the season's play-by-play has been processed.</p>
             )}
             {rows.length > 0 && (
             <div class="table-responsive">

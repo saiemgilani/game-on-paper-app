@@ -30,7 +30,7 @@ const def = COACH_BOARDS[board];
 const copy = COACH_BOARD_COPY[board];
 
 // the page fetches so the Dataset's coverage can come from the rows themselves
-const columnKeys = [...new Set(coachBoardColumns(def, league).flatMap(coachColumnSources))];
+const columnKeys = [...new Set(coachBoardColumns(def, league, allTime).flatMap(coachColumnSources))];
 const seasonRows = async (y: number) => withDerivedColumns(await retrieveCoachTendencies({ season: y, league, columns: columnKeys }));
 let season = requestedSeason;
 let rows: CoachRow[] = allTime
@@ -42,7 +42,7 @@ let rows: CoachRow[] = allTime
 // Early in the current season a board with games floors (Situations) ranks only a
 // handful of coaches: show the last season's board, which has a full one, and say
 // so. The reader can still open the sparse board (`?season_view=current`).
-const sortKey = resolveCoachSort(board, metric, league);
+const sortKey = resolveCoachSort(board, metric, league, allTime);
 let early: { season: number; ranked: number } | undefined;
 if (requestedSeason === CURRENT_YEAR && def.previousSeasonEarly && seasonView !== COACH_SEASON_VIEW_CURRENT) {
     const ranked = coachRankedCount(rows, def, sortKey, league);
@@ -124,7 +124,7 @@ const breadcrumbs: PageBreadcrumb[] = careers
         { title: def.title, url: pageUrl, active: true },
     ];
 // the games floor of the column the board is sorted by, stated by name ("fewer than 15 one-score games")
-const sortColumn = coachBoardColumns(def, league).find((c) => c.key === resolveCoachSort(board, metric, league));
+const sortColumn = coachBoardColumns(def, league, allTime).find((c) => c.key === sortKey);
 const floor = sortColumn && coachGamesFloor(def, sortColumn, careers);
 const minGamesText = (n: number, label: string) => (n === 1 ? `no ${label}` : `fewer than ${n} ${label}`);
 const hasRecords = def.columns.some((c) => c.record);
@@ -146,7 +146,7 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                 <p class="m-0 mb-2 text-muted">{copy.intro}</p>
                 <p class="m-0 text-muted text-small">
                     {allTime
-                        ? <Fragment>The top {COACH_ALL_TIME_LIMIT} seasons since {seasons.at(-1)}. A season needs at least {COACH_MIN_PLAYS.season} plays{floor && ` and ${floor.min} ${floor.label}`}. Cells are shaded by rank among every season that qualifies.</Fragment>
+                        ? <Fragment>The top {COACH_ALL_TIME_LIMIT} seasons since {seasons.at(-1)}. A season needs at least {COACH_MIN_PLAYS.season} plays{floor && ` and ${floor.min} ${floor.label}`}. Ties are listed by most plays. Cells are shaded by rank among every season that qualifies.{league === 'cfb' && ' Team seasons without a credited head coach are left out.'}</Fragment>
                         : careers
                         ? <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.careers} plays are listed below the divider without a rank.</Fragment>
                         : <Fragment>Coaches with fewer than {COACH_MIN_PLAYS.season} plays are listed below the divider without a rank.</Fragment>}
@@ -166,7 +166,7 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                             <label class="visually-hidden" for="coach-season">Season</label>
                             <select id="coach-season" class="form-select form-select-md" onchange={SELECT_NAV}>
                                 <option value={leaguePath(league, `/coaches/${board}`)}>Career</option>
-                                {isFeatureEnabled('coach-all-time', Astro.locals) && <option data-flag="coach-all-time" value={`${leaguePath(league, `/coaches/${board}`)}?view=${COACH_VIEW_SEASONS}`} selected={allTime}>All-Time</option>}
+                                {!def.notAllTime && isFeatureEnabled('coach-all-time', Astro.locals) && <option data-flag="coach-all-time" value={`${leaguePath(league, `/coaches/${board}`)}?view=${COACH_VIEW_SEASONS}`} selected={allTime}>All-Time</option>}
                                 {seasons.map((y) => (
                                     <option value={leaguePath(league, `/year/${y}/coaches/${board}`)} selected={y === season}>{y}</option>
                                 ))}
@@ -176,7 +176,7 @@ const subtitle = allTime ? `The top head coach seasons by ${def.title.toLowerCas
                             <label class="visually-hidden" for="coach-board">Leaderboard option</label>
                             <select id="coach-board" class="form-select form-select-md" onchange={SELECT_NAV}>
                                 {coachBoardSlugs(Astro.locals).map((b) => (
-                                    <option value={`${boardBase}/${b}${viewQuery}`} selected={b === board}>{COACH_BOARDS[b].title}</option>
+                                    <option value={`${boardBase}/${b}${COACH_BOARDS[b].notAllTime ? '' : viewQuery}`} selected={b === board}>{COACH_BOARDS[b].title}</option>
                                 ))}
                             </select>
                         </div>

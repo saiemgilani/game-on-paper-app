@@ -41,6 +41,8 @@ export interface CoachBoardColumn {
     record?: boolean;
     /** this column's games floor, over the board's `minGames`: a rate over a handful of games is luck */
     minGames?: { season: number; careers: number };
+    /** a season total that is best when low: over every season the shortest would lead, so the All-Time view leaves it out */
+    notAllTime?: boolean;
 }
 
 export interface CoachBoard {
@@ -64,6 +66,8 @@ export interface CoachBoard {
      * COACH_EARLY_SEASON_MIN_RANKED coaches clear its floors (`?season_view=current` opts out)
      */
     previousSeasonEarly?: boolean;
+    /** no All-Time view: over single seasons its rates are 3-0 records, with 137 college seasons level at the top (2026-12-22) */
+    notAllTime?: boolean;
 }
 
 export type CoachRow = Record<string, string | number | null | undefined>;
@@ -173,7 +177,7 @@ export const COACH_BOARDS: Record<string, CoachBoard> = {
             pct('go_rate_when_model_says_kick', 'Went When Told Kick', 'Go rate on the fourth downs where the model said kick or punt', true),
             pct('fourth_conversion_rate', 'Conversion Rate', 'Share of fourth-down attempts converted'),
             { key:'fourth_wp_left_per_decision', label:'WP Left/Decision', hover:'Win probability left on the field per fourth-down decision, in percentage points; lower is better', format: 'pct_format', lowerIsBetter: true },
-            num('fourth_wp_left', 'Total WP Left', 'Win probability left on the field over every fourth-down decision, in percentage points; lower is better', 'num1', true),
+            { ...num('fourth_wp_left', 'Total WP Left', 'Win probability left on the field over every fourth-down decision, in percentage points; lower is better', 'num1', true), notAllTime: true },
         ],
     },
     defense: {
@@ -195,6 +199,7 @@ export const COACH_BOARDS: Record<string, CoachBoard> = {
         title: 'Situations',
         defaultSort: 'win_rate_one_score_game',
         flag: 'coach-situations',
+        notAllTime: true,
         // one opener a season, so a season needs one game in the situation; a career needs five
         minGames: { season: 1, careers: 5 },
         hidePlays: true,
@@ -241,8 +246,8 @@ export function coachGamesFloor(board: CoachBoard, column: CoachBoardColumn, car
 }
 
 /** The board's columns the league's tables carry (the vs-ranked columns are college only). */
-export function coachBoardColumns(board: CoachBoard, league: League): CoachBoardColumn[] {
-    return board.columns.filter((c) => !c.leagues || c.leagues.includes(league));
+export function coachBoardColumns(board: CoachBoard, league: League, allTime = false): CoachBoardColumn[] {
+    return board.columns.filter((c) => (!c.leagues || c.leagues.includes(league)) && !(allTime && c.notAllTime));
 }
 
 /** The boards this viewer can open: a board behind its own flag is listed only when the flag is on for them. */
@@ -354,10 +359,10 @@ export function coachBoardColumn(board: string, key: string): CoachBoardColumn |
 }
 
 /** The column to sort by: the `?sort=` value when the board has it in this league, else the board's default. */
-export function resolveCoachSort(board: string, sort: string | null | undefined, league: League = 'cfb'): string {
+export function resolveCoachSort(board: string, sort: string | null | undefined, league: League = 'cfb', allTime = false): string {
     const b = coachBoard(board);
     if (!b) return '';
-    return sort && coachBoardColumns(b, league).some((c) => c.key === sort) ? sort : b.defaultSort;
+    return sort && coachBoardColumns(b, league, allTime).some((c) => c.key === sort) ? sort : b.defaultSort;
 }
 
 export function numericValue(row: CoachRow, key: string): number | null {

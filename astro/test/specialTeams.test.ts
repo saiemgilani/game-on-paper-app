@@ -5,7 +5,7 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { specialTeamsQuery } from '../src/resources/specialTeams';
 import { loadCoachAllSeasons } from '../src/routes/leaderboards';
-import { formatSpecial, parseSpecial, SPECIAL_BOARDS, specialGaps, specialPath, type SpecialRow } from '../src/utils/specialTeams';
+import { formatSpecial, listedSpecial, parseSpecial, SPECIAL_BOARDS, specialGaps, specialPath, type SpecialRow } from '../src/utils/specialTeams';
 
 // 'special-teams-leaders' and 'coach-all-time' (ACC-2026-0450). Rows are the live Data API's (fixtures/leaders-more.json, 2026-12-22).
 const fx = JSON.parse(readFileSync(new URL('./fixtures/leaders-more.json', import.meta.url)).toString());
@@ -53,11 +53,25 @@ describe('special teams controls and read', () => {
         expect(formatSpecial('nfl', { ...row, season: 2005 }, kicking('xp_made'))).toBe('0');
     });
 
+    test('a team credited with its own returns is not a player, and ties go to the most tries', () => {
+        const row = (player_id: string | null, player_name: string, punt_returns: number, pos_team = 'Missouri Tigers'): SpecialRow => ({ season: 2004, player_id, player_name, pos_team, pos_team_id: 142, games: 9, punt_returns, punt_return_yards: 50 });
+        const rows = [row(null, 'Tigers.', 55), row('1', 'A', 3), row(null, 'Real Player', 9), row('2', 'B Jr.', 5)];
+        expect(listedSpecial(rows, { board: 'punt-returns', sort: 'punt_return_yards', season: null }).map((r) => r.player_name)).toEqual(['Real Player', 'B Jr.', 'A']);
+        const many = Array.from({ length: 300 }, (_, i) => ({ ...row(String(i), 'P', i), xp_pct: 1, xp_attempts: i }));
+        const top = listedSpecial(many, { board: 'kicking', sort: 'xp_pct', season: null });
+        expect(top).toHaveLength(100);
+        expect(top[0].xp_attempts).toBe(299);
+        expect(specialTeamsQuery('cfb', parseSpecial(params('sort=xp_pct'), 'cfb')).get('select')).toContain('xp_attempts');
+    });
+
     test('each board says what its seasons miss', () => {
         const gaps = (s: string, lg: 'cfb' | 'nfl' = 'cfb') => specialGaps(lg, parseSpecial(params(s), lg));
         expect(gaps('view=kick-returns&season=2023')).toBe('About half of the 2023 returns are missing.');
         expect(gaps('view=punting&season=2023')).toBeNull();
         expect(gaps('season=2025')).toBeNull();
+        expect(gaps('view=kick-returns&season=2010')).toMatch(/run short in 2009 to 2013/);
+        expect(gaps('view=kick-returns&season=2015')).toBeNull();
+        expect(gaps('view=punt-returns&season=2004')).toMatch(/2004 punt returns name no player/);
         expect(gaps('view=punt-returns')).toMatch(/before 2008.*through 2011.*2023/);
         expect(gaps('', 'nfl')).toBe('Extra points start in 2005.');
         expect(gaps('season=2010', 'nfl')).toBeNull();
@@ -78,7 +92,8 @@ describe('special teams render', () => {
         const rows = body(html);
         expect(rows.map((r) => r.match(/numeral text-nowrap"[^>]*>\s*([T\d-]+)/)?.[1])).toEqual(['T-1', 'T-1', 'T-3', 'T-3', 'T-3']);
         expect(rows[0]).toContain('Nolan Hauser');
-        expect(rows[0]).toMatch(/Clemson\s*</);
+        expect(rows[0]).toMatch(/>Clemson<\/span>/);
+        expect(rows[0]).toContain('aria-label="Clemson"');
         expect(rows[0]).not.toContain('Clemson Tigers');
         expect(rows[0]).toContain('/year/2026/team/228');
         cellsMatchHead(html, rows[0]);
@@ -125,6 +140,34 @@ describe('all-time coach seasons', () => {
         expect(html).not.toContain('coach-partial');
     }, 60_000);
 
+    test('ties at the cut go to the most plays, and Total WP Left has no all-time ranking', async () => {
+        const rows = Array.from({ length: 150 }, (_, i) => ({ season: 2020, coach: `C${i}`, pos_team: 'X', pos_team_id: 5, games: 10, plays: 400 + i, epa_per_pass: 0.1, passes: 300, rushes: 300, fourth_wp_left: 1, fourth_decisions: 20 }));
+        const html = await table({ rows, allTime: true });
+        expect(body(html)).toHaveLength(100);
+        expect(body(html)[0]).toContain('C149');
+        const fourth = await table({ rows, allTime: true, board: 'fourth-downs', metric: 'fourth_wp_left' });
+        expect(fourth).not.toContain('Total WP Left');
+        expect(await table({ rows, season: 2020, board: 'fourth-downs', metric: 'fourth_wp_left' })).toContain('Total WP Left');
+    }, 60_000);
+
+    test('the page: canonical and copy of the view, the failed read, and no trace of it with the flag off', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/CoachLeaderboardPage.astro');
+        const page = (props: Record<string, unknown>, locals: Record<string, unknown> = { preview: true }) => container.renderToString(Page, {
+            props: { board: 'splits', metric: 'epa_per_pass', ...props }, request: new Request('https://gameonpaper.com/coaches/splits'), locals: { league: 'cfb', ...locals } as App.Locals });
+        vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: [], count: 0, next: null })));
+        const html = await page({ allSeasons: withCounts });
+        expect(html).toMatch(/<link rel="canonical" href="[^"]*\/coaches\/splits\?view=seasons"/);
+        expect(html).toContain('A season needs at least 300 plays and 200 passes.');
+        expect(html).toContain('value="/coaches/situations"'); // it has no all-time view to go to
+        expect(html).toContain('value="/coaches/pace?view=seasons"');
+        const failed = await page({ allSeasons: null });
+        expect(failed).toContain('id="coach-seasons-unavailable"');
+        expect(failed).not.toContain('coach-empty');
+        expect(await page({ board: 'pace', metric: '' })).toContain('data-flag="coach-all-time"');
+        expect(await page({ board: 'situations', metric: '' })).not.toContain('view=seasons');
+        expect(await page({ board: 'pace', metric: '' }, {})).not.toContain('view=seasons');
+    }, 60_000);
+
     test('without the view the board keeps its divider and has no Season column', async () => {
         const html = await table({ rows: withCounts, season: 2018 });
         expect(html).toContain('coach-partial-divider');
@@ -140,6 +183,7 @@ describe('all-time coach seasons', () => {
         vi.stubGlobal('fetch', read);
         expect(await loadCoachAllSeasons(astro('/coaches/pace?view=seasons', {}), 'cfb', 'pace')).toBeUndefined();
         expect(await loadCoachAllSeasons(astro('/coaches/pace', { preview: true }), 'cfb', 'pace')).toBeUndefined();
+        expect(await loadCoachAllSeasons(astro('/coaches/situations?view=seasons', { preview: true }), 'cfb', 'situations')).toBeUndefined();
         expect(read).not.toHaveBeenCalled();
     });
 

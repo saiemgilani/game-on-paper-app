@@ -15,7 +15,7 @@ export interface SpecialStat {
     /** the count a rate needs behind it before it is ranked: a kicker who went 1 for 1 is not the season's best */
     min?: [column: string, count: number];
 }
-export interface SpecialBoard { title: string; table: string; defaultSort: string; /** a row needs at least one of these to be on the board */ count: string; stats: SpecialStat[] }
+export interface SpecialBoard { title: string; /** the title before "Leaders", where it differs */ noun?: string; table: string; defaultSort: string; /** a row needs at least one of these to be on the board */ count: string; stats: SpecialStat[] }
 
 const stat = (key: string, label: string, hover: string, format: StatFormat = 'int', min?: SpecialStat['min']): SpecialStat => ({ key, label, hover, format, min });
 const returns = (kind: 'kick' | 'punt', min: number): SpecialStat[] => [
@@ -37,7 +37,7 @@ export const SPECIAL_BOARDS: Record<string, SpecialBoard> = {
             stat('fg_50_plus_made', '50+', 'Field goals made from 50 yards or longer'),
             stat('fg_long', 'Long', 'Longest field goal made'),
             stat('fg_epa', 'FG EPA', 'Expected points added on field goals', 'num1'),
-            stat('xp_made', 'XP', 'Extra points made'),
+            stat('xp_made', 'XP', 'Extra points made', 'int', ['xp_attempts', 1]),
             stat('xp_pct', 'XP%', 'Share of extra points made', 'pct1', ['xp_attempts', 20]),
         ],
     },
@@ -54,11 +54,13 @@ export const SPECIAL_BOARDS: Record<string, SpecialBoard> = {
             stat('punt_epa', 'Total EPA', 'Expected points added on punts', 'num1'),
         ],
     },
-    'kick-returns': { title: 'Kick Returns', table: 'usage_st_returners', defaultSort: 'kick_return_yards', count: 'kick_returns', stats: returns('kick', 15) },
-    'punt-returns': { title: 'Punt Returns', table: 'usage_st_returners', defaultSort: 'punt_return_yards', count: 'punt_returns', stats: returns('punt', 10) },
+    'kick-returns': { title: 'Kick Returns', noun: 'Kick Return', table: 'usage_st_returners', defaultSort: 'kick_return_yards', count: 'kick_returns', stats: returns('kick', 15) },
+    'punt-returns': { title: 'Punt Returns', noun: 'Punt Return', table: 'usage_st_returners', defaultSort: 'punt_return_yards', count: 'punt_returns', stats: returns('punt', 10) },
 };
 export const SPECIAL_DEFAULT = 'kicking';
 export const SPECIAL_LIMIT = 100;
+/** Rows read to list SPECIAL_LIMIT: the API sorts by one column, and 1,139 college kickers share a 100% extra point season (2026-12-22). */
+export const SPECIAL_READ = 1500;
 /** Longer than any field goal ever made: the college table credits one of 109 yards (2004). */
 export const FG_LONG_MAX = 70;
 
@@ -88,6 +90,15 @@ export function specialPath(league: FootballLeague, { board, sort, season }: Spe
     return leaguePath(league, `/leaders/special-teams${search ? `?${search}` : ''}`);
 }
 
+/** The rows to list: ties go to the most tries, and a team credited with its own returns ("Tigers.", 135 college rows of 2004) is not a player. */
+export function listedSpecial(rows: SpecialRow[], { board, sort }: SpecialView): SpecialRow[] {
+    const { count, stats } = SPECIAL_BOARDS[board];
+    const tries = stats.find((s) => s.key === sort)?.min?.[0] ?? count;
+    return rows.filter((r) => r.player_name && (r.player_id !== null || !(r.player_name.endsWith('.') && r.pos_team?.endsWith(r.player_name.slice(0, -1)))))
+        .sort((a, b) => Number(b[sort]) - Number(a[sort]) || Number(b[tries]) - Number(a[tries]))
+        .slice(0, SPECIAL_LIMIT);
+}
+
 /** A count the source did not record that season, which the table carries as 0: the NFL's extra points before 2005. */
 const unrecorded = (league: FootballLeague, season: number, key: string): boolean => league === 'nfl' && season < 2005 && key.startsWith('xp_');
 
@@ -106,6 +117,8 @@ export function specialGaps(league: FootballLeague, { board, season }: SpecialVi
     if (league === 'nfl') return board === 'kicking' && has(2002, 2004) ? 'Extra points start in 2005.' : null;
     if (has(2004, 2007)) gaps.push('Totals before 2008 run short because the play-by-play is incomplete.');
     if (board === 'kicking' && has(2008, 2020)) gaps.push('Extra points run short through 2020.');
+    if (board === 'kick-returns' && (has(2009, 2013) || has(2018, 2021))) gaps.push('Kick return counts run short in 2009 to 2013 and 2018 to 2021.');
+    if (board === 'punt-returns' && has(2004, 2004)) gaps.push('Most 2004 punt returns name no player.');
     if (board === 'punt-returns' && has(2008, 2011)) gaps.push('Punt return counts run short through 2011.');
     if (board.endsWith('returns') && has(2023, 2023)) gaps.push('About half of the 2023 returns are missing.');
     return gaps.join(' ') || null;

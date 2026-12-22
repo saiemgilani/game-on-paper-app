@@ -26,14 +26,14 @@ const board = SPECIAL_BOARDS[view.board];
 const sorted = board.stats.find((s) => s.key === view.sort)!;
 const pageUrl = specialPath(league, view);
 const allTime = view.season === null;
-const h1 = `${allTime ? "All-Time" : view.season} ${board.title} Leaders`;
+const h1 = `${allTime ? "All-Time" : view.season} ${board.noun ?? board.title} Leaders`;
 const span = allTime ? `${seasons[0]} to ${seasons.at(-1)}` : String(view.season);
-const description = `${league === "nfl" ? "NFL" : "College football"} ${board.title.toLowerCase()} leaders by ${sorted.label}, ${span}.`;
+const description = `${league === "nfl" ? "NFL" : "College football"} ${(board.noun ?? board.title).toLowerCase()} leaders by ${sorted.label}, ${span}.`;
 const breadcrumbs: PageBreadcrumb[] = [{ title: "Special Teams Leaders", active: false }, { title: h1, url: pageUrl, active: true }];
 const gaps = specialGaps(league, view);
 const ranks = allTimeRanks((rows ?? []).map((r) => Number(r[view.sort])));
 const to = (change: Partial<SpecialView>) => specialPath(league, { ...view, ...change });
-const minimum = sorted.min && `at least ${sorted.min[1]} ${{ fg_attempts: "field goal attempts", xp_attempts: "extra point attempts", punts: "punts", kick_returns: "returns", punt_returns: "returns" }[sorted.min[0]]}`;
+const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${{ fg_attempts: "field goal attempts", xp_attempts: "extra point attempts", punts: "punts", kick_returns: "returns", punt_returns: "returns" }[sorted.min[0]]}`;
 ---
 
 <GenericPage title={`${h1}: ${sorted.label} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs}
@@ -45,7 +45,7 @@ const minimum = sorted.min && `at least ${sorted.min[1]} ${{ fg_attempts: "field
                 <p class="m-0 text-muted"><strong>Seasons covered:</strong> {span}. Regular season and postseason.</p>
                 {gaps && <p class="m-0 text-muted" id="special-teams-gaps">{gaps}</p>}
                 <PhoneFold>
-                <p class="m-0 mb-2 text-muted text-small">The top {SPECIAL_LIMIT} {allTime ? "player-seasons" : "players"} by {sorted.label}{minimum && `, with ${minimum}`}. A player who changed teams mid-season has a row for each. Click a column heading to sort by it.</p>
+                <p class="m-0 mb-2 text-muted text-small">The top {SPECIAL_LIMIT} {allTime ? "player-seasons" : "players"} by {sorted.label}{minimum && `, with ${minimum}`}. Ties are listed by most tries. A player who changed teams mid-season has a row for each. Click a column heading to sort by it.</p>
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>
@@ -78,12 +78,12 @@ const minimum = sorted.min && `at least ${sorted.min[1]} ${{ fg_attempts: "field
                             {allTime && <th class="text-center">Season</th>}
                             <th class="text-left">Player</th>
                             <th class="text-left">Team</th>
-                            <th class="text-center">Games</th>
                             {board.stats.map((s) => (
                                 <th class="text-center text-nowrap" aria-sort={s.key === view.sort ? "descending" : undefined}>
                                     <a class="text-reset text-decoration-none" href={carryAdminParams(to({ sort: s.key }), Astro.url.search)}><abbr title={s.hover}>{s.label}</abbr></a>{s.key === view.sort && <Fragment> <i class="bi bi-arrow-down"></i></Fragment>}
                                 </th>
                             ))}
+                            <th class="text-center">Games</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -92,9 +92,9 @@ const minimum = sorted.min && `at least ${sorted.min[1]} ${{ fg_attempts: "field
                                 <td class="text-right numeral text-nowrap">{ranks[i]}</td>
                                 {allTime && <td class="text-center numeral">{r.season}</td>}
                                 <td class="text-left text-nowrap"><PlayerLink id={r.player_id} season={r.season}><strong>{r.player_name}</strong></PlayerLink></td>
-                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${r.season}/team/${r.pos_team_id}`)}><img class={`team-logo-${r.pos_team_id} me-2`} width="20" height="20" src={teamLogoUrl(league, r.pos_team_id, false)} alt="" loading="lazy">{cleanField(r, "pos_team")}</a></td>
-                                <td class="text-center numeral">{r.games}</td>
+                                <td class="text-left text-nowrap">{/* a phone shows the logo alone, so the first stat is on screen */}<a href={leaguePath(league, `/year/${r.season}/team/${r.pos_team_id}`)} aria-label={cleanField(r, "pos_team")}><img class={`team-logo-${r.pos_team_id} me-md-2`} width="20" height="20" src={teamLogoUrl(league, r.pos_team_id, false)} alt="" loading="lazy"><span class="d-none d-md-inline">{cleanField(r, "pos_team")}</span></a></td>
                                 {board.stats.map((s) => <td class:list={["text-center numeral", { "fw-bold": s.key === view.sort }]}>{formatSpecial(league, r, s)}</td>)}
+                                <td class="text-center numeral">{r.games}</td>
                             </tr>
                         ))}
                     </tbody>

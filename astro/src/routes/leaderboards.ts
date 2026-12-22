@@ -250,9 +250,9 @@ export function prepareCoachCareers(Astro: AstroGlobal, league: League): CoachBo
  * the page's frontmatter, while the response headers are open: null is a failed read, never cached; undefined is every other view.
  */
 export async function loadCoachAllSeasons(Astro: AstroGlobal, league: League, board: string): Promise<CoachRow[] | null | undefined> {
-    if (Astro.url.searchParams.get('view') !== COACH_VIEW_SEASONS || !isFeatureEnabled('coach-all-time', Astro.locals)) return undefined;
+    if (Astro.url.searchParams.get('view') !== COACH_VIEW_SEASONS || COACH_BOARDS[board].notAllTime || !isFeatureEnabled('coach-all-time', Astro.locals)) return undefined;
     try {
-        const columns = [...new Set(coachBoardColumns(COACH_BOARDS[board], league).flatMap(coachColumnSources))];
+        const columns = [...new Set(coachBoardColumns(COACH_BOARDS[board], league, true).flatMap(coachColumnSources))];
         return await retrieveCoachAllSeasons({ league, columns, minPlays: COACH_MIN_PLAYS.season });
     } catch {
         uncacheable(Astro);
