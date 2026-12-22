@@ -4,7 +4,12 @@ export default async function routeAccess(page, base) {
     await page.locator('[data-flag="admin-access"]').waitFor();
     await page.locator('select[name="tier"]').selectOption('plus');
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
-    await page.locator('#route-filter').fill('NFL glossary');
+    const filter = page.locator('#route-filter');
+    const count = page.locator('#route-count');
+    await filter.fill('no matching route');
+    await count.filter({ hasText: 'No matching routes.' }).waitFor();
+    await filter.fill('NFL glossary');
+    await count.filter({ hasText: /^1 of \d+ routes$/ }).waitFor();
     await page.getByRole('link', { name: 'Preview /nfl/glossary as plus' }).click();
     const frame = page.frameLocator('iframe');
     await frame.locator('.glossary-entry[data-sports~="football"]').first().waitFor({ state: 'attached' });

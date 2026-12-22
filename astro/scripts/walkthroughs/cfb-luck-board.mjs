@@ -16,6 +16,12 @@ export default async (page, base) => {
   await page.waitForLoadState('networkidle');
   if ((await page.locator('th', { hasText: 'Opp Fumbles Recovered' }).count()) < 1) throw new Error('the board has no Opp Fumbles Recovered column');
   if ((await page.getByText('Closer to coin flips than skill').count()) < 1) throw new Error('the board has no luck note');
+  const rankings = page.getByRole('region', { name: 'Team rankings' });
+  await rankings.waitFor();
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) {
+    throw new Error('The Luck table overflows the page');
+  }
+  if (await rankings.locator('tbody tr').count() < 136) throw new Error('Expected all 2025 teams');
   await page.mouse.wheel(0, 1200);
   await page.waitForTimeout(1500);
   await page.mouse.wheel(0, -1200);

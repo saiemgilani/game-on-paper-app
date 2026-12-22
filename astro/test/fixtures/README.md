@@ -410,6 +410,11 @@ their `_rank`s. Six 2004 teams have a null: no opponent fumble or field goal in 
 
 **Used by:** `test/cfbLuckBoard.render.test.ts`. **To regenerate:** download the two assets and select the columns.
 
+## `cfb-luck-contract.json`
+On 2026-12-22, read the unprojected Data API `/v1/cfb/team_summaries?season=Y&team_id=T&limit=1` for 2025 Alabama
+(333) and 2004 Idaho (70, no opposing field goal). Retain the six identity columns and the 15 Luck columns from
+sdv-db #442. The evidence tests compare these with the independent parquet extract above.
+
 ## `cfb-player-war.json`
 Seven whole rows of the `cfb_player_war` release's `cfb_player_war.parquet`: Tim Tebow 2007 (`model_set` `qb`), Joe Burrow
 2019, Ashton Jeanty 2024, Jeremiah Smith and Jaron-Keawe Sagapolutele 2025 (`pass`), Jeremiah Smith and Bear Bachmeier 2026

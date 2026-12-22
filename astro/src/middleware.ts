@@ -17,7 +17,7 @@ import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
-import { FLAGS, hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
+import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
 import { sitePageCopy, sitePageEnabled, sitePagePath } from './utils/sitePages';
 import { isCoachBoardPath } from './utils/coaches';

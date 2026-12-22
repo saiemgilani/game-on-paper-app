@@ -3,6 +3,7 @@ import { SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES } 
 import { LEAGUES, type League, leagueSource, teamCategoriesFor } from '../../utils/league';
 import type { SDVPlayerSummary, SDVTeamSummary } from './summaries';
 import { isEspnAthleteId, isGsisId } from '../../utils/players';
+import { luckBoard } from './footballChecks';
 import { SDVRequestError } from './response';
 import { readTable, requestTable, type SdvPin } from './transport';
 
@@ -95,6 +96,7 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
         const started = Date.now();
         const result = await readTable<SDVTeamSummary>(endpoint, {
             source, query: new URLSearchParams(payload), cacheTTL: 60 * 60 * 24 * 3, timeoutMs, pin,
+            checkTable: luckBoard(season, selected, metrics),
         });
         if (result.kind === 'rows' || result.kind === 'empty') return result.body.data;
         const { error } = result;
@@ -120,11 +122,7 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
         const full = await requestTable<SDVTeamSummary & Record<string, unknown>>(endpoint, {
             source, query: new URLSearchParams({ season: String(season), limit: '150' }),
             cacheTTL: 60 * 60, timeoutMs: timeLeft, pin,
-            checkTable: ({ data, count, next }) => next === null && count === data.length && data.length === teams.size &&
-                new Set(data.map(row => String(row.team_id))).size === teams.size &&
-                data.every(row => teams.has(String(row.team_id)) && row.season === season &&
-                selected.every(k => Object.hasOwn(row, k)) && metrics.every(k => row[k] === null ||
-                    (typeof row[k] === 'number' && row[k] >= 0 && row[k] <= 1))),
+            checkTable: luckBoard(season, selected, metrics, teams),
         });
         return full.data.map(row => ({
             pos_team: row.pos_team, team_id: row.team_id, season: row.season, conference: row.conference, division: row.division,

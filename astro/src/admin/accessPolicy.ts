@@ -11,9 +11,9 @@ import { isNbaTeamCapPath } from '../utils/nbaCap';
 import { BASKETBALL_LEAGUES } from '../utils/league';
 
 export const audiences = ['guest', 'plus', ...PRO_TIERS] as const;
-export type Audience = typeof audiences[number];
+type Audience = typeof audiences[number];
 export const surfaces = ['public', 'preview', 'launch'] as const;
-export type Surface = typeof surfaces[number];
+type Surface = typeof surfaces[number];
 export interface Selection { tier: Audience; surface: Surface; addons: ProAddon[] }
 
 // Only these reviewed, fixed GET pages may be rendered. File/API examples are policy checks only.

@@ -142,6 +142,18 @@ describe('loadPlayerSections: the read is gated', () => {
         expect(source.schema).toBe('cfb');
         expect(query).toMatchObject({ season: '2024', player_id: String(identity.espn_id) });
     });
+    test('the strict reader accepts only the requested player and season from the release', async () => {
+        const { retrieveCfbPlayerWar } = await import('../src/resources/playerWar');
+        const current = row('Jeremiah Smith', 2026);
+        await retrieveCfbPlayerWar(current.season, current.player_id);
+        const check = warCalls()[0][6] as (body: { data: unknown[]; next?: string }) => boolean;
+        expect(check({ data: [current] })).toBe(true);
+        expect(check({ data: [] })).toBe(true);
+        expect(check({ data: [current], next: 'more' })).toBe(false);
+        expect(check({ data: [current, current] })).toBe(false);
+        expect(check({ data: [row('Jeremiah Smith', 2025)] })).toBe(false);
+        expect(check({ data: [row('Bear Bachmeier', 2026)] })).toBe(false);
+    });
     test("off, the career view, or only the NFL's flag: no read and no war key", async () => {
         for (const [season, flags] of [[2024, { 'cfb-player-war': false }], [null, { 'cfb-player-war': true }], [2024, { 'nfl-player-war': true }]] as const) {
             expect('war' in (await load(season, flags)).sections).toBe(false);
@@ -149,14 +161,16 @@ describe('loadPlayerSections: the read is gated', () => {
         expect('war' in (await load(2024, { 'cfb-player-war': true }, 'nfl')).sections).toBe(false);
         expect(warCalls()).toEqual([]);
     });
-    test('a route not served yet (404) is no row; any other failure is unavailable and degrades the page', async () => {
-        const { SDVRequestError } = await import('../src/resources/sdv');
-        feed.rows = new SDVRequestError(404, 'cfb/player_war', 'not found');
-        let r = await load(2024, { 'cfb-player-war': true });
+    test('an unrated player has no row, but a missing table cannot be cached as an unrated season', async () => {
+        feed.rows = [];
+        const r = await load(2024, { 'cfb-player-war': true });
         expect(r.sections.war).toEqual([]);
         expect(r.degraded).toBe(false);
-        feed.rows = new SDVRequestError(500, 'cfb/player_war', 'boom');
-        r = await load(2024, { 'cfb-player-war': true });
+    });
+    test.each([404, 500])('a broken WAR release (%i) degrades the page', async status => {
+        const { SDVRequestError } = await import('../src/resources/sdv');
+        feed.rows = new SDVRequestError(status, 'cfb/player_war', 'unavailable');
+        const r = await load(2024, { 'cfb-player-war': true });
         expect(r.sections.war).toBeNull();
         expect(r.degraded).toBe(true);
     });

@@ -162,7 +162,9 @@ describe('Chivo preload', () => {
 describe('team board team cell', () => {
     test('logo and team name (NFL abbreviation, CFB school) stay on one line (the column narrowed ~2px when Chivo loaded)', () => {
         const table = readFileSync(new URL('../src/components/leaderboards/TeamLeaderboardTable.astro', import.meta.url), 'utf8');
-        const cell = table.match(/<td class="([^"]*)" colspan="1">\s*<a href="\$\{leaguePath\(Astro\.locals\.league, `\/year\/\$\{season\}\/team\/\$\{team\.team_id\}`\)\}"><img class="team-logo-/);
+        const cell = table.match(/<td class="([^"]*)" colspan="1">\s*<a href="\$\{leaguePath\(Astro\.locals\.league, `\/year\/\$\{season\}\/team\/\$\{team\.team_id\}`\)\}">\$\{mark\}<strong>\$\{name\}<\/strong>/);
+        // Both the legacy and responsive branches keep the same logo inside the team cell.
+        expect(table.match(/<img class="team-logo-\$\{team\.team_id\} me-2"/g)).toHaveLength(2);
         expect(cell?.[1]).toBe('text-left text-nowrap');
     });
 });

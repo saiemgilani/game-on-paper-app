@@ -122,15 +122,15 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
                                 const { r, pos } = e;
                                 const team = cleanTextForTeam(r.team, r.team_id);
                                 const delta = r[basis.delta];
-                                const logo = (alt: string) => <img class={`team-logo-${r.team_id}${isTeam ? ' me-2' : ' me-md-2'}`} width="20" height="20" src={teamLogoUrl(league, r.team_id, false)} alt={alt} />;
+                                const logo = <img class={`team-logo-${r.team_id}${isTeam ? ' me-2' : ' me-md-2'}`} width="20" height="20" src={teamLogoUrl(league, r.team_id, false)} alt="" />;
                                 return (
                                     <tr data-entity={r.entity_id}>
                                         <td class="text-right text-nowrap numeral">{formatRank(pos)}</td>
                                         {/* a player's name may wrap: it is the one column that can give, so a phone needs no sideways scroll */}
                                         {isTeam
-                                            ? <td class="text-left text-nowrap"><a href={teamHref(r.team_id)}>{logo('')}<strong>{league === 'nfl' ? <Fragment><span class="d-md-none">{team}</span><span class="d-none d-md-inline">{r.entity_name}</span></Fragment> : team}</strong></a></td>
+                                            ? <td class="text-left text-nowrap"><a href={teamHref(r.team_id)}>{logo}<strong>{league === 'nfl' ? <Fragment><span class="d-md-none">{team}</span><span class="d-none d-md-inline">{r.entity_name}</span></Fragment> : team}</strong></a></td>
                                             : <td class="text-left"><PlayerLink id={r.entity_id} season={season}><strong>{cleanTextForTeam(r.entity_name, r.team_id)}</strong></PlayerLink></td>}
-                                        {!isTeam && <td class="text-left text-nowrap"><a href={teamHref(r.team_id)} title={team}>{logo(team)}<span class="d-none d-md-inline">{team}</span></a></td>}
+                                        {!isTeam && <td class="text-left text-nowrap"><a href={teamHref(r.team_id)} aria-label={team} title={team}>{logo}<span class="d-none d-md-inline">{team}</span></a></td>}
                                         <td class="text-center numeral">{formatValue(state.metric, r.cur)}</td>
                                         <td class={`text-center numeral ${DESKTOP_ONLY}`}>{formatValue(state.metric, r[basis.column])}</td>
                                         <td class={`text-center numeral text-nowrap ${deltaClass(state.metric, delta, windowN, state.unit, league)}`}><span aria-hidden="true">{deltaArrow(delta)}</span> {formatDelta(state.metric, delta)}</td>

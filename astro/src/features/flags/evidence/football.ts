@@ -1,4 +1,5 @@
 import type { FlagName } from '../registry';
+import { NFL_PROP_COLUMNS } from '../../../resources/sdv/footballChecks';
 import { breakdownColumns } from '../../../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS } from '../../../utils/specialTeamsColumns';
 import { LEAGUES } from '../../../utils/league';
@@ -37,7 +38,7 @@ export const football = {
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],
         samples: [
-            { read: 'nfl/player_props', season: 2026, filter: { game_id: 401873094 }, metrics: ['line', 'athlete_id'] },
+            { read: 'nfl/player_props', season: 2026, filter: { game_id: 401873094 }, columns: NFL_PROP_COLUMNS, metrics: ['line', 'athlete_id'] },
         ],
         todo: 'Check the Pro viewer sees the same game and lines. A missing table blocks promotion.',
     },
@@ -194,8 +195,8 @@ export const football = {
         leagues: ['cfb'], routes: ['/players/5164313?season=2025', '/players/5079720?season=2026'],
         reads: ['cfb/player_war'], gates: ['owner-decision'], prs: [921],
         samples: [
-            { read: 'cfb/player_war', season: 2025, filter: { player_id: 5164313 }, metrics: ['pass_war'] },
-            { read: 'cfb/player_war', season: 2026, filter: { player_id: 5079720 }, metrics: ['pass_war'] },
+            { read: 'cfb/player_war', season: 2025, filter: { player_id: 5164313 }, metrics: ['pass_war', 'war'] },
+            { read: 'cfb/player_war', season: 2026, filter: { player_id: 5079720 }, metrics: ['pass_war', 'war'] },
         ],
         todo: 'Confirm the published QB and receiver rows and their rendered WAR values. Catalog registration alone is insufficient.',
     },

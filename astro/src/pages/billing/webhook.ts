@@ -1,3 +1,4 @@
+import { recordOrNull } from '../../utils/record';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
@@ -30,11 +31,42 @@ export const prerender = false;
 // runs only to the paid period's end plus grace; a per-email Durable Object if that ever matters.
 
 const reply = (status: number, body: string) => new Response(body, { status, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } });
-const mask = (email: string | null | undefined) => (email ? email.replace(/^(.).*(@.*)$/, '$1***$2') : '(no email)');
+const mask = (email: unknown) => (typeof email === 'string' && email ? email.replace(/^(.).*(@.*)$/, '$1***$2') : '(no email)');
 const dashboard = (live: boolean, path: string) => `https://dashboard.stripe.com/${live ? '' : 'test/'}${path}`;
 
-async function paymentFailed(event: any): Promise<string> {
-    const inv = event.data.object;
+// The signature authenticates the bytes. Only rely on fields checked for the event being handled.
+type StripeObject = Record<string, unknown>;
+interface StripeEvent {
+    id: string;
+    type: string;
+    created: unknown;
+    livemode: boolean;
+    object: StripeObject | null;
+    subscriptionToSync: string | null;
+}
+
+function parseEvent(value: unknown): StripeEvent | null {
+    const event = recordOrNull(value);
+    if (typeof event?.id !== 'string' || !event.id.trim() || typeof event.type !== 'string' || !event.type.trim()) return null;
+    const object = recordOrNull(recordOrNull(event.data)?.object);
+    // A missing ID must never turn into a Stripe 404 that marks the event as handled.
+    let subscriptionToSync: string | null = null;
+    switch (event.type) {
+        case 'customer.subscription.created':
+        case 'customer.subscription.updated':
+        case 'customer.subscription.deleted':
+            if (typeof object?.id !== 'string' || !object.id.trim()) return null;
+            subscriptionToSync = object.id;
+    }
+    return {
+        id: event.id, type: event.type, created: event.created, livemode: event.livemode === true,
+        object, subscriptionToSync,
+    };
+}
+
+async function paymentFailed(event: StripeEvent): Promise<string> {
+    const inv = event.object;
+    if (!inv) throw new Error('Missing invoice');
     // the first payment fails inside Checkout, where the buyer sees it
     if (inv.billing_reason === 'subscription_create') return 'first payment: shown in Checkout';
     const id = invoiceSubscription(inv);
@@ -44,7 +76,7 @@ async function paymentFailed(event: any): Promise<string> {
     // paid since, or already ended: nothing to ask for
     if (s.status !== 'past_due') return `${id} ${s.status}: no email`;
     // access runs to the stored date (past_due never extends it), not the new unpaid period
-    const parts = entitlementParts(await (env as any).SESSION.get(`pro:ent:${s.email}`, 'json'));
+    const parts = entitlementParts(await env.SESSION.get(`pro:ent:${s.email}`, 'json'));
     const through = parts[s.plan?.product ?? 'pro']?.expires?.slice(0, 10) ?? null;
     const mail = paymentFailedEmail({
         plan: s.plan?.label ?? 'Game on Paper', through, site: siteUrl(),
@@ -63,9 +95,10 @@ async function alert(title: string, lines: string[]): Promise<string> {
 }
 
 /** The subscription whose invoice PaymentIntent `pi` paid, and that invoice; null: not a subscription payment. */
-async function paidSubscription(pi: unknown): Promise<{ id: string; invoice: any } | null> {
+async function paidSubscription(pi: unknown): Promise<{ id: string; invoice: StripeObject } | null> {
     const inv = typeof pi === 'string' && pi ? await invoiceForPayment(pi) : null;
-    const id = inv ? invoiceSubscription(inv) : null;
+    if (!inv) return null;
+    const id = invoiceSubscription(inv);
     return id ? { id, invoice: inv } : null;
 }
 
@@ -94,7 +127,7 @@ async function endAccess(kind: 'refund' | 'dispute', ref: string, pi: unknown, a
  * it as it was, for a human. A close is remembered even with no hold, so a `created` delivered after it can't hold.
  * `reinstated` (funds reinstated): the dispute is won whatever order the events came in (`appeal`: it was recorded
  * lost). Stripe sends it beside `closed` for an ordinary win; whichever comes second finds nothing to change. */
-async function disputeClosed(d: any, reinstated = false): Promise<{ access: string; changed: boolean; appeal: boolean }> {
+async function disputeClosed(d: StripeObject, reinstated = false): Promise<{ access: string; changed: boolean; appeal: boolean }> {
     const outcome = reinstated ? 'won' : String(d.status ?? '');
     const paid = await paidSubscription(d.payment_intent);
     if (!paid) return { access: 'not a subscription payment: access unchanged', changed: false, appeal: false };
@@ -108,8 +141,8 @@ async function disputeClosed(d: any, reinstated = false): Promise<{ access: stri
     return { access: `${paid.id} ${still ? `held (${still})` : 'not held'}${odd}: ${detail}`, changed, appeal };
 }
 
-const disputeTitle = (d: any) => `Dispute ${d.status ?? '?'} ${money(d.amount, d.currency)}`;
-const disputeLines = (d: any, live: boolean, access: string) => [`Access: ${access}`, dashboard(live, `disputes/${d.id}`)];
+const disputeTitle = (d: StripeObject) => `Dispute ${d.status ?? '?'} ${money(d.amount, d.currency)}`;
+const disputeLines = (d: StripeObject, live: boolean, access: string) => [`Access: ${access}`, dashboard(live, `disputes/${d.id}`)];
 
 /** The access step, then the alert saying what it did. If the step fails (Stripe down, a key missing a permission)
  * the alert still goes out, once per event, saying access is not decided yet; the error then answers 503 and
@@ -118,35 +151,37 @@ const disputeLines = (d: any, live: boolean, access: string) => [`Access: ${acce
  * A step that returns `{ access, quiet: true }` alerts only if this event alerted (or marked `bill:pend`) before.
  * ponytail: `bill:pend` is a cached KV read; a retry within a minute, or a failed put, can send the "not decided"
  * alert twice. Harmless; the outcome alert is never suppressed. */
-async function withAlert(event: any, title: string, lines: (access: string) => string[],
+async function withAlert(event: StripeEvent, title: string, lines: (access: string) => string[],
     step: () => Promise<string | { access: string; quiet: true }>): Promise<string> {
     const key = `bill:pend:${event.id}`;
     let access: string;
     try {
         const r = await step();
         if (typeof r !== 'string') {
-            if (!await (env as any).SESSION.get(key)) return r.access;
+            if (!await env.SESSION.get(key)) return r.access;
             access = r.access;
         } else access = r;
     } catch (err) {
-        if (!await (env as any).SESSION.get(key)) {
+        if (!await env.SESSION.get(key)) {
             const gone = err instanceof StripeError && err.status === 404;
             const why = err instanceof StripeError ? `Stripe ${err.status}` : (err as Error)?.name ?? 'error';
             await alert(title, lines(gone ? 'not applied: Stripe has no such object (Stripe 404); decide by hand (/admin)'
                 : `not decided yet (${why}); Stripe sends the event again for ~3 days`));
-            await (env as any).SESSION.put(key, '1', { expirationTtl: 4 * 86_400 });
+            await env.SESSION.put(key, '1', { expirationTtl: 4 * 86_400 });
         }
         throw err;
     }
     return `${access}; ${await alert(title, lines(access))}`;
 }
 
-async function handle(event: any): Promise<string> {
-    const obj = event.data?.object ?? {};
+async function handle(event: StripeEvent): Promise<string> {
+    if (event.subscriptionToSync !== null) return (await syncSubscription(event.subscriptionToSync)).detail;
+    const obj = event.object ?? {};
     const live = event.livemode === true;
     switch (event.type) {
         case 'checkout.session.completed': {
-            const email = typeof obj.metadata?.gop_email === 'string' ? normalizeEmail(obj.metadata.gop_email) : '';
+            const metadata = recordOrNull(obj.metadata);
+            const email = typeof metadata?.gop_email === 'string' ? normalizeEmail(metadata.gop_email) : '';
             if (!email) return 'checkout without gop_email (not ours)';
             await writeOpenCheckouts(email, (await readOpenCheckouts(email)).filter((id) => id !== obj.id));
             if (typeof obj.subscription !== 'string') {
@@ -164,16 +199,12 @@ async function handle(event: any): Promise<string> {
             const other = subs.filter((x) => x.id !== obj.subscription && ['active', 'trialing', 'past_due'].includes(x.status));
             if (other.length) {
                 await alert('Possible double subscription', [
-                    `${mask(email)} bought ${obj.metadata?.gop_plan ?? '?'} (${obj.subscription}) while ${other.map((x) => `${x.id} (${x.plan?.key ?? '?'}, ${x.status})`).join(', ')} is live`,
+                    `${mask(email)} bought ${metadata?.gop_plan ?? '?'} (${obj.subscription}) while ${other.map((x) => `${x.id} (${x.plan?.key ?? '?'}, ${x.status})`).join(', ')} is live`,
                     dashboard(live, `customers/${obj.customer ?? ''}`),
                 ]);
             }
             return detail;
         }
-        case 'customer.subscription.created':
-        case 'customer.subscription.updated':
-        case 'customer.subscription.deleted':
-            return (await syncSubscription(String(obj.id))).detail;
         case 'invoice.paid': {
             // a renewal paid after a refund lifts its hold inside the sync (from the subscription's latest invoice)
             const id = invoiceSubscription(obj);
@@ -186,7 +217,7 @@ async function handle(event: any): Promise<string> {
             // of the current period's payment ends that subscription's access at once
             const at = typeof event.created === 'number' ? event.created : Math.floor(Date.now() / 1000);
             return withAlert(event, `Refund ${money(obj.amount_refunded, obj.currency)} (${obj.refunded ? 'full' : 'partial'})`, (access) => [
-                `Charge ${money(obj.amount, obj.currency)} by ${mask(obj.billing_details?.email ?? obj.receipt_email)}, customer ${obj.customer ?? '?'}`,
+                `Charge ${money(obj.amount, obj.currency)} by ${mask(recordOrNull(obj.billing_details)?.email ?? obj.receipt_email)}, customer ${obj.customer ?? '?'}`,
                 `Access: ${access}`,
                 dashboard(live, `payments/${obj.payment_intent ?? obj.id}`),
             ], async () => (obj.refunded === true
@@ -196,8 +227,9 @@ async function handle(event: any): Promise<string> {
         case 'charge.dispute.created': {
             // treated like a refund (owner decision 3), on any of the subscription's payments; restored if it's won
             const at = typeof event.created === 'number' ? event.created : Math.floor(Date.now() / 1000);
+            const due = recordOrNull(obj.evidence_details)?.due_by;
             return withAlert(event, `Dispute ${money(obj.amount, obj.currency)}: ${obj.reason ?? 'no reason'}`, (access) => [
-                `Respond by ${obj.evidence_details?.due_by ? new Date(obj.evidence_details.due_by * 1000).toISOString().slice(0, 10) : '?'}`,
+                `Respond by ${typeof due === 'number' && due ? new Date(due * 1000).toISOString().slice(0, 10) : '?'}`,
                 `Access: ${access}`,
                 dashboard(live, `disputes/${obj.id}`),
             ], () => endAccess('dispute', String(obj.id), obj.payment_intent, at));
@@ -209,7 +241,7 @@ async function handle(event: any): Promise<string> {
             // announce); marked before the alert, so a retry (the alert failed, or the sync failed part-way) still alerts
             return withAlert(event, disputeTitle(obj), (access) => disputeLines(obj, live, access), async () => {
                 const r = await disputeClosed(obj, true);
-                if (r.appeal && r.changed) await (env as any).SESSION.put(`bill:pend:${event.id}`, '1', { expirationTtl: 4 * 86_400 });
+                if (r.appeal && r.changed) await env.SESSION.put(`bill:pend:${event.id}`, '1', { expirationTtl: 4 * 86_400 });
                 return { access: r.access, quiet: true };
             });
         }
@@ -228,9 +260,9 @@ export const POST: APIRoute = async ({ request }) => {
     if (raw === null) return reply(413, 'too large');
     if (!await verifyStripeSignature(raw, request.headers.get('stripe-signature'), secret)) return reply(400, 'bad signature');
 
-    let event: any;
-    try { event = JSON.parse(new TextDecoder().decode(raw)); } catch { return reply(400, 'not JSON'); }
-    if (typeof event?.id !== 'string' || typeof event?.type !== 'string') return reply(400, 'not an event');
+    let event: StripeEvent | null;
+    try { event = parseEvent(JSON.parse(new TextDecoder().decode(raw))); } catch { return reply(400, 'not JSON'); }
+    if (!event) return reply(400, 'not an event');
     if (await eventSeen(event.id)) return reply(200, 'already applied');
 
     let detail: string;
@@ -241,7 +273,7 @@ export const POST: APIRoute = async ({ request }) => {
         console.error(`[billing] ${event.type} ${event.id}: ${msg}`);
         // no such object (another account's, or deleted): retrying can't change it
         if (err instanceof StripeError && err.status === 404) {
-            await markEvent(event.id, `${event.type}: ${msg}`, event.data?.object);
+            await markEvent(event.id, `${event.type}: ${msg}`, event.object);
             return reply(200, 'not applied');
         }
         // anything else Stripe answered (an outage, a rate limit, a revoked key or one missing a permission) and an
@@ -252,7 +284,7 @@ export const POST: APIRoute = async ({ request }) => {
         }
         return reply(500, 'failed');  // a bug here: Stripe retries for ~3 days, time to deploy a fix
     }
-    await markEvent(event.id, `${event.type}: ${detail}`, event.data?.object);
+    await markEvent(event.id, `${event.type}: ${detail}`, event.object);
     console.log(`[billing] ${event.type} ${event.id}: ${detail}`);
     return reply(200, 'ok');
 };

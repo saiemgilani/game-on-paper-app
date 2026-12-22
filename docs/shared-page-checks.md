@@ -12,3 +12,27 @@ The weekly glossary link check reports blocked destinations separately. A 403 do
 ## Basketball shot filters
 
 Use `/preview/nba/game/401909088` and `/preview/wbb/game/401919954?garbage=out` with authorized preview access. The full charts are server-rendered. Scroll to the shot chart or navigate to its anchor, select a team, verify the URL includes `shot_team` and check that the team and players match the box. On a narrow screen, check both themes. The initial page should not load the filter island while the section is far below the viewport.
+
+## Football scores and preview navigation
+
+From `astro/`, run `node scripts/check-game-freshness.mjs cfb 401874408 401752696` or
+`node scripts/check-game-freshness.mjs nfl 401873139 401772944`. Choose current ESPN game IDs for each release.
+The probe records the ESPN state before and after two anonymous requests, the public score from the page title,
+the build in the footer and cache metadata. Only matching scores during a stable window exit zero. A challenge,
+a state change or missing data leaves the comparison open. Check clock, play progression, release identity and
+fallback age separately with the [release checklist](README.md#football-release-checks).
+
+With an authorized owner, compare the Kansas City EPA timeline for 2025-08-01 through 2026-02-28
+before and after moving the start to 2024-12-01. Expect 17 and 25 games. Keep the owner preview
+selection through the date change. On the college Luck board, check the 2025 and 2004 seasons, sort
+and change the conference filter at 320 and 390 pixels with team images blocked. A guest entering
+the owner query alone must not gain access.
+
+An allowed plan can still lack a backing file. For Pro odds, verify the bucket binding and current
+odds document. For Brooklyn's cap sheet, verify the configured private release reader and team coverage.
+Do not substitute an admin identity to make a paid preview pass.
+
+The flag workflow artifact's `review.json` groups failed and lagging reads in `sources`, with affected
+flags and the available ingestion stamp. Check season-producing jobs once per dataset. Confirm a
+postseason has started before diagnosing a late series or tournament feed. WBB RAPM and college
+coaching rosters have separate producers. The grouped list leaves all per-flag grades intact.

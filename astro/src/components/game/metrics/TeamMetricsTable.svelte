@@ -1,10 +1,11 @@
 <script lang="ts">
-import type { ProcessedBoxScore, ProcessedTeamMetricBoxScore } from '../../../resources/python';
+import type { ProcessedBoxScore } from '../../../resources/python';
+import { isRecord, recordOrNull } from '../../../utils/record';
 import { teamLogoUrl, type League } from '../../../utils/league';
 import { leaguePath } from '../../../utils/league';
 import { METRIC_KEY_TITLE_MAPPING, BOX_SCORE_NON_RATE_PERCENT_COLUMNS, BOX_SCORE_NON_RATE_DECIMAL_COLUMNS, BOX_SCORE_NON_RATE_COLUMNS } from '../../../utils/constants';
 import { formatNumber, metricDecimalPoints, offenseYardsPerPlay, roundNumber } from '../../../utils/misc';
-import { OFFICIAL_TEAM_ROWS, type TeamCell } from '../../../utils/officialBox';
+import { OFFICIAL_TEAM_ROWS, type OfficialTeamRow } from '../../../utils/officialBox';
 
 interface Props {
     title: string
@@ -12,7 +13,7 @@ interface Props {
     teamKey: string
     season: number
     columns: string[]
-    box?: Partial<ProcessedBoxScore>
+    box?: Partial<ProcessedBoxScore> & { official?: OfficialTeamRow[] }
     useSuffix: boolean
     decimalPoints: number
     caption?: string
@@ -24,9 +25,22 @@ interface Props {
 const { title, league, teamKey, season, columns, box, useSuffix, decimalPoints, caption, teamIds, phoneTab }: Props = $props();
 
 // The selected span can replace the box without remounting the table.
-const firstSection = $derived(Object.values(box ?? {})[0]);
-const keys = $derived(teamIds?.length ? teamIds.map(String)
-    : Array.isArray(firstSection) ? firstSection.map(row => String(Reflect.get(row, teamKey))) : []);
+type MetricRow = Record<string, unknown>;
+
+function sectionRows(section: unknown): MetricRow[] {
+    return Array.isArray(section) ? section.filter(isRecord) : [];
+}
+
+function scalar(value: unknown): number | string | undefined {
+    return typeof value === 'number' || typeof value === 'string' ? value : undefined;
+}
+
+function metric(value: unknown): number {
+    return parseFloat(String(scalar(value) || 0));
+}
+
+const firstSection = $derived(sectionRows(Object.values(box ?? {})[0]));
+const keys = $derived(teamIds?.length ? teamIds.map(String) : firstSection.map(row => String(row[teamKey])));
 const groups = $derived([...new Set(keys)]);
 
 function handleMetricRows(rowKey: string): string {
@@ -46,16 +60,14 @@ function handleMetricRows(rowKey: string): string {
         boxKey = splitKeys[0];
     }
 
-    let teamBoxScores: ProcessedTeamMetricBoxScore[] = box ? ((box as any)[boxKey] || []) : [];
-    // `keys` are strings and the payload's ids are numbers: compare like with like, or
-    // every row is -1 and the sections keep whatever order they arrived in
-    teamBoxScores = teamBoxScores.toSorted((a, b) => keys.indexOf(String((a as any)[teamKey])) - keys.indexOf(String((b as any)[teamKey])));
+    // Iterate the header teams below. Sorting the rows cannot align a missing team.
+    const teamBoxScores = sectionRows(recordOrNull(box)?.[boxKey]);
 
     let result = ""
     // One cell per header team, found by team id; a team with no row in this section gets a dash
-    const eachTeam = (cell: (teamData: any) => void) => {
+    const eachTeam = (cell: (teamData: MetricRow) => void) => {
         for (const team of groups) {
-            const teamData = teamBoxScores.find((row: any) => String(row[teamKey]) === team);
+            const teamData = teamBoxScores.find((row) => String(row[teamKey]) === team);
             if (teamData) {
                 cell(teamData);
             } else {
@@ -65,17 +77,17 @@ function handleMetricRows(rowKey: string): string {
     };
     if (boxKey == "official") {
         // officialTeamBox's preformatted cells: ESPN's box, or the play-by-play count (marked) where ESPN has none
-        eachTeam((teamData: any) => {
-            const c: TeamCell | undefined = teamData[item];
+        eachTeam((teamData) => {
+            const c = recordOrNull(teamData[item]);
             const title = c?.pbp ? ` title="Not in ESPN's box score: counted from the play-by-play."` : "";
-            result += `<td class="numeral" style="text-align: center;"${title}>${c?.text ?? "—"}${c?.pbp ? "*" : ""}</td>`;
+            result += `<td class="numeral" style="text-align: center;"${title}>${typeof c?.text === "string" ? c.text : "—"}${c?.pbp ? "*" : ""}</td>`;
         });
     } else if (item == "EPA_misc") {
-        eachTeam((teamData: any) => {
-            let overall = parseFloat(teamData['EPA_overall_total'] || 0);
-            let off = parseFloat(teamData['EPA_overall_offense'] || 0);
-            let sp_epa = parseFloat(teamData['EPA_special_teams'] || 0);
-            let pen_epa = parseFloat(teamData['EPA_penalty'] || 0);
+        eachTeam((teamData) => {
+            let overall = metric(teamData['EPA_overall_total']);
+            let off = metric(teamData['EPA_overall_offense']);
+            let sp_epa = metric(teamData['EPA_special_teams']);
+            let pen_epa = metric(teamData['EPA_penalty']);
             let val = (overall - off - sp_epa - pen_epa)
             result += `<td class="numeral" style="text-align: center;">${roundNumber(val, 2, 2)}</td>`;
         });
@@ -86,44 +98,44 @@ function handleMetricRows(rowKey: string): string {
         // under it are the parsed receiving and rushing yards; a sack is in
         // neither, so their sum reads higher (on 62% of 2025 team-games by
         // exactly the sack yardage) and is shown as the tooltip.
-        eachTeam((teamData: any) => {
-            const gross = parseFloat(teamData['pass_yards'] || 0) + parseFloat(teamData['rush_yards'] || 0);
-            result += `<td class="numeral" style="text-align: center;" title="Pass + rush: ${gross}">${roundNumber(teamData['off_yards'] || 0, 2, 0)}</td>`;
+        eachTeam((teamData) => {
+            const gross = metric(teamData['pass_yards']) + metric(teamData['rush_yards']);
+            result += `<td class="numeral" style="text-align: center;" title="Pass + rush: ${gross}">${roundNumber(scalar(teamData['off_yards']) || 0, 2, 0)}</td>`;
         });
     } else if (item == "yards_per_play") {
         // Sack yardage included (offenseYardsPerPlay): the "Yards" row above over the
         // scrimmage plays. The tooltip spells that division out.
-        eachTeam((teamData: any) => {
+        eachTeam((teamData) => {
             const val = offenseYardsPerPlay(teamData);
             const title = `${teamData['off_yards'] ?? 0} net yards (sacks included) on ${teamData['scrimmage_plays'] ?? 0} plays`;
             result += `<td class="numeral" style="text-align: center;" title="${title}">${val === null ? '—' : roundNumber(val, 2, 2)}</td>`;
         });
     }  else if (item == "avg_field_position") {
-        eachTeam((teamData: any) => {
-            let val = teamData[item] || 0;
+        eachTeam((teamData) => {
+            const val = metric(teamData[item]);
             let prefix = (val >= 50) ? "Own" : "Opp"
-            let printedVal = (val >= 50) ? (100 - parseFloat(val)) : val
+            let printedVal = (val >= 50) ? (100 - val) : val
             result += `<td class="numeral" style="text-align: center;">${prefix} ${roundNumber(printedVal, 2, 0)}</td>`;
         });
     } else if (item == "avg_start_ep") {
         // EP of the drive starts; a team with no drive in the window gets a dash, not 0
-        eachTeam((teamData: any) => {
+        eachTeam((teamData) => {
             result += `<td class="numeral" style="text-align: center;">${formatNumber(teamData[item], 2)}</td>`;
         });
     } else if (["drive_total_gained_yards_rate"].includes(item)) {
-        eachTeam((teamData: any) => {
-            let val = teamData[item] || 0;
-            result += `<td class="numeral" style="text-align: center;">${roundNumber(parseFloat(val), 2, 0)}%</td>`;
+        eachTeam((teamData) => {
+            const val = metric(teamData[item]);
+            result += `<td class="numeral" style="text-align: center;">${roundNumber(val, 2, 0)}%</td>`;
         });
     }  else if (["kickoff_touchback_rate", "rz_success_rate", "so_success_rate", "rz_touchdown_rate", "so_touchdown_rate"].includes(item)) {
-        eachTeam((teamData: any) => {
-            let val = teamData[item] || 0;
-            result += `<td class="numeral" style="text-align: center;">${roundNumber(parseFloat(val) * 100, 2, 0)}%</td>`;
+        eachTeam((teamData) => {
+            const val = metric(teamData[item]);
+            result += `<td class="numeral" style="text-align: center;">${roundNumber(Number(val) * 100, 2, 0)}%</td>`;
         });
     } else if (["fg_attempts"].includes(item)) {
-        eachTeam((teamData: any) => {
-            let denom = teamData[item] || 0;
-            let num = teamData["fg_made"] || 0;
+        eachTeam((teamData) => {
+            const denom = metric(teamData[item]);
+            const num = metric(teamData["fg_made"]);
             let pct = (denom == 0) ? 0 : num / denom
             if (denom == 0) {
                 result += `<td class="numeral" style="text-align: center;">—</td>`;
@@ -132,9 +144,9 @@ function handleMetricRows(rowKey: string): string {
             }
         });
     } else if (["third_down_conversions", "third_down_expected"].includes(item)) {
-        eachTeam((teamData: any) => {
-            let denom = teamData["third_down_opportunities"] || 0;
-            let num = teamData[item] || 0;
+        eachTeam((teamData) => {
+            const denom = metric(teamData["third_down_opportunities"]);
+            const num = metric(teamData[item]);
             let pct = (denom == 0) ? 0 : num / denom
             let places = item == "third_down_expected" ? 1 : 0
             if (denom == 0) {
@@ -144,18 +156,18 @@ function handleMetricRows(rowKey: string): string {
             }
         });
     } else if (BOX_SCORE_NON_RATE_PERCENT_COLUMNS.includes(item)) {
-        eachTeam((teamData: any) => {
-            let val = teamData[item] || 0;
-            result += `<td class="numeral" style="text-align: center;">${roundNumber(parseFloat(val), 2, 0)}%</td>`;
+        eachTeam((teamData) => {
+            const val = metric(teamData[item]);
+            result += `<td class="numeral" style="text-align: center;">${roundNumber(val, 2, 0)}%</td>`;
         });
     } else if (BOX_SCORE_NON_RATE_DECIMAL_COLUMNS.includes(item)) {
-        eachTeam((teamData: any) => {
-            let val = teamData[item] || 0;
-            result += `<td class="numeral" style="text-align: center;">${roundNumber(parseFloat(val), 2, finalDecimalPoints)}</td>`;
+        eachTeam((teamData) => {
+            const val = metric(teamData[item]);
+            result += `<td class="numeral" style="text-align: center;">${roundNumber(val, 2, finalDecimalPoints)}</td>`;
         });
     } else if (BOX_SCORE_NON_RATE_COLUMNS.includes(item)) {
-        eachTeam((teamData: any) => {
-            let val = teamData[item] || 0;
+        eachTeam((teamData) => {
+            const val = scalar(teamData[item]) || 0;
             result += `<td class="numeral" style="text-align: center;">${val}</td>`;
         });
     } else if (item.startsWith("scripted.") || item.startsWith("non_scripted.")) {
@@ -165,26 +177,26 @@ function handleMetricRows(rowKey: string): string {
         // in the span has no row at all, so reading the rows in order would put the other
         // team's numbers under its logo; it gets a dash instead.
         for (const team of groups) {
-            const teamData = teamBoxScores.find((row: any) => String(row[teamKey]) === team && row["script"] === script) as any;
-            const val = teamData?.[metric];
+            const teamData = teamBoxScores.find((row) => String(row[teamKey]) === team && row["script"] === script);
+            const val = scalar(teamData?.[metric]);
             if (val === undefined || val === null) {
                 result += `<td class="numeral" style="text-align: center;">—</td>`;
             } else if (["epa_per_play", "points_per_drive"].includes(metric)) {
                 result += `<td class="numeral" style="text-align: center;">${roundNumber(val, 2, 2)}</td>`;
             } else if (metric == "success_rate") {
-                result += `<td class="numeral" style="text-align: center;">${roundNumber(val * 100, 2, 0)}%</td>`;
+                result += `<td class="numeral" style="text-align: center;">${roundNumber(Number(val) * 100, 2, 0)}%</td>`;
             } else {
                 result += `<td class="numeral" style="text-align: center;">${val}</td>`;
             }
         }
     } else {
-        eachTeam((teamData: any) => {
-            let val = teamData[item] || 0;
-            var rate = 0.0;
+        eachTeam((teamData) => {
+            const val = scalar(teamData[item]) || 0;
+            let rate: number;
             if (useSuffix) {
-                rate = 100.0 * teamData[`${item}_rate`]
+                rate = 100.0 * Number(teamData[`${item}_rate`])
             } else {
-                rate = 100.0 * (parseFloat(val) / parseFloat(teamData["scrimmage_plays"]))
+                rate = 100.0 * (metric(val) / parseFloat(String(teamData["scrimmage_plays"])))
             }
             result += `<td class="numeral" style="text-align: center;">${val} (${roundNumber(rate, 2, 0)}%)</td>`;
         });

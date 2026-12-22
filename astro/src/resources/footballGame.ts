@@ -2,7 +2,7 @@
 // Runtime validation stays at the decoder in footballResponse.ts.
 import type { DriveSummary } from '../utils/driveSummary';
 import type { GameStory } from '../utils/gameStory';
-import type { ESPNGameClock, ESPNGameHeader, ESPNGeoBroadcast, ESPNPlayTeam, ESPNPlayTeamParticipant, ESPNPlayType, ESPNSeason, ESPNStatus, ESPNTeam, ESPNWinProbability } from "./espn"
+import type { ESPNGameClock, ESPNGameHeader, ESPNGeoBroadcast, ESPNPlayTeam, ESPNPlayTeamParticipant, ESPNPlayType, ESPNSeason, ESPNTeam, ESPNWinProbability } from "./espn"
 import type { ProcessedBoxScore } from './footballBox';
 
 interface ProcessedModelInput {

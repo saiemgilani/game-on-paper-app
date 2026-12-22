@@ -11,7 +11,7 @@ import { describe, expect, test } from 'vitest';
 const CFB = JSON.parse(readFileSync(new URL('./fixtures/team-hub-cfb.json', import.meta.url)).toString());
 const NFL = JSON.parse(readFileSync(new URL('./fixtures/team-hub-nfl.json', import.meta.url)).toString());
 
-async function render(league: 'cfb' | 'nfl', id: string) {
+async function render(league: 'cfb' | 'nfl', id: string, locals: Partial<App.Locals> = {}) {
     const fx = league === 'nfl' ? NFL : CFB;
     const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
     const { default: Route } = await import('../src/components/routes/TeamProfileRoute.astro');
@@ -21,7 +21,7 @@ async function render(league: 'cfb' | 'nfl', id: string) {
         percentiles: [], teamSummaries: structuredClone(fx.team_summaries[id]), seasonBands: false,
         coachSeasons: fx.coach_tendencies[id],
     };
-    return container.renderToString(Route, { props, request: new Request(`https://gameonpaper.com/team/${id}`), locals: {} as App.Locals });
+    return container.renderToString(Route, { props, request: new Request(`https://gameonpaper.com/team/${id}`), locals: locals as App.Locals });
 }
 
 // the slot element (its opening tag) directly around the island for `component` (the page's first
@@ -135,4 +135,14 @@ describe('team profile chart slots', () => {
         }
         expect(trends).not.toContain('height: 1200px');
     });
+});
+
+test.each([
+    ['cfb', '245', '/charts/team-epa?team=245'],
+    ['nfl', '12', '/nfl/charts/team-epa?team=12'],
+] as const)('team EPA links follow the %s preview and explicit overrides', async (league, id, destination) => {
+    const link = `href="${destination}"`;
+    expect(await render(league, id)).not.toContain(link);
+    expect(await render(league, id, { preview: true })).toContain(link);
+    expect(await render(league, id, { preview: true, flagOverrides: { 'team-epa-timeline': false } })).not.toContain(link);
 });
