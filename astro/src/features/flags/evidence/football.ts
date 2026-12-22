@@ -185,7 +185,7 @@ export const football = {
     'cfb-player-war': {
         // Jaron-Keawe Sagapolutele (QB, 2025) and Jeremiah Smith (WR, 2026: air yards and yards after catch apart)
         leagues: ['cfb'], routes: ['/players/5164313?season=2025', '/players/5079720?season=2026'],
-        reads: ['cfb/player_war'], gates: ['owner-decision'], prs: [920],
+        reads: ['cfb/player_war'], gates: ['owner-decision'], prs: [921],
         todo: 'sdv-db does not have cfb.player_war yet: its catalog PR, the table load (the owner gives the go) and the '
             + 'schema-snapshot PR that serves the route must land and deploy; until then the read 404s and the block says no WAR',
     },
@@ -226,7 +226,7 @@ export const football = {
     'cfb-luck': {
         // 2004 has six teams with no opponent fumble or field goal on record (their cells read "-")
         leagues: ['cfb'], routes: ['/year/2025/teams/luck', '/year/2004/teams/luck'], reads: ['cfb/team_summaries'],
-        gates: ['owner-decision'], prs: [920],
+        gates: ['owner-decision'], prs: [921],
     },
     'cfb-plus-fourth-downs': {
         // a /plus page: the evidence job loads it signed in as the test customer (scripts/lib/journey.mjs, the JOURNEY_KEY secret)
