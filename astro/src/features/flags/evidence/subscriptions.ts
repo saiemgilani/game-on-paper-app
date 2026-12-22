@@ -1,5 +1,5 @@
 import type { FlagName } from '../registry';
-import { UNKNOWN, type FlagEvidence } from './shared';
+import type { FlagEvidence } from './shared';
 
 export const subscriptions = {
     'nfl-site-pricing': {
@@ -17,20 +17,38 @@ export const subscriptions = {
     'plus-gold-logo': {
         // the gold shield shows only in a browser signed into Plus; the job's sampled pages are read without the hint, so
         // they show the blue shield and the swap script, which is what a reader without Plus gets (a game page has its own header, GameHeader, with no site logo)
-        leagues: ['site'], routes: ['/', '/glossary'], reads: [],
+        leagues: ['site'], routes: ['/', '/teams'], reads: [],
         sources: ['static: /assets/img/favicon-plus.svg', 'localStorage: gop:plus (the Plus hint, utils/plusLogo.ts)'],
         gates: ['owner-decision'], prs: [844],
         todo: 'before promotion: sign into Plus on a phone and a desktop browser, check the gold shield on a cached page and '
             + 'on /plus, then sign out and check it turns blue; after the promoting deploy, purge-game-cache tags=league-flip',
     },
     'pro': {
-        leagues: ['cfb'], routes: ['/pricing'], reads: [UNKNOWN],
-        sources: ['R2: PRO_BUCKET (gop-pro files)', 'KV: entitlements'], gates: ['owner-decision'], prs: [381],
-        todo: 'list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement',
+        // PricingRoute and the Pro report pages make no direct Data API reads.
+        // proObject in resources/pro.ts loads precomputed reports after checking access.
+        leagues: ['cfb'], routes: ['/pricing'], reads: [],
+        sources: [
+            'KV: pro:ent and pro:board',
+            'R2: PRO_BUCKET pro/<season>/{players,teams,rosters}/{index,<id>}.json and player/team PDFs',
+            'R2: pro/<season>/positions/<unit>.json, portal/board.json and .csv, market/market.json',
+            'R2: pro/roles/index.json, pro/roles/<kind>/<key>.json and pro/odds/odds.json',
+        ], gates: ['owner-decision'], prs: [381],
+        todo: 'Pricing verifies the public offer only. Verify the current reports and downloads with a Pro entitlement before promotion.',
     },
     'pro-odds': {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
+    },
+    'pro-mbb': {
+        leagues: ['site'], routes: ['/pro/mbb', '/pro/mbb/portal', '/pro/mbb/rosters', '/pro/methodology'], reads: [],
+        sources: [
+            'R2: pro/mbb/<season>/portal/board.json and .csv (gop-pro mbb/export.py)',
+            'R2: pro/mbb/<season>/{players,rosters}/{index,<id>}.json and their PDFs',
+            'KV: pro:ent and pro:board-mbb',
+        ],
+        requires: ['pro'], gates: ['owner-decision'], prs: [943],
+        todo: 'before promotion: the first publish of pro/mbb/ (NM-0390) and the owner\'s walkthrough with a Pro entitlement holding the '
+            + 'Portal add-on; the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
     'gop-plus': {
         // Promoting this takes the routes after /pricing from free readers (#720): they go to the Plus card without Plus.

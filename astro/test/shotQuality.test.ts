@@ -258,7 +258,7 @@ describe('the team page', () => {
         expect(cache.at(-1)).toBe(false);
     });
     test('the section: the team line, every shooter by POE with a player link, the model note', async () => {
-        const { team, players } = teamShooters(SQ.nbaTeam);
+        const { players } = teamShooters(SQ.nbaTeam);
         const names = new Map(players.map((p) => [p.person_id!, `P${p.person_id}`]));
         const html = await container.renderToString(TeamShotQuality, { props: { rows: SQ.nbaTeam, season: 2026, seasonQuery: '?season=2026', names }, locals: { league: 'nba' } as App.Locals });
         expect(html).toContain('id="poe-line"');

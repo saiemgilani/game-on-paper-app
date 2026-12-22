@@ -20,12 +20,12 @@ const summary = (season: number) => ({
     yardsplay_margin: 0.8, yardsplay_margin_rank: 18, available_yards_pct_margin: 0.05, available_yards_pct_margin_rank: 22,
     success_margin: 0.03, success_margin_rank: 30,
 });
-const render = async (season: string | number, summarySeason: number, hideNavigation = false) => {
+const render = async (season: string | number, summarySeason: number, hideNavigation = false, teamSeason: object = { record: '4-1', confRecord: '2-0' }) => {
     const { default: TeamCard } = await import('../src/components/team/TeamCard.astro');
     return container.renderToString(TeamCard, {
         props: {
             team: { id: '333', displayName: 'Alabama Crimson Tide', location: 'Alabama', color: '9e1b32', logos: [] },
-            season, teamSeason: { record: '4-1', confRecord: '2-0' }, summary: summary(summarySeason), hideNavigation,
+            season, teamSeason, summary: summary(summarySeason), hideNavigation,
         },
         locals: { league: 'cfb' } as any,
     });
@@ -45,6 +45,12 @@ describe('TeamCard', () => {
         const html = await render(2026, 2025);
         expect(headers(html)).toEqual(['2026 Record', '2025 Adj EPA/Play', '2025 EPA/Play', '2025 Yards/Play', '2025 AY%', '2025 Success %']);
         expect(html).toContain('href="/year/2025/team/333"');
+    }, 60_000);
+
+    test('a failed schedule read shows a dash for the record, never 0-0', async () => {
+        const html = await render(2026, 2026, false, { team: null, events: [], scheduleFailed: true });
+        expect(html).not.toContain('0-0');
+        expect(await render(2026, 2026, false, { team: null, events: [] })).toContain('0-0');
     }, 60_000);
 
     test('on the team page itself there is no link back to it', async () => {

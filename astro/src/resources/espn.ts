@@ -117,6 +117,7 @@ export interface ESPNCompetition {
     recent: boolean
     competitors: ESPNCompetitor[]
     status: ESPNStatus
+    venue?: { fullName?: string }
     broadcasts?: ESPNBroadcast[]
     format: { regulation: { periods: number } }
     startDate: string
@@ -154,7 +155,7 @@ export interface ESPNCompetitor {
     winner: boolean
     team: ESPNTeam
     score: string
-    statistics: any[]
+    statistics: unknown[]
     curatedRank?: { current?: number }
     records: ESPNRecord[]
     /** The summary header ships `record` (type/summary/displayValue); the scoreboard ships `records`. */
@@ -204,7 +205,7 @@ interface ESPNStatusType {
     shortDetail: string
 }
 
-export interface ESPNBroadcast {
+interface ESPNBroadcast {
     market: string
     media?: { shortName: string, logo?: string, darkLogo?: string}
     names: string[]
@@ -377,7 +378,7 @@ async function relayESPN(url: string, signal?: AbortSignal | null): Promise<Resp
         }
         console.warn(`ESPN 403 for ${url}; relayed via API host -> ${resp.status}`);
         return resp;
-    } catch (e: any) {
+    } catch (e) {
         console.error(`ESPN relay failed for ${url}: ${e}`);
         return null;
     }
@@ -391,12 +392,7 @@ export async function getRemoteGames(year: number, seasontype?: number, week?: n
         espnGroup = cfg.defaultGroup ?? undefined; // All FBS which we will filter
     }
 
-    const baseParams: Record<string, any> = {
-        xhr: 1,
-        render: false,
-        userab: 18
-    };
-    let query: URLSearchParams = new URLSearchParams(baseParams);
+    const query = new URLSearchParams({ xhr: '1', render: 'false', userab: '18' });
     if (year) {
         query.append("year", `${year}`);
     }
@@ -426,7 +422,7 @@ export async function getRemoteGames(year: number, seasontype?: number, week?: n
     }
 
     const espnContent: ESPNScheduleResponse = JSON.parse(espnRaw) as ESPNScheduleResponse;
-    var result: any[] = [];
+    let result: ESPNScheduleEvent[] = [];
     const actualContent = espnContent?.content?.schedule || {};
     if (!actualContent) {
         throw Error(`Data not available for ESPN's schedule endpoint.`)
@@ -480,11 +476,11 @@ export async function getCurrentScoreboard(cacheReadEnabled = true, cacheWriteEn
             // The short-TTL "scoreboard" entry is gone within two refreshes; this
             // one lives a day, so a multi-minute ESPN denial shows a slightly old
             // scoreboard instead of none.
-            const lastGood = await env.ESPN_API_CACHE.getWithMetadata(`${cfg.scoreboardCacheKey}:lastgood`, "json");
+            const lastGood = await env.ESPN_API_CACHE.getWithMetadata<ESPNScheduleEvent[], { fetchedAt?: number }>(`${cfg.scoreboardCacheKey}:lastgood`, "json");
             if (lastGood?.value) {
-                const ageS = Math.round((Date.now() - Number((lastGood.metadata as any)?.fetchedAt ?? 0)) / 1000);
+                const ageS = Math.round((Date.now() - Number(lastGood.metadata?.fetchedAt ?? 0)) / 1000);
                 console.warn(`ESPN API: scoreboard ${resp.status}; serving last-good scoreboard from ${ageS}s ago`);
-                return lastGood.value as ESPNScheduleEvent[];
+                return lastGood.value;
             }
             throw new Error(`ESPN API: scoreboard request received ${resp.statusText}`)
         }
@@ -616,9 +612,9 @@ export async function retrieveGamePageGuarded(gameId: string | number, league: L
     let fetchFailed = false;
     try {
         page = await retrieveGamePage(gameId, league);
-    } catch (e: any) {
-        fetchFailed = e?.notFound !== true;
-        console.error(`game-content guard: fetch failed for ${gameId}: ${e}, ${e.stack}`);
+    } catch (e) {
+        fetchFailed = !(e && typeof e === 'object' && 'notFound' in e && e.notFound === true);
+        console.error(`game-content guard: fetch failed for ${gameId}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
     }
 
     // if we can't pull the page for any reason, check if we have a cached version in KV:
@@ -627,9 +623,9 @@ export async function retrieveGamePageGuarded(gameId: string | number, league: L
             console.error(`game-content guard: pulling cached content from KV for ${gameId}`);
             page = await env.ESPN_API_CACHE.get(gameContentKey, "json") as ESPNPlayByPlayResponse;
             return { page: page, regressed: false, reason: "pulled cached content due to ESPN fetch error", fetchFailed };
-        } catch (e: any) {
+        } catch (e) {
             // if this cache request fails, just return a bad result.
-            console.error(`game-content guard: KV read failed for ${gameId}: ${e}, ${e.stack}`);
+            console.error(`game-content guard: KV read failed for ${gameId}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
             return { page: null, regressed: false, reason: null, fetchFailed };
         }
     }
@@ -638,8 +634,8 @@ export async function retrieveGamePageGuarded(gameId: string | number, league: L
     let highWater: GameState | null = null;
     try {
         highWater = await env.ESPN_API_CACHE.get(key, "json") as GameState | null;
-    } catch (e: any) {
-        console.error(`game-state guard: KV read failed for ${gameId}: ${e}, ${e.stack}`);
+    } catch (e) {
+        console.error(`game-state guard: KV read failed for ${gameId}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
         return { page, regressed: false, reason: null };
     }
 
@@ -652,8 +648,8 @@ export async function retrieveGamePageGuarded(gameId: string | number, league: L
             const retryPage = await retrieveGamePage(gameId, league);
             best = pickFresher(best, { state: extractGameState(retryPage), payload: retryPage });
             verdict = isRegression(best.state, highWater);
-        } catch (e: any) {
-            console.error(`game-state guard: refetch failed for ${gameId}: ${e}, ${e.stack}`);
+        } catch (e) {
+            console.error(`game-state guard: refetch failed for ${gameId}: ${e}, ${e instanceof Error ? e.stack : undefined}`);
         }
     }
 
@@ -723,7 +719,7 @@ export async function retrieveRankings(): Promise<ESPNRankingsResponse | null> {
             return null;
         }
         return await resp.json() as ESPNRankingsResponse;
-    } catch (e: any) {
+    } catch (e) {
         console.error(`ESPN rankings fetch failed: ${e}`);
         return null;
     }
@@ -764,7 +760,7 @@ export async function retrieveConferenceStandings(groupId: string | number, leag
             return null;
         }
         return await resp.json() as ESPNConferenceStandings;
-    } catch (e: any) {
+    } catch (e) {
         console.error(`ESPN standings fetch failed for group ${groupId}: ${e}`);
         return null;
     }
@@ -858,7 +854,7 @@ export async function retrieveGameSummary(gameId: string | number, league: Leagu
             return null;
         }
         return await resp.json() as ESPNGameSummary;
-    } catch (e: any) {
+    } catch (e) {
         console.error(`ESPN summary fetch failed for game ${gameId}: ${e}`);
         return null;
     }

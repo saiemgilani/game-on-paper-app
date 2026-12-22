@@ -207,6 +207,16 @@
     ],
     "S": [
         {
+            "term": "Schedule effect",
+            "definition": "How much of a college team's <a href='#glossary-section-A'>adjusted efficiency margin</a> (Adj. EM) comes from who it played. The season figure is an average over the team's rated games, each counting the same, of three parts per 100 possessions: Raw, points scored minus points allowed; Schedule, the opponent's own season Adj. EM; and Home court, the edge of playing at home taken out, so a home game counts a little less and a road game a little more. The parts add up to Adj. EM. Every minute counts, garbage time included, and there is no preseason starting point. Moved, in the game table, is the season figure minus what it would be without that game. Shown on men's and women's college team pages.",
+            "source": "",
+            "flag": "bball-schedule-effect",
+            "leagues": [
+                "mbb",
+                "wbb"
+            ]
+        },
+        {
             "term": "Shooting signature",
             "definition": "A player's or team's field goal percentage by distance from the rim, foot by foot, smoothed, against the league's dashed line. The ribbon's width is the share of shots taken from that distance and its colour is <a href='#glossary-section-F'>FG% vs league</a>. Hovering a distance marks it on the shot chart and the distance bars.",
             "source": "https://github.com/saiemgilani/game-on-paper-app"

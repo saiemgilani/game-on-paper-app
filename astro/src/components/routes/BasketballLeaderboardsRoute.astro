@@ -9,6 +9,7 @@
 // 'wnba-current-impact' on (NM-0407).
 import { SELECT_NAV } from '../../utils/adminView';
 import { sitePagePath } from '../../utils/sitePages';
+import PlusReturn from '../plus/PlusReturn.astro';
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import { CLASS_ID_COL, type LeaderboardsParams } from '../../routes/basketball/leaderboards';
 import { CLASSES, CLASS_LABEL, CLASS_NOUN, classNote } from '../../utils/classFilter';
@@ -247,7 +248,7 @@ const currentNote = !vsCurrent ? '' : `Season impact is the regular season’s p
       <p class="text-muted" id="lb-empty">{read === 0 ? `There are no ${label} rows for this board yet.` : playerClass ? (<Fragment>{classMissing ? `There is no class listing for ${label} yet, so this board cannot be filtered by class. ` : `No ${CLASS_NOUN[playerClass]} on this board meets its filters yet. `}<a href={url({ class: '' })}>Show every class</a>.</Fragment>) : confLabel ? (<Fragment>No {confLabel} row on this board meets its filters yet. <a href={url({ conference: '' })}>Show every conference</a>.</Fragment>) : 'No row qualifies yet. Choose "All" to see every row.'}</p>
     ) : (
       <Fragment>
-        <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? 'Unshaded: the producer publishes no percentiles for this board yet.' : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}{bpmOnly && board === 'impact' && (<span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href={sitePagePath(Astro.locals.league, '/pricing#plus', Astro.locals)}>GoP Plus</a>.</span>)}</p>
+        <p class="small text-muted mb-2" id="lb-caption">{sample} {scope} {capped && `The ${fmtInt(cap ?? BOARD_CAP)} with the most ${board === 'poe' ? 'field-goal attempts' : 'possessions'} are read.`} {!pctAvailable ? 'Unshaded: the producer publishes no percentiles for this board yet.' : view === 'percentiles' ? `Each cell is the producer’s percentile among ${among}.` : `Shading is the producer’s percentile among ${among}.`} {unitNote}{vsCurrent && (<span id="lb-current-note"> {currentNote}</span>)}{bpmOnly && board === 'impact' && (<Fragment><span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href={sitePagePath(Astro.locals.league, '/pricing#plus', Astro.locals)} data-plus-return>GoP Plus</a>.</span><PlusReturn /></Fragment>)}</p>
         <div class="table-responsive">
           <table class="table table-sm align-middle table-fix-first-col" id="lb-table" data-board={board} data-basis={basis} data-view={view} data-sort={sort}>
             <thead>

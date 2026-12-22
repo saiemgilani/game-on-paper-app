@@ -129,25 +129,20 @@ describe('the NFL team-season page', () => {
         return page.renderToString(Page, { params: { year, id: '12' }, request: new Request(`https://gameonpaper.com/nfl/year/${year}/team/12`), locals: { league: 'nfl', ...locals } as App.Locals });
     };
 
-    test("an anonymous viewer gets the Rating Trajectory (public, NM-0397) and its one read, not Passing Direction; a preview viewer gets both, each under its own data-flag", async () => {
+    test("an anonymous viewer gets the Rating Trajectory and Passing Direction (both public), each under its own data-flag with its one read", async () => {
         reads.length = 0;
         const pub = await render({});
-        expect(reads).toEqual([['ratings', 2025, '12', 'nfl']]);
+        expect(reads.toSorted()).toEqual([['pass', 2025, '12', 'nfl'], ['ratings', 2025, '12', 'nfl']]);
         expect(pub).toContain('<div class="container mb-3" data-flag="nfl-rating-trajectory">');
+        expect(pub).toContain('<div class="container mb-3" data-flag="nfl-pass-direction">');
         expect(pub).toContain('Show league rank');
-        expect(pub).not.toContain('pass-direction');
+        expect(pub).toContain('Deep = 16+.');
         // overridden off, the page makes no read and shows no panel (the flag's roll-back)
         reads.length = 0;
-        const off = await render({ flagOverrides: { 'nfl-rating-trajectory': false } });
+        const off = await render({ flagOverrides: { 'nfl-rating-trajectory': false, 'nfl-pass-direction': false } });
         expect(reads).toEqual([]);
         expect(off).not.toContain('rating-trajectory');
-        reads.length = 0;
-        const pv = await render({ preview: true });
-        expect(reads.toSorted()).toEqual([['pass', 2025, '12', 'nfl'], ['ratings', 2025, '12', 'nfl']]);
-        expect(pv).toContain('<div class="container mb-3" data-flag="nfl-rating-trajectory">');
-        expect(pv).toContain('<div class="container mb-3" data-flag="nfl-pass-direction">');
-        expect(pv).toContain('Show league rank');
-        expect(pv).toContain('Deep = 16+.');
+        expect(off).not.toContain('pass-direction');
     });
 
     test('2005 reads no pass plays (no charted season) but still the ratings; one flag on alone reads only its own', async () => {
@@ -164,10 +159,11 @@ describe('the NFL team-season page', () => {
         Object.assign(sched, { events: fx.events['12'], summaries: fx.summaries });
         try {
             summaryReqs.length = 0;
-            const off = await render({}, '2026');
+            const off = await render({ flagOverrides: { 'nfl-projected-schedule': false } }, '2026');
             expect(off).not.toContain('projected-schedule');
             expect(summaryReqs.some((r) => r.withGames)).toBe(false);
-            const on = await render({ flagOverrides: { 'nfl-projected-schedule': true } }, '2026');
+            // public: an anonymous viewer has it
+            const on = await render({}, '2026');
             expect(on).toContain('<div class="container mb-3" data-flag="nfl-projected-schedule">');
             // by the real clock: "is 9-3 with ..." while the 2026 season runs, "finished ..." after it
             // the fixture's finals are KC's 12 games before 2026-12-12, so the record is 9-3 by any later clock

@@ -1,3 +1,4 @@
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -46,7 +47,7 @@ beforeAll(async () => {
 beforeEach(() => { feed.seasons = []; feed.usage = []; feed.usageCalls = []; });
 
 const ON = { 'player-profile-tiles': true };
-const OFF = { 'player-profile-tiles': false };
+const OFF = { 'player-profile-tiles': false, ...FOOTBALL_DEC22_OFF };
 
 async function page(league: 'cfb' | 'nfl', espnId: string, seasonRows: any[], usage: any[], flags: Record<string, boolean>, usageFailed = false) {
     const { default: Page } = await import('../src/components/player/PlayerPage.astro');

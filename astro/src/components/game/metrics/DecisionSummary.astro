@@ -55,7 +55,7 @@ const allNearTies = withinLabel != null && rows.length > 0 && rows.every((r) => 
                     <tr>
                         <td class="text-left text-nowrap">
                             <a href={leaguePath(Astro.locals.league, `/year/${season}/team/${teams[i].id}`)}>
-                                <img class={`img-fluid team-logo-${teams[i].id}`} width="22px" src={teamLogoUrl(Astro.locals.league, teams[i].id, false)} alt={`ESPN team id ${teams[i].id}`} />
+                                <img class={`team-logo-${teams[i].id}`} width="22px" src={teamLogoUrl(Astro.locals.league, teams[i].id, false)} alt={`ESPN team id ${teams[i].id}`} />
                             </a>
                             <span class="ms-1">{cleanAbbreviation(teams[i])}</span>
                         </td>

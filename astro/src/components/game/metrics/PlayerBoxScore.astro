@@ -1,7 +1,7 @@
 ---
 import type { ProcessedBoxScore, ProcessedPassingBoxScore, ProcessedReceivingBoxScore, ProcessedRushingBoxScore, ProcessedSTBlock, ProcessedSTKicker, ProcessedSTPunter, ProcessedSTReturner } from '../../../resources/python';
 import { roundNumber } from "../../../utils/misc";
-import { defensiveBox, playerExtremes } from "../../../utils/defensiveBox";
+import { defensiveBox, playerExtremes, type PlayerExtremes } from "../../../utils/defensiveBox";
 import { num, playerIdsByName } from "../../../utils/usage";
 import { blockerStatLine, kickerStatLine, passingStatLine, punterStatLine, receivingStatLine, returnerStatLine, rushingStatLine } from "../../../utils/players";
 import PlayerLink from "../../player/PlayerLink.astro";
@@ -19,7 +19,7 @@ interface Props {
     blocks?: ProcessedSTBlock[],
     returners?: ProcessedSTReturner[],
     /** Every play in the game, for the longest gain, the best play, and the defence. */
-    plays?: any[],
+    plays?: Record<string, unknown>[],
     /** The team whose defenders to credit; omit to leave the defensive table out. */
     teamId?: string | number,
     /** The whole box, purely for the usage sections' player ids (these rows carry none). */
@@ -36,7 +36,7 @@ interface Props {
     /** what the play text calls the teams, to drop it from a defender's name ("OKSt Devante Averette") */
     teamLabels?: ReadonlySet<string>,
 }
-let { pass, rush, receiver, kickers, punters, blocks, returners, plays = [], teamId, box, season, espn, league = 'cfb', teamLabels } = Astro.props;
+const { pass, rush, receiver, kickers, punters, blocks, returners, plays = [], teamId, box, season, espn, league = 'cfb', teamLabels } = Astro.props;
 
 // These rows carry a player NAME and no id, so a link to the player page has to
 // borrow the id from the usage/tackle sections of the same box -- the same
@@ -62,8 +62,8 @@ const defenseLines = teamId == null ? [] : officialDefense(defensiveBox(plays, t
 const defense: ((typeof defenseLines)[number] & DefenderCredits)[] = defenderPlays && teamId != null
     ? withDefenderCredits(defenseLines, box?.defensive_players, teamId, teamLabels) : defenseLines;
 /** "1 sack, 1 INT, 2 PBU, 1 FF, 1 FR": a defender the play-by-play credits and no tackle count covers. */
-const playsLine = (d: any): string => [[d.SACK, 'sack'], [d.INT, 'INT'], [d.PBU, 'PBU'], [d.FF, 'FF'], [d.FR, 'FR']]
-    .filter(([v]) => (v as number) > 0).map(([v, label]) => `${v} ${label}`).join(', ');
+const playsLine = (d: (typeof defense)[number]): string => ([[d.SACK, 'sack'], [d.INT, 'INT'], [d.PBU, 'PBU'], [d.FF, 'FF'], [d.FR, 'FR']] as const)
+    .filter(([v]) => (v ?? 0) > 0).map(([v, label]) => `${v} ${label}`).join(', ');
 // what this section's numbers are: said once on its heading, since a window can hold 14 of these lines
 const fromEspn = defense.some((d) => d.source === 'espn');
 const defenseNote = !defenderPlays ? "Read from the tacklers ESPN names in the play text. Older games carry no tacklers and show nothing here."
@@ -71,7 +71,7 @@ const defenseNote = !defenderPlays ? "Read from the tacklers ESPN names in the p
     + 'Forced fumbles (FF) and fumble recoveries (FR, on kicks and after turnovers too) are from the play-by-play. A line without tackles has no tackle count for that player.';
 
 /** "22 LNG · 2.10 best · 1.4% best" — the extremes tail on a stat line. */
-const bestTail = (m: Map<string, any>, id: unknown, showLng = true): string => {
+const bestTail = (m: ReadonlyMap<string, PlayerExtremes>, id: unknown, showLng = true): string => {
     const e = id == null ? null : m.get(String(id));
     if (!e) return "";
     const bits: string[] = [];
@@ -87,22 +87,25 @@ const airLine = (p: { aDOT?: number | null, CompAirYds?: number | null, YAC?: nu
     p.aDOT == null ? "" : `, ${p.CompAirYds ?? 0} air yds / ${p.YAC ?? 0} YAC, ${roundNumber(p.aDOT, 2, 1)} aDOT`;
 
 // Highest first; a line only ESPN lists has no EPA and goes last.
-const byDesc = (k: string) => (a: any, b: any) => (Number.isFinite(b[k]) ? b[k] : -1e9) - (Number.isFinite(a[k]) ? a[k] : -1e9);
+function byDesc<K extends string>(key: K) {
+    const score = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : -1e9;
+    return (a: Partial<Record<K, unknown>>, b: Partial<Record<K, unknown>>) => score(b[key]) - score(a[key]);
+}
 const tid = teamId ?? '';
-const passLines: any[] = officialPassing(pass.filter(p => (p.passer_player_name?.length ?? 0) > 0), official, tid, playerIds).toSorted(byDesc('EPA'));
-const rushLines: any[] = officialRushing(rush.filter(p => (p.rusher_player_name?.length ?? 0) > 0), official, tid, playerIds).toSorted(byDesc('EPA'));
-const recvLines: any[] = officialReceiving(receiver.filter(p => (p.receiver_player_name?.length ?? 0) > 0), official, tid, playerIds).toSorted(byDesc('EPA'));
-kickers = officialKickers((kickers || []).filter(p => (p.player_name?.length ?? 0) > 0), official, tid).toSorted(byDesc('fg_epa'));
-punters = officialPunters((punters || []).filter(p => (p.player_name?.length ?? 0) > 0), official, tid).toSorted(byDesc('punt_epa'));
-returners = officialReturners((returners || []).filter(p => (p.player_name?.length ?? 0) > 0), official, tid).toSorted(byDesc('kick_return_yards'));
+const passLines = officialPassing(pass.filter(p => (p.passer_player_name?.length ?? 0) > 0), official, tid, playerIds).toSorted(byDesc('EPA'));
+const rushLines = officialRushing(rush.filter(p => (p.rusher_player_name?.length ?? 0) > 0), official, tid, playerIds).toSorted(byDesc('EPA'));
+const recvLines = officialReceiving(receiver.filter(p => (p.receiver_player_name?.length ?? 0) > 0), official, tid, playerIds).toSorted(byDesc('EPA'));
+const kickersListed = officialKickers((kickers || []).filter(p => (p.player_name?.length ?? 0) > 0), official, tid).toSorted(byDesc('fg_epa'));
+const puntersListed = officialPunters((punters || []).filter(p => (p.player_name?.length ?? 0) > 0), official, tid).toSorted(byDesc('punt_epa'));
+const returnersListed = officialReturners((returners || []).filter(p => (p.player_name?.length ?? 0) > 0), official, tid).toSorted(byDesc('kick_return_yards'));
 /** A pbp-only line on a full-game box: ESPN does not list the player. */
 const PBP_NOTE = "Not in ESPN's box score: counted from the play-by-play.";
-const fromPbp = (p: any) => p?.source === 'pbp';
-const idOf = (name: unknown, p: any) => p?.player_id ?? playerIds.get(String(name ?? '')) ?? p?.espn_athlete_id ?? undefined;
+const fromPbp = (p: { source?: string }) => p?.source === 'pbp';
+const idOf = (name: unknown, p: { player_id?: number | string | null; espn_athlete_id?: string | null }) => p?.player_id ?? playerIds.get(String(name ?? '')) ?? p?.espn_athlete_id ?? undefined;
 /** An advanced (play-by-play) cell; a line only ESPN lists has none. The box's WPA arrives rounded to a whole percent
  * (0.05), so its cells print no decimal: "5.0%" beside a best play of "4.9%" claimed one the number never had. */
 const adv = (v: unknown, scale: number, digits: number, suffix = '') => Number.isFinite(v) ? `${roundNumber((v as number) * scale, 2, digits)}${suffix}` : '\u2014';
-blocks = (blocks || []).filter(p => (p.player_name?.length ?? 0) > 0);
+const blocksListed = (blocks || []).filter(p => (p.player_name?.length ?? 0) > 0);
 
 ---
 <div class="table-responsive">
@@ -215,13 +218,13 @@ blocks = (blocks || []).filter(p => (p.player_name?.length ?? 0) > 0);
                 )))
             }
             {
-                (punters.length > 0) && (
+                (puntersListed.length > 0) && (
                     <tr>
                         <td colspan="6" class="gt_group_heading" style="color: black; font-weight: bold;">Punting</td>
                     </tr>
                 )
             }
-            {punters.map((p: any) => (
+            {puntersListed.map((p) => (
                 <tr>
                     <td><PlayerLink id={idOf(p.player_name, p)} season={season}>{p.player_name}</PlayerLink></td>
                     <td class="numeral" style="text-align: center;">&mdash;</td>
@@ -235,13 +238,13 @@ blocks = (blocks || []).filter(p => (p.player_name?.length ?? 0) > 0);
                 </tr>
             ))}
             {
-                (kickers.length > 0) && (
+                (kickersListed.length > 0) && (
                     <tr>
                         <td colspan="6" class="gt_group_heading" style="color: black; font-weight: bold;">Kicking</td>
                     </tr>
                 )
             }
-            {kickers.map((k: any) => (
+            {kickersListed.map((k) => (
                 <tr>
                     <td><PlayerLink id={idOf(k.player_name, k)} season={season}>{k.player_name}</PlayerLink></td>
                     <td class="numeral" style="text-align: center;">&mdash;</td>
@@ -257,13 +260,13 @@ blocks = (blocks || []).filter(p => (p.player_name?.length ?? 0) > 0);
                 </tr>
             ))}
             {
-                (returners.length > 0) && (
+                (returnersListed.length > 0) && (
                     <tr>
                         <td colspan="6" class="gt_group_heading" style="color: black; font-weight: bold;">Kick Returns</td>
                     </tr>
                 )
             }
-            {returners.map((r: any) => (
+            {returnersListed.map((r) => (
                 <tr>
                     <td><PlayerLink id={idOf(r.player_name, r)} season={season}>{r.player_name}</PlayerLink></td>
                     <td class="numeral" style="text-align: center;">&mdash;</td>
@@ -279,13 +282,13 @@ blocks = (blocks || []).filter(p => (p.player_name?.length ?? 0) > 0);
                 </tr>
             ))}
             {
-                (blocks.length > 0) && (
+                (blocksListed.length > 0) && (
                     <tr>
                         <td colspan="6" class="gt_group_heading" style="color: black; font-weight: bold;">Blocked Kicks</td>
                     </tr>
                 )
             }
-            {blocks.map((b: any) => (
+            {blocksListed.map((b) => (
                 <tr>
                     <td><PlayerLink id={b.player_id ?? playerIds.get(String(b.player_name ?? ''))} season={season}>{b.player_name}</PlayerLink></td>
                     <td class="numeral" style="text-align: center;">&mdash;</td>

@@ -21,16 +21,24 @@ vi.mock('../src/resources/sdv', async (orig) => {
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 const TEAMS = { awaySeason: '2024', awayTeamId: '87', homeSeason: '2024', homeTeamId: '194' };
-const render = async (on: boolean, props: Record<string, unknown> = TEAMS, league = 'cfb') => new JSDOM(await container.renderToString(MatchupRoute, {
+const render = async (on: boolean | null, props: Record<string, unknown> = TEAMS, league = 'cfb') => new JSDOM(await container.renderToString(MatchupRoute, {
     props: { league, ...props } as any,
     request: new Request('https://gameonpaper.com/game/matchup'),
-    locals: { league, preview: true, flagOverrides: { 'matchup-notes-below': on } } as any,
+    // null: a visitor's request, no preview and no override
+    locals: (on === null ? { league } : { league, preview: true, flagOverrides: { 'matchup-notes-below': on } }) as any,
 })).window.document;
 const NOTES = ['Data shown is from FBS vs FBS games only.', 'may differ from ESPN', 'Method: the margin is'];
 const times = (d: Document, s: string) => d.body.textContent!.split(s).length - 1;
 const below = (d: Document) => d.querySelector('[data-flag="matchup-notes-below"]');
 
 describe('Matchup Builder notes below the tables', () => {
+    test('public since 2026-12-22: a visitor with no preview or override gets the notes below, both leagues', async () => {
+        for (const league of ['cfb', 'nfl']) {
+            const doc = await render(null, league === 'cfb' ? TEAMS : {}, league);
+            expect(below(doc)?.textContent, league).toContain(NOTES[1]);
+            expect(times(doc, NOTES[1]), league).toBe(1);
+        }
+    }, 60_000);
     test('every note is on the page once, in the block after the last table', async () => {
         const doc = await render(true), block = below(doc)!;
         for (const n of NOTES) { expect(times(doc, n), n).toBe(1); expect(block.textContent, n).toContain(n); }

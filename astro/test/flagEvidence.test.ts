@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { BASKETBALL } from '../src/basketball/config';
+import { flagGroups, flagStatePath } from '../src/features/flags/registry';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE, UNKNOWN } from '../src/utils/flagEvidence';
 import { LEAGUES, type League } from '../src/utils/league';
@@ -43,6 +44,10 @@ describe('flag evidence manifest', () => {
         expect(e.leagues.length).toBeGreaterThan(0);
         expect(e.routes.length).toBeGreaterThan(0);
         expect(e.routes.length).toBeLessThanOrEqual(4);
+        for (const [route, selector] of Object.entries(e.selectors ?? {})) {
+            expect(e.routes).toContain(route);
+            expect(selector.trim()).not.toBe('');
+        }
         for (const r of e.routes) {
             expect(r).toMatch(/^\/[^\s]*$/);
             // a sample page belongs to one of the entry's leagues (an unprefixed path is cfb's, or a site page)
@@ -91,4 +96,15 @@ describe('flag evidence manifest', () => {
         const inExpression = new RegExp(`data-flag=\\{[^}\\n]*'${flag}'`).test(markup);
         expect(markup.includes(`data-flag="${flag}"`) || inExpression || (league && markup.includes('data-flag={league}'))).toBe(true);
     });
+});
+
+test('the flag audit and admin links use the same owner for every flag', () => {
+    const names: string[] = [];
+    for (const [owner, group] of Object.entries(flagGroups)) {
+        for (const key of Object.keys(group)) {
+            names.push(key);
+            expect(flagStatePath(key)).toBe(`astro/src/features/flags/states/${owner}.ts`);
+        }
+    }
+    expect(names.sort()).toEqual(Object.keys(FLAGS).sort());
 });

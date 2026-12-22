@@ -1,12 +1,17 @@
 <script lang="ts">
+    import type { ChartPoint, PlayerChartPoint } from '../../routes/charts';
     import Chart from 'chart.js/auto';
-    import { LEAGUES, leagueFromLocation, leaguePath, teamLogoUrl } from '../../utils/league';
+    import { LEAGUES, leaguePath } from '../../utils/league';
     import { type ChartConfiguration, type ChartItem } from 'chart.js';
-    import { chartGridLines, chartTeamLogo, reconfigureChart } from '../../resources/chart';
+    import { chartGridLines, chartTeamLogo, chartTeamLogoUrl, reconfigureChart } from '../../resources/chart';
+    import ChartBuilderIntro from './ChartBuilderIntro.svelte';
     import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../../utils/constants';
-    import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
+    import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
-    import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
+    import { draftAxes, plotUrl } from '../../utils/chartDraft';
+    import { chartFilterCaption, compareAxis, chartSummary, chartTitle, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
+    import { CHART_TEXT, chartLabelLayout, dotColor, LABEL_PX, labelOrder, placeLabels, plottedMedians } from '../../utils/chartLayout';
+    import { cleanField } from '../../utils/teamDisplay';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
 
@@ -16,7 +21,7 @@
     // `group` ('football-count-grouping', ACC-2026-0382): player mode's counts (Pass Yds, Dropbacks, ...) grouped by thousands
     const { season, x, y, points, league = 'cfb', v2 = false, highlight = '', mode = 'logos', registry = false, players = false, player = null, plus = false, group = false } = $props();
     // player mode: every title, format and flip below reads the category's columns instead of the team ones
-    const cat = player?.category;
+    const cat = $derived(player?.category);
     const teamTitle = (m: string) => metricTitle(m, registry);
     // 'metric-registry': titles and the lower-is-better list from the metric registry; off, today's
     const generateTeamMetricTitle = (m: string) => cat ? playerMetricTitle(cat, m) : teamTitle(m);
@@ -26,50 +31,50 @@
     const formatValue = (m: string, v: unknown) => cat ? formatPlayerAxis(cat, m, v, group) : formatNumberForMetric(m, v);
     const isLowerBetter = (m: string) => cat ? !!PLAYER_AXES[cat][m]?.lower : lowerIsBetter(m, v2, registry);
     const hasBetterSide = (m: string) => cat ? !PLAYER_AXES[cat][m]?.counting : metricHasBetterSide(m);
-    let selectedSeason = season;
-    let selectedMetricX = x;
-    let selectedMetricY = y;
+    // Labels and redraws must describe the data on the page, even while a new query is being edited.
+    const selectedSeason = $derived(season);
+    const selectedMetricX = $derived(x);
+    const selectedMetricY = $derived(y);
 
-    // v2 ('chart-builder-v2'): the bar above the chart only edits these. Plot is a GET of the builder URL
+    // Both sets of controls only edit these drafts. Plot is a GET of the builder URL
     // (SSR, cached per URL), so the chart and table keep showing the loaded season/x/y until then.
-    const teamFamilies = metricRail(undefined, registry);
-    let formEntity = $state(player ? 'player' : 'team');
-    let formCategory = $state(cat ?? 'passing');
+    const teamFamilies = $derived(metricRail(undefined, registry));
+    let formEntity = $derived(player ? 'player' : 'team');
+    let formCategory = $derived(cat ?? 'passing');
     let metricFamilies = $derived(formEntity === 'player' ? playerRail(formCategory) : teamFamilies);
     let metricKeys = $derived(metricFamilies.flatMap((f) => f.metrics.map((m) => m.key)));
-    let formSeason = $state(String(season));
-    let formX = $state(x);
-    let formY = $state(y);
+    let formSeason = $derived(String(season));
+    let formX = $derived(x);
+    let formY = $derived(y);
     function onRandom() {
         // once 'gop-plus' is on, Random draws from the free stats only, for everyone: the page is one cached render
         const [nx, ny] = randomAxes(plus && formEntity === 'team' ? metricKeys.filter((k) => !isPlusBuilderMetric(k)) : metricKeys);
         formX = nx;
         formY = ny;
     }
-    // switching Teams / Players or the category keeps the axes when the new menus have them, else its defaults
+    const draft = $derived({
+        category: formEntity === 'player' ? formCategory : undefined,
+        season: formSeason, x: formX, y: formY,
+    });
     function onEntityChange() {
-        if (metricKeys.includes(formX) && metricKeys.includes(formY)) return;
-        [formX, formY] = formEntity === 'player' ? PLAYER_DEFAULT_AXES[formCategory] : ['adj_off_epa', 'adj_def_epa'];
+        [formX, formY] = draftAxes(draft, metricKeys);
     }
     function onPlot(e: SubmitEvent) {
         e.preventDefault();
-        // position and minimum carry over only within the loaded category (carriedFilters)
-        const target = formEntity === 'player'
-            ? playerBuilderUrl(league, { season: formSeason, category: formCategory, x: formX, y: formY, hl: highlight,
-                ...carriedFilters(formCategory, cat, selectedPos, selectedMin), mode: cat ? selectedMode : 'dots' })
-            : builderUrl(league, { season: formSeason, x: formX, y: formY, hl: highlight, mode: cat ? 'logos' : mode });
-        window.location.href = keepPreviewSurface(target, window.location.pathname);
+        window.location.href = plotUrl(league, window.location.pathname, draft, {
+            category: cat, mode: selectedMode, pos: selectedPos, min: selectedMin, hl: highlight,
+        });
     }
 
-    let conferenceList = [...new Set(points.map(p => p.conference))].sort()
+    let conferenceList = $derived([...new Set(points.map(p => p.conference))].sort())
 
     // player mode's own filters, live like the FBS ones and written back to the URL so the view is shareable
-    const positions = cat ? positionsPresent(points) : [];
+    const positions = $derived(cat ? positionsPresent(points) : []);
     // a ?pos= with nobody at that position this season (a shared WR link opened on passing) reads as All
-    let selectedPos = $state(player && positions.includes(player.pos) ? player.pos : 'all');
-    let selectedMin = $state(player?.min ?? 0);
-    let selectedMode = $state(mode);
-    const volume = cat ? PLAYER_VOLUME[cat] : null;
+    let selectedPos = $derived(player && positions.includes(player.pos) ? player.pos : 'all');
+    let selectedMin = $derived(player?.min ?? 0);
+    let selectedMode = $derived(mode);
+    const volume = $derived(cat ? PLAYER_VOLUME[cat] : null);
     function syncPlayerUrl() {
         const target = playerBuilderUrl(league, { season, category: cat, x, y, hl: highlight, pos: selectedPos, min: selectedMin, mode: selectedMode });
         history.replaceState(history.state, '', keepPreviewSurface(target, window.location.pathname));
@@ -84,7 +89,8 @@
     // v2: one answer for "is a filter on", read by the chart title and the canvas's accessible name
     let filtered = $derived(selectedFBSClassFilter !== 'all' || selectedConferenceFilter !== 'all' || selectedPos !== 'all' || selectedMin > 0);
     let flipArrow = $derived(isLowerBetter(selectedSort == "x" ? selectedMetricX : selectedMetricY))
-    let chartedPoints = $derived(
+    type BuilderPoint = ChartPoint & Partial<PlayerChartPoint>;
+    let chartedPoints: BuilderPoint[] = $derived(
         (cat ? filterPlayers(points, selectedPos, selectedMin) : points)
             .filter((p) => (selectedFBSClassFilter == "all") || (selectedFBSClassFilter == p.fbs_class))
             .filter((p) => (selectedConferenceFilter == "all") || (selectedConferenceFilter == p.conference))
@@ -107,8 +113,7 @@
     }
 
     // v2 lists the league's own seasons (NFL from 2002), and the copy reads from the same list
-    const seasonList = v2 ? LEAGUES[league].seasons : AVAILABLE_SEASONS;
-    const yearRange = seasonList.length > 1 ? `${seasonList[0]} to ${seasonList[seasonList.length - 1]}` : `${seasonList[0]}`
+    const seasonList = $derived(v2 ? LEAGUES[league].seasons : AVAILABLE_SEASONS);
 
     const availableMetricColumns = SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter(m => !["fbs_class", "valid_games", "team_id", "pos_team", "division", "conference", "season"].includes(m) && !m.endsWith("_rank"))
     let availableMetricCategories: Record<string, Record<string, string>> = {
@@ -154,12 +159,12 @@
         const gridLines = chartGridLines(ink, isDarkMode);
         // the axis lines take the zero line's colour; unset, Chart.js draws them near-black, invisible in dark mode
         const axisBorder = { color: (isDarkMode) ? "#8D8D8D" : "#AAAAAA" };
-        const minX = Math.min(...chartedPoints.map((t: any) => t.x))
-        const maxX = Math.max(...chartedPoints.map((t: any) => t.x))
-        const minY = Math.min(...chartedPoints.map((t: any) => t.y))
-        const maxY = Math.max(...chartedPoints.map((t: any) => t.y))
+        const minX = Math.min(...chartedPoints.map((t) => t.x))
+        const maxX = Math.max(...chartedPoints.map((t) => t.x))
+        const minY = Math.min(...chartedPoints.map((t) => t.y))
+        const maxY = Math.max(...chartedPoints.map((t) => t.y))
         // the public builder's mean, as on main (it drops zeros, so a column of zeros throws into the error note)
-        const mean = (k: 'x' | 'y') => (chartedPoints.map((t: any) => parseFloat(t[k])).filter((t: any) => !!t).reduce((a: number, b: number) => a + b)) / chartedPoints.length
+        const mean = (k: 'x' | 'y') => (chartedPoints.map((t) => Number(t[k])).filter((t) => !!t).reduce((a: number, b: number) => a + b)) / chartedPoints.length
         // v2 draws the MEDIAN crosshair (quadrants split the field in half), and never computes the mean.
         // Both medians come from the teams that plot (x and y both present), never reading a null as 0.
         const crosshair = v2 ? plottedMedians(chartedPoints) : null;
@@ -199,26 +204,47 @@
         // the dark theme) or a smaller team logo, one Image per team rather than per player
         const background = isDarkMode ? GAME_BACKGROUNDS.dark : GAME_BACKGROUNDS.light;
         const logoSize = Math.max(14, Math.round(imageSize / 2));
-        const logos = new Map<string, HTMLImageElement>();
+        // A failed CDN image makes Chart.js throw on drawImage and lose the rest of the points.
+        // Start each mark as a dot. Replace only decoded logos and batch late loads into one redraw.
+        const logos = new Map<string, HTMLCanvasElement>();
+        let redrawPending = false;
         const logoFor = (teamId: string | number) => {
             const key = String(teamId);
-            if (!logos.has(key)) logos.set(key, chartTeamLogo(league, key, isDarkMode, logoSize));
-            return logos.get(key)!;
+            const cached = logos.get(key);
+            if (cached) return cached;
+            const size = cat ? logoSize : imageSize;
+            const mark = document.createElement('canvas');
+            mark.width = mark.height = size;
+            const ctx = mark.getContext('2d')!;
+            ctx.fillStyle = ink;
+            ctx.arc(size / 2, size / 2, 4, 0, Math.PI * 2);
+            ctx.fill();
+            const image = chartTeamLogo(league, key, isDarkMode, size);
+            image.onload = () => {
+                ctx.clearRect(0, 0, size, size);
+                ctx.drawImage(image, 0, 0, size, size);
+                if (!redrawPending) {
+                    redrawPending = true;
+                    requestAnimationFrame(() => { redrawPending = false; builderChart?.draw(); });
+                }
+            };
+            logos.set(key, mark);
+            return mark;
         };
         const dotRadius = viewport === 'xs' || viewport === 'sm' ? 4 : 5;
         const markRadius = selectedMode === 'logos' ? logoSize / 2 : dotRadius;
         const playerDataset = cat ? {
             type: 'scatter' as const,
-            data: chartedPoints.map((t: any) => ({ x: t.x, y: t.y })),
+            data: chartedPoints.map((t) => ({ x: t.x, y: t.y })),
             showLine: false,
             fill: false,
             ...(selectedMode === 'logos'
-                ? { pointRadius: markRadius, pointStyle: chartedPoints.map((t: any) => logoFor(t.team_id)) }
+                ? { pointRadius: markRadius, pointStyle: chartedPoints.map((t) => logoFor(t.team_id)) }
                 : {
                     pointRadius: dotRadius,
                     pointHoverRadius: dotRadius + 3,
                     pointStyle: 'circle' as const,
-                    backgroundColor: chartedPoints.map((t: any) => dotColor(player.colors[String(t.team_id)], background) ?? STANDARD_THEME_COLOR),
+                    backgroundColor: chartedPoints.map((t) => dotColor(player.colors[String(t.team_id)], background) ?? STANDARD_THEME_COLOR),
                     borderColor: axisBorder.color,
                     borderWidth: 1,
                 }),
@@ -229,18 +255,18 @@
         const maxLabels = viewport === 'xl' || viewport === 'lg' ? 14 : viewport === 'md' ? 8 : 5;
         // the label order and the name widths depend only on the points, so they are worked out once per chart,
         // not on every hover redraw; only the mark positions are read at draw time
-        const labelPoints = cat ? chartedPoints : [];
+        const labelPoints = chartedPoints.filter((p): p is PlayerChartPoint => !!cat && "player_id" in p);
         const order = labelOrder(labelPoints, highlight);
         let widths: number[] | null = null;
         const labelsPlugin = {
             id: 'player-labels',
-            afterDatasetsDraw: (chart: any) => {
+            afterDatasetsDraw: (chart: Chart) => {
                 const marks = chart.getDatasetMeta(0).data;
                 const ctx = chart.ctx;
                 ctx.save();
                 ctx.font = `${labelPx}px "Chivo", "Fira Mono", serif`;
-                widths ??= labelPoints.map((p: any) => ctx.measureText(p.name).width);
-                const cands = labelPoints.map((_: any, i: number) => ({
+                widths ??= labelPoints.map((p) => ctx.measureText(p.name).width);
+                const cands = labelPoints.map((_, i) => ({
                     x: marks[i]?.x ?? NaN, y: marks[i]?.y ?? NaN, r: markRadius, h: labelPx + 2, w: widths![i],
                 }));
                 const placed = placeLabels(cands, order.filter((i) => Number.isFinite(cands[i].x) && Number.isFinite(cands[i].y)), chart.chartArea, maxLabels);
@@ -264,11 +290,11 @@
                 datasets: playerDataset ? [playerDataset] : [
                     {
                         type: "scatter",
-                        data: chartedPoints.map((t: any) => { 
+                        data: chartedPoints.map((t) => {
                             return { x: t.x, y: t.y }
                         }),
                         pointRadius: imageSize / 2,
-                        pointStyle: chartedPoints.map((t: any) => chartTeamLogo(leagueFromLocation(), t.team_id, isDarkMode, imageSize)),
+                        pointStyle: chartedPoints.map((t) => logoFor(t.team_id)),
                         showLine: false,
                         fill: false,
                     },
@@ -276,7 +302,7 @@
             },
             plugins: [{
                 id: "captions-plugin",
-                beforeDatasetsDraw: (chart: any) => {
+                beforeDatasetsDraw: (chart: Chart) => {
                     if (viewport == "xl" || viewport == "lg") {
                         let sizeWidth = chart.ctx.canvas.clientWidth;
                         let sizeHeight = chart.ctx.canvas.clientHeight;
@@ -296,8 +322,9 @@
                         chart.ctx.font = "8px Helvetica";
                         chart.ctx.globalAlpha = 0.75;
                         chart.ctx.fillStyle = window.matchMedia('(prefers-color-scheme: dark)').matches ? '#e8e6e3' : '#525252';
-                        const playerFilters = cat ? `, Position - ${selectedPos}, Min. ${volume.label} - ${selectedMin}` : '';
-                        chart.ctx.fillText(`Filters: FBS groups - ${selectedFBSClassFilter}, Conferences - ${selectedConferenceFilter}${playerFilters}`, sizeWidth * (1 - margin + xAdjust), (baseMultiplier - (2 * lineMultiplier)) * (sizeHeight / 8))
+                        const playerFilters = cat ? `Position - ${selectedPos}, Min. ${volume.label} - ${selectedMin}` : '';
+                        const caption = chartFilterCaption(league, selectedFBSClassFilter, selectedConferenceFilter, playerFilters);
+                        if (caption) chart.ctx.fillText(caption, sizeWidth * (1 - margin + xAdjust), (baseMultiplier - (2 * lineMultiplier)) * (sizeHeight / 8))
                         chart.ctx.restore();
 
                         // v2 lifts the axis-flip note above its bottom quadrant labels, which would sit on top of it
@@ -520,18 +547,6 @@
         }
     }
 
-    async function onChangeSeason(e: Event) {
-        selectedSeason = e.target.value
-    }
-
-    async function onChangeMetricX(e: Event) {
-        selectedMetricX = e.target.value
-    }
-
-    async function onChangeMetricY(e: Event) {
-        selectedMetricY = e.target.value
-    }
-
     async function onChangeConferenceFilter(e: Event) {
         selectedConferenceFilter = e.target.value
         waitToGenerateChart()
@@ -545,9 +560,9 @@
     async function onSubmit(e: Event) {
         e.preventDefault()
         const urlParams = new URLSearchParams({
-            season: selectedSeason,
-            x: selectedMetricX,
-            y: selectedMetricY
+            season: formSeason,
+            x: formX,
+            y: formY
         })
         window.location = leaguePath(league, `/charts/builder?${urlParams.toString()}`)
     }
@@ -562,35 +577,37 @@
         })
     }
 </script>
+
+{#snippet teamMark(teamId: string | number)}
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset={chartTeamLogoUrl(league, teamId, true)} />
+        <img class={`team-logo-${teamId} me-2`} width="20" height="20" loading="lazy" decoding="async"
+            crossorigin="anonymous" src={chartTeamLogoUrl(league, teamId, false)} alt="" />
+    </picture>
+{/snippet}
+{#if !v2}
 <div class="container">
     <div class="row mb-3">
-        <div class="col-lg-6 col-xs-12 mb-xs-3">
-            <h1>Chart Builder</h1>
-            <p class="m-0 text-muted"><strong>Available Seasons:</strong> {yearRange}{league === 'cfb' ? ' - Data shown is from FBS vs FBS games only.' : ''}</p>
-            <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
-            <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play accounts for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' ? ' Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games.' : ''}</p>
-            <p class="m-0 mb-2 text-muted text-small">Note: this page is best viewed on desktop.</p>
-        </div>
-        {#if !v2}
+        <ChartBuilderIntro {league} {seasonList} />
         <div class="ms-auto col-lg-6 col-xs-12">
             <form class="mb-3 d-flex justify-content-xs-start justify-content-md-end">
                 <div class="col-lg-auto mx-sx-0 mx-sm-2">
-                    <select class="form-select form-select-md" onchange={onChangeSeason}>
+                    <select class="form-select form-select-md" aria-label="Season" bind:value={formSeason}>
                         <option value="-1" disabled>Choose Season...</option>
                         {#each AVAILABLE_SEASONS as s}
-                            <option value={s} selected={(selectedSeason == s)}>{s}</option>
+                            <option value={s} selected={(formSeason == s)}>{s}</option>
                         {/each}
                     </select>
                 </div>
             </form>
             <form class="mb-3 d-flex justify-content-xs-start justify-content-md-end">
-                <div class="col-auto mb-xs-3 mb-sm-0 mx-sx-0 mx-sm-2" onchange={onChangeMetricX}>
-                    <select class="form-select form-select-md">
+                <div class="col-auto mb-xs-3 mb-sm-0 mx-sx-0 mx-sm-2">
+                    <select class="form-select form-select-md" aria-label="X-axis metric" bind:value={formX}>
                         <option value="-1" disabled>Choose X-Axis Metric...</option>
                         {#each Object.entries(availableMetricCategories) as [cat, metrics]}
                             <optgroup label={cat}>
                                 {#each Object.entries(metrics) as [metric, title]}
-                                    <option value={metric} selected={(metric == selectedMetricX)}>{title}{plus && isPlusBuilderMetric(metric) ? ' (Plus)' : ''}</option>
+                                    <option value={metric} selected={(metric == formX)}>{title}{plus && isPlusBuilderMetric(metric) ? ' (Plus)' : ''}</option>
                                 {/each}
                             </optgroup>
                         {/each}
@@ -598,13 +615,13 @@
                 </div>
             </form>
             <form class="mb-3 d-flex justify-content-xs-start justify-content-md-end">
-                <div class="col-auto mb-xs-3 mb-sm-0 mx-sx-0 mx-sm-2" onchange={onChangeMetricY}>
-                    <select class="form-select form-select-md">
+                <div class="col-auto mb-xs-3 mb-sm-0 mx-sx-0 mx-sm-2">
+                    <select class="form-select form-select-md" aria-label="Y-axis metric" bind:value={formY}>
                         <option value="-1" disabled>Choose Y-Axis Metric...</option>
                         {#each Object.entries(availableMetricCategories) as [cat, metrics]}
                             <optgroup label={cat}>
                                 {#each Object.entries(metrics) as [metric, title]}
-                                    <option value={metric} selected={(metric == selectedMetricY)}>{title}{plus && isPlusBuilderMetric(metric) ? ' (Plus)' : ''}</option>
+                                    <option value={metric} selected={(metric == formY)}>{title}{plus && isPlusBuilderMetric(metric) ? ' (Plus)' : ''}</option>
                                 {/each}
                             </optgroup>
                         {/each}
@@ -616,9 +633,9 @@
                 <button onclick={onSubmit} class="btn btn-md btn-primary" title="Generate">Generate</button>
             </div>
         </div>
-        {/if}
     </div>
 </div>
+{/if}
 
 {#if v2}
 <!-- the leaderboards' pickers row (dropdowns/TeamMetricDropdown.svelte), labelled like the player page's season picker -->
@@ -671,7 +688,9 @@
     </form>
 </div>
 <div class="container mb-3" id="chart_container">
-    <canvas id="metric_chart_canvas" class="mb-3" width="1200" height="800" role="img" aria-label={titleFor(selectedMetricX, selectedMetricY, selectedSeason, filtered)} aria-describedby="chart-summary"></canvas>
+    <div role="img" aria-label={titleFor(selectedMetricX, selectedMetricY, selectedSeason, filtered)} aria-describedby="chart-summary">
+        <canvas id="metric_chart_canvas" class="mb-3" width="1200" height="800"></canvas>
+    </div>
 </div>
 <p class="visually-hidden" id="chart-summary">{summary}</p>
 {:else}
@@ -679,6 +698,7 @@
     <canvas id="metric_chart_canvas" class="mb-3" style="display: block; box-sizing: border-box; height: 1200px; width: 800px;"  width="1200" height="800"></canvas>
 </div>
 {/if}
+{#if league === 'cfb' || cat}
 <div class="container mb-3">
     <div class="row d-flex">
         <div class="col-xs-12 col-sm-auto mb-xs-1 mb-sm-3 mx-xs-0 mx-sm-1 d-flex justify-content-start">
@@ -709,7 +729,7 @@
 
         {#if league === 'cfb'}
         <form class="col-xs-12 col-sm-auto mb-3 mr-xs-0 mr-sm-2 d-flex justify-content-start">
-            <select class="form-select form-select-md" onchange={onChangeFBSClassFilter}>
+            <select class="form-select form-select-md" aria-label="FBS group" onchange={onChangeFBSClassFilter}>
                 <option value="-1" disabled>Focus on FBS group...</option>
                 <option value="all">All FBS Groups</option>
                 {#if selectedSeason >= 2024}
@@ -718,13 +738,13 @@
                 {/if}
                 {#if selectedSeason < 2024}
                 <option value="G5" selected={selectedFBSClassFilter == "G5"}>Group of 5</option>
-                <option value="P5" selected={selectedConferenceFilter == "P5"}>Power 5 + ND</option>
+                <option value="P5" selected={selectedFBSClassFilter == "P5"}>Power 5 + ND</option>
                 {/if}
             </select>
             
         </form>
         <form class="col-xs-12 col-sm-auto mb-3 mr-xs-0 mr-sm-2 d-flex justify-content-start" onchange={onChangeConferenceFilter}>
-            <select class="form-select form-select-md">
+            <select class="form-select form-select-md" aria-label="FBS conference">
                 <option value="-1" disabled>Focus on FBS conference...</option>
                 <option value="all">All FBS Conferences</option>
                 {#each conferenceList as c}
@@ -735,6 +755,7 @@
         {/if}
     </div>
 </div>
+{/if}
 
 <div class="container" id="points_table">
     <div class="row">
@@ -774,11 +795,11 @@
                                 <button type="button" class="btn btn-link p-0 align-baseline fw-bold text-reset text-decoration-none" onclick={() => showPoint(i)} onfocus={() => showPoint(i)} onblur={() => showPoint(null)} onmouseenter={() => showPoint(i)} onmouseleave={() => showPoint(null)}>{p.name}</button>
                                 {/if}
                             </td>
-                            <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(leagueFromLocation(), p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, "pos_team")}`} title={cleanField(p, "pos_team")}/>{cleanField(p, "pos_team")}</a></td>
+                            <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}>{@render teamMark(p.team_id)}{cleanField(p, "pos_team")}</a></td>
                             <td class="text-center" colspan="1">{p.pos && p.pos !== 'other' ? p.pos : '—'}</td>
                             <td class="text-center" colspan="1">{formatValue(volume.column, p.vol)}</td>
-                            <td class={`text-center ${generateColorRampValue(parseFloat(p.x_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricX, p.x)}</td>
-                            <td class={`text-center ${generateColorRampValue(parseFloat(p.y_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricY, p.y)}</td>
+                            <td class={`text-center ${generateColorRampValue(Number(p.x_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricX, p.x)}</td>
+                            <td class={`text-center ${generateColorRampValue(Number(p.y_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricY, p.y)}</td>
                         </tr>
                         {/each}
                     </tbody>
@@ -806,9 +827,9 @@
                         {#each chartedPoints as p, i}
                         <tr>
                             <td class="text-right" colspan="1">{i + 1}</td>
-                            <td class="text-left" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(leagueFromLocation(), p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, "pos_team")}`} title={cleanField(p, "pos_team")}/><span class="visually-hidden">{cleanField(p, "pos_team")}</span><strong>{cleanField(p, "pos_team")}</strong></a></td>
-                            <td class={`text-center ${generateColorRampValue(parseFloat(p.x_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricX, p.x)}</td>
-                            <td class={`text-center ${generateColorRampValue(parseFloat(p.y_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricY, p.y)}</td>
+                            <td class="text-left" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}>{@render teamMark(p.team_id)}<span class="visually-hidden">{cleanField(p, "pos_team")}</span><strong>{cleanField(p, "pos_team")}</strong></a></td>
+                            <td class={`text-center ${generateColorRampValue(Number(p.x_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricX, p.x)}</td>
+                            <td class={`text-center ${generateColorRampValue(Number(p.y_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricY, p.y)}</td>
                         </tr>
                         {/each}
                     </tbody>

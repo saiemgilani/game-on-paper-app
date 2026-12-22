@@ -130,8 +130,9 @@ describe('conferenceSpans', () => {
 
 describe('team profile route', () => {
     // on: the public viewer ('team-hub' is on); off: the admin flag-off override
-    async function render(league: 'cfb' | 'nfl', id: string, on: boolean) {
+    async function render(league: 'cfb' | 'nfl', id: string, on: boolean, previewAdmin = false) {
         const locals = (on ? {} : { flagOverrides: { 'team-hub': false } }) as App.Locals;
+        if (previewAdmin) Object.assign(locals, { adminAuthed: true, preview: true });
         const { loadTeamProfile } = await import('../src/routes/teamProfile');
         const cache: unknown[] = [];
         const headers = new Headers();
@@ -139,9 +140,14 @@ describe('team profile route', () => {
         if ('notFound' in data) throw new Error('not found');
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const { default: Route } = await import('../src/components/routes/TeamProfileRoute.astro');
-        const html = await container.renderToString(Route, { props: { ...data }, request: new Request(`https://gameonpaper.com/team/${id}`), locals });
+        const url = previewAdmin ? `/preview${league === 'nfl' ? '/nfl' : ''}/team/${id}?admin_view=preview` : `/team/${id}`;
+        const html = await container.renderToString(Route, { props: { ...data }, request: new Request('https://gameonpaper.com' + url), locals });
         return { data, html, cache, headers };
     }
+    test.each([['nfl', '12', '/nfl'], ['cfb', '245', '']] as const)('the %s EPA link stays on preview when opened in another tab', async (league, id, prefix) => {
+        const { html } = await render(league, id, true, true);
+        expect(html).toContain(`href="/preview${prefix}/charts/team-epa?team=${id}&amp;admin_view=preview"`);
+    });
     const coachReads = () => net.seen.filter(u => u.includes('/coach_tendencies'));
     const panel = (html: string, id: string) => html.match(new RegExp(`id="${id}-panel"[\\s\\S]*?</table>`))?.[0];
 

@@ -696,7 +696,7 @@ describe('the hourly run', () => {
         });
         test('a send that throws is resent next run under the same key', async () => {
             const kv = fakeKv();
-            const box = recorder((m, n) => (n === 0 ? 'throw' : true));
+            const box = recorder((_m, n) => (n === 0 ? 'throw' : true));
             const d = deps({ kv: asKv(kv), send: box.send });
             expect(await runFlagReadyNotify(d)).toEqual({ sent: 0, failed: 0, ready: 1 });
             expect(kv.m.has(notifyKey('slate-sorts', 'saiem'))).toBe(false);

@@ -24,7 +24,7 @@ export interface MatchupParams {
     /** 'cfb-matchup-builder-v2' only: cfb.ratings by season for the point total; null when a read failed or came back
      *  cut short (the page says the score is unavailable), absent when the flag is off or there is no matchup to show */
     ratings?: Record<number, SDVCfbRating[]> | null;
-    /** 'pregame-models': each team-season's newest FPI snapshot and its projected wins; absent: not read */
+    /** 'pregame-models': each team-season's newest FPI snapshot; absent: not read */
     models?: PregameModels;
 }
 
@@ -63,7 +63,7 @@ export async function prepareMatchup(Astro: AstroGlobal, league: League): Promis
     // only real seasons: a non-numeric one has no matchup to score, so no read (and no no-store) for it
     const seasonsOk = Number.isInteger(Number(awaySeason)) && Number.isInteger(Number(homeSeason));
     const modelsRead = league === 'cfb' && canDisplayMatchupView && isFeatureEnabled(PREGAME_MODELS_FLAG, Astro.locals)
-        ? readPregameModels({ season: homeSeason, teamId: homeTeamId }, { season: awaySeason, teamId: awayTeamId }, Astro.locals) : null;
+        ? readPregameModels({ season: homeSeason, teamId: homeTeamId }, { season: awaySeason, teamId: awayTeamId }) : null;
     if (league === 'cfb' && canDisplayMatchupView && seasonsOk && isFeatureEnabled('cfb-matchup-builder-v2', Astro.locals)) {
         params.ratings = await readMatchupRatings(params);
         if (params.ratings === null) {

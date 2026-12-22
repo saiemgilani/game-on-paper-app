@@ -1,10 +1,10 @@
 ---
-import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFavorite, STANDARD_THEME_COLOR, formatRank, tiedRanks, numberOrNull } from '../../utils/misc';
+import { formatStat, cleanField, retrieveValue, generateColorRampValue, formatRank, tiedRanks, numberOrNull } from '../../utils/misc';
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
-import { isBelowAverage, leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
-import { allTimeMetrics, playerMetricsFor, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
+import { leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
+import { allTimeMetrics, playerMetricsFor } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { HELP_ABOVE, metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
@@ -21,7 +21,7 @@ type Props = { category: string; metric: string } & (
         filterName?: string
         /** TFD-5g ('leaderboard-consistency', set by the page): the consistency columns join */
         consistency?: boolean
-        /** 'leaderboards-v2' (set by the page): the league's averages for the average row and the muting, and the
+        /** 'leaderboards-v2' (set by the page): the league's averages for the average row, and the
          *  non-qualifiers All Players lists under the divider (empty for Qualified) */
         /** the unfiltered read `rows` was cut from, when the page has it: rank ties are read from it, not from `rows` */
         tiePool?: SDVPlayerSummary[];
@@ -100,10 +100,8 @@ function generateMetricCell(player: any, c: string, m: string, visibility = "", 
     // a row with a rank but no published percentile keeps the old rank-over-rows-shown ramp; a
     // filtered board shows fewer rows than its FBS ranks run over, so there it is left unshaded
     const rank = retrieveValue(player, m + '_rank');
-    // v2: a rate under the league mean is muted and left unshaded (muted grey is unreadable on the ramp's purples), as
-    // is every cell of a row All Players lists under the divider
-    const muted = unranked || (columns[m]?.rate === true && isBelowAverage(retrieveValue(player, m), average(m), false));
-    const shade = muted ? "text-muted"
+    // v2: every cell of a row All Players lists under the divider is grey and unshaded, since the row has no rank
+    const shade = unranked ? "text-muted"
         : pct !== null ? generateColorRampValue(pct, 100)
         : filterName ? null
         : generateColorRampValue(rank == "NA" ? null : parseFloat(rank), rampPool, true);
@@ -156,8 +154,8 @@ const sizerRanks = longest(content.map(rankText), 3);
 const sizerSeasons = longest(content.map((p) => String(p.season ?? "")), 3);
 const sizerMetric = (m: string, k: number) => longest(sized.map((p) => metricText(p, m)), 3)[k] ?? "";
 const sizers = content.length > 1 ? [0, 1, 2].map((k) => ({ k, name: sizerNames[k] ?? "", school: sizerSchools[k] ?? "" })) : [];
-// the row logos' stand-in: a blank image with their class and width, so it takes the same width in every browser
-// (Firefox lets an img-fluid image shrink in a table cell; an inline-block would not)
+// the row logos' stand-in: a blank image with their class and width, so it takes the same width in every browser.
+// None is img-fluid: its max-width: 100% drops the logo from the column's minimum width, and the school ran into Games
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 ---
@@ -194,7 +192,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                     <td class="text-left text-nowrap" colspan="1"><strong data-sizer={name}></strong></td>
                                     {phoneSorted && <td class={`text-center ${PHONE_ONLY}`} colspan="1"><span data-sizer={sizerMetric(metric, k)}></span></td>}
                                     {allTime && <td class="text-center numeral" colspan="1"><span data-sizer={sizerSeasons[k] ?? ""}></span></td>}
-                                    <td class="text-left text-nowrap" colspan="1"><img class="img-fluid me-2" width="20px" src={BLANK} alt="" /><span data-sizer={school}></span></td>
+                                    <td class="text-left text-nowrap" colspan="1"><img class="me-2" width="20px" src={BLANK} alt="" /><span data-sizer={school}></span></td>
                                     <td class="text-center" colspan="1"><span data-sizer={sizerMetric("games", k)}></span></td>
                                     {Object.keys(columns).map((m) => <td class={`text-center${phoneSorted && m == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1"><span data-sizer={sizerMetric(m, k)}></span></td>)}
                                 </tr>
@@ -217,7 +215,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                     <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={allTime ? p.season : season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                     {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY)} />}
                                     {allTime && (<td class="text-center numeral" colspan="1">{p.season}</td>)}
-                                    <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
+                                    <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${allTime ? p.season : season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
                                     <Fragment set:html={generateMetricCell(p, category, "games")} />
                                     <Fragment set:html={generateMetricRow(p)} />
                                 </tr>
@@ -234,7 +232,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                                 <td class="text-right text-muted" colspan="1">—</td>
                                 <td class="text-left text-nowrap" colspan="1"><PlayerLink id={p.player_id} season={season}><strong>{cleanField(p, nameField)}</strong></PlayerLink></td>
                                 {phoneSorted && <Fragment set:html={generateMetricCell(p, category, metric, PHONE_ONLY, true)} />}
-                                <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
+                                <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(Astro.locals.league, `/year/${season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(Astro.locals.league, p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, nameField)}`} title={p.pos_team}/><span>{cleanField(p, "pos_team")}</span></a></td>
                                 <Fragment set:html={generateMetricCell(p, category, "games", "", true)} />
                                 <Fragment set:html={generateMetricRow(p, true)} />
                             </tr>

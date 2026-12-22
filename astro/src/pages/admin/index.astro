@@ -63,6 +63,8 @@ const subtitle = "Operational dashboards for Game on Paper";
     {showAccounts && <li class="nav-item"><button class="nav-link" data-t="accounts">Accounts</button></li>}
     <li class="nav-item"><a class="nav-link" href="/admin/changelog">Changelog</a></li>
     <li class="nav-item"><a class="nav-link" href="/admin/flags">Flags</a></li>
+    {isAdminOwner(Astro.locals) && isFeatureEnabled("admin-access", Astro.locals) &&
+        <li class="nav-item"><a class="nav-link" href="/admin/access?admin_view=preview">Route access</a></li>}
   </ul>
   <div id="refresh-error" class="alert alert-warning py-2 small" role="status" hidden></div>
   <section id="overview" class="on">

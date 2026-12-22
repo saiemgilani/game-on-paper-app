@@ -1,6 +1,7 @@
 ---
-// The glossary, for /glossary (prerendered) and each league's copy (utils/sitePages.ts): one page, one canonical.
+// The glossary, for /glossary and each league's copy (utils/sitePages.ts): one page, one canonical.
 import { generateGlossaryItems, glossarySports } from '../../resources/glossary';
+import { LEAGUES } from '../../utils/league';
 import { glossaryFilterOn } from '../../utils/glossaryNav';
 import GlossaryFilter from '../../components/glossary/GlossaryFilter.astro';
 import GlossaryHeader from '../../components/glossary/GlossaryHeader.astro';
@@ -9,12 +10,13 @@ import { definedTermSetJsonLd, termSlugs } from '../../utils/seo';
 import GenericPage from '../../layouts/GenericPage.astro';
 
 const glossary = generateGlossaryItems();
-// The <title> stays the football one: it is the query the page ranks for (see below). The heading names the second
-// sport once its terms are on the page (a basketball league public), so the page says what it holds.
-const title = `College Football Advanced Stats Glossary: EPA, Success Rate, Win Probability | Game on Paper`;
+// Keep the canonical page's search title. The NFL copy sets its league before rendering this shared route.
+const footballLeague = Astro.locals.league === 'nfl' ? LEAGUES.nfl : LEAGUES.cfb;
+const footballHeading = `${footballLeague.name} Advanced Stats Glossary`;
+const title = `${footballHeading}: EPA, Success Rate, Win Probability | Game on Paper`;
 const subtitle = 'Definitions of EPA (expected points added), EPA per play, adjusted EPA, success rate, explosiveness, havoc rate and win probability as used on Game on Paper.';
 
-// This page prerenders to /glossary/ (see the sitemap test). The canonical
+// Keep /glossary/ as the canonical URL (see the sitemap test). The canonical
 // previously pointed at /cfb/glossary -- the pre-Astro URL that robots.txt
 // Disallows -- so Google was told the authoritative copy of the site's ONLY
 // ranking page was one it may not crawl. Measured 2026-08-29.
@@ -27,7 +29,7 @@ const sports = glossarySports();
 // each letter's sports, so a sport filter hides a letter, and its nav entry, with CSS alone (GlossaryFilter)
 const letterSports = new Map([...glossary].map(([k, es]) => [k, [...new Set(es.flatMap((e) => e.sports ?? []))].join(' ')]));
 const both = sports.length > 1;
-const heading = both ? 'Advanced Stats Glossary: Football and Basketball' : 'College Football Advanced Stats Glossary';
+const heading = both ? 'Advanced Stats Glossary: Football and Basketball' : footballHeading;
 
 ---
 

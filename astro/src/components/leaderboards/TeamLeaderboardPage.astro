@@ -1,20 +1,21 @@
 ---
 import PrintExport from "../PrintExport.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveTeamSummaries, sdvIngestStamp, sdvPin, type SDVLeagueAverage } from "../../resources/sdv";
 import { indexLeagueAverages, leaderboardLevel } from "../../utils/leagueAverages";
 import { boardChartAxes, builderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
-import { SELECT_NAV } from "../../utils/adminView";
-import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, SITUATIONAL, TURNOVER_LUCK, flaggedTeamCategories, siteRankedColumns, type TeamBoardRead } from "../../routes/leaderboards";
+import { adminParams, SELECT_NAV } from "../../utils/adminView";
+import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, LUCK, SITUATIONAL, TURNOVER_LUCK, flaggedTeamCategories, siteRankedColumns, type TeamBoardRead } from "../../routes/leaderboards";
 import { paperIndexSpanNote } from "../../utils/paperIndexSpan";
-import { teamBoardColumns, teamCategoryFirstSeason } from "../../utils/constants";
+import { CFB_THIN_FUMBLE_SEASONS, teamBoardColumns, teamCategoryFirstSeason } from "../../utils/constants";
 import { freshnessStamp } from "../../utils/freshness";
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { toTitleCase } from "../../utils/misc";
 import { LEADERBOARD_COPY, datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import TeamLeaderboardTable from "./TeamLeaderboardTable.astro";
+import BoardTools from "./BoardTools.astro";
 import PhoneFold from "./PhoneFold.astro";
 import TeamMetricDropdown from "../dropdowns/TeamMetricDropdown.svelte";
 import PlusTeaser from "../plus/PlusTeaser.astro";
@@ -29,9 +30,11 @@ interface Props {
     metric?: string
     /** the page's own read of a drive, deserved-wins or position-defense board (routes/leaderboards.ts prepareTeamBoardRead) */
     board?: TeamBoardRead
+    /** 'leaderboards-v2': the page's averages read (routes/leaderboards.ts prepareAveragesRead); absent, the board reads them */
+    averageRows?: SDVLeagueAverage[]
 }
 
-let { season, category, metric, board } = Astro.props;
+let { season, category, metric, board, averageRows } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const AVAILABLE_SEASONS = cfg.seasons;
@@ -56,13 +59,15 @@ const turnoverBoard = category === TURNOVER_LUCK && flagged.includes(category);
 const situationalBoard = category === SITUATIONAL && flagged.includes(category);
 // Q4 'cfb-fourth-downs': the college Fourth Downs board reads cfb.team_tendencies, and its stamp is that table's
 const fourthBoard = league === 'cfb' && category === FOURTH_DOWNS && flagged.includes(category);
-const collegeFlag = league !== 'cfb' ? undefined : fourthBoard ? 'cfb-fourth-downs' : situationalBoard ? 'cfb-situational' : undefined;
+// 'cfb-luck': the NFL Luck board's three columns from cfb.team_summaries, read like a free board (luckBoard is Deserved Wins)
+const fumbleLuckBoard = league === 'cfb' && category === LUCK && flagged.includes(category);
+const collegeFlag = league !== 'cfb' ? undefined : fourthBoard ? 'cfb-fourth-downs' : situationalBoard ? 'cfb-situational' : fumbleLuckBoard ? 'cfb-luck' : undefined;
 const pin = board ? board.pin : sdvPin(await sdvIngestStamp(league, dvpBoard ? 'defense_vs_position' : fourthBoard ? 'team_tendencies' : 'team_summaries'));
 // ACC-2026-0092: the conference and Power / Group filter, college only. The board already reads every
 // FBS team, each with its conference in this season, so the filter and its options come from the rows.
 const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
 // 'leaderboards-v2', on the boards read from team_summaries (the drive, deserved-wins, position-defense and college
-// fourth-down boards read other tables, which league_averages does not describe): the average row and muting, the
+// fourth-down boards read other tables, which league_averages does not describe): the average row, the
 // Plays column, Chart This, and the NFL's All NFL / AFC / NFC / division select. The page reads the rows then.
 const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && !board && !dvpBoard && !driveBoard && !luckBoard && !fourthBoard;
 const nflFilterOn = v2 && league === 'nfl';
@@ -85,8 +90,8 @@ const firstRows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseV
 const sampleLost = sample !== undefined && firstRows?.length === 0;
 if (sampleLost && pin) pin.held = true;
 const rows = sampleLost ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : firstRows;
-// a failed read (or a thrown one) is no averages: the board renders without its average row or muting
-const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
+// a failed read is no averages: the board renders without its average row (the page has marked itself uncacheable)
+const averages = v2 ? indexLeagueAverages(averageRows ?? await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
 const chartAxes = v2 ? boardChartAxes(category, metric, league) : null;
 const chartPath = chartAxes ? builderUrl(league, { season, x: chartAxes[0], y: chartAxes[1] }) : null;
 // flag off: no prop, so the table's markup is today's
@@ -106,9 +111,10 @@ const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, 
 // "No ranked teams in the AFC East." on the NFL
 const filterName = nflFilterOn ? (filter.conference ? `the ${filter.conference.name}` : undefined)
     : filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
-// the NFL select's links: this board, its sort kept, under another filter (the metric dropdown keeps `&conference=` through keepSearch)
+// The separate NFL select replaces the filter. Only season, category and metric changes retain the active division.
 const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterSearch(slug)}`);
-const nflSearch = nflFilterOn ? filterSearch(filter.conference?.slug) : "";
+const overrides = Astro.locals.adminAuthed === true ? new URLSearchParams(adminParams(Astro.url.search)).toString() : "";
+const nflConference = nflFilterOn ? filter.conference?.slug : undefined;
 const dropdownFilter = filterOn ? {
     conferences,
     conference: filter.conference?.slug ?? '',
@@ -135,6 +141,7 @@ const dataset = datasetJsonLd({
         : turnoverBoard ? ["turnover luck", "giveaways per game", "expected giveaways per game", "takeaways per game", "expected takeaways per game"]
         : situationalBoard ? ["early-down EPA per play", "third-down success rate", "third-down distance", "red-zone success rate"]
         : fourthBoard ? ["fourth-down go rate", "model go rate", "go rate when the model says go", "model agreement", "fourth-down conversion rate", "win probability left on the field"]
+        : fumbleLuckBoard ? ["own fumble recovery rate", "opponent fumble recovery rate", "opponent field goal percentage"]
         : ["adjusted EPA per play", "EPA per play", "success rate", "explosiveness", "havoc rate"],
 });
 
@@ -172,6 +179,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                 {luckBoard && <p class="m-0 text-muted text-small" data-flag={nfl ? 'nfl-deserved-wins' : 'cfb-deserved-wins'}><strong>Deserved wins are a model estimate.{spanNote && ` ${spanNote[0]}:`}</strong>{spanNote && ` ${spanNote[1]}`}{fewGames && " Some teams have played fewer than 8 games here; their luck z-scores are not on a normal scale yet."}</p>}
                 {(turnoverBoard || situationalBoard) && <p class="m-0 text-muted text-small" data-flag={turnoverBoard ? (league === 'nfl' ? 'nfl-turnover-luck' : 'cfb-turnover-luck') : (league === 'nfl' ? 'nfl-situational' : 'cfb-situational')}>{turnoverBoard ? <><strong>Expected turnovers are a model estimate.</strong> Luck counts each turnover above or below it as 5 points, per game.</> : <><strong>Season splits:</strong> early downs (1st and 2nd), 3rd down and the red zone, for the offense and against the defense.</>}</p>}
                 {fourthBoard && <p class="m-0 text-muted text-small" data-flag="cfb-fourth-downs"><strong>The model is the Fourth Down Bot:</strong> on every fourth down it compares the win probability of going for it, kicking a field goal and punting.</p>}
+                {fumbleLuckBoard && <p class="m-0 text-muted text-small" data-flag="cfb-luck"><strong>Closer to coin flips than skill:</strong> who falls on a fumble, and whether the other team's kicks go in.{CFB_THIN_FUMBLE_SEASONS.includes(season) && ` The ${season} play-by-play misses some lost fumbles, so read the fumble columns with care.`}</p>}
                 <PhoneFold>
                 {dvpBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: these metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
@@ -179,11 +187,11 @@ const breadcrumbs: PageBreadcrumb[] = [
                 ) : luckBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality.</p>
                 ) : (
-                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. {(turnoverBoard || situationalBoard || fourthBoard || (nfl && driveBoard)) ? "Note: these" : `Note: other than for Adj EPA/${driveBoard ? "Drive" : "Play"},`} metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
+                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. {(turnoverBoard || situationalBoard || fourthBoard || fumbleLuckBoard || (nfl && driveBoard)) ? "Note: these" : `Note: other than for Adj EPA/${driveBoard ? "Drive" : "Play"},`} metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
                 )}
                 {dvpBoard ? null : luckBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Deserved wins are a model's estimate of what a team's play earned, not its record. Game on Paper's Deserved Win % gives each team a share of every game from eight margins in that game's play-by-play (success rate, explosive-play rate, explosiveness, scoring-chance conversion, points per scoring chance, starting field position, havoc and turnovers), and a season's deserved wins add up those shares. Wins Over Deserved is actual wins minus deserved wins over the same games, and the luck z-score divides it by how far the team's wins could swing by chance if every game went at its Deserved Win %. A positive number does not make a win unearned; it says the record ran ahead of the play. The model has no home-field term, so home teams beat their Deserved Win % slightly more often than it says, and a home-heavy schedule reads a little lucky.</p>
-                ) : (turnoverBoard || situationalBoard || fourthBoard) ? null : nfl && driveBoard ? (
+                ) : (turnoverBoard || situationalBoard || fourthBoard || fumbleLuckBoard) ? null : nfl && driveBoard ? (
                 <p class="m-0 mb-2 text-muted text-small" data-flag="nfl-drive-efficiency">The NFL has no opponent-adjusted drive rating yet, so this board has no Adj EPA/Drive. The two strength-faced columns average the opponent-adjusted EPA/play ratings of the defenses and offenses a team played.</p>
                 ) : driveBoard ? (
                 <p class="m-0 mb-2 text-muted text-small">Adj EPA/Drive sums the EPA of every snap of a drive, special teams included, and fits those drive values through a ridge regression on opponent and home field, FBS vs FBS games only; it is not filtered for garbage time. The two strength-faced columns average the opponent-adjusted EPA/play ratings of the defenses and offenses a team played.</p>
@@ -194,7 +202,9 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})} {...(nflSearch ? { keepSearch: nflSearch } : {})} />
+                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})}
+                    {...(nflConference ? { nflConference } : {})} {...(overrides ? { keepSearch: "&" + overrides } : {})} {...(v2 ? { compact: true } : {})} />
+                <BoardTools on={v2}>
                 {nflFilterOn && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">
                         <div class="row">
@@ -216,6 +226,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                         <a class="btn btn-sm btn-outline-secondary" id="lb-chart-this" href={keepPreviewSurface(chartPath, Astro.originPathname ?? Astro.url.pathname)}>Chart This{plusMark(chartPath, Astro.locals)}</a>
                     </div>
                 )}
+                </BoardTools>
             </div>
         </div>
     </div>

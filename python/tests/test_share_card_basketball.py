@@ -288,6 +288,25 @@ def test_spoilerfree_series_card_has_the_matchup_and_round_only():
     assert not any("wins" in x or "leads" in x or re.fullmatch(r"G\d|\d+-\d+", x) for x in drawn)
 
 
+def test_card_endpoint_names_and_auth(client):
+    """Keep the Flask route contract stable across the module boundary."""
+    app_mod, c = client
+    routes = app_mod.app.url_map.bind("localhost")
+    for league in ("nba", "wnba", "mbb", "wbb"):
+        paths = {
+            f"/{league}/{GAME_ID}/card.png": f"card_{league}",
+            f"/{league}/team/17/card.png": f"stats_card_{league}",
+            f"/{league}/players/1629029/card.png": f"stats_card_{league}",
+        }
+        if league in ("nba", "wnba"):
+            paths[f"/{league}/series/2025-11-25/card.png"] = f"series_card_{league}"
+        for path, endpoint in paths.items():
+            assert routes.match(path, method="POST")[0] == endpoint
+            # Auth must run before the renderer or any body and query validation.
+            assert c.post(path).status_code == 401
+            assert c.get(path, headers=_auth()).status_code == 405
+
+
 def test_series_route(client):
     app_mod, c = client
     r = c.post("/nba/series/2025-11-25/card.png?variant=full", json=_series_body(), headers=_auth())

@@ -1,6 +1,8 @@
 import type { FeatureState } from '../types';
 
 export const platform = {
+    // Owner-only plan comparison and sandboxed page previews from Admin → Route access.
+    'admin-access': 'preview',
     // The About page (/about): who builds the site, with each person's bio. All three bios are in;
     // promote to 'on' (the owner's call) to publish the URL and the footer link.
     'about-page': 'preview',
@@ -8,9 +10,8 @@ export const platform = {
     // GET /api/search proxy it calls, which 404s for every other viewer. Hits
     // into a gated namespace are dropped per viewer: players while
     // 'player-pages' is off (football only), NFL rows while 'nfl' is off, and
-    // a basketball league's while its own flag is. Prerendered pages
-    // (glossary, changelog) resolve the flag at build time, so
-    // they show no box while this is 'preview'.
+    // a basketball league's while its own flag is. The glossary renders per request,
+    // with separate cache handling for authenticated viewers.
     'site-search': 'on',
     // The data-status table in /data-sources' Freshness section: when each season surface
     // last refreshed (its table's /v1/meta stamp, the one that stamps and keys the surface
@@ -28,8 +29,8 @@ export const platform = {
     'feedback-inbox': 'on',
     // The glossary's search box, and with two sports on the page (a basketball league public) its All / Football /
     // Basketball chips, plus the Header's and Footer's link opening it filtered to the league's sport
-    // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The page prerenders, so it follows the flag's
-    // build-time state. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
+    // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The glossary uses the
+    // public state even in preview. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
     'glossary-filter': 'on',
     // ACC-2026-0153 (on; owner 2026-12-05): a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
     // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a

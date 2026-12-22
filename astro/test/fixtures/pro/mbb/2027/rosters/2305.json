@@ -1,0 +1,109 @@
+{
+ "schema": 1,
+ "league": "mbb",
+ "season": 2027,
+ "snapshot": "20270401T120000Z",
+ "rendered": "2027-04-01",
+ "team": {
+  "team_id": 2305,
+  "team": "Kansas Jayhawks"
+ },
+ "totals": {
+  "returning_war": 1.88,
+  "returning_war_seniors": 0.5,
+  "lost_war": 5.25,
+  "incoming_war": 1.5,
+  "net_war": 3.38,
+  "returning": 2,
+  "lost": 2,
+  "lost_unmatched": 1,
+  "incoming": 1
+ },
+ "returning": [
+  {
+   "espn_id": 9000005,
+   "name": "Synthetic Stayerfive",
+   "position": "G",
+   "min": 800.0,
+   "war": 2.0,
+   "war_lo": 1.5,
+   "war_hi": 2.5,
+   "war_pct": 88.0,
+   "bpm": 3.0,
+   "proj_bpm": null,
+   "has_profile": true,
+   "class": "Junior"
+  },
+  {
+   "espn_id": 9000003,
+   "name": "Synthetic Bigthree",
+   "position": "C",
+   "min": 120.0,
+   "war": -0.12,
+   "war_lo": -0.5,
+   "war_hi": 0.2,
+   "war_pct": 20.0,
+   "bpm": -3.46,
+   "proj_bpm": null,
+   "has_profile": true,
+   "class": "Senior"
+  }
+ ],
+ "lost": [
+  {
+   "espn_id": 9000001,
+   "name": "Synthetic Guardone",
+   "position": "PG",
+   "min": 1100.0,
+   "war": 5.25,
+   "war_lo": 4.5,
+   "war_hi": 6.0,
+   "war_pct": 99.9,
+   "bpm": 9.44,
+   "proj_bpm": 7.3,
+   "has_profile": true,
+   "class": "Junior",
+   "status": "Committed",
+   "to_team": "Louisville",
+   "to_team_id": 97
+  },
+  {
+   "espn_id": null,
+   "name": "Synthetic Unmatchedsix",
+   "position": "SG",
+   "min": null,
+   "war": null,
+   "war_lo": null,
+   "war_hi": null,
+   "war_pct": null,
+   "bpm": null,
+   "proj_bpm": null,
+   "has_profile": false,
+   "class": null,
+   "status": "Entered",
+   "to_team": "Purdue",
+   "to_team_id": 2509
+  }
+ ],
+ "incoming": [
+  {
+   "espn_id": 9000002,
+   "name": "Synthetic Wingtwo",
+   "position": "SF",
+   "min": 600.0,
+   "war": 1.5,
+   "war_lo": 0.9,
+   "war_hi": 2.1,
+   "war_pct": 80.2,
+   "bpm": 1.26,
+   "proj_bpm": 1.5,
+   "has_profile": true,
+   "class": "Junior",
+   "from_team": "Purdue",
+   "from_team_id": 2509
+  }
+ ],
+ "limits": [
+  "WAR is the season just played, at that player's school, with an 80% interval: not a forecast."
+ ]
+}

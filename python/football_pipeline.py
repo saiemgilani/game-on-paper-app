@@ -198,6 +198,7 @@ class FootballGame:
         if frame is not None:
             with self.measure("span_summaries"):  # one stage for the whole window loop
                 hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
+                narrow = span_box.window_frame(game, frame)
                 sit_spans = {}
                 for key in _SPAN_KEYS:
                     parsed = span_box.parse_span(key)
@@ -205,8 +206,12 @@ class FootballGame:
                         continue
                     _, expr = parsed
                     try:  # one bad window must not cost the others
-                        w = situational_stats.create_situational_stats(
-                            frame, hid, aid, window_expr=expr
+                        w = span_box.build_window(
+                            lambda plays: situational_stats.create_situational_stats(
+                                plays, hid, aid, window_expr=expr
+                            ),
+                            narrow,
+                            frame,
                         )
                         if w:
                             sit_spans[key] = w

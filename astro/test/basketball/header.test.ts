@@ -16,7 +16,7 @@ describeBballNav('nba', {
         '  Wins Above Replacement /nba/leaderboards?board=value',
         '  Shot Making /nba/leaderboards?board=poe',
         '  Recent Form /nba/leaders',
-        '  All-Time /nba/all-time/players/pts',
+        '  Career Leaders /nba/all-time/players/pts',
         '  # Teams',
         '  Team Ratings /nba/leaderboards?board=teams&group=ratings',
         '  Four Factors /nba/leaderboards?board=teams&group=factors',
@@ -26,6 +26,7 @@ describeBballNav('nba', {
         '  # Coaches',
         '  Coaches /nba/coaches',
         'Season ▾',
+        '  The Daily /nba/daily',
         '  Standings /nba/standings',
         '  Playoffs /nba/series',
         '  NBA Cup /nba/cup',
@@ -88,6 +89,9 @@ describeBballNav('nba', {
         'bball-best-games': [
             '  Best Games /nba/best-games',
         ],
+        'bball-daily': [
+            '  The Daily /nba/daily',
+        ],
         'bball-compare': [
             '  Compare Players /nba/players/compare',
         ],
@@ -99,7 +103,7 @@ describeBballNav('nba', {
         ],
         'bball-bracketology': [],
         'bball-all-time': [
-            '  All-Time /nba/all-time/players/pts',
+            '  Career Leaders /nba/all-time/players/pts',
         ],
         'game-finder': [
             '  Game Finder /nba/games/find',

@@ -296,7 +296,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
             </Fragment>
         </Panel>
 
-        {/* 'nfl-player-war': read only with the flag on, an NFL season (routes/player.ts); off, no war key and no block */}
+        {/* 'nfl-player-war', 'cfb-player-war': read only with the league's flag on, a season view (routes/player.ts); off, no war key and no block */}
         {war !== undefined && season !== null && <PlayerValue rows={war} season={season} name={name} />}
         {(profileRushing || profileUsage || profileUsageFailed) && (
             <PlayerProfile season={season} league={league} rushing={profileRushing} usage={profileUsage} usageFailed={profileUsageFailed} />
@@ -336,7 +336,7 @@ const teamContextColumns: [(t: Record<string, any>) => string, string][] = [
                                 <tr>
                                     <td class="text-left text-nowrap" colspan="1">
                                         <a class="d-flex align-items-center gap-1" href={leaguePath(league, `/year/${season}/team/${t.team_id}`)}>
-                                            <img class={`img-fluid team-logo-${t.team_id}`} width="20px"
+                                            <img class={`team-logo-${t.team_id}`} width="20px"
                                                 src={smallTeamLogo(league, t.team_id)}
                                                 alt={`${t.pos_team} logo`} />
                                             <span class="d-none d-md-inline">{cleanField(t, "pos_team")}</span>

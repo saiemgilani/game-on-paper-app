@@ -12,11 +12,17 @@ import { BBALL_EXPORT_FLAG, BBALL_MY_TEAMS_FLAG, bballPlusParts, listPhrase, PLU
 import { ngsLive } from '../../utils/ngs';
 import { RANKINGS_FLAG } from '../../utils/rankings';
 import { PLUS_HINT_CLEAR } from '../../utils/plusLogo';
+import { carryAdminParams } from '../../utils/adminView';
+import { keepPreviewSurface } from '../../utils/preview';
 
 export const prerender = false;
 
 const viewer = Astro.locals.plus ?? null;
 if (!viewer) return Astro.redirect('/pricing#plus', 302);
+const fourthDownLink = (query = '') => carryAdminParams(
+    keepPreviewSurface('/plus/fourth-downs' + query, Astro.originPathname ?? Astro.url.pathname),
+    Astro.locals.adminAuthed === true ? Astro.url.search : '',
+);
 const planName = viewer.tier === PLUS_TIER ? 'Plus' : `Pro (${viewer.tier}), which includes Plus`;
 // a Pro holder with Plus paid past the Pro date keeps Plus to that date (utils/entitlements.ts)
 const BOARD_NAMES = [['drive-efficiency', 'Drive Efficiency'], ['deserved-wins', 'Deserved Wins'], ['position-defense', 'Position Defense'], ['turnover-luck', 'Turnover Luck'], ['situational', 'Situational']] as const;
@@ -45,7 +51,7 @@ const through = (viewer.plusExpires && Date.parse(viewer.plusExpires) > Date.par
         <ul>
             <li><strong>CSV export.</strong> Every {plusLeagues(PLUS_EXPORT_LEAGUES, BBALL_EXPORT_FLAG, on)} game page has a "Download CSV" line under the header: the play-by-play and the advanced box score.</li>
             <li><strong>My teams sync.</strong> Anyone can star {plusLeagues(SAVED_TEAM_LEAGUES, BBALL_MY_TEAMS_FLAG, on)} teams on the scoreboard; with Plus the list is kept on your account, so once you open this page signed in on a browser, your list follows you there too.</li>
-            <li><strong><a href="/plus/fourth-downs">Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field, in college football{on('cfb-plus-fourth-downs') && !on('cfb-fourth-downs') && ' (with a season board of every FBS team)'}{on('nfl') && on('nfl-fourth-down') && <> and <a href="/plus/fourth-downs?league=nfl">the NFL</a> (with a season board of every NFL team)</>}.</li>
+            <li><strong><a href={fourthDownLink()}>Fourth-down decisions</a>.</strong> Every graded fourth down by team and season, searchable by situation, the bot's call and the win probability left on the field, in college football{on('cfb-plus-fourth-downs') && !on('cfb-fourth-downs') && ' (with a season board of every FBS team)'}{on('nfl') && on('nfl-fourth-down') && <> and <a href={fourthDownLink('?league=nfl')}>the NFL</a> (with a season board of every NFL team)</>}.</li>
             {boards.length > 0 && <li><strong>Advanced team boards.</strong> College football's {boards.map(([slug, name], i) => (
                 <>{i === 0 ? '' : i === boards.length - 1 ? ' and ' : ', '}<a href={`/year/${METRIC_YEAR}/teams/${slug}`}>{name}</a></>
             ))} {boards.length > 1 ? 'boards' : 'board'}, every season.</li>}

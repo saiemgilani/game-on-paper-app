@@ -115,7 +115,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 const addTemplate = compareHref(league, [...ids, '__ID__'], season);
 ---
 
-<GenericPage title={title} subtitle="Player comparison" description={`Compare ${cfg.shortName} players side by side: EPA per play, success rate and percentile ranks.`} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs} heading={title}>
+<GenericPage title={`${title} | Game on Paper`} subtitle="Player comparison" description={`Compare ${cfg.shortName} players side by side: EPA per play, success rate and percentile ranks.`} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs} heading={title}>
     <div class="container">
         <DarkModeLogos teamIds={teamIds} />
         <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-md-between gap-2 mb-3" id="player-compare-controls">

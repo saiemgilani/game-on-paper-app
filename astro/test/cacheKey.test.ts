@@ -20,6 +20,11 @@ describe('keyedRequest', () => {
         expect(keyed('/game/401856682?flags=bball-poe:on&view=public&source=shield&preview_key=k&admin_view=live', admin))
             .toBe('/game/401856682?admin_view=live&flags=bball-poe%3Aon&preview_key=k&source=shield&view=public');
     });
+    test('owner preview selectors never fragment public responses', () => {
+        expect(keyed('/game/401856682?frame=foo&surface=preview&addon=dossier')).toBe('/game/401856682');
+        const path = '/admin/access?frame=foo&surface=preview&addon=dossier';
+        expect(keyed(path)).toBe(path);
+    });
     test('keys a request without the admin cookie without the admin-only overrides, which only an admin render reads', () => {
         expect(keyed('/game/401856682?flags=bball-poe:on&view=public&source=shield&preview_key=k&admin_view=live')).toBe('/game/401856682?preview_key=k&view=public');
         expect(keyed('/nba/standings?view=seeds&admin_view=preview', { headers: { cookie: 'gop_admin=' } })).toBe('/nba/standings?view=seeds');
@@ -47,8 +52,9 @@ describe('CACHE_KEY_PARAMS covers every parameter src/ reads', () => {
     const walk = (d: string) => readdirSync(d).forEach((f) => { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : /\.(ts|astro|svelte)$/.test(f) && files.push(p); });
     walk(src);
     // /plus is unkeyed (UNKEYED) and never cached like /pro; utils/fourthDownHistory.ts is read only by /plus/fourth-downs
+    // and utils/proMbb.ts only by /pro/mbb/portal
     // /account and /billing are unkeyed too (per subscriber, never cached)
-    const scanned = files.filter((f) => !/\/pages\/(admin|pro|plus|account|billing)\/|\/pages\/account\.astro$|\/utils\/fourthDownHistory\.ts$/.test(f.replaceAll('\\', '/')));
+    const scanned = files.filter((f) => !/\/pages\/(admin|pro|plus|account|billing)\/|\/pages\/account\.astro$|\/utils\/(fourthDownHistory|proMbb)\.ts$/.test(f.replaceAll('\\', '/')));
     const names = new Map<string, string>();
     const read = /\b(?:searchParams|sp|q|query|params)\.(?:get|has|getAll)\(\s*['"]([\w-]+)['"]/g;
     // Cache identity depends on the value even when only its defining module reads it.

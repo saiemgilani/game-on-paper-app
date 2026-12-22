@@ -16,7 +16,7 @@
  */
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
-import { retrieveProGame, retrieveProNames, titleCase, type ImpactName } from './impactBox';
+import { retrieveCollegeBox, retrieveProGame, retrieveProNames, titleCase, type ImpactName } from './impactBox';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
 
@@ -96,7 +96,6 @@ export interface EpvBoxReads {
 /** No producer rows for the game (not mapped, or not built yet). */
 export const EMPTY_EPV: EpvBoxReads = { gameId: null, teams: null, players: [], team: [], names: [], pageIds: null, pages: new Set(), plays: [] };
 
-interface NcaaName { contest_id: string; player_id: string | null; clean_name: string | null; player: string | null }
 interface NcaaPair { ncaa_player_id: string | null; espn_athlete_id: number | string | null }
 interface WnbaName { wnba_player_id: number | null; wnba_player_name: string | null }
 
@@ -126,9 +125,7 @@ export async function retrieveEpvBox(league: BasketballLeague, season: number, e
         ({ gameId, teams } = x);
         namesRead = league === 'nba' ? retrieveProNames(league, season, gameId) : retrieveWnbaNames(season);
     } else {
-        // the Impact box's query, key for key: one cache entry for both panels
-        const box = await retrieveRowsFrom<NcaaName>(leagueSource(league), 'ncaa_player_box',
-            { season: s, espn_game_id: espnGameId, select: 'contest_id,player_id,clean_name,player', limit: PLAYER_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
+        const box = await retrieveCollegeBox(league, season, espnGameId);
         if (!box[0]?.contest_id) return EMPTY_EPV;
         gameId = String(box[0].contest_id);
         teams = { home: homeId, away: awayId };

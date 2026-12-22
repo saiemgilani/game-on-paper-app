@@ -1,5 +1,6 @@
 // TFD-3 'slate-sorts': the sort orders, the game-quality index and the red-zone row, on the real 2026 championship-week
 // CFB slate with the real 2026 net adjusted EPA of every rated team (fixtures/README.md).
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -179,9 +180,9 @@ const pageAstro = (path: string, locals: any) => {
     return { url: new URL(`https://gameonpaper.com${path}`), locals, cache: { calls, set: (c: unknown) => { calls.push(c); } }, response: { headers: new Headers() } };
 };
 /** As pages/index.astro does it: the slate read in the page's frontmatter, then SchedulePage with its result. */
-async function scoreboardPage(league: 'cfb' | 'nfl', games: any[], path: string, on: boolean) {
+async function scoreboardPage(league: 'cfb' | 'nfl', games: any[], path: string, on: boolean, flags: Record<string, boolean> = {}) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
-    const locals = { league, flagOverrides: { 'slate-sorts': on, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } } as any; // 'image-fallback' (on) off: main's captures predate its script
+    const locals = { league, flagOverrides: { 'slate-sorts': on, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, ...flags } } as any; // 'image-fallback' (on) off: main's captures predate its script
     const page = pageAstro(path, locals);
     const slate = await prepareSlate(page as any, league, 2026, structuredClone(games));
     const html = normalize(await container.renderToString(SchedulePage, {
@@ -309,11 +310,12 @@ describe('slate-sorts on, the CFB scoreboard', () => {
     });
 });
 
-describe('slate-sorts on, the NFL scoreboard', () => {
-    test('nothing changes: main\'s page byte for byte, ?sort= unread (no NFL projection fit yet)', async () => {
+// the NFL's row is its own public flag ('nfl-slate-sorts', test/nflProjectedScheduleSlate.test.ts); rolled back, the college one adds nothing
+describe("slate-sorts on and 'nfl-slate-sorts' off, the NFL scoreboard", () => {
+    test('nothing changes: main\'s page byte for byte, ?sort= unread', async () => {
         const nfl = gz('scoreboard-nfl-2026-w13.json.gz');
         const snap = readFileSync(new URL('./__slate_sort_byte_identity__/nfl.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // a Windows checkout may carry CRLF
-        expect(await scoreboard('nfl', nfl, '/nfl?sort=margin', true)).toBe(snap);
+        expect((await scoreboardPage('nfl', nfl, '/nfl?sort=margin', true, { 'nfl-slate-sorts': false })).html).toBe(snap);
         expect(ratingsCalls).toEqual([]);
     });
 });

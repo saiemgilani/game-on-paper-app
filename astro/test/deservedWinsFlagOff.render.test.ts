@@ -7,6 +7,7 @@
  * astro-island uid and the checkout's own path are normalized. A later, intentional change to one of these pages
  * refreshes them with `vitest -u`.
  */
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -43,14 +44,16 @@ const normalize = (html: string) => html
 // The drive board's three help popovers now link to their /glossary entries (the glossary reads FLAGS), refreshed for that alone.
 // 'cfb-conference-ladder' is public and adds a Conferences entry to the college header: off here and on /glossary too
 // 'cfb-deserved-wins' is on, so "flag off" is its override
-const PUBLIC_OFF = { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'cfb-deserved-wins': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false };
+const PUBLIC_OFF = { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'cfb-deserved-wins': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF };
+// 'nfl-metric-help' is public and adds the "?" to the NFL boards' headers
+const NFL_OFF = { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'nfl-metric-help': false };
 const BOARDS: [string, string, string, any][] = [
     ['cfb', 'differential', 'net_adj_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
     ['cfb', 'offensive', 'adj_off_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
     ['cfb', 'defensive', 'adj_def_epa', { league: 'cfb', flagOverrides: PUBLIC_OFF }],
     ['cfb', 'drive-efficiency', 'fei_net', { league: 'cfb', flagOverrides: { ...PUBLIC_OFF, 'cfb-drive-efficiency': true } }],
-    ['nfl', 'differential', 'net_adj_epa', { league: 'nfl', flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } }],
-    ['nfl', 'luck', 'luck_fumble_rec_pct_off', { league: 'nfl', flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } }],
+    ['nfl', 'differential', 'net_adj_epa', { league: 'nfl', flagOverrides: NFL_OFF }],
+    ['nfl', 'luck', 'luck_fumble_rec_pct_off', { league: 'nfl', flagOverrides: NFL_OFF }],
 ];
 
 describe('flag off: the pages it touches are unchanged', () => {
@@ -71,10 +74,10 @@ describe('flag off: the pages it touches are unchanged', () => {
         // the prerendered glossary reads FLAGS, not per-request overrides: set the promoted glossary flags back to
         // 'preview' for this render, so it is the flag-off glossary (the on state is in their own render tests)
         const { FLAGS } = await import('../src/utils/features');
-        const PROMOTED = ['cfb-drive-efficiency', 'cfb-defense-vs-position', 'glossary-filter', 'target-tree', 'cfb-deserved-wins'] as const;
+        const PROMOTED = ['cfb-drive-efficiency', 'cfb-defense-vs-position', 'glossary-filter', 'target-tree', 'cfb-deserved-wins', 'cfb-fourth-downs', 'champions'] as const;
         const was = PROMOTED.map((f) => FLAGS[f]);
         PROMOTED.forEach((f) => { FLAGS[f] = 'preview'; });
-        const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } } as any }); } finally { PROMOTED.forEach((f, i) => { FLAGS[f] = was[i]; }); } })();
+        const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } } as any }); } finally { PROMOTED.forEach((f, i) => { FLAGS[f] = was[i]; }); } })();
         await expect(normalize(html)).toMatchFileSnapshot('./__snapshots__/deserved-wins-flag-off/glossary.html');
     }, 30_000);
 });

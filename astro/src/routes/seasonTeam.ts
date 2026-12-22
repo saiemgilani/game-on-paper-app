@@ -78,6 +78,29 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         Astro.cache.set(false);
         return { notFound: true };
     }
+    // A render around a failed read is never cached: set(false), and an explicit no-store, since set(false) alone emits no
+    // header and Workers Caching holds a header-less 200 ~2 h. The reads that return null only on failure (ledger,
+    // breakdowns, special teams, rating weeks, pass plays, game set, leaders) and a failed season schedule go through here, so the projected schedule's
+    // maxAge further down can tell: a later cache.set({ maxAge }) re-enables Astro's cache (and its CDN-Cache-Control)
+    // after a set(false), so it must not run once one of them has failed. Not yet here: vs-opponent (null on failure too),
+    // and the tendencies, which can't yet tell a failure from no data.
+    let noStore = false;
+    const dontCache = () => {
+        noStore = true;
+        // the cache provider and response headers are absent under the Container API
+        try { Astro.cache?.set(false); } catch { /* as above */ }
+        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
+    };
+    // A valid empty season is cacheable. An unavailable table must be retried
+    // on the next request without discarding the other teams or leaders.
+    async function summaryRows<T>(read: Promise<T[]>): Promise<T[]> {
+        try {
+            return await read;
+        } catch {
+            dontCache();
+            return [];
+        }
+    }
     let team: ESPNTeam | null = null;
     let teamSeason: SDVTeamSeasonInformation | null = null;
     let teamSummaries: SDVTeamSummary[] = [];
@@ -86,7 +109,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         teamSeason = await retrieveTeamSeasonInformation(year, id, league);
         // flag off: no `columns`, so the request and its cache key are unchanged
         const columns = isFeatureEnabled('five-factors', Astro.locals) ? [...teamSummaryColumns(league), ...fiveFactorColumns(turnoverLuckGated(league, Number(year), Astro.locals))] : undefined;
-        teamSummaries = await retrieveTeamSummaries({ season: Number(year), team_id: Number(id), league, columns });
+        teamSummaries = await summaryRows(retrieveTeamSummaries({ season: Number(year), team_id: Number(id), league, columns, strict: true }));
     } catch (e: any) {
         console.error(`ERROR while loading team information: ${e}, ${e.stack}`)
         Astro.cache.set(false);
@@ -98,6 +121,8 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         Astro.cache.set(false);
         return { notFound: true };
     }
+    // no record and no Schedule panel around a failed read: never keep that render
+    if (teamSeason?.scheduleFailed) dontCache();
     // started before the player reads and awaited after them, so it overlaps them
     // instead of adding a round trip; it never rejects ([] on any failure). Flag
     // off: no request, and the player reads run exactly as before. The whole
@@ -124,9 +149,12 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const ratingWeeksOn = (league === 'cfb' && isFeatureEnabled('cfb-rating-trajectory', Astro.locals))
         || (league === 'nfl' && isFeatureEnabled('nfl-rating-trajectory', Astro.locals));
     const ratingWeeksRead = ratingWeeksOn ? retrieveTeamRatingsWeekly(Number(year), id, league) : undefined;
-    const passers = (await retrievePlayerSummaries(Number(year), SummaryType.PASSING, Number(id), "plays", false, 10, Number(year), league)) as SDVPassingSummary[];
-    const rushers = (await retrievePlayerSummaries(Number(year), SummaryType.RUSHING, Number(id), "plays", false, 20, Number(year), league)) as SDVRushingSummary[];
-    const receivers = (await retrievePlayerSummaries(Number(year), SummaryType.RECEIVING, Number(id), "plays", false, 25, Number(year), league)) as SDVReceivingSummary[];
+    const leadersFor = (category: SummaryType, limit: number) => summaryRows(retrievePlayerSummaries(
+        Number(year), category, Number(id), { sortBy: "plays", league, limit, strict: true },
+    ));
+    const [passers, rushers, receivers] = await Promise.all([
+        leadersFor(SummaryType.PASSING, 10), leadersFor(SummaryType.RUSHING, 20), leadersFor(SummaryType.RECEIVING, 25),
+    ]) as [SDVPassingSummary[], SDVRushingSummary[], SDVReceivingSummary[]];
     // The leaders card's headshot and ESPN link need ESPN athlete ids; the NFL tables carry gsis
     // ids, resolved through the crosswalk. Started here and awaited below, so it overlaps the reads
     // between; it never rejects. Before LEADER_HEADSHOT_FIRST_SEASON the card shows no photo and no
@@ -148,19 +176,6 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // the NFL's panel shows no projected score (utils/projectedSchedule.ts), so it reads no splits of its own
     const seasonSplits = gameSetOn || (projScheduleOn && league === 'cfb') || treeOn ? retrieveSeasonOpponentSplits(Number(year), league) : undefined;
     const opponentSplits = isFeatureEnabled('vs-opponent', Astro.locals) ? await retrieveTeamOpponentSplits(Number(year), id, league) : null;
-    // A render around a failed read is never cached: set(false), and an explicit no-store, since set(false) alone emits no
-    // header and Workers Caching holds a header-less 200 ~2 h. The reads that return null only on failure (ledger,
-    // breakdowns, special teams, rating weeks, pass plays, game set, leaders) go through here, so the projected schedule's
-    // maxAge further down can tell: a later cache.set({ maxAge }) re-enables Astro's cache (and its CDN-Cache-Control)
-    // after a set(false), so it must not run once one of them has failed. Not yet here: vs-opponent (null on failure too),
-    // the tendencies and an empty season schedule, which can't yet tell a failure from no data.
-    let noStore = false;
-    const dontCache = () => {
-        noStore = true;
-        // the cache provider and response headers are absent under the Container API
-        try { Astro.cache?.set(false); } catch { /* as above */ }
-        try { Astro.response?.headers?.set('Cache-Control', 'no-store'); } catch { /* as above */ }
-    };
     const ledgerOn = (league === 'cfb' && isFeatureEnabled('cfb-schedule-effect', Astro.locals))
         || (league === 'nfl' && isFeatureEnabled('nfl-schedule-effect', Astro.locals));
     const ledger = ledgerOn ? await retrieveTeamAdjustmentLedger(Number(year), id, league) : null;
@@ -201,7 +216,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     const seasonColumns = league === 'cfb' && isFeatureEnabled('five-factors', Astro.locals)
         ? [...new Set([...TEAM_NEIGHBOR_METRICS, ...fiveFactorColumns(turnoverLuckGated(league, Number(year), Astro.locals))])] : TEAM_NEIGHBOR_METRICS;
     const neighborRows = rankNeighbors || gameSetOn || projScheduleOn || treeOn
-        ? await retrieveTeamSummaries({ season: Number(year), columns: seasonColumns, league, withGames: projScheduleOn && league === 'nfl' })
+        ? await summaryRows(retrieveTeamSummaries({ season: Number(year), columns: seasonColumns, league, withGames: projScheduleOn && league === 'nfl', strict: true }))
         : [];
     const neighborLists = teamNeighborLists(rankNeighbors ? neighborRows : [], id, league, Number(year));
     // the same read's ties, for the summary row's ranks (Five Factors)
@@ -222,9 +237,9 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     // Conference and vs FBS from its select: keep each out of the cache
     const treeDegraded = treeOn && (usage == null || !splits || neighborRows.length === 0);
     if (treeDegraded) dontCache();
-    // retrieveTeamSummaries falls back to the season before on a failed read: never project with last season's ratings
+    // Only project with ratings for the requested season.
     const projRatings = projScheduleOn ? ratingsByTeam(neighborRows.filter((r) => Number(r.season) === Number(year))) : null;
-    const projSchedule = projRatings ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now(), league) : null;
+    const projSchedule = projRatings && !teamSeason?.scheduleFailed ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now(), league) : null;
     // A failed leader read shows the no-photo image: keep that render out of the cache, as the game-set read does.
     const leaders = await leadersRead;
     if (leaders.failed) {

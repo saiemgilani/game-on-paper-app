@@ -61,7 +61,6 @@ vi.mock('../src/resources/sdv', async (orig) => {
         retrieveTeamSeasonInformation: async () => null,
         retrieveMatchupHistory: async () => [],
         retrieveFpiWeekly: async () => [], // 'pregame-models': another preview flag's reads
-        retrieveRecruitingProjection: async () => [],
     };
 });
 
@@ -100,10 +99,10 @@ describe("Matchup Builder with 'cfb-matchup-builder-v2' on", () => {
 
     test('the away side hosting: Georgia (away) at home over Alabama, the same model with the sides swapped', async () => {
         const html = await render('333', '61', 'away');
-        expect(html).toContain('by 4.6 pts (60.6%) at 2025 Georgia');
-        expect(html).toContain('Projected score: 2025 Georgia 29.4, 2025 Alabama 24.8');
+        expect(html).toContain('by 4.6 pts (60.6%) at 2025 georgia');
+        expect(html).toContain('Projected score: 2025 georgia 29.4, 2025 Alabama 24.8');
         // the game counts differ (13 and 14), so a swapped pair in the caption would show
-        expect(html).toContain('Based on 13 games (2025 Georgia) and 14 games (2025 Alabama).');
+        expect(html).toContain('Based on 13 games (2025 georgia) and 14 games (2025 Alabama).');
     }, 60_000);
 
     test('a non-numeric season: no ratings read, and the page is not turned no-store', async () => {
@@ -145,7 +144,7 @@ describe("Matchup Builder with 'cfb-matchup-builder-v2' on", () => {
     test('neutral site (the SEC Championship): no home field', async () => {
         const html = await render('333', '61', 'neutral');
         expect(html).toContain('by 1.8 pts (54.2%) at a neutral site');
-        expect(html).toContain('Projected score: 2025 Georgia 28.0, 2025 Alabama 26.2');
+        expect(html).toContain('Projected score: 2025 georgia 28.0, 2025 Alabama 26.2');
         expect(html).toContain('Total 54.2 pts, about 67 plays a side');
     }, 60_000);
 

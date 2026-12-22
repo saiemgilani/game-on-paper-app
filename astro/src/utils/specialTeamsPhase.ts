@@ -16,30 +16,17 @@
 import type { League } from './league';
 import { generateColorRampValue, type MetricFormat } from './misc';
 
-export interface Phase {
-    /** the release's column prefix, `<key>_epa_shrunk` */
-    key: 'punt' | 'kickoff' | 'punt_return' | 'kick_return';
-    label: string;
-    hover: string;
-    /** marked noisier in the table (kick returns) */
-    noisy?: boolean;
-}
+import { PHASES, type Phase } from './specialTeamsColumns';
+export { PHASES, SPECIAL_TEAMS_COLUMNS, type Phase } from './specialTeamsColumns';
 
 /** The release's first season: the shrinkage constants were fitted on 2014-2023, and nothing earlier is published. */
-export const SPECIAL_TEAMS_FIRST_SEASON = 2014;
-
-export const PHASES: Phase[] = [
-    { key: 'punt', label: 'Punting', hover: 'EPA per punt for the punting team' },
-    { key: 'kickoff', label: 'Kickoffs', hover: 'EPA per kickoff for the kicking team' },
-    { key: 'punt_return', label: 'Punt Returns', hover: 'EPA per opponent punt for the receiving team' },
-    { key: 'kick_return', label: 'Kick Returns', hover: 'EPA per opponent kickoff for the receiving team', noisy: true },
-];
+const SPECIAL_TEAMS_FIRST_SEASON = 2014;
 
 /** The NFL's phases: the same four, with kickoffs marked noisier too (split-half .239 raw, .232 shrunk on 2014-2023). */
-export const NFL_PHASES: Phase[] = PHASES.map((p) => (p.key === 'kickoff' ? { ...p, noisy: true } : p));
+const NFL_PHASES: Phase[] = PHASES.map((p) => (p.key === 'kickoff' ? { ...p, noisy: true } : p));
 
 /** The NFL release's first season (nflverse play-by-play starts there). */
-export const NFL_SPECIAL_TEAMS_FIRST_SEASON = 1999;
+const NFL_SPECIAL_TEAMS_FIRST_SEASON = 1999;
 
 /** The phases a league's table draws; the keys, and so the columns read, are the same in both leagues. */
 export const phasesOf = (league: League): Phase[] => (league === 'nfl' ? NFL_PHASES : PHASES);
@@ -54,14 +41,6 @@ export const PER_PLAY_FORMAT: MetricFormat = 'num2';
 
 /** One team-season row of `special_teams_phase`. */
 export type SpecialTeamsRow = Record<string, unknown> & { season?: number; team_id: string | number };
-
-/** The columns `retrieveTeamSpecialTeamsPhase` asks for: the ones the table reads. */
-export const SPECIAL_TEAMS_COLUMNS: string[] = [
-    // games: turns the published per-game edge back into a per-kick edge (see phaseCell)
-    'season', 'team_id', 'games',
-    ...PHASES.flatMap((p) => ['n', 'epa_shrunk', 'epa_per_game', 'rank'].map((x) => `${p.key}_${x}`)),
-    'st_epa_per_game', 'st_rank', 'fg_att', 'fg_moe_shrunk', 'fg_rank',
-];
 
 export interface PhaseCell {
     /** EPA per opportunity, shrunk: the unit's level, not its edge (an average kickoff unit sits near -0.09) */

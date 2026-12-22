@@ -1,6 +1,6 @@
-// G2 ('game-drive-summary', preview): open a final game's Drives panel and read the condensed Drive Summary at its top,
+// G2 ('game-drive-summary'): open a final game's Drives panel and read the condensed Drive Summary at its top,
 // one row per team for the whole game (moved out of Team Stats, Jack 2026-12-13), then scroll on into the drive list.
-// The evidence build forces every 'preview' flag on. Phone and desktop run the same steps: the Drives panel is outside
+// Phone and desktop run the same steps: the Drives panel is outside
 // the phone layout's Team Stats tabs.
 export default async (page, base) => {
   await page.goto(base + '/game/401856682', { waitUntil: 'networkidle', timeout: 90_000 });

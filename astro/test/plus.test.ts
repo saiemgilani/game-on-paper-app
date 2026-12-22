@@ -111,7 +111,7 @@ import { METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COL
 import { BOX_CSV_COLUMNS, passDirectionLocked, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
-import { clearPlusViewerMemo, proSignInResponse } from '../src/resources/pro';
+import { clearPlusViewerMemo, createLoginToken, proSignInResponse, redeemLoginSession } from '../src/resources/pro';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
@@ -1082,6 +1082,22 @@ describe('pages', () => {
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2024&team=333', { preview: true, plus })).toContain('could not be loaded');
     }, 60_000);
 
+    test('fourth-down GET filters and team links retain preview and only authorized overrides', async () => {
+        const plus = { email: 'fan@example.com', ...plusRow() };
+        const route = '/preview/plus/fourth-downs?league=nfl&season=2025&admin_view=preview&flags=nfl-fourth-down%3Aon&source=espn';
+        for (const adminAuthed of [false, true]) {
+            const html = await render('../src/pages/plus/fourth-downs.astro', route, { preview: true, plus, adminAuthed });
+            const form = html.split('<form method="get" action="/preview/plus/fourth-downs"')[1].split('</form>')[0];
+            expect(form.includes('name="admin_view" value="preview"')).toBe(adminAuthed);
+            expect(form.includes('name="flags" value="nfl-fourth-down:on"')).toBe(adminAuthed);
+            expect(form).not.toContain('name="source"');
+            const extra = adminAuthed ? '&amp;admin_view=preview&amp;flags=nfl-fourth-down%3Aon' : '';
+            expect(html).toContain(`href="/preview/plus/fourth-downs?league=nfl&amp;season=2025&amp;team=12${extra}"`);
+            const home = await render('../src/pages/plus/index.astro', route.replace('/fourth-downs', ''), { preview: true, plus, adminAuthed });
+            expect(home).toContain(`href="/preview/plus/fourth-downs?league=nfl${extra}"`);
+        }
+    });
+
     test("'nfl-fourth-down': the NFL season board, an NFL team's decisions; off, ?league=nfl is the college page", async () => {
         const plus = { email: 'fan@example.com', ...plusRow() };
         const page = (url: string, locals: Record<string, unknown> = {}) => render('../src/pages/plus/fourth-downs.astro', url, { preview: true, plus, ...locals });
@@ -1204,6 +1220,8 @@ describe('pages', () => {
                 expect(u.searchParams.get('select')!.split(',')).toContain('fourth_down_recommendation');
             }
             expect(nfl.searchParams.get('pos_team_id')).toBe('12');
+            // no preseason decisions (nfl/espn_pbp carries them for the season under way)
+            expect([nfl, cfb].map((u) => u.searchParams.get('season_type__gte'))).toEqual(['2', null]);
             expect(await real.retrieveTeamFourthDowns(2025, 12, 'nba')).toBeNull();
         } finally { sdvStub.on = false; }
     }, 60_000);
@@ -1373,58 +1391,26 @@ describe("the football player page's Passing Direction panel (S2, owner 2026-12-
     });
 });
 
-describe("the college matchup view's projected wins (S18, 'pregame-models': ESPN's FPI beside them is free)", () => {
-    const BUILDER = '/game/matchup';
-    // a final, and a 2026 game still to play, which has no projected wins: a subscriber gets the copy everyone shares
-    const GAMES = ['/game/401856682', '/game/401874396'];
-    test('once gop-plus is on and the flag is live, the middleware reads a subscriber\'s entitlement on the builder, not on game pages', async () => {
-        const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['pregame-models']];
-        FLAGS['gop-plus'] = 'on';
-        FLAGS['pregame-models'] = 'on';
-        try {
-            const fan = await run(BUILDER, { email: 'fan@example.com' });
-            expect(fan.locals.plus).toMatchObject({ email: 'fan@example.com' });
-            expect(fan.res.status).toBe(200);
-            expect(fan.res.headers.get('Cache-Control')).toBe('no-store');
-            // never a redirect: the free page, FPI and the Plus card, and still cacheable
-            for (const email of ['lapsed@example.com', undefined]) {
-                const free = await run(BUILDER, { email });
-                expect(free.locals.plus ?? null).toBeNull();
-                expect(free.res.status).toBe(200);
-                expect(free.res.headers.get('Cache-Control')).toBeNull();
-            }
-            for (const p of GAMES) {
-                const { locals, res } = await run(p, { email: 'fan@example.com' });
-                expect(locals.plus, p).toBeUndefined();
-                expect(res.status, p).toBe(200);
-                expect(res.headers.get('Cache-Control'), p).toBeNull();
-            }
-            expect((await run('/team/61', { email: 'fan@example.com' })).locals.plus, 'another page').toBeUndefined();
-            FLAGS['pregame-models'] = 'off';
-            expect((await run(BUILDER, { email: 'fan@example.com' })).locals.plus, 'flag off: no read').toBeUndefined();
-            FLAGS['pregame-models'] = 'on';
-            FLAGS['gop-plus'] = 'preview';
-            expect((await run(BUILDER, { email: 'fan@example.com' })).locals.plus, 'Plus not launched: no read').toBeUndefined();
-        } finally { FLAGS['gop-plus'] = plusState; FLAGS['pregame-models'] = flag; }
-    });
-
-    test('a subscriber\'s builder skips the shared cache once the flag is public; a final and a 2026 pregame page never do', async () => {
-        const { rendersForPlus } = await import('../src/utils/cacheKey');
-        const { plusViewer } = await import('../src/resources/pro');
-        const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
-        const req = async (path: string, email?: string) => new Request(`https://gameonpaper.com${path}`, { headers: email ? { cookie: `${PRO_COOKIE}=${await mintProCookie(email, 'pro-secret')}` } : {} });
-        const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['pregame-models']];
-        FLAGS['gop-plus'] = 'on';
-        try {
-            FLAGS['pregame-models'] = 'preview';
-            expect(await rendersForPlus(await req(BUILDER, 'fan@example.com'), isPlus), 'flag in preview').toBe(false);
-            FLAGS['pregame-models'] = 'on';
-            expect(await rendersForPlus(await req(BUILDER, 'fan@example.com'), isPlus)).toBe(true);
-            expect(await rendersForPlus(await req(BUILDER, 'lapsed@example.com'), isPlus)).toBe(false);
-            expect(await rendersForPlus(await req(BUILDER), isPlus)).toBe(false);
-            for (const p of [...GAMES, '/nfl/game/matchup']) expect(await rendersForPlus(await req(p, 'fan@example.com'), isPlus), p).toBe(false);
-        } finally { FLAGS['gop-plus'] = plusState; FLAGS['pregame-models'] = flag; }
-    });
+// ACC-2026-0423: Model Ratings ('pregame-models') is ESPN's FPI alone, free and the same for every reader, so a subscriber
+// gets the shared copy of the Matchup Builder and of a game page (NM-0496)
+test("no page with 'pregame-models' reads the entitlement or skips the shared cache for a subscriber", async () => {
+    const { rendersForPlus } = await import('../src/utils/cacheKey');
+    const { plusViewer } = await import('../src/resources/pro');
+    const isPlus = async (c: string) => !!(await plusViewer(c, 'pro-secret'));
+    const [plusState, flag] = [FLAGS['gop-plus'], FLAGS['pregame-models']];
+    FLAGS['gop-plus'] = 'on';
+    FLAGS['pregame-models'] = 'on';
+    try {
+        const cookie = `${PRO_COOKIE}=${await mintProCookie('fan@example.com', 'pro-secret')}`;
+        expect(await rendersForPlus(new Request('https://gameonpaper.com/nba', { headers: { cookie } }), isPlus), 'a subscriber').toBe(true);
+        for (const p of ['/game/matchup', '/game/401856682', '/game/401874396']) {
+            const { locals, res } = await run(p, { email: 'fan@example.com' });
+            expect(locals.plus, p).toBeUndefined();
+            expect(res.status, p).toBe(200);
+            expect(res.headers.get('Cache-Control'), p).toBeNull();
+            expect(await rendersForPlus(new Request(`https://gameonpaper.com${p}`, { headers: { cookie } }), isPlus), p).toBe(false);
+        }
+    } finally { FLAGS['gop-plus'] = plusState; FLAGS['pregame-models'] = flag; }
 });
 
 // NM-0071 (before 'gop-plus' turns on): the gate remembers the page a reader without Plus was sent away from, and the
@@ -1435,31 +1421,54 @@ describe('return-to after sign-in', () => {
     test('the cookie value: a same-origin page and its query; never sign-in, billing, an API, a download or another origin', () => {
         expect(plusReturnPath(plusNextValue('/year/2025/teams/drive-efficiency?sort=fei_net'))).toBe('/year/2025/teams/drive-efficiency?sort=fei_net');
         expect(plusReturnPath(plusNextValue('/preview/search/seasons?pass_yards=3000'))).toBe('/preview/search/seasons?pass_yards=3000');
-        for (const p of ['/pro/login', '/pro/auth', '/preview/pro/google', '/billing/checkout', '/account', '/admin', '/api/search',
-            '/plus/api/teams', `/plus/export/cfb/${GAME_ID}/plays.csv`]) {
+        for (const p of ['/pro/login', '/pro/auth', '/preview/pro/google', '/billing/checkout', '/account/email', '/admin', '/api/search',
+            '/plus/api/teams', '/plus/export/cfb/x/plays.csv', '/plus/export/xfl/401/plays.csv']) {
             expect(plusNextValue(p), p).toBeNull();
+        }
+        // the account page itself: signed out, it sends to the sign-in and gets its reader back
+        expect(plusReturnPath(plusNextValue('/account'))).toBe('/account');
+        // a CSV download is never a landing: its game page, which carries the download link, stands in for it
+        for (const [from, to] of [[`/plus/export/cfb/${GAME_ID}/plays.csv`, `/game/${GAME_ID}`], ['/plus/export/nfl/401772510/drives.csv', '/nfl/game/401772510'],
+            [`/preview/plus/export/cfb/${GAME_ID}/plays.csv`, `/preview/game/${GAME_ID}`]]) {
+            expect(plusReturnPath(plusNextValue(from)), from).toBe(to);
         }
         for (const raw of ['//evil.example/x', '/\\evil.example', 'https://evil.example/', 'evil', '/a\nb', '%2F%2Fevil.example', '%ZZ', '',
             encodeURIComponent('/' + 'a'.repeat(1100))]) {
             expect(plusReturnPath(raw), raw).toBeNull();
         }
+        for (const v of ['/x/..//evil.example/p', '/.//evil.example', '/%2e%2e//evil.example']) expect(plusReturnPath(encodeURIComponent(v)), v).toBeNull();
         // dot segments resolve inside the site, and land on the page they name
         expect(plusReturnPath(encodeURIComponent('/a/../pro/login'))).toBeNull();
         expect(plusReturnPath(encodeURIComponent('/x/../search/seasons'))).toBe('/search/seasons');
     });
 
-    test('the gate sets it on a gated page, never on a download or the API, and only while gop-plus is on', async () => {
+    test('the gate sets it on a gated page, the game page for a download, never on the API, and only while gop-plus is on', async () => {
         const page = (await run('/year/2025/teams/drive-efficiency?sort=fei_net', { preview: true })).res;
         expect(page.headers.get('Location')).toBe('/pricing#plus');
         const c = nextCookie(page)!;
-        expect(c).toMatch(/; Path=\/; Max-Age=1800; HttpOnly; Secure; SameSite=Lax$/);
+        expect(c).toMatch(/; Path=\/; Max-Age=1800; Secure; SameSite=Lax$/);
         expect(plusReturnPath(c.split(';')[0].split('=')[1])).toBe('/year/2025/teams/drive-efficiency?sort=fei_net');
-        expect(nextCookie((await run(`/plus/export/cfb/${GAME_ID}/plays.csv`, { preview: true })).res)).toBeNull();
+        expect(plusReturnPath(nextCookie((await run(`/plus/export/cfb/${GAME_ID}/plays.csv`, { preview: true })).res)!.split(';')[0].split('=')[1])).toBe(`/game/${GAME_ID}`);
         expect(nextCookie((await run('/plus/api/teams', { preview: true })).res)).toBeNull();
         // a subscriber passes the gate, so nothing is set
         expect(nextCookie((await run('/year/2025/teams/drive-efficiency', { preview: true, email: 'fan@example.com' })).res)).toBeNull();
         // off for the viewer: the page is today's, with no cookie
         expect(nextCookie((await run('/year/2025/teams/drive-efficiency')).res)).toBeNull();
+    });
+
+    test('a fourth-down link opens in a fresh browser, supersedes an unrelated return and cannot be replayed elsewhere', async () => {
+        const target = '/preview/plus/fourth-downs?league=nfl&season=2025';
+        const other = plusNextValue('/preview/plus/fourth-downs?season=2025');
+        for (const cookie of [undefined, `${PLUS_NEXT_COOKIE}=${other}`]) {
+            const token = await createLoginToken('fan@example.com', target);
+            const login = await redeemLoginSession(token, 'a'.repeat(64));
+            expect(login?.next).toBe(target);
+            const response = await proSignInResponse(login!.email, 'pro-secret', 'https://gameonpaper.com/pro/auth',
+                { preview: true } as App.Locals, undefined, cookie, login!.next);
+            expect(response.headers.get('Location')).toBe(target);
+            expect(nextCookie(response)?.includes('Max-Age=0') ?? false).toBe(!!cookie);
+            expect(await redeemLoginSession(token, 'b'.repeat(64))).toBeNull();
+        }
     });
 
     test('a sign-in lands on the remembered page and clears it; a refused value and gop-plus off land as before', async () => {
@@ -1471,7 +1480,7 @@ describe('return-to after sign-in', () => {
         expect(back.headers.get('Location')).toBe('/year/2025/teams/deserved-wins?sort=luck_wins');
         const set = back.headers.getSetCookie();
         expect(set.some((c) => c.startsWith(`${PRO_COOKIE}=`))).toBe(true);
-        expect(set).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        expect(set).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
         // no cookie: the landing, and nothing cleared
         const plain = await proSignInResponse('fan@example.com', 'pro-secret', url, plus);
         expect(plain.headers.get('Location')).toBe('/plus');
@@ -1479,12 +1488,21 @@ describe('return-to after sign-in', () => {
         // a value naming another origin: the landing, and the cookie is spent
         const evil = await proSignInResponse('fan@example.com', 'pro-secret', url, plus, undefined, `${PLUS_NEXT_COOKIE}=${encodeURIComponent('//evil.example/')}`);
         expect(evil.headers.get('Location')).toBe('/plus');
-        expect(evil.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        expect(evil.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
         // gop-plus off for the viewer: the landing is /pro as before, and a value left from a time it was on is cleared,
         // so a sign-in after it comes back does not follow it
         const off = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals, undefined, `${PLUS_NEXT_COOKIE}=${value}`);
         expect(off.headers.get('Location')).toBe('/pro');
-        expect(off.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        expect(off.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
+        // the emailed link's own page (opened in another browser, there is no cookie, or an unrelated one): followed first,
+        // checked again like the cookie, which a refused one falls back to, and ignored with gop-plus off
+        const at = async (cookie: string | undefined, linkNext: string, locals = plus) =>
+            (await proSignInResponse('fan@example.com', 'pro-secret', url, locals, undefined, cookie, linkNext)).headers.get('Location');
+        expect(await at(undefined, '/search/seasons?pass_yards=3000')).toBe('/search/seasons?pass_yards=3000');
+        expect(await at(`${PLUS_NEXT_COOKIE}=${value}`, '/search/seasons')).toBe('/search/seasons');
+        expect(await at(`${PLUS_NEXT_COOKIE}=${value}`, '//evil.example/')).toBe('/year/2025/teams/deserved-wins?sort=luck_wins');
+        for (const bad of ['//evil.example/', 'https://evil.example/', '/pro/login']) expect(await at(undefined, bad), bad).toBe('/plus');
+        expect(await at(undefined, '/search/seasons', {} as App.Locals)).not.toBe('/search/seasons');
         const offPlain = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals);
         expect(offPlain.headers.getSetCookie().some((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`))).toBe(false);
     });

@@ -3,7 +3,7 @@ import { PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/utils/plus';
 import { USAGE_FIRST_SEASON } from '../src/utils/usageBoard';
 import {
     automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -12,6 +12,51 @@ const dec = new Date('2026-12-03T12:00:00Z');
 const jun = new Date('2026-06-15T12:00:00Z');
 
 describe('flag evidence checks', () => {
+    test('preview destinations require a whole path segment', () => {
+        for (const path of ['/preview', '/preview/', '/preview/teams']) expect(onPreview(path)).toBe(true);
+        for (const path of [undefined, '/preview-login', '/admin/login', '/glossary']) expect(onPreview(path)).toBe(false);
+    });
+
+    test('paid evidence is scoped to the production preview of the matching panel and tier', () => {
+        const base = 'https://gameonpaper.com';
+        const game = '/nfl/game/401873094';
+        const cap = '/nba/team/1610612751/cap';
+        expect(panelSessionPath(base, 'nfl-props', 'pro', game)).toBe('/preview' + game);
+        expect(panelSessionPath(base, 'nfl-props', 'plus', game)).toBeNull();
+        for (const opens of ['plus', 'pro']) expect(panelSessionPath(base, 'nba-team-cap-sheet', opens, cap)).toBe('/preview' + cap);
+        expect(panelSessionPath(base, 'nba-team-cap-sheet', null, cap)).toBeNull();
+        expect(panelSessionPath(base, 'bball-lines', 'pro', '/mbb/game/401920536')).toBe('/preview/mbb/game/401920536');
+        expect(panelSessionPath(base, 'bball-props', 'pro', '/nba/game/401909088')).toBe('/preview/nba/game/401909088');
+        for (const path of [game + '?key=1', game + '/../account', '/admin', '/nfl/game/', cap]) {
+            expect(panelSessionPath(base, 'nfl-props', 'pro', path)).toBeNull();
+        }
+        expect(panelSessionPath(base, 'other', 'pro', game)).toBeNull();
+        expect(panelSessionPath(base + '.invalid', 'nfl-props', 'pro', game)).toBeNull();
+    });
+
+    test('paid checks target the data and keep the cookie host-only and path-bound', () => {
+        expect(panelSelector('bball-lines')).toBe('#lines-body');
+        expect(panelSelector('bball-props')).toBe('#player-props');
+        expect(panelSelector('nfl-props')).toBe('#player-props');
+        expect(panelSelector('nba-team-cap-sheet')).toBe('#nba-cap-grid');
+        const path = '/preview/nba/game/401909088';
+        const cookie = panelCookie(path, 'test');
+        expect(cookie).toMatchObject({ url: 'https://gameonpaper.com' + path, path, secure: true, httpOnly: true });
+        expect(cookie).not.toHaveProperty('domain');
+        const load = panelResult({ blocked: true, status: 403 }, '/nba/game/401909088');
+        expect(fallbackReason({ loads: [load] })).toContain(path);
+    });
+
+    test('the paid probe keeps counts and failures without publishing page or console content', () => {
+        const route = '/nfl/game/401873094';
+        const roots = { 'nfl-props': { present: true, tables: 1, rows: 5 } };
+        const load = { roots, status: 200, blocked: false, final: '/preview' + route, shot: 'private', notices: ['private'] };
+        expect(panelResult(load, route)).toMatchObject({ roots, final: load.final, errors: [] });
+        const failed = panelResult({ ...load, final: '/preview/private', error: 'private', errors: ['private'] }, route);
+        expect(failed).toMatchObject({ final: 'unexpected destination', error: 'paid page did not load', errors: ['paid page console error'] });
+        expect(JSON.stringify(failed)).not.toContain('private');
+    });
+
     test('expected season follows each sport\'s calendar', () => {
         expect(expectedSeason('cfb', dec)).toBe(2026);
         expect(expectedSeason('nfl', jun)).toBe(2025);
@@ -245,7 +290,7 @@ describe('splitThrottled', () => {
 
     test("ESPN's image CDN's 429 is set aside, with its URL", () => {
         const img = 'https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/1.png';
-        expect(splitThrottled([e429(img)])).toEqual({ errors: [], throttled: [img] });
+        expect(splitThrottled([e429(img)])).toEqual({ errors: [], throttled: ['https://a.espncdn.com/combiner/i'] });
     });
 
     test("a first-party API on another host or port, the CDN on a non-default port, and any message that is not a failed resource, stay the page's", () => {
@@ -299,4 +344,38 @@ describe('beaconErrors', () => {
         expect(r.errors.map((e) => e.text)).toEqual([
             "js error (from the page's error beacon): Error: my ResizeObserver loop broke", `js error (from the page's error beacon): ${tail}`]);
     });
+});
+
+test.each(['/admin/login', '/admin/access?admin_view=preview'])('the %s bounce needs owner evidence, and errors stay blocking', route => {
+    const load = { final: '/admin/login', status: 200, errors: [] };
+    expect(ownerLoginRedirect(route, load)).toBe(true);
+    for (const problem of [{ status: 403 }, { status: 500 }, { final: '/preview/admin/login' }, { final: 'another origin' },
+        { final: '/pricing' }, { final: '/admin/access' }, { final: '/preview/admin/access' },
+        { error: 'timeout' }, { errors: ['uncaught'] }, { blocked: true }]) {
+        expect(ownerLoginRedirect(route, { ...load, ...problem })).toBe(false);
+    }
+    expect(ownerLoginRedirect('/admin/accounts', load)).toBe(false);
+});
+
+test('the game finder console diagnostic still fails and identifies its script without request details', () => {
+    const text = '%c%d font-size:0;color:transparent NaN';
+    expect(splitThrottled([{ text, url: 'https://gameonpaper.com/_astro/app.js?token=private#hash', line: 12 },
+        { text, url: 'https://example.org/private/route#hash' }, { text, url: '' }])).toEqual({
+        errors: [text + ' [gameonpaper.com/app.js:13]', text + ' [example.org]', text], throttled: [],
+    });
+});
+
+test('the NFL game finder keeps its pricing bounce on the same league', () => {
+    expect(entitlementRedirect('/nfl/games/find', '/preview/nfl/pricing')).toBe(true);
+    expect(entitlementRedirect('/nfl/games/find', '/preview/nba/pricing')).toBe(false);
+    expect(entitlementRedirect('/nfl/game/401873094', '/preview/nfl/pricing')).toBe(false);
+});
+
+test('failed resources and page exceptions omit credentials, queries, fragments and stack contents', () => {
+    const url = 'https://user:private@example.org/assets/widget.js?key=private#secret';
+    const error = pageException({ message: 'Uncaught', stack: `Error: Uncaught\n at draw (${url}:15:23)\n at private` });
+    const failed = { text: 'Failed to load resource: HTTP 500', url };
+    expect(splitThrottled([error, failed]).errors).toEqual([
+        'Uncaught [example.org/widget.js:15]', 'Failed to load resource: HTTP 500 https://example.org/assets/widget.js',
+    ]);
 });

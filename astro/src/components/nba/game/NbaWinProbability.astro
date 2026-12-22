@@ -33,26 +33,29 @@ const withLenses = isFeatureEnabled('bball-wp-lenses', Astro.locals) && plays.le
 const charted = withLenses ? chartPlays(game) : [];
 const lenses = withLenses ? wpLenses(charted, game.wpLenses) : null;
 const overlay = withLenses ? { moments: moments(charted, game.regulation, game.periodKind), ...(lenses ? { lenses } : {}) } : {};
-// The island's text line in WinProbabilityChart's words (showOdds off): the GEI with its lead changes and biggest swing on
-// a final, the current WP while live, then "Download Chart". ponytail: copies the chart's format; if that drifts, the
-// cost is a small shift, not a broken page.
+// Keep a final's GEI visible through hydration. The chart wires the same
+// download link once the canvas is ready. Live WP stays owned by the island.
 const wpLive = !game.status.completed && /STATUS_(IN_PROGRESS|END_PERIOD|HALFTIME)/.test(game.status.name ?? '') && plays.length > 0;
-const wpGei = gei != null && !wpLive ? roundNumber(gei, 2, 2) : null; // in the chart's px-1 span, which widens the line by 8px
+const wpGei = gei != null && !wpLive ? roundNumber(Math.round(gei * 100) / 100, 2, 2) : null;
 const wpSwing = ex?.maxSwingPts == null ? '—' : `${roundNumber(ex.maxSwingPts, 0, 0)}%`;
 // live: the chart's "Current:" is the last play's WP, labelled with the side that leads
 const lastWp = plays.at(-1)?.winProbability.before ?? 0.5;
 const wpCurrent = `${lastWp >= 0.5 ? home : away} ${((Math.round(Math.max(lastWp, 1 - lastWp) * 1000) / 1000) * 100).toFixed(1)}%`;
 ---
 <div id="wp-section" class="mb-3">
+    {plays.length > 1 && wpGei != null && (
+        <div class="row"><div>
+            <p class="text-small">
+                <a data-flag="bball-gei" href="https://www.opensourcefootball.com/posts/2020-08-21-game-excitement-and-win-probability-in-the-nfl/" title="Measures 'game excitement' by absolute changes in win probability. May not match eye-test in games with heavy favorites.">Game Excitement Index:</a> <span class="px-1">{wpGei}</span> | Lead changes: {ex!.leadChanges} | <span title="The largest single-play change in win probability">Biggest WP swing:</span> {wpSwing} | <a id="wp-download" download={`game-wp-wp-${game.id}.png`} href="#" aria-disabled="true" tabindex="-1" style="pointer-events: none" onclick="return false">Download Chart</a>
+            </p>
+        </div></div>
+    )}
     {plays.length > 1
-        ? <WinProbabilityChart client:only="svelte" id={`wp-${game.id}`} homeComp={comp(game.home)} awayComp={comp(game.away)} gameStatus={status} homeTeamSpread={game.prior?.homeTeamSpread ?? 0} overUnder={null} plays={plays} percentiles={[]} gei={gei} {...(gei != null ? { showGei: true, geiExtras: { leadChanges: ex!.leadChanges, maxSwingPts: ex!.maxSwingPts } } : {})} colors={colors} {...overlay} showOdds={false} allPeriodMarkers={true} {...(cfg.league === 'wnba' ? { season: game.season } : {})} {...islandPeriodProps(game.regulation, game.periodKind)}>
-            {/* client:only renders nothing on the server: hold the chart's box so the page below does not jump. It is the
-                chart's own .row markup: its text line, repeated invisibly in its words so it wraps to the same number of
-                lines (on a phone the GEI line takes two), the lens row, then Chart.js's 2:1 canvas. The GEI's data-flag root
-                is here too, so the flag's root is in the server's HTML before the island replaces it with its own */}
+        ? <WinProbabilityChart client:only="svelte" id={`wp-${game.id}`} homeComp={comp(game.home)} awayComp={comp(game.away)} gameStatus={status} homeTeamSpread={game.prior?.homeTeamSpread ?? 0} overUnder={null} plays={plays} percentiles={[]} gei={gei} {...(gei != null ? { showGei: true, staticHead: true, geiExtras: { leadChanges: ex!.leadChanges, maxSwingPts: ex!.maxSwingPts } } : {})} colors={colors} {...overlay} showOdds={false} allPeriodMarkers={true} {...(cfg.league === 'wnba' ? { season: game.season } : {})} {...islandPeriodProps(game.regulation, game.periodKind)}>
+            {/* Reserve space only for content the island will insert. */}
             <div slot="fallback" class="row" aria-hidden="true">
                 <div>
-                    <p class="text-small invisible">{wpGei != null && <><span data-flag="bball-gei">Game Excitement Index:</span> <span class="px-1">{wpGei}</span> | Lead changes: {ex!.leadChanges} | Biggest WP swing: {wpSwing} | </>}{wpLive && `Current: ${wpCurrent} | `}Download Chart</p>
+                    {wpGei == null && <p class="text-small invisible">{wpLive && `Current: ${wpCurrent} | `}Download Chart</p>}
                     {lenses && <div class="btn-group btn-group-sm mb-2 flex-wrap invisible">{lenses.map((l) => <span class="btn btn-outline-secondary">{l.label}</span>)}</div>}
                 </div>
                 <div class="w-100"><div style="aspect-ratio: 2 / 1"></div></div>

@@ -8,7 +8,7 @@ import type { PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import { retrievePercentiles, retrieveTeamSeasonPercentiles, sdvIngestStamp, sdvPin, type SdvPin, type SDVSeasonPercentile } from '../../resources/sdv';
 import { isFeatureEnabled } from '../../utils/features';
 import { freshnessStamp } from '../../utils/freshness';
-import { leaguePath, type League } from '../../utils/league';
+import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { nationalSeasonBandMetric, nationalTrendsTitle, teamSeasonBandsFor, yearRange } from '../../utils/misc';
 
 // Route component: the page (per league) sets the league; this reads and renders.
@@ -64,7 +64,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 ]
 
 const range = yearRange(selectedPercentiles.map(b => b.season))
-const title = `National Trends | ${range} | Game on Paper`;
+const title = `${LEAGUES[league].name} Stat Trends${selectedPercentiles.length ? `, ${range}` : ''} | Game on Paper`;
 // Astro.response.headers.set('Cache-Control', `public, max-age=${24 * 60 * 60}`);
 
 ---

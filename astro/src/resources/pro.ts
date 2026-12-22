@@ -10,6 +10,7 @@
 //   plus:teams:<email>:<league>  [id...]              a Plus viewer's saved teams, one key per SAVED_TEAM_LEAGUES league (resources/plus.ts)
 //   pro:tok:<hex>        <email>, 15-minute TTL       one magic link (spent by its R2 marker)
 //   pro:board:<email>    ["<entrantKey>", ...]        "Save to my board"
+//   pro:board-mbb:<email>  the same, for the men's college basketball board ('pro-mbb')
 //   pro:filters:<email>  {pos?, metric?, min?}        what the portal digest matches
 //   R2 quota/dl/<sha256(email)>.json  {day, n, month, pdf}   claimDownload's counter
 //   R2 auth/tok/<sha256(token)>.json  {n: sha256(nonce), at}  a spent magic link (swept daily)
@@ -27,7 +28,7 @@ import { captureException } from '@sentry/cloudflare';
 import { CURRENT_YEAR } from '../utils/constants';
 import { readCapped } from '../utils/feedback';
 import { isFeatureEnabled } from '../utils/features';
-import { PLUS_NEXT_COOKIE, plusReturnPath, signInLanding } from '../utils/plus';
+import { PLUS_NEXT_COOKIE, plusNextCookie, plusReturnPath, signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
 import {
     activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proAllows, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
@@ -39,9 +40,19 @@ import type { EntitlementRow } from '../utils/entitlements';
 
 /** The season every Pro route reads: the site's current CFB season. */
 export const PRO_SEASON = CURRENT_YEAR;
+/** The basketball season under way, by its END year as gop-pro keys `pro/mbb/`: football 2026 runs beside 2026-27, 2027. */
+export const PRO_MBB_SEASON = CURRENT_YEAR + 1;
 
-const kv = (): KVNamespace => (env as any).SESSION;
-const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
+// Optional secret bindings are absent from the generated Wrangler declarations.
+interface MailBindings {
+    MAIL_CAP_SIGNIN?: string;
+    MAIL_CAP_PRICING?: string;
+    RESEND_API_KEY?: string;
+    PRO_EMAIL_FROM?: string;
+}
+const mailBindings = (): MailBindings & typeof env => env;
+const kv = (): KVNamespace => env.SESSION;
+const bucket = (): R2Bucket | undefined => env.PRO_BUCKET;
 
 /**
  * The address the request's gop_pro cookie names: signed, unexpired, and minted no earlier than the account's last
@@ -208,9 +219,11 @@ export async function updateEntitlement(email: string, merge: (current: unknown)
 }
 
 /** A fresh magic-link token for `email`, live for PRO_TOKEN_TTL_S. */
-export async function createLoginToken(email: string): Promise<string> {
+export async function createLoginToken(email: string, next?: string | null): Promise<string> {
     const token = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    await kv().put(`pro:tok:${token}`, email, { expirationTtl: PRO_TOKEN_TTL_S });
+    // KV refuses metadata past 1024 bytes: a longer page is left out (the sign-in lands on /plus), never a failed link
+    const metadata = next && new TextEncoder().encode(JSON.stringify({ next })).length <= 1024 ? { next } : undefined;
+    await kv().put(`pro:tok:${token}`, email, { expirationTtl: PRO_TOKEN_TTL_S, ...(metadata ? { metadata } : {}) });
     return token;
 }
 
@@ -289,8 +302,8 @@ async function claimDailySlot(b: R2Bucket, key: string, limit: number, now: numb
 export async function claimMailBudget(kind: keyof typeof MAIL_BUDGETS, now = Date.now()): Promise<boolean> {
     const b = bucket();
     if (!b) return LOCAL;
-    const name = `MAIL_CAP_${kind.toUpperCase()}`;
-    const raw = String((env as any)[name] ?? '').trim();
+    const name = kind === 'signin' ? 'MAIL_CAP_SIGNIN' : 'MAIL_CAP_PRICING';
+    const raw = String(mailBindings()[name] ?? '').trim();
     if (raw && !/^\d+$/.test(raw)) console.warn(`[pro email] ${name} is not a whole number, using ${MAIL_BUDGETS[kind]}`);
     const limit = /^\d+$/.test(raw) ? Number(raw) : MAIL_BUDGETS[kind];
     if (await claimDailySlot(b, `auth/budget/${kind}.json`, limit, now)) return true;
@@ -307,10 +320,11 @@ export async function signInEntitlement(email: string, locals: App.Locals): Prom
 /** The signed-in redirect both sign-ins end with: the gop_pro cookie for `email` and the landing.
  * 'gop-plus': a Plus-only subscriber lands on /plus (/pro would send them to /pricing), and so does
  * everyone while 'pro' is off (its pages are the 404). Off: /pro, as before.
- * 'gop-plus' also returns a reader the Plus gate sent to /pricing to the page they came for: `cookieHeader`'s
- * PLUS_NEXT_COOKIE (utils/plus.ts), checked again here. Without it, or off, the landing as before; cleared either way. */
+ * 'gop-plus' also returns a reader to the page they came from: `linkNext`, the page the magic link itself carries (the
+ * browser that opens it may be another one, with no cookie or an unrelated one), else `cookieHeader`'s
+ * PLUS_NEXT_COOKIE (utils/plus.ts). Both checked again here. Without either, or off, the landing as before; the cookie is cleared either way. */
 export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number,
-                                        cookieHeader?: string | null): Promise<Response> {
+                                        cookieHeader?: string | null, linkNext?: string | null): Promise<Response> {
     const plusOn = isFeatureEnabled('gop-plus', locals);
     // with 'gop-plus' on the plan picks the landing, and a failed read fails the sign-in as it did before the count
     // (test/signinLog.test.ts: no row says they signed in). With it off the plan is read for the 'Sign In' count
@@ -323,13 +337,13 @@ export async function proSignInResponse(email: string, secret: string, requestUr
     const res = new Response(null, {
         status: 303,
         headers: {
-            Location: (plusOn ? plusReturnPath(nextRaw) : null) ?? landing,
+            Location: (plusOn ? (linkNext ? plusReturnPath(encodeURIComponent(linkNext)) : null) ?? plusReturnPath(nextRaw) : null) ?? landing,
             'Set-Cookie': sessionCookie(PRO_COOKIE, await mintProCookie(email, secret, issuedS), PRO_COOKIE_TTL_S, requestUrl),
             'Cache-Control': 'no-store',
         },
     });
     // spent either way: a stale or refused value is not tried again on the next sign-in
-    if (nextRaw !== null) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, '', 0, requestUrl));
+    if (nextRaw !== null) res.headers.append('Set-Cookie', plusNextCookie('', requestUrl, 0));
     // counted here: the sign-in is a redirect no page script sees. A POST retried inside PRO_AUTH_RETRY_S counts twice.
     featureEvent('Sign In', tier, new URL(requestUrl).pathname, new Headers(cookieHeader ? { cookie: cookieHeader } : {}));
     return res;
@@ -386,24 +400,26 @@ export async function redeemLoginToken(token: string | null | undefined, nonce: 
 }
 
 /** redeemLoginToken, with the time the session counts from: now for the first spend, the first spend's time for a
- * retry (so a "sign out everywhere" after that spend still refuses the cookie the retry mints, once KV agrees). */
+ * retry (so a "sign out everywhere" after that spend still refuses the cookie the retry mints, once KV agrees), and
+ * the page the link carries, if any (createLoginToken's `next`). */
 export async function redeemLoginSession(token: string | null | undefined, nonce: string | null | undefined,
-                                         now = Date.now()): Promise<{ email: string; issuedS: number } | null> {
+                                         now = Date.now()): Promise<{ email: string; issuedS: number; next?: string } | null> {
     if (!token || !/^[0-9a-f]{64}$/.test(token) || !nonce || !/^[0-9a-f]{64}$/.test(nonce)) return null;
-    const email = await kv().get(`pro:tok:${token}`);
+    const { value: email, metadata } = await kv().getWithMetadata<{ next?: unknown }>(`pro:tok:${token}`);
     if (!email) return null;
+    const next = typeof metadata?.next === 'string' ? { next: metadata.next } : {};
     const b = bucket();
-    if (!b) return LOCAL ? { email, issuedS: Math.floor(now / 1000) } : null;  // no bucket outside a Worker: no one-time check locally
+    if (!b) return LOCAL ? { email, issuedS: Math.floor(now / 1000), ...next } : null;  // no bucket outside a Worker: no one-time check locally
     const key = `auth/tok/${await sha256Hex(token)}.json`;
     const n = await sha256Hex(nonce);
-    if (await b.put(key, JSON.stringify({ n, at: now }), { onlyIf: { etagDoesNotMatch: '*' } })) return { email, issuedS: Math.floor(now / 1000) };
+    if (await b.put(key, JSON.stringify({ n, at: now }), { onlyIf: { etagDoesNotMatch: '*' } })) return { email, issuedS: Math.floor(now / 1000), ...next };
     // already spent: only the browser that spent it, and only inside the window
     const prior = (await (await b.get(key))?.json().catch(() => null)) as { n?: string; at?: number } | null;
     if (!(prior?.n === n && typeof prior.at === 'number' && now - prior.at <= PRO_AUTH_RETRY_S * 1000)) return null;
     // not past a "sign out everywhere" pressed after the link was spent (it would mint a cookie newer than it)
     const since = parseSince(await kv().get(sinceKey(email)));
     if (since === 'bad' || (since !== null && since > prior.at / 1000)) return null;
-    return { email, issuedS: Math.floor(prior.at / 1000) };
+    return { email, issuedS: Math.floor(prior.at / 1000), ...next };
 }
 
 /** Delete sign-in markers older than a day: spent magic links (their tokens died after 15 minutes)
@@ -470,13 +486,18 @@ export async function readDownloadUsage(email: string, now = new Date()): Promis
     return { today: q.day === day ? Number(q.n) || 0 : 0, pdfs: q.month === day.slice(0, 7) ? Number(q.pdf) || 0 : 0 };
 }
 
-export async function readBoard(email: string): Promise<string[]> {
-    const raw = await kv().get(`pro:board:${email}`, 'json');
+/** Which saved board: basketball keeps its own, since the two boards' ESPN athlete ids can coincide. */
+export type ProLeague = 'cfb' | 'mbb';
+const boardKey = (email: string, league: ProLeague = 'cfb') => (league === 'mbb' ? `pro:board-mbb:${email}` : `pro:board:${email}`);
+
+export async function readBoard(email: string, league: ProLeague = 'cfb'): Promise<string[]> {
+    const raw = await kv().get(boardKey(email, league), 'json');
     return Array.isArray(raw) ? raw.map(String) : [];
 }
 
-export async function writeBoard(email: string, keys: string[]): Promise<void> {
-    await kv().put(`pro:board:${email}`, JSON.stringify([...new Set(keys)].slice(0, 500)));
+/** Keeps the newest 500, so a save past the limit drops the oldest one, never the one just made. */
+export async function writeBoard(email: string, keys: string[], league: ProLeague = 'cfb'): Promise<void> {
+    await kv().put(boardKey(email, league), JSON.stringify([...new Set(keys)].slice(-500)));
 }
 
 export async function readFilters(email: string): Promise<BoardFilters | null> {
@@ -499,7 +520,7 @@ export const redactAddresses = (text: string) => text.replace(/[^\s"'<>,;:]+@[^\
  * Worker logs would be a credential anyone with log access could use. Never throws.
  */
 export async function sendEmail(msg: { to: string; subject: string; text: string; replyTo?: string; idempotencyKey?: string }): Promise<boolean> {
-    const key = (env as any).RESEND_API_KEY as string | undefined;
+    const key = mailBindings().RESEND_API_KEY;
     if (!key) {
         if (LOCAL) {
             console.info(`[pro email, not sent: RESEND_API_KEY unset] to=${msg.to} subject=${msg.subject}\n${msg.text}`);
@@ -517,7 +538,7 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
                 ...(msg.idempotencyKey ? { 'Idempotency-Key': msg.idempotencyKey } : {}),
             },
             body: JSON.stringify({
-                from: (env as any).PRO_EMAIL_FROM || 'Game on Paper <pro@gameonpaper.com>',
+                from: mailBindings().PRO_EMAIL_FROM || 'Game on Paper <pro@gameonpaper.com>',
                 to: [msg.to], subject: msg.subject, text: msg.text,
                 ...(msg.replyTo ? { reply_to: msg.replyTo } : {}),
             }),
@@ -564,7 +585,7 @@ export function isProKey(key: string): boolean {
 /** A JSON artifact from the bucket, parsed; null when missing or unreadable. */
 export async function proObject<T = unknown>(key: string): Promise<T | null> {
     try {
-        const obj = await (env as any).PRO_BUCKET?.get(key);
+        const obj = await env.PRO_BUCKET?.get(key);
         if (obj) return (await obj.json()) as T;
         if (LOCAL) {
             const text = await fixtureText(key);
@@ -594,12 +615,20 @@ export async function latestBoard(season = PRO_SEASON): Promise<{ season: number
     return null;
 }
 
+/**
+ * One men's college basketball file, `pro/mbb/<season>/<rest>`: this season's once its portal window is published, else
+ * the season before's. The file's own `season` says which it is, and the pages label and link by that.
+ */
+export async function proMbbObject<T = unknown>(rest: string, season = PRO_MBB_SEASON): Promise<T | null> {
+    return await proObject<T>(`pro/mbb/${season}/${rest}`) ?? await proObject<T>(`pro/mbb/${season - 1}/${rest}`);
+}
+
 const CONTENT_TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv; charset=utf-8', json: 'application/json' };
 
 /** A file to stream to an entitled viewer (the route checks entitlement first). */
 export async function proFile(key: string): Promise<{ body: BodyInit; contentType: string } | null> {
     const contentType = CONTENT_TYPES[key.split('.').pop() ?? ''] ?? 'application/octet-stream';
-    const obj = await (env as any).PRO_BUCKET?.get(key);
+    const obj = await env.PRO_BUCKET?.get(key);
     if (obj) return { body: obj.body, contentType };
     if (LOCAL) {
         const text = await fixtureText(key);
@@ -623,8 +652,8 @@ export async function runProDigest(since: string, until: string, origin = 'https
     let sent = 0;
     let cursor: string | undefined;
     do {
-        const page: any = await kv().list({ prefix: 'pro:filters:', cursor });
-        for (const { name } of page.keys as { name: string }[]) {
+        const page: KVNamespaceListResult<unknown, string> = await kv().list({ prefix: 'pro:filters:', cursor });
+        for (const { name } of page.keys) {
             const email = name.slice('pro:filters:'.length);
             if (!(await readEntitlement(email))) continue;
             const f = await readFilters(email);

@@ -82,11 +82,13 @@ export const basketball = {
     // player_season_stats (the generic route has no __in). A Plus page once
     // 'gop-plus' is on, as football's. Off: the paths are the site's 404 and nothing is read.
     'bball-season-search': 'preview',
-    // ACC-2026-0360 (owner 2026-12-12, NM-0395): all-time player boards for basketball
+    // ACC-2026-0360 (owner 2026-12-12, NM-0395): career player boards for basketball
     // (/nba|wnba|mbb|wbb/all-time/players/<category>, inside each league's flag), football's all-time boards over the Data
     // API's {lg}.player_career_box: the top 100 careers by points, rebounds, assists, games, minutes, or a per-game or
     // per-36 rate (careers of 500+ minutes), with a Leaderboards entry in the Header. A Plus board once 'gop-plus' is on,
-    // teased like football's ('plus-teasers'). Off: the paths are the site's 404, nothing is read and the Header is today's.
+    // teased like football's ('plus-teasers'). The pages and the menu say "Career ... Leaders", never "All-Time": the seasons
+    // start in 2001-02 at the earliest (owner 2026-12-21, ACC-2026-0411). Off: the paths are the site's 404, nothing is read
+    // and the Header is today's.
     'bball-all-time': 'preview',
     // ACC-2026-0360 (owner 2026-12-12, NM-0396 "Port football's extras"): football's chart-builder extras on the basketball
     // scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner
@@ -97,6 +99,12 @@ export const basketball = {
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.
     'bball-best-games': 'preview',
+    // The Daily (ACC-2026-0426): /nba/daily and /wnba/daily and their Header entry, inside each league's flag. The biggest
+    // rating moves in the latest update, split into box score and on-court results (the last two dates of
+    // `{lg}.current_impact`), then today's games with their market lines. The ratings half also needs 'bball-current-impact'
+    // ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is
+    // free. Off: the page is the site's 404 and the Header is today's.
+    'bball-daily': 'preview',
     // College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's
     // flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP
     // page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages
@@ -234,6 +242,12 @@ export const basketball = {
     // median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section.
     // Off: no read, no section.
     'bball-depth-ladder': 'preview',
+    // B1.3 (ACC-2026-0331): a Schedule effect section on /mbb and /wbb /team/[id], the football team page's panel for college
+    // basketball: how much of the season's Adj. EM is the team's own margin, its opponents and home court, with every game's
+    // line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's
+    // per-game split (sdv-py mbb_adjustment_ledger / wbb_adjustment_ledger); until that table is served there is no section.
+    // Off: no read, no section.
+    'bball-schedule-effect': 'preview',
     // BB-G62 (ACC-2026-0354): 2-for-1s, NBA and WNBA. On /<league>/team/[id], a card beside the league average: how often the
     // team shoots early to get the ball back when it gets it with 33 to 46 seconds left in a period, how often it does get it
     // back, and the net points gap between going and holding at the same second on the clock. On /<league>/game/[id] for a

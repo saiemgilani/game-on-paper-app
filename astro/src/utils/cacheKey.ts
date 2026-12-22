@@ -13,13 +13,14 @@ import { ADMIN_COOKIE } from './adminSession';
 import { FLAGS_PARAM, SOURCE_PARAM, VIEW_PARAM } from './adminView';
 import { FLAGS } from './features';
 import { FINDER_STATS, FOOTBALL_PLAYER_STATS, FOOTBALL_TEAM_STATS } from '../features/gameFinder/filters';
-import { isBasketballPath, isFootballPlayerPath, isMatchupBuilderPath, isPlusGatedPage } from './plus';
+import { isBasketballPath, isFootballPlayerPath, isPlusGatedPage } from './plus';
 import { readCookie } from './preview';
-import { PREGAME_MODELS_FLAG } from './pregameModels';
 import { hasProPanels } from './pro';
 import { STAT_FILTERS } from './statSearch';
 import { BBALL_STAT_FILTERS } from './bballSeasonSearch';
 
+// Only the uncached owner view reads these. Never split a public cache key on them.
+const ACCESS_PARAMS = ['surface', 'addon', 'frame'];
 export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // the Checkout outcome note on /pricing (pages/billing/checkout.ts)
     'billing',
@@ -69,7 +70,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // /api/search
     'q', 'league', 'type',
     // admin view, flag override and source switch (utils/adminView.ts), preview links (utils/preview.ts)
-    'admin_view', 'flags', 'source', 'preview_key',
+    'admin_view', 'flags', 'source', 'preview_key', ...ACCESS_PARAMS,
     // the stat search form (utils/statSearch.ts)
     ...Object.keys(STAT_FILTERS),
     // basketball's (utils/bballSeasonSearch.ts)
@@ -81,7 +82,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
 
 /** Read only for an authenticated admin (middleware.ts applyAdminView, routes/game.ts and routes/basketball/game.ts
  *  `?source=`), so a request without the admin cookie is keyed without them. */
-const ADMIN_ONLY_PARAMS: ReadonlySet<string> = new Set([VIEW_PARAM, FLAGS_PARAM, SOURCE_PARAM]);
+const ADMIN_ONLY_PARAMS: ReadonlySet<string> = new Set([VIEW_PARAM, FLAGS_PARAM, SOURCE_PARAM, ...ACCESS_PARAMS]);
 
 /** Read only by spans.json (routes/gameSpans.ts), so any other path is keyed without them: `/game/<id>?gen=1` is the page. */
 const SPANS_ONLY_PARAMS: ReadonlySet<string> = new Set(['gen', 'src', 'h']);
@@ -135,8 +136,6 @@ export function skipsCache(request: Request): boolean {
  * cached free page anonymous visitors get, which is the same page: nothing else on a basketball page reads the cookie.
  * The football player page joins once 'player-pass-direction' is 'on': its Passing Direction panel is a Plus section
  * (utils/plus.ts isFootballPlayerPath, passDirectionLocked), so a Plus viewer's player page skips the cache the same way.
- * So does the college Matchup Builder once 'pregame-models' is 'on' (isMatchupBuilderPath, which says why the game pages do
- * not): its projected wins are the Plus part, and the copy everyone else shares has the Plus card in their place.
  * `isPlus` is the entitlement check (worker.ts: resources/pro.ts plusViewer, never rejecting), asked only for a GET or
  * HEAD with cookies on a basketball path; it reads KV only for a valid gop_pro cookie (proSession verifies it first).
  * No leak either way: Site caches only renders the middleware made without Plus (withPreviewCacheGuard marks a Plus
@@ -147,8 +146,7 @@ export async function rendersForPlus(request: Request, isPlus: (cookieHeader: st
     const cookie = request.headers.get('cookie');
     const path = new URL(request.url).pathname;
     // the football player page's Passing Direction panel is a Plus section once its flag is public (utils/plus.ts isFootballPlayerPath)
-    if (!cookie || !(isBasketballPath(path) || (FLAGS['player-pass-direction'] === 'on' && isFootballPlayerPath(path))
-        || (FLAGS[PREGAME_MODELS_FLAG] === 'on' && isMatchupBuilderPath(path)))) return false;
+    if (!cookie || !(isBasketballPath(path) || (FLAGS['player-pass-direction'] === 'on' && isFootballPlayerPath(path)))) return false;
     return isPlus(cookie);
 }
 

@@ -23,7 +23,7 @@ describe('the Header logo', () => {
     test('flag off: the blue shield alone, as today, even for a Plus viewer or a preview viewer', async () => {
         for (const locals of [{}, { plus: PLUS_VIEWER }]) {
             const html = await header(locals, { 'plus-gold-logo': false });
-            expect(logo(html)).toBe('<img src="/assets/img/favicon.svg" height="25px" class="align-self-center me-2">Game on Paper');
+            expect(logo(html)).toBe('<img src="/assets/img/favicon.svg" height="25px" alt="" class="align-self-center me-2">Game on Paper');
             expect(html).not.toContain('favicon-plus');
             expect(html).not.toContain(PLUS_HINT_KEY);
         }
@@ -40,14 +40,14 @@ describe('the Header logo', () => {
 
     test('flag on, a render that may be cached: the blue shield, then the script that swaps it from the hint', async () => {
         const inner = logo(await header({}, ON));
-        expect(inner).toBe(`<img src="/assets/img/favicon.svg" height="25px" class="align-self-center me-2" data-flag="plus-gold-logo">Game on Paper<script>${PLUS_LOGO_SWAP}</script>`);
+        expect(inner).toBe(`<img src="/assets/img/favicon.svg" height="25px" alt="" class="align-self-center me-2" data-flag="plus-gold-logo">Game on Paper<script>${PLUS_LOGO_SWAP}</script>`);
         // never the img's closing quote then a script tag, which test/agentDemo.render.test.ts reads as an echoed injection
         expect(inner).not.toContain('"><script>');
     });
 
     test("flag on, a Plus viewer's own render: the gold shield, and the hint kept", async () => {
         const inner = logo(await header({ plus: PLUS_VIEWER }, ON));
-        expect(inner).toBe(`<img src="${PLUS_LOGO_SRC}" height="25px" class="align-self-center me-2" data-flag="plus-gold-logo">Game on Paper<script>${PLUS_HINT_SET}</script>`);
+        expect(inner).toBe(`<img src="${PLUS_LOGO_SRC}" height="25px" alt="" class="align-self-center me-2" data-flag="plus-gold-logo">Game on Paper<script>${PLUS_HINT_SET}</script>`);
     });
 
     test('a Pro viewer counts (every Pro tier includes Plus), as on /pro and a Pro game page', async () => {

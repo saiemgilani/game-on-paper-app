@@ -3,8 +3,7 @@ import type { ESPNTeam } from '../../resources/espn'
 import { DEFAULT_LEAGUE, teamLogoUrl, teamCountOf } from '../../utils/league';
 import { leaguePath } from '../../utils/league'
 import type { SDVTeamSeasonInformation, SDVTeamSummary } from '../../resources/sdv'
-import { SESSION_FAVORITES_DEFAULT } from '../../utils/constants'
-import { cleanLocation, generateColorRampValue, getNumberWithOrdinal, isTeamFavorite, roundNumber, formatRank, generateMarginalString } from '../../utils/misc'
+import { cleanLocation, generateColorRampValue, formatRank, generateMarginalString } from '../../utils/misc'
 
 interface Props {
     team: ESPNTeam
@@ -22,7 +21,8 @@ const league = Astro.locals.league ?? DEFAULT_LEAGUE;
 const teamCount = teamCountOf(summary, league);
 
 
-const overall = teamSeason ? teamSeason.record || "0-0" : "—";
+// a failed schedule read has no record: not "0-0"
+const overall = teamSeason && !teamSeason.scheduleFailed ? teamSeason.record || "0-0" : "—";
 
 let conf = ""
 if (teamSeason?.confRecord) {

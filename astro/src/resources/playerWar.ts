@@ -10,6 +10,8 @@
  * Every number is the producer's (rule B6): the panel reads and formats. Reads are strict and bounded by the game page's
  * read timeout, so an outage or a stall is the panel's "unavailable" line, never "no rows".
  */
+import { previewRelease } from './sdv/previewRelease';
+import { seasonRow } from './sdv/footballChecks';
 import { retrieveRowsFrom, SDVRequestError, PLAYER_READ_TIMEOUT_MS } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { leagueSource, type BasketballLeague } from '../utils/league';
@@ -128,12 +130,42 @@ export interface NflPlayerWarRow {
  * (as the percentile routes do), not as an outage.
  */
 export async function retrieveNflPlayerWar(season: number, gsisId: string | undefined): Promise<NflPlayerWarRow[]> {
-    if (!gsisId) return [];
+    return gsisId ? footballWar<NflPlayerWarRow>('nfl', season, gsisId) : [];
+}
+
+/**
+ * One `cfb.player_war` row ('cfb-player-war'; the `cfb_player_war` release, sportsdataverse-py cfb_player_war): one
+ * regular-season row per rated FBS player season, keyed by his ESPN id. `model_set` says which parts it carries: 'qb'
+ * (2004-2013, QBs only) and 'pass' (2014-2025) have one pass model, 'split' (from 2026) splits a receiver's into air
+ * yards and yards after catch and leaves a QB's `air_*` / `yac_*` null. `pass_war` is there in every season.
+ */
+export interface CfbPlayerWarRow extends Omit<NflPlayerWarRow, 'player_id'> {
+    /** ESPN athlete id */
+    player_id: number;
+    team_id: number | null;
+    model_set: 'qb' | 'pass' | 'split' | null;
+    /** FBS teams in the season, the replacement level's count */
+    n_teams: number | null;
+    /** win probability added per pass or target; null where air and yards after catch are split */
+    pass_ipa: number | null;
+    pass_war: number | null;
+}
+
+/** Preserve the NFL's optional lookup. College's unknown table can use its public release. Other failures stay
+ *  distinct from a successful empty filtered query for an unranked player. */
+async function footballWar<T>(league: 'cfb' | 'nfl', season: number, playerId: string): Promise<T[]> {
     try {
-        return await retrieveRowsFrom<NflPlayerWarRow>(leagueSource('nfl'), 'player_war',
-            { season: String(season), player_id: gsisId, limit: WAR_LIMIT }, TTL, true, PLAYER_READ_TIMEOUT_MS);
+        return await retrieveRowsFrom<T>(leagueSource(league), 'player_war',
+            { season: String(season), player_id: playerId, limit: WAR_LIMIT }, TTL, true, PLAYER_READ_TIMEOUT_MS,
+            league === 'cfb' ? seasonRow(season, 'player_id', playerId, ['pass_war', 'war']) : undefined);
     } catch (e) {
-        if (e instanceof SDVRequestError && e.status === 404) return [];
+        if (league === 'nfl' && e instanceof SDVRequestError && e.status === 404) return [];
+        if (league === 'cfb') return previewRelease<T>(e, 'cfb-war', season, playerId,
+            seasonRow(season, 'player_id', playerId, ['pass_war', 'war']));
         throw e;
     }
 }
+
+/** His `cfb/player_war` row for a season (one, or none: an unrated position, a receiver before 2014, an FCS season). */
+export const retrieveCfbPlayerWar = (season: number, espnId: string | number): Promise<CfbPlayerWarRow[]> =>
+    footballWar<CfbPlayerWarRow>('cfb', season, String(espnId));

@@ -12,7 +12,7 @@ interface Props {
 }
 
 const { row, season } = Astro.props;
-// 'football-count-grouping' (preview): a season's plays grouped by thousands, as the player tables beside it
+// 'football-count-grouping': a season's plays grouped by thousands, as the player tables beside it
 const groupCounts = isFeatureEnabled('football-count-grouping', Astro.locals);
 const league = Astro.locals.league ?? 'cfb';
 // both sides render; the select shows one, and ?side=def opens on Defense

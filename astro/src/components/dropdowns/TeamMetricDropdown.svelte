@@ -3,6 +3,7 @@
     import { toTitleCase, modifyMetricForCategory } from "../../utils/misc";
     import { LEAGUES, leaguePath, teamCategoriesFor } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
+    import { keepPreviewSurface } from "../../utils/preview";
     import { track } from "../../utils/track";
 
     // `league` is passed by the SSR page (Astro.locals.league); cfb default
@@ -15,14 +16,14 @@
     // when non-empty, like flaggedCategories
     // `plusCategories`: the flagged categories Plus gates for this viewer (utils/plus.ts plusMark), marked ' (Plus)' like the chart
     // builder's Plus options; the page passes it only when non-empty
-    // `keepSearch` ('leaderboards-v2', the NFL division select): query parameters a change keeps (`&conference=afc`); passed
-    // only when non-empty
-    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [], keepSearch = '' } = $props()
+    // Only authenticated admin overrides persist when the user replaces or clears a filter.
+    // `compact` ('leaderboards-v2', season boards): shorter placeholders, which set a select's width, so the menus share lines on a phone
+    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [], nflConference = '', keepSearch = '', compact = false } = $props()
     // a flagged board starts at its producer's floor (college position defense, NFL deserved wins); an earlier year is its 404
     const firstSeason = (c) => teamCategoryFirstSeason(c, league) ?? 0;
-    const seasons = LEAGUES[league].seasons.filter((s) => s >= firstSeason(category));
+    const seasons = $derived(LEAGUES[league].seasons.filter((s) => s >= firstSeason(category)));
     // the shared three plus this league's extras (rbsdm-style nfl categories)
-    const extraCategories = teamCategoriesFor(league).filter((c) => !['differential', 'offensive', 'defensive'].includes(c)).concat(flaggedCategories);
+    const extraCategories = $derived(teamCategoriesFor(league).filter((c) => !['differential', 'offensive', 'defensive'].includes(c)).concat(flaggedCategories));
 
     function onChangeSeason(e) {
         onChangeValueWrapper(e.target.value, category, metric)
@@ -36,27 +37,31 @@
         onChangeValueWrapper(season, category, e.target.value)
     }
 
+    function navigate(s, c, m, filters) {
+        const href = leaguePath(league, `/year/${s}/teams/${c}?sort=${m}${filters}${keepSearch}`);
+        window.location.href = keepPreviewSurface(href, window.location.pathname);
+    }
+
     function onChangeValueWrapper(s, c, m) {
         m = modifyMetricForCategory(c, m, league)
 
 		if (onChangeValue) {
             onChangeValue(s, c, m)
         } else {
-            const keep = filter ? filterSearch(filter.conference, filter.tier) : keepSearch;
-            window.location = leaguePath(league, `/year/${s}/teams/${c}?sort=${m}${keep}`);
+            navigate(s, c, m, filter ? filterSearch(filter.conference, filter.tier) : filterSearch(nflConference));
         }
     }
 
     // one select, so a conference and a tier are never both set (?conference= or ?tier=);
     // its value is '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
-    const choice = filter ? filterChoice(filter.conference, filter.tier) : '';
+    const choice = $derived(filter ? filterChoice(filter.conference, filter.tier) : '');
     function onChangeFilter(e) {
         track('Leaderboard Filter');
-        window.location = leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}`);
+        navigate(season, category, metric, filterChoiceSearch(e.target.value));
     }
 
-    let optGroupMap = {};
-    {
+    const optGroupMap = $derived.by(() => {
+        const groups = {};
         const c = category;
         // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
         for (const [key, title] of Object.entries(teamBoardColumns(c, league) ?? {})) {
@@ -75,19 +80,20 @@
             // TFD-2g: every column is what a defense allowed (rb_rush_yards_per_carry_allowed would land in "rushing")
             if (c == "position-defense") subcat = "allowed"
 
-            if (!Object.keys(optGroupMap).includes(subcat)) {
-                optGroupMap[subcat] = []
+            if (!Object.keys(groups).includes(subcat)) {
+                groups[subcat] = []
             }
-            optGroupMap[subcat].push([key, title])
+            groups[subcat].push([key, title])
         }
-    }
+        return groups;
+    });
 
 </script>
 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" id="dropdown-form">
     <div class="row">
-        <div class="col-lg-auto mb-3">
+        <div class={compact ? "col-auto mb-3" : "col-lg-auto mb-3"}>
             <select class="form-select form-select-md" aria-label="Season" onchange={onChangeSeason}>
-				<option value="-1" disabled>Choose Season...</option>
+				<option value="-1" disabled>{compact ? "Season" : "Choose Season..."}</option>
 				{#each seasons as s}
 					<option value={s} selected={(season == s)}>{s}</option>
 				{/each}
@@ -95,7 +101,7 @@
         </div>
         <div class="col-auto mb-3 mb-sm-0">
             <select class="form-select form-select-md" aria-label="Category" onchange={onChangeCategory}>
-                <option value="-1" disabled>Choose Category...</option>
+                <option value="-1" disabled>{compact ? "Category" : "Choose Category..."}</option>
                 <option value="differential" selected={(category == 'differential')}>Net Statistics</option>
                 <option value="offensive" selected={(category == 'offensive')}>Offensive</option>
                 <option value="defensive" selected={(category == 'defensive')}>Defensive</option>
@@ -106,7 +112,7 @@
         </div>
         <div class="col-auto mb-3 mb-sm-0">
             <select class="form-select form-select-md" aria-label="Metric" onchange={onChangeMetric}>
-                <option value="-1" disabled>Choose Metric...</option>
+                <option value="-1" disabled>{compact ? "Metric" : "Choose Metric..."}</option>
                 {#each Object.entries(optGroupMap) as [subcat, metrics]}
                     <optgroup label={toTitleCase(subcat)}>
                         {#each metrics as [key, title]}

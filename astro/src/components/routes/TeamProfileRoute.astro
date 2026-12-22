@@ -3,9 +3,11 @@ import PrintExport from "../PrintExport.astro";
 // export const prerender = true;
 
 import TeamTrendsChart from "../../components/charts/TeamTrendsChart.svelte";
+import { carryAdminParams } from '../../utils/adminView';
+import { keepPreviewSurface } from '../../utils/preview';
 import { teamLogoUrl } from '../../utils/league';
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
-import { cleanLocation, retrieveValue, roundNumber, generateColorRampValue, cleanField, formatRank, teamColorHex, yearRange } from "../../utils/misc";
+import { cleanLocation, retrieveValue, roundNumber, generateColorRampValue, cleanField, formatRank, teamColorHex, teamTitleName, yearRange } from "../../utils/misc";
 import type { SDVTeamSummary } from "../../resources/sdv";
 import TeamRadarChart from "../../components/charts/TeamRadarChart.svelte";
 import DarkModeLogos from "../../components/DarkModeLogos.astro";
@@ -20,9 +22,10 @@ import { formatSeasonSpan } from "../../utils/coaches";
 // Route component: routes/teamProfile.ts (per-league page) read ESPN + the
 // season tables and made the not-found decision; this renders.
 type Props = TeamProfileData;
-const { league, id, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons } = Astro.props;
+const { league, team, percentiles: allPctls, teamSummaries, seasonBands, coachSeasons } = Astro.props;
 // the flag's prop reaches the island only for a viewer the flag admits, so the public island is unchanged
 const bandProps = seasonBands ? { seasonBands } : {};
+const timeline = keepPreviewSurface(leaguePath(league, `/charts/team-epa?team=${team.id}`), Astro.originPathname ?? Astro.url.pathname);
 
 const breadcrumbs: PageBreadcrumb[] = [
     {
@@ -92,7 +95,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
 // Astro.response.headers.set('Cache-Control', `public, max-age=${24 * 60 * 60}`);
 ---
 
-<GenericPage title={`${cleanLocation(team)} | EPA per play & advanced stats, ${range} | Game on Paper`} subtitle={`Team level metric history`} description={`${cleanLocation(team)} ${league === 'nfl' ? 'NFL' : 'college football'} advanced stats by season: offensive and defensive EPA per play, success rate, explosiveness and win probability, ${range}.`} slug={leaguePath(league, `/team/${team.id}`)} breadcrumbs={breadcrumbs}>
+<GenericPage title={`${teamTitleName(team, league)} Advanced Stats by Season${teamData.length ? `, ${range}` : ''} | Game on Paper`} subtitle={`Team level metric history`} description={`${cleanLocation(team)} ${league === 'nfl' ? 'NFL' : 'college football'} advanced stats by season: offensive and defensive EPA per play, success rate, explosiveness and win probability, ${range}.`} slug={leaguePath(league, `/team/${team.id}`)} breadcrumbs={breadcrumbs}>
     <PrintExport />
     <DarkModeLogos teamIds={[team.id]} />
     <div class="container">
@@ -100,6 +103,8 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
             <div class="col-lg-6 col-xs-12 mb-xs-3">
                 <h1 class="d-flex"><img class={`img-fluid team-logo-${team.id} me-2`} width="50px" src={teamLogoUrl(league, team.id, false)} alt={`ESPN team id ${team.id}`}/> <span class="ms-1">{cleanLocation(team)}</span></h1>
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {range}{league === 'cfb' && " - Data shown is from FBS vs FBS games only."}{league === 'nfl' && " - Regular season games only."}</p>
+                {isFeatureEnabled('team-epa-timeline', Astro.locals) &&
+                    <a href={carryAdminParams(timeline, Astro.locals.adminAuthed === true ? Astro.url.search : "")}>Cumulative EPA by game</a>}
                 <!-- <p class="m-0 text-muted text-small game-context">Last updated: <abbr title="If this is more than one week out of date during the season, please let us know at @gameonpaper.com on BlueSky."><span class="game-date">{SummaryModel.last_updated}</span></abbr></p> -->
             </div>
             <div class="col-lg-6 col-xs-12 mb-xs-3">

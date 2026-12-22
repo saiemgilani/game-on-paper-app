@@ -6,8 +6,10 @@
 # hundreds of distinct games and forcing a fresh computation for each one.
 #
 # Search engines that send real readers stay welcome; the backlink-farming
-# crawlers do not. NB Disallow only covers /cfb/, the pre-Astro URL layout,
-# which is why /game/ was wide open.
+# crawlers do not.
+#
+# /cfb/ (the pre-Astro URL layout) is not disallowed: every address under it
+# 301s to its current page, and a crawler has to fetch the old one to see that.
 
 # Bots that crawl heavily and send nothing back.
 User-agent: MJ12bot
@@ -29,19 +31,16 @@ User-agent: Googlebot
 Crawl-delay: 5
 Disallow: /admin
 Disallow: /api/
-Disallow: /cfb/
 
 User-agent: bingbot
 Crawl-delay: 10
 Disallow: /admin
 Disallow: /api/
-Disallow: /cfb/
 
 User-agent: *
 Crawl-delay: 20
 Disallow: /admin
 Disallow: /api/
-Disallow: /cfb/
 Disallow: /game/matchup
 
 # The index lists /sitemap.xml and the paginated player sitemaps.

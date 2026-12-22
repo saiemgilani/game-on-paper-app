@@ -1,0 +1,145 @@
+import { expect, test } from 'vitest';
+import seasons from './fixtures/nfl-season-usage.json';
+import { compareUsage, checkUsage, monitorUsage, rawGameState } from '../scripts/lib/usage-parity.mjs';
+
+const table = (data: unknown[]) => ({ data, count: data.length, next: null });
+const clean = seasons[2025];
+const stale = seasons[2026];
+
+// ESPN schedule projections captured from nfl/espn_schedule on 2026-12-22.
+const final = { season: 2026, game_id: 401872657, season_type_id: 2, completed: true, home_id: 14, away_id: 25 };
+const missing = { season: 2026, game_id: 401873139, season_type_id: 2, completed: true, home_id: 12, away_id: 17 };
+const upcoming = { season: 2026, game_id: 401873175, season_type_id: 2, completed: false, home_id: 28, away_id: 6 };
+
+test('NFL usage counts postseason and separates multiple missing IDs on one team', () => {
+    expect(compareUsage(2025, table(clean.adv_player_usage), table(clean.usage_players)))
+        .toMatchObject({ status: 'pass', expected: 3, excludedGames: 0 });
+});
+
+test('the 2026 release has both a preseason-only player and a mixed season', async () => {
+    const queries: string[] = [];
+    const gaps: string[] = [];
+    const result = await checkUsage('https://example.org/', 2026, async (url: string) => {
+        queries.push(url);
+        if (url.includes('/espn_schedule?')) return { status: 200, body: table([final, missing]) };
+        return { status: 200, body: table(url.includes('/adv_player_usage?') ? stale.adv_player_usage : stale.usage_players) };
+    }, (game: string) => gaps.push(game));
+    expect(gaps).toEqual([String(missing.game_id)]);
+    expect(JSON.stringify(result)).not.toContain(String(missing.game_id));
+    expect(result).toMatchObject({ status: 'fail', extra: 1, missing: 0, changed: 1, excludedGames: 4 });
+    expect(result).toMatchObject({ missingGames: 1, completedGames: 2, parity: 'fail' });
+    expect(queries).toHaveLength(3);
+    expect(queries.find(url => url.includes('/usage_players?'))).toContain('team_touches');
+    expect(queries.every(url => url.includes('season=2026') && url.endsWith('limit=10000'))).toBe(true);
+    expect(JSON.stringify(result)).not.toContain('Taylor');
+    expect(compareUsage(2026, table(stale.adv_player_usage), table(stale.corrected))).toMatchObject({ status: 'pass', expected: 2 });
+});
+
+test('refuse truncated, inconsistent and duplicate tables and stale shares', () => {
+    const games = table(clean.adv_player_usage);
+    const season = table(clean.usage_players);
+    const [game] = games.data;
+    const [row, ...others] = clean.usage_players;
+    for (const bad of [table([]), { ...games, next: 'page2' }, { ...games, count: 1 },
+        table([...games.data, game]), table([{ ...clean.adv_player_usage[0], season_type: null }, ...games.data.slice(1)])]) {
+        expect(compareUsage(2025, bad, season).status).toBe('fail');
+    }
+    for (const bad of [table(others), { ...season, next: 'page2' }, table([row, ...season.data]),
+        table([{ ...row, touch_share: row.touch_share + 0.01 }, ...others])]) {
+        expect(compareUsage(2025, games, bad).status).toBe('fail');
+    }
+});
+
+test('season denominator must match even with zero touches, and teammates must agree on game totals', () => {
+    const [turner, ...other] = clean.adv_player_usage;
+    const corrupt = { ...turner, team_touches: 1041 };
+    const board = table(clean.usage_players);
+    expect(compareUsage(2025, table([corrupt, ...other]), board)).toMatchObject({ status: 'fail', changed: 1 });
+    const badBoard = clean.usage_players.map(row => row.player_id === turner.player_id ? { ...row, team_touches: null } : row);
+    expect(compareUsage(2025, table(clean.adv_player_usage), table(badBoard)).status).toBe('fail');
+    // Teammate credit from the same 2025 postseason Data API game.
+    const teammate = { ...turner, player_id: '16002', player_name: 'Kyle Juszczyk', touches: 4, opportunities: 4 };
+    expect(compareUsage(2025, table([corrupt, teammate, ...other]), board)).toMatchObject({
+        status: 'fail', reason: 'inconsistent game team touches',
+    });
+});
+
+test('matching rows cannot hide missing games, missing sides or an unreadable schedule', async () => {
+    const check = (schedule: unknown, players = stale.corrected, credits = stale.adv_player_usage) =>
+        checkUsage('https://example.org/', 2026, async (url: string) => {
+            if (url.includes('/espn_schedule?')) return { status: schedule ? 200 : 503, body: schedule };
+            return { status: 200, body: table(url.includes('/adv_player_usage?') ? credits : players) };
+        });
+    expect(await check(table([final, upcoming]))).toMatchObject({
+        status: 'pass', completedGames: 1, missingGames: 0, partialGames: 0, unexpectedGames: 0,
+    });
+    expect(await check(table([final, missing]))).toMatchObject({ status: 'fail', parity: 'pass', missingGames: 1 });
+    expect(await check(table([final]), stale.corrected.slice(1), stale.adv_player_usage.slice(1)))
+        .toMatchObject({ status: 'fail', parity: 'pass', partialGames: 1 });
+    expect(await check(table([missing]))).toMatchObject({ status: 'fail', unexpectedGames: 1 });
+    for (const invalid of [null, table([]), table([upcoming]), table([final, final]), { ...table([final]), next: 'more' }]) {
+        expect(await check(invalid)).toMatchObject({ status: 'fail', parity: 'pass' });
+    }
+});
+
+// Projections of the scheduled and final records for Chiefs-Patriots from
+// nfl-raw (final at f450cba7d2d4ec619ecf65875124eceb8b53400f).
+test('raw status reads plays nested under completed drives', () => {
+    const game = '401873139';
+    const header = { id: game, competitions: [{ status: { type: { completed: true } } }] };
+    const drives = { previous: [{ plays: [{ id: '40187313941' }] }] };
+    expect(rawGameState(game, { header, drives })).toBe('final with plays');
+    expect(rawGameState(game, { header })).toBe('no plays');
+    expect(rawGameState(game, { header: { id: game, competitions: [{ status: { type: { completed: false } } }] } }))
+        .toBe('not final');
+    expect(rawGameState('401772980', { header, drives })).toBe('wrong game');
+});
+
+test('an unavailable season board still diagnoses missing finals', async () => {
+    const gaps: string[] = [];
+    const result = await checkUsage('https://example.org/', 2026, async (url: string) => {
+        if (url.includes('/espn_schedule?')) return { status: 200, body: table([final, missing]) };
+        if (url.includes('/usage_players?')) return { status: 503, body: null };
+        return { status: 200, body: table(stale.adv_player_usage) };
+    }, (game: string) => gaps.push(game));
+    expect(gaps).toEqual([String(missing.game_id)]);
+    expect(result).toMatchObject({ status: 'fail', parity: 'fail', missingGames: 1 });
+    expect(result.reason).toContain('503');
+});
+
+test('operator monitor retries a changing snapshot and fails closed on persistent churn', async () => {
+    const earlier = '2026-12-22T02:31:11Z', later = '2026-12-22T15:33:16Z';
+    const check = (stamps: string[]) => monitorUsage('https://example.org/', 2026, async (url: string) => {
+        if (url.endsWith('meta')) return { status: 200, body: { datasets: {
+            'nfl.usage_players': earlier, 'nfl.adv_player_usage': earlier, 'nfl.espn_schedule': stamps.shift(),
+        } } };
+        if (url.includes('/espn_schedule?')) return { status: 200, body: table([final]) };
+        return { status: 200, body: table(url.includes('/adv_player_usage?') ? stale.adv_player_usage : stale.corrected) };
+    });
+    expect(await check([earlier, later, later, later])).toMatchObject({ result: { status: 'pass' } });
+    expect(await check([earlier, later, earlier, later])).toMatchObject({ result: { status: 'fail', reason: 'ingest changed during comparison' } });
+    expect(await check([])).toMatchObject({ result: { status: 'fail', metadata: 'unavailable' } });
+});
+
+test('complete empty credits expose all finals, incomplete pages expose none', async () => {
+    for (const credits of [table([]), { ...table([]), next: 'cursor' }]) {
+        const gaps: string[] = [];
+        const result = await checkUsage('https://example.org/', 2026, async (url: string) => {
+            if (url.includes('/espn_schedule?')) return { status: 200, body: table([final, missing, upcoming]) };
+            return { status: 200, body: url.includes('/adv_player_usage?') ? credits : table(stale.corrected) };
+        }, (game: string) => gaps.push(game));
+        expect(result.status).toBe('fail');
+        expect(gaps).toEqual(credits.next ? [] : [String(final.game_id), String(missing.game_id)]);
+    }
+});
+
+test('ordinary evidence stops after a failed board without spending a schedule read', async () => {
+    const queries: string[] = [];
+    const result = await checkUsage('https://example.org/', 2026, async (url: string) => {
+        queries.push(url);
+        if (url.includes('/adv_player_usage?')) return { status: 200, body: table(stale.adv_player_usage) };
+        return { status: 503, body: null };
+    });
+    expect(result).toMatchObject({ status: 'fail', reason: 'NFL usage HTTP 503' });
+    expect(queries).toHaveLength(2);
+});

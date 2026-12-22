@@ -1,3 +1,4 @@
+import { recordOrNull } from '../utils/record';
 // Stripe billing for Plus and Pro: the I/O half (the Stripe API, KV, the Discord alert). The pure
 // half is utils/billing.ts. No Stripe SDK: a few form-encoded calls over fetch, with the API version
 // pinned so the shapes utils/billing.ts reads never move under it.
@@ -24,7 +25,7 @@ import { redactAddresses } from './pro';
 const STRIPE_API_VERSION = '2026-11-18.endive';
 const API = 'https://api.stripe.com/v1/';
 
-const kv = (): KVNamespace => (env as any).SESSION;
+const kv = (): KVNamespace => env.SESSION;
 
 /** A Stripe call that failed: `status` 0 = no answer (network, timeout). */
 export class StripeError extends Error {
@@ -120,8 +121,11 @@ export async function eventSeen(id: string): Promise<boolean> {
 
 /** `about`: the event's object. Its customer and subscription ids are kept as KV metadata, so /admin's Customers tab
  * lists one customer's events from the key listing without reading every value. */
-export async function markEvent(id: string, detail: string, about?: any): Promise<void> {
-    const ref = (v: unknown) => (typeof v === 'string' ? v : typeof (v as any)?.id === 'string' ? (v as any).id as string : undefined);
+export async function markEvent(id: string, detail: string, about?: Record<string, unknown> | null): Promise<void> {
+    const ref = (value: unknown) => {
+        const id = typeof value === 'string' ? value : recordOrNull(value)?.id;
+        return typeof id === 'string' ? id : undefined;
+    };
     const metadata = {
         c: about?.object === 'customer' ? ref(about) : ref(about?.customer),
         s: about?.object === 'subscription' ? ref(about) : ref(about?.subscription),
@@ -155,12 +159,11 @@ export async function withHolds(states: SubscriptionState[], fresh: Record<strin
 
 /** The invoice a PaymentIntent paid (lines included), or null: not an invoice payment. Charges carry no invoice since
  * API 2025-03-31; the invoice payment links the two. */
-export async function invoiceForPayment(paymentIntent: string): Promise<any | null> {
+export async function invoiceForPayment(paymentIntent: string): Promise<Record<string, unknown> | null> {
     const found = await stripe('invoice_payments', {
         'payment[type]': 'payment_intent', 'payment[payment_intent]': paymentIntent, 'expand[]': 'data.invoice', limit: '1',
     }, 'GET');
-    const inv = found?.data?.[0]?.invoice;
-    return inv && typeof inv === 'object' ? inv : null;
+    return recordOrNull(found?.data?.[0]?.invoice);
 }
 
 export async function readOpenCheckouts(email: string): Promise<string[]> {

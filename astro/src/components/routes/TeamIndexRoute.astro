@@ -4,7 +4,6 @@
 import GenericPage from "../../layouts/GenericPage.astro";
 import { LEAGUES, teamLogoUrl, leaguePath, type League } from '../../utils/league';
 import { cleanField } from "../../utils/misc";
-import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
 import DarkModeLogos from "../../components/DarkModeLogos.astro";
 import { type TeamIndex, retrieveAllTeams } from "../../utils/teams";
 import { assetUrl } from '../../utils/assetUrl';
@@ -14,7 +13,7 @@ interface Props { league: League }
 const { league } = Astro.props;
 const cfg = LEAGUES[league];
 const AVAILABLE_SEASONS = cfg.seasons;
-const title = `Team Index | ${cfg.name} | Game on Paper`;
+const title = `${cfg.name} Teams: Advanced Stats by Season | Game on Paper`;
 const subtitle = league === 'cfb'
     ? 'Every FBS college football team with links to season pages of EPA per play, success rate, explosiveness and win probability.'
     : 'Every NFL team with links to season pages of EPA per play, success rate, explosiveness and win probability.';

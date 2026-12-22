@@ -19,6 +19,8 @@ export interface FlagEvidence {
      * is read as `?season={season}` instead: one season's rows, any of them.
      */
     reads: string[];
+    /** Additional bounded checks for the exact route inputs. Keep the table freshness read too. */
+    samples?: { read: string; season: number; filter: { team_id: number } | { player_id: number } | { game_id: number }; metrics: string[]; columns?: string[] }[];
     /** inputs that are not Data API tables: the processor, ESPN, static files, KV, R2 */
     sources?: string[];
     /** sportsdataverse-data release tags the reads depend on, where the code names one */
@@ -32,6 +34,8 @@ export interface FlagEvidence {
     requires?: string[];
     /** the rendered root the live check looks for; default [data-flag="<flag>"]; null when no preview viewer can see one */
     selector?: string | null;
+    /** Page-specific roots, including negative controls anchored on a populated page. */
+    selectors?: Record<string, string>;
     /** the PR that added the flag */
     prs: number[];
     /** PRs that carry evidence for it (screenshots, checks, draft promotions) */
@@ -61,7 +65,7 @@ export const FINDER_PROBE = 'unit=player&season_from={season}&season_to={season}
  * The play-by-play probe, bounded to a season. Unbounded (`order=-season`), it sorts the whole table: on mbb.pbp that took
  * 30 s and answered 503 (2026-12-05), where `season=2027` answered in 0.2 s. The pages themselves read pbp by game id.
  */
-export const PBP_PROBE = 'pbp?season={season}';
+const PBP_PROBE = 'pbp?season={season}';
 
 /** what a league namespace's own pages read: the landing and teams index, a team or player dashboard, a final */
 export const namespace = (l: BasketballLeague) => [...new Set([
@@ -75,7 +79,6 @@ export const namespace = (l: BasketballLeague) => [...new Set([
 export const NBA_TEAM = '/nba/team/1610612751?season=2027';
 export const MBB_TEAM = '/mbb/team/150?season=2027';
 export const WNBA_TEAM = '/wnba/team/1611661328?season=2026';
-export const WBB_TEAM = '/wbb/team/2579?season=2027';
 export const NBA_PLAYER = '/nba/players/1629029?season=2027';
 export const NBA_PLAYER_2026 = '/nba/players/1629008?season=2026';
 export const WNBA_PLAYER = '/wnba/players/1628932?season=2026';

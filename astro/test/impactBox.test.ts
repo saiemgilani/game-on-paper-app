@@ -408,3 +408,34 @@ describe("the crosswalk read a game page's panels share", () => {
         expect(crosswalkReads()).toBe(7);
     });
 });
+
+test('the Impact, EPV and stint panels share player reads only within a render', async () => {
+    const { retrieveProNames, retrieveGamePlayerImpact, retrieveProGame } = await import('../src/resources/impactBox');
+    const { createCollector, gopStorage } = await import('../src/utils/telemetry');
+    const { league, season, espnGameId } = CAPTURES.nba;
+    api.cap = CAPTURES.nba; api.fail = false; api.calls = [];
+    const game = await retrieveProGame(league, season, espnGameId);
+    const ask = () => Promise.all([
+        retrieveProNames(league, season, game!.gameId), retrieveProNames(league, season, game!.gameId),
+        retrieveGamePlayerImpact(league, season, game!.gameId), retrieveGamePlayerImpact(league, season, game!.gameId),
+    ]);
+    const [names, copy, impact, other] = await gopStorage.run(createCollector(), ask);
+    expect(names.length).toBeGreaterThan(0);
+    expect(impact.length).toBeGreaterThan(0);
+    expect(copy).toEqual(names);
+    expect(other).toEqual(impact);
+    const calls = () => api.calls.filter(c => ['player_box', 'game_player_impact'].includes(c.table)).length;
+    expect(calls()).toBe(2);
+    await gopStorage.run(createCollector(), ask);
+    expect(calls()).toBe(4);
+});
+
+test.each([CAPTURES.mbb, CAPTURES.wbb])('college panels share one captured contest box per render ($league)', async c => {
+    const { retrieveCollegeBox } = await import('../src/resources/impactBox');
+    const { createCollector, gopStorage } = await import('../src/utils/telemetry');
+    const ask = () => retrieveCollegeBox(c.league, c.season, c.espnGameId);
+    const [, epv, stints] = await gopStorage.run(createCollector(), () => Promise.all([reads(c), ask(), ask()]));
+    expect(epv).toEqual(c.box);
+    expect(stints).toEqual(c.box);
+    expect(api.calls.filter(call => call.table === 'ncaa_player_box')).toHaveLength(1);
+});

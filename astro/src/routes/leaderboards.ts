@@ -14,7 +14,7 @@ import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
-import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
+import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { USAGE, USAGE_FIRST_SEASON, usageSort, type UsageRow } from '../utils/usageBoard';
 import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
@@ -59,6 +59,8 @@ export const SITUATIONAL = 'situational';
 // The college boards on NFL slugs (Q4, owner 2026-12-10): Situational (a Plus board) and Fourth Downs, behind 'cfb-situational'
 // and 'cfb-fourth-downs'. The college Fourth Downs board reads cfb.team_tendencies (resources/sdv.ts retrieveCfbFourthDowns)
 export const FOURTH_DOWNS = 'fourth-downs';
+// S10: fumble recoveries and opponents' field goals, public for the NFL and behind 'cfb-luck' for college; both leagues read team_summaries
+export const LUCK = 'luck';
 /** A league's flagged team categories, [slug, flag]; none for a league without any. */
 function flaggedTeamCategoryFlags(league: League): readonly (readonly [string, string])[] {
     return league === 'cfb' ? CFB_FLAGGED_TEAM_CATEGORIES : league === 'nfl' ? NFL_FLAGGED_TEAM_CATEGORIES : [];
@@ -122,6 +124,23 @@ export async function prepareTeamBoardRead(Astro: AstroGlobal, league: League, s
     });
     if (!rows?.length) uncacheable(Astro);
     return { rows, pin };
+}
+
+/**
+ * 'leaderboards-v2': a season board's league averages, read in the page's frontmatter for the reason prepareTeamBoardRead
+ * gives above: a failed read renders the board without its average row, and that render must not be cached. `category` is
+ * the player board's; a team board has none (its rows are all under `team_summaries`). Undefined with the flag off. The
+ * page skips it for a board that shows no averages: a team board with a read of its own, a player board's week.
+ */
+export async function prepareAveragesRead(Astro: AstroGlobal, league: League, season: number, category?: string): Promise<SDVLeagueAverage[] | undefined> {
+    if (!isFeatureEnabled('leaderboards-v2', Astro.locals)) return undefined;
+    try {
+        return await retrieveLeagueAverages(season, category ? { entity: 'player', category } : { entity: 'team', category: 'team_summaries' }, league);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} ${category ?? 'team'} averages: ${e}`);
+        uncacheable(Astro);
+        return [];
+    }
 }
 
 export function preparePlayerCategory(Astro: AstroGlobal, league: League): LeaderboardPrep {

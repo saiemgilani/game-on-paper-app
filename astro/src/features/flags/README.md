@@ -35,3 +35,18 @@ The full-history audit of `b63308cae` on 19 December 2026 counted 78 enabled fla
 | Keep separate | [Season team reads](../../routes/seasonTeam.ts) and [rendering](../../components/routes/SeasonTeamRoute.astro) both use `five-factors` and `team-splits`. Review query cost and conditional requests with the markup. The enabled `wnba-current-impact` still has a Plus gate. |
 
 Before proposing a removal, search the flag name in source, tests and scripts, including the admin override and evidence paths. Verify the public, preview, override-off and applicable subscriber views. Record the rollback plan and obtain approval before changing visibility or removing a fallback.
+
+### Evidence handoff and release checks
+
+When a successful deployment overlaps a measurement, its gate queues a replacement even if no flag file changed. Full runs keep the newest pending job. Partial dispatches have their own queue so they cannot displace full measurements. Deploy reruns refresh all cards, ordered by completion time. A superseded measurement leaves the published cards untouched. Check the publish step for the actual SHA and method before relying on the evidence. A local build grades CLS only. The nightly run still covers every preview.
+
+Run `node scripts/evidence-health.mjs` with authenticated GitHub CLI access to check the publication summary without writing to GitHub. Every measurement job checks the published branch again at the end, including superseded runs. Only a full production write advances `lastFullProduction`. Local and partial writes preserve the previous measurement time. Older indexes use the oldest card date and report the build as unverified. A superseded run with recent evidence warns while the replacement runs. A missing or invalid timestamp, or a measurement older than the 48-hour E10 window, fails the age check. Inspect the replacement queue and dispatch a full run on main if needed. Continue to verify the live app version and manifests before promotion.
+
+Open `review.json` in the Actions artifact to triage by registry owner, gate, dependency or shared route. It covers the measured selection only. Review changed manifests and failed routes on each deployment, and recheck remaining items on the daily run. The queue cannot approve a gate. The basketball live strip uses the current NBA schedule and retains a final as a negative control. No live game means incomplete evidence. The admin login never proves owner access.
+
+With the normal SDV credential in the environment, run these read-only commands from `astro/`:
+
+- `node scripts/flag-evidence.mjs --no-browser --out ../evidence-data` checks the manifest's table freshness and exact projections. Choose an expendable output directory, which the command replaces. The browser checks remain incomplete.
+- `node scripts/check-release-data.mjs` compares the combined player endpoint to the identity, season, game and split responses for both leagues. It also checks the four basketball search indexes and an NFL control. Any missing prerequisite exits nonzero. Run before adopting either endpoint, independent of the current site's CI.
+
+The CFB Luck preview retries only an unknown Luck column error against the same bounded season. Keep the projection check blocking until the schema deploys. Remove the compatibility read when both 2004 and 2025 pass E1 and rendered ranks match the captured release. For NFL team and special-teams panels, verify the historical loads and schema deploy. For CFB WAR and NFL props, verify the first load and exact player or game filters. A 404 does not identify the missing upstream stage. Never fill an unavailable panel with zeroes.

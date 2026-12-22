@@ -3,7 +3,8 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { loadGzJson } from './helpers/tables';
-import { driveEnd, driveSummaryLines, scoringPlayEnd } from '../src/utils/driveSummary';
+import returnGames from './fixtures/drive-summary-returns.json';
+import { driveEnd, driveSummaryLines, scoringPlayEnd, touchdownDriveEnd } from '../src/utils/driveSummary';
 
 // G2, 'game-drive-summary': the Drives panel's condensed Drive Summary from the /process payload's driveSummary, on
 // real offline payloads (fixtures/README.md): CMU (2117) at OKST (197) 2016 and CLE (5) at JAX (30) 2026. The expected
@@ -55,7 +56,57 @@ describe('driveEnd: ESPN\'s drive results, which vary by season', () => {
     ] as [string, string | null][])('%s -> %s', (play, end) => expect(scoringPlayEnd(play)).toBe(end));
 });
 
+// NM-0458: finishing plays of drives ESPN coded TD, each in the wording of the season that wrote it (espn_cfb_pbp and
+// espn_nfl_pbp). Over 61,176 such drives in 18 season files the reading matches ESPN's own play type on 61,164.
+describe('touchdownDriveEnd: a TD code is a touchdown unless the score was a return', () => {
+    test.each([
+        ['Ty Simpson pass complete to Josh Cuevas for 2 yds for a TD (Conor Talty KICK)', 'td'],
+        ['(09:08) Shotgun #4 L.Martin rush middle for 4 yards gain to the UCF00 TOUCHDOWN, clock 08:54 #44 W.Ferrin kickoff 65 yards', 'td'],
+        ['Jalen McCleskey 26 Yd pass from Mason Rudolph (Two-point pass intercepted)', 'td'],
+        ['Vinny Anthony II 95 Yd Kickoff Return (Nathanial Vakos Kick)', null],
+        ['Austin Alexander returns blocked FG 88 yds for a TD (M. Connington KICK)', null],
+        ['Tate Hallock 32 Yd Interception Return (Two-Point Pass Conversion Failed)', 'turnover'],
+        ['Anthony Colandrea pass intercepted Corban Hondru return for 47 yds for a TD (Dom Dzioban KICK)', 'turnover'],
+        ['Caleb Wooden 16 Yd Return of Blocked Punt (Scott Starzyk Kick)', 'punt'],
+        ['Sa. Evans punt for 42 yds, N. Acevedo returns for 63 yds for a TD (G. Plascencia KICK)', 'punt'],
+        // the offense's own recovery; ESPN words an opponent's the same way, so neither reads as a return
+        ['K.J. Costello run for 1 yd K.J. Costello fumbled, recovered by Stanf Cameron Scarlett for a TD, (Jet Toner KICK)', 'td'],
+        ['', 'td'], [null, 'td'],
+    ] as [string | null, string | null][])('%s -> %s', (play, end) => expect(touchdownDriveEnd(play)).toBe(end));
+});
+
 describe('driveSummaryLines on real payloads (away, home)', () => {
+    // hand counts from the drive lists: team, TD, FG, punt, TO
+    test.each([
+        // ALA's punt FSU muffed and ALA fell on (coded FUMBLE, ALA drives again): not a turnover (NM-0459)
+        ['401752665', '333', ['2', '1', '2', '0']], ['401752665', '52', ['4', '1', '3', '0']],
+        // MSU's pick-six, coded TD: MSU's turnover
+        ['401752802', '127', ['3', '0', '6', '1']], ['401752802', '2711', ['0', '0', '5', '1']],
+        // the UCF punt BYU returned for a score, coded TD: a punt; UCF's fumble BYU took over still counts
+        ['401756963', '2116', ['3', '0', '3', '2']], ['401756963', '252', ['4', '2', '1', '0']],
+        // ARST's fumble KENN recovered; ESPN lists no KENN drive after it, so ARST drives next, 4:18 later: a turnover
+        ['401757261', '2032', ['3', '0', '8', '1']],
+    ] as [keyof typeof returnGames, string, string[]][])('%s, team %s', (id, team, want) => {
+        const [l] = driveSummaryLines(returnGames[id] as any, [team])!;
+        expect([l.td, l.fg, l.punt, l.turnovers]).toEqual(want);
+    });
+    test('a kickoff return filed on the kicking team\'s drive counts nowhere (401752696, a whole payload)', () => {
+        const g = loadGzJson('game-401752696.json.gz');
+        const team = g.driveSummary.scores.find((s: any) => /Kickoff Return/.test(s.finishing_play)).team_id;
+        const coded = g.driveSummary.chart.filter((c: any) => String(c.team_id) === String(team) && driveEnd(c.result) === 'td').length;
+        expect(driveSummaryLines(g.driveSummary, [team])![0].td).toBe(String(coded - 1));
+    });
+    test('a fumble returned for a score stays a turnover though the same team drives next', () => {
+        const g = structuredClone(returnGames['401752665']) as any;
+        const f = g.chart.find((c: any) => c.result === 'FUMBLE');
+        g.scores.push({ team_id: f.team_id, period: f.period, result: 'FUMBLE', finishing_play: 'x fumbled, returned for a TD' });
+        expect(driveSummaryLines(g, ['333'])![0].turnovers).toBe('1');
+    });
+    test('a fumble with no clock on either side of it is not called kept', () => {
+        const g = structuredClone(returnGames['401752665']) as any;
+        g.chart.find((c: any) => c.result === 'FUMBLE').end_clock = null;
+        expect(driveSummaryLines(g, ['333'])![0].turnovers).toBe('1');
+    });
     test('college: the whole game, each side\'s drives add up', () => {
         // team, drives, TD, FG, punt, TO (interceptions + fumbles), average start
         expect(line(game('cfb'))).toEqual([['2117', '13', '4', '1', '6', '2', 'OWN 21'], ['197', '13', '3', '2', '5', '1', 'OWN 37']]);
@@ -145,10 +196,11 @@ describe('the game page renders it at the top of the Drives panel, not in Team S
                 request: new Request('https://gameonpaper.com/'), locals: { league, flagOverrides: { 'game-drive-summary': true } } as any });
             expect(html).not.toContain('game-drive-summary');
         });
-        test(`[${league}] public (the flag is preview, owner 2026-12-13): an anonymous viewer gets no table`, async () => {
+        test(`[${league}] public (owner 2026-12-22): an anonymous viewer gets the table, once, inside Drives`, async () => {
             const html = await render(league);
-            expect(html).not.toContain('game-drive-summary');
-            expect(html).not.toMatch(/box-heading">\s*Drive Summary\s*<\/th>/);
+            const at = html.indexOf('data-flag="game-drive-summary"');
+            expect(at).toBeGreaterThan(html.indexOf('id="drives"'));
+            expect(html.indexOf('data-flag="game-drive-summary"', at + 1)).toBe(-1);
         });
         test(`[${league}] off: no table, and the Team Stats island carries nothing new`, async () => {
             const html = await render(league, false);

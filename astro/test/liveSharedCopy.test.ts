@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loadGzJson } from './helpers/tables';
 
 interface Obj { gz: ArrayBuffer; etag: string; uploaded: Date; customMetadata: Record<string, string> }
-const r2 = vi.hoisted(() => ({ objs: new Map<string, Obj>(), gets: 0, puts: 0, down: false, md5: null as unknown as (b: ArrayBuffer) => string }));
+const r2 = vi.hoisted(() => ({ objs: new Map<string, Obj>(), keys: [] as string[], gets: 0, puts: 0, down: false, md5: null as unknown as (b: ArrayBuffer) => string }));
 const net = vi.hoisted(() => ({ body: '' as string, status: 200, calls: [] as { url: string; init: any }[], during: null as null | (() => Promise<void>) }));
 vi.mock('cloudflare:workers', async (orig) => {
     const real = await orig<typeof import('cloudflare:workers')>();
@@ -16,7 +16,7 @@ vi.mock('cloudflare:workers', async (orig) => {
     r2.md5 = (b: ArrayBuffer) => createHash('md5').update(new Uint8Array(b)).digest('hex');
     const PRO_BUCKET = {
         get: async (k: string) => {
-            r2.gets++;
+            r2.gets++; r2.keys.push(k);
             if (r2.down) throw new Error('R2 down');
             const o = r2.objs.get(k);
             return o ? { etag: o.etag, uploaded: o.uploaded, customMetadata: o.customMetadata, arrayBuffer: async () => o.gz, body: new Blob([o.gz]).stream() } : null;
@@ -96,7 +96,7 @@ const live = async (n = 1) => {
 const marks = (games: any[]) => games.map((g) => g.plays[0].text);
 
 beforeEach(async () => {
-    r2.objs.clear(); r2.gets = 0; r2.puts = 0; r2.down = false;
+    r2.objs.clear(); r2.keys.length = 0; r2.gets = 0; r2.puts = 0; r2.down = false;
     net.calls.length = 0; net.status = 200; net.during = null; net.body = JSON.stringify(payload('fresh'));
     await setFlag('off');
 });
@@ -409,16 +409,23 @@ async function route() {
 }
 
 describe('the game page, a live game', () => {
-    test("off: today's processor read, no R2", async () => {
+    test("off: today's processor read, no live copy read or written", async () => {
         await keep('cfb', ID, JSON.stringify(payload('kept')), 5 * 60_000);
         const { r } = await route();
         expect(r.game.plays[0].text).toBe('fresh');
         expect(net.calls.map((c) => 'X-GOP-Live' in c.init.headers)).toEqual([false]);
-        expect([r2.gets, r2.puts]).toEqual([0, 0]);
+        // the one R2 read is the page's look for a settled final, which every uncached football page makes before ESPN
+        const { CACHE_GENERATION } = await import('../src/resources/python');
+        expect(r2.keys).toEqual([`processed/g${CACHE_GENERATION}/cfb/${ID}.json.gz`]);
+        expect(r2.puts).toBe(0);
     });
 
-    test('on, the refresh refused: the last copy renders, degraded and tagged as a live copy, held a minute, no share card', async () => {
+    test('on, the refresh refused: the last copy renders, degraded and tagged as a live copy, held a minute, no share card', async ({ onTestFinished }) => {
         await setFlag('on');
+        const start = Date.now();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+        onTestFinished(() => { clock.mockRestore(); });
+        net.during = async () => { clock.mockReturnValue(start + 7_250); };
         await keep('cfb', ID, JSON.stringify(payload('last')), 5 * 60_000);
         net.status = 503;
         const { r, gop, cache, warmed } = await route();
@@ -426,6 +433,10 @@ describe('the game page, a live game', () => {
         expect(net.calls.map((c) => c.init.headers['X-GOP-Live'])).toEqual(['1']);
         expect(gop.render_outcome).toBe('degraded');
         expect(gop.events.filter((e: any) => e.table === 'error_log').map((e: any) => e.row.message)).toEqual(['live game served from its last shared copy']);
+        const event = gop.events.find((e: { table: string }) => e.table === 'error_log');
+        const context = JSON.parse(String(event?.row.context));
+        expect(context).toMatchObject({ league: 'cfb', source: 'live', retrySeconds: 60, reason: 'refresh-failed', status: 503 });
+        expect(context.ageMs).toBe(307_250);
         expect(cache.maxAge).toBe(60);
         expect(warmed).toBe(0);
     });

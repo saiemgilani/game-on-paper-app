@@ -6,6 +6,7 @@
  * NFL board and scoreboard are the pre-flag pages byte for byte (snapshots written by main's code, before this change)
  * and no weekly read is made.
  */
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -31,13 +32,12 @@ function answer(table: string, query: Record<string, string>): unknown[] {
     if (table === 'espn_schedule' || table === 'espn_player_box' || table.startsWith('adv_')) return query.week === '13' ? fx[table] : [];
     return fx[table] ?? [];
 }
-// the one read that goes straight to the Data API, retrieveSeasonConferences's team_summaries, answers from the fixture
+// nothing else answers: a board's conference and division options are fixed, so a down Data API can't drop a filter
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
-        if (!String(url).includes('/team_summaries')) return new Response('{"data":[]}', { status: 200 });
-        reads.push({ table: 'team_summaries', query: Object.fromEntries(new URL(url).searchParams) });
-        return new Response(JSON.stringify({ data: fx.team_summaries }), { status: 200 });
+        reads.push({ table: new URL(url).pathname.split('/').at(-1)!, query: Object.fromEntries(new URL(url).searchParams) });
+        return new Response('down', { status: 503 });
     },
 }));
 vi.mock('../src/resources/sdv', async (orig) => {
@@ -88,7 +88,7 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
 }
 
 const NFL_FLAGS = ['nfl-weekly-leaders', 'nfl-leaderboard-consistency', 'nfl-leaderboard-division-filter', 'usage-leaderboard', 'pwa', 'football-count-grouping', 'print-export'];
-const off = (base: Record<string, unknown>) => ({ ...base, flagOverrides: { ...(base.flagOverrides as object), ...Object.fromEntries(NFL_FLAGS.map((f) => [f, false])), 'plus-gold-logo': false, 'nfl-metric-help': false, 'leaderboards-v2': false } });
+const off = (base: Record<string, unknown>) => ({ ...base, flagOverrides: { ...(base.flagOverrides as object), ...Object.fromEntries(NFL_FLAGS.map((f) => [f, false])), 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'nfl-metric-help': false, 'leaderboards-v2': false } });
 /** a public viewer, and a preview viewer with the three flags overridden off */
 const OFF = { public: off({}), 'preview-off': off({ preview: true }) };
 
@@ -135,6 +135,13 @@ describe("'nfl-weekly-leaders' on: the NFL 2026 week 13 boards and Top performan
         expect(rows[0].slice(0, 2).join(' ')).toMatch(/^1 Bo Nix/);
         expect(html).toContain('href="/nfl/players/4426338?season=2026"');
         expect(html).toContain('href="/nfl/game/401873103"');
+        // A failed ESPN request must leave a fixed slot. The adjacent team name labels the link.
+        const logos = [...html.matchAll(/<img class="team-logo-\d+ me-2"[^>]*><span>[^<]+<\/span>/g)];
+        expect(logos).toHaveLength(rows.length);
+        for (const [logo] of logos) {
+            expect(logo).toContain('width="20" height="20"');
+            expect(logo).toContain('alt=""');
+        }
         // every passer read is linked (the box score names all 35 by ESPN id)
         expect((strip(html).split('<tbody')[1].match(/href="\/nfl\/players\//g) ?? []).length).toBe(rows.length);
         // the regular season only, every game of the week: no FBS select, and the preseason is not read
@@ -177,6 +184,12 @@ describe("'nfl-weekly-leaders' on: the NFL 2026 week 13 boards and Top performan
 });
 
 describe("'nfl-leaderboard-division-filter' on", () => {
+    test("the fixed options are the season's own conferences and divisions, and need no read", async () => {
+        const { conferenceOptions } = await import('../src/utils/conferenceFilter');
+        const { retrieveSeasonConferences } = await import('../src/resources/sdv');
+        expect(await retrieveSeasonConferences(2026, 'nfl')).toEqual([...conferenceOptions(fx.team_summaries), ...conferenceOptions(fx.team_summaries, 'division')]);
+        expect(reads).toEqual([]);
+    });
     test('one select: All NFL, then AFC and NFC, then the eight divisions; no Power / Group', async () => {
         const html = await board('?conference=afc-east', PREVIEW);
         const select = html.split('id="lb-nfl-filter"')[1]?.split('</select>')[0] ?? '';

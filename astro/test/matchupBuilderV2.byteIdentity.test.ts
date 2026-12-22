@@ -4,6 +4,7 @@
 // rewritten since only for the radar charts' loading slot, which reserves their height for every viewer;
 // this file imports nothing the change added under src/, so it runs unchanged on both. A `site` in the props (the
 // flag's selector) must change nothing while the flag is off.
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -47,10 +48,12 @@ test('the saved matchup HTML compares identically with mixed Windows script line
 describe("CFB Matchup Builder with 'cfb-matchup-builder-v2' off renders as main", () => {
     for (const [name, home, away] of [['osu-nd', '194', '87']] as const) {
         test(`${name}: public viewer, preview viewer with the override off, and a site in the URL`, async () => {
-            const off = { 'cfb-matchup-builder-v2': false, 'matchup-notes-below': false, 'print-export': false };
-            const pub = await render(home, away, {}, { preview: false });
+            const off = { 'cfb-matchup-builder-v2': false, 'matchup-notes-below': false, 'print-export': false, 'champions': false };
+            // the notes' move is public ('matchup-notes-below'), so the page as it was turns it off by override
+            const before = { preview: false, flagOverrides: { ...FOOTBALL_DEC22_OFF, 'matchup-notes-below': false } };
+            const pub = await render(home, away, {}, before);
             await expect(pub).toMatchFileSnapshot(`__matchup_v2_byte_identity__/${name}.html`);
-            expect(await render(home, away, { site: 'home' }, { preview: false })).toBe(pub);
+            expect(await render(home, away, { site: 'home' }, before)).toBe(pub);
             // a preview viewer sees other preview flags in the layout, so it has a snapshot of its own
             await expect(await render(home, away, { site: 'away' }, { preview: true, flagOverrides: off })).toMatchFileSnapshot(`__matchup_v2_byte_identity__/${name}-preview.html`);
             expect(reads.ratings).toBe(0);

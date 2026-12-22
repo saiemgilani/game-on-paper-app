@@ -20,6 +20,8 @@ import logging
 import polars as pl
 from sportsdataverse.cfb.cfb_opponent_adjust import flag_garbage_time
 
+from span_box_columns import columns_read
+
 _PERIODS = {
     "q1": [1],
     "q2": [2],
@@ -72,6 +74,28 @@ def _plays_frame(game):
     return plays if isinstance(plays, pl.DataFrame) else None
 
 
+def window_frame(game, frame):
+    """``frame`` with only the columns the per-window code can read: each window filters
+    and re-aggregates the frame, so columns nobody reads are paid for each time."""
+    try:
+        return frame.select(columns_read(type(game), frame.columns))
+    except Exception as e:  # the full frame is only slower
+        logging.getLogger("root").warning(f"window columns not read, using all: {e}")
+        return frame
+
+
+def build_window(build, plays, frame):
+    """``build`` on the narrow ``plays``, or on the full ``frame`` if that fails: a column
+    missed by ``window_frame`` must cost time, never a window."""
+    try:
+        return build(plays)
+    except Exception as e:
+        if plays.width == frame.width:
+            raise
+        logging.getLogger("root").warning(f"narrow window failed, using all columns: {e}")
+        return build(frame)
+
+
 def spanned_box(game, raw_span):
     """Recompute advBoxScore over the window. Returns (box_dict, key) or (None, None)
     when the span is invalid or selects no plays (caller keeps the full box)."""
@@ -82,7 +106,7 @@ def spanned_box(game, raw_span):
     if frame is None:
         return None, None
     key, expr = parsed
-    box = _box_for(game, frame, expr)
+    box = build_window(lambda plays: _box_for(game, plays, expr), window_frame(game, frame), frame)
     return (box, key) if box is not None else (None, None)
 
 
@@ -112,7 +136,7 @@ def non_garbage_box(game):
     if not flagged["garbage_time"].any():
         return None
     kept = flagged.filter(~pl.col("garbage_time")).drop("garbage_time")
-    return game.create_box_score(kept) if kept.height else None
+    return build_window(game.create_box_score, window_frame(game, kept), kept) if kept.height else None
 
 
 def all_span_boxes(game):
@@ -124,11 +148,12 @@ def all_span_boxes(game):
     frame = _plays_frame(game)
     if frame is None:
         return {}
+    narrow = window_frame(game, frame)
     out = {}
     for key in _ALL_KEYS:
         _, expr = parse_span(key)
         try:
-            box = _box_for(game, frame, expr)
+            box = build_window(lambda plays: _box_for(game, plays, expr), narrow, frame)
         except Exception as e:  # one bad window must not cost the others
             logging.getLogger("root").warning(f"span window {key} failed: {e}")
             continue

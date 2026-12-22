@@ -1,3 +1,4 @@
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
@@ -70,11 +71,11 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
     const cases: [string, string, string, App.Locals][] = [
         // a public viewer: every 'preview' flag off, so no season splits read (the season summaries are rank-neighbors', already public).
         // 'cfb-projected-schedule' and 'cfb-rating-trajectory' are public, so the public render turns them off by override
-        ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { flagOverrides: { 'cfb-projected-schedule': false, 'cfb-rating-trajectory': false, 'cfb-conference-ladder': false, 'game-set-filter': false, 'season-target-tree': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false } } as unknown as App.Locals],
+        ['cfb-public', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { flagOverrides: { 'cfb-projected-schedule': false, 'cfb-rating-trajectory': false, 'cfb-conference-ladder': false, 'game-set-filter': false, 'season-target-tree': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false } } as unknown as App.Locals],
         // a preview viewer with only this flag overridden off: every other preview panel on
-        ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { preview: true, flagOverrides: { 'print-export': false, 'cfb-ratings-shelf': false, 'cfb-projected-schedule': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false, 'football-count-grouping': false } } as unknown as App.Locals],
+        ['cfb-preview-flag-off', '../src/pages/year/[year]/team/[id].astro', 'https://gameonpaper.com/year/2026/team/61', { preview: true, flagOverrides: { 'print-export': false, 'cfb-ratings-shelf': false, 'cfb-projected-schedule': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'football-count-grouping': false } } as unknown as App.Locals],
         // the NFL twin, flag on: college only, so nothing changes
-        ['nfl-preview', '../src/pages/nfl/year/[year]/team/[id].astro', 'https://gameonpaper.com/nfl/year/2026/team/22', { preview: true, flagOverrides: { 'print-export': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false, 'football-count-grouping': false } } as unknown as App.Locals],
+        ['nfl-preview', '../src/pages/nfl/year/[year]/team/[id].astro', 'https://gameonpaper.com/nfl/year/2026/team/22', { preview: true, flagOverrides: { 'print-export': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'football-count-grouping': false } } as unknown as App.Locals],
     ];
     for (const [name, path, url, locals] of cases) {
         test(name, async () => {
@@ -84,7 +85,7 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
             if (name === 'cfb-public') {
                 expect(splitReads).toEqual([]);
             }
-            expect(html).toContain('advanced stats');
+            expect(html).toContain('Advanced Stats');
             expect(html).not.toContain('id="projected-schedule"');
             await expect(normalize(html)).toMatchFileSnapshot(`./__projected_schedule_byte_identity__/${name}.html`);
         });

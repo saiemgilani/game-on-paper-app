@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { teamTitleName } from '../src/utils/misc';
 import {
     LEADERBOARD_CATEGORIES,
     LEADERBOARD_COPY,
@@ -8,6 +9,7 @@ import {
     datasetJsonLd,
     definedTermSetJsonLd,
     jsonLdScript,
+    scheduleTitle,
     websiteJsonLd,
     gameContext,
     gameDescription,
@@ -153,5 +155,36 @@ describe('jsonLdScript', () => {
         const out = jsonLdScript([{ description: 'x</script><script>alert(1)' }]);
         expect(out).not.toContain('</script>');
         expect(JSON.parse(out).description).toBe('x</script><script>alert(1)');
+    });
+});
+
+describe('page titles name the page (ACC-2026-0243)', () => {
+    const weeks = (league: 'cfb' | 'nfl', season: number, seasontype: number, n: number) =>
+        Array.from({ length: n }, (_, i) => scheduleTitle({ league, season, seasontype, week: i + 1 }));
+
+    test('every week of a season has its own title', () => {
+        expect(scheduleTitle({ league: 'cfb', season: 2026, seasontype: 2, week: 5 })).toBe('College Football Week 5 Schedule & Scores, 2026 | Game on Paper');
+        const nfl = [...weeks('nfl', 2025, 1, 4), ...weeks('nfl', 2025, 2, 18), ...weeks('nfl', 2025, 3, 5)];
+        expect(new Set(nfl).size).toBe(27);
+        expect(nfl).toContain('NFL Week 18 Schedule & Scores, 2025 | Game on Paper');
+        expect(nfl).toContain('NFL Wild Card Schedule & Scores, 2025 | Game on Paper');
+        expect(nfl).toContain('NFL Super Bowl Schedule & Scores, 2025 | Game on Paper');
+        expect(new Set([...weeks('cfb', 2026, 2, 16), ...weeks('cfb', 2026, 3, 1)]).size).toBe(17);
+    });
+
+    test('an address with no week does not take a week page\'s title', () => {
+        expect(scheduleTitle({ league: 'cfb', season: 2026 })).toBe('College Football Schedule & Scores, 2026 | Game on Paper');
+        expect(scheduleTitle({ league: 'nfl', season: 2026, seasontype: 2 })).toBe('NFL Regular Season Schedule & Scores, 2026 | Game on Paper');
+        expect(scheduleTitle({ league: 'nfl', season: 2026, seasontype: 3 })).toBe('NFL Postseason Schedule & Scores, 2026 | Game on Paper');
+        // the pages themselves: scheduleTitle.render.test.ts
+    });
+
+    test('NFL teams that share a city do not share a name; college teams say Football', () => {
+        const giants = { id: '19', location: 'New York', name: 'Giants', displayName: 'New York Giants' };
+        const jets = { id: '20', location: 'New York', name: 'Jets', displayName: 'New York Jets' };
+        expect(teamTitleName(giants, 'nfl')).toBe('New York Giants');
+        expect(teamTitleName(jets, 'nfl')).toBe('New York Jets');
+        expect(teamTitleName({ ...jets, displayName: undefined }, 'nfl')).toBe('New York Jets');
+        expect(teamTitleName({ id: '333', location: 'Alabama', name: 'Crimson Tide', displayName: 'Alabama Crimson Tide' }, 'cfb')).toBe('Alabama Football');
     });
 });

@@ -1,0 +1,214 @@
+{
+  "2025": {
+    "adv_player_usage": [
+      {
+        "season": 2025,
+        "pos_team_id": 25,
+        "player_id": "3115928",
+        "player_name": "Malik Turner",
+        "touches": 0,
+        "opportunities": 1,
+        "game_id": 401772980,
+        "season_type": 3,
+        "team_touches": 41
+      },
+      {
+        "season": 2025,
+        "pos_team_id": 9,
+        "player_id": null,
+        "player_name": "CHI",
+        "touches": 1,
+        "opportunities": 1,
+        "game_id": 401772981,
+        "season_type": 3,
+        "team_touches": 48
+      },
+      {
+        "season": 2025,
+        "pos_team_id": 25,
+        "player_id": "3115928",
+        "player_name": "Malik Turner",
+        "touches": 0,
+        "opportunities": 1,
+        "game_id": 401772939,
+        "season_type": 2,
+        "team_touches": 66
+      },
+      {
+        "season": 2025,
+        "pos_team_id": 9,
+        "player_id": null,
+        "player_name": "GB",
+        "touches": 1,
+        "opportunities": 1,
+        "game_id": 401772863,
+        "season_type": 2,
+        "team_touches": 42
+      }
+    ],
+    "usage_players": [
+      {
+        "season": 2025,
+        "pos_team_id": 9,
+        "player_id": null,
+        "player_name": "GB",
+        "touches": 1,
+        "opportunities": 1,
+        "games": 1,
+        "touch_share": 0.023809523809523808,
+        "team_touches": 42
+      },
+      {
+        "season": 2025,
+        "pos_team_id": 25,
+        "player_id": "3115928",
+        "player_name": "Malik Turner",
+        "touches": 0,
+        "opportunities": 2,
+        "games": 2,
+        "touch_share": 0,
+        "team_touches": 107
+      },
+      {
+        "season": 2025,
+        "pos_team_id": 9,
+        "player_id": null,
+        "player_name": "CHI",
+        "touches": 1,
+        "opportunities": 1,
+        "games": 1,
+        "touch_share": 0.020833333333333332,
+        "team_touches": 48
+      }
+    ]
+  },
+  "2026": {
+    "adv_player_usage": [
+      {
+        "season": 2026,
+        "pos_team_id": 14,
+        "player_id": "4259553",
+        "player_name": "Stetson Bennett IV",
+        "touches": 1,
+        "opportunities": 1,
+        "game_id": 401872657,
+        "season_type": 2,
+        "team_touches": 45
+      },
+      {
+        "season": 2026,
+        "pos_team_id": 25,
+        "player_id": "2577185",
+        "player_name": "Jake Brendel",
+        "touches": 1,
+        "opportunities": 1,
+        "game_id": 401872657,
+        "season_type": 2,
+        "team_touches": 55
+      },
+      {
+        "season": 2026,
+        "pos_team_id": 30,
+        "player_id": "4713118",
+        "player_name": "J'Mari Taylor",
+        "touches": 22,
+        "opportunities": 22,
+        "game_id": 401873281,
+        "season_type": 1,
+        "team_touches": 50
+      },
+      {
+        "season": 2026,
+        "pos_team_id": 30,
+        "player_id": "4713118",
+        "player_name": "J'Mari Taylor",
+        "touches": 5,
+        "opportunities": 5,
+        "game_id": 401873287,
+        "season_type": 1,
+        "team_touches": 41
+      },
+      {
+        "season": 2026,
+        "pos_team_id": 14,
+        "player_id": "4259553",
+        "player_name": "Stetson Bennett IV",
+        "touches": 2,
+        "opportunities": 2,
+        "game_id": 401873290,
+        "season_type": 1,
+        "team_touches": 56
+      },
+      {
+        "season": 2026,
+        "pos_team_id": 30,
+        "player_id": "4713118",
+        "player_name": "J'Mari Taylor",
+        "touches": 13,
+        "opportunities": 14,
+        "game_id": 401873306,
+        "season_type": 1,
+        "team_touches": 51
+      }
+    ],
+    "usage_players": [
+      {
+        "season": 2026,
+        "pos_team_id": 14,
+        "player_id": "4259553",
+        "player_name": "Stetson Bennett IV",
+        "touches": 3,
+        "opportunities": 3,
+        "games": 2,
+        "touch_share": 0.0297029702970297,
+        "team_touches": 101
+      },
+      {
+        "season": 2026,
+        "pos_team_id": 25,
+        "player_id": "2577185",
+        "player_name": "Jake Brendel",
+        "touches": 1,
+        "opportunities": 1,
+        "games": 1,
+        "touch_share": 0.01818181818181818,
+        "team_touches": 55
+      },
+      {
+        "season": 2026,
+        "pos_team_id": 30,
+        "player_id": "4713118",
+        "player_name": "J'Mari Taylor",
+        "touches": 40,
+        "opportunities": 41,
+        "games": 3,
+        "touch_share": 0.28169014084507044,
+        "team_touches": 142
+      }
+    ],
+    "corrected": [
+      {
+        "season": 2026,
+        "pos_team_id": 14,
+        "player_id": "4259553",
+        "player_name": "Stetson Bennett IV",
+        "touches": 1,
+        "opportunities": 1,
+        "games": 1,
+        "touch_share": 0.022222222222222223,
+        "team_touches": 45
+      },
+      {
+        "season": 2026,
+        "pos_team_id": 25,
+        "player_id": "2577185",
+        "player_name": "Jake Brendel",
+        "touches": 1,
+        "opportunities": 1,
+        "games": 1,
+        "touch_share": 0.01818181818181818,
+        "team_touches": 55
+      }
+    ]
+  }
+}

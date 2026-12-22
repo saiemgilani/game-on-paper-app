@@ -83,12 +83,13 @@ const filtered = filters && (() => {
     };
 })();
 ---
+{/* The shot chart and controls are server-rendered. Fetch their interactive island a screen before the section. */}
 {sides.every((s) => s.shots.length === 0)
     ? <p class="text-muted m-0">ESPN has no shot locations for this game.</p>
     : unplaced === total
     ? <p class="text-muted m-0">ESPN has no shot locations for this game: {placeholderNote(unplaced, total, 'game')}</p>
     : filtered
-    ? <GameShotFilters client:load {...filtered} />
+    ? <GameShotFilters client:visible={{ rootMargin: '600px' }} {...filtered} />
     : <div class="row">{sides.map(({ side, shots, distance }) => {
         const chart = <GameShotChart client:load shots={shots} title={`${side.team.displayName} shots`} periods={game.periods} {...islandPeriodProps(game.regulation, game.periodKind)} {...(court === COURT ? {} : { court })} />;
         return (

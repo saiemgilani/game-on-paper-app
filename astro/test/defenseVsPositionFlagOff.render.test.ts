@@ -7,6 +7,7 @@
  * the checkout's own path are normalised. A later, intentional change to one of these pages refreshes them with
  * `vitest -u`.
  */
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -43,7 +44,7 @@ const BOARDS: Record<string, string> = { differential: 'net_adj_epa', offensive:
 // override: the boards' category select and every header's "?" are as they were before them. 'cfb-conference-ladder' is public
 // and adds a Conferences entry to the college header, so it is off here and on /glossary too
 // 'cfb-deserved-wins' is on too and adds a Deserved Wins option to the college category select: off here
-const PUBLIC_OFF = { league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'cfb-deserved-wins': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } } as any;
+const PUBLIC_OFF = { league: 'cfb', flagOverrides: { 'cfb-drive-efficiency': false, 'cfb-defense-vs-position': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'cfb-deserved-wins': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } } as any;
 
 describe('flag off: the pages it touches are unchanged', () => {
     for (const [category, metric] of Object.entries(BOARDS)) {
@@ -63,10 +64,10 @@ describe('flag off: the pages it touches are unchanged', () => {
         // the prerendered glossary reads FLAGS, not per-request overrides: set the promoted glossary flags back to
         // 'preview' for this render, so it is the flag-off glossary (the on state is in their own render tests)
         const { FLAGS } = await import('../src/utils/features');
-        const PROMOTED = ['cfb-drive-efficiency', 'cfb-defense-vs-position', 'glossary-filter', 'target-tree', 'cfb-deserved-wins'] as const;
+        const PROMOTED = ['cfb-drive-efficiency', 'cfb-defense-vs-position', 'glossary-filter', 'target-tree', 'cfb-deserved-wins', 'cfb-fourth-downs', 'champions'] as const;
         const was = PROMOTED.map((f) => FLAGS[f]);
         PROMOTED.forEach((f) => { FLAGS[f] = 'preview'; });
-        const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } } as any }); } finally { PROMOTED.forEach((f, i) => { FLAGS[f] = was[i]; }); } })();
+        const html = await (async () => { try { return await container.renderToString(Page, { request: new Request('https://gameonpaper.com/glossary/'), locals: { league: 'cfb', flagOverrides: { 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } } as any }); } finally { PROMOTED.forEach((f, i) => { FLAGS[f] = was[i]; }); } })();
         await expect(normalise(html)).toMatchFileSnapshot('./__snapshots__/defense-vs-position-flag-off/glossary.html');
     }, 30_000);
 });

@@ -38,6 +38,7 @@ for (const r of results) {
     console.log(`${verdict} ${r.path} -> ${r.status ?? 'no answer'} in ${r.ms ?? '?'} ms (attempt ${r.attempts}${r.cache ? `, cache ${r.cache}` : ''})${r.title ? ` "${r.title}"` : ''}${r.problem ? `: ${r.problem}` : r.skipped ? `: ${r.skipped}` : ''}`);
     if (r.problem) console.log(`::error title=Smoke check failed::${r.path}: ${r.problem}`);
     if (r.skipped) console.log(`::warning title=Smoke check skipped::${r.path}: ${r.skipped}`);
+    if (r.oldTitle && !r.problem) console.log(`::warning title=Old title still cached::${r.path}: purge-game-cache with tags=league-flip refreshes it`);
 }
 
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, smokeSummary(BASE, results));

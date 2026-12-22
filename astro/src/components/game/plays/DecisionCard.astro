@@ -36,8 +36,6 @@ const {
     confidenceMeasure = null,
 } = Astro.props;
 
-const withWp = options.filter(o => o.wp != null);
-const bestWp = withWp.length ? Math.max(...withWp.map(o => o.wp as number)) : null;
 const recLabel = options.find(o => o.key == recommended)?.label ?? null;
 const actualLabel = options.find(o => o.key == actual)?.label ?? null;
 const disagree = recommended != null && actual != null && recommended != actual;

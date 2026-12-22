@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { isFeatureEnabled } from '../../utils/features';
 import { proSessionEmail } from '../../resources/pro';
+import { plusNextCookie, plusNextValue } from '../../utils/plus';
 import { entitlementParts } from '../../utils/entitlements';
 import { billingConfigured, readCustomer, siteUrl, stripe, StripeError } from '../../resources/billing';
 
@@ -19,7 +20,12 @@ const go = (to: string) => new Response(null, { status: 303, headers: { Location
 export const GET: APIRoute = async ({ request, locals, url }) => {
     if (!isFeatureEnabled('gop-plus', locals) && !isFeatureEnabled('pro', locals)) return new Response('Not found', { status: 404 });
     const email = await proSessionEmail(request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
-    if (!email) return go('/pro/login');
+    if (!email) {
+        // this route returns to /account, so the sign-in does too (utils/plus.ts PLUS_NEXT_COOKIE), which it follows only with Plus on
+        const res = go('/pro/login');
+        if (isFeatureEnabled('gop-plus', locals)) res.headers.append('Set-Cookie', plusNextCookie(plusNextValue('/account')!, request.url));
+        return res;
+    }
     if (!billingConfigured()) return go('/account?billing=unavailable');
     const customer = await readCustomer(email);
     if (!customer) return go('/account?billing=none');

@@ -16,7 +16,7 @@ describeBballNav('wnba', {
         '  Wins Above Replacement /wnba/leaderboards?board=value',
         '  Shot Making /wnba/leaderboards?board=poe',
         '  Recent Form /wnba/leaders',
-        '  All-Time /wnba/all-time/players/pts',
+        '  Career Leaders /wnba/all-time/players/pts',
         '  # Teams',
         '  Team Ratings /wnba/leaderboards?board=teams&group=ratings',
         '  Four Factors /wnba/leaderboards?board=teams&group=factors',
@@ -26,6 +26,7 @@ describeBballNav('wnba', {
         '  # Coaches',
         '  Coaches /wnba/coaches',
         'Season ▾',
+        '  The Daily /wnba/daily',
         '  Standings /wnba/standings',
         '  Playoffs /wnba/series',
         '  Best Games /wnba/best-games',
@@ -85,6 +86,9 @@ describeBballNav('wnba', {
         'bball-best-games': [
             '  Best Games /wnba/best-games',
         ],
+        'bball-daily': [
+            '  The Daily /wnba/daily',
+        ],
         'bball-compare': [
             '  Compare Players /wnba/players/compare',
         ],
@@ -96,7 +100,7 @@ describeBballNav('wnba', {
         ],
         'bball-bracketology': [],
         'bball-all-time': [
-            '  All-Time /wnba/all-time/players/pts',
+            '  Career Leaders /wnba/all-time/players/pts',
         ],
         'game-finder': [
             '  Game Finder /wnba/games/find',

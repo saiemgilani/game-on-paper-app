@@ -1,6 +1,8 @@
 ---
-export const prerender = true;
-
 import GlossaryRoute from '../components/routes/GlossaryRoute.astro';
+
+// Like the league copies, render the footer with the request's authenticated
+// viewer. Middleware disables shared caching for admin and preview renders.
+Astro.cache?.set({ maxAge: 86400, swr: 86400, tags: ['glossary'] });
 ---
 <GlossaryRoute />

@@ -1,3 +1,4 @@
+import { ledgerColumns } from '../../../utils/collegeLedger.mjs';
 import type { FlagName } from '../registry';
 import { BB, PRO, COLLEGE, stats, games, namespace, NBA_TEAM, MBB_TEAM, WNBA_TEAM, NBA_PLAYER, NBA_PLAYER_2026, WNBA_PLAYER, NBA_FINAL, NBA_FINAL_2, MBB_FINAL, NBA_PREGAME, MBB_PREGAME, BASKETBALL_SIGNOFF, CBB_INBOX_PR, type FlagEvidence } from './shared';
 
@@ -11,7 +12,11 @@ export const basketball = {
     },
     'wnba': {
         // the player page and the board's Season vs Current view carry 'wnba-current-impact' ('on' since NM-0434)
-        leagues: ['wnba'], routes: ['/wnba', '/wnba/teams', WNBA_PLAYER, '/wnba/leaderboards?season=2026&impact=current'], reads: namespace('wnba'),
+        leagues: ['wnba'], routes: ['/wnba', '/wnba/teams', WNBA_PLAYER, '/wnba/leaderboards?season=2026&board=impact&impact=current'], reads: namespace('wnba'),
+        selectors: {
+            [WNBA_PLAYER]: '#impact-table:has(tr[data-flag="wnba-current-impact"] td:not(:empty))',
+            '/wnba/leaderboards?season=2026&board=impact&impact=current': 'body:has(#lb-impact option[data-flag="wnba-current-impact"]:checked) #lb-table[data-board="impact"]',
+        },
         sources: ['processor: GET /wnba/<id>/process'],
         gates: [BASKETBALL_SIGNOFF], prs: [332], evidence: [595],
     },
@@ -45,6 +50,9 @@ export const basketball = {
     'bball-best-games': {
         leagues: BB, routes: ['/nba/best-games', '/mbb/best-games'],
         reads: [...games(['game_excitement', 'schedule']), ...stats(['team_group_seasons', 'group_seasons'], COLLEGE)], prs: [470, 902], evidence: [596],
+    },
+    'bball-daily': {
+        leagues: PRO, routes: ['/nba/daily', '/wnba/daily'], reads: games(['current_impact', 'player_impact', 'game_lines'], PRO), prs: [945],
     },
     'bball-bracketology': {
         leagues: COLLEGE, routes: ['/mbb/bracketology', '/wbb/bracketology'],
@@ -200,6 +208,15 @@ export const basketball = {
         leagues: BB, // 2026: the 2027 WAR run covered 90 teams on 2026-12-05, not Duke, and the ladder hides with no tiers
         routes: [NBA_TEAM, '/mbb/team/150?season=2026&tiers=d1'], reads: stats(['roster_tiers', 'roster_tier_shape']), prs: [505], evidence: [596],
     },
+    'bball-schedule-effect': {
+        leagues: COLLEGE, routes: ['/mbb/team/150?season=2025#schedule-effect', '/wbb/team/2579?season=2025#schedule-effect'],
+        reads: stats(['team_adjustment_ledger'], COLLEGE), releases: ['mbb_team_adjustment_ledger', 'wbb_team_adjustment_ledger'], prs: [948],
+        samples: [
+            { read: 'mbb/team_adjustment_ledger', season: 2025, filter: { team_id: 150 }, columns: ledgerColumns, metrics: ['adj_em'] },
+            { read: 'wbb/team_adjustment_ledger', season: 2025, filter: { team_id: 2579 }, columns: ledgerColumns, metrics: ['adj_em'] },
+        ],
+        todo: 'Verify both Data API ledgers after first load and compare the season splits with the preview release rows.',
+    },
     'bball-two-for-one': {
         leagues: PRO, routes: ['/nba/team/1610612751?season=2026#two-for-one', '/nba/game/401810492#plays'], // the game: four marked plays
         reads: [...stats(['possessions'], PRO), ...games(['schedule_crosswalk'], PRO)], gates: ['owner-decision'], prs: [868],
@@ -228,7 +245,7 @@ export const basketball = {
         sources: ['GitHub release sportsdataverse/nba-cap-data nba_cap_sheets: gop_team_cap.json (private, read with NBA_CAP_DATA_TOKEN)'],
         prs: [831],
         todo: 'set the NBA_CAP_DATA_TOKEN Worker secret (a read-only fine-grained token on sportsdataverse/nba-cap-data) before the '
-            + 'route renders; the sheet itself needs a Plus or admin viewer (owner D5), so the evidence check sees the Plus card otherwise',
+            + 'route renders; the sheet itself needs a Plus or admin viewer (owner D5), so confirm a populated grid with the entitled test customer',
     },
     'bball-poe': {
         leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, '/nba/game/401811022'], reads: stats(['shot_quality_game', 'shot_quality_season']), prs: [470], evidence: [596],
@@ -388,17 +405,18 @@ export const basketball = {
     // sees them with no entitlement: no `requires: ['pro']`, whose flag-ready email line would tell them to set one.
     'bball-props': {
         leagues: ['nba', 'wnba', 'mbb'], routes: [NBA_FINAL, MBB_FINAL], reads: games(['player_props'], ['nba', 'wnba', 'mbb']), prs: [470],
-        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
+        todo: 'Verify populated lines with the Pro test customer. Guest screenshots omit the paid panel.',
     },
     'bball-lines': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_lines', 'rated_priors']), prs: [470],
-        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
+        todo: 'Verify populated lines with the Pro test customer. Guest screenshots omit the paid panel.',
     },
     'bball-pbp-controls': {
         leagues: BB, routes: [NBA_FINAL, `${MBB_FINAL}?order=desc`], reads: [], sources: ['the page\'s own plays'], prs: [470],
     },
     'bball-latest-strip': {
         leagues: BB, routes: [NBA_FINAL], reads: [], sources: ['the page\'s own plays; refetches the page every 30 s while live'], prs: [470],
-        gates: ['live-game-check'], todo: 'renders only on a live game: the sample page is a final, so P3 needs a live game id',
+        selectors: { [NBA_FINAL]: 'body:not(:has([data-flag="bball-latest-strip"])) #players-panel' },
+        gates: ['live-game-check'], todo: 'Verify the live strip and refresh cadence during a live NBA game. A final checks absence only.',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

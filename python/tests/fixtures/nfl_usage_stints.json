@@ -1,0 +1,36 @@
+[
+  {
+    "season": 2025,
+    "pos_team_id": 21,
+    "pos_team": "Philadelphia Eagles",
+    "player_id": "4429013",
+    "player_name": "Tank Bigsby",
+    "position_group": "RB",
+    "games": 11,
+    "touch_share": 0.12287334593572778,
+    "target_share": 0.012269938650306749,
+    "first_down_share": 0.1,
+    "opportunities": 66,
+    "touches": 65,
+    "rz_touches": 19,
+    "epa_per_opportunity": 0.11874336198084304,
+    "success_rate": 0.48484848484848486
+  },
+  {
+    "season": 2025,
+    "pos_team_id": 30,
+    "pos_team": "Jacksonville Jaguars",
+    "player_id": "4429013",
+    "player_name": "Tank Bigsby",
+    "position_group": "RB",
+    "games": 1,
+    "touch_share": 0.10204081632653061,
+    "target_share": 0.0,
+    "first_down_share": 0.05263157894736842,
+    "opportunities": 5,
+    "touches": 5,
+    "rz_touches": 1,
+    "epa_per_opportunity": -0.062370892037870364,
+    "success_rate": 0.4
+  }
+]

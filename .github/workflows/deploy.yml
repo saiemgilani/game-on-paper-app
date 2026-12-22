@@ -118,13 +118,28 @@ jobs:
       # is already live here, so a failure fails this run loudly and rolls nothing back (and no flag-evidence run
       # follows a failed deploy). The API half is the smoke-api job.
       - name: Smoke check the site
+        id: smoke
         timeout-minutes: 10
         working-directory: astro
         env:
           # the key of the zone's CI skip rule (the flag-evidence job's), sent as the cookie gop_evidence: without
           # it Cloudflare challenges the runner, and the check fails saying so
           SMOKE_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
-        run: node scripts/smoke-check.mjs
+        run: |
+          set -o pipefail
+          node scripts/smoke-check.mjs | awk '
+            /^::warning title=Smoke check skipped::/ { skipped++ }
+            { print }
+            END {
+              if (skipped) {
+                print "incomplete=true" >> ENVIRON["GITHUB_OUTPUT"]
+                print "Web smoke checks skipped due to ESPN outage — " skipped ". Recheck after recovery." >> ENVIRON["GITHUB_STEP_SUMMARY"]
+              }
+            }'
+      # The resolver reads this step through the exact attempt's jobs endpoint.
+      - name: Incomplete Web smoke coverage
+        if: steps.smoke.outputs.incomplete == 'true'
+        run: echo "Require a complete smoke check before certifying flag evidence."
 
   deploy-api:
     # GitHub Environment 'production' (main only, no reviewers; owner 2026-12-15, ACC-2026-0183): the SSH, admin and deploy
@@ -284,6 +299,7 @@ jobs:
           # the API host's pinned key, as in deploy-api above: replace both together
           echo "gop-api ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtbUCULJ6s6NsqIFsDujPRg4JZD7tKhSZQuCqNPBKwF" > ~/.ssh/known_hosts
       - name: Smoke check the API
+        id: smoke
         env:
           SSH_HOST: ${{ secrets.API_HOST }}
           SSH_USER: ${{ secrets.API_USERNAME }}
@@ -291,7 +307,20 @@ jobs:
         # the script arrives on stdin (bash -s), so nothing is left on the host; it reads the API token from the
         # deployed .env there and never prints it
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o HostKeyAlias=gop-api -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" bash -s < scripts/api-host/gop-api-smoke.sh
+          set -o pipefail
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o HostKeyAlias=gop-api -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" bash -s < scripts/api-host/gop-api-smoke.sh | awk '
+            /^::warning title=API smoke skipped::/ { skipped++ }
+            { print }
+            END {
+              if (skipped) {
+                print "incomplete=true" >> ENVIRON["GITHUB_OUTPUT"]
+                print "API smoke checks skipped due to ESPN outage — " skipped ". Recheck after recovery." >> ENVIRON["GITHUB_STEP_SUMMARY"]
+              }
+            }'
+      # The resolver reads this step through the exact attempt's jobs endpoint.
+      - name: Incomplete API smoke coverage
+        if: steps.smoke.outputs.incomplete == 'true'
+        run: echo "Require a complete smoke check before certifying flag evidence."
 
   generation-bump:
     # A deploy that changes the python/CACHE_GENERATION value re-keys every settled final's processed copy, and a cached

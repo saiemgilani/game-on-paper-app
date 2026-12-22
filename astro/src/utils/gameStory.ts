@@ -220,3 +220,8 @@ export function storyFromRows(rows: GameStoryRows): GameStory | null {
         performers: rows.performers as StoryPerformer[],
     };
 }
+
+/** Whole stories are unaffected by the partial play-by-play rollout. */
+export function visibleStory(view: StoryView | null, allowPartial: boolean): StoryView | null {
+    return view?.partial && !allowPartial ? null : view;
+}

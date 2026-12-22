@@ -16,7 +16,7 @@ if (!at || !ngsLive((f) => isFeatureEnabled(f, Astro.locals))) {
     return Astro.rewrite("/404");
 }
 const { board, season } = at;
-// 'football-count-grouping' (preview): the whole-number columns (Att, Yds, RYOE…) grouped by thousands
+// 'football-count-grouping': the whole-number columns (Att, Yds, RYOE…) grouped by thousands
 const groupCounts = isFeatureEnabled('football-count-grouping', Astro.locals);
 const week = ngsWeek(Astro.url.searchParams, season);
 const sortParam = Astro.url.searchParams.get("sort");
