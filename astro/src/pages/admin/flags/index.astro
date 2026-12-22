@@ -6,13 +6,13 @@ import GenericPage from "../../../layouts/GenericPage.astro";
 import { FLAGS } from "../../../utils/features";
 import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig } from "../../../utils/adminAuth";
-import { adminStore, cardFromIndex, gateStamps, gateStates, noteStamp, loadIndex, readAll, tabDigest, tally, type FlagStore, type Tally } from "../../../utils/flagVotes";
+import { evidenceRevision, evidenceQueue, EVIDENCE_WORKFLOW, adminStore, cardFromIndex, gateStamps, gateStates, noteStamp, loadIndex, readAll, tabDigest, tally, type FlagStore, type Tally } from "../../../utils/flagVotes";
 
 export const prerender = false;
 
 const flags = Object.keys(FLAGS).filter((f) => FLAGS[f] === "preview").sort();
 const kv = adminStore();
-const index = await loadIndex();
+const [index, queue] = await Promise.all([loadIndex(), evidenceQueue()]);
 const cfg = adminAuthConfig();
 const owner = cfg.mode === "accounts" ? cfg.accounts.find((a) => a.role === "owner")?.u ?? null : null;
 const now = Date.now();
@@ -24,8 +24,8 @@ if (kv) {
 }
 const empty: FlagStore = { votes: [], overrides: [], gates: {}, note: null };
 
-type Row = { flag: string; leagues: string[]; statuses: Record<string, string | null>; gatesCleared: number; gatesTotal: number; t: Tally; age: string };
-const hours = (iso?: string) => (iso ? Math.round((now - Date.parse(iso)) / 3_600_000) : null);
+type Row = { flag: string; leagues: string[]; statuses: Record<string, string | null>; gatesCleared: number; gatesTotal: number; t: Tally; age: string; revision: string; commit: string };
+const hours = (iso?: string) => (typeof iso === "string" && Number.isFinite(Date.parse(iso)) ? Math.round((now - Date.parse(iso)) / 3_600_000) : null);
 const rows: Row[] = await Promise.all(flags.map(async (flag) => {
   const entry = index?.flags?.[flag];
   const card = cardFromIndex(entry);
@@ -36,6 +36,8 @@ const rows: Row[] = await Promise.all(flags.map(async (flag) => {
   const t = tally({ card, digest, gates, note: s.note, votes: s.votes, overrides: s.overrides, owner, now });
   const h = hours(entry?.generated_at);
   return { flag, leagues: FLAG_EVIDENCE[flag]?.leagues ?? [], statuses: entry?.statuses ?? {}, gatesCleared: Object.values(gates).filter(Boolean).length,
+    revision: await evidenceRevision(entry, FLAG_EVIDENCE[flag], index?.commit),
+    commit: typeof entry?.commit === "string" ? entry.commit.slice(0, 8) : "",
     gatesTotal: gateNames.length, t, age: h === null ? "no card" : `${h} h` };
 }));
 const approved = rows.filter((r) => r.t.state === "approved");
@@ -69,7 +71,11 @@ const voteLine = (t: Tally) => {
   </div>
   <p class="small text-body-secondary mb-2" id="fl-summary">
     {flags.length} in preview · {counts["approved"]} approved · {counts["ready for votes"]} ready for votes · {counts["failing"]} failing · {counts["incomplete"]} incomplete.
-    {index?.generated_at ? ` Evidence index from ${index.generated_at.slice(0, 16).replace("T", " ")} UTC.` : ""}
+    {typeof index?.generated_at === "string" ? ` Evidence index from ${index.generated_at.slice(0, 16).replace("T", " ")} UTC.` : ""}
+  </p>
+  <p class="small text-body-secondary mb-2">
+    <a href={EVIDENCE_WORKFLOW}>Evidence workflow</a> · {queue} · {rows.filter(r => r.revision === "Missing").length} missing cards.
+    Revisions compare each card with the latest published index. Unverified cards predate input tracking.
   </p>
   {!index && <div class="alert alert-warning py-2 small" role="status">The evidence index could not be read, so every flag shows as incomplete. Run the <code>flag-evidence</code> workflow, or try again in a few minutes.</div>}
   {!kv && <div class="alert alert-warning py-2 small" role="status">Votes aren't set up yet: the GOP_ADMIN KV namespace is not bound.</div>}
@@ -103,7 +109,7 @@ const voteLine = (t: Tally) => {
           {["E1", "E2", "E3", "E4"].map((k) => <td><span class={`badge ${badge(r.statuses[k])}`}>{label(r.statuses[k])}</span></td>)}
           <td class="small">{r.gatesTotal ? `${r.gatesCleared}/${r.gatesTotal}` : "-"}</td>
           <td class="small">{voteLine(r.t)}</td>
-          <td class="small text-nowrap">{r.age}</td>
+          <td class="small">{r.age} <code>{r.commit}</code>{r.revision && <div>{r.revision}</div>}</td>
           <td><span class={`badge ${STATE_BADGE[r.t.state]}`}>{r.t.state}</span></td>
         </tr>
       ))}
@@ -121,7 +127,7 @@ const voteLine = (t: Tally) => {
           {r.gatesTotal > 0 && <span class="badge bg-light text-body border">Gates {r.gatesCleared}/{r.gatesTotal}</span>}
         </div>
         <div class="small">Votes: {voteLine(r.t)}</div>
-        <div class="d-flex align-items-center mt-1"><span class={`badge ${STATE_BADGE[r.t.state]}`}>{r.t.state}</span><span class="small text-body-secondary ms-auto">card {r.age}</span></div>
+        <div class="d-flex align-items-center mt-1"><span class={`badge ${STATE_BADGE[r.t.state]}`}>{r.t.state}</span><span class="small text-body-secondary ms-auto">card {r.age} <code>{r.commit}</code> {r.revision}</span></div>
       </li>
     ))}
   </ul>

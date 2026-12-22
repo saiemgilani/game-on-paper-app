@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // The nightly flag evidence job (.github/workflows/flag-evidence.yml): one evidence card per 'preview' flag in
 // src/utils/flagEvidence.ts, written as <out>/<flag>/evidence.json plus shared screenshots and an index.json.
 // Spec: ClaudeCowork specs/2026-12-03-gop-flag-approval-votes-design.md §2 (checks E1-E6, E10; the Flags tab joins
@@ -74,7 +75,8 @@ try {
 
 // each flag's own comment in its owner file, carried on its card and index entry (what the ready-to-proof email says it does)
 const FEATURES_SRC = flagSource(ASTRO);
-const wanted = opt.flags ? opt.flags.split(',').map((s) => s.trim()).filter(Boolean) : Object.keys(FLAG_EVIDENCE);
+const previewFlags = Object.keys(FLAGS).filter(f => FLAGS[f] === 'preview');
+const wanted = opt.flags ? opt.flags.split(',').map((s) => s.trim()).filter(Boolean) : previewFlags;
 const missing = wanted.filter((f) => !FLAG_EVIDENCE[f]);
 if (missing.length) { console.error(`not in the manifest: ${missing.join(', ')}`); process.exit(2); }
 const flags = wanted.filter((f) => FLAGS[f] === 'preview');
@@ -676,7 +678,7 @@ let index;
 function writeCards() {
 // the top level describes this run only: a partial run's publish merges its flags into an index other runs wrote,
 // so each flags[] entry carries its own method, note and reason
-index = { generated_at, base: BASE, commit, method: METHOD, ...methodNote, flags: {} };
+index = { generated_at, base: BASE, commit, previewFlags, method: METHOD, ...methodNote, flags: {} };
 for (const flag of flags) {
     const checks = { E1: e1(flag), E2: e2(flag), E3: e3(flag), E4: e4(flag), E6: e6(flag), E10: { status: 'pass', generated_at } };
     const E5 = e5(flag);
@@ -692,7 +694,8 @@ for (const flag of flags) {
     writeFileSync(join(OUT, flag, 'evidence.json'), JSON.stringify(card, null, 1) + '\n');
     // per flag, so a partial run's merged index never makes an untouched flag look fresh
     // method, note and reason per flag: a partial run merges these entries into an index other runs wrote
-    index.flags[flag] = { generated_at, commit, method: METHOD, ...methodNote, summary: card.summary, routes: entries[flag].routes, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
+    const manifestDigest = createHash('sha256').update(JSON.stringify(entries[flag])).digest('hex');
+    index.flags[flag] = { generated_at, commit, manifestDigest, method: METHOD, ...methodNote, summary: card.summary, routes: entries[flag].routes, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
 }
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
 }

@@ -62,7 +62,7 @@ jobs:
   evidence:
     needs: gate
     if: needs.gate.outputs.run == 'true'
-    # job-level, so a deploy whose gate says no never touches a running job; one run waits, none is cancelled
+    # GitHub keeps the active job and replaces an older pending job with the latest pending one.
     concurrency:
       group: flag-evidence
       cancel-in-progress: false
@@ -225,7 +225,7 @@ jobs:
         run: |
           src="$RUNNER_TEMP/flag-evidence"
           wt="$RUNNER_TEMP/pr-previews"
-          if [ ! -f "$src/index.json" ]; then echo "no cards were written: nothing to publish"; exit 0; fi
+          if [ ! -f "$src/index.json" ]; then echo "no cards were written: nothing to publish"; exit 1; fi
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
           echo "::add-mask::$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
           git init -q "$wt"
@@ -237,6 +237,9 @@ jobs:
           # blobless and sparse: only flag-evidence/ is written, never the PRs' media
           g config core.sparseCheckout true
           printf '/flag-evidence/\n' > "$wt/.git/info/sparse-checkout"
+          verify() {
+            node astro/scripts/check-evidence-coverage.mjs "$wt/flag-evidence/index.json" "$src/index.json" "$(git rev-parse HEAD)" "$FLAGS_INPUT"
+          }
           stage() {
             if [ -z "$FLAGS_INPUT" ]; then
               rm -rf "$wt/flag-evidence"
@@ -257,6 +260,7 @@ jobs:
                 fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify({ ...run, flags: { ...old.flags, ...run.flags } }, null, 1) + "\n");
               ' "$wt/flag-evidence" "$src/index.json"
             fi
+            verify
             g add -A flag-evidence
           }
           if g fetch -q --filter=blob:none origin pr-previews; then g checkout -q --detach FETCH_HEAD; else g checkout -q --orphan pr-previews; fi
@@ -273,4 +277,5 @@ jobs:
             stage
             g commit -qm "chore(previews): flag evidence $(date -u +%Y-%m-%dT%H:%MZ)"
           done
+          verify >> "$GITHUB_STEP_SUMMARY"
           echo "published https://raw.githubusercontent.com/${{ github.repository }}/$(g rev-parse HEAD)/flag-evidence/index.json" >> "$GITHUB_STEP_SUMMARY"
