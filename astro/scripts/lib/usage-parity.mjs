@@ -12,8 +12,8 @@ function identity(row) {
     return id(row.pos_team_id) && player ? row.pos_team_id + '/' + player : null;
 }
 
-function complete(body) {
-    return Array.isArray(body?.data) && body.data.length > 0 && body.data.length < limit
+function complete(body, allowEmpty = false) {
+    return Array.isArray(body?.data) && (allowEmpty || body.data.length > 0) && body.data.length < limit
         && body.count === body.data.length && body.next === null;
 }
 
@@ -72,9 +72,11 @@ export function compareUsage(season, games, published) {
 }
 
 // A matching board can still be missing the same game as the credits. Check both franchises independently.
-function coverage(season, games, schedule) {
+function coverage(season, games, schedule, onGap) {
     if (!complete(schedule)) return { reason: 'empty or incomplete NFL schedule' };
-    if (!complete(games)) return { reason: 'empty or incomplete game credits' };
+    // A complete empty response means every final lacks credits. Only a
+    // truncated response makes it unsafe to identify individual gaps.
+    if (!complete(games, true)) return { reason: 'incomplete game credits' };
     const seen = new Set(), finals = new Map();
     for (const row of schedule.data) {
         if (row?.season !== season || !id(row.game_id) || ![1, 2, 3].includes(row.season_type_id)
@@ -101,7 +103,8 @@ function coverage(season, games, schedule) {
         }
     }
     let missingGames = 0, partialGames = 0;
-    for (const { credited } of finals.values()) {
+    for (const [game, { credited }] of finals) {
+        if (!credited || credited.size < 2) onGap?.(game);
         if (!credited) missingGames++;
         else if (credited.size < 2) partialGames++;
     }
@@ -110,17 +113,53 @@ function coverage(season, games, schedule) {
     return { ...counts, reason: `NFL schedule: ${missingGames} missing, ${partialGames} one-sided, ${unexpected.size} unexpected games` };
 }
 
-export async function checkUsage(api, season, getJson) {
+export async function checkUsage(api, season, getJson, onGap) {
     const columns = 'season,pos_team_id,player_id,player_name,touches,opportunities,team_touches,';
     const query = (table, rest) => getJson(`${api}nfl/${table}?season=${season}&select=${columns}${rest}&limit=${limit}`);
     const games = await query('adv_player_usage', 'game_id,season_type');
     const board = await query('usage_players', 'games,touch_share');
+    // Preserve flag evidence's fail-fast behavior. Only the operator monitor
+    // needs a schedule if the season board is unavailable.
     const failed = [games, board].find(result => result.status !== 200);
-    if (failed) return { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + failed.status };
+    if (failed && (!onGap || games.status !== 200)) {
+        return { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + failed.status };
+    }
     const schedule = await getJson(`${api}nfl/espn_schedule?season=${season}&select=season,game_id,season_type_id,completed,home_id,away_id&limit=${limit}`);
-    const parity = compareUsage(season, games.body, board.body);
-    const { reason, ...counts } = schedule.status === 200 ? coverage(season, games.body, schedule.body)
+    const parity = board.status === 200 ? compareUsage(season, games.body, board.body)
+        : { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + board.status };
+    const { reason, ...counts } = schedule.status === 200 ? coverage(season, games.body, schedule.body, onGap)
         : { reason: 'NFL schedule HTTP ' + schedule.status };
     const result = { ...parity, ...counts, parity: parity.status };
     return reason ? { ...result, status: 'fail', reason: reason + '; ' + parity.reason } : result;
+}
+
+// nfl-raw stores ESPN summaries. Plays belong to the drive list, not the root.
+export function rawGameState(game, data) {
+    if (String(data?.header?.id) !== game) return 'wrong game';
+    const complete = data.header.competitions?.[0]?.status?.type?.completed;
+    if (complete !== true) return 'not final';
+    const drives = data.drives?.previous;
+    return Array.isArray(drives) && drives.some(d => Array.isArray(d?.plays) && d.plays.some(play => id(play?.id)))
+        ? 'final with plays' : 'no plays';
+}
+
+// Only the operator monitor incurs the extra metadata reads. Retry a moving
+// snapshot once and withhold mixed counts if ingestion is still running.
+export async function monitorUsage(api, season, getJson) {
+    async function version() {
+        const meta = await getJson(api + 'meta');
+        if (meta.status !== 200) return null;
+        const stamps = ['adv_player_usage', 'usage_players', 'espn_schedule']
+            .map(name => meta.body?.datasets?.['nfl.' + name]);
+        return stamps.every(s => typeof s === 'string' && Number.isFinite(Date.parse(s))) ? stamps.join('/') : null;
+    }
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const before = await version();
+        const gaps = [];
+        const result = await checkUsage(api, season, getJson, game => gaps.push(game));
+        const after = await version();
+        if (!before || !after) return { result: { ...result, status: 'fail', metadata: 'unavailable' }, gaps };
+        if (before === after) return { result, gaps };
+    }
+    return { result: { status: 'fail', reason: 'ingest changed during comparison' }, gaps: [] };
 }
