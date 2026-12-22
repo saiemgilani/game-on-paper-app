@@ -333,6 +333,8 @@ describe('POST /billing/webhook', () => {
         expect(await kv.get('bill:evt:evt_invalid_sub')).toBeNull();
         // No marker was written, so a valid redelivery can still apply.
         expect(await (await deliver({ ...event, data: { object: { id: 'sub_1' } } })).text()).toBe('ok');
+        // Stripe's current subscription is active even when an older deletion is delivered late.
+        expect(await ent('buyer@example.com')).toMatchObject({ tier: 'plus', sub: 'sub_1' });
     });
 
     test('unhandled subscription event types retain normal acknowledgement and duplicate handling', async () => {
