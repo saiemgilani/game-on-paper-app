@@ -2785,3 +2785,5 @@ edited. Per league (`nba`, `wnba`):
 
 **Used by:** `test/twoForOne.test.ts`. **To regenerate:** the same filters over a newer release and `two_for_one_summary` on it; the
 rendered cells the test types by hand change with the rows.
+
+- `season-summary-leaders.json.gz` — SportsDataverse Data API, 2026-12-21. Ohio State (CFB 194) and Kansas City (NFL 12), season 2025. First team_summaries row and team_id, player_id, season and plays from the first passing, rushing and receiving row ordered by descending plays.
