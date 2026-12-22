@@ -2814,6 +2814,7 @@ edited. Per league (`nba`, `wnba`):
 rendered cells the test types by hand change with the rows.
 
 - `season-summary-leaders.json.gz` — SportsDataverse Data API, 2026-12-21. Ohio State (CFB 194) and Kansas City (NFL 12), season 2025. First team_summaries row and team_id, player_id, season and plays from the first passing, rushing and receiving row ordered by descending plays.
+- `drive-summary-returns.json` — `espn_cfb_pbp` 2025 release file, read 2026-12-22. Games 401752665, 401752802, 401756963 and 401757261: every drive's team, start period, start and end clocks and result, and the last scoring play of each scoring drive, in the shape of the payload's `driveSummary` (`teams` holds the drive count only). **Used by:** `test/driveSummary.render.test.ts`, whose counts were made by hand from the drive lists.
 
 ### NFL usage release
 `nfl-season-usage.json` contains complete player-team slices of the Data API's
