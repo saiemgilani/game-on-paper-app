@@ -154,6 +154,24 @@ export const football = {
         leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/espn_pbp?season={season}'],
         gates: ['owner-decision'], prs: [801],
     },
+    'nfl-team-breakdowns': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
+        gates: ['owner-decision'], prs: [906],
+        todo: 'sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; '
+            + 'until then the read 404s and the page has no panel',
+    },
+    'nfl-special-teams-phase': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/special_teams_phase'],
+        gates: ['owner-decision'], prs: [906],
+        todo: 'sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; '
+            + 'until then the read 404s and the page has no panel',
+    },
+    'defender-play-credits': {
+        // the 2016 game has no ESPN defensive box: its Defense section is the play-by-play's
+        leagues: ['cfb', 'nfl'], routes: ['/nfl/game/401873094', '/game/400869270', '/nfl/game/401671789'], reads: [],
+        sources: ['processor: GET /{league}/{id}/process (advBoxScore.defensive_players)'],
+        gates: ['owner-decision'], prs: [906],
+    },
     'player-pass-direction': {
         leagues: ['cfb', 'nfl'], routes: ['/players/5141629?season=2026', '/nfl/players/3139477?season=2025'],
         reads: ['cfb/pbp?season={season}', 'nfl/espn_pbp?season={season}'], gates: ['owner-decision'], prs: [811],

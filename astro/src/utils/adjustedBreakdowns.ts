@@ -7,7 +7,14 @@
  * The table shows `_shrunk` and its rank, and says which value it shrinks: "Adjusted" when adjusting each play for the
  * opponent made the breakdown more reliable (split-half, 2014-2023), "Raw" when it did not and the raw value is shrunk
  * instead. That tier is read from the row itself (a non-null `_adj`), so it follows the release, never a copy here.
+ *
+ * Behind 'nfl-team-breakdowns': the NFL team-season page's Team Breakdowns table, the same table on the NFL producer's
+ * `nfl_adjusted_breakdowns` (sdv-py `nfl_adjusted_breakdowns`, served as nfl/adjusted_breakdowns; regular season, 1999
+ * on). There, no breakdown passed the producer's bar for publishing it adjusted for opponents (split-half, 2014-2023), so
+ * every `_adj` is null and each value is a raw one shrunk toward the league average: the NFL table is not called adjusted
+ * and carries no tier marks.
  */
+import type { League } from './league';
 import type { MetricFormat } from './misc';
 
 export type Side = 'off' | 'def';
@@ -60,14 +67,45 @@ export const BREAKDOWNS: Breakdown[] = [
     { key: 'iso_ppp', label: 'EPA/Success', hover: 'EPA per successful play (how big the successes are)', format: 'num2', sides: ['def'] },
 ];
 
+/**
+ * The breakdowns and sides the NFL release publishes: the 17 whose split-half reliability on 2014-2023 regular seasons
+ * passed. A pass includes sacks and a run includes scrambles; success is EPA above 0; an explosive play is a pass worth
+ * at least 2.4 EPA or a run worth at least 1.8; a standard down is first down, second and under 8, third or fourth and
+ * under 5 (sdv-py `nfl_adjusted_breakdowns`).
+ */
+export const NFL_BREAKDOWNS: Breakdown[] = [
+    { key: 'epa_all', label: 'EPA/Play', hover: 'EPA per play, every pass and run outside garbage time', format: 'num2', sides: BOTH },
+    { key: 'epa_pass', label: 'Passing', hover: 'EPA per pass play, sacks included', format: 'num2', sides: ['off'], sub: true },
+    { key: 'epa_rush', label: 'Rushing', hover: 'EPA per run play, scrambles included', format: 'num2', sides: ['off'], sub: true },
+    { key: 'epa_early_down', label: 'Early Downs', hover: 'EPA per play on first and second down', format: 'num2', sides: BOTH, sub: true },
+    { key: 'epa_standard_down', label: 'Standard Downs', hover: 'EPA per play on first down, second and under 8, and third or fourth and under 5', format: 'num2', sides: ['off'], sub: true },
+    { key: 'epa_passing_down', label: 'Passing Downs', hover: 'EPA per play on second and 8 or more, and third or fourth and 5 or more', format: 'num2', sides: ['off'], sub: true },
+    { key: 'epa_first_half', label: '1st Half', hover: 'EPA per play in the first half', format: 'num2', sides: ['off'], sub: true },
+    { key: 'epa_q4', label: '4th Quarter', hover: 'EPA per play in the fourth quarter, outside garbage time', format: 'num2', sides: ['off'], sub: true },
+    { key: 'success_all', label: 'Success Rate', hover: 'Share of plays worth more than 0 EPA', format: 'pct', sides: BOTH },
+    { key: 'success_pass', label: 'Passing', hover: 'Success rate on pass plays, sacks included', format: 'pct', sides: ['off'], sub: true },
+    { key: 'success_rush', label: 'Rushing', hover: 'Success rate on run plays, scrambles included', format: 'pct', sides: BOTH, sub: true },
+    { key: 'success_late_down', label: 'Late Downs', hover: 'Success rate on third and fourth down', format: 'pct', sides: ['off'], sub: true },
+    { key: 'explosive_rate', label: 'Explosive Play Rate', hover: 'Share of plays that are explosive: passes worth at least 2.4 EPA, runs at least 1.8', format: 'pct', sides: ['off'] },
+];
+
+/** The NFL release's first season (nflverse play-by-play starts there). */
+export const NFL_BREAKDOWNS_FIRST_SEASON = 1999;
+
+/** The breakdowns a league's table draws, one row each. */
+export const breakdownsOf = (league: League): Breakdown[] => (league === 'nfl' ? NFL_BREAKDOWNS : BREAKDOWNS);
+/** The first season a league's release covers: no read before it. */
+export const breakdownsFirstSeason = (league: League): number => (league === 'nfl' ? NFL_BREAKDOWNS_FIRST_SEASON : BREAKDOWNS_FIRST_SEASON);
+
 /** One team-season row of `adjusted_breakdowns`: ids plus `<key>_<side>_<raw|adj|shrunk|n|rank>` numbers. */
 export type BreakdownRow = Record<string, unknown> & { season?: number; team_id: string | number };
 
-/** The columns `retrieveTeamAdjustedBreakdowns` asks for: the ones the table reads. */
-export const BREAKDOWN_COLUMNS: string[] = [
+/** The columns `retrieveTeamAdjustedBreakdowns` asks for: the ones the league's table reads. */
+export const breakdownColumns = (league: League): string[] => [
     'season', 'team_id',
-    ...BREAKDOWNS.flatMap((b) => b.sides.flatMap((s) => ['adj', 'shrunk', 'n', 'rank'].map((x) => `${b.key}_${s}_${x}`))),
+    ...breakdownsOf(league).flatMap((b) => b.sides.flatMap((s) => ['adj', 'shrunk', 'n', 'rank'].map((x) => `${b.key}_${s}_${x}`))),
 ];
+export const BREAKDOWN_COLUMNS: string[] = breakdownColumns('cfb');
 
 export interface BreakdownCell {
     value: number;
@@ -91,8 +129,8 @@ export function breakdownCell(row: BreakdownRow | null | undefined, key: string,
 }
 
 /** Whether the row rates the team in anything the table shows (no rated cell: no table). */
-export function hasBreakdowns(row: BreakdownRow | null | undefined): boolean {
-    return BREAKDOWNS.some((b) => b.sides.some((s) => breakdownCell(row, b.key, s) !== null));
+export function hasBreakdowns(row: BreakdownRow | null | undefined, league: League = 'cfb'): boolean {
+    return breakdownsOf(league).some((b) => b.sides.some((s) => breakdownCell(row, b.key, s) !== null));
 }
 
 export const TIER_HOVER: Record<Tier, string> = {

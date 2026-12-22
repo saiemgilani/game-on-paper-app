@@ -35,7 +35,7 @@ const fakeAstro = (flag: boolean, year = '2025') => ({
 }) as any;
 
 describe('loadSeasonTeam behind cfb-special-teams-phase', () => {
-    test('on: one read for the team-season; off, before 2014 or the NFL: no read', async () => {
+    test('on: one read for the team-season; off, before 2014 or the NFL (its own flag): no read', async () => {
         const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
         reads.length = 0;
         const on: any = await loadSeasonTeam(fakeAstro(true), 'cfb');

@@ -1,6 +1,6 @@
 ---
 import type { SDVTeamSummary } from '../../resources/sdv';
-import { NOISY_HOVER, PER_PLAY_FORMAT, PHASES, fieldGoalCell, phaseCell, signedRampClass, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
+import { NFL_NOISY_HOVER, NOISY_HOVER, PER_PLAY_FORMAT, fieldGoalCell, phaseCell, phasesOf, signedRampClass, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
 import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
 import { formatMetricValue, formatRank } from '../../utils/misc';
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
@@ -12,21 +12,27 @@ interface Props {
 }
 
 const { row, summary } = Astro.props;
-const teamCount = teamCountOf(summary ?? null, Astro.locals.league ?? DEFAULT_LEAGUE);
+const league = Astro.locals.league ?? DEFAULT_LEAGUE;
+const nfl = league === 'nfl';
+const teamCount = teamCountOf(summary ?? null, league);
 const fg = fieldGoalCell(row);
 const total = typeof row.st_epa_per_game === 'number' ? row.st_epa_per_game : null;
 // a null total never shows the release's trailing rank
 const totalRank = total !== null && typeof row.st_rank === 'number' ? row.st_rank : null;
 // replaces the page's pool sentence: these tables count punts, kickoffs and field goals, not passes and rushes
-const POOL_NOTE = 'FBS vs FBS games, garbage time dropped by score margin; the whole season, postseason included.';
+const POOL_NOTE = nfl ? 'Regular-season games, garbage time dropped by score margin.'
+    : 'FBS vs FBS games, garbage time dropped by score margin; the whole season, postseason included.';
 // both columns are one edge over an average unit (the producer's shrunk deviation), signed, higher is better for the
 // team rated; the shrunk level itself (e.g. -0.06 per kickoff, better than the -0.09 average) is in the cell's hover
 const caption = 'Both columns are EPA versus an average unit, from the side of the team rated: + is better than '
     + 'average, - worse. Per Kick is that edge per kick, shrunk toward average by the number of kicks; Per Game is the '
     + 'same edge times its kicks per game, and Total sums the four phases. Shading follows the rank and is left off '
     + 'where rank and sign disagree. Field goals: makes over expected per attempt, each kicker shrunk toward the average. Every phase is a weak '
-    + 'signal over one season. Kick returns are marked "noisier": the one phase where shrinking did not make the value '
-    + 'more consistent (checked on 2014-2023), so read their rank loosely. Rank 1 is best; '
+    + 'signal over one season. ' + (nfl
+        ? 'Kickoffs and kick returns are marked "noisier": shrinking did not make either value more consistent (checked on '
+            + '2014-2023), so read their ranks loosely. '
+        : 'Kick returns are marked "noisier": the one phase where shrinking did not make the value '
+            + 'more consistent (checked on 2014-2023), so read their rank loosely. ') + 'Rank 1 is best; '
     + 'a dash means no kicks in that phase (for field goals, no rated attempt).';
 ---
 
@@ -39,13 +45,13 @@ const caption = 'Both columns are EPA versus an average unit, from the side of t
     </Fragment>
 
     <Fragment slot="rows">
-        {PHASES.map((p) => {
+        {phasesOf(league).map((p) => {
             const cell = phaseCell(row, p.key);
             return (
                 <tr data-phase={p.key}>
                     <th scope="row" class="text-left text-nowrap fw-normal">
                         <abbr title={p.hover}>{p.label}</abbr>
-                        {p.noisy && <span class="badge bg-secondary ms-1 text-small" title={NOISY_HOVER}>noisier</span>}
+                        {p.noisy && <span class="badge bg-secondary ms-1 text-small" title={nfl ? NFL_NOISY_HOVER : NOISY_HOVER}>noisier</span>}
                     </th>
                     {cell === null ? (
                         <>
