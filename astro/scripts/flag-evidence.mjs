@@ -526,7 +526,7 @@ async function runBrowser() {
         // the tabs Lighthouse opens keep the telemetry beacon in the page too (CLIENT_LOG_KEEPER): nothing graded reads it here
         if (deployment) chrome.on('response', res => {
             if (res.request().isNavigationRequest() && res.frame() === res.frame().page().mainFrame()) {
-                deployment.observe(paths[k], res);
+                deployment.observe(paths[k], res, 'lighthouse');
             }
         });
         await chrome.addInitScript(CLIENT_LOG_KEEPER);

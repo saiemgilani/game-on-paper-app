@@ -32,6 +32,31 @@ describe('published production evidence', () => {
         expect(publicationProblems(index, commit + '-1', expected)).toContain(name);
         expect(publicationProblems({ ...index, method: 'local-build' }, build, expected)).toContain('index');
     });
+    test('Lighthouse reset between two preview requests is not a site navigation', () => {
+        // Replay the first route in run 51065951961 with the Chrome navigation
+        // sequence observed using Lighthouse 12 on a persistent profile.
+        const route = '/nba/game/401909088';
+        const conflict = vi.fn();
+        const tracker = deploymentTracker(commit, base, conflict);
+        const visit = (url: string) => tracker.observe(route, {
+            status: () => 200, request: () => ({ isNavigationRequest: () => true }), url: () => url,
+            headers: () => url === base + '/preview' + route ? { 'x-gop-preview-version': build } : {},
+        }, 'lighthouse');
+        visit(base + '/preview' + route);
+        visit('chrome://terms/');
+        visit(base + '/preview' + route);
+        expect(tracker.forRoutes([route])).toEqual({ [route]: [build] });
+        expect(tracker.conflicted).toBe(false);
+        visit(base + route);
+        expect(tracker.conflicted).toBe(true);
+        expect(conflict).toHaveBeenCalledWith(expect.objectContaining({ phase: 'lighthouse', reason: 'left-preview' }));
+        const empty = deploymentTracker(commit, base, vi.fn());
+        empty.observe(route, { status: () => 200, request: () => ({ isNavigationRequest: () => true }),
+            url: () => 'chrome://terms/' }, 'lighthouse');
+        empty.forRoutes([route]);
+        expect(empty.conflicted).toBe(true);
+    });
+
     test('a same-SHA redeploy stops the browser phase at the first conflicting navigation', () => {
         const conflict = vi.fn();
         const tracker = deploymentTracker(commit, base, conflict, '51064130640');

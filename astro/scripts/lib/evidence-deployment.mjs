@@ -6,22 +6,25 @@ export function deploymentTracker(commit, base, onConflict, deployId = '') {
     const versions = new Map();
     const seen = new Set();
     let conflict = false;
-    function superseded(route) {
+    function superseded(route, reason, phase) {
         if (conflict) return;
         conflict = true;
-        onConflict({ commit, route, versions: [...seen] });
+        onConflict({ commit, route, versions: [...seen], reason, phase });
     }
     return {
         get conflicted() { return conflict; },
-        observe(route, response) {
+        observe(route, response, phase = 'page') {
             if (!response || !response.request().isNavigationRequest()) return;
             const url = new URL(response.url());
+            // Lighthouse 12 opens this internal page between navigations.
+            // It contributes no version. A real preview document is still required.
+            if (phase === 'lighthouse' && url.href === 'chrome://terms/') return;
             const sameOrigin = url.origin === new URL(base).origin;
             if (!sameOrigin || !/^\/preview(?:\/|$)/.test(url.pathname)) {
                 // Only the admin guard intentionally leaves preview. Never
                 // count a rejected preview cookie's public page as evidence.
                 if (response.status() === 200 && !(sameOrigin && ownerRoute(route) && url.pathname === '/admin/login')) {
-                    superseded(route);
+                    superseded(route, 'left-preview', phase);
                 }
                 return;
             }
@@ -36,12 +39,12 @@ export function deploymentTracker(commit, base, onConflict, deployId = '') {
             seen.add(version);
             // A second successful deployment can serve the same source revision.
             if (seen.size > 1 || !version.startsWith(commit + '-') || (deployId && version !== commit + '-' + deployId)) {
-                superseded(route);
+                superseded(route, version === 'unknown' ? 'unverified-version' : 'unexpected-build', phase);
             }
         },
         forRoutes(routes) {
             for (const route of routes) {
-                if (!versions.has(route.split('#')[0])) superseded(route);
+                if (!versions.has(route.split('#')[0])) superseded(route, 'no-preview-response', 'page');
             }
             return Object.fromEntries(routes.map(r => [r, [...(versions.get(r.split('#')[0]) ?? ['unknown'])]]));
         },
