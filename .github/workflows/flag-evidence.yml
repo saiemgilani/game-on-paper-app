@@ -224,6 +224,11 @@ jobs:
           FLAGS_INPUT: ${{ inputs.flags }}
         run: |
           src="$RUNNER_TEMP/flag-evidence"
+          if [ -f "$src/superseded.json" ]; then
+            echo "::warning::Production changed or was unverified during measurement. Prior evidence retained."
+            echo 'Superseded deployment. Inspect superseded.json in the artifact. No cards published.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           wt="$RUNNER_TEMP/pr-previews"
           if [ ! -f "$src/index.json" ]; then echo "no cards were written: nothing to publish"; exit 1; fi
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"

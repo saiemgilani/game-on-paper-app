@@ -78,5 +78,41 @@ test('a partial refresh retains the prior card revision and reports missing card
     expect(await evidenceQueue()).toBe('Running and queued');
     expect(new URL(feed.mock.calls[0][0]).searchParams.has('branch')).toBe(false);
     vi.stubGlobal('fetch', async () => new Response(null, { status: 403 }));
-    expect(await evidenceQueue()).toBe('Queue unavailable');
+    expect(await evidenceQueue()).toBe('Queue unknown (GitHub HTTP 403)');
+});
+
+test('the measured deployment and current Worker are distinct from the index revision', async () => {
+    const { evidenceRevision } = await import('../src/utils/flagVotes');
+    const { deploymentTracker } = await import('../scripts/lib/evidence-deployment.mjs');
+    const { createHash } = await import('node:crypto');
+    const manifest = FLAG_EVIDENCE[PLAIN];
+    const commit = 'a66ab97c94a69ac18678a4e93a2d6e88c02b77d6';
+    const build = commit + '-50992480069';
+    const route = '/nba/game/401909088';
+    const conflict = vi.fn();
+    const base = 'https://gameonpaper.com';
+    const track = deploymentTracker(commit, base, conflict);
+    const res = (version: string, url = base + '/preview' + route) => ({
+        status: () => 200, request: () => ({ isNavigationRequest: () => true }),
+        url: () => url, headers: () => ({ 'x-gop-preview-version': version }),
+    });
+    track.observe(route, res('bad', base + route));
+    track.observe(route, res(build));
+    const entry = {
+        method: 'production-preview', routes: [route], commit, verdict_digest: 'b'.repeat(64),
+        manifestDigest: createHash('sha256').update(JSON.stringify(manifest)).digest('hex'),
+    };
+    const label = (deployed = build) => evidenceRevision({ ...entry, servedVersions: track.forRoutes([route]) }, manifest, commit, deployed);
+    expect(await label()).toBe('');
+    expect(await label(commit + '-50992480070')).toBe('Earlier deployment');
+    expect(conflict).not.toHaveBeenCalled();
+    track.observe(route, res(commit + '-50992480070'));
+    expect(await label()).toBe('Mixed deployment');
+    expect(conflict).toHaveBeenCalledOnce();
+    expect(await evidenceRevision(entry, manifest, commit, build)).toBe('Unverified');
+    const stale = deploymentTracker(commit, base, conflict);
+    stale.observe(route, res('762038197a987bd271afe620e9584ca35c37399f-50966662098'));
+    expect(conflict).toHaveBeenCalledTimes(2);
+    deploymentTracker(commit, base, conflict).observe(route, res(''));
+    expect(conflict).toHaveBeenCalledTimes(3);
 });

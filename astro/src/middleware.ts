@@ -645,6 +645,12 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   if (context.locals?.preview === true || isPreviewPath || isPerViewerRender(context, url)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     response.headers.set('Cache-Control', 'no-store');
+    if (context.locals?.preview === true) {
+      // The build identifier is already public in the footer. Also expose it to
+      // the evidence runner on preview documents without a standard footer.
+      const version = getSecret('APP_VERSION');
+      if (version && /^[a-f0-9]{40}-[0-9]+$/.test(version)) response.headers.set('X-GOP-Preview-Version', version);
+    }
     if (isPreviewPath) response.headers.set('X-Robots-Tag', 'noindex');
   }
   return response;

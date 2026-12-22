@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 // End-to-end preview chain: a minted cookie through the REAL middleware must
 // set locals.preview, and an expired one must not -- silently, which is the
 // on-page symptom "preview features stopped working".
-vi.mock('astro:env/server', () => ({ getSecret: (k: string) => (k === 'ADMIN_PASS' ? 'test-secret' : undefined) }));
+vi.mock('astro:env/server', () => ({ getSecret: (k: string) => (k === 'ADMIN_PASS' ? 'test-secret' : k === 'APP_VERSION' ? 'a66ab97c94a69ac18678a4e93a2d6e88c02b77d6-50992480069' : undefined) }));
 vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
 import { onRequest } from '../src/middleware';
@@ -117,6 +117,7 @@ describe('the preview magic link', () => {
         expect(res.status).toBe(200);
         expect(rewrittenTo).toBe('/game/401752746');
         expect(ctx.locals.preview).toBe(true);
+        expect(res.headers.get('X-GOP-Preview-Version')).toBe('a66ab97c94a69ac18678a4e93a2d6e88c02b77d6-50992480069');
         expect(res.headers.get('Cache-Control')).toBe('no-store');
         expect(res.headers.get('X-Robots-Tag')).toBe('noindex');
     });
