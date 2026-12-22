@@ -69,6 +69,8 @@ describe('touchdownDriveEnd: a TD code is a touchdown unless the score was a ret
         ['Anthony Colandrea pass intercepted Corban Hondru return for 47 yds for a TD (Dom Dzioban KICK)', 'turnover'],
         ['Caleb Wooden 16 Yd Return of Blocked Punt (Scott Starzyk Kick)', 'punt'],
         ['Sa. Evans punt for 42 yds, N. Acevedo returns for 63 yds for a TD (G. Plascencia KICK)', 'punt'],
+        // the offense's own recovery; ESPN words an opponent's the same way, so neither reads as a return
+        ['K.J. Costello run for 1 yd K.J. Costello fumbled, recovered by Stanf Cameron Scarlett for a TD, (Jet Toner KICK)', 'td'],
         ['', 'td'], [null, 'td'],
     ] as [string | null, string | null][])('%s -> %s', (play, end) => expect(touchdownDriveEnd(play)).toBe(end));
 });
@@ -82,6 +84,8 @@ describe('driveSummaryLines on real payloads (away, home)', () => {
         ['401752802', '127', ['3', '0', '6', '1']], ['401752802', '2711', ['0', '0', '5', '1']],
         // the UCF punt BYU returned for a score, coded TD: a punt; UCF's fumble BYU took over still counts
         ['401756963', '2116', ['3', '0', '3', '2']], ['401756963', '252', ['4', '2', '1', '0']],
+        // ARST's fumble KENN recovered; ESPN lists no KENN drive after it, so ARST drives next, 4:18 later: a turnover
+        ['401757261', '2032', ['3', '0', '8', '1']],
     ] as [keyof typeof returnGames, string, string[]][])('%s, team %s', (id, team, want) => {
         const [l] = driveSummaryLines(returnGames[id] as any, [team])!;
         expect([l.td, l.fg, l.punt, l.turnovers]).toEqual(want);
@@ -96,6 +100,11 @@ describe('driveSummaryLines on real payloads (away, home)', () => {
         const g = structuredClone(returnGames['401752665']) as any;
         const f = g.chart.find((c: any) => c.result === 'FUMBLE');
         g.scores.push({ team_id: f.team_id, period: f.period, result: 'FUMBLE', finishing_play: 'x fumbled, returned for a TD' });
+        expect(driveSummaryLines(g, ['333'])![0].turnovers).toBe('1');
+    });
+    test('a fumble with no clock on either side of it is not called kept', () => {
+        const g = structuredClone(returnGames['401752665']) as any;
+        g.chart.find((c: any) => c.result === 'FUMBLE').end_clock = null;
         expect(driveSummaryLines(g, ['333'])![0].turnovers).toBe('1');
     });
     test('college: the whole game, each side\'s drives add up', () => {
