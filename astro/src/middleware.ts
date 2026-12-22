@@ -540,7 +540,7 @@ export function withPageCacheTag(context: any, response: Response): Response {
 // stylesheets; text laid out before it lands re-wraps when it does, and a heading or row on the edge of
 // a line moves everything below it (phone CLS 0.02-0.15 on the boards). A preload sent as a Link header
 // starts both faces with the HTML and leaves every page's markup as it was. It rides on what this Worker
-// renders: prerendered pages (the glossary, the changelog) never pass through here, and a page already in
+// renders: prerendered pages (the changelog) never pass through here, and a page already in
 // Workers Caching gets it once that copy expires or is purged. crossorigin: fonts are fetched in CORS mode,
 // so the preload must be too or the browser fetches each face twice. Bold is preloaded too: every board's
 // table headers and names are set in it.

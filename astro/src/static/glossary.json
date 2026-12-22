@@ -135,7 +135,7 @@
         {
             "term": "Havoc Rate",
             "definition": "(From FootballStudyHall.com) The share of a defense's plays on which it either recorded a tackle for loss, forced a fumble, or defensed a pass (an interception or a break-up). Havoc is the disruption stat: it captures a defense that wins at the line and around the ball even on plays where the offense recovers to gain yards. Because havoc plays carry large negative EPA for the offense, havoc rate tracks closely with defensive <a href='#glossary-section-E'>EPA per play</a>, and a high rate usually means an aggressive front seven and secondary. On Game on Paper's leaderboards it counts sacks, interceptions, pass breakups, any fumble, and any play for a loss; it is shown for defenses and, as havoc <i>allowed</i>, for offenses, and it is not opponent-adjusted. Rankings: <a href='/year/{season}/teams/defensive'>defense</a>, <a href='/year/{season}/teams/offensive'>offense (havoc allowed)</a>.",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://cfbfastr.sportsdataverse.org/reference/cfbd_stats_game_havoc.html"
         },
         {
             "term": "Highlight yards",

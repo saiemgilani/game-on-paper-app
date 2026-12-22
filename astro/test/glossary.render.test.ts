@@ -30,6 +30,21 @@ describe('glossary term anchors', () => {
     });
 });
 
+test('the canonical glossary offers feedback only to authenticated viewers', async () => {
+    const { default: Page } = await import('../src/pages/glossary.astro');
+    const render = (adminAuthed: boolean) => container.renderToString(Page, {
+        request: new Request('https://gameonpaper.com/glossary/'),
+        locals: { adminAuthed } as any,
+    });
+    const admin = await render(true);
+    expect(admin).toContain('data-feedback-inbox');
+    expect(admin).toContain('/admin/api/feedback');
+    const guest = await render(false);
+    expect(guest).not.toContain('data-feedback-inbox');
+    expect(guest).not.toContain('/admin/api/feedback');
+    expect(guest).toContain('href="https://cfbfastr.sportsdataverse.org/reference/cfbd_stats_game_havoc.html">Havoc Rate</a>');
+});
+
 describe('glossary controls', () => {
     test('one h1, the page name, not the <title> string', async () => {
         const { default: Page } = await import('../src/pages/glossary.astro');
