@@ -344,7 +344,7 @@ def test_every_window_carries_drive_start_ep(body, league):
 
 
 def test_one_failed_window_keeps_the_other_sections(monkeypatch, caplog):
-    """Replay the captured CFB final without Flask and fail only its second-quarter drive summary."""
+    """Replay the captured CFB final without Flask and fail only its second-quarter situational summary."""
     from contextlib import nullcontext
     import football_pipeline as pipeline
 
@@ -353,18 +353,20 @@ def test_one_failed_window_keeps_the_other_sections(monkeypatch, caplog):
     payload = processor.run_processing_pipeline()
     game = pipeline.FootballGame("cfb", GAMES["cfb"], processor, payload, nullcontext)
     game.normalize()
-    original = pipeline.drive_summary.create_drive_summary
+    original = pipeline.situational_stats.create_situational_stats
+    second_quarter = str(pipeline.span_box.parse_span("q2")[1])
 
     def fail_second_quarter(*args, **kwargs):
-        if kwargs.get("periods") == {2}:
+        if str(kwargs.get("window_expr")) == second_quarter:
             raise ValueError("quarter unavailable")
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(pipeline.drive_summary, "create_drive_summary", fail_second_quarter)
+    monkeypatch.setattr(pipeline.situational_stats, "create_situational_stats", fail_second_quarter)
     game.enrich()
 
     assert "span summaries window q2 failed: quarter unavailable" in caplog.text
-    assert set(payload["driveSummarySpans"]) == {"q1", "q3", "q4", "h1", "h2"}
-    assert payload["situationalStatsSpans"]["q3"]
+    assert set(payload["situationalStatsSpans"]) == {"q1", "q3", "q4", "h1", "h2"}
     assert payload["advBoxScoreSpans"]["q2"]
+    # the whole game's drive summary is served; the per-window copies nothing read are not (NM-0460)
+    assert "driveSummarySpans" not in payload
     assert payload["driveSummary"] and payload["gameStory"] and payload["paperIndex"]
