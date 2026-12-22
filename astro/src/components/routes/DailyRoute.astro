@@ -1,0 +1,142 @@
+---
+// src/components/routes/DailyRoute.astro
+// /<nba|wnba>/daily, "The Daily" (ACC-2026-0426): the biggest rating moves between the last two rating dates, split into what moved them,
+// then today's games as the league hub shows them. Every rating is the producer's; utils/bballDaily.ts takes the differences.
+import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
+import NbaGameCard from '../nba/NbaGameCard.astro';
+import PlusTeaser from '../plus/PlusTeaser.astro';
+import type { DailyParams } from '../../routes/basketball/daily';
+import { basketball, listedSeasons } from '../../basketball/config';
+import { playerHref, seasonQuery } from '../../nba/links';
+import { darkLogoCss, hasEspnLogo, statusSections } from '../../nba/scoreboard';
+import { assetUrl } from '../../utils/assetUrl';
+import { gamesBetween, signed2, type Mover } from '../../utils/bballDaily';
+import { snapshotDay } from '../../utils/bracketology';
+import { LEAGUES, leaguePath } from '../../utils/league';
+import { signed1 } from '../../utils/shotQuality';
+
+interface Props { data: DailyParams }
+const { league, season, board, lines, ratings } = Astro.props.data;
+const cfg = basketball(league);
+const name = LEAGUES[league].shortName;
+const lp = (p: string) => leaguePath(league, p);
+const path = lp('/daily');
+const title = `${name}: The Daily`;
+const description = `Whose ${name} rating moved the most and why, and today's ${name} games with the market line.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: false }, { title: 'The Daily', active: true }];
+
+// a season the player pages do not list yet links to their default season
+const listed = listedSeasons(league);
+const q = listed.includes(season) ? seasonQuery(season, listed.at(-1)!) : '';
+const lists: { id: string; label: string; rows: Mover[]; none: string }[] = ratings.state === 'ok' ? [
+    { id: 'daily-up', label: 'Risers', rows: ratings.movers.up, none: 'No one rose over these games.' },
+    { id: 'daily-down', label: 'Fallers', rows: ratings.movers.down, none: 'No one fell over these games.' },
+] : [];
+const tone = (v: number) => (signed2(v).startsWith('+') ? 'hulk-text-green' : signed2(v).startsWith('−') ? 'hulk-text-purple' : 'text-muted');
+
+const darkCss = darkLogoCss(board.games.flatMap((g) => g.competitions[0].competitors.filter((c) => hasEspnLogo(c, league)).map((c) => ({ id: c.id, abbreviation: c.team?.abbreviation, season: g.season?.year }))), cfg.darkLogo);
+// as the hub: the live board names its day when that day is not tonight; a failed read names none
+const heading = board.degraded && !board.isLive ? "Today's games" : board.isLive && !board.offDay ? 'Tonight' : board.nav.label;
+---
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
+  <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
+  <div class="container my-4" data-flag="bball-daily" id="daily">
+    <h1 class="fs-3 mb-2">The Daily</h1>
+    {ratings.state !== 'hidden' && (
+      <section aria-labelledby="daily-movers-heading" id="daily-movers" class="mb-4">
+        <h2 id="daily-movers-heading" class="h4 mb-1">Who moved</h2>
+        {ratings.state === 'locked' && <PlusTeaser inPanel rest="whose rating moved the most and why" />}
+        {ratings.state === 'failed' && <p class="text-muted" id="daily-movers-failed">The ratings are unavailable right now. Please try again shortly.</p>}
+        {ratings.state === 'none' && (
+          <p class="text-muted" id="daily-movers-none">{ratings.asOf
+              ? `The season's first ratings are from ${snapshotDay(ratings.asOf)}. Moves show here after the next update.`
+              : "The season's ratings start on opening night."}</p>
+        )}
+        {ratings.state === 'ok' && (
+          <Fragment>
+            <p class="text-muted small mb-2" id="daily-movers-scope">Current impact after the games of {gamesBetween(ratings.previous, ratings.asOf)}, for players who played in them. Points per 100 possessions.</p>
+            <div class="row">
+              {lists.map((l) => (
+                <div class="col-lg-6 mb-3" id={l.id}>
+                  <h3 class="h5">{l.label}</h3>
+                  {l.rows.length === 0 ? <p class="text-muted">{l.none}</p> : (
+                    <div class="table-responsive">
+                      <table class="table table-sm align-middle table-fix-first-col mb-0">
+                        <thead>
+                          <tr>
+                            <th class="text-left">Player</th>
+                            <th class="text-center" title="Current impact now: expected points added per 100 possessions, offense and defense together">Rating</th>
+                            <th class="text-center" title="The change in current impact over these games">Change</th>
+                            <th class="text-center" title="The part of the change from the box score">Box</th>
+                            <th class="text-center" title="The part of the change from how the team did with the player on the court, beyond the box score">Court</th>
+                            <th class="text-center" title="The offensive rating's change">Off</th>
+                            <th class="text-center" title="The defensive rating's change (positive is better defense)">Def</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {l.rows.map((m) => (
+                            <tr>
+                              <td class="text-left text-nowrap"><a href={playerHref(m.playerId, q, league)}>{m.name}</a> <span class="text-muted small">{m.team}</span></td>
+                              <td class="text-center numeral">{signed1(m.rating)}</td>
+                              <td class={`text-center numeral fw-bold ${tone(m.change)}`}>{signed2(m.change)}</td>
+                              {[m.boxChange, m.resultsChange, m.offChange, m.defChange].map((v) => (<td class="text-center numeral">{signed2(v)}</td>))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p class="small text-muted mb-0" id="daily-how">
+              How this works: Current impact is a player's expected impact going forward. It starts from the box score and moves with how the team does when the player is on the court. Box and Court split each change between those two, and so do Off and Def between the two ends of the floor. Each pair adds up to the change, give or take rounding.
+            </p>
+          </Fragment>
+        )}
+      </section>
+    )}
+    <section aria-labelledby="daily-games-heading" id="daily-games">
+      <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+        <h2 id="daily-games-heading" class="h4 mb-0">{heading}</h2>
+        <a href={lp('/scoreboard')}>Full scoreboard &rarr;</a>
+      </div>
+      {board.degraded && board.games.length === 0 && <p class="text-muted">The scoreboard is unavailable right now. Please try again shortly.</p>}
+      {board.stale && board.games.length > 0 && <p class="text-muted small">Live scores are temporarily unavailable. These are the last saved scores for {board.nav.label}.</p>}
+      {!board.degraded && board.games.length === 0 && <p class="text-muted">No games scheduled.</p>}
+      {statusSections(board.games).map((s) => (
+        <section aria-labelledby={`daily-${s.key}-heading`}>
+          <h3 id={`daily-${s.key}-heading`} class="h5 mt-3">{s.label}</h3>
+          <div class="row">{s.events.map((g) => {
+            const l = lines[g.id];
+            return (
+              <NbaGameCard game={g}>
+                {l && (
+                  <p class="small mb-3">
+                    {l.spread && <span class="d-block">Line: {l.spread}{l.total !== null && `, O/U ${l.total}`}</span>}
+                    {!l.spread && l.total != null && <span class="d-block">O/U {l.total}</span>}
+                    {l.wp && <span class="d-block">Market, pregame: {l.wp} to win</span>}
+                    {l.upset && <span class="d-block">Upset</span>}
+                    {l.cover && <span class="d-block">{l.cover}</span>}
+                  </p>
+                )}
+              </NbaGameCard>
+            );
+          })}</div>
+        </section>
+      ))}
+    </section>
+  </div>
+  {darkCss && <style set:html={`@media (prefers-color-scheme: dark){${darkCss}}`}></style>}
+  <script is:inline>
+    (() => {
+      try {
+        document.querySelectorAll('[data-gb-utc]').forEach((el) => {
+          const d = new Date(el.getAttribute('data-gb-utc'));
+          if (isNaN(d.getTime())) return;
+          el.textContent = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(d);
+        });
+      } catch { /* the ISO server text stands */ }
+    })();
+  </script>
+</GenericPage>
