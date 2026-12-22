@@ -19,8 +19,8 @@ export interface FlagEvidence {
      * is read as `?season={season}` instead: one season's rows, any of them.
      */
     reads: string[];
-    /** Additional one-row checks for the exact route inputs. Keep the table freshness read too. */
-    samples?: { read: string; season: number; filter: { team_id: number } | { player_id: number } | { game_id: number }; metrics: string[] }[];
+    /** Additional bounded checks for the exact route inputs. Keep the table freshness read too. */
+    samples?: { read: string; season: number; filter: { team_id: number } | { player_id: number } | { game_id: number }; metrics: string[]; columns?: string[] }[];
     /** inputs that are not Data API tables: the processor, ESPN, static files, KV, R2 */
     sources?: string[];
     /** sportsdataverse-data release tags the reads depend on, where the code names one */

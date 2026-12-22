@@ -1,4 +1,6 @@
 import type { FlagName } from '../registry';
+import { breakdownColumns } from '../../../utils/adjustedBreakdowns';
+import { SPECIAL_TEAMS_COLUMNS } from '../../../utils/specialTeamsColumns';
 import { LEAGUES } from '../../../utils/league';
 import { BB, games, FINDER_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
 
@@ -23,7 +25,7 @@ export const football = {
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],
         samples: [
-            { read: 'nfl/player_props', season: 2026, filter: { game_id: 401873094 }, metrics: ['line'] },
+            { read: 'nfl/player_props', season: 2026, filter: { game_id: 401873094 }, metrics: ['line', 'athlete_id'] },
         ],
         todo: 'Check the Pro viewer sees the same game and lines. A missing table blocks promotion.',
     },
@@ -142,9 +144,9 @@ export const football = {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
         gates: ['owner-decision'], prs: [906],
         samples: [
-            { read: 'nfl/adjusted_breakdowns', season: 2025, filter: { team_id: 12 }, metrics: ['epa_all_off_adj', 'epa_all_def_adj'] },
-            { read: 'nfl/adjusted_breakdowns', season: 2026, filter: { team_id: 26 }, metrics: ['epa_all_off_adj', 'epa_all_def_adj'] },
-            { read: 'nfl/adjusted_breakdowns', season: 1999, filter: { team_id: 12 }, metrics: ['epa_all_off_adj', 'epa_all_def_adj'] },
+            { read: 'nfl/adjusted_breakdowns', season: 2025, filter: { team_id: 12 }, columns: breakdownColumns('nfl'), metrics: ['epa_all_off_shrunk', 'epa_all_def_shrunk'] },
+            { read: 'nfl/adjusted_breakdowns', season: 2026, filter: { team_id: 26 }, columns: breakdownColumns('nfl'), metrics: ['epa_all_off_shrunk', 'epa_all_def_shrunk'] },
+            { read: 'nfl/adjusted_breakdowns', season: 1999, filter: { team_id: 12 }, columns: breakdownColumns('nfl'), metrics: ['epa_all_off_shrunk', 'epa_all_def_shrunk'] },
         ],
         todo: 'Verify the historical load, API schema and both sides of the breakdown before promotion.',
     },
@@ -152,9 +154,9 @@ export const football = {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/special_teams_phase'],
         gates: ['owner-decision'], prs: [906],
         samples: [
-            { read: 'nfl/special_teams_phase', season: 2025, filter: { team_id: 12 }, metrics: ['st_epa_per_game'] },
-            { read: 'nfl/special_teams_phase', season: 2026, filter: { team_id: 26 }, metrics: ['st_epa_per_game'] },
-            { read: 'nfl/special_teams_phase', season: 1999, filter: { team_id: 12 }, metrics: ['st_epa_per_game'] },
+            { read: 'nfl/special_teams_phase', season: 2025, filter: { team_id: 12 }, columns: SPECIAL_TEAMS_COLUMNS, metrics: ['st_epa_per_game'] },
+            { read: 'nfl/special_teams_phase', season: 2026, filter: { team_id: 26 }, columns: SPECIAL_TEAMS_COLUMNS, metrics: ['st_epa_per_game'] },
+            { read: 'nfl/special_teams_phase', season: 1999, filter: { team_id: 12 }, columns: SPECIAL_TEAMS_COLUMNS, metrics: ['st_epa_per_game'] },
         ],
         todo: 'Verify the historical load, API schema and special teams phase panel before promotion.',
     },
