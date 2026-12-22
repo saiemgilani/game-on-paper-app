@@ -37,13 +37,15 @@ const back = scoreboardDayHref(league, game.date);
     {live ? <p class="text-small m-0">{game.status.detail ? `LIVE - ${game.status.detail}` : 'LIVE'}</p>
           : <LocalDate client:only divClass="text-small m-0" date={game.date} format={DateTime.DATETIME_FULL} prefix={game.status.detail ?? 'Final'}><p slot="fallback" class="text-small m-0">&nbsp;</p></LocalDate>}
     {game.venue && <p class="text-small text-muted m-0">{game.venue}</p>}
-    <table class="table table-sm w-auto mx-auto mt-3 mb-1 numeral" aria-label="Linescore">
-        <thead><tr><th scope="col"><span class="visually-hidden">Team</span></th>{Array.from({ length: cols }, (_, i) => <th scope="col" class="text-center">{colLabel(i)}</th>)}<th scope="col" class="text-center">T</th></tr></thead>
-        <tbody>
-            {([game.away, game.home] as const).map((s) => (
-                <tr><th scope="row" class="text-start fw-normal">{cleanAbbreviation(s.team)}</th>{Array.from({ length: cols }, (_, i) => <td class="text-center">{dash(s.linescores[i] ?? null, int)}</td>)}<td class="text-center fw-bold">{dash(s.score, int)}</td></tr>
-            ))}
-        </tbody>
-    </table>
+    <div class="table-responsive">
+        <table class="table table-sm w-auto mx-auto mt-3 mb-1 numeral" aria-label="Linescore">
+            <thead><tr><th scope="col"><span class="visually-hidden">Team</span></th>{Array.from({ length: cols }, (_, i) => <th scope="col" class="text-center">{colLabel(i)}</th>)}<th scope="col" class="text-center">T</th></tr></thead>
+            <tbody>
+                {([game.away, game.home] as const).map((s) => (
+                    <tr><th scope="row" class="text-start fw-normal">{cleanAbbreviation(s.team)}</th>{Array.from({ length: cols }, (_, i) => <td class="text-center">{dash(s.linescores[i] ?? null, int)}</td>)}<td class="text-center fw-bold">{dash(s.score, int)}</td></tr>
+                ))}
+            </tbody>
+        </table>
+    </div>
     <p class="text-small text-muted m-0">{lineText}</p>
 </div>

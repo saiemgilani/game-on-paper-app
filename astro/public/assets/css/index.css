@@ -772,3 +772,6 @@ h1, h2, h3, h4, h5, h6 {
     right: auto;
   }
 }
+
+/* Let long source domains in the footer reflow with enlarged text. */
+.container-fluid.border-top a { overflow-wrap: anywhere; }

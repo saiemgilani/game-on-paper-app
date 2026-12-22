@@ -47,3 +47,15 @@
 #player-box-views:has(#pbv-advanced:checked) .pbv-view[data-view="advanced"],
 #player-box-views:has(#pbv-shooting:checked) .pbv-view[data-view="shooting"],
 #player-box-views:has(#pbv-vsavg:checked) .pbv-view[data-view="vsavg"] { display: block; }
+
+/* Let long source domains in the footer reflow with enlarged text. */
+.container-fluid.border-top a { overflow-wrap: anywhere; }
+
+/* Native selects size to the longest option. Keep each usable when text grows. */
+[data-shot-filters] select, [data-pbp-controls] select { max-width: 100%; }
+[data-shot-filters] .d-inline-flex,
+#player-box-views .btn-group,
+[data-ingame] .btn-group {
+    max-width: 100%;
+    flex-wrap: wrap;
+}
