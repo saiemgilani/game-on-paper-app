@@ -95,7 +95,7 @@ if (limit !== undefined) content = content.slice(0, limit);
 // after Team there and the original hides; md and up see the table unchanged. Both cells come from
 // generateMetricCell, so the value and its shading have one source; both heads may carry a help
 // button, each opening the one popover.
-const accessibleBoard = v2 !== undefined || category === "luck";
+const accessibleBoard = v2 !== undefined || (Astro.locals.league === "cfb" && category === "luck");
 const phoneSorted = Object.hasOwn(columns, metric); // own keys only: ?sort=constructor is not a column
 const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";

@@ -16,14 +16,34 @@ export function routeOrder(entries, changed) {
     return [...uses.keys()].sort((a, b) => Number(priority.has(b)) - Number(priority.has(a)) || uses.get(b) - uses.get(a));
 }
 
+function sourceFollowUp({ read, status }) {
+    if (status === 'fail') return 'Check the served endpoint, selected columns and sample rows.';
+    if (/^(mbb|wbb)\/ncaa_rapm$/.test(read)) return 'Check the NCAA RAPM release asset and its SDV ingestion.';
+    if (/^(mbb|wbb)\/coach_seasons$/.test(read)) return 'Check the NCAA coaching roster and the SDV coach season build.';
+    if (/^(nba|wnba)\/playoff_series_/.test(read) || /^(mbb|wbb)\/tournament_run_/.test(read)) {
+        return 'Compare the first completed postseason game with the SDV series or tournament build before treating this as a late feed.';
+    }
+    return 'Check the producer release and its SDV ingestion.';
+}
+
 export function reviewQueue(cards, groups) {
-    const rows = [], affected = new Map();
+    const rows = [], affected = new Map(), sources = new Map();
     for (const card of cards) {
         const { flag, manifest, checks } = card;
         const owner = Object.keys(groups).find(key => Object.hasOwn(groups[key], flag));
         const gates = manifest.gates ?? [];
         rows.push({ flag, owner, state: card.automated_state, gates, requires: manifest.requires ?? [],
             data: checks.E1.status, tests: checks.E4.status, todo: manifest.todo ?? null });
+        // E1 probes a read once, even if several preview flags depend on it.
+        // Group the follow-up without changing the original freshness grade.
+        for (const read of checks.E1.reads ?? []) {
+            if (!read.read || !['warn', 'fail'].includes(read.status)) continue;
+            const source = sources.get(read.read) ?? {
+                ...read, flags: [], followUp: sourceFollowUp(read),
+            };
+            if (!source.flags.includes(flag)) source.flags.push(flag);
+            sources.set(read.read, source);
+        }
         const routes = checks.E3.routes.length ? checks.E3.routes : manifest.routes.map(route => ({ route }));
         for (const item of routes) {
             const row = affected.get(item.route) ?? { route: item.route, flags: [], failures: [], unmeasured: [],
@@ -35,7 +55,7 @@ export function reviewQueue(cards, groups) {
             affected.set(item.route, row);
         }
     }
-    return { flags: rows, routes: [...affected.values()].sort((a, b) => b.failures.length - a.failures.length) };
+    return { flags: rows, sources: [...sources.values()].sort((a, b) => b.flags.length - a.flags.length), routes: [...affected.values()].sort((a, b) => b.failures.length - a.failures.length) };
 }
 
 export function reviewSummary(index, queue, now = Date.now()) {
@@ -48,7 +68,9 @@ export function reviewSummary(index, queue, now = Date.now()) {
             queue.flags.filter(f => f.gates.length).length + ' flags require manual gates.',
         'Failing routes: ' + failed.length + ', ' + queue.routes.filter(r => r.unmeasured.length).length + ' partially or fully unmeasured.',
         ...failed.slice(0, 15).map(r => '- `' + r.route + '` affects ' + r.failures.length + ' flags'),
-        'See review.json in the run artifact for all routes, registry owners, gates, dependencies and follow-ups.',
+        ...queue.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.flags.length + ' flags, season ' +
+            (s.newest_season ?? 'unknown') + ', ingested ' + (s.ingested_at ?? 'unknown') + '). ' + s.followUp),
+        'See review.json in the run artifact for all routes, sources, registry owners, gates, dependencies and follow-ups.',
         '',
     ].join('\n');
 }

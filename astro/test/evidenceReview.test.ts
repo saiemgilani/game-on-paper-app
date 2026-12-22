@@ -35,6 +35,30 @@ test('shared routes appear once with every affected flag and missing measurement
     expect(summary).toContain('Failing routes: 1, 1 partially or fully unmeasured');
 });
 
+test('one lagging producer has one follow-up across dependent preview flags', () => {
+    // The Dec 22 Data API sweep reported the same WBB RAPM release on all three routes.
+    const rapm = { read: 'wbb/ncaa_rapm', newest_season: 2026, ingested_at: '2026-10-12T03:54:43.996102+00:00', status: 'warn' };
+    const flags = ['bball-impact', 'bball-leaderboards-v2', 'bball-college-impact-scatter'];
+    const rows = flags.map(flag => ({ flag, manifest: FLAG_EVIDENCE[flag], automated_state: 'incomplete',
+        checks: { E1: { status: 'warn', reads: [rapm] }, E4: { status: 'pass' }, E2: { loads: [] }, E3: { routes: [] } } }));
+    const queue = reviewQueue(rows, {});
+    expect(queue.sources).toEqual([{ ...rapm, flags, followUp: expect.stringContaining('RAPM release') }]);
+    expect(queue.flags.map(row => row.data)).toEqual(['warn', 'warn', 'warn']);
+    const card = rows[0];
+    const data = [
+        { ...rapm, read: 'nba/playoff_series_teams' },
+        { ...rapm, read: 'mbb/tournament_run_players' },
+        { ...rapm, read: 'mbb/coach_seasons' },
+        { ...rapm, read: 'wbb/coach_seasons', status: 'fail' },
+        { ...rapm, read: 'nba/teams', status: 'pass' },
+    ];
+    const sources = reviewQueue([{ ...card, checks: { ...card.checks, E1: { reads: data } } }], {}).sources;
+    expect(sources.map(s => s.followUp)).toEqual([
+        expect.stringContaining('postseason'), expect.stringContaining('postseason'),
+        expect.stringContaining('coaching roster'), expect.stringContaining('endpoint'),
+    ]);
+});
+
 // Replay the rollout window of #929 against the actual gate with an offline gh stub.
 // Keep the dates and IDs from Actions. The runner controls govern scheduling, not card grades.
 const workflow = readFileSync(new URL('../../.github/workflows/flag-evidence.yml', import.meta.url), 'utf8').replaceAll('\r', '');
