@@ -23,6 +23,7 @@ export {
     sdvIngestStamp, sdvPurgeTarget, endpointStamp, sdvPin, type SdvPin,
     retrieveRowsFrom, retrieveRows, retrieveBodyFrom,
 } from './sdv/transport';
+import { NFL_NO_PRESEASON } from './sdv/teamPanels';
 export type * from './sdv/summaries';
 export * from './sdv/seasonSummaries';
 export * from './sdv/percentiles';
@@ -471,12 +472,13 @@ export async function retrieveTeamOpponentSplits(season: number, teamId: string 
  * 'season-target-tree': one team-season's per-game player usage rows (the usage box's player_usage,
  * table `adv_player_usage`), the tree's columns only. A season is ~15 games of ~12 rows; a full page
  * counts as truncated. Null on any failure, so the page drops the panel rather than show a partial sum.
+ * The NFL's read leaves the preseason out: the tree counts every usage game when the season has no splits yet.
  */
 const SEASON_USAGE_LIMIT = 2000;
 export async function retrieveTeamSeasonUsage(season: number, teamId: string | number, league: League = 'cfb', withTargetEpa = false): Promise<SeasonUsageRow[] | null> {
     if (!LEAGUES[league].sdvEnabled) return null;
     const read = async (columns: readonly string[]): Promise<SeasonUsageRow[]> => {
-        const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: columns.join(','), limit: String(SEASON_USAGE_LIMIT) });
+        const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), ...(league === 'nfl' ? NFL_NO_PRESEASON : {}), select: columns.join(','), limit: String(SEASON_USAGE_LIMIT) });
         const content = await requestTable<SeasonUsageRow>('adv_player_usage', {
             source: leagueSource(league), query,
             cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: SEASON_SPLITS_TIMEOUT_MS,
