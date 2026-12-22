@@ -4,7 +4,8 @@ import { subscriptions } from './states/subscriptions';
 import { platform } from './states/platform';
 import { combine, type FeatureState } from './types';
 
-const flagGroups = { football, basketball, subscriptions, platform };
+// scripts/flag-audit.mjs reads these groups through Vite SSR.
+export const flagGroups = { football, basketball, subscriptions, platform };
 type FlagOwner = keyof typeof flagGroups;
 export type FlagName = { [K in FlagOwner]: keyof typeof flagGroups[K] }[FlagOwner];
 
