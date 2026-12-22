@@ -3,16 +3,17 @@ import { appendFileSync } from 'node:fs';
 import { latestDeployment, publishedIndex } from './lib/live-publication.mjs';
 import { publicationHealth } from './lib/evidence-health.mjs';
 
-const { GITHUB_STEP_SUMMARY, PUBLICATION_RESULT = 'unknown' } = process.env;
-const latest = latestDeployment();
-const report = publicationHealth(publishedIndex(), latest);
+const { GITHUB_STEP_SUMMARY, PUBLICATION_RESULT = 'unknown', JOB_RESULT = 'local check' } = process.env;
+const { build: latest, attempt, completed } = latestDeployment();
+const report = publicationHealth(publishedIndex(), latest, Date.now(), completed);
 const action = 'Check the replacement run and superseded.json. If no full run is pending, dispatch flag-evidence on main with flags blank. Verify the live index against app_version before promotion.';
 const lines = [
     '### Flag evidence publication',
     '',
-    '- This run — ' + PUBLICATION_RESULT,
+    '- Measurement job — ' + JOB_RESULT,
+    '- Publication — ' + PUBLICATION_RESULT,
     '- Published index — ' + report.status,
-    '- Latest successful deployment — `' + latest + '`',
+    '- Latest successful deployment — `' + latest + '` attempt ' + attempt,
     '- Last full production build — `' + report.build + '`',
     '- Measurement time (oldest card for legacy indexes) — ' + report.timestamp,
 ];

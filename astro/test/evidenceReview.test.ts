@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { liveGame, reviewQueue, reviewSummary, routeOrder } from '../scripts/lib/evidence-review.mjs';
+import { liveGame, reviewBatches, reviewQueue, reviewSummary, routeOrder } from '../scripts/lib/evidence-review.mjs';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
 
 test('new manifest routes lead shared routes and no page is dropped or repeated', () => {
@@ -77,32 +77,39 @@ const gate = workflow.split('run: |\n')[1].split('\n  evidence:')[0].replace(/^ 
 const tools = spawnSync('bash', ['-c', 'jq --version']).status === 0;
 test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long measurement queues exactly the new build', () => {
     const stub = `
+    node() { echo "$DEPLOYS"; }
     gh() {
         case "$2" in
-            */deploy.yml/*) echo "$DEPLOYS" ;;
-            */compare/*) echo astro/src/components/routes/GlossaryRoute.astro ;;
-            */flag-evidence.yml/*) echo '{"workflow_runs":[{"id":51031248506,"status":"in_progress"}]}' ;;
+            */compare/*) echo "$CHANGED_FILE" ;;
+            */flag-evidence.yml/*) echo "$EVIDENCE" ;;
             */jobs) echo "$JOBS" ;;
             *) exit 1 ;;
         esac
     }
     `;
-    const check = (conclusion: string | null, latest = '51041116270', attempt = '1') => {
+    const check = (conclusion: string | null, latest = '51041116270', attempt = '1', file = 'astro/src/components/routes/GlossaryRoute.astro') => {
         const result = spawnSync('bash', ['-eo', 'pipefail', '-c', stub + gate.replaceAll('>> "$GITHUB_OUTPUT"', '')], { encoding: 'utf8', env: {
-            ...process.env, EVENT: 'workflow_run', SHA: 'aee691b47', REPO: 'saiemgilani/game-on-paper-app',
+            ...process.env, CHANGED_FILE: file, EVENT: 'workflow_run', SHA: 'aee691b47', REPO: 'saiemgilani/game-on-paper-app',
             GITHUB_STEP_SUMMARY: '/dev/null', ATTEMPT: attempt,
             GITHUB_RUN_ID: '51042251402', START: '2026-12-22T11:03:54Z', DEPLOY_ID: '51041116270',
-            DEPLOYS: [
-                { id: '51041116272', updated_at: '2026-12-22T10:09:40Z', head_sha: '6bb84172b' },
-                { id: latest, updated_at: '2026-12-22T11:09:40Z', head_sha: 'aee691b47' },
-            ].map(d => JSON.stringify(d)).join('\n'),
-            JOBS: JSON.stringify({ jobs: [{ name: 'evidence', conclusion, completed_at: null }] }),
+            DEPLOYS: JSON.stringify([
+                { build: 'aee691b47-' + latest, attempt: Number(attempt), success: true },
+                { build: '6bb84172b-51041116272', attempt: 1, success: true },
+            ]),
+            EVIDENCE: JSON.stringify({ workflow_runs: [{
+                id: 51031248506, event: 'workflow_run', status: conclusion === 'cancelled' ? 'completed' : 'in_progress',
+                updated_at: '2026-12-22T10:55:00Z', conclusion,
+            }] }),
+            JOBS: JSON.stringify({ jobs: [{ name: 'evidence', conclusion,
+                completed_at: conclusion === 'cancelled' ? '2026-12-22T10:55:00Z' : null }] }),
         } });
         expect(result.status, result.stderr).toBe(0);
         return result.stdout;
     };
     expect(check(null)).toContain('run=true');
+    expect(check('cancelled')).toContain('run=true');
     expect(check('skipped')).toContain('run=false');
+    expect(check('skipped', '51041116270', '1', 'astro/scripts/lib/basketball-season-report.mjs')).toContain('run=true');
     expect(check('skipped', '51041116270', '2')).toContain('run=true');
     expect(check(null, '51041116271')).toContain('run=false');
 }, 30_000);
@@ -110,4 +117,20 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
 test('partial dispatches cannot replace pending full refreshes', () => {
     expect(workflow).toContain("inputs.flags != '' && 'flag-evidence-partial' || 'flag-evidence'");
     expect(workflow).toContain('cancel-in-progress: false');
+});
+
+test('groups namespace and explicit prerequisite reviews, keeping external requirements and gates visible', () => {
+    const row = (flag: string, requires: string[] = []) => ({
+        flag, requires, leagues: ['nba'], gates: ['owner-decision'], owner: 'basketball', surfaces: ['plus'],
+    });
+    const groups = { basketball: { nba: 'preview', hub: 'preview' }, subscriptions: { pro: 'on' } };
+    const items = [row('today', ['hub', 'pro']), row('hub'), row('nba')];
+    const { reviewBatches: batches } = reviewBatches(items, groups);
+    expect(batches.map(round => round.map(item => item.flag))).toEqual([['nba'], ['hub'], ['today']]);
+    expect(batches[2][0]).toMatchObject({ decision: null, gates: ['owner-decision'], prerequisites: [
+        { flag: 'hub', state: 'preview' }, { flag: 'pro', state: 'on' }, { flag: 'nba', state: 'preview' },
+    ] });
+    const cycle = reviewBatches([...items, row('a', ['b']), row('b', ['a']), row('c', ['b'])], groups);
+    expect(cycle.reviewBatches).toEqual(batches);
+    expect(cycle.unresolvedPrerequisites).toEqual(['a', 'b', 'c']);
 });
