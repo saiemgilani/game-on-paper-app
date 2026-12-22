@@ -10,6 +10,7 @@ A target here is what sportsdataverse-py's usage box counts as one (football/usa
 id or name. Its EPA is the play's `EPA`, a null counting 0. A receiver is keyed as the box keys
 him, coalesce(receiver_player_id, receiver_player_name). Only franchise teams' plays count (ESPN
 ids 1-30, 33, 34, as in fit_paper_index.py): the Pro Bowl squads are 31/32 and, 2013-2015, 35/36.
+Preseason games (season_type 1, in the release from 2026) don't count either.
 The figure counts only the team-games the tree shades, whose share of targets naming a receiver is
 at least MIN_NAMED_SHARE (targetEpaShade.ts): 2008's first seven weeks name a receiver only on
 catches (like 2002-2007), and those games would otherwise lift the season's figure by 0.07.
@@ -45,6 +46,7 @@ LOW_ATTRIBUTION_CAUGHT = 0.72
 MIN_NAMED_SHARE = 0.8
 COLUMNS = [
     "game_id",
+    "season_type",
     "pos_team_id",
     "scrimmage_play",
     "penalty_no_play",
@@ -60,7 +62,8 @@ def season_targets(path: pathlib.Path) -> tuple[pl.DataFrame, int]:
     """The season's targets that stood (receiver named or not), and its game count."""
     df = pl.read_parquet(path, columns=COLUMNS)
     df = df.filter(
-        pl.col("pos_team_id").cast(pl.Int64, strict=False).is_in(FRANCHISE_IDS)
+        pl.col("season_type").cast(pl.Int64).ne_missing(1),  # the 2026 file holds 49 preseason games
+        pl.col("pos_team_id").cast(pl.Int64, strict=False).is_in(FRANCHISE_IDS),
     )
     games = df["game_id"].n_unique()
     df = df.filter(

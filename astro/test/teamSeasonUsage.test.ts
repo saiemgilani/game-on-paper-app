@@ -49,6 +49,15 @@ describe('retrieveTeamSeasonUsage', () => {
         expect(puts.map((p) => p.ttl)).toEqual([60 * 60 * 24 * 3]);
     });
 
+    // nfl/adv_player_usage holds the 49 preseason games of 2026 (season_type 1); the tree is a season's
+    test("the NFL read leaves the preseason out, with and without target_epa; college has none to leave out", async () => {
+        const sdv = await import('../src/resources/sdv');
+        await sdv.retrieveTeamSeasonUsage(2026, '12', 'nfl');
+        await sdv.retrieveTeamSeasonUsage(2026, '12', 'nfl', true);
+        await sdv.retrieveTeamSeasonUsage(2026, '333', 'cfb');
+        expect(seen.map((s) => new URL(s).searchParams.get('season_type__gte'))).toEqual(['2', '2', null]);
+    });
+
     test("'target-tree-epa': target_epa is selected only when asked for, in either league", async () => {
         const sdv = await import('../src/resources/sdv');
         const { SEASON_USAGE_COLUMNS } = await import('../src/utils/seasonTargetTree');

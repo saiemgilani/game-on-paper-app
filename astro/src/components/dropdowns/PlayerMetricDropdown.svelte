@@ -15,7 +15,9 @@
     // `consistency` (TFD-5g, the 'leaderboard-consistency' flag, read by the page) adds the season boards' consistency metrics.
     // `classSearch` (ACC-2026-0118, the 'leaderboard-class-filter' flag; the page renders the Class select itself): the
     // season board's `&class=<fr|so|jr|sr>`, kept across a season, category, metric or filter change.
-    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, classSearch = '' } = $props()
+    // `allTimeMark`: ' (Plus)' after All-Time once Plus gates that board (utils/plus.ts plusMark), as in the Header.
+    // `compact` ('leaderboards-v2', season boards): shorter placeholders, which set a select's width, so the menus share lines on a phone
+    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, classSearch = '', allTimeMark = '', compact = false } = $props()
     const seasons = $derived(LEAGUES[league].seasons);
     const ALL_TIME = 'all-time';
     // the filter select's value: '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
@@ -51,11 +53,11 @@
 </script>
 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end">
     <div class="row flex-lg-nowrap">
-        <div class="col-lg-auto mb-3">
+        <div class={compact ? "col-auto mb-3" : "col-lg-auto mb-3"}>
             <select class="form-select form-select-md" aria-label="Season" onchange={onChangeSeason}>
-				<option value="-1" disabled>Choose Season...</option>
+				<option value="-1" disabled>{compact ? "Season" : "Choose Season..."}</option>
 				{#if allTime}
-					<option value={ALL_TIME} selected={season == null}>All-Time</option>
+					<option value={ALL_TIME} selected={season == null}>All-Time{allTimeMark}</option>
 				{/if}
 				{#each seasons as s}
 					<option value={s} selected={(season == s)}>{s}</option>
@@ -64,7 +66,7 @@
         </div>
         <div class="col-auto mb-3 mb-sm-0">
             <select class="form-select form-select-md" aria-label="Category" onchange={onChangeCategory}>
-                <option value="-1" disabled>Choose Category...</option>
+                <option value="-1" disabled>{compact ? "Category" : "Choose Category..."}</option>
                 {#each Object.keys(SDV_PLAYER_METRIC_CATEGORIES) as s}
 					<option value={s} selected={(category == s)}>{toTitleCase(s)}</option>
 				{/each}
@@ -72,7 +74,7 @@
         </div>
         <div class="col-auto mb-3 mb-sm-0">
             <select class="form-select form-select-md" aria-label="Metric" onchange={onChangeMetric}>
-                <option value="-1" disabled>Choose Metric...</option>
+                <option value="-1" disabled>{compact ? "Metric" : "Choose Metric..."}</option>
                 {#each Object.keys(SDV_PLAYER_METRIC_CATEGORIES) as c}
 					{#if category == c}
                     <optgroup label={toTitleCase(c)}>

@@ -29,7 +29,7 @@ test('the comparison covers all tiers, uses registered flags and only fixed inte
 test('plan and add-on policy stays aligned with actual Pro route gates', () => {
     for (const tier of ['analyst', 'pro', 'agency', 'program'] as const) {
         for (const s of samples.filter(s => s.path.startsWith('/pro'))) {
-            for (const addons of [[], ['portal'], ['dossier']] as Selection['addons'][]) {
+            for (const addons of [[], ['portal'], ['dossier'], ['portal', 'dossier']] as Selection['addons'][]) {
                 expect(inspect(s, { ...guest, tier, addons }).access === 'Open', s.path)
                     .toBe(proAllows({ tier, addons, expires: '2099-01-01' }, s.path));
             }
@@ -47,6 +47,37 @@ test('plan and add-on policy stays aligned with actual Pro route gates', () => {
     expect(inspect(sample('/nfl/game/401873094'), guest).locals.pro).toBeNull();
 });
 
+test('MBB reports, files and saved boards enforce separate tier and add-on requirements', () => {
+    for (const tier of audiences) {
+        const plan = { ...guest, tier };
+        const member = tier !== 'guest' && tier !== 'plus';
+        const roster = tier === 'pro' || tier === 'program';
+        for (const path of ['/pro/mbb/players/5044426', '/pro/file/pro/mbb/2027/players/5044426.pdf']) {
+            expect(inspect(sample(path), plan).access).toBe(member ? 'Open' : 'Restricted');
+        }
+        for (const path of ['/pro/mbb/rosters/97', '/pro/file/pro/mbb/2027/rosters/97.pdf']) {
+            expect(inspect(sample(path), plan).access).toBe(roster ? 'Open' : 'Restricted');
+        }
+        for (const path of ['/pro/mbb/portal', '/pro/file/pro/mbb/2027/portal/board.csv']) {
+            expect(sample(path).matrixOnly).toBe(true);
+            expect(inspect(sample(path), plan).access).toBe('Restricted');
+            expect(inspect(sample(path), { ...plan, addons: ['portal'] }).access).toBe(member ? 'Open' : 'Restricted');
+        }
+        expect(inspect(sample('/pro/mbb/players/5044426'), { ...plan, surface: 'public' }).access).toBe('Off');
+    }
+});
+
+test('preview distinguishes paid NFL decisions from guest EPA timelines', () => {
+    const decisions = sample('/plus/fourth-downs?league=nfl&season=2025');
+    expect(inspect(decisions, guest).access).toBe('Plus');
+    expect(inspect(decisions, { ...guest, tier: 'plus' }).access).toBe('Open');
+    for (const [prefix, team] of [['', '333'], ['/nfl', '12']]) {
+        const timeline = sample(`${prefix}/charts/team-epa?team=${team}&from=2025-08-01&to=2026-02-28`);
+        expect(inspect(timeline, guest).access).toBe('Open');
+        expect(inspect(timeline, { ...guest, surface: 'public' }).access).toBe('Off');
+    }
+});
+
 test('admin-access is owner only even with the flag on', async () => {
     const { default: Page } = await import('../src/pages/admin/access.astro');
     const container = await AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
@@ -62,6 +93,10 @@ test('admin-access is owner only even with the flag on', async () => {
     const response = await render(allowed);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     const doc = new JSDOM(await response.text()).window.document;
+    const check = new URL(doc.querySelector<HTMLAnchorElement>('#sources a')!.href, 'https://gameonpaper.com');
+    expect(check.searchParams.get('sources')).toBe('check');
+    expect(check.searchParams.get('page')).toBe('/pro/market');
+    expect(doc.querySelector('#sources dl')).toBeNull();
     expect(doc.querySelectorAll('tr[data-route]')).toHaveLength(samples.length);
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
     expect(doc.querySelector('h1')?.textContent).toBe('Route access');
@@ -130,6 +165,8 @@ test('each paid plan includes Plus and the basketball launch gate uses live feat
 
 test.each([
     ['/pro/odds', 'pro/odds/odds.json'],
+    ['/pro/mbb/players/5044426', 'pro/mbb'],
+    ['/pro/mbb/rosters/97', 'pro/mbb'],
     ['/nba/team/1610612751/cap', 'gop_team_cap.json'],
 ])('missing %s gives the owner a source check without disclosing the response', async (path, source) => {
     const result = await renderSample(request(path, 'pro'), async () => new Response('private detail', { status: 404 }));

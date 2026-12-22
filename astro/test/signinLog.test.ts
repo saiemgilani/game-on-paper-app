@@ -132,6 +132,13 @@ describe('the handlers', () => {
         const good = await post(await createLoginToken('coach@example.edu'));
         expect(rows(good)).toEqual([{ who, step: 'signin', method: 'email', ok: true, reason: null, ip_net: '203.0.113.0/24' }]);
         expect(rows(good, 'customer_seen')).toEqual([{ who, source: 'signin' }]);
+        // the link carries the page its reader was sent away from, so it returns them in a browser without the cookie
+        const carried = await createLoginToken('coach@example.edu', '/search/seasons?pass_yards=3000');
+        let res: Response | undefined;
+        await batch(async () => { res = await c.renderToResponse(Auth, {
+            request: new Request('https://gameonpaper.com/pro/auth', { method: 'POST', body: new URLSearchParams({ t: carried }), headers: { ...VISITOR, cookie: `${PRO_AUTH_NONCE_COOKIE}=${'a'.repeat(64)}` } }), locals,
+        }); });
+        expect(res!.headers.get('Location')).toBe('/search/seasons?pass_yards=3000');
         const dead = await post('f'.repeat(64));
         expect(rows(dead)).toEqual([{ who: null, step: 'signin', method: 'email', ok: false, reason: 'bad-link', ip_net: '203.0.113.0/24' }]);
         expect(rows(dead, 'customer_seen')).toEqual([]);

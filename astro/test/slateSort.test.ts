@@ -1,5 +1,6 @@
 // TFD-3 'slate-sorts': the sort orders, the game-quality index and the red-zone row, on the real 2026 championship-week
 // CFB slate with the real 2026 net adjusted EPA of every rated team (fixtures/README.md).
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -181,7 +182,7 @@ const pageAstro = (path: string, locals: any) => {
 /** As pages/index.astro does it: the slate read in the page's frontmatter, then SchedulePage with its result. */
 async function scoreboardPage(league: 'cfb' | 'nfl', games: any[], path: string, on: boolean, flags: Record<string, boolean> = {}) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
-    const locals = { league, flagOverrides: { 'slate-sorts': on, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...flags } } as any; // 'image-fallback' (on) off: main's captures predate its script
+    const locals = { league, flagOverrides: { 'slate-sorts': on, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, ...flags } } as any; // 'image-fallback' (on) off: main's captures predate its script
     const page = pageAstro(path, locals);
     const slate = await prepareSlate(page as any, league, 2026, structuredClone(games));
     const html = normalize(await container.renderToString(SchedulePage, {
@@ -205,6 +206,16 @@ describe('slate-sorts on, the CFB scoreboard', () => {
         expect(order(html, GRID)).toEqual(LIVE_ORDER);
         expect(ratingsCalls).toEqual([]);
         expect(html).not.toContain('id="red-zone-now"');
+    });
+    test('Live first puts a later live kickoff ahead of earlier games on phones and desktop', async () => {
+        const live = liveSlate(CFB, { '401869545': { homeWp: 0.62, ball: 'away', text: '2nd & 6 at UGA 12', redZone: true } });
+        for (const path of ['/', '/?sort=quality']) {
+            ratingsFail = path !== '/';
+            const html = await scoreboard('cfb', live, path, true);
+            expect(order(html, GRID)[0]).toBe('401869545');
+            expect(order(html, PHONE)).toEqual(order(html, GRID));
+            expect(html).toContain('class="gb-slot');
+        }
     });
     test('?sort=quality: both lists in quality order, one phone list without kickoff headers, the 2026 ratings read once', async () => {
         const html = await scoreboard('cfb', CFB, '/?sort=quality', true);

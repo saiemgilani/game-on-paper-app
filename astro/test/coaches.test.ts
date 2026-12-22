@@ -29,7 +29,7 @@ import {
 } from '../src/utils/coaches';
 import { COACH_BOARD_COPY } from '../src/utils/seo';
 import { prepareCoachBoard, prepareCoachCareers, prepareCoachIndex } from '../src/routes/leaderboards';
-import { CURRENT_YEAR, LAST_YEAR, METRIC_YEAR } from '../src/utils/constants';
+import { CURRENT_YEAR, METRIC_YEAR } from '../src/utils/constants';
 
 // The head-coach boards against the real 2024 builder output
 // (fixtures/nfl-coaches-2024.json): every column a board names must be one
@@ -273,7 +273,10 @@ describe('situations board', () => {
     test('coach-situations is on: listed, routable and in the sitemap list; a flag override can still drop it', () => {
         expect(COACH_BOARD_SLUGS).toContain('situations');
         expect(coachBoardSlugs({})).toContain('situations');
-        expect(coachBoardSlugs({ preview: true })).toEqual(COACH_BOARD_SLUGS);
+        // 'splits' is still behind 'coach-all-time'
+        expect(COACH_BOARD_SLUGS).not.toContain('splits');
+        expect(coachBoardSlugs({ preview: true })).toContain('splits');
+        expect(coachBoardSlugs({ preview: true }).filter((b) => b !== 'splits')).toEqual(COACH_BOARD_SLUGS);
         expect(coachBoardSlugs({ flagOverrides: { 'coach-situations': false } })).not.toContain('situations');
         const off = (p: string, params: Record<string, string>) => ({ ...fakeAstro(p, params), locals: { flagOverrides: { 'coach-situations': false } } });
         expect(prepareCoachCareers(off('/coaches/situations', { board: 'situations' }), 'cfb')).toEqual({ notFound: true });
@@ -530,7 +533,7 @@ describe('coach loaders', () => {
         expect(prepareCoachBoard(past, 'cfb')).toEqual({ season: 2024, board: 'situations', metric: 'win_rate_opener' });
         expect(past.response.headers.get('X-Robots-Tag')).toBeNull();
         // only the Situations board carries the fallback
-        expect(Object.values(COACH_BOARDS).filter((b) => b.previousSeasonEarly).map((b) => b.slug)).toEqual(['situations']);
+        expect(Object.values(COACH_BOARDS).filter((b) => b.previousSeasonEarly).map((b) => b.slug)).toEqual(['splits', 'situations']);
     });
 
     test('coachRankedCount counts the rows the table ranks: the plays floor and the sorted column\'s games floor', () => {

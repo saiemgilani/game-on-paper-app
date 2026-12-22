@@ -19,6 +19,8 @@ import { getSecret } from 'astro:env/server';
 import { isEmail, normalizeEmail } from '../../utils/pro';
 import { claimLoginSend, createLoginToken, proLoginLimited, readSignInForm, sendEmail, signInEntitlement } from '../../resources/pro';
 import { isFeatureEnabled } from '../../utils/features';
+import { PLUS_NEXT_COOKIE, plusReturnPath } from '../../utils/plus';
+import { readCookie } from '../../utils/preview';
 import { GOOGLE_ORIGIN } from '../../utils/googleAuth';
 import { verifyTurnstile, TURNSTILE_FIELD } from '../../utils/turnstile';
 import { logSignIn } from '../../resources/signinLog';
@@ -65,6 +67,8 @@ if (Astro.request.method === 'POST') {
         // lookup, the counters or Resend can't show on it. Awaited where there is no waitUntil (vitest).
         const origin = Astro.url.origin;
         const headers = Astro.request.headers;
+        // the page they came from rides with the link, which a phone often opens in a mail app's own browser (no cookie there)
+        const next = plusOn ? plusReturnPath(readCookie(headers.get('cookie'), PLUS_NEXT_COOKIE)) : null;
         const work = (async () => {
             // what the sign-in log says of this request (resources/signinLog.ts): 'error' is a lookup, counter or send that threw
             let sent = false;
@@ -73,7 +77,7 @@ if (Astro.request.method === 'POST') {
                 if (!(await signInEntitlement(email, Astro.locals))) reason = 'no-entitlement';
                 else if (!(await claimLoginSend(email))) reason = 'cooldown';  // a minute per address, five a day, the day's mail budget
                 else {
-                    const link = new URL(`/pro/auth?t=${await createLoginToken(email)}`, origin).href;
+                    const link = new URL(`/pro/auth?t=${await createLoginToken(email, next)}`, origin).href;
                     sent = await sendEmail({
                         to: email,
                         subject: 'Your Game on Paper Pro sign-in link',

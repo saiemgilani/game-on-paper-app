@@ -35,6 +35,24 @@ const fakeAstro = (flag: boolean, year = '2025') => ({
 }) as any;
 
 describe('loadSeasonTeam behind cfb-adjusted-breakdowns', () => {
+    test('the summary starts while the independent team schedule is still pending', async () => {
+        const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+        const sdv = await import('../src/resources/sdv');
+        const season = await sdv.retrieveTeamSeasonInformation(2025, 84, 'cfb');
+        const schedule = Promise.withResolvers<typeof season>();
+        const read = vi.spyOn(sdv, 'retrieveTeamSeasonInformation').mockReturnValueOnce(schedule.promise);
+        const summary = vi.spyOn(sdv, 'retrieveTeamSummaries');
+        const page = loadSeasonTeam(fakeAstro(false), 'cfb');
+        try {
+            await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
+            expect(summary).toHaveBeenCalled();
+        } finally {
+            schedule.resolve(season);
+            await page;
+            read.mockRestore();
+            summary.mockRestore();
+        }
+    });
     test('on: one read for the team-season; off, before 2004 or the NFL (its own flag): no read', async () => {
         const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
         reads.length = 0;

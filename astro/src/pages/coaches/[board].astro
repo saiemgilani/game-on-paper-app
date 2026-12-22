@@ -1,6 +1,6 @@
 ---
 import CoachLeaderboardPage from "../../components/leaderboards/CoachLeaderboardPage.astro";
-import { prepareCoachCareers } from "../../routes/leaderboards";
+import { loadCoachAllSeasons, prepareCoachCareers } from "../../routes/leaderboards";
 
 const r = prepareCoachCareers(Astro, 'cfb');
 if ('notFound' in r) {
@@ -9,6 +9,7 @@ if ('notFound' in r) {
 if ('redirect' in r) {
     return Astro.redirect(r.redirect);
 }
+const allSeasons = await loadCoachAllSeasons(Astro, 'cfb', r.board);
 ---
 
-<CoachLeaderboardPage board={r.board} metric={r.metric} />
+<CoachLeaderboardPage board={r.board} metric={r.metric} allSeasons={allSeasons} />

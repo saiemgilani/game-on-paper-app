@@ -50,6 +50,7 @@ export const football = {
         // the college board also needs the season's FBS list (team_summaries): no list, no board
         reads: ['cfb/usage_players', 'cfb/team_summaries', 'nfl/usage_players'],
         gates: ['owner-decision'], prs: [813],
+        todo: 'Require NFL usage parity with regular-season and postseason game credits after the producer rebuild and ingestion (NM-0572). Check both the board and player tiles.',
     },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
@@ -75,20 +76,6 @@ export const football = {
         routes: ['/nfl/year/2025/players/passing?sort=EPAplay_sd', '/nfl/year/2025/players/receiving?sort=boom_rate', '/nfl/year/2008/players/rushing?sort=EPAplay_p10'],
         reads: ['nfl/passing', 'nfl/rushing', 'nfl/receiving'],
         gates: ['owner-decision'], prs: [760],
-    },
-    'nfl-leaderboard-division-filter': {
-        leagues: ['nfl'],
-        routes: ['/nfl/year/2025/players/passing?conference=afc-east', '/nfl/year/2025/players/receiving?conference=nfc', '/nfl/year/2002/players/rushing?conference=nfc-south'],
-        reads: ['nfl/team_summaries', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
-        gates: ['owner-decision'], prs: [760],
-    },
-    'leaderboards-v2': {
-        leagues: ['cfb', 'nfl'],
-        routes: ['/year/2025/teams/offensive', '/nfl/year/2025/teams/offensive?conference=afc', '/nfl/year/2025/players/passing?sort=EPAplay&qualified=all', '/year/2025/players/receiving?sort=EPAplay'],
-        // the averages, the Plays column's `<metric>_n` and the All Players read of the unranked rows
-        reads: ['cfb/league_averages', 'nfl/league_averages', 'cfb/team_summaries', 'nfl/team_summaries', 'cfb/passing', 'cfb/rushing', 'cfb/receiving', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
-        gates: ['owner-decision'], prs: [859],
-        todo: 'sdv-db publishes no `<metric>_n` for the opponent-adjusted ratings or the margins, so the Plays column shows only on the other offensive and defensive sorts',
     },
     'nfl-ngs': {
         // the season board is free; a week's board is a Plus page while 'gop-plus' is on
@@ -119,10 +106,6 @@ export const football = {
         // viewer without Plus (the job) gets the teasers
         leagues: ['cfb', 'nfl'], routes: ['/rankings?poll=ap&season=2025&week=final', '/rankings?view=movement&poll=ap&season=2026', '/rankings?view=gop&poll=cfp&season=2026', '/nfl/rankings'],
         reads: ['cfb/poll_analytics', 'cfb/poll_week_summary', 'cfb/ratings_weekly', 'nfl/ratings_weekly'], gates: ['owner-decision'], prs: [870],
-    },
-    'champions': {
-        leagues: ['cfb', 'nfl'], routes: ['/history/champions', '/nfl/history/champions'],
-        reads: ['cfb/schedule', 'nfl/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [860],
     },
     'pregame-talent': {
         leagues: ['cfb'], routes: ['/game/401874396', '/game/401874432'], reads: ['cfb/team_talent'], gates: ['owner-decision'], prs: [863],
@@ -204,6 +187,7 @@ export const football = {
         // the rushing half reads the season rushing row the page already loads (players/<id>/seasons); this adds usage_players
         leagues: ['cfb', 'nfl'], routes: ['/players/5197065?season=2025', '/nfl/players/3117251?season=2025'],
         reads: ['cfb/usage_players', 'nfl/usage_players'], gates: ['owner-decision'], prs: [855],
+        todo: 'Require NFL usage parity with regular-season and postseason game credits after the producer rebuild and ingestion (NM-0572). Check both the board and player tiles.',
     },
     'nfl-disagreed-results': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/3', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
@@ -226,10 +210,6 @@ export const football = {
         gates: ['owner-decision'], prs: [758],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
     },
-    'cfb-fourth-downs': {
-        leagues: ['cfb'], routes: ['/year/2025/teams/fourth-downs', '/year/2012/teams/fourth-downs'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
-        gates: ['owner-decision'], prs: [758],
-    },
     'cfb-luck': {
         // 2004 has six teams with no opponent fumble or field goal on record (their cells read "-")
         leagues: ['cfb'], routes: ['/year/2025/teams/luck', '/year/2004/teams/luck'], reads: ['cfb/team_summaries'],
@@ -243,8 +223,7 @@ export const football = {
     'cfb-plus-fourth-downs': {
         // a /plus page: the evidence job loads it signed in as the test customer (scripts/lib/journey.mjs, the JOURNEY_KEY secret)
         leagues: ['cfb'], routes: ['/plus/fourth-downs?season=2025'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
-        // its caption points at the free college Fourth Downs board, so that board goes first
-        requires: ['gop-plus', 'cfb-fourth-downs'], gates: ['owner-decision'], prs: [758],
+        requires: ['gop-plus'], gates: ['owner-decision'], prs: [758],
         todo: "a /plus page: not measured until the JOURNEY_KEY secret gives the evidence job the test customer's Plus session; promoting it opens nothing until 'gop-plus' is on",
     },
     'prediction-tracker': {
@@ -283,10 +262,6 @@ export const football = {
         reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
         prs: [GOP_INBOX_PR],
     },
-    'game-drive-summary': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary)'],
-        gates: ['owner-decision'], prs: [812, 836, 840],
-    },
     'chart-builder-players': {
         // back to preview 2026-12-13 until Plus launches; promoting it with 'gop-plus' on puts player charts behind the Plus card
         leagues: ['cfb', 'nfl'], routes: ['/charts/builder?entity=player&category=passing&season=2026', '/nfl/charts/builder?entity=player&category=passing'],
@@ -298,36 +273,15 @@ export const football = {
         sources: ["the game page's own payload (its drives and plays)"],
         prs: [GOP_INBOX_PR],
     },
-    'penalty-breakdown': {
-        leagues: ['cfb', 'nfl'], routes: ['/game/401729745', '/nfl/game/401872922'], reads: [],
-        sources: ["ESPN team box and the game's penalty flags"],
-        prs: [885],
-    },
     'decision-in-team-stats': {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
         prs: [GOP_INBOX_PR],
     },
-    'football-count-grouping': {
-        // a player board (the all-time boards share its table), a team page's player tables, a career page's Career row
-        leagues: ['cfb', 'nfl'],
-        routes: ['/year/2025/players/passing', '/nfl/year/2025/players/rushing', '/nfl/year/2025/team/12', '/nfl/players/3139477'],
-        reads: [], sources: ["each surface's own rows (no new read)"],
-        prs: [842],
-    },
     'static-wp-line': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],
         prs: [688],
-    },
-    'cfb-matchup-builder-v2': {
-        // neutral (the default), Ohio State hosting Texas, and Georgia hosting Alabama from the away side
-        leagues: ['cfb'],
-        routes: ['/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390',
-            '/game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home',
-            '/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away'],
-        reads: ['cfb/ratings'],
-        prs: [855],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read
@@ -335,5 +289,20 @@ export const football = {
         sources: ['the TeamCard\'s team_summaries row (net_adj_epa, net_adj_epa_rank)'],
         prs: [855],
         todo: 'SRS and Elo rows wait on a source the stack publishes itself (no table serves an SRS; the schedule Elo is not ours)',
+    },
+    'team-leaders': {
+        leagues: ['cfb', 'nfl'], routes: ['/leaders/teams', '/leaders/teams?season=2025&sort=success_off_rush', '/leaders/teams?view=programs&sort=EPAplay_def', '/nfl/leaders/teams'],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [960],
+        todo: 'owner decides whether the all-time and programs views are free or a Plus page, as the all-time player boards are once gop-plus is on, and about the menu stats the chart builder gates then (havoc, line yards)',
+    },
+    'special-teams-leaders': {
+        leagues: ['cfb', 'nfl'], routes: ['/leaders/special-teams', '/leaders/special-teams?view=punting&season=2025', '/leaders/special-teams?view=kick-returns', '/nfl/leaders/special-teams'],
+        reads: ['cfb/usage_st_kickers', 'cfb/usage_st_punters', 'cfb/usage_st_returners', 'nfl/usage_st_kickers', 'nfl/usage_st_punters', 'nfl/usage_st_returners'], gates: ['owner-decision'], prs: [960],
+        todo: 'about half of the 2023 college returns are missing from usage_st_returners (the page says so); a producer fix and reload needs the owner',
+    },
+    'coach-all-time': {
+        leagues: ['cfb', 'nfl'], routes: ['/coaches/efficiency?view=seasons', '/coaches/splits', '/year/2025/coaches/splits', '/nfl/coaches/fourth-downs?view=seasons'],
+        reads: ['cfb/coach_tendencies', 'nfl/coach_tendencies', 'cfb/coach_careers', 'nfl/coach_careers'], gates: ['owner-decision'], prs: [960],
+        todo: '87 college team-seasons at seven renamed schools have no coach row, so the all-time view misses them; the producer fix and reload needs the owner',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;

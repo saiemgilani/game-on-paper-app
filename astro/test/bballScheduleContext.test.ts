@@ -233,7 +233,7 @@ for (const [lg, c, x, espnId, regulation] of [['nba', NETS_BLOCK, NETS_CTX, NETS
         test("rotation: each game's minutes add to five players for the game, five starts a game, depth by minutes", async () => {
             const rot = rotation(rows, (await reads()).box!);
             expect(rot.games).toHaveLength(rows.filter((g) => g.completed).length);
-            rot.games.forEach((g, k) => {
+            rot.games.forEach((_g, k) => {
                 const sum = rot.players.reduce((a, p) => a + (p.minutes[k] ?? 0), 0);
                 const extra = sum - regulation;
                 // ESPN's minutes are whole numbers per player: within a few of 5 x (regulation + 5 per overtime)

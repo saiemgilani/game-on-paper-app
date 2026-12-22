@@ -3,8 +3,8 @@
 Same contract as tests/test_source_switch.py: no `source` is today's request exactly, a named
 source is checked against sportsdataverse-py's basketball registry (never a list kept here), an
 unknown one is a 400, nothing producing the game is a 404, and a served response says where it
-came from. ESPN is the only registered source today, so the alternate here is a stand-in adapter
-registered the way BB-D13's will be: through the registry, with no change to app.py.
+came from. Test adapters below isolate dispatch from the network. The production
+liveData adapter also needs its optional transport in the deployed image.
 """
 
 import pytest
@@ -14,6 +14,16 @@ from tests.test_basketball_route import AUTH, _app, _summary
 dispatch = pytest.importorskip("sportsdataverse.basketball.sources.dispatch")
 
 GAME = "/nba/401585607"
+
+
+def test_registered_live_source_has_its_runtime_transport():
+    # The SDK imports this lazily. Without the native transport the registry
+    # still advertises live, but every request silently falls back to ESPN.
+    from curl_cffi.requests import Session
+
+    with Session() as session:
+        assert callable(session.get)
+
 
 
 def _register_live(monkeypatch, adapter=None):
@@ -209,20 +219,21 @@ def test_a_missing_contract_falls_back_but_a_broken_one_fails_startup(monkeypatc
     monkeypatch.setenv("PYTHON_HTTP_TOKEN", "secret")
     import app as app_mod
 
-    # absent (an older pin): ESPN only
-    monkeypatch.setitem(
-        sys.modules, "sportsdataverse.basketball.sources.dispatch", None
-    )
-    importlib.reload(app_mod)
-    assert app_mod._BB_SOURCE_ORDER == {} and app_mod._source_order("nba") == ("espn",)
-    # present but its own import breaks: surfaces instead of quietly offering ESPN alone
-    monkeypatch.delitem(sys.modules, "sportsdataverse.basketball.sources.dispatch")
-    monkeypatch.setitem(
-        sys.modules, "sportsdataverse.basketball.sources.contract", None
-    )
-    with pytest.raises(ModuleNotFoundError):
+    # Restore imports before reloading the server, keeping its test token in scope.
+    with monkeypatch.context() as modules:
+        # absent (an older pin): ESPN only
+        modules.setitem(
+            sys.modules, "sportsdataverse.basketball.sources.dispatch", None
+        )
         importlib.reload(app_mod)
-    monkeypatch.undo()
+        assert app_mod._BB_SOURCE_ORDER == {} and app_mod._source_order("nba") == ("espn",)
+        # present but its own import breaks: surfaces instead of quietly offering ESPN alone
+        modules.delitem(sys.modules, "sportsdataverse.basketball.sources.dispatch")
+        modules.setitem(
+            sys.modules, "sportsdataverse.basketball.sources.contract", None
+        )
+        with pytest.raises(ModuleNotFoundError):
+            importlib.reload(app_mod)
     importlib.reload(app_mod)  # leave a working module for whoever imports it next
 
 

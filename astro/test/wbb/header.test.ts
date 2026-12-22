@@ -83,6 +83,7 @@ describeBballNav('wbb', {
         'bball-best-games': [
             '  Best Games /wbb/best-games',
         ],
+        'bball-daily': [],
         'bball-compare': [
             '  Compare Players /wbb/players/compare',
         ],

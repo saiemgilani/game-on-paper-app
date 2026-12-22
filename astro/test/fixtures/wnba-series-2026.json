@@ -1,0 +1,168 @@
+{
+  "games": [
+    {
+      "series_id": "2026-16-20",
+      "game_id": 401918013,
+      "home_team_id": 20,
+      "away_team_id": 16,
+      "completed": true,
+      "game_date": "2026-09-27"
+    },
+    {
+      "series_id": "2026-16-20",
+      "game_id": 401918019,
+      "home_team_id": 16,
+      "away_team_id": 20,
+      "completed": true,
+      "game_date": "2026-09-30"
+    }
+  ],
+  "teams": [
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 152,
+      "games": 2
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 185,
+      "games": 2
+    }
+  ],
+  "players": [
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 50,
+      "athlete_id": 4433524
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 30,
+      "athlete_id": 4898384
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 21,
+      "athlete_id": 4398911
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 20,
+      "athlete_id": 4282173
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 10,
+      "athlete_id": 4704180
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 10,
+      "athlete_id": 5122345
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 5,
+      "athlete_id": 2593770
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 4,
+      "athlete_id": 4583144
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 2,
+      "athlete_id": 5105737
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 0,
+      "athlete_id": 4433411
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 16,
+      "pts": 0,
+      "athlete_id": 5208985
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 44,
+      "athlete_id": 3058901
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 41,
+      "athlete_id": 4398674
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 29,
+      "athlete_id": 3142250
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 28,
+      "athlete_id": 4433402
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 20,
+      "athlete_id": 869
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 14,
+      "athlete_id": 4398915
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 5,
+      "athlete_id": 5208983
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 4,
+      "athlete_id": 5108587
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 0,
+      "athlete_id": 3058893
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 0,
+      "athlete_id": 4433431
+    },
+    {
+      "series_id": "2026-16-20",
+      "team_id": 20,
+      "pts": 0,
+      "athlete_id": 5017721
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import type { Team } from '../nba/data/teams';
 import type { CoverageRow, GroupRow, ScheduleTeamRow, SeasonPlayerRow, TeamGroupRow } from '../resources/nbaShots';
 import type { BasketballLeague } from '../utils/league';
 
-export const isNcaaDashboards = (league: BasketballLeague): boolean => BASKETBALL[league].shotDashboards === 'ncaa';
+export const isNcaaDashboards = (league: BasketballLeague): league is 'mbb' | 'wbb' => BASKETBALL[league].shotDashboards === 'ncaa';
 
 /** The per-subject shots table: nba_stats/wnba_stats `shots`, or the college `shot_rows` (same six lite columns, same frame). */
 export const shotsTable = (league: BasketballLeague): 'shots' | 'shot_rows' => (isNcaaDashboards(league) ? 'shot_rows' : 'shots');

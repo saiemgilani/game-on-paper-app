@@ -2067,6 +2067,16 @@ from the Data API on 2026-11-13. Every read is season-filtered with a small limi
 **To regenerate:** rerun the reads above (season filter and limit as listed, never unfiltered), write `{nbaRates, wnbaRates,
 mbbRates, wbbRates, wnbaRates2024, wnbaFlow, wnbaFlow2024, nbaLineups, mbbLineups, reads, captured}` as JSON and gzip.
 
+## `daily-impact-update.json.gz`
+The Daily's ratings reads (`/<nba|wnba>/daily`, `retrieveImpactUpdate`), cut on 2026-12-22 from the public sportsdataverse-data release files the
+Data API loads, values unedited: `{nba, wnba}`, each `{season, asOf, previous, now, before, players}`.
+- `now` / `before`: every row of `nba_current_impact_2027.parquet` on 2026-12-21 (638) and 2026-12-15 (640), and of `wnba_current_impact_2026.parquet` on
+  2026-09-25 (238) and 2026-09-18 (234), most possessions first, the columns of `CurrentImpactRow`;
+- `players`: the Regular Season rows of `nba_player_impact_2027.parquet` (499) and `wnba_player_impact_2026.parquet` (238), the four columns the read selects.
+
+**To regenerate:** the two files per league are the assets of the `<lg>_current_impact` and `<lg>_player_impact` releases. The current NBA file is
+rebuilt every day and keeps only its latest off-cycle date, so a new cut has new dates and the numbers pinned in `basketball/daily.test.ts` move.
+
 ## `leaderboards-current-impact-2026.json.gz`
 The NBA Impact board's Season vs Current view (#463 Q18), the `data` arrays of the board's three live Data API reads of
 2026-11-13, no edits:
@@ -2246,6 +2256,21 @@ B2's Schedule Effect panel: the 2025 `cfb_adjusted_epa_ledger` rows of LSU (99) 
 rows are `load_cfb_schedule([2025])`. Written 2026-11-26. The ledger's per-team sums equal the published
 `cfb_team_summaries_2025` `net_adj_epa` for all 136 rated teams (max difference 2e-16, checked the same day): LSU 0.139188,
 Georgia 0.342839. Nothing is edited.
+
+## `team-adjustment-ledger-college.json.gz`
+B1.3's Schedule effect section (college basketball): rows of the published `mbb_team_adjustment_ledger` and
+`wbb_team_adjustment_ledger` releases, as `{mbb: [...], wbb: [...]}`: Duke (150) and South Carolina (2579) 2025, men (39 and 32
+games) and women (37 and 39), and Texas (251) men 2026 (36 games). Only the section's columns, plus `season` and `team_id`.
+Downloaded 2026-12-22 from
+`https://github.com/sportsdataverse/sportsdataverse-data/releases/download/<league>_team_adjustment_ledger/<league>_team_adjustment_ledger_<season>.parquet`
+(sha256 `eeccd47f3a9a...` mbb 2025, `a999743137cd...` mbb 2026, `7c60c7cb6165...` wbb 2025). On every row of those files, and of
+2017, 2021 and 2027, `off_eff - def_eff + opp_adj_em - home_term` is `game_adj_em` and each team's mean `game_adj_em` is its
+`adj_em` (largest miss 7e-13, checked the same day). Nothing is edited.
+
+**Used by:** `test/bballScheduleEffect.test.ts`.
+
+**To regenerate:** download the three files and keep those teams' rows, or, once sdv-db serves the table, capture
+`/v1/mbb/team_adjustment_ledger?season=2025&team_id=150&order=date&limit=60` and its twins.
 
 ## `nfl-team-adjustment-ledger-2024.json.gz`
 N2.3's NFL Schedule Effect panel: the 2024 rows of Kansas City (ESPN team 12) and Buffalo (2) as nfl-data stage 10
@@ -2822,3 +2847,19 @@ edited. Per league (`nba`, `wnba`):
 rendered cells the test types by hand change with the rows.
 
 - `season-summary-leaders.json.gz` — SportsDataverse Data API, 2026-12-21. Ohio State (CFB 194) and Kansas City (NFL 12), season 2025. First team_summaries row and team_id, player_id, season and plays from the first passing, rushing and receiving row ordered by descending plays.
+- `drive-summary-returns.json` — `espn_cfb_pbp` 2025 release file, read 2026-12-22. Games 401752665, 401752802, 401756963 and 401757261: every drive's team, start period, start and end clocks and result, and the last scoring play of each scoring drive, in the shape of the payload's `driveSummary` (`teams` holds the drive count only). **Used by:** `test/driveSummary.render.test.ts`, whose counts were made by hand from the drive lists.
+
+### NFL usage release
+`nfl-season-usage.json` contains complete player-team slices of the Data API's
+`nfl/adv_player_usage` and `nfl/usage_players` projections on 2026-12-22. The 2025
+control includes postseason and two distinct unnamed-ID credits on team 9.
+The 2026 season table predates the fix. Keep it as a negative control alongside
+the actual game rows (preseason only, regular only, and mixed).
+The corrected rows are from the nfl-data 306f7dc5 rebuild of those published game credits.
+
+### basketball-order.json
+
+The first reversed score pair and final play of NBA 401909281, with matching
+play probabilities and schedule fields, projected from the captured game in
+#940 at 413f09e27a1986102919f50a4779d68d3b50d7a6 (nba/game_401909281_api.json).
+This exercises the corrected order independently of the production column rollout.

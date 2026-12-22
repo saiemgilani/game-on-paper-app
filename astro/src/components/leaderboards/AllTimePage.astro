@@ -12,7 +12,7 @@ import { leaguePath } from "../../utils/league";
 import PlayerLeaderboardTable from "./PlayerLeaderboardTable.astro";
 import PhoneFold from "./PhoneFold.astro";
 import PlusTeaser from "../plus/PlusTeaser.astro";
-import { PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
 import { rankedPlayerRows } from "../../utils/boardRows";
 import { toTitleCase } from "../../utils/misc";
 import PlayerMetricDropdown from "../dropdowns/PlayerMetricDropdown.svelte";
@@ -37,6 +37,7 @@ const categoryTitle = toTitleCase(category);
 const metricTitle = SDV_PLAYER_METRIC_CATEGORIES[category][metric]?.title ?? metric;
 const copy = playerAllTimeCopy(category, league, first, METRIC_YEAR);
 const pageUrl = leaguePath(league, `/all-time/players/${category}`);
+const allTimeMark = plusMark(pageUrl, Astro.locals);
 const dataset = datasetJsonLd({
     name: copy.h1,
     description: copy.description,
@@ -77,7 +78,7 @@ const floor = SDV_PLAYER_METRIC_CATEGORIES[category][metric]?.rate ? ALL_TIME_MI
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-12">
-                <PlayerMetricDropdown client:idle season={null} category={category} metric={metric} league={league} allTime={true} />
+                <PlayerMetricDropdown client:idle season={null} category={category} metric={metric} league={league} allTime={true} {...(allTimeMark ? { allTimeMark } : {})} />
             </div>
         </div>
     </div>

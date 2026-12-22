@@ -161,6 +161,37 @@ describe('player seasons and splits are keyed by the tables they read', () => {
         expect(tablePuts()).toEqual([3_600]);
     });
 });
+describe('the one-call page read is keyed by every table its identity and rows come from', () => {
+    const extra = { 'cfb.player_box': '2026-12-11T15:39:00+00:00', 'nfl.player_stats': '2026-12-11T21:57:00+00:00' };
+    const tables = {
+        cfb: ['cfb.passing', 'cfb.rushing', 'cfb.receiving', 'cfb.pbp', 'cfb.rosters', 'cfb.player_box'],
+        nfl: ['nfl.passing', 'nfl.rushing', 'nfl.receiving', 'nfl.pbp', 'nfl.player_stats', 'nfl.players', 'nfl.rosters'],
+    } as const;
+    test.each(['cfb', 'nfl'] as const)('%s: a missing player is one call a day, asked again after any of them ingests', async (league) => {
+        notFoundBody = `{"detail":"no ${league} player with ESPN id 4"}`;
+        let sdv = await ingest(extra);
+        for (let i = 0; i < 2; i++) expect(await sdv.retrievePlayerPage('4', league, 2025)).toBeNull();
+        expect(tableCalls()).toBe(1);
+        expect(tablePuts()).toEqual([86_400]);
+        for (const [i, table] of tables[league].entries()) {
+            sdv = await ingest({ [table]: `2026-12-12T0${i}:00:00+00:00` });
+            await sdv.retrievePlayerPage('4', league, 2025);
+            expect(tableCalls(), table).toBe(2 + i);
+        }
+    });
+    test('meta missing one of them: the unversioned key, the 404 an hour at most', async () => {
+        notFoundBody = '{"detail":"no cfb player with ESPN id 5"}';
+        const sdv = await load(); // no cfb.player_box
+        expect(await sdv.retrievePlayerPage('5')).toBeNull();
+        expect(tablePuts()).toEqual([3_600]);
+    });
+    test('a 404 for the route itself (an API that does not serve it yet) is never cached', async () => {
+        notFoundBody = '{"detail":"Not Found"}';
+        const sdv = await ingest(extra);
+        expect(await sdv.retrievePlayerPage('6')).toBeUndefined();
+        expect(tablePuts()).toEqual([]);
+    });
+});
 describe('a percentile ladder\'s empty cohort is cached half an hour', () => {
     const empties = [
         '{"detail":"no cfb player-games for {\'season\': 2026}"}',

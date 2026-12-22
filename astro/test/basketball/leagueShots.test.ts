@@ -237,5 +237,8 @@ describe("the 'bball-league-shots' flag", () => {
         const entry = '<li><a href="/nba/shots" class="dropdown-item">Shot Charts</a></li>';
         expect(on).toContain(entry);
         expect(on.replace(link, '').replace(entry, '')).toBe(off);
+        // once Plus launches, a reader without it keeps the link, marked (ACC-2026-0181)
+        const launched = await container.renderToString(Teams, { request: req(), locals: { preview: true, flagOverrides: { 'bball-league-shots': true, 'gop-plus': true } } as any });
+        expect(launched).toMatch(/<a href="\/nba\/shots\?season=2026">Every team's shot chart on one page \(Plus\)/);
     });
 });

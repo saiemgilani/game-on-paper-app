@@ -1,3 +1,4 @@
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
@@ -77,13 +78,17 @@ describe('the Ratings panel on the season team page', () => {
 
     test('flag on: one row with the value, rank and basis', async () => {
         summaryRow = ALABAMA_2025;
-        const html = await render(CFB, '333', { flagOverrides: { 'cfb-ratings-shelf': true } });
+        const html = await render(CFB, '333', { flagOverrides: { 'cfb-ratings-shelf': true, 'method-notes': true } });
         expect(html).toContain('data-flag="cfb-ratings-shelf"');
         const shelf = html.slice(html.indexOf('data-flag="cfb-ratings-shelf"'));
         expect(shelf).toContain('Net Adj EPA/Play');
         expect(shelf).toContain('+0.29');
         expect(shelf).toContain('#13');
         expect(shelf).toContain('accounting for quality of opponent');
+        // its own note: the season tables' one says "not adjusted for opponent", which contradicts the row
+        const subtitle = shelf.slice(0, shelf.indexOf('<table'));
+        expect(subtitle).toContain('FBS vs FBS games only.');
+        expect(subtitle).not.toMatch(/not adjusted/i);
     });
     test('flag on, no rating this season (no row, or last season\'s fallback): no panel', async () => {
         summaryRow = null;
@@ -97,8 +102,8 @@ describe('the Ratings panel on the season team page', () => {
     });
     // a public viewer (every preview flag off) and a preview viewer with only this flag off
     const offCases: [string, object][] = [
-        ['cfb-public', {}],
-        ['cfb-preview-flag-off', { preview: true, flagOverrides: { 'cfb-ratings-shelf': false, 'print-export': false } }],
+        ['cfb-public', { flagOverrides: FOOTBALL_DEC22_OFF }],
+        ['cfb-preview-flag-off', { preview: true, flagOverrides: { 'cfb-ratings-shelf': false, 'print-export': false, 'champions': false } }],
     ];
     for (const [name, locals] of offCases) {
         test(`flag off: byte for byte main's (${name})`, async () => {

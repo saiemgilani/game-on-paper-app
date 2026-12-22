@@ -1,4 +1,3 @@
-import { ALL_TIME_TIMEOUT_MS } from './sdv/playerBoards';
 import { URLSearchParams } from "node:url";
 import { cleanUpParams } from "../utils/misc";
 import { LEAGUES, type League, leagueSource } from '../utils/league';
@@ -7,13 +6,9 @@ import { PLAYER_SPLITS } from '../utils/players';
 import { earliestFinals, FIRST_FINAL_SPAN, type FinalScoreRow } from '../utils/finalScore';
 import { SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN, type SeasonUsageRow } from '../utils/seasonTargetTree';
 import { USAGE_COLUMNS, USAGE_MIN_OPPORTUNITIES, type UsageRow } from '../utils/usageBoard';
-import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
-import { FPI_WEEK_COLUMNS, type FpiWeek } from '../utils/pregameModels';
-import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
-import { requestTable, requestPlayerIdentity, retrieveRowsFrom, type SdvPin } from './sdv/transport';
+import { requestTable, requestPlayerIdentity, requestPlayerPage, retrieveRowsFrom, type SdvPin } from './sdv/transport';
 import { SDVRequestError } from './sdv/response';
-import type { SDVCfbRating } from './sdv/predictions';
 
 // Keep the existing entry point for routes while the readers move into smaller modules.
 export { SDVRequestError } from './sdv/response';
@@ -23,6 +18,7 @@ export {
     sdvIngestStamp, sdvPurgeTarget, endpointStamp, sdvPin, type SdvPin,
     retrieveRowsFrom, retrieveRows, retrieveBodyFrom,
 } from './sdv/transport';
+import { NFL_NO_PRESEASON } from './sdv/teamPanels';
 export type * from './sdv/summaries';
 export * from './sdv/seasonSummaries';
 export * from './sdv/percentiles';
@@ -30,6 +26,12 @@ export * from './sdv/predictions';
 export { averageRanks, CFB_FOURTH_DOWN_READS, DVP_METRICS, pivotDefenseVsPosition, rankCfbFourthDowns } from './sdv/rankings';
 export * from './sdv/playerSitemap';
 export * from './sdv/teamBoards';
+export * from './sdv/teamSeason';
+export {
+    allTimePlayerQuery, ALL_TIME_TIMEOUT_MS, retrieveAllTimePlayerSeasons,
+    type SDVPlayerSeasonWide, STAT_SEARCH_TIMEOUT_MS, retrievePlayerSeasonsWide,
+    retrieveRankedRows,
+} from './sdv/playerBoards';
 export * from './sdv/tendencies';
 
 export interface SDVAPIResponse<T> {
@@ -38,156 +40,6 @@ export interface SDVAPIResponse<T> {
 }
 
 export { retrieveQaSeason, type SDVQaRow, type SDVQaSeason } from './sdv/qa';
-
-/**
- * The conferences a season's FBS teams played in, from that season's team_summaries (each row
- * carries its team's conference in that season): the options of the leaderboards' conference filter.
- * The NFL's are its two conferences, then its eight divisions ('nfl-leaderboard-division-filter').
- */
-export async function retrieveSeasonConferences(season: number, league: League = 'cfb'): Promise<ConferenceOption[]> {
-    if (!LEAGUES[league].sdvEnabled) return [];
-    const nfl = league === 'nfl';
-    const query = new URLSearchParams({ season: String(season), select: nfl ? 'team_id,conference,division' : 'team_id,conference', limit: '500' });
-    try {
-        // a season's membership is fixed once its first game is ingested, so the KV entry's 3 days cannot go stale
-        const content = await requestTable<{ team_id: number; conference: string; division?: string }>('team_summaries', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 3 });
-        const rows = content.data;
-        return nfl ? [...conferenceOptions(rows), ...conferenceOptions(rows, 'division')] : conferenceOptions(rows);
-    } catch (err) {
-        // no options: the board renders unfiltered (a ?conference= is ignored), never an error page
-        console.error(`ERROR while loading the ${season} conference list from SDV: ${err}`);
-        return [];
-    }
-}
-
-/**
- * CFBE-6, the conference ladder (and TFD-4, the conference hub): every FBS team-season since LADDER_FIRST_SEASON with
- * its name, its conference IN THAT SEASON and the three opponent-adjusted EPA/play ratings with their national ranks
- * (LADDER_SELECT), in one read of team_summaries with no season filter (about 2,900 rows in 2026). `null` when the read
- * failed or came back empty, so the page says so instead of drawing an empty ladder; an empty answer is held a minute,
- * not three days, so one bad moment of the API does not stick.
- */
-export const LADDER_READ_LIMIT = 5000;
-export async function retrieveConferenceLadderRows(pin?: SdvPin): Promise<LadderTeamRow[] | null> {
-    const query = new URLSearchParams({ season__gte: String(LADDER_FIRST_SEASON), division: 'fbs', select: LADDER_SELECT, order: 'season', limit: String(LADDER_READ_LIMIT) });
-    try {
-        const ttl = (c: { data?: unknown[] }) => (c?.data?.length ? 60 * 60 * 24 * 3 : 60);
-        const content = await requestTable<LadderTeamRow>('team_summaries', { source: leagueSource('cfb'), query, cacheTTL: ttl, strict: true, timeoutMs: ALL_TIME_TIMEOUT_MS, pin });
-        const rows: LadderTeamRow[] | null = content.data.length > 0 ? content.data : null;
-        if (rows && rows.length >= LADDER_READ_LIMIT) console.warn(`the conference ladder read hit its ${LADDER_READ_LIMIT}-row limit: raise LADDER_READ_LIMIT`);
-        return rows;
-    } catch (err) {
-        console.error(`ERROR while loading the conference ladder from SDV: ${err}`);
-        return null;
-    }
-}
-
-/**
- * Every team's colours, keyed by team id (the chart builder's player dots): one read of team_info,
- * cached a week as the single-team read is. A failed read is no colours (the dots draw in the theme colour).
- */
-export async function retrieveTeamColors(league: League = 'cfb'): Promise<Record<string, { color: string | null; alt_color: string | null }>> {
-    if (!LEAGUES[league].sdvEnabled) return {};
-    const query = new URLSearchParams({ select: 'team_id,color,alt_color', limit: '2000' });
-    try {
-        const content = await requestTable<{ team_id: number; color: string | null; alt_color: string | null }>('team_info', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 7 });
-        return Object.fromEntries(content.data.map((t) => [String(t.team_id), { color: t.color, alt_color: t.alt_color }]));
-    } catch (err) {
-        console.error(`ERROR while loading ${league} team colours from SDV: ${err}`);
-        return {};
-    }
-}
-
-export {
-    allTimePlayerQuery, ALL_TIME_TIMEOUT_MS, retrieveAllTimePlayerSeasons,
-    type SDVPlayerSeasonWide, STAT_SEARCH_TIMEOUT_MS, retrievePlayerSeasonsWide,
-    retrieveRankedRows,
-} from './sdv/playerBoards';
-
-/** One season of cfb.ratings, the totals model's inputs; null when the read fails or comes back cut short (the page
- *  then says the score is unavailable and is not cached), [] when the season has no rows. */
-export async function retrieveCfbRatings(season: number): Promise<SDVCfbRating[] | null> {
-    try {
-        const content = await requestTable<SDVCfbRating>('ratings', {
-            source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select: 'team_id,adj_off_epa,adj_def_epa,games,off_pace', limit: '150' }),
-            cacheTTL: 60 * 60 * 24 * 3, strict: true,
-        });
-        // a partial season would skew the league-average pace, so it counts as no read
-        return !content.next ? content.data : null;
-    } catch (err) {
-        console.error(`ERROR while loading cfb ratings ${season}: ${err}`);
-        return null;
-    }
-}
-
-/**
- * One team-season of cfb.team_talent ('pregame-talent'): the talent composite (the last four recruiting classes weighted
- * by stars, sdv-py cfb_roster_talent) and the blue-chip ratio (the share of four- and five-star recruits in those
- * classes). Each rank is 1 + the season's teams above, and `_tied` says another team shares the value (two thirds of the
- * table have a ratio of 0). The table's own talent_rank is a dense rank, which counts distinct values, so it is not read.
- */
-export interface SDVTeamTalent {
-    team_id: number
-    talent_composite: number | null, talent_composite_rank: number | null, talent_composite_tied: boolean
-    blue_chip_ratio: number | null, blue_chip_ratio_rank: number | null, blue_chip_ratio_tied: boolean
-}
-const TEAM_TALENT_LIMIT = 1000;
-const TEAM_TALENT_TIMEOUT_MS = 5_000; // an extra table: a stalled read leaves it out instead of holding the page
-
-/**
- * cfb.team_talent for the given teams in one season, keyed by team id; a team with no row is absent. The whole season is
- * read (about 320 rows, every division) so every game that season shares one cached read and both columns can be ranked.
- * Null when the read fails or fills its limit (the API cuts there and still answers `next: null`).
- */
-export async function retrieveTeamTalent({ season, team_ids }: { season: number, team_ids: (string | number)[] }): Promise<Record<string, SDVTeamTalent> | null> {
-    try {
-        const content = await requestTable('team_talent', {
-            source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select: 'team_id,talent_composite,blue_chip_ratio', limit: String(TEAM_TALENT_LIMIT) }),
-            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_TALENT_TIMEOUT_MS,
-        });
-        if (content.next || content.data.length >= TEAM_TALENT_LIMIT) return null;
-        const rows = content.data as { team_id: number, talent_composite: number | null, blue_chip_ratio: number | null }[];
-        const ranked = (key: 'talent_composite' | 'blue_chip_ratio', value: number | null) => typeof value === 'number'
-            ? { rank: 1 + rows.filter((r) => typeof r[key] === 'number' && r[key]! > value).length, tied: rows.filter((r) => r[key] === value).length > 1 }
-            : { rank: null, tied: false };
-        const wanted = new Set(team_ids.map(String));
-        const out: Record<string, SDVTeamTalent> = {};
-        for (const r of rows) {
-            if (!wanted.has(String(r.team_id))) continue;
-            const composite = ranked('talent_composite', r.talent_composite), ratio = ranked('blue_chip_ratio', r.blue_chip_ratio);
-            out[String(r.team_id)] = {
-                team_id: r.team_id,
-                talent_composite: r.talent_composite, talent_composite_rank: composite.rank, talent_composite_tied: composite.tied,
-                blue_chip_ratio: r.blue_chip_ratio, blue_chip_ratio_rank: ratio.rank, blue_chip_ratio_tied: ratio.tied,
-            };
-        }
-        return out;
-    } catch (err) {
-        console.error(`ERROR while loading cfb team talent ${season}: ${err}`);
-        return null;
-    }
-}
-
-const PREGAME_MODELS_LIMIT = 100; // a team-season is at most 18 weekly snapshots
-const PREGAME_MODELS_TIMEOUT_MS = 5_000; // an extra table: a stalled read gives it up instead of holding the page
-
-/** One team-season of a 'pregame-models' table: `[]` without rows; null when the read fails or fills its limit (the API cuts there and still answers `next: null`). */
-async function readTeamSeason<T>(table: string, select: string, { season, team_id }: { season: number, team_id: string | number }): Promise<T[] | null> {
-    try {
-        const content = await requestTable(table, {
-            source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), team_id: String(team_id), select, limit: String(PREGAME_MODELS_LIMIT) }),
-            cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: PREGAME_MODELS_TIMEOUT_MS,
-        });
-        if (content.next || content.data.length >= PREGAME_MODELS_LIMIT) throw new Error(`no whole team-season in the answer (${content.data.length} rows)`);
-        return content.data as T[];
-    } catch (err) {
-        console.error(`ERROR while loading cfb ${table} (${season} ${team_id}): ${err}`);
-        return null;
-    }
-}
-
-/** cfb.fpi_weekly: every weekly FPI snapshot of one team-season ('pregame-models'). Which one a page may show is utils/pregameModels.ts pickSnapshot's. */
-export const retrieveFpiWeekly = (q: { season: number, team_id: string | number }) => readTeamSeason<FpiWeek>('fpi_weekly', FPI_WEEK_COLUMNS.join(','), q);
 
 export interface SDVTeamScheduleRequest {
     game_id?: string | number
@@ -268,7 +120,10 @@ export async function retrieveTeam(teamId: string | number, league: League = 'cf
 export async function retrieveTeamGames(payload: SDVTeamScheduleRequest, strict = false): Promise<SDVGame[]> {
     const { league = 'cfb', ...rest } = payload;
     if (!LEAGUES[league].sdvEnabled) return [];
-    const params = new URLSearchParams(cleanUpParams({...rest, order: "-start_date"}))
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(cleanUpParams({ ...rest, order: '-start_date' }))) {
+        params.set(key, String(value));
+    }
     const content = await requestTable<SDVGame>(LEAGUES[league].scheduleTable, { source: leagueSource(league), query: params, cacheTTL: 60 * 60 * 24, strict });
     return content.data
 }
@@ -368,8 +223,10 @@ export interface SDVTeamSeasonInformation {
 }
 
 export async function retrieveTeamSeasonInformation(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<SDVTeamSeasonInformation> {
-    const team = await retrieveTeam(teamId, league)
-    const { events: schedule, failed } = await retrieveTeamSchedule(season, teamId, league);
+    const [team, { events: schedule, failed }] = await Promise.all([
+        retrieveTeam(teamId, league),
+        retrieveTeamSchedule(season, teamId, league),
+    ]);
     let wins = 0;
     let losses = 0;
     let ties = 0;
@@ -471,12 +328,13 @@ export async function retrieveTeamOpponentSplits(season: number, teamId: string 
  * 'season-target-tree': one team-season's per-game player usage rows (the usage box's player_usage,
  * table `adv_player_usage`), the tree's columns only. A season is ~15 games of ~12 rows; a full page
  * counts as truncated. Null on any failure, so the page drops the panel rather than show a partial sum.
+ * The NFL's read leaves the preseason out: the tree counts every usage game when the season has no splits yet.
  */
 const SEASON_USAGE_LIMIT = 2000;
 export async function retrieveTeamSeasonUsage(season: number, teamId: string | number, league: League = 'cfb', withTargetEpa = false): Promise<SeasonUsageRow[] | null> {
     if (!LEAGUES[league].sdvEnabled) return null;
     const read = async (columns: readonly string[]): Promise<SeasonUsageRow[]> => {
-        const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), select: columns.join(','), limit: String(SEASON_USAGE_LIMIT) });
+        const query = new URLSearchParams({ season: String(season), pos_team_id: String(teamId), ...(league === 'nfl' ? NFL_NO_PRESEASON : {}), select: columns.join(','), limit: String(SEASON_USAGE_LIMIT) });
         const content = await requestTable<SeasonUsageRow>('adv_player_usage', {
             source: leagueSource(league), query,
             cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: SEASON_SPLITS_TIMEOUT_MS,
@@ -639,6 +497,40 @@ export async function retrievePlayer(espnId: string, league: League = 'cfb'): Pr
         source: leagueSource(league), cacheTTL: 86_400, timeoutMs: PLAYER_READ_TIMEOUT_MS,
     }));
     return player as SDVPlayer | null;
+}
+
+/** A player page's own reads: the identity, every season row, and the season's games and splits. */
+export interface SDVPlayerPage {
+    player: SDVPlayer
+    seasons: any[]
+    games: any[]
+    splits: SDVPlayerSplit[]
+}
+
+//: Shorter than the separate reads' timeout, since they still run after it when it fires.
+export const PLAYER_PAGE_TIMEOUT_MS = 4_000;
+
+/**
+ * `GET /players/{id}/page` (sdv-db #440): the four reads below in one call, built by the same functions there, so the
+ * rows are the same. With no `season` it is the career view: `games` and `splits` are `[]`.
+ *
+ * `null` is the API saying it has no such player. `undefined` is any other failure (an API that does not serve the
+ * route yet, a timeout, a 5xx, a malformed body): the caller makes the separate reads instead, so one bad section still
+ * degrades alone and an outage is still a 503. A season outside the league's list is `undefined` without a call: any
+ * four digits are a valid `?season=`, and each would otherwise be its own cache key and its own play-by-play query.
+ */
+export async function retrievePlayerPage(espnId: string, league: League = 'cfb', season: number | null = null): Promise<SDVPlayerPage | null | undefined> {
+    if (season !== null && !LEAGUES[league].seasons.includes(season)) return undefined;
+    try {
+        return await requestPlayerPage(`players/${espnId}/page`, {
+            source: leagueSource(league), query: new URLSearchParams(season === null ? {} : { season: String(season) }),
+            cacheTTL: 60 * 60 * 6, timeoutMs: PLAYER_PAGE_TIMEOUT_MS,
+        }) as unknown as SDVPlayerPage;
+    } catch (e) {
+        if (e instanceof SDVRequestError && e.status === 404 && /\bno \w+ player with ESPN id \d+/.test(e.message)) return null;
+        console.warn(`player page: the one-call read failed, making the separate reads: ${e}`);
+        return undefined;
+    }
 }
 
 /** Every season row the player has, all seasons -- the career roll-up needs them all. */

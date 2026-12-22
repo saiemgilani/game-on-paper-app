@@ -1,3 +1,4 @@
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -84,7 +85,7 @@ async function teamPage(season: number, id: string) {
     return container.renderToString(Page, {
         params: { year: String(season), id },
         request: new Request(`https://gameonpaper.com/year/${season}/team/${id}`),
-        locals: { league: 'cfb', flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } } as any, // 'image-fallback' (on) off: the capture predates its script
+        locals: { league: 'cfb', flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } } as any, // 'image-fallback' (on) off: the capture predates its script
     });
 }
 
@@ -108,7 +109,7 @@ describe('the receiving board, 2024: an unpublished value is a blank, unshaded c
         expect(at('TEPA').text).toBe('120.10');
         expect(at('TEPA').cls).toContain('hulk-bg-level-9');
         expect(cells[1].text).toBe('120.10');
-        expect(at('yards').text).toBe('1308');
+        expect(at('yards').text).toBe('1,308');
         expect(html).not.toContain('id="lb-metric-unpublished"');
     });
 

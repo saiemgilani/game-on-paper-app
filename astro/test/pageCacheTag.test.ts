@@ -14,7 +14,7 @@ import { onRequest, withPageCacheTag, withPreviewCacheGuard } from '../src/middl
 import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
 
 const html = () => new Response('<html></html>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
-const ctx = (cache: unknown, extra: Record<string, unknown> = {}) => ({ cache, request: new Request('https://gameonpaper.com/'), locals: {}, ...extra });
+const ctx = (cache: Parameters<typeof withPageCacheTag>[0]['cache'], extra: Record<string, unknown> = {}) => ({ cache, request: new Request('https://gameonpaper.com/'), locals: {}, ...extra });
 
 describe('withPageCacheTag', () => {
     test('a cacheable page gets the tag next to its own', () => {
@@ -83,6 +83,6 @@ describe('withPageCacheTag', () => {
 
     test('no cache provider (dev, tests) is not an error', () => {
         expect(() => withPageCacheTag(ctx(undefined), html())).not.toThrow();
-        expect(() => withPageCacheTag(ctx({ get options() { throw new Error('disabled'); } }), html())).not.toThrow();
+        expect(() => withPageCacheTag(ctx({ set: vi.fn(), get options(): never { throw new Error('disabled'); } }), html())).not.toThrow();
     });
 });

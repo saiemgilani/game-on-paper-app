@@ -14,7 +14,6 @@ vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 
 import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
-import { FLAGS, isFeatureEnabled } from '../src/utils/features';
 import { isCoachBoardPath } from '../src/utils/coaches';
 
 async function run(path: string, cookie: string | null) {

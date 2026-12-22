@@ -7,6 +7,7 @@ import { breakdownColumns, type BreakdownRow } from '../../utils/adjustedBreakdo
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
 import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../../utils/ratingTrajectory';
 import { nflverseTeamAbbr } from '../../utils/teams';
+import { previewRelease } from './previewRelease';
 import { seasonRow } from './footballChecks';
 import { requestTable } from './transport';
 
@@ -43,10 +44,14 @@ export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: str
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     try {
         const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: breakdownColumns(league).join(',') });
+        const check = league === 'nfl' ? seasonRow(season, 'team_id', teamId, breakdownColumns(league)) : undefined;
         const content = await requestTable<BreakdownRow>('adjusted_breakdowns', {
             source: leagueSource(league), query,
             cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_BREAKDOWNS_TIMEOUT_MS,
-            checkTable: league === 'nfl' ? seasonRow(season, 'team_id', teamId, breakdownColumns(league)) : undefined,
+            checkTable: check,
+        }).catch(async error => {
+            if (!check) throw error;
+            return { data: await previewRelease<BreakdownRow>(error, 'nfl-breakdowns', season, teamId, check) };
         });
         return content.data;
     } catch (e) {
@@ -66,10 +71,14 @@ export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: stri
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     try {
         const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: SPECIAL_TEAMS_COLUMNS.join(',') });
+        const check = league === 'nfl' ? seasonRow(season, 'team_id', teamId, SPECIAL_TEAMS_COLUMNS) : undefined;
         const content = await requestTable<SpecialTeamsRow>('special_teams_phase', {
             source: leagueSource(league), query,
             cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_SPECIAL_TEAMS_TIMEOUT_MS,
-            checkTable: league === 'nfl' ? seasonRow(season, 'team_id', teamId, SPECIAL_TEAMS_COLUMNS) : undefined,
+            checkTable: check,
+        }).catch(async error => {
+            if (!check) throw error;
+            return { data: await previewRelease<SpecialTeamsRow>(error, 'nfl-phases', season, teamId, check) };
         });
         return content.data;
     } catch (e) {
@@ -143,14 +152,15 @@ export async function retrievePlayerPassPlays(season: number, espnId: string | n
 }
 
 /**
- * nfl/espn_pbp carries preseason games in the season under way (2026: 49 of them, `season_type` 1; none in the 2006-2025
- * seasons read 2026-12-22), and every page on it says regular season and postseason, so its reads take 2 and up.
+ * The NFL's per-game ESPN tables (espn_pbp, adv_player_usage) carry preseason games in the season under way (2026: 49 of
+ * them, `season_type` 1; none in the 2002-2025 seasons read 2026-12-22), and every season number built from them is the
+ * regular season and postseason, so those reads take 2 and up.
  */
-const NFL_ESPN_PBP_NO_PRESEASON = { season_type__gte: '2' };
+export const NFL_NO_PRESEASON = { season_type__gte: '2' };
 
 /** one page of pass attempts keyed on `key`; throws on a failure or a truncated page */
 async function readPassPlays(season: number, key: 'pos_team_id' | 'def_pos_team_id' | 'passer_player_id', id: string | number, league: 'cfb' | 'nfl'): Promise<PassPlay[]> {
-    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', ...(league === 'nfl' ? NFL_ESPN_PBP_NO_PRESEASON : {}), select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
+    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', ...(league === 'nfl' ? NFL_NO_PRESEASON : {}), select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
     const content = await requestTable<PassPlay>(league === 'nfl' ? 'espn_pbp' : 'pbp', {
         source: leagueSource(league), query,
         cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_PASS_PLAYS_TIMEOUT_MS,
@@ -175,7 +185,7 @@ export async function retrieveTeamFourthDowns(season: number, teamId: string | n
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     const query = new URLSearchParams({
         season: String(season), pos_team_id: String(teamId), 'start.down': '4', fourth_down_recommendation__isnull: 'false',
-        ...(league === 'nfl' ? NFL_ESPN_PBP_NO_PRESEASON : {}),
+        ...(league === 'nfl' ? NFL_NO_PRESEASON : {}),
         select: FOURTH_DOWN_COLUMNS.join(','), limit: String(TEAM_FOURTH_DOWNS_LIMIT),
     });
     try {

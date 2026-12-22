@@ -23,7 +23,11 @@
 // reading only seeded sources is graded, and one reading any other KV or R2 source leaves E2 not measured.
 import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync, execSync, spawn } from 'node:child_process';
+import { flagHistory } from './lib/flag-history.mjs';
 import { liveGame, reviewQueue, reviewSummary, routeOrder } from './lib/evidence-review.mjs';
+import { seasonReport, seriesEvidence, wnbaEvidence } from './lib/basketball-season-report.mjs';
+import { expectedSeason } from './lib/flag-evidence-checks.mjs';
+import { checkUsage } from './lib/usage-parity.mjs';
 import { dataReadPacer } from './lib/evidence-pacing.mjs';
 import { deploymentTracker } from './lib/evidence-deployment.mjs';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -38,7 +42,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -168,6 +172,32 @@ const readResults = Object.fromEntries(await pool(reads, 2, async (read) => {
     const grade = gradeRead(schema, { status: r.status, rows: rows.length > 0, newest, season: asked }, now);
     return [read, { read, http: r.status, newest_season: newest ?? null, ingested_at: meta[`${schema}.${table}`] ?? null, ...grade }];
 }));
+// The NFL season board and player tiles share one release. A current year
+// alone cannot distinguish a regular-season leaderboard from one counting August.
+const usageRead = readResults['nfl/usage_players'];
+const usageParity = [];
+if (usageRead) {
+    // Keep the first contaminated season covered even after the next rollover.
+    const seasons = new Set([2025, 2026]);
+    if (Number.isInteger(usageRead.newest_season) && usageRead.newest_season > 2026) seasons.add(usageRead.newest_season);
+    for (const season of seasons) usageParity.push(await checkUsage(API, season, getJson));
+}
+// A current season marker can be a placeholder. Require every eligible final and its
+// team/player rows. Keep the normal freshness grades, including previous-season warnings.
+const seriesChecks = [];
+if (flags.includes('bball-series')) {
+    for (const league of ['nba', 'wnba', 'mbb', 'wbb']) {
+        const current = expectedSeason(league, now);
+        for (const season of [current - 1, current]) {
+            const report = await seasonReport(league, season, current, meta, path => getJson(API + path), false);
+            seriesChecks.push(seriesEvidence(report));
+        }
+    }
+}
+const wnbaChecks = new Map();
+for (const flag of ['bball-two-for-one', 'wnba-play-styles']) {
+    if (flags.includes(flag)) wnbaChecks.set(flag, await wnbaEvidence(flag, path => getJson(API + path)));
+}
 const samples = flags.flatMap(flag => (entries[flag].samples ?? []).map(sample => ({ flag, sample })));
 const sampleResults = await pool(samples, 2, async ({ flag, sample }) => ({
     flag, result: await checkSample(API, sample, getJson),
@@ -187,6 +217,9 @@ function e1(flag) {
     const e = entries[flag];
     if (e.reads.includes(UNKNOWN)) return { status: 'fail', reason: `reads not traced yet: ${e.todo ?? 'see the manifest'}`, reads: [], releases: [] };
     const rs = e.reads.map((r) => readResults[r]);
+    if (flag === 'bball-series') rs.push(...seriesChecks);
+    if (wnbaChecks.has(flag)) rs.push(wnbaChecks.get(flag));
+    if (usageRead && e.reads.includes(usageRead.read)) rs.push(...usageParity);
     rs.push(...sampleResults.filter(s => s.flag === flag).map(s => s.result));
     const rel = (e.releases ?? []).map((t) => releaseResults[t]);
     if (!rs.length && !rel.length) return { status: 'n/a', reason: `no Data API reads (${(e.sources ?? []).join('; ')})`, reads: [], releases: [] };
@@ -750,17 +783,11 @@ function e4(flag) {
 }
 
 const shallow = execFileSync('git', ['-C', ASTRO, 'rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true';
-// PRs that changed a line naming the flag in one of the shapes a flag takes in source: its registry entry, an
-// isFeatureEnabled call, a `flag: 'x'` config field, a data-flag root. A bare 'nba' string (a JSON key, a league
-// id) is not the flag. Tests are left out (helpers list every flag), and so is the manifest, which names every flag.
-const Q = `["'\`]`;
+// One immutable history for both the pre-Lighthouse checkpoint and the final cards.
+const history = await flagHistory(ASTRO, flags);
 function e6(flag) {
-    const f = `${Q}${flag}${Q}`;
-    const shapes = `isFeatureEnabled\\(${f}|flag: *${f}|data-flag=["']${flag}["']|^\\s*${f}: *["'](on|off|preview)["']`;
-    const subjects = execFileSync('git', ['-C', ASTRO, 'log', '--format=%s', '-E', `-G(${shapes})`, 'HEAD', '--', 'src',
-        ':(exclude)src/utils/flagEvidence.ts', ':(exclude)src/features/flags/evidence/**'], { encoding: 'utf8' }).split('\n').filter(Boolean);
     const e = entries[flag];
-    const prs = [...new Set([...prsFromSubjects(subjects), ...e.prs, ...(e.evidence ?? [])])].sort((a, b) => a - b);
+    const prs = [...new Set([...history.get(flag), ...e.prs, ...(e.evidence ?? [])])].sort((a, b) => a - b);
     return { status: 'n/a', prs, ...(shallow ? { note: 'shallow clone: history search incomplete' } : {}) };
 }
 

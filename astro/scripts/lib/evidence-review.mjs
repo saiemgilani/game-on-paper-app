@@ -17,9 +17,10 @@ export function routeOrder(entries, changed) {
 }
 
 function sourceFollowUp({ read, status }) {
+    if (read.startsWith('nfl/usage_players?')) return 'Verify the NFL season rebuild and ingestion against counted game credits before promoting the board or tiles.';
     if (status === 'fail') return 'Check the served endpoint, selected columns and sample rows.';
-    if (/^(mbb|wbb)\/ncaa_rapm$/.test(read)) return 'Check the NCAA RAPM release asset and its SDV ingestion.';
-    if (/^(mbb|wbb)\/coach_seasons$/.test(read)) return 'Check the NCAA coaching roster and the SDV coach season build.';
+    if (/^(mbb|wbb)\/ncaa_rapm$/.test(read)) return 'Check the NCAA RAPM release for the requested season before retrying its SDV ingestion. Within-team RAPM is a different model.';
+    if (/^(mbb|wbb)\/coach_seasons$/.test(read)) return 'Check NCAA coaching roster coverage and the manual SDV coach season build. The nightly job skips college seasons.';
     if (/^(nba|wnba)\/playoff_series_/.test(read) || /^(mbb|wbb)\/tournament_run_/.test(read)) {
         return 'Compare the first completed postseason game with the SDV series or tournament build before treating this as a late feed.';
     }
@@ -34,13 +35,42 @@ function ingestionTime(value) {
     return Number.isFinite(ms) ? new Date(ms).toISOString() : 'unknown';
 }
 
+// Order reviews by dependencies, never by apparent readiness. A partial run
+// cannot grade prerequisites outside its selection. Route labels describe
+// sample URLs only; paid panels on open pages still need entitlement checks.
+export function reviewBatches(rows, groups) {
+    const states = Object.assign({}, ...Object.values(groups));
+    const pending = new Map(rows.map(row => [row.flag, row]));
+    const batches = [];
+    while (pending.size) {
+        const batch = [];
+        for (const row of pending.values()) {
+            const deps = [...new Set([...row.requires, ...row.leagues.filter(league =>
+                league !== row.flag && Object.hasOwn(groups.basketball ?? {}, league))])];
+            if (deps.some(dep => pending.has(dep))) continue;
+            batch.push({
+                flag: row.flag, owner: row.owner, leagues: row.leagues, surfaces: row.surfaces,
+                prerequisites: deps.map(flag => ({ flag, state: states[flag] ?? 'unknown' })),
+                gates: row.gates, decision: null, reason: null,
+            });
+        }
+        // Keep measuring the routes even when a prerequisite cycle prevents
+        // a safe review order. Report both the cycle and downstream flags.
+        if (!batch.length) break;
+        batches.push(batch);
+        for (const row of batch) pending.delete(row.flag);
+    }
+    return { reviewBatches: batches, unresolvedPrerequisites: [...pending.keys()] };
+}
+
 export function reviewQueue(cards, groups) {
     const rows = [], affected = new Map(), sources = new Map();
     for (const card of cards) {
         const { flag, manifest, checks } = card;
         const owner = Object.keys(groups).find(key => Object.hasOwn(groups[key], flag));
         const gates = manifest.gates ?? [];
-        rows.push({ flag, owner, state: card.automated_state, gates, requires: manifest.requires ?? [],
+        const surfaces = [...new Set(manifest.routes.map(route => /^\/(admin|plus|pro)(?:[/?]|$)/.exec(route)?.[1] ?? 'site'))];
+        rows.push({ flag, owner, leagues: manifest.leagues, surfaces, state: card.automated_state, gates, requires: manifest.requires ?? [],
             data: checks.E1.status, tests: checks.E4.status, todo: manifest.todo ?? null });
         // E1 probes a read once, even if several preview flags depend on it.
         // Group the follow-up without changing the original freshness grade.
@@ -65,7 +95,7 @@ export function reviewQueue(cards, groups) {
             affected.set(item.route, row);
         }
     }
-    return { flags: rows, sources: [...sources.values()].sort((a, b) => b.flags.length - a.flags.length), routes: [...affected.values()].sort((a, b) => b.failures.length - a.failures.length) };
+    return { flags: rows, ...reviewBatches(rows, groups), sources: [...sources.values()].sort((a, b) => b.flags.length - a.flags.length), routes: [...affected.values()].sort((a, b) => b.failures.length - a.failures.length) };
 }
 
 export function reviewSummary(index, queue, now = Date.now()) {
@@ -80,6 +110,10 @@ export function reviewSummary(index, queue, now = Date.now()) {
         ...failed.slice(0, 15).map(r => '- `' + r.route + '` affects ' + r.failures.length + ' flags'),
         ...queue.sources.map(s => '- `' + s.read + '` (' + s.status + ', ' + s.flags.length + ' flags, season ' +
             (Number.isInteger(s.newest_season) ? s.newest_season : 'unknown') + ', ingested ' + ingestionTime(s.ingested_at) + '). ' + s.followUp),
+        ...(queue.unresolvedPrerequisites.length ? [
+            'Hold flags affected by a prerequisite cycle: ' + queue.unresolvedPrerequisites.join(', '),
+        ] : []),
+        queue.reviewBatches.length + ' dependency rounds for review only. Verify actual plans in the owner matrix before release.',
         'See review.json in the run artifact for all routes, sources, registry owners, gates, dependencies and follow-ups.',
         '',
     ].join('\n');

@@ -10,6 +10,7 @@
  * Every number is the producer's (rule B6): the panel reads and formats. Reads are strict and bounded by the game page's
  * read timeout, so an outage or a stall is the panel's "unavailable" line, never "no rows".
  */
+import { previewRelease } from './sdv/previewRelease';
 import { seasonRow } from './sdv/footballChecks';
 import { retrieveRowsFrom, SDVRequestError, PLAYER_READ_TIMEOUT_MS } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
@@ -150,7 +151,7 @@ export interface CfbPlayerWarRow extends Omit<NflPlayerWarRow, 'player_id'> {
     pass_war: number | null;
 }
 
-/** Preserve the NFL's optional lookup. College's table-wide 404 is an unavailable release,
+/** Preserve the NFL's optional lookup. College's unknown table can use its public release. Other failures stay
  *  distinct from a successful empty filtered query for an unranked player. */
 async function footballWar<T>(league: 'cfb' | 'nfl', season: number, playerId: string): Promise<T[]> {
     try {
@@ -159,6 +160,8 @@ async function footballWar<T>(league: 'cfb' | 'nfl', season: number, playerId: s
             league === 'cfb' ? seasonRow(season, 'player_id', playerId, ['pass_war', 'war']) : undefined);
     } catch (e) {
         if (league === 'nfl' && e instanceof SDVRequestError && e.status === 404) return [];
+        if (league === 'cfb') return previewRelease<T>(e, 'cfb-war', season, playerId,
+            seasonRow(season, 'player_id', playerId, ['pass_war', 'war']));
         throw e;
     }
 }

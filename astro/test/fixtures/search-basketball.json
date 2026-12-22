@@ -1,0 +1,50 @@
+{
+  "nba:lakers": [
+    {"type": "team", "id": "1610612747", "label": "Los Angeles Lakers", "sublabel": "LAL · West", "path": "/nba/team/1610612747?season=2027", "league": "nba", "season": 2027, "score": 3.52},
+    {"type": "game", "id": "401909861", "label": "Lakers @ Jazz", "sublabel": "Oct 25, 2026 · 132–123", "path": "/nba/game/401909861", "league": "nba", "season": 2027, "score": 2.02},
+    {"type": "game", "id": "401909986", "label": "Lakers @ Suns", "sublabel": "Nov 15, 2026 · 131–123", "path": "/nba/game/401909986", "league": "nba", "season": 2027, "score": 2.02}
+  ],
+  "nba:luka doncic": [
+    {"type": "player", "id": "1629029", "label": "Luka Dončić", "sublabel": "LAL · 2019–2027", "path": "/nba/players/1629029?season=2027", "league": "nba", "season": 2027, "score": 3.52}
+  ],
+  "wnba:comets": [
+    {"type": "team", "id": "1611661316", "label": "Houston Comets", "sublabel": "HOU · West", "path": "/wnba/team/1611661316?season=2008", "league": "wnba", "season": 2008, "score": 3.33},
+    {"type": "game", "id": "280701018", "label": "Comets @ Sun", "sublabel": "Jul 1, 2008 · 68–78", "path": "/wnba/game/280701018", "league": "wnba", "season": 2008, "score": 1.83},
+    {"type": "game", "id": "280914019", "label": "Comets @ Sky", "sublabel": "Sep 14, 2008 · 79–76", "path": "/wnba/game/280914019", "league": "wnba", "season": 2008, "score": 1.83}
+  ],
+  "wnba:caitlin clark": [
+    {"type": "player", "id": "1642286", "label": "Caitlin Clark", "sublabel": "IND · 2024–2026", "path": "/wnba/players/1642286?season=2026", "league": "wnba", "season": 2026, "score": 3.51}
+  ],
+  "mbb:duke": [
+    {"type": "team", "id": "150", "label": "Duke", "sublabel": "DUKE · ACC", "path": "/mbb/team/150?season=2027", "league": "mbb", "season": 2027, "score": 4.52},
+    {"type": "team", "id": "2184", "label": "Duquesne", "sublabel": "DUQ · Atlantic 10", "path": "/mbb/team/2184?season=2027", "league": "mbb", "season": 2027, "score": 3.52},
+    {"type": "team", "id": "256", "label": "James Madison", "sublabel": "JMU · Sun Belt", "path": "/mbb/team/256?season=2027", "league": "mbb", "season": 2027, "score": 3.52},
+    {"type": "player", "id": "5465930", "label": "Duke Chery", "sublabel": "CC · 2027", "path": "/mbb/players/5465930?season=2027", "league": "mbb", "season": 2027, "score": 3.02}
+  ],
+  "mbb:cooper flagg": [
+    {"type": "player", "id": "5041939", "label": "Cooper Flagg", "sublabel": "DUKE · 2025", "path": "/mbb/players/5041939?season=2025", "league": "mbb", "season": 2025, "score": 3.5}
+  ],
+  "mbb:georgia": [
+    {"type": "team", "id": "61", "label": "Georgia", "sublabel": "UGA · SEC", "path": "/mbb/team/61?season=2027", "league": "mbb", "season": 2027, "score": 4.52},
+    {"type": "team", "id": "59", "label": "Georgia Tech", "sublabel": "GT · ACC", "path": "/mbb/team/59?season=2027", "league": "mbb", "season": 2027, "score": 4.02},
+    {"type": "team", "id": "2247", "label": "Georgia State", "sublabel": "GAST · Sun Belt", "path": "/mbb/team/2247?season=2027", "league": "mbb", "season": 2027, "score": 4.02},
+    {"type": "player", "id": "4398172", "label": "Dimitri Georgiadis", "sublabel": "IUPU · 2019–2021", "path": "/mbb/players/4398172?season=2021", "league": "mbb", "season": 2021, "score": 2.46},
+    {"type": "game", "id": "401906786", "label": "Georgia vs Duke", "sublabel": "Dec 8, 2026 · 63–74", "path": "/mbb/game/401906786", "league": "mbb", "season": 2027, "score": 2.02},
+    {"type": "game", "id": "401902320", "label": "Georgia @ Auburn", "sublabel": "Jan 9, 2027", "path": "/mbb/game/401902320", "league": "mbb", "season": 2027, "score": 2.02}
+  ],
+  "mbb:hartford": [
+    {"type": "team", "id": "42", "label": "Hartford", "sublabel": "HART · Independents", "path": "/mbb/team/42?season=2023", "league": "mbb", "season": 2023, "score": 4.48},
+    {"type": "game", "id": "401589300", "label": "Hartford @ Stonehill", "sublabel": "Dec 17, 2023 · 44–71", "path": "/mbb/game/401589300", "league": "mbb", "season": 2024, "score": 1.99},
+    {"type": "game", "id": "401499596", "label": "Hartford @ UMBC", "sublabel": "Jan 16, 2023 · 62–87", "path": "/mbb/game/401499596", "league": "mbb", "season": 2023, "score": 1.98}
+  ],
+  "wbb:south carolina": [
+    {"type": "team", "id": "2579", "label": "South Carolina", "sublabel": "SC · SEC", "path": "/wbb/team/2579?season=2027", "league": "wbb", "season": 2027, "score": 4.52},
+    {"type": "team", "id": "2569", "label": "South Carolina State", "sublabel": "SCST · MEAC", "path": "/wbb/team/2569?season=2027", "league": "wbb", "season": 2027, "score": 4.02},
+    {"type": "team", "id": "2908", "label": "South Carolina Upstate", "sublabel": "UPST · Big South", "path": "/wbb/team/2908?season=2027", "league": "wbb", "season": 2027, "score": 4.02},
+    {"type": "game", "id": "401915911", "label": "South Carolina @ Duke", "sublabel": "Dec 3, 2026 · 77–65", "path": "/wbb/game/401915911", "league": "wbb", "season": 2027, "score": 2.02},
+    {"type": "game", "id": "401912839", "label": "South Carolina @ Texas", "sublabel": "Jan 3, 2027", "path": "/wbb/game/401912839", "league": "wbb", "season": 2027, "score": 2.02}
+  ],
+  "wbb:caitlin clark": [
+    {"type": "player", "id": "4433403", "label": "Caitlin Clark", "sublabel": "IOWA · 2021–2024", "path": "/wbb/players/4433403?season=2024", "league": "wbb", "season": 2024, "score": 3.49}
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 import TeamLeaderboardPage from "../../../../components/leaderboards/TeamLeaderboardPage.astro";
-import { prepareLeaderboard } from "../../../../routes/leaderboards";
+import { prepareAveragesRead, prepareLeaderboard } from "../../../../routes/leaderboards";
 
 const r = prepareLeaderboard(Astro, 'nfl', 'teams');
 if ('notFound' in r) {
@@ -9,6 +9,8 @@ if ('notFound' in r) {
 if ('redirect' in r) {
     return Astro.redirect(r.redirect);
 }
+// 'leaderboards-v2': the average row's read, before the headers are built (routes/leaderboards.ts prepareAveragesRead)
+const averageRows = await prepareAveragesRead(Astro, 'nfl', r.season);
 ---
 
-<TeamLeaderboardPage season={r.season} category={"differential"} metric={"net_adj_epa"} />
+<TeamLeaderboardPage season={r.season} category={"differential"} metric={"net_adj_epa"} averageRows={averageRows} />

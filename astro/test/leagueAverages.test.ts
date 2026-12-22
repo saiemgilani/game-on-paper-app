@@ -1,17 +1,23 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // retrieveLeagueAverages goes through requestSDV -> wrappedFetch; the KV stub always misses.
 const seen: string[] = [];
+/** a URL part whose request never answers, whatever its signal, and one that answers a 503 */
+let stalled = '';
+let down = '';
 let body: unknown = { count: 0, data: [] };
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
         seen.push(String(url));
+        if (stalled && String(url).includes(stalled)) return new Promise<Response>(() => {});
+        if (down && String(url).includes(down)) return new Response('busy', { status: 503 });
         return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
     },
 }));
 
-beforeEach(() => { seen.length = 0; });
+beforeEach(() => { seen.length = 0; stalled = ''; down = ''; });
+afterEach(() => { vi.useRealTimers(); });
 
 const ROWS = [
     { season: 2025, level: 'fbs', entity: 'player', category: 'passing', metric: 'EPAplay', mean: 0.15, median: 0.14, sd: 0.1, n: 98, qualifier_min: 14 },
@@ -31,6 +37,67 @@ describe('retrieveLeagueAverages', () => {
         expect(url.searchParams.get('category')).toBe('passing');
         expect(url.searchParams.has('level')).toBe(false);
         expect(rows).toHaveLength(3);
+    });
+
+    // the average row is an extra on a public board: whichever step stalls (the ingest-stamp check comes before the
+    // table's own request), the read gives up at five seconds, no earlier
+    test.each(['/meta', '/league_averages'])('a stalled %s ends the read at five seconds', async (part) => {
+        vi.resetModules(); // a fresh isolate: no ingest stamps held
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        stalled = part;
+        const { retrieveLeagueAverages } = await import('../src/resources/sdv');
+        let outcome = 'pending';
+        void retrieveLeagueAverages(2025, { entity: 'team' }, 'nfl').then(() => { outcome = 'read'; }, (e) => { outcome = String(e); });
+        // the cache key's hash is real async work, so let the read reach the stalled step before the clock moves (Date is
+        // not faked: a busy machine gets ten real seconds, not a count of event-loop turns)
+        const giveUp = Date.now() + 10_000;
+        while (Date.now() < giveUp && !seen.some((u) => u.includes(part))) await new Promise((r) => setImmediate(r));
+        expect(seen.some((u) => u.includes(part))).toBe(true);
+        await vi.advanceTimersByTimeAsync(4_900);
+        expect(outcome).toBe('pending');
+        await vi.advanceTimersByTimeAsync(200);
+        expect(outcome).toContain('timed out after 5000ms');
+    }, 30_000);
+
+    test('a failed read throws; a season with no averages is an empty answer', async () => {
+        const { retrieveLeagueAverages } = await import('../src/resources/sdv');
+        body = { count: 0, data: [] };
+        expect(await retrieveLeagueAverages(2001, { entity: 'team' }, 'cfb')).toEqual([]);
+        down = '/league_averages';
+        await expect(retrieveLeagueAverages(2002, { entity: 'team' }, 'cfb')).rejects.toThrow();
+    }, 30_000);
+});
+
+describe('prepareAveragesRead (the season boards\' frontmatter)', () => {
+    const page = (on = true) => {
+        const set: unknown[] = [];
+        return { set, a: { locals: { flagOverrides: { 'leaderboards-v2': on } }, cache: { set: (c: unknown) => set.push(c) }, response: { headers: new Headers() } } as any };
+    };
+    test('a good or empty read is left to the route\'s cache; a failed one renders without averages, never cached', async () => {
+        const { prepareAveragesRead } = await import('../src/routes/leaderboards');
+        body = { count: ROWS.length, data: ROWS };
+        const ok = page();
+        expect(await prepareAveragesRead(ok.a, 'nfl', 2011, 'passing')).toHaveLength(3);
+        const url = new URL(seen.find((u) => u.includes('/league_averages'))!);
+        expect([url.searchParams.get('entity'), url.searchParams.get('category')]).toEqual(['player', 'passing']);
+        body = { count: 0, data: [] };
+        const empty = page();
+        expect(await prepareAveragesRead(empty.a, 'nfl', 2012)).toEqual([]);
+        expect(new URL(seen.findLast((u) => u.includes('/league_averages'))!).searchParams.get('category')).toBe('team_summaries');
+        for (const p of [ok, empty]) {
+            expect(p.set).toEqual([]);
+            expect(p.a.response.headers.get('Cache-Control')).toBeNull();
+        }
+        down = '/league_averages';
+        const failed = page();
+        expect(await prepareAveragesRead(failed.a, 'nfl', 2013)).toEqual([]);
+        expect(failed.set).toEqual([false]);
+        expect(failed.a.response.headers.get('Cache-Control')).toBe('no-store');
+    }, 30_000);
+    test('flag off: no read', async () => {
+        const { prepareAveragesRead } = await import('../src/routes/leaderboards');
+        expect(await prepareAveragesRead(page(false).a, 'nfl', 2014)).toBeUndefined();
+        expect(seen).toEqual([]);
     });
 });
 

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -66,7 +65,6 @@ const island = (html: string): Record<string, any> => {
 // island uids are random per render and component urls carry the checkout's absolute path
 const ASTRO_DIR = new URL('..', import.meta.url).pathname;
 const normalise = (html: string) => html.replace(/\suid="[^"]*"/g, ' uid=""').split(ASTRO_DIR).join('');
-const sha = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 let container: AstroContainer;
 beforeAll(async () => {

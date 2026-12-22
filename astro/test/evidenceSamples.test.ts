@@ -17,7 +17,7 @@ test('route samples only augment declared table reads and always bound the query
         if (sample.read === 'nfl/special_teams_phase') expect(SPECIAL_TEAMS_COLUMNS).toEqual(expect.arrayContaining(sample.metrics));
         const result = await checkSample(api, sample, async (url: string) => {
             const query = new URL(url).searchParams;
-            expect(query.get('limit')).toBe(sample.read === 'nfl/player_props' ? '300' : '2');
+            expect(query.get('limit')).toBe(sample.read === 'nfl/player_props' ? '300' : sample.read.endsWith('/team_adjustment_ledger') ? '60' : '2');
             for (const [key, value] of Object.entries(sample.filter)) expect(query.get(key)).toBe(String(value));
             expect(query.get('season')).toBe(String(sample.season));
             expect(query.get('select')?.split(',')).toEqual(sample.columns ?? ['season', ...Object.keys(sample.filter), ...sample.metrics]);

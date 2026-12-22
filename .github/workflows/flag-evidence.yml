@@ -39,6 +39,11 @@ jobs:
     outputs:
       run: ${{ steps.changed.outputs.run }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'workflow_run'
+        with:
+          persist-credentials: false
+          sparse-checkout: astro/scripts
       - id: changed
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,43 +55,63 @@ jobs:
           DEPLOY_ID: ${{ github.event.workflow_run.id }}
         run: |
           if [ "$EVENT" != workflow_run ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          # everything since the previous successful deploy went live now (rapid merges collapse into one deploy)
-          # Public repository: workflow runs and jobs allow public reads. Keep the
-          # gate's current token for quota without granting additional permissions.
-          # A rerun keeps its original run ID and creation time. Sort completed deploys
-          # by update time, paging without API filters to include older reruns beyond 1,000.
-          deploys="$(gh api "repos/$REPO/actions/workflows/deploy.yml/runs?per_page=100" --paginate \
-            --jq '.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success") | {updated_at,id,head_sha}' |
-            jq -sc 'sort_by(.updated_at, .id) | reverse')"
-          latest="$(jq -er '.[0].id' <<< "$deploys" | tr -d '\r')"
-          prev="$(jq -r '.[1].head_sha // empty' <<< "$deploys" | tr -d '\r')"
+          # Use the same attempt-specific deploy-web completions as publication and the live verifier.
+          deploys="$(node astro/scripts/deployed-build.mjs --history)"
+          latest="$(jq -er '.[0].build' <<< "$deploys" | tr -d '\r')"
+          attempt="$(jq -er '.[0].attempt' <<< "$deploys" | tr -d '\r')"
+          if [ "$latest" != "$SHA-$DEPLOY_ID" ] || [ "$attempt" != "$ATTEMPT" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped superseded event for $SHA-$DEPLOY_ID attempt $ATTEMPT. Latest rollout $latest attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          prev="$(jq -r '.[1] | select(.success) | .build | split("-")[0]' <<< "$deploys" | tr -d '\r')"
           if [ -n "$prev" ]; then files="$(gh api "repos/$REPO/compare/$prev...$SHA" --jq '.files[]?.filename')"
           else files="$(gh api "repos/$REPO/commits/$SHA" --jq '.files[].filename')"; fi
           n="$(printf '%s\n' "$files" | grep -c . || true)"
           # both endpoints list at most 300 files: a diff that large counts as a change
-          if [ "$n" -ge 300 ] || printf '%s\n' "$files" | grep -qxE 'astro/src/(utils/(features|flagEvidence)|features/flags/.+)\.ts'; then run=true; else run=false; fi
-          echo "deploy of ${SHA:0:7} (since ${prev:0:7}, $n files): flag files changed = $run"
+          run=false
+          if [ "$n" -ge 300 ]; then run=true; fi
+          # Include the measurement code and shared data checks it imports.
+          while IFS= read -r file; do
+            case "$file" in
+              .github/workflows/flag-evidence.yml|astro/src/features/flags/*.ts|astro/src/utils/features.ts|astro/src/utils/flagEvidence.ts|\
+              astro/src/utils/collegeLedger.mjs|astro/src/resources/sdv/footballFields.mjs|\
+              astro/scripts/flag-evidence.mjs|astro/scripts/check-evidence-*.mjs|astro/scripts/deployed-build.mjs|astro/scripts/evidence-*.mjs|\
+              astro/scripts/lib/evidence-*.mjs|astro/scripts/lib/flag-*.mjs|astro/scripts/lib/basketball-*.mjs|\
+              astro/scripts/lib/browser.mjs|astro/scripts/lib/usage-parity.mjs|astro/scripts/lib/journey.mjs|\
+              astro/scripts/lib/live-publication.mjs|astro/scripts/lib/local-store-fixtures.mjs)
+                run=true
+                break
+                ;;
+            esac
+          done <<< "$files"
           # Comparing to an ancestor during a rollback can show no changed files.
-          if [ "$ATTEMPT" -gt 1 ]; then run=true; fi
+          if [ "$ATTEMPT" -gt 1 ] || [ -z "$prev" ]; then run=true; fi
           # A slow run can see the new Worker before this gate starts. Include jobs
           # that finished during the rollout, but never chain off a skipped gate.
           if [ "$run" = false ]; then
+            # A cancelled full job may finish before the next deploy starts.
+            # Include a failed or cancelled most recent automatic run.
+            # Ignore partial dispatches for this recovery path.
             candidates="$(gh api "repos/$REPO/actions/workflows/flag-evidence.yml/runs?branch=main&per_page=100" |
-              jq -r --arg self "$GITHUB_RUN_ID" --arg start "$START" '.workflow_runs[] |
-                select((.id | tostring) != $self and (.status != "completed" or .updated_at >= $start)) | .id')"
+              jq -r --arg self "$GITHUB_RUN_ID" --arg start "$START" '.workflow_runs | map(select((.id | tostring) != $self)) |
+                (map(select(.event != "workflow_dispatch")) | first) as $auto |
+                .[] | select(.status != "completed" or .updated_at >= $start or
+                  (.id == $auto.id and (.conclusion == "failure" or .conclusion == "cancelled"))) | .id')"
             for id in $candidates; do
               overlap="$(gh api "repos/$REPO/actions/runs/$id/jobs" |
                 jq -r --arg start "$START" 'any(.jobs[]; .name == "evidence" and .conclusion != "skipped" and
-                  (.completed_at == null or .completed_at >= $start))')"
+                  (.completed_at == null or .completed_at >= $start or .conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out"))')"
               if [ "$overlap" = true ]; then
-                echo "Replacing evidence run $id overtaken by deploy $DEPLOY_ID" >> "$GITHUB_STEP_SUMMARY"
+                echo "Replacing interrupted evidence run $id for deploy $DEPLOY_ID" >> "$GITHUB_STEP_SUMMARY"
                 run=true
                 break
               fi
             done
           fi
-          # A delayed event must not displace a newer queued measurement.
-          if [ "$latest" != "$DEPLOY_ID" ]; then run=false; fi
+          if [ "$run" = false ]; then
+            echo "Skipped unrelated deployment. No interrupted measurement found." >> "$GITHUB_STEP_SUMMARY"
+          fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "Deploy $SHA-$DEPLOY_ID. Latest successful deploy $latest. Queue measurement = $run." >> "$GITHUB_STEP_SUMMARY"
 
@@ -249,6 +274,20 @@ jobs:
         if: always()
         run: find "$GITHUB_WORKSPACE" -name '.dev.vars' -type f -print -delete 2>/dev/null || true
 
+      - name: Summarize recorded route times
+        if: always()
+        run: |
+          file="$RUNNER_TEMP/flag-evidence/timings.jsonl"
+          if [ -s "$file" ]; then
+            node --input-type=module - "$file" >> "$GITHUB_STEP_SUMMARY" <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { timingSummary } from './astro/scripts/lib/evidence-timing.mjs';
+          console.log(timingSummary(readFileSync(process.argv[2], 'utf8')));
+          JS
+          else
+            echo "No route times recorded." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Keep the cards as an artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -258,17 +297,33 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+      - name: Keep the gate revision's verifier on rollbacks
+        # The measured checkout can predate the attempt-aware verifier.
+        # The main history fetch includes the immutable workflow revision.
+        if: always()
+        shell: bash
+        run: |
+          mkdir astro/.evidence-verifier
+          git archive "$GITHUB_SHA:astro/scripts" | tar -xf - -C astro/.evidence-verifier
+
       - name: Publish to pr-previews
+        id: publish
         # a partial run (a flag list) replaces only those flags' folders; a full run replaces the whole folder.
         # Also after a failed build step: the script writes the cards before its Lighthouse phase.
         if: ${{ !cancelled() }}
         env:
+          FLAG_EVIDENCE_ASTRO_ROOT: ${{ github.workspace }}/astro
           PUSH_TOKEN: ${{ github.token }}
           FLAGS_INPUT: ${{ inputs.flags }}
         run: |
           src="$RUNNER_TEMP/flag-evidence"
           echo "Evidence checkout $(git rev-parse HEAD). Run $GITHUB_RUN_ID." >> "$GITHUB_STEP_SUMMARY"
           if [ -f "$src/superseded.json" ]; then
+            if [ "$(jq -r .reason "$src/superseded.json")" = unexpected-build ]; then
+              echo 'result=superseded during measurement' >> "$GITHUB_OUTPUT"
+            else
+              echo 'result=unverified production response' >> "$GITHUB_OUTPUT"
+            fi
             echo "::warning::Production changed or was unverified during measurement. Prior evidence retained."
             echo 'Superseded or unverified. Inspect superseded.json in the artifact. No cards published.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -287,9 +342,18 @@ jobs:
           g config core.sparseCheckout true
           printf '/flag-evidence/\n' > "$wt/.git/info/sparse-checkout"
           verify() {
-            node astro/scripts/check-evidence-coverage.mjs "$wt/flag-evidence/index.json" "$src/index.json" "$(git rev-parse HEAD)" "$FLAGS_INPUT"
+            node astro/.evidence-verifier/check-evidence-coverage.mjs "$wt/flag-evidence/index.json" "$src/index.json" "$(git rev-parse HEAD)" "$FLAGS_INPUT"
           }
           stage() {
+            # Re-read the marker after each fetch so a retry preserves a newer full run.
+            node --input-type=module - "$wt/flag-evidence/index.json" "$src/index.json" "$FLAGS_INPUT" <<'JS' > "$RUNNER_TEMP/staged-index.json"
+          import fs from "node:fs";
+          import { publicationIndex } from "./astro/.evidence-verifier/lib/evidence-health.mjs";
+          const [prior, current, flags] = process.argv.slice(2);
+          const old = fs.existsSync(prior) ? JSON.parse(fs.readFileSync(prior, "utf8")) : { flags: {} };
+          const run = JSON.parse(fs.readFileSync(current, "utf8"));
+          console.log(JSON.stringify(publicationIndex(old, run, Boolean(flags)), null, 1));
+          JS
             if [ -z "$FLAGS_INPUT" ]; then
               rm -rf "$wt/flag-evidence"
               mkdir -p "$wt/flag-evidence" && cp -r "$src"/. "$wt/flag-evidence/"
@@ -305,44 +369,38 @@ jobs:
               done
               # screenshots are shared between flags: overwrite this run's routes, keep the rest
               if [ -d "$src/shots" ]; then cp -r "$src/shots/." "$wt/flag-evidence/shots/"; fi
-              node --input-type=module -e '
-                import fs from "node:fs";
-                import path from "node:path";
-                import { mergePreviewIndex } from "./astro/scripts/lib/evidence-coverage.mjs";
-                const dir = process.argv[1], run = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-                const old = fs.existsSync(path.join(dir, "index.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "index.json"))) : { flags: {} };
-                fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify(mergePreviewIndex(old, run), null, 1) + "\n");
-              ' "$wt/flag-evidence" "$src/index.json"
             fi
+            cp "$RUNNER_TEMP/staged-index.json" "$wt/flag-evidence/index.json"
             verify
             g add -A flag-evidence
           }
           if g fetch -q --filter=blob:none origin pr-previews; then g checkout -q --detach FETCH_HEAD; else g checkout -q --orphan pr-previews; fi
           stage
-          if g diff --cached --quiet; then echo "no change"; exit 0; fi
+          if g diff --cached --quiet; then echo 'result=no changes' >> "$GITHUB_OUTPUT"; exit 0; fi
           g commit -qm "chore(previews): flag evidence $(date -u +%Y-%m-%dT%H:%MZ)"
           # PR evidence pushes here too, and the weekly prune squashes the branch: on a rejected push,
           # re-stage onto the new tip (never rebase: after a prune the old history is unrelated)
           latest_deploy() {
-            GH_TOKEN="$PUSH_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?per_page=100" --paginate \
-                --jq '.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success") | {updated_at,id,head_sha}' |
-                jq -ser 'max_by(.updated_at, .id) | select(. != null) | .head_sha + "-" + (.id | tostring)'
+            GH_TOKEN="$PUSH_TOKEN" node astro/.evidence-verifier/deployed-build.mjs
           }
           for attempt in 1 2 3 4 5; do
             if [ "$(jq -r .method "$src/index.json")" != local-build ]; then
               latest=$(latest_deploy)
+              read -r build _ completed <<< "$latest"
               if ! node --input-type=module -e '
                 import fs from "node:fs";
-                import { currentDeployment } from "./astro/scripts/lib/evidence-deployment.mjs";
-                if (!currentDeployment(JSON.parse(fs.readFileSync(process.argv[1], "utf8")), process.argv[2])) process.exit(1);
-              ' "$src/index.json" "$latest"; then
+                import { currentDeployment } from "./astro/.evidence-verifier/lib/evidence-deployment.mjs";
+                const index = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                if (!currentDeployment(index, process.argv[2]) || !(Date.parse(index.generated_at) >= Number(process.argv[3]))) process.exit(1);
+              ' "$src/index.json" "$build" "$completed"; then
                 echo "::warning::Deployment changed before publication. Prior cards retained."
+                echo 'result=superseded before publication' >> "$GITHUB_OUTPUT"
                 echo 'Superseded before publication. No cards published.' >> "$GITHUB_STEP_SUMMARY"
                 exit 0
               fi
             fi
             if [ -z "$FLAGS_INPUT" ] && [ "$(jq -r .method "$src/index.json")" = production-preview ]; then
-              node astro/scripts/check-evidence-publication.mjs "$wt/flag-evidence/index.json" "$latest"
+              node astro/.evidence-verifier/check-evidence-publication.mjs "$wt/flag-evidence/index.json" "$build" "$completed"
             fi
             g push -q origin HEAD:refs/heads/pr-previews && break
             [ "$attempt" = 5 ] && exit 1
@@ -367,5 +425,21 @@ jobs:
             fi
           fi
           verify >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$FLAGS_INPUT" ]; then result="published partial refresh ($(jq -r .method "$src/index.json"))"
+          elif [ "$(jq -r .method "$src/index.json")" = production-preview ]; then result='published full production evidence'
+          else result='published local build'
+          fi
+          echo "result=$result" >> "$GITHUB_OUTPUT"
           echo "Published $(jq '.flags | length' "$src/index.json") measured cards from $(jq -r .method "$src/index.json")." >> "$GITHUB_STEP_SUMMARY"
           echo "published https://raw.githubusercontent.com/${{ github.repository }}/$(g rev-parse HEAD)/flag-evidence/index.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check age of published production evidence
+        # A run can finish green without publishing. A partial dispatch or
+        # local fallback must not restart the 48-hour production clock.
+        if: always()
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLICATION_RESULT: ${{ steps.publish.outputs.result || steps.publish.outcome }}
+          JOB_RESULT: ${{ job.status }}
+        run: node astro/.evidence-verifier/evidence-health.mjs

@@ -17,7 +17,8 @@
     // `plusCategories`: the flagged categories Plus gates for this viewer (utils/plus.ts plusMark), marked ' (Plus)' like the chart
     // builder's Plus options; the page passes it only when non-empty
     // Only authenticated admin overrides persist when the user replaces or clears a filter.
-    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [], nflConference = '', keepSearch = '' } = $props()
+    // `compact` ('leaderboards-v2', season boards): shorter placeholders, which set a select's width, so the menus share lines on a phone
+    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [], nflConference = '', keepSearch = '', compact = false } = $props()
     // a flagged board starts at its producer's floor (college position defense, NFL deserved wins); an earlier year is its 404
     const firstSeason = (c) => teamCategoryFirstSeason(c, league) ?? 0;
     const seasons = $derived(LEAGUES[league].seasons.filter((s) => s >= firstSeason(category)));
@@ -90,9 +91,9 @@
 </script>
 <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" id="dropdown-form">
     <div class="row">
-        <div class="col-lg-auto mb-3">
+        <div class={compact ? "col-auto mb-3" : "col-lg-auto mb-3"}>
             <select class="form-select form-select-md" aria-label="Season" onchange={onChangeSeason}>
-				<option value="-1" disabled>Choose Season...</option>
+				<option value="-1" disabled>{compact ? "Season" : "Choose Season..."}</option>
 				{#each seasons as s}
 					<option value={s} selected={(season == s)}>{s}</option>
 				{/each}
@@ -100,7 +101,7 @@
         </div>
         <div class="col-auto mb-3 mb-sm-0">
             <select class="form-select form-select-md" aria-label="Category" onchange={onChangeCategory}>
-                <option value="-1" disabled>Choose Category...</option>
+                <option value="-1" disabled>{compact ? "Category" : "Choose Category..."}</option>
                 <option value="differential" selected={(category == 'differential')}>Net Statistics</option>
                 <option value="offensive" selected={(category == 'offensive')}>Offensive</option>
                 <option value="defensive" selected={(category == 'defensive')}>Defensive</option>
@@ -111,7 +112,7 @@
         </div>
         <div class="col-auto mb-3 mb-sm-0">
             <select class="form-select form-select-md" aria-label="Metric" onchange={onChangeMetric}>
-                <option value="-1" disabled>Choose Metric...</option>
+                <option value="-1" disabled>{compact ? "Metric" : "Choose Metric..."}</option>
                 {#each Object.entries(optGroupMap) as [subcat, metrics]}
                     <optgroup label={toTitleCase(subcat)}>
                         {#each metrics as [key, title]}

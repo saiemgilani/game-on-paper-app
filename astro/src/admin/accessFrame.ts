@@ -8,6 +8,7 @@ import { inspect, samples, selection } from './accessPolicy';
 function missingDocument(path: string, status: number): string {
     const prefix = `Plan allows this route. No preview document was returned (HTTP ${status}).`;
     if (status >= 300 && status < 400) return prefix + ' Check the route’s subscription and flag settings.';
+    if (path.startsWith('/pro/mbb/')) return prefix + ' Check the Pro bucket for the matching player or roster JSON in the current pro/mbb release.';
     if (path === '/pro/odds') return prefix + ' Check the Pro bucket and the latest pro/odds/odds.json snapshot.';
     if (path === '/nba/team/1610612751/cap') {
         return prefix + ' Check the cap data configuration, the gop_team_cap.json release and the Brooklyn sheet.';

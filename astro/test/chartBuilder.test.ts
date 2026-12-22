@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { FLAGS, isFeatureEnabled } from '../src/utils/features';
 import { builderUrl, chartFilterCaption, chartLabelLayout, chartSummary, chartTitle, emptyChartMessage, keepPreviewSurface, LABEL_PX, lowerIsBetter, median, metricRail, plottedMedians, quadrantLabels, randomAxes } from '../src/utils/chartBuilder';
 import { SDV_TEAM_METRIC_CATEGORIES } from '../src/utils/constants';
 import { metricHasBetterSide, shouldInvertSortForMetric } from '../src/utils/misc';

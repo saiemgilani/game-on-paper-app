@@ -1,0 +1,33 @@
+{
+ "season": 2027,
+ "snapshot": "20270401T120000Z",
+ "rendered": "2027-04-01",
+ "teams": [
+  {
+   "team_id": 2305,
+   "team": "Kansas Jayhawks",
+   "returning_war": 1.88,
+   "returning_war_seniors": 0.5,
+   "lost_war": 5.25,
+   "incoming_war": 1.5,
+   "net_war": 3.38,
+   "returning": 2,
+   "lost": 2,
+   "lost_unmatched": 1,
+   "incoming": 1
+  },
+  {
+   "team_id": 2509,
+   "team": "Purdue Boilermakers",
+   "returning_war": 6.1,
+   "returning_war_seniors": 1.0,
+   "lost_war": 1.5,
+   "incoming_war": 0.0,
+   "net_war": 6.1,
+   "returning": 9,
+   "lost": 1,
+   "lost_unmatched": 0,
+   "incoming": 0
+  }
+ ]
+}

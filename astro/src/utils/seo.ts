@@ -452,6 +452,13 @@ export const COACH_BOARD_COPY: Record<string, CoachBoardCopy> = {
         intro: 'Situation-neutral pass rate counts only snaps where the game is still in the balance (win probability between 20% and 80%, in regulation, outside the last two minutes of a half), so it reflects the head coach\'s philosophy instead of the scoreboard. The down and score splits show where that balance moves.',
         variables: ['pass rate', 'situation-neutral pass rate', 'early-down pass rate', 'pass rate by down'],
     },
+    splits: {
+        h1: (s, l) => `${coachScope(s, l)} Run/Pass Splits: EPA per Rush and per Pass`,
+        title: (s, l) => `${coachScope(s, l)} Rushing and Passing Splits: EPA, Success Rate | Game on Paper`,
+        description: (s, l) => `The offense under ${coachPool(s, l)}, split by play type: EPA, success rate and yards per rush and per dropback, and the pass rate on standard and passing downs.`,
+        intro: 'A pass is a dropback: an attempt or a sack. These are the raw team numbers credited to the head coach for the games he coached.',
+        variables: ['EPA per rush', 'EPA per pass', 'rushing success rate', 'passing success rate', 'yards per rush', 'yards per pass'],
+    },
     efficiency: {
         h1: (s, l) => `${coachScope(s, l)} Offensive Efficiency: EPA per Play`,
         title: (s, l) => `${coachScope(s, l)} Efficiency Rankings: EPA per Play, Success Rate | Game on Paper`,

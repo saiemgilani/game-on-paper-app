@@ -1,0 +1,145 @@
+---
+/**
+ * The Team Leaders board ('team-leaders', ACC-2026-0450): every chart-builder stat, ranked over all team-seasons, one
+ * season, or programs. The all-time player boards' layout (AllTimePage), with the season team boards' cells and shading.
+ */
+import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
+import DarkModeLogos from "../DarkModeLogos.astro";
+import FreshnessStamp from "../FreshnessStamp.astro";
+import PhoneFold from "./PhoneFold.astro";
+import { hasRank } from "../../resources/teamLeaders";
+import { allTimeRanks } from "../../routes/allTime";
+import type { TeamLeadersLoad } from "../../routes/teamLeaders";
+import { SELECT_NAV } from "../../utils/adminView";
+import { metricTitle } from "../../utils/chartBuilder";
+import { LEAGUES, leaguePath, teamLogoUrl } from "../../utils/league";
+import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } from "../../utils/misc";
+import { datasetJsonLd } from "../../utils/seo";
+import {
+    formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, TEAM_LEADERS_COMPANIONS, TEAM_LEADERS_LIMIT,
+    TEAM_LEADERS_MIN_PLAYS, isPerSeason, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
+} from "../../utils/teamLeaders";
+import "../../styles/bootstrap-icons-subset.css";
+
+type Props = TeamLeadersLoad;
+
+const { metric, view, rows, stamp } = Astro.props;
+const league = Astro.locals.league === "nfl" ? "nfl" : "cfb";
+const { pool, seasons, teamCount } = LEAGUES[league];
+const [first, last] = [seasons[0], seasons.at(-1)!];
+const programNoun = league === "nfl" ? "Franchise" : "Program";
+const title = metricTitle(metric, true);
+const allTime = view.kind === "all-time";
+const pageUrl = teamLeadersPath(league, metric, view);
+
+const h1 = view.kind === "season" ? `${view.season} Team Leaders` : allTime ? "All-Time Team Seasons" : `${programNoun} Leaders`;
+const span = view.kind === "season" ? String(view.season) : `${first} to ${last}`;
+const sport = league === "nfl" ? "NFL" : "College Football";
+const description = view.kind === "programs"
+    ? `${sport} ${programNoun.toLowerCase()}s ranked by ${title}, averaged over ${span}.`
+    : `${sport} teams ranked by ${title}, ${span}.`;
+const breadcrumbs: PageBreadcrumb[] = [{ title: "Team Leaders", active: false }, { title: h1, url: pageUrl, active: true }];
+
+const views: [string, TeamLeadersView][] = [
+    ["All-Time", { kind: "all-time" }],
+    [`${programNoun}s`, { kind: "programs" }],
+    ...seasons.toReversed().map((s): [string, TeamLeadersView] => [String(s), { kind: "season", season: s }]),
+];
+const same = (v: TeamLeadersView) => v.kind === view.kind && (v.kind !== "season" || (view.kind === "season" && v.season === view.season));
+
+const programs = view.kind === "programs" && rows ? rankPrograms(rows, metric) : null;
+const teams = view.kind === "programs" ? null : rows;
+const ranks = allTimeRanks((programs ?? teams ?? []).map((r) => Number("value" in r ? r.value : r[metric])));
+const columns = [metric, ...TEAM_LEADERS_COMPANIONS.filter((m) => m !== metric)];
+// a season's ramp runs over its own teams; a pooled board's rows come from many seasons, so over the league's team count
+const rampSize = view.kind === "season" ? (teams?.length ?? 0) : teamCount;
+const shade = (m: string, rank: unknown, size = rampSize) =>
+    metricHasBetterSide(m) && rank !== null && rank !== undefined ? generateColorRampValue(Number(rank), size, true) : null;
+// the producer ranks a stat with no better side lowest first on defense, which would contradict the page's highest first
+const seasonRank = allTime && hasRank(metric) && metricHasBetterSide(metric);
+const arrow = `bi bi-arrow-${lowLeads(metric) ? "up" : "down"}`;
+const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
+---
+
+<GenericPage title={`${h1}: ${title} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs}
+    jsonLd={[datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageUrl, season: view.kind === "season" ? String(view.season) : `${first}/${last}`, league, variables: [title] })]}>
+    <div class="container" data-flag="team-leaders">
+        <div class="row mb-3">
+            <div class="col-lg-6 col-12 mb-3 mb-lg-0">
+                <h1 class="h3">{h1}</h1>
+                <p class="m-0 text-muted"><strong>Seasons covered:</strong> {span}.{league === "cfb" ? " Data shown is from FBS vs FBS games only." : " Regular season games only."}</p>
+                <PhoneFold>
+                {allTime && <p class="m-0 mb-2 text-muted text-small">The top {TEAM_LEADERS_LIMIT} team-seasons by {title}. A season needs at least {TEAM_LEADERS_MIN_PLAYS} plays. Cells are shaded by the team's rank within its own season.</p>}
+                {view.kind === "season" && <p class="m-0 mb-2 text-muted text-small">Every {pool} team by {title}. Cells are shaded by {pool} rank.</p>}
+                {view.kind === "programs" && <p class="m-0 mb-2 text-muted text-small">Each {programNoun.toLowerCase()}'s average season by {title}{isPerSeason(metric) ? '' : ', weighted by plays'}, over its seasons with at least {TEAM_LEADERS_MIN_PLAYS} plays. A {programNoun.toLowerCase()} needs {PROGRAM_MIN_SEASONS} of them.{league === "cfb" && " Listed under its latest name and conference."}</p>}
+                {view.kind !== "season" && isTotal(metric) && <p class="m-0 mb-2 text-muted text-small" id="team-leaders-total">{title} is a season total, so a longer season can rank higher.</p>}
+                </PhoneFold>
+                <FreshnessStamp stamp={stamp} />
+            </div>
+            <div class="ms-auto col-lg-6 col-12">
+                <div class="row justify-content-lg-end">
+                    <div class="col-auto mb-3 mb-sm-0">
+                        <select class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV}>
+                            {views.map(([label, v]) => <option value={teamLeadersPath(league, metric, v)} selected={same(v)}>{label}</option>)}
+                        </select>
+                    </div>
+                    <div class="col-auto mb-3 mb-sm-0">
+                        <select class="form-select form-select-md" aria-label="Metric" onchange={SELECT_NAV}>
+                            {teamLeaderMetrics(view).map((f) => (
+                                <optgroup label={f.family}>
+                                    {f.metrics.map((m) => <option value={teamLeadersPath(league, m.key, view)} selected={m.key === metric}>{m.label}</option>)}
+                                </optgroup>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {rows === null && <p class="m-0 mb-3 text-muted text-small" id="team-leaders-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p>}
+        {rows !== null && ranks.length === 0 && <p class="m-0 mb-3 text-muted text-small" id="team-leaders-empty">No teams on this board yet.</p>}
+        {ranks.length > 0 && (
+            <Fragment>
+            <DarkModeLogos teamIds={logoIds} league={league} />
+            <div class="table-responsive position-relative mb-3" role="region" aria-label="Team leaders" tabindex="0">
+                <table class="table table-sm table-responsive" id="team-leaders">
+                    <thead>
+                        <tr>
+                            <th class="text-right">Rk</th>
+                            {allTime && <th class="text-center">Season</th>}
+                            <th class="text-left">{programs ? programNoun : "Team"}</th>
+                            {programs
+                                ? <Fragment><th class="text-center">{title} <i class={arrow}></i></th><th class="text-center">Seasons</th><th class="text-center">First</th><th class="text-center">Last</th></Fragment>
+                                : columns.map((m) => <th class="text-center">{metricTitle(m, true)}{m === metric && <Fragment> <i class={arrow}></i></Fragment>}</th>)}
+                            {seasonRank && <th class="text-center">Season Rk</th>}
+                            <th class="text-left">Conference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {programs?.map((p, i) => (
+                            <tr>
+                                <td class="text-right numeral text-nowrap">{ranks[i]}</td>
+                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20" height="20" src={teamLogoUrl(league, p.team_id, false)} alt="" loading="lazy" /><strong>{cleanField(p, "pos_team")}</strong></a></td>
+                                <td class:list={["text-center numeral", shade(metric, i + 1, programs.length)]}>{formatTeamStat(metric, p.value)}</td>
+                                <td class="text-center numeral">{p.seasons}</td>
+                                <td class="text-center numeral">{p.first}</td>
+                                <td class="text-center numeral">{p.last}</td>
+                                <td class="text-left text-nowrap">{p.conference ?? "-"}</td>
+                            </tr>
+                        ))}
+                        {teams?.map((t, i) => (
+                            <tr>
+                                <td class="text-right numeral text-nowrap">{ranks[i]}</td>
+                                {allTime && <td class="text-center numeral">{t.season}</td>}
+                                <td class="text-left text-nowrap"><a href={leaguePath(league, `/year/${t.season}/team/${t.team_id}`)}><img class={`team-logo-${t.team_id} me-2`} width="20" height="20" src={teamLogoUrl(league, t.team_id, false)} alt="" loading="lazy" /><strong>{cleanField(t, "pos_team")}</strong></a></td>
+                                {columns.map((m) => <td class:list={["text-center numeral", shade(m, t[`${m}_rank`])]}>{formatTeamStat(m, t[m])}</td>)}
+                                {seasonRank && <td class="text-center numeral">{t[`${metric}_rank`] == null ? "-" : formatRank(Number(t[`${metric}_rank`]))}</td>}
+                                <td class="text-left text-nowrap">{t.conference ?? "-"}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            </Fragment>
+        )}
+    </div>
+</GenericPage>
