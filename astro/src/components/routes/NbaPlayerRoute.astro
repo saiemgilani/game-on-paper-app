@@ -75,7 +75,7 @@ const sections = [...(impact !== undefined || currentImpact !== undefined ? [['#
 <GenericPage title={title} subtitle={description} slug={lp(`/players/${player.person_id}`)} breadcrumbs={breadcrumbs} description={description} canonicalPath={canonical} image={shareImage} jsonLd={[jsonLd]}>
   <div class="container">
     <div class="row mb-3 align-items-start">
-      <div class="col-auto"><NbaHeadshot src={headshot} name={player.player_name} size={140} /></div>
+      <div class="col-auto"><NbaHeadshot src={headshot} name={player.player_name} size={140} decorative /></div>
       <div class="col">
         <h1 class="h3 mb-1">{player.player_name}</h1>
         <p class="text-muted mb-1">{teams.join(', ')} &middot; {label} {scope.noun}</p>
