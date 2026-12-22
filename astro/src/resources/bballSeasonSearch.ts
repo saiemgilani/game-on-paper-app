@@ -73,7 +73,7 @@ export async function retrieveBballSeasonSearch(league: BasketballLeague, filter
         while (next < teams.length) {
             const team = teams[next++];
             const left = deadline - Date.now();
-            if (left <= 0) { skipped++; continue; }
+            if (left <= 1) { skipped++; continue; }  // 1 ms: a timer can fire that far ahead of Date.now()
             try {
                 const got = await within(retrieveRowsFrom<{ athlete_id: number | string; athlete_display_name: string | null }>(source, 'player_season_stats',
                     { team_id: String(team), category: 'averages', stat_name: 'gamesPlayed', select: 'athlete_id,athlete_display_name', limit: TEAM_LIMIT }, TTL, true, Math.min(NBA_READ_TIMEOUT_MS, left)), left);

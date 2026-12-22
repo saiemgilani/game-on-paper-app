@@ -86,6 +86,20 @@ describe('the reads', () => {
         expect(st.calls.filter((c) => c.table === 'player_season_stats')).toHaveLength(6);
     });
 
+    test('a timer that fires 1 ms ahead of the clock does not start a seventh read', async () => {
+        // Node's 30 ms timer fires with Date.now() still 1 ms short about once in 70 runs (measured 2026-12-22)
+        st.rows = Array.from({ length: 30 }, (_, i) => ({ season: 2020, athlete_id: i + 1, team_id: 1000 + i, games: 1, minutes: 1, pts: 100 - i, reb: 0, ast: 0 }));
+        st.delayMs = 40;
+        const start = Date.now();
+        let asked = 0;
+        const clock = vi.spyOn(Date, 'now').mockImplementation(() => (asked++ < 7 ? start : start + 29));  // the deadline and the first six reads
+        try {
+            const res = (await retrieveBballSeasonSearch('mbb', { pts: 1 }, 30))!;
+            expect(res.degraded).toBe(true);
+            expect(st.calls.filter((c) => c.table === 'player_season_stats')).toHaveLength(6);
+        } finally { clock.mockRestore(); }
+    });
+
     test('the budget covers a whole read, not just its fetch: a read still running at the deadline is dropped, degraded', async () => {
         st.rows = [{ season: 2020, athlete_id: 1, team_id: 7777, games: 1, minutes: 1, pts: 100, reb: 0, ast: 0 }];
         fx.mbb = { rows: [], teams: { 7777: [{ athlete_id: 1, athlete_display_name: 'Late Name' }] } };
