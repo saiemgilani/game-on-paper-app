@@ -145,14 +145,11 @@ async function generateChart() {
     })
 
     // a property, not a listener: a theme redraw must replace the handler bound to the old chart
-    document.getElementById("ep-download").onclick = function() {
-        /*Get image of canvas element*/
-        var url_base64jp = epChart.toBase64Image();
-        /*get download button (tag: <a></a>) */
-        var a =  document.getElementById("ep-download");
-        /*insert chart image url to download button (tag: <a></a>) */
-        a.href = url_base64jp;
+    const download = document.getElementById("ep-download");
+    download.onclick = function() {
+        download.href = epChart.toBase64Image();
     };
+    download.removeAttribute('inert');
 }
 
 async function waitToGenerateChart() {
@@ -190,7 +187,7 @@ if (document.readyState !== 'loading') {
 <div class="row">
     <div>
         <h2 class="mb-0">Expected Points</h2>
-        <p class="text-small"><a id="ep-download" download={`game-ep-${id}.jpg`} href="#epChart">Download Chart</a></p>
+        <p class="text-small"><a id="ep-download" download={`game-ep-${id}.jpg`} href="#epChart" inert>Download Chart</a></p>
     </div>
     <div class="w-100"  width="900" height="380" id="ep_container"><canvas id="epChart" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 2 / 1;"></canvas></div>
 </div>

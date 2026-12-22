@@ -20,10 +20,18 @@ test('the same controls accept a new league and week, then reset the week on a s
     const week = selectElement(target, '#weekSelect')!;
     try {
         expect(week.value).toBe('2;10');
-        expect(target.querySelector('[aria-label="Division or conference"]')).not.toBeNull();
+        const group = selectElement(target, '[aria-label="Division or conference"]')!;
+        expect(group.value).toBe('80');
+        group.value = '5'; // Big Ten in both seasons
+        flushSync(() => group.dispatchEvent(new Event('change', { bubbles: true })));
+        season.value = '2024';
+        flushSync(() => season.dispatchEvent(new Event('change', { bubbles: true })));
+        expect(group.value).toBe('5');
+        expect(week.value).toBe('-1;-1');
         flushSync(() => route.set({ league: 'nfl', season: 2024, week: 3, seasontype: 3 }));
         expect(season.value).toBe('2024');
         expect(week.value).toBe('3;3');
+        expect([...week.options].find(option => option.value === '2;18')?.text).toContain('Week 18');
         expect(target.querySelector('[aria-label="Division or conference"]')).toBeNull();
         season.value = '2020';
         flushSync(() => season.dispatchEvent(new Event('change', { bubbles: true })));

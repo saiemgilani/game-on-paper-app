@@ -20,7 +20,9 @@
 	// a conference the season lacks (a bookmarked ?group=, or a season change) would
 	// submit a filter with no games while the select shows a different one
 	const validGroup = (id) => groupList.some((g) => g.id == id) ? id : cfg.defaultGroup;
-	let selectedGroup = $derived(cfg.defaultGroup === null ? null : validGroup(group || cfg.defaultGroup));
+	// Keep the user's edit independent of the group list, which changes with the season.
+	let requestedGroup = $derived(group);
+	const selectedGroup = $derived(cfg.defaultGroup === null ? null : validGroup(requestedGroup || cfg.defaultGroup));
 	let selectedWeek = $derived((week && seasontype) ? `${seasontype};${week}`: "-1;-1");
 
 
@@ -29,7 +31,7 @@
 		selectedSeason = e.target.value;
 
 		selectedWeek = "-1;-1"
-		selectedGroup = cfg.defaultGroup === null ? null : validGroup(keepGroup);
+		requestedGroup = validGroup(keepGroup);
 	}
 
 	function onSubmit(e) {
@@ -73,7 +75,7 @@
 
 		{#if cfg.defaultGroup !== null}
         <div class="col-lg-auto mb-3">
-            <select class="form-select form-select-lg" aria-label="Division or conference" onchange={(e) => selectedGroup = e.target.value}>
+            <select class="form-select form-select-lg" aria-label="Division or conference" onchange={(e) => requestedGroup = e.target.value}>
 				{#each groupList as g}
 					<option value={g.id} selected={selectedGroup == g.id}>{g.name}</option>
 				{/each}

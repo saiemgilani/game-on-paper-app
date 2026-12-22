@@ -464,9 +464,9 @@ async function generateChart() {
     // a property, not a listener: a theme redraw must replace the handler bound to the old chart
     const download = document.getElementById("wp-download");
     download.onclick = function() {
-        var a =  document.getElementById("wp-download");
-        a.href = exportMeta ? composeExport(wpChart.canvas, exportMeta, exportStyle) : wpChart.toBase64Image('image/png');
+        download.href = exportMeta ? composeExport(wpChart.canvas, exportMeta, exportStyle) : wpChart.toBase64Image('image/png');
     };
+    download.removeAttribute('inert');
     // 'static-wp-line': the page's own copy of the link ships inert (WinProbabilityHead.astro) until a chart is here to save
     if (download.hasAttribute('aria-disabled')) {
         download.removeAttribute('aria-disabled');
@@ -535,7 +535,7 @@ if (document.readyState !== 'loading') {
             {#if gameInProgress && Number.isFinite(currentHomeWp)}
                 {showOdds ? '| ' : ''}Current: {currentHomeWp >= 0.5 ? cleanAbbreviation(homeTeam) : cleanAbbreviation(awayTeam)} {((Math.round(Math.max(currentHomeWp, 1.0 - currentHomeWp) * 1000) / 1000) * 100).toFixed(1)}%
             {/if}
-            {(showOdds || gameInProgress || showGei) ? '| ' : ''}<a id="wp-download" download={`game-wp-${id}.png`} href="#wpChart">Download Chart</a>
+            {(showOdds || gameInProgress || showGei) ? '| ' : ''}<a id="wp-download" download={`game-wp-${id}.png`} href="#wpChart" inert>Download Chart</a>
         </p>
         {/if}
         {#if lenses}

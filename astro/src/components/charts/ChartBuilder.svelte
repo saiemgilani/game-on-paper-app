@@ -86,7 +86,8 @@
     // v2: one answer for "is a filter on", read by the chart title and the canvas's accessible name
     let filtered = $derived(selectedFBSClassFilter !== 'all' || selectedConferenceFilter !== 'all' || selectedPos !== 'all' || selectedMin > 0);
     let flipArrow = $derived(isLowerBetter(selectedSort == "x" ? selectedMetricX : selectedMetricY))
-    let chartedPoints: ChartPoint[] = $derived(
+    type BuilderPoint = ChartPoint & Partial<PlayerChartPoint>;
+    let chartedPoints: BuilderPoint[] = $derived(
         (cat ? filterPlayers(points, selectedPos, selectedMin) : points)
             .filter((p) => (selectedFBSClassFilter == "all") || (selectedFBSClassFilter == p.fbs_class))
             .filter((p) => (selectedConferenceFilter == "all") || (selectedConferenceFilter == p.conference))
@@ -790,8 +791,8 @@
                             <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(leagueFromLocation(), p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, "pos_team")}`} title={cleanField(p, "pos_team")}/>{cleanField(p, "pos_team")}</a></td>
                             <td class="text-center" colspan="1">{p.pos && p.pos !== 'other' ? p.pos : '—'}</td>
                             <td class="text-center" colspan="1">{formatValue(volume.column, p.vol)}</td>
-                            <td class={`text-center ${generateColorRampValue(parseFloat(p.x_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricX, p.x)}</td>
-                            <td class={`text-center ${generateColorRampValue(parseFloat(p.y_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricY, p.y)}</td>
+                            <td class={`text-center ${generateColorRampValue(Number(p.x_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricX, p.x)}</td>
+                            <td class={`text-center ${generateColorRampValue(Number(p.y_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricY, p.y)}</td>
                         </tr>
                         {/each}
                     </tbody>
@@ -820,8 +821,8 @@
                         <tr>
                             <td class="text-right" colspan="1">{i + 1}</td>
                             <td class="text-left" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(leagueFromLocation(), p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, "pos_team")}`} title={cleanField(p, "pos_team")}/><span class="visually-hidden">{cleanField(p, "pos_team")}</span><strong>{cleanField(p, "pos_team")}</strong></a></td>
-                            <td class={`text-center ${generateColorRampValue(parseFloat(p.x_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricX, p.x)}</td>
-                            <td class={`text-center ${generateColorRampValue(parseFloat(p.y_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricY, p.y)}</td>
+                            <td class={`text-center ${generateColorRampValue(Number(p.x_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricX, p.x)}</td>
+                            <td class={`text-center ${generateColorRampValue(Number(p.y_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricY, p.y)}</td>
                         </tr>
                         {/each}
                     </tbody>
