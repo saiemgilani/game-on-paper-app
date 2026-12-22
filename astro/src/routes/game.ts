@@ -12,7 +12,7 @@ import type { AstroGlobal } from 'astro';
 import { GAME_PAGE_MANIFEST, evaluateManifest } from '../utils/manifest';
 import { retrieveGamePageGuarded, type ESPNPlayByPlayResponse, type GuardedGamePage } from '../resources/espn';
 import { gopStorage } from '../utils/telemetry';
-import { isStaleLiveCopy, NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, retrieveSettledGame, type ProcessedGame } from '../resources/python';
+import { fallbackContext, isStaleLiveCopy, NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, retrieveSettledGame, type ProcessedGame } from '../resources/python';
 import { isLiveGame } from '../resources/liveCopy';
 import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
@@ -204,13 +204,17 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         // processor again, and a busy processor is not asked on every view.
         const olderCopyAge = olderCopyMaxAge(game);
         const olderCopy = olderCopyAge !== null;
-        if (olderCopy) {
+        if (olderCopy && game) {
             const gop = gopStorage.getStore();
             if (gop) {
                 gop.render_outcome = 'degraded';
                 gop.events.push({ table: 'error_log', row: {
                     service: 'astro', level: 'warn', message: isStaleLiveCopy(game) ? 'live game served from its last shared copy' : 'settled final served from an older generation copy',
-                    stack: null, path: leaguePath(league, `/game/${id}`), game_id: String(id), context: null } });
+                    stack: null, path: leaguePath(league, `/game/${id}`), game_id: String(id),
+                    context: JSON.stringify({
+                        league, gameState: comp0.status?.type?.state, ...fallbackContext(game),
+                        policyTags: guarded.regressed || headerFallback || pinUnknown ? [] : config.tags,
+                    }) } });
             }
         }
 

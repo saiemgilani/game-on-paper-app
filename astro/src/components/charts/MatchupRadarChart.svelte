@@ -61,7 +61,12 @@ async function waitToGenerateChart() {
 
 // with the page's per-theme colours, redraw in the other pair when the theme flips
 // (waitToGenerateChart destroys the old charts first)
-if (colors) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', waitToGenerateChart);
+$effect(() => {
+    if (!colors) return;
+    const theme = window.matchMedia('(prefers-color-scheme: dark)');
+    theme.addEventListener('change', waitToGenerateChart);
+    return () => theme.removeEventListener('change', waitToGenerateChart);
+});
 
 if (document.readyState !== 'loading') {
     console.log(`DOM ready state`)

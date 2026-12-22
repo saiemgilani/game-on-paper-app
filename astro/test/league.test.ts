@@ -61,6 +61,10 @@ describe('teamLogoUrl', () => {
     expect(teamLogoUrl('nfl', 999, false)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/999.png');
   });
   test('CFB keeps numeric ids in both modes', () => {
+    // Captured from ESPN /mens-college-basketball/teams/130183 on 2026-12-22.
+    const lions = 'https://a.espncdn.com/guid/593f7eb2-a40e-34c5-9f07-a4e8d4da61b7/logos/default';
+    expect(teamLogoUrl('mbb', '130183', false)).toBe(lions + '.png');
+    expect(teamLogoUrl('mbb', 130183, true)).toBe(lions + '-dark.png');
     expect(teamLogoUrl('cfb', 251, true)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500-dark/251.png');
     expect(teamLogoUrl(undefined, 251, false)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/251.png');
   });

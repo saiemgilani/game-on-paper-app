@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { FLAGS, isFeatureEnabled } from '../src/utils/features';
-import { builderUrl, chartLabelLayout, chartSummary, chartTitle, emptyChartMessage, keepPreviewSurface, LABEL_PX, lowerIsBetter, median, metricRail, plottedMedians, quadrantLabels, randomAxes } from '../src/utils/chartBuilder';
+import { builderUrl, chartFilterCaption, chartLabelLayout, chartSummary, chartTitle, emptyChartMessage, keepPreviewSurface, LABEL_PX, lowerIsBetter, median, metricRail, plottedMedians, quadrantLabels, randomAxes } from '../src/utils/chartBuilder';
 import { SDV_TEAM_METRIC_CATEGORIES } from '../src/utils/constants';
 import { metricHasBetterSide, shouldInvertSortForMetric } from '../src/utils/misc';
 
@@ -46,6 +46,15 @@ describe('chart builder helpers', () => {
         expect(keys.some((k) => k.endsWith('_rank'))).toBe(false);
         expect(keys).not.toContain('team_id');
         expect(rail.find((f) => f.family === 'Offensive: Other')!.metrics.find((m) => m.key === 'adj_off_epa')!.title).toBe('Off Adj EPA/Play');
+    });
+
+    test('the canvas names only the filters available for the league and mode', () => {
+        const player = 'Position - QB, Min. Dropbacks - 10';
+        const college = 'Filters: FBS groups - P4, Conferences - SEC';
+        expect(chartFilterCaption('cfb', 'P4', 'SEC')).toBe(college);
+        expect(chartFilterCaption('cfb', 'P4', 'SEC', player)).toBe(`${college}, ${player}`);
+        expect(chartFilterCaption('nfl', 'all', 'all')).toBe('');
+        expect(chartFilterCaption('nfl', 'all', 'all', player)).toBe(`Filters: ${player}`);
     });
 
     test('chartTitle reads "Y vs X (season)", with (Filtered) when a filter is on', () => {

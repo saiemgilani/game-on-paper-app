@@ -23,8 +23,11 @@ interface Props {
 }
 const { title, league, teamKey, season, columns, box, useSuffix, decimalPoints, caption, teamIds, phoneTab }: Props = $props();
 
-const keys: string[] = teamIds?.length ? teamIds.map(String) : box ? (box as any)[Object.keys(box || {})[0]].map((group: any) => String(group[teamKey])) : [];
-const groups = [...new Set(keys || [])];
+// The selected span can replace the box without remounting the table.
+const firstSection = $derived(Object.values(box ?? {})[0]);
+const keys = $derived(teamIds?.length ? teamIds.map(String)
+    : Array.isArray(firstSection) ? firstSection.map(row => String(Reflect.get(row, teamKey))) : []);
+const groups = $derived([...new Set(keys)]);
 
 function handleMetricRows(rowKey: string): string {
     const finalDecimalPoints = metricDecimalPoints(decimalPoints);

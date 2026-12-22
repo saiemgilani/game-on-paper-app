@@ -111,6 +111,10 @@ describe('a settled final rendered from an older generation', () => {
         expect(warmed).toBe(0);
         // recorded, so these renders can be found in the Data API's error_log
         expect(gop.render_outcome).toBe('degraded');
+        expect(JSON.parse(errorRows(gop)[0].row.context)).toMatchObject({
+            source: 'settled', reason: 'processor-error', status: 503, retrySeconds: 300,
+            policyTags: expect.arrayContaining(['game-completed']),
+        });
         expect(errorRows(gop).map((e: any) => [e.row.game_id, e.row.path, e.row.level])).toEqual([[id, `/game/${id}`, 'warn']]);
     }, 30_000);
 

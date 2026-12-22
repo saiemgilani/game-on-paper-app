@@ -16,10 +16,10 @@
     // `classSearch` (ACC-2026-0118, the 'leaderboard-class-filter' flag; the page renders the Class select itself): the
     // season board's `&class=<fr|so|jr|sr>`, kept across a season, category, metric or filter change.
     const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, classSearch = '' } = $props()
-    const seasons = LEAGUES[league].seasons;
+    const seasons = $derived(LEAGUES[league].seasons);
     const ALL_TIME = 'all-time';
     // the filter select's value: '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
-    const choice = filter ? filterChoice(filter.conference, filter.tier) : '';
+    const choice = $derived(filter ? filterChoice(filter.conference, filter.tier) : '');
 
     // one select, so a conference and a tier are never both set (?conference= or ?tier=)
     // a week board keeps its week across a category, metric or filter change; a season change drops it

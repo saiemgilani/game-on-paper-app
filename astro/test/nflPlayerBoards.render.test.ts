@@ -135,6 +135,13 @@ describe("'nfl-weekly-leaders' on: the NFL 2026 week 13 boards and Top performan
         expect(rows[0].slice(0, 2).join(' ')).toMatch(/^1 Bo Nix/);
         expect(html).toContain('href="/nfl/players/4426338?season=2026"');
         expect(html).toContain('href="/nfl/game/401873103"');
+        // A failed ESPN request must leave a fixed slot. The adjacent team name labels the link.
+        const logos = [...html.matchAll(/<img class="team-logo-\d+ me-2"[^>]*><span>[^<]+<\/span>/g)];
+        expect(logos).toHaveLength(rows.length);
+        for (const [logo] of logos) {
+            expect(logo).toContain('width="20" height="20"');
+            expect(logo).toContain('alt=""');
+        }
         // every passer read is linked (the box score names all 35 by ESPN id)
         expect((strip(html).split('<tbody')[1].match(/href="\/nfl\/players\//g) ?? []).length).toBe(rows.length);
         // the regular season only, every game of the week: no FBS select, and the preseason is not read

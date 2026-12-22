@@ -226,6 +226,10 @@ export const WNBA_HOSTED_LOGOS: Record<string, string> = {
 export function teamLogoUrl(league: League | undefined, teamId: string | number, dark: boolean, season?: number | null): string {
     const logoLeague = espnLogoLeague(league);
     const id = String(teamId);
+    // Justice Lions. ESPN's MBB team record supplies GUID logos only (both numeric files return 404).
+    if (league === 'mbb' && id === '130183') {
+        return `https://a.espncdn.com/guid/593f7eb2-a40e-34c5-9f07-a4e8d4da61b7/logos/default${dark ? '-dark' : ''}.png`;
+    }
     const numericLight = `https://a.espncdn.com/i/teamlogos/${logoLeague}/500/${id}.png`;
     if (logoLeague === 'wnba') {
         const key = wnbaLogoId(id, season);
