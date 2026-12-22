@@ -26,15 +26,28 @@ export interface SDVLeagueAverage {
     qualifier_min: number | null
 }
 
-/** an extra table on public boards: a stalled read leaves the average row out instead of holding the page */
+/** an extra table on public boards: a stalled read leaves the average row out instead of holding the page. It bounds the
+ *  whole read, the ingest-stamp and cache lookups before the fetch included. */
 const LEAGUE_AVERAGES_TIMEOUT_MS = 5_000;
+/** Throws on a failed or stalled read, so the page can tell it from a season with no averages ([]) and not cache it
+ *  (routes/leaderboards.ts prepareAveragesRead). */
 export async function retrieveLeagueAverages(season: number, filters: { entity?: 'team' | 'player'; category?: string; level?: string } = {}, league: League = 'cfb'): Promise<SDVLeagueAverage[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
     // the API defaults to 1000 rows; one season across every level can run past that
     const query: Record<string, string> = { season: String(season), limit: '5000' };
     for (const [k, v] of Object.entries(filters)) if (v) query[k] = v;
-    const content = await requestTable<SDVLeagueAverage>('league_averages', { source: leagueSource(league), query: new URLSearchParams(query), cacheTTL: 60 * 60 * 24, timeoutMs: LEAGUE_AVERAGES_TIMEOUT_MS });
-    return content.data;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`league_averages ${season} timed out after ${LEAGUE_AVERAGES_TIMEOUT_MS}ms`)), LEAGUE_AVERAGES_TIMEOUT_MS);
+    });
+    try {
+        const content = await Promise.race([late, requestTable<SDVLeagueAverage>('league_averages', {
+            source: leagueSource(league), query: new URLSearchParams(query), cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: LEAGUE_AVERAGES_TIMEOUT_MS,
+        })]);
+        return content.data;
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 /**

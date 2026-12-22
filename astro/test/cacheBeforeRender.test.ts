@@ -53,6 +53,14 @@ describe('each page reads in its frontmatter and passes the result on', () => {
         ['index.astro', /await prepareSlate\(Astro, 'cfb', CURRENT_YEAR, games\)/, /\{\.\.\.\(slate \? \{ slate \} : \{\}\)\}/],
         ['year/[year]/players.astro', /prepareWeekRead\(Astro, 'cfb', r\.season, "passing"\)/, /\{\.\.\.\(weekRead \? \{ weekRead \} : \{\}\)\}/],
         ['year/[year]/players/[category].astro', /prepareWeekRead\(Astro, 'cfb', r\.season, r\.category \?\? "passing"\)/, /\{\.\.\.\(weekRead \? \{ weekRead \} : \{\}\)\}/],
+        ['year/[year]/teams.astro', /await prepareAveragesRead\(Astro, 'cfb', r\.season\)/, /averageRows=\{averageRows\}/],
+        ['year/[year]/teams/[category].astro', /await prepareAveragesRead\(Astro, 'cfb', r\.season\)/, /averageRows=\{averageRows\}/],
+        ['year/[year]/players.astro', /await prepareAveragesRead\(Astro, 'cfb', r\.season, "passing"\)/, /averageRows=\{averageRows\}/],
+        ['year/[year]/players/[category].astro', /await prepareAveragesRead\(Astro, 'cfb', r\.season, r\.category \?\? "passing"\)/, /averageRows=\{averageRows\}/],
+        ['nfl/year/[year]/teams.astro', /await prepareAveragesRead\(Astro, 'nfl', r\.season\)/, /averageRows=\{averageRows\}/],
+        ['nfl/year/[year]/teams/[category].astro', /await prepareAveragesRead\(Astro, 'nfl', r\.season\)/, /averageRows=\{averageRows\}/],
+        ['nfl/year/[year]/players.astro', /await prepareAveragesRead\(Astro, 'nfl', r\.season, "passing"\)/, /averageRows=\{averageRows\}/],
+        ['nfl/year/[year]/players/[category].astro', /await prepareAveragesRead\(Astro, 'nfl', r\.season, r\.category \?\? "passing"\)/, /averageRows=\{averageRows\}/],
     ])('%s', (p, read, prop) => {
         const { front, body } = page(p);
         expect(front).toMatch(read);

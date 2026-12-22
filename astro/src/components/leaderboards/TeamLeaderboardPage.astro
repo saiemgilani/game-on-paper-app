@@ -1,7 +1,7 @@
 ---
 import PrintExport from "../PrintExport.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveTeamSummaries, sdvIngestStamp, sdvPin, type SDVLeagueAverage } from "../../resources/sdv";
 import { indexLeagueAverages, leaderboardLevel } from "../../utils/leagueAverages";
 import { boardChartAxes, builderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
@@ -30,9 +30,11 @@ interface Props {
     metric?: string
     /** the page's own read of a drive, deserved-wins or position-defense board (routes/leaderboards.ts prepareTeamBoardRead) */
     board?: TeamBoardRead
+    /** 'leaderboards-v2': the page's averages read (routes/leaderboards.ts prepareAveragesRead); absent, the board reads them */
+    averageRows?: SDVLeagueAverage[]
 }
 
-let { season, category, metric, board } = Astro.props;
+let { season, category, metric, board, averageRows } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const AVAILABLE_SEASONS = cfg.seasons;
@@ -88,8 +90,8 @@ const firstRows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseV
 const sampleLost = sample !== undefined && firstRows?.length === 0;
 if (sampleLost && pin) pin.held = true;
 const rows = sampleLost ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : firstRows;
-// a failed read (or a thrown one) is no averages: the board renders without its average row
-const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
+// a failed read is no averages: the board renders without its average row (the page has marked itself uncacheable)
+const averages = v2 ? indexLeagueAverages(averageRows ?? await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
 const chartAxes = v2 ? boardChartAxes(category, metric, league) : null;
 const chartPath = chartAxes ? builderUrl(league, { season, x: chartAxes[0], y: chartAxes[1] }) : null;
 // flag off: no prop, so the table's markup is today's
