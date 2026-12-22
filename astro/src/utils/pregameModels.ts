@@ -1,6 +1,5 @@
 /**
- * 'pregame-models' (S18): ESPN's FPI and the preseason projected wins beside the college matchup view, on the pregame page
- * and in the Matchup Builder. Pure: the reads are resources/sdv.ts, the page step routes/pregameModels.ts.
+ * 'pregame-models' (S18): ESPN's FPI in the college matchup view, on the pregame page and in the Matchup Builder. Pure: the reads are resources/sdv.ts, the page step routes/pregameModels.ts.
  */
 
 export const PREGAME_MODELS_FLAG = 'pregame-models';
@@ -32,13 +31,8 @@ export interface GameMoment { kickoff: string, seasonType: number, week: number 
 export interface FpiRating { value: number, rank: number | null, date: string }
 /** Null for a team with no snapshot: an FCS team, or none from before the game. */
 export interface FpiRatings { home: FpiRating | null, away: FpiRating | null }
-/** Null for a team-season with no projection. */
-export interface ProjectedWins { home: number | null, away: number | null }
-/**
- * What the matchup view gets: two halves that stand alone. `fpi` is ESPN's and free; `wins` is ours and a Plus number, so
- * a reader without Plus has 'locked' in its place. Null: nothing to show. `failed`: a read failed, so the page is held briefly.
- */
-export interface PregameModels { seasons: { home: string, away: string }, fpi: FpiRatings | 'failed' | null, wins: ProjectedWins | 'locked' | null, failed: boolean }
+/** What the matchup view gets, the same for every reader. Null: nothing to show. `failed`: a read failed, so the page is held briefly. */
+export interface PregameModels { seasons: { home: string, away: string }, fpi: FpiRatings | 'failed' | null, failed: boolean }
 
 /** The run key as an instant that is never before the run: its hour, or the next one when the last four digits are not 0000.
  *  Read as UTC-5 all year, so in daylight time it is an hour later still. */

@@ -173,15 +173,15 @@ const breadcrumbs: PageBreadcrumb[] = [
             <FiveFactorsTable summary={teamSummaries[0]} rankTies={summaryTies} />
         </div>
     )}
-    {/* breakdowns are read only with 'cfb-adjusted-breakdowns' on; a team the season does not rate has no table */}
-    {breakdowns && hasBreakdowns(breakdowns[0]) && (
-        <div class="container mb-3">
+    {/* breakdowns are read only with 'cfb-adjusted-breakdowns' (NFL: 'nfl-team-breakdowns') on; a team the season does not rate has no table */}
+    {breakdowns && hasBreakdowns(breakdowns[0], league) && (
+        <div class="container mb-3" data-flag={league === 'nfl' ? 'nfl-team-breakdowns' : undefined}>
             <AdjustedBreakdownsTable row={breakdowns[0]} summary={teamSummaries[0]} />
         </div>
     )}
-    {/* special teams are read only with 'cfb-special-teams-phase' on; a team the season does not rate has no table */}
+    {/* special teams are read only with 'cfb-special-teams-phase' (NFL: 'nfl-special-teams-phase') on; a team the season does not rate has no table */}
     {specialTeams && hasSpecialTeams(specialTeams[0]) && (
-        <div class="container mb-3">
+        <div class="container mb-3" data-flag={league === 'nfl' ? 'nfl-special-teams-phase' : undefined}>
             <SpecialTeamsPhaseTable row={specialTeams[0]} summary={teamSummaries[0]} />
         </div>
     )}

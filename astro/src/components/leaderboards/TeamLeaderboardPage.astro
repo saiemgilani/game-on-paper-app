@@ -62,7 +62,7 @@ const pin = board ? board.pin : sdvPin(await sdvIngestStamp(league, dvpBoard ? '
 // FBS team, each with its conference in this season, so the filter and its options come from the rows.
 const filterOn = league === 'cfb' && isFeatureEnabled('leaderboard-conference-filter', Astro.locals);
 // 'leaderboards-v2', on the boards read from team_summaries (the drive, deserved-wins, position-defense and college
-// fourth-down boards read other tables, which league_averages does not describe): the average row and muting, the
+// fourth-down boards read other tables, which league_averages does not describe): the average row, the
 // Plays column, Chart This, and the NFL's All NFL / AFC / NFC / division select. The page reads the rows then.
 const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && !board && !dvpBoard && !driveBoard && !luckBoard && !fourthBoard;
 const nflFilterOn = v2 && league === 'nfl';
@@ -85,7 +85,7 @@ const firstRows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseV
 const sampleLost = sample !== undefined && firstRows?.length === 0;
 if (sampleLost && pin) pin.held = true;
 const rows = sampleLost ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : firstRows;
-// a failed read (or a thrown one) is no averages: the board renders without its average row or muting
+// a failed read (or a thrown one) is no averages: the board renders without its average row
 const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
 const chartAxes = v2 ? boardChartAxes(category, metric, league) : null;
 const chartPath = chartAxes ? builderUrl(league, { season, x: chartAxes[0], y: chartAxes[1] }) : null;

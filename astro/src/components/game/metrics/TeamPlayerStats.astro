@@ -19,6 +19,8 @@
 import type { ProcessedBoxScore } from '../../../resources/python';
 import { parseSpan } from '../../../utils/span';
 import { rushOverEpaPlays } from '../../../utils/rushRows';
+import { teamLabels } from '../../../utils/defenderPlays';
+import { isFeatureEnabled } from '../../../utils/features';
 import PlayerBoxScore from './PlayerBoxScore.astro';
 import UsageBoxScore from './UsageBoxScore.astro';
 import TargetTree from './TargetTree.astro';
@@ -47,6 +49,8 @@ const windows = [
         key: s!.key, label: s!.label, box: spans![s!.key] ?? {}, plays: plays.filter((p) => s!.test(p)),
     })),
 ];
+// what the play text calls the teams, to drop it from a defender's name; read only with the flag on
+const labels = isFeatureEnabled('defender-play-credits', Astro.locals) ? teamLabels(plays) : undefined;
 const rowsOf = (b: Partial<ProcessedBoxScore>, k: keyof ProcessedBoxScore, key = 'pos_team') =>
     ((b[k] as any[] | undefined) ?? []).filter((g: any) => g[key] == teamId);
 ---
@@ -67,6 +71,7 @@ const rowsOf = (b: Partial<ProcessedBoxScore>, k: keyof ProcessedBoxScore, key =
         season={season}
         espn={w.key === 'all' ? box.espn_players : undefined}
         league={league}
+        teamLabels={labels}
     />
     <UsageBoxScore box={w.box} teamId={teamId} season={season} />
     {/* full game only: a quarter is a handful of targets, and 14 trees a page cost ~9 KB gzipped (PR #610 evidence) */}

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -163,15 +163,7 @@ describe("'player-profile-tiles'", () => {
         const off = await page('cfb', '5197065', hardy.seasons, hardy.usage, OFF);
         expect(off).not.toContain('player-profile');
         expect(await page('cfb', '5197065', hardy.seasons, [], OFF)).toBe(off);
-        // Compare the flag-off page with the saved HTML after normalizing checkout and render-specific values.
-        const root = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
-        // Inline scripts can contain CRLF and lone CR after comment stripping on Windows.
-        const normalized = off
-            .replace(/\r\n?/g, '\n')
-            .replaceAll(root, '<astro-root>')
-            .replace(/ uid="[^"]*"/g, ' uid=""')
-            .replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x');
-        await expect(normalized)
+        await expect(normalizeAstroSnapshot(off))
             .toMatchFileSnapshot('./__player_profile_byte_identity__/cfb-off.html');
     });
 });

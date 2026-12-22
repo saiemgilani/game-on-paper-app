@@ -162,19 +162,11 @@ export const football = {
     // the matchup builder are unchanged. Off: no table and no read.
     'pregame-talent': 'preview',
     // Model ratings in the college matchup view (S18, owner 2026-12-15): a game's pregame page and the Matchup Builder add
-    // each team's ESPN FPI with its rank and the day it is from, and its preseason projected wins in the seasons that have
-    // them. The Data API's cfb.fpi_weekly and cfb.recruiting_proj (2016 to 2025), one read of each per team-season
+    // each team's ESPN FPI with its rank and the day it is from: the Data API's cfb.fpi_weekly, one read per team-season
     // (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares
     // whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). FPI is ESPN's number and free to everyone
-    // (owner 2026-12-16); the projected wins are ours and Plus once 'gop-plus' is on: a reader without Plus gets the Plus card
-    // in their place, where the season has them (routes/pregameModels.ts readProjectedWins). The NFL is unchanged. Off: no table
-    // and no read.
-    // The entitlement is read on the builder only (utils/plus.ts isMatchupBuilderPath). Before cfb.recruiting_proj publishes a
-    // season with games to play (2026 or later), the pregame page needs the same without taking finals off their year-long
-    // cache; until then a subscriber there would get the shared copy, with the Plus card.
-    // Promotion: the page a signed-out reader gets is public and cached as today, FPI included. Turned on with or after
-    // 'gop-plus', there is nothing to purge. Turned on before it, the pages cached until then carry the projected wins free
-    // (the builder's for a day, a pregame page's for 6 hours), so purge PAGE_CACHE_TAG once 'gop-plus' is on.
+    // (owner 2026-12-16), so the page is the same for every reader and cached as today. Our preseason projected wins were
+    // removed before promotion (owner 2026-12-21, ACC-2026-0423). The NFL is unchanged. Off: no table and no read.
     'pregame-models': 'preview',
     // The college Turnover Luck Plus board (owner 2026-12-07): /year/<y>/teams/turnover-luck, the NFL board's columns from
     // cfb.team_summaries (every season 2004 on carries them, with ranks). While 'gop-plus' is on it is a Plus page
@@ -231,6 +223,17 @@ export const football = {
     // opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is
     // under 16 air yards). Off: no read, and the page is today's.
     'nfl-pass-direction': 'preview',
+    // ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and
+    // half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's
+    // nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league
+    // average by plays, none adjusted for opponent (no NFL split earned it), so the panel does not say adjusted. Off: no
+    // read, and the page is today's.
+    'nfl-team-breakdowns': 'preview',
+    // ACC-2026-0362: the NFL team-season page's Special Teams table: EPA per kick and per game for punting, kickoffs and
+    // both returns against an average unit, and field goals over expected. The college table on nfl-data's
+    // nfl_special_teams_phase (nfl/special_teams_phase, regular season, 1999 on), with kickoffs marked noisier as kick
+    // returns are. Off: no read, and the page is today's.
+    'nfl-special-teams-phase': 'preview',
     // S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro)
     // over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing
     // row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's. A Plus
@@ -407,11 +410,11 @@ export const football = {
     // read on the NFL and the boards and their reads are today's.
     'nfl-leaderboard-division-filter': 'preview',
     // Leaderboards v2 (roadmap S5 + S5.7, owner 2026-12-15) on the football season boards, both leagues. The team boards
-    // read from team_summaries open with an "FBS Avg" / "NFL Avg" row (the producer's league_averages mean); on the
-    // offensive, defensive and net boards a value on the worse side of it is muted and left unshaded; a Plays column
+    // read from team_summaries open with an "FBS Avg" / "NFL Avg" row (the producer's league_averages mean); a Plays column
     // carries the producer's sample behind the sorted column where it publishes one (`<metric>_n`). The player season
-    // boards get the average row, muted rate cells and a Qualified / All Players select (?qualified=all lists the
-    // non-qualifiers by volume under a divider, unranked). "Chart This" opens the chart builder on the sorted metric
+    // boards get the average row and a Qualified / All Players select (?qualified=all lists the non-qualifiers by volume
+    // under a divider, unranked and grey). Cells keep the public boards' green to purple shading, below average included
+    // (owner 2026-12-21, ACC-2026-0409). "Chart This" opens the chart builder on the sorted metric
     // (offense vs defense from a team board; Players mode from a player board, with 'chart-builder-players'), and the NFL
     // team boards get the All NFL / AFC / NFC / division select. Off: none of it is read or rendered.
     'leaderboards-v2': 'preview',
@@ -611,6 +614,12 @@ export const football = {
     // from the processor's player_usage + team_usage rows (components/game/metrics/TargetTree.astro,
     // utils/targetTree.ts), and its glossary entry. Off: the player sections are unchanged.
     'target-tree': 'on',
+    // ACC-2026-0276: the football game page's Defense lines add each defender's forced fumbles and fumble recoveries, and
+    // a defender no line holds gets one from the play-by-play (sacks, interceptions, passes broken up, forced fumbles,
+    // recoveries; no tackles, which nothing counted). That gives a Defense section to a team ESPN publishes no
+    // defensive box for, and to the quarter and half windows that had none. From the processor's defensive_players rows
+    // the payload already carries (utils/defenderPlays.ts). Off: the player sections are unchanged.
+    'defender-play-credits': 'preview',
     // The season team page's target share tree (both leagues): the game page's tree over a season, summed from the
     // Data API's per-game adv_player_usage rows, cut by the Team Stats game sets (`?games=`, "vs FBS" included)
     // with a select of its own (utils/seasonTargetTree.ts, components/team/SeasonTargetTree.astro). Off: no

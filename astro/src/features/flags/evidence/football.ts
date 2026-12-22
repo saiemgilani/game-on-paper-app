@@ -126,9 +126,8 @@ export const football = {
     },
     'pregame-models': {
         leagues: ['cfb'], routes: ['/game/401874396', '/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333', '/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194'],
-        reads: ['cfb/fpi_weekly', 'cfb/recruiting_proj'], gates: ['owner-decision'], prs: [869],
-        todo: 'the sample game is a 2026 bowl, pregame only until it kicks off (2026-12-31): swap in a scheduled game after. '
-            + 'cfb.recruiting_proj has no 2026 rows yet, so a 2026 team has no projected wins. After the gop-plus flip, check the 2025 matchup signed out: FPI, then the Plus card in place of the projected wins',
+        reads: ['cfb/fpi_weekly'], gates: ['owner-decision'], prs: [869],
+        todo: 'the sample game is a 2026 bowl, pregame only until it kicks off (2026-12-31): swap in a scheduled game after',
     },
     'nfl-situational': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/teams/situational', '/nfl/year/2021/teams/situational'], reads: ['nfl/team_summaries'],
@@ -153,6 +152,24 @@ export const football = {
     'nfl-pass-direction': {
         leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/espn_pbp?season={season}'],
         gates: ['owner-decision'], prs: [801],
+    },
+    'nfl-team-breakdowns': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
+        gates: ['owner-decision'], prs: [906],
+        todo: 'sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; '
+            + 'until then the read 404s and the page has no panel',
+    },
+    'nfl-special-teams-phase': {
+        leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/special_teams_phase'],
+        gates: ['owner-decision'], prs: [906],
+        todo: 'sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; '
+            + 'until then the read 404s and the page has no panel',
+    },
+    'defender-play-credits': {
+        // the 2016 game has no ESPN defensive box: its Defense section is the play-by-play's
+        leagues: ['cfb', 'nfl'], routes: ['/nfl/game/401873094', '/game/400869270', '/nfl/game/401671789'], reads: [],
+        sources: ['processor: GET /{league}/{id}/process (advBoxScore.defensive_players)'],
+        gates: ['owner-decision'], prs: [906],
     },
     'player-pass-direction': {
         leagues: ['cfb', 'nfl'], routes: ['/players/5141629?season=2026', '/nfl/players/3139477?season=2025'],

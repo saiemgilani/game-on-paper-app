@@ -29,7 +29,7 @@ const wnbaLogoClass = (id: number, season: number): string => `team-logo-wnba-${
 
 /** A logo's `<img>` class: DarkModeLogos' `team-logo-<id>`, and a WNBA cell's era class beside it. */
 export const bballLogoClass = (league: BasketballLeague, id: number, season: number): string =>
-    `img-fluid team-logo-${id}${league === "wnba" ? ` ${wnbaLogoClass(id, season)}` : ""} me-2`;
+    `team-logo-${id}${league === "wnba" ? ` ${wnbaLogoClass(id, season)}` : ""} me-2`;
 
 /** The WNBA cells' dark rules, one per era logo whose dark logo differs from its light one; '' for any other league. */
 export function wnbaDarkLogoCss(league: BasketballLeague, cells: { id: number; season: number }[]): string {

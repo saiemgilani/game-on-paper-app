@@ -8,7 +8,12 @@
  *
  * Every phase is a weak signal over one season. Kick returns are labelled noisier: on 2014-2023 they are the one phase
  * whose shrunk value is less reliable split-half than the raw value, so the table marks that row as noisier.
+ *
+ * Behind 'nfl-special-teams-phase': the NFL team-season page's Special Teams table, the same columns and arithmetic from
+ * the NFL producer's `nfl_special_teams_phase` (sdv-py `nfl_special_teams_phase`, served as nfl/special_teams_phase;
+ * regular season, 1999 on). In the NFL, kickoffs fail that check as kick returns do, so both rows are marked.
  */
+import type { League } from './league';
 import { generateColorRampValue, type MetricFormat } from './misc';
 
 export interface Phase {
@@ -29,6 +34,19 @@ export const PHASES: Phase[] = [
     { key: 'punt_return', label: 'Punt Returns', hover: 'EPA per opponent punt for the receiving team' },
     { key: 'kick_return', label: 'Kick Returns', hover: 'EPA per opponent kickoff for the receiving team', noisy: true },
 ];
+
+/** The NFL's phases: the same four, with kickoffs marked noisier too (split-half .239 raw, .232 shrunk on 2014-2023). */
+export const NFL_PHASES: Phase[] = PHASES.map((p) => (p.key === 'kickoff' ? { ...p, noisy: true } : p));
+
+/** The NFL release's first season (nflverse play-by-play starts there). */
+export const NFL_SPECIAL_TEAMS_FIRST_SEASON = 1999;
+
+/** The phases a league's table draws; the keys, and so the columns read, are the same in both leagues. */
+export const phasesOf = (league: League): Phase[] => (league === 'nfl' ? NFL_PHASES : PHASES);
+/** The first season a league's release covers: no read before it. */
+export const specialTeamsFirstSeason = (league: League): number => (league === 'nfl' ? NFL_SPECIAL_TEAMS_FIRST_SEASON : SPECIAL_TEAMS_FIRST_SEASON);
+
+export const NFL_NOISY_HOVER = 'Noisier: shrinking toward the average did not make the value more consistent between the two halves of a season (checked on 2014-2023); read the rank loosely';
 
 export const NOISY_HOVER = 'Noisier: the one phase where shrinking toward the average did not make the value more consistent between the two halves of a season (checked on 2014-2023); read the rank loosely';
 

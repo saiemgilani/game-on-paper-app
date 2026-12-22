@@ -112,13 +112,13 @@ if (week !== undefined) {
 } else {
     rows = pin ? await retrievePlayerSummaries(season, category as SummaryType, null, sortBy, ranked, 150, season, league, pin, qualifiers) : undefined;
 }
-// 'leaderboards-v2' on the season boards: the average row and muted rate cells (the producer's league_averages over the
+// 'leaderboards-v2' on the season boards: the average row (the producer's league_averages over the
 // season's qualifiers), Chart This, and on a board sorted by a ranked metric the Qualified / All Players select. All
 // Players reads the rows with no rank on that metric (the producer ranks qualifiers only), the most used first, under
 // the board's own filter, and lists them under a divider in that order (by the metric, one-dropback outliers led it).
 // A class board keeps its own pool and gets no select.
 const v2 = isFeatureEnabled('leaderboards-v2', Astro.locals) && week === undefined;
-// a failed read (or a thrown one) is no averages: the board renders without its average row or muting
+// a failed read (or a thrown one) is no averages: the board renders without its average row
 const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'player', category }, league).catch(() => []), leaderboardLevel(league)) : undefined;
 // The board holds its top BOARD_ROWS qualifiers. All Players lists the non-qualifiers only under a board that holds every
 // qualifier. The count is the ranked rows the page read, when it read them (a filtered or stamped board; the read is

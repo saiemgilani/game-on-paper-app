@@ -6,6 +6,8 @@ import { num, playerIdsByName } from "../../../utils/usage";
 import { blockerStatLine, kickerStatLine, passingStatLine, punterStatLine, receivingStatLine, returnerStatLine, rushingStatLine } from "../../../utils/players";
 import PlayerLink from "../../player/PlayerLink.astro";
 import { officialDefense, officialKickers, officialPassing, officialPunters, officialReceiving, officialReturners, officialRushing, type EspnPlayerRow } from "../../../utils/officialBox";
+import { withDefenderCredits, type DefenderCredits } from "../../../utils/defenderPlays";
+import { isFeatureEnabled } from "../../../utils/features";
 import type { League } from "../../../utils/league";
 
 interface Props {
@@ -31,8 +33,10 @@ interface Props {
      */
     espn?: EspnPlayerRow[],
     league?: League,
+    /** what the play text calls the teams, to drop it from a defender's name ("OKSt Devante Averette") */
+    teamLabels?: ReadonlySet<string>,
 }
-let { pass, rush, receiver, kickers, punters, blocks, returners, plays = [], teamId, box, season, espn, league = 'cfb' } = Astro.props;
+let { pass, rush, receiver, kickers, punters, blocks, returners, plays = [], teamId, box, season, espn, league = 'cfb', teamLabels } = Astro.props;
 
 // These rows carry a player NAME and no id, so a link to the player page has to
 // borrow the id from the usage/tackle sections of the same box -- the same
@@ -53,7 +57,18 @@ const passBest = playerExtremes(plays, "passer_player_name", "yds_receiving");
 const rushBest = playerExtremes(plays, "rusher_player_name", "yds_rushed");
 const recvBest = playerExtremes(plays, "receiver_player_name", "yds_receiving");
 const official = teamId == null ? undefined : espn;
-const defense = teamId == null ? [] : officialDefense(defensiveBox(plays, teamId), official, teamId, playerIds, league);
+const defenderPlays = isFeatureEnabled('defender-play-credits', Astro.locals);
+const defenseLines = teamId == null ? [] : officialDefense(defensiveBox(plays, teamId), official, teamId, playerIds, league);
+const defense: ((typeof defenseLines)[number] & DefenderCredits)[] = defenderPlays && teamId != null
+    ? withDefenderCredits(defenseLines, box?.defensive_players, teamId, teamLabels) : defenseLines;
+/** "1 sack, 1 INT, 2 PBU, 1 FF, 1 FR": a defender the play-by-play credits and no tackle count covers. */
+const playsLine = (d: any): string => [[d.SACK, 'sack'], [d.INT, 'INT'], [d.PBU, 'PBU'], [d.FF, 'FF'], [d.FR, 'FR']]
+    .filter(([v]) => (v as number) > 0).map(([v, label]) => `${v} ${label}`).join(', ');
+// what this section's numbers are: said once on its heading, since a window can hold 14 of these lines
+const fromEspn = defense.some((d) => d.source === 'espn');
+const defenseNote = !defenderPlays ? "Read from the tacklers ESPN names in the play text. Older games carry no tacklers and show nothing here."
+    : (fromEspn ? "Tackles, sacks, interceptions and passes broken up from ESPN's box score. " : 'Counted from the play-by-play. ')
+    + 'Forced fumbles (FF) and fumble recoveries (FR, on kicks and after turnovers too) are from the play-by-play. A line without tackles has no tackle count for that player.';
 
 /** "22 LNG · 2.10 best · 1.4% best" — the extremes tail on a stat line. */
 const bestTail = (m: Map<string, any>, id: unknown, showLng = true): string => {
@@ -177,8 +192,8 @@ blocks = (blocks || []).filter(p => (p.player_name?.length ?? 0) > 0);
             }
             {
                 (defense.length > 0) && (
-                    <tr>
-                        <td colspan="6" class="gt_group_heading" style="color: black; font-weight: bold;" title="Read from the tacklers ESPN names in the play text. Older games carry no tacklers and show nothing here.">Defense</td>
+                    <tr data-flag={defenderPlays ? 'defender-play-credits' : undefined}>
+                        <td colspan="6" class="gt_group_heading" style="color: black; font-weight: bold;" title={defenseNote}>Defense</td>
                     </tr>
                 )
             }
@@ -194,7 +209,7 @@ blocks = (blocks || []).filter(p => (p.player_name?.length ?? 0) > 0);
                         <td class="numeral" style="text-align: center;">&mdash;</td>
                     </tr>
                     <tr class="stat-line-row">
-                        <td colspan="6" class="text-muted">{d.TOT} tackle{(d.TOT == 1) ? "" : "s"} ({d.SOLO} solo, {d.AST} ast){(d.TFL > 0) ? `, ${d.TFL} TFL` : ""}{(d.SACK > 0) ? `, ${d.SACK} sack` : ""}{(d.INT > 0) ? `, ${d.INT} INT` : ""}{(d.PBU > 0) ? `, ${d.PBU} PBU` : ""}{(d.QBH > 0) ? `, ${d.QBH} ${league === 'nfl' && d.source === 'espn' ? 'QB hit' : 'QB hurr'}` : ""}{fromPbp(d) && <span title={PBP_NOTE}> (play-by-play)</span>}</td>
+                        <td colspan="6" class="text-muted">{d.playsOnly ? <Fragment>{playsLine(d)}{fromEspn && d.SACK + d.INT + d.PBU > 0 && <span title={PBP_NOTE}> (play-by-play)</span>}</Fragment> : <Fragment>{d.TOT} tackle{(d.TOT == 1) ? "" : "s"} ({d.SOLO} solo, {d.AST} ast){(d.TFL > 0) ? `, ${d.TFL} TFL` : ""}{(d.SACK > 0) ? `, ${d.SACK} sack` : ""}{(d.INT > 0) ? `, ${d.INT} INT` : ""}{(d.PBU > 0) ? `, ${d.PBU} PBU` : ""}{(d.QBH > 0) ? `, ${d.QBH} ${league === 'nfl' && d.source === 'espn' ? 'QB hit' : 'QB hurr'}` : ""}{(d.FF ?? 0) > 0 ? `, ${d.FF} FF` : ""}{(d.FR ?? 0) > 0 ? `, ${d.FR} FR` : ""}{fromPbp(d) && <span title={PBP_NOTE}> (play-by-play)</span>}</Fragment>}</td>
                     </tr>
                     </Fragment>
                 )))

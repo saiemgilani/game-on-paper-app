@@ -91,13 +91,13 @@ three columns `retrieveTeamTalent` selects: `team_id`, `talent_composite`, `blue
 **Used by:** `test/preGamePage.render.test.ts` ('pregame-talent').
 
 ## `cfb-pregame-models.json.gz`
-`{ fpi_weekly, recruiting_proj }`: every row of `cfb.fpi_weekly` (195) and `cfb.recruiting_proj` (8) for twelve team-seasons:
+`{ fpi_weekly }`: every row of `cfb.fpi_weekly` (195) for twelve team-seasons:
 2026 UCLA, Purdue, Army and Navy; 2025 Georgia and Alabama; 2022 Georgia and Ohio State; 2020 and 2018 Georgia; 2019 LSU;
 2018 Notre Dame. `fpi_weekly` is cut to the columns `retrieveFpiWeekly` selects, plus the keys, `fpirank` (stale on Notre
-Dame's rows) and `numwins` / `numlosses`, which say how many games a snapshot has counted. 2026 has no projection rows.
+Dame's rows) and `numwins` / `numlosses`, which say how many games a snapshot has counted.
 
-**Provenance (2026-12-16):** `GET data.sportsdataverse.org/v1/cfb/fpi_weekly?season=<s>&limit=5000` and
-`/v1/cfb/recruiting_proj?limit=5000`, values unedited. The kickoffs in the test are `cfb.schedule`'s `start_date`.
+**Provenance (2026-12-16):** `GET data.sportsdataverse.org/v1/cfb/fpi_weekly?season=<s>&limit=5000`, values
+unedited. The kickoffs in the test are `cfb.schedule`'s `start_date`.
 
 **Used by:** `test/pregameModels.test.ts` ('pregame-models').
 
@@ -2346,6 +2346,15 @@ response, no edits other than the filter noted:
 **Used by:** `test/teamTrend.test.ts`.
 
 **To regenerate:** rerun the same reads (season filter and limit as above, never unfiltered), keep the ACC rows of `luck`, wrap and gzip.
+
+## `nfl-adjusted-breakdowns.json` / `nfl-special-teams-phase.json`
+The NFL team page's Team Breakdowns ('nfl-team-breakdowns') and Special Teams ('nfl-special-teams-phase') tables: the
+2025 rows of Kansas City (ESPN 12), Seattle (26) and Pittsburgh (23) and the 1999 row of Kansas City, every column, from
+the `nfl_adjusted_breakdowns` and `nfl_special_teams_phase` releases of `sportsdataverse/sportsdataverse-data`
+(`adjusted_breakdowns_<season>.csv.gz`, `special_teams_phase_<season>.csv.gz`), downloaded 2026-12-22. An empty CSV cell
+is null (every `_adj`, and the 1999 `division`); numbers are otherwise as published. Nothing is edited.
+
+**Used by:** `test/nflTeamBreakdowns.test.ts`.
 
 ## `special-teams-phase-2025.json`
 The Special Teams table ('cfb-special-teams-phase'): the 2025 rows of Georgia (61), Indiana (84) and Tulane (2655) of
