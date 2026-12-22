@@ -1,8 +1,8 @@
 {
  "flag": "cfb-plus-fourth-downs",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
  "manifest": {
@@ -81,7 +81,7 @@
     {
      "route": "/plus/fourth-downs?season=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2339.6262,
+     "lcp_ms": 2317.7864,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -101,8 +101,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -113,7 +113,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",

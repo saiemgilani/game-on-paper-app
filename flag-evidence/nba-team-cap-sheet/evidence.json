@@ -1,8 +1,8 @@
 {
  "flag": "nba-team-cap-sheet",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "A private-beta NBA team cap sheet (ACC-0375) at /nba/team/<id>/cap: salaries by season, cap lines, the totals band, the depth chart and the picks that moved, from the private gop_team_cap.json (sportsdataverse/nba-cap-data, release nba_cap_sheets) read server-side with NBA_CAP_DATA_TOKEN and kept 6 h in memory (resources/nbaCap.ts). Gated in middleware (utils/nbaCap.ts isNbaTeamCapPath): anyone without the flag gets the site's 404. A Plus reader (or an admin) gets the sheet, a preview viewer without Plus the Plus card; fields the file lists in admin_only_fields are removed server-side for everyone but an admin. Every render is no-store. Stays preview (owner D5).",
  "manifest": {
@@ -19,7 +19,7 @@
   "prs": [
    831
   ],
-  "todo": "set the NBA_CAP_DATA_TOKEN Worker secret (a read-only fine-grained token on sportsdataverse/nba-cap-data) before the route renders; the sheet itself needs a Plus or admin viewer (owner D5), so the evidence check sees the Plus card otherwise"
+  "todo": "set the NBA_CAP_DATA_TOKEN Worker secret (a read-only fine-grained token on sportsdataverse/nba-cap-data) before the route renders; the sheet itself needs a Plus or admin viewer (owner D5), so confirm a populated grid with the entitled test customer"
  },
  "checks": {
   "E1": {
@@ -30,7 +30,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nba/team/1610612751/cap @ mobile: HTTP 404, 1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap, no [data-flag=\"nba-team-cap-sheet\"]; /nba/team/1610612751/cap @ desktop: HTTP 404, 1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap, no [data-flag=\"nba-team-cap-sheet\"]",
+   "reason": "/nba/team/1610612751/cap @ mobile: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 1 console errors: paid page console error, no #nba-cap-grid; /nba/team/1610612751/cap @ desktop: HTTP 404, verify NBA_CAP_DATA_TOKEN access, the current release and the requested team, 1 console errors: paid page console error, no #nba-cap-grid",
    "loads": [
     {
      "route": "/nba/team/1610612751/cap",
@@ -39,11 +39,12 @@
      "ok": false,
      "problems": [
       "HTTP 404",
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
-      "no [data-flag=\"nba-team-cap-sheet\"]"
+      "verify NBA_CAP_DATA_TOKEN access, the current release and the requested team",
+      "1 console errors: paid page console error",
+      "no #nba-cap-grid"
      ],
      "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+      "paid page console error"
      ]
     },
     {
@@ -53,11 +54,12 @@
      "ok": false,
      "problems": [
       "HTTP 404",
-      "1 console errors: Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap",
-      "no [data-flag=\"nba-team-cap-sheet\"]"
+      "verify NBA_CAP_DATA_TOKEN access, the current release and the requested team",
+      "1 console errors: paid page console error",
+      "no #nba-cap-grid"
      ],
      "errors": [
-      "Failed to load resource: the server responded with a status of 404 () https://gameonpaper.com/preview/nba/team/1610612751/cap"
+      "paid page console error"
      ]
     }
    ]
@@ -71,7 +73,7 @@
      "cls": null,
      "lcp_ms": null,
      "runs": 0,
-     "cls_observed": 0,
+     "cls_observed": 0.0000025700922468739904,
      "status": "fail",
      "error": "Lighthouse was unable to reliably load the page you requested. Make sure you are testing the correct URL and that the server is properly responding to all requests. (Status code: 404)"
     }
@@ -88,8 +90,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -100,7 +102,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",

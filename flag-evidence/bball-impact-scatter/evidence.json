@@ -1,8 +1,8 @@
 {
  "flag": "bball-impact-scatter",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "The scatter's impact and team views (BB-G10) on /nba/scatter and /wnba/scatter, inside each league's flag: the player view adds player_impact's RAPM and SPM families (O- and D-RAPM, never the offset o_adj_rapm / d_adj_rapm) to the shooting axes and opens on O-RAPM against D-RAPM with the median crosshair; `?view=teams` plots team_strength's ratings and four factors. A season with nothing on the impact axes yet (no rows, or nobody at the possessions bar early in the season) opens on the shooting axes with a note saying which (routes/basketball/scatter.ts ImpactUnrated). Off: no read and the scatter page is today's, byte for byte. College has its own flag, next.",
  "manifest": {
@@ -165,7 +165,7 @@
     {
      "route": "/nba/scatter?season=2027",
      "cls": 0.006737525470728563,
-     "lcp_ms": 2390.8970000000004,
+     "lcp_ms": 2345.83275,
      "runs": 3,
      "cls_observed": 0.014295171638967265,
      "status": "pass"
@@ -173,15 +173,15 @@
     {
      "route": "/nba/scatter?season=2027&view=teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2326.8045,
+     "lcp_ms": 2427.112,
      "runs": 3,
      "cls_observed": 0.0022763930655887543,
      "status": "pass"
     },
     {
      "route": "/wnba/scatter",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2352.9404000000004,
+     "cls": 0.006737525470728563,
+     "lcp_ms": 2401.0280000000007,
      "runs": 3,
      "cls_observed": 0.014295171638967265,
      "status": "pass"
@@ -209,8 +209,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -224,7 +224,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",

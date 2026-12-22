@@ -1,8 +1,8 @@
 {
  "flag": "game-finder",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "BB-G57, every league (ACC-2026-0355, owner 2026-12-07): /games/find (college football), /nfl/games/find and /<nba|wnba|mbb|wbb>/games/find?unit=&pts=&...&from=&to=&type=&ha=&res=, the game finder: every player, team or head coach's game with at least the given stats over a season range, home / away, result and season type, the \"how many N+ games\" table and the game rows linking to their game pages, all from one read of sdv-db's /v1/<league>/game_finder (BB-D41; football and the coach unit sdv-db #372: the totals and counts are the route's). Coaches for the NBA, WNBA and NFL, the leagues with a head coach of record per game. While 'gop-plus' is on it is a Plus page (utils/plus.ts isGameFinderPage), like the Plus team boards: a viewer without Plus gets the Plus card. Off: the route is the site's 404. Replaces 'bball-game-finder' (#507); #596's flip of that flag is dropped on its rebase. Promoting this one is the owner's call.",
  "manifest": {
@@ -94,7 +94,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/games/find @ mobile: no [data-flag=\"game-finder\"]; /nfl/games/find @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /mbb/games/find @ mobile: no [data-flag=\"game-finder\"]; /mbb/games/find @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]",
+   "reason": "/nfl/games/find @ mobile: no [data-flag=\"game-finder\"]; /nfl/games/find @ desktop: no [data-flag=\"game-finder\"]; /nba/games/find @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /nba/games/find @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /mbb/games/find @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]; /mbb/games/find @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN, no [data-flag=\"game-finder\"]",
    "loads": [
     {
      "route": "/games/find",
@@ -138,15 +138,9 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN",
       "no [data-flag=\"game-finder\"]"
      ],
-     "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
-     ],
+     "errors": [],
      "root_retry": {
       "missing": [
        "game-finder"
@@ -173,7 +167,7 @@
       "missing": [
        "game-finder"
       ],
-      "first_errors": 12
+      "first_errors": 8
      }
     },
     {
@@ -182,10 +176,14 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN",
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
       "no [data-flag=\"game-finder\"]"
      ],
      "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
       "%c%d font-size:0;color:transparent NaN",
       "%c%d font-size:0;color:transparent NaN",
       "%c%o font-size:0;color:transparent {}",
@@ -195,7 +193,7 @@
       "missing": [
        "game-finder"
       ],
-      "first_errors": 8
+      "first_errors": 4
      }
     },
     {
@@ -204,9 +202,19 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN",
       "no [data-flag=\"game-finder\"]"
      ],
-     "errors": [],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ],
      "root_retry": {
       "missing": [
        "game-finder"
@@ -247,7 +255,7 @@
    ]
   },
   "E3": {
-   "reason": "/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /mbb/games/find: CLS 0.065, LCP 2390 ms",
+   "reason": "/games/find: not measured: needs an entitlement the job does not hold (redirected to /pricing); /nba/games/find: CLS 0.065, LCP 2636 ms; /mbb/games/find: CLS 0.065, LCP 2381 ms",
    "routes": [
     {
      "route": "/games/find",
@@ -259,25 +267,25 @@
     {
      "route": "/nfl/games/find",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2363.98025,
+     "lcp_ms": 2352.7326999999996,
      "runs": 3,
-     "cls_observed": 0.06296972215359044,
+     "cls_observed": 0.06296715206134357,
      "status": "pass"
     },
     {
      "route": "/nba/games/find",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2386.3977,
+     "cls": 0.06496236423345744,
+     "lcp_ms": 2635.9673,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/mbb/games/find",
      "cls": 0.06496236423345744,
-     "lcp_ms": 2389.5547000000006,
+     "lcp_ms": 2380.6769500000005,
      "runs": 3,
-     "cls_observed": 0.06296715206134357,
+     "cls_observed": 0.06296972215359044,
      "status": "warn"
     }
    ]
@@ -323,8 +331,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -337,7 +345,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",

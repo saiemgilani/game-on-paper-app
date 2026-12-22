@@ -1,8 +1,8 @@
 {
  "flag": "pro",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -12,12 +12,12 @@
   "routes": [
    "/pricing"
   ],
-  "reads": [
-   "unknown"
-  ],
+  "reads": [],
   "sources": [
-   "R2: PRO_BUCKET (gop-pro files)",
-   "KV: entitlements"
+   "KV: pro:ent and pro:board",
+   "R2: PRO_BUCKET pro/<season>/{players,teams,rosters}/{index,<id>}.json and player/team PDFs",
+   "R2: pro/<season>/positions/<unit>.json, portal/board.json and .csv, market/market.json",
+   "R2: pro/roles/index.json, pro/roles/<kind>/<key>.json and pro/odds/odds.json"
   ],
   "gates": [
    "owner-decision"
@@ -25,18 +25,18 @@
   "prs": [
    381
   ],
-  "todo": "list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement"
+  "todo": "Pricing verifies the public offer only. Verify the current reports and downloads with a Pro entitlement before promotion."
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "reads not traced yet: list the Data API tables and gop-pro files behind /pro/** profiles; most pages need a live entitlement",
+   "status": "n/a",
+   "reason": "no Data API reads (KV: pro:ent and pro:board; R2: PRO_BUCKET pro/<season>/{players,teams,rosters}/{index,<id>}.json and player/team PDFs; R2: pro/<season>/positions/<unit>.json, portal/board.json and .csv, market/market.json; R2: pro/roles/index.json, pro/roles/<kind>/<key>.json and pro/odds/odds.json)",
    "reads": [],
    "releases": []
   },
   "E2": {
    "status": "fail",
-   "reason": "/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN",
    "loads": [
     {
      "route": "/pricing",
@@ -61,20 +61,27 @@
      "route": "/pricing",
      "device": "desktop",
      "http": 200,
-     "ok": true,
-     "problems": [],
-     "errors": []
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%d font-size:0;color:transparent NaN",
+      "%c%o font-size:0;color:transparent {}",
+      "%c%o font-size:0;color:transparent {}"
+     ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/pricing: CLS 0.058, LCP 2407 ms",
+   "reason": "/pricing: CLS 0.058, LCP 2312 ms",
    "routes": [
     {
      "route": "/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2406.7174999999997,
+     "lcp_ms": 2312.16705,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -136,8 +143,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -158,7 +165,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -192,5 +199,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "160609fe53e713b74b6b18ba98b78f63e5a11b5cab03ce71268fc0a7946d76fa"
+ "verdict_digest": "18b9fe8097c84721229a1c0d4dddca2619542e2304415d3ec8c4255038b77110"
 }

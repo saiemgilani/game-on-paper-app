@@ -1,8 +1,8 @@
 {
  "flag": "bball-best-games",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "The Best Games board (BB-G29): /<league>/best-games and its Header entry, inside each league's flag. sdv-db's `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not ship the board. Off: the board is the site's 404 and the Header is today's.",
  "manifest": {
@@ -79,7 +79,7 @@
      "read": "mbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:52:08.663887+00:00",
+     "ingested_at": "2026-12-22T07:47:11.543358+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -181,21 +181,21 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "fail",
+   "reason": "/nba/best-games: CLS 0.000, LCP 5880 ms",
    "routes": [
     {
      "route": "/nba/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2346.4300000000003,
+     "lcp_ms": 5879.947050000002,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
-     "status": "pass"
+     "cls_observed": 0.0000025700922468739904,
+     "status": "fail"
     },
     {
      "route": "/mbb/best-games",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2362.645200000001,
+     "lcp_ms": 2423.487,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -223,8 +223,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -240,7 +240,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -297,6 +297,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "83d18bf9e26e30c92ccf123713bc4858f32be5949ca9c61eb89a7649b5d92783"
+ "automated_state": "failing",
+ "verdict_digest": "54bd7bfe801845f7880c880049a809f075006973a2c034a3d811e7144a440c89"
 }

@@ -1,8 +1,8 @@
 {
  "flag": "admin-accounts",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that added this flag). Reviewer accounts live in KV (GOP_ADMIN admin:account:<user>, utils/adminAccounts.ts) beside the ADMIN_ACCOUNTS secret, which keeps the owner and always wins on a name. Not 'off': those reviewers can sign in (sign-in can't wait on a preview cookie), a new one must choose a password first (/admin/password), and the owner gets the Accounts tab (with the preview cookie while 'preview'). 'off' is the kill switch: KV accounts are ignored, the tab and its APIs are gone, and sign-in is byte-for-byte today's. scripts/admin-accounts.ps1 keeps working either way (it never touches admin:account:*).",
  "manifest": {
@@ -35,7 +35,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/admin/login @ mobile: left the preview surface for /admin/login; /admin/login @ desktop: left the preview surface for /admin/login",
+   "reason": "/admin/login @ mobile: admin login cannot prove owner access through preview; owner verification required; /admin/login @ desktop: admin login cannot prove owner access through preview; owner verification required",
    "loads": [
     {
      "route": "/admin/login",
@@ -43,7 +43,7 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "left the preview surface for /admin/login"
+      "admin login cannot prove owner access through preview; owner verification required"
      ],
      "errors": []
     },
@@ -53,7 +53,7 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "left the preview surface for /admin/login"
+      "admin login cannot prove owner access through preview; owner verification required"
      ],
      "errors": []
     }
@@ -88,8 +88,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -100,7 +100,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",

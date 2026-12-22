@@ -1,8 +1,8 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -190,7 +190,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2323.6038,
+     "lcp_ms": 2313.1913999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,7 +198,7 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2337.1476000000002,
+     "lcp_ms": 2323.3259999999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -207,7 +207,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "101 tests turn it on",
+   "reason": "102 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -272,6 +272,7 @@
     "astro/test/proPanelsCache.test.ts",
     "astro/test/pwa.test.ts",
     "astro/test/seriesCard.test.ts",
+    "astro/test/settledBeforeEspn.test.ts",
     "astro/test/shiftChart.test.ts",
     "astro/test/shotFilters.test.ts",
     "astro/test/shotProfile.test.ts",
@@ -391,6 +392,7 @@
     "astro/test/pwa.test.ts",
     "astro/test/sdvResponse.test.ts",
     "astro/test/seriesCard.test.ts",
+    "astro/test/settledBeforeEspn.test.ts",
     "astro/test/shiftChart.test.ts",
     "astro/test/shotFilters.test.ts",
     "astro/test/shotProfile.test.ts",
@@ -485,8 +487,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -501,7 +503,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",

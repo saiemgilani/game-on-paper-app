@@ -1,8 +1,8 @@
 {
  "flag": "pregame-talent",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "Talent in pregame (S16, owner 2026-12-15): a college game's pregame page adds a Roster Talent table to the matchup view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season). A team with no row shows a dash; no row for either team, or a failed read, renders no table. The NFL pregame and the matchup builder are unchanged. Off: no table and no read.",
  "manifest": {
@@ -79,24 +79,24 @@
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/game/401874432: CLS 0.000, LCP 2591 ms",
    "routes": [
     {
      "route": "/game/401874396",
      "cls": 0,
-     "lcp_ms": 2435.1130500000004,
+     "lcp_ms": 2439.7303,
      "runs": 3,
-     "cls_observed": 0.028826865274594556,
+     "cls_observed": 0.0012940954398356522,
      "status": "pass"
     },
     {
      "route": "/game/401874432",
      "cls": 0,
-     "lcp_ms": 2477.499,
+     "lcp_ms": 2590.83225,
      "runs": 3,
-     "cls_observed": 0.029062504308234115,
-     "status": "pass"
+     "cls_observed": 0.0012997107674338642,
+     "status": "warn"
     }
    ]
   },
@@ -111,8 +111,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -181,5 +181,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "7ffbf690d33e0bbd1ce0532d699813a917d7016e55de76544bbdd5657d97f045"
+ "verdict_digest": "ff64b3a59afa70b6ca18a8aa276d227b90136f77efe2840da976c960d9b380c6"
 }

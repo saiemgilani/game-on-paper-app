@@ -1,8 +1,8 @@
 {
  "flag": "form",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "The Form page (S1, owner 2026-12-15): /year/<y>/form, /form and the /nfl twins rank players by EPA/play or success rate over their last 50 to 300 dropbacks, carries or targets, and offenses over their last 150 or 300 plays, as Hottest, Most Improved (then the biggest drops) or Coldest, against the window before, their form entering the season or their career. Every value is the producer's (rolling_windows, full windows only); a change within one standard error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: every path is the site's 404.",
  "manifest": {
@@ -141,28 +141,28 @@
   },
   "E3": {
    "status": "fail",
-   "reason": "/year/2026/form: CLS 0.000, LCP 4084 ms; /year/2026/form?view=improved&window=300-prev: CLS 0.000, LCP 2510 ms; /nfl/year/2026/form: CLS 0.000, LCP 4232 ms; /nfl/year/2026/form?unit=play&view=coldest: CLS 0.000, LCP 3030 ms",
+   "reason": "/year/2026/form: CLS 0.000, LCP 2584 ms; /year/2026/form?view=improved&window=300-prev: CLS 0.000, LCP 5134 ms; /nfl/year/2026/form: CLS 0.000, LCP 5137 ms; /nfl/year/2026/form?unit=play&view=coldest: CLS 0.000, LCP 5134 ms",
    "routes": [
     {
      "route": "/year/2026/form",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4084.1884,
+     "lcp_ms": 2584.2952,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/year/2026/form?view=improved&window=300-prev",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 5134.480799566997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
     },
     {
-     "route": "/year/2026/form?view=improved&window=300-prev",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2509.7607000000003,
-     "runs": 3,
-     "cls_observed": 0.00033688523501441845,
-     "status": "warn"
-    },
-    {
      "route": "/nfl/year/2026/form",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 4231.905283696353,
+     "lcp_ms": 5137.3564457511675,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "fail"
@@ -170,10 +170,10 @@
     {
      "route": "/nfl/year/2026/form?unit=play&view=coldest",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3030.35675,
+     "lcp_ms": 5133.6616,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "fail"
     }
    ]
   },
@@ -191,8 +191,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -203,7 +203,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",

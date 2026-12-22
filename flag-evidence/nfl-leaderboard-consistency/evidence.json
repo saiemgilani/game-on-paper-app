@@ -1,8 +1,8 @@
 {
  "flag": "nfl-leaderboard-consistency",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "N9 (parity Q3): the five consistency columns ('leaderboard-consistency') on the NFL season player boards, read as the nfl-data producer publishes them on nfl.passing / rushing / receiving (same definitions as college: population σ of per-game EPA/play, linear 10th / 90th percentiles, boom / bust past one σ, null under 3 games). Off: today's boards.",
  "manifest": {
@@ -24,8 +24,7 @@
   ],
   "prs": [
    760
-  ],
-  "todo": "the columns' definitions are behind 'nfl-metric-help': promote that one with it or before it"
+  ]
  },
  "checks": {
   "E1": {
@@ -115,12 +114,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3258 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3483 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3360 ms",
+   "reason": "/nfl/year/2025/players/passing?sort=EPAplay_sd: CLS 0.000, LCP 3185 ms; /nfl/year/2025/players/receiving?sort=boom_rate: CLS 0.000, LCP 3503 ms; /nfl/year/2008/players/rushing?sort=EPAplay_p10: CLS 0.000, LCP 3407 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/players/passing?sort=EPAplay_sd",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 3257.5430749999996,
+     "lcp_ms": 3185.2976000000003,
      "runs": 3,
      "cls_observed": 0.00000842299139731812,
      "status": "warn"
@@ -128,17 +127,17 @@
     {
      "route": "/nfl/year/2025/players/receiving?sort=boom_rate",
      "cls": 0.00001181109918518179,
-     "lcp_ms": 3482.69925,
+     "lcp_ms": 3502.7519999999995,
      "runs": 3,
      "cls_observed": 0.00000842299139731812,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2008/players/rushing?sort=EPAplay_p10",
-     "cls": 0.0003799269752991931,
-     "lcp_ms": 3359.6195000000007,
+     "cls": 0.00001181109918518179,
+     "lcp_ms": 3407.1001749999996,
      "runs": 3,
-     "cls_observed": 0.005994395282131336,
+     "cls_observed": 0.00000842299139731812,
      "status": "warn"
     }
    ]
@@ -156,8 +155,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -168,7 +167,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",

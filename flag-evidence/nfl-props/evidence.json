@@ -1,8 +1,8 @@
 {
  "flag": "nfl-props",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "ACC-2026-0367: the NFL game page's player props panel, basketball's 'bball-props' for football: each player's closing line for passing yards and TDs, rushing yards, receptions and receiving yards with the no-vig over chance (sdv-db's nfl.player_props), beside the page's box score count. No panel when the game has no matched lines or the read fails (the table is not loaded yet). Off: no read and the game page is today's. A Pro panel (NFL_PRO_FLAGS): on, it still renders and reads only for a viewer whose entitlement opens /pro/odds, or a signed-in admin.",
  "manifest": {
@@ -18,7 +18,7 @@
   "prs": [
    822
   ],
-  "todo": "sdv-db nfl.player_props is not loaded yet (the read 404s and the panel is dropped); and a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session"
+  "todo": "Confirm nfl/player_props serves game 401873094 and verify that the Pro test customer sees the lines. A 404 blocks promotion even when the rest of the game page loads."
  },
  "checks": {
   "E1": {
@@ -38,7 +38,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/game/401873094 @ mobile: no [data-flag=\"nfl-props\"]; /nfl/game/401873094 @ desktop: no [data-flag=\"nfl-props\"]",
+   "reason": "/nfl/game/401873094 @ mobile: needs a verified pro test session, no [data-flag=\"nfl-props\"]; /nfl/game/401873094 @ desktop: needs a verified pro test session, no [data-flag=\"nfl-props\"]",
    "loads": [
     {
      "route": "/nfl/game/401873094",
@@ -46,6 +46,7 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "needs a verified pro test session",
       "no [data-flag=\"nfl-props\"]"
      ],
      "errors": []
@@ -56,6 +57,7 @@
      "http": 200,
      "ok": false,
      "problems": [
+      "needs a verified pro test session",
       "no [data-flag=\"nfl-props\"]"
      ],
      "errors": []
@@ -64,12 +66,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2789 ms",
+   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2848 ms",
    "routes": [
     {
      "route": "/nfl/game/401873094",
      "cls": 0,
-     "lcp_ms": 2788.6727000000005,
+     "lcp_ms": 2847.8832,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -91,8 +93,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -103,7 +105,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",

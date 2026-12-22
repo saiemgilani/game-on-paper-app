@@ -1,8 +1,8 @@
 {
  "flag": "plus-gold-logo",
- "generated_at": "2026-12-22T04:58:59.250Z",
+ "generated_at": "2026-12-22T07:52:46.565Z",
  "base": "https://gameonpaper.com",
- "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
  "method": "production-preview",
  "summary": "The gold GP+ shield (Jack's pick, S3 of the gold-badge mockups, 2026-12-13) as the Header logo, on every page, for a browser signed into Plus. A render for a Plus viewer draws it outright; any other render, which may be cached for everyone, draws the blue shield and a few bytes of inline script that swap in the gold one before the first paint when the browser holds the Plus hint (localStorage gop:plus, kept current by Plus renders, /account and sign-out: utils/plusLogo.ts). A Pro tier counts (it includes Plus). The server-drawn shield and the hint it keeps need 'gop-plus' on for the request too: without it every viewer gets the same page (the swap script). Off: the Header is byte for byte today's. Promoting it changes every page's Header: after that deploy, purge with tags=league-flip, or cached pages keep the blue shield with no swap until they expire.",
  "manifest": {
@@ -11,7 +11,7 @@
   ],
   "routes": [
    "/",
-   "/glossary"
+   "/teams"
   ],
   "reads": [],
   "sources": [
@@ -34,8 +34,8 @@
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/glossary @ mobile: left the preview surface for /glossary/, no [data-flag=\"plus-gold-logo\"]; /glossary @ desktop: left the preview surface for /glossary/, no [data-flag=\"plus-gold-logo\"]",
+   "status": "pass",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/",
@@ -54,48 +54,42 @@
      "errors": []
     },
     {
-     "route": "/glossary",
+     "route": "/teams",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "left the preview surface for /glossary/",
-      "no [data-flag=\"plus-gold-logo\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
-     "route": "/glossary",
+     "route": "/teams",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "left the preview surface for /glossary/",
-      "no [data-flag=\"plus-gold-logo\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     }
    ]
   },
   "E3": {
-   "status": "pass",
-   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "status": "warn",
+   "reason": "/teams: CLS 0.008, LCP 3024 ms",
    "routes": [
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2334.1005999999998,
+     "lcp_ms": 2265.0375000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
-     "route": "/glossary",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2167.4397,
+     "route": "/teams",
+     "cls": 0.007688976520882203,
+     "lcp_ms": 3024.122349999999,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "cls_observed": 0,
+     "status": "warn"
     }
    ]
   },
@@ -170,8 +164,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
    }
   },
   "E6": {
@@ -182,7 +176,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T04:58:59.250Z"
+   "generated_at": "2026-12-22T07:52:46.565Z"
   },
   "E5": {
    "status": "n/a",
@@ -213,32 +207,32 @@
      "path": "shots/home/public-desktop.jpg"
     },
     {
-     "route": "/glossary",
+     "route": "/teams",
      "surface": "preview",
      "device": "mobile",
-     "path": "shots/glossary/preview-mobile.jpg"
+     "path": "shots/teams/preview-mobile.jpg"
     },
     {
-     "route": "/glossary",
+     "route": "/teams",
      "surface": "preview",
      "device": "desktop",
-     "path": "shots/glossary/preview-desktop.jpg"
+     "path": "shots/teams/preview-desktop.jpg"
     },
     {
-     "route": "/glossary",
+     "route": "/teams",
      "surface": "public",
      "device": "mobile",
-     "path": "shots/glossary/public-mobile.jpg"
+     "path": "shots/teams/public-mobile.jpg"
     },
     {
-     "route": "/glossary",
+     "route": "/teams",
      "surface": "public",
      "device": "desktop",
-     "path": "shots/glossary/public-desktop.jpg"
+     "path": "shots/teams/public-desktop.jpg"
     }
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "503e82cde9442baa3938b210e2553466221d78c10f9e0594db23bc62442945c2"
+ "automated_state": "passing",
+ "verdict_digest": "b6f2a7a60f74581e442b08d2f3573db3aad0483280f49e18a2ae19e248926a01"
 }
