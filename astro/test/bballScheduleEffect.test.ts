@@ -206,6 +206,7 @@ describe('rendered', () => {
         expect(await section({ data: null }, 'wbb')).toContain('The 2024-25 schedule effect is temporarily unavailable.');
         // the "?" still has its definition to open
         const html = await section({ data: null }, 'wbb');
-        expect(html).toContain(`id="${/popovertarget="([^"]+)"/.exec(html)![1]}"`);
+        const popover = html.split(`id="${/popovertarget="([^"]+)"/.exec(html)![1]}"`)[1];
+        expect(text(popover)).toContain('comes from who it played');
     });
 });

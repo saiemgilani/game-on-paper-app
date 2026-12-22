@@ -415,7 +415,7 @@ async function readTwoForOne(league: BasketballLeague, season: number, teamId: n
 }
 
 /** B1.3's read by the ESPN team id (resources/bballScheduleEffect.ts: 'none' / 'pending' are no section); null when it failed. */
-async function readScheduleEffect(league: BasketballLeague, season: number, teamId: number): Promise<BbScheduleEffect | 'none' | 'pending' | null> {
+async function readScheduleEffect(league: 'mbb' | 'wbb', season: number, teamId: number): Promise<BbScheduleEffect | 'none' | 'pending' | null> {
     try {
         return await retrieveScheduleEffect(league, season, espnIdOf(league, season, teamId));
     } catch (e) {

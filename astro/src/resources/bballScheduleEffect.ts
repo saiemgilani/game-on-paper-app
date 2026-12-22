@@ -4,7 +4,7 @@
  */
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
-import { leagueSource, type BasketballLeague } from '../utils/league';
+import { leagueSource } from '../utils/league';
 import { BB_LEDGER_COLUMNS, bballScheduleEffect, type BbLedgerRow, type BbScheduleEffect } from '../utils/bballScheduleEffect';
 
 /** The season products move once a day: the season pages' window. */
@@ -19,7 +19,7 @@ const GAME_LIMIT = '60';
  *   no section, and the page is not cached so it shows up once loaded.
  * Any other failure, a timeout or a 5xx included, throws (the section's "unavailable").
  */
-export async function retrieveScheduleEffect(league: BasketballLeague, season: number, espnTeamId: number): Promise<BbScheduleEffect | 'none' | 'pending'> {
+export async function retrieveScheduleEffect(league: 'mbb' | 'wbb', season: number, espnTeamId: number): Promise<BbScheduleEffect | 'none' | 'pending'> {
     let rows: BbLedgerRow[];
     try {
         rows = await retrieveRowsFrom<BbLedgerRow>(leagueSource(league), 'team_adjustment_ledger',
