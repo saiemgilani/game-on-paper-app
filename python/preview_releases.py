@@ -26,7 +26,7 @@ _MAX_FILE = 2 * 1024 * 1024
 _MAX_ROWS = 16_000
 # Per processor worker. Reuse the same season across all players and teams.
 # The processor route holds its existing heavy-request semaphore for this entire read.
-_cache: dict[str, OrderedDict[int, tuple[float, pl.DataFrame | None]]] = {
+_cache: dict[str, OrderedDict[int, tuple[float, pl.DataFrame | None, bool]]] = {
     panel: OrderedDict() for panel in PANELS
 }
 
@@ -34,6 +34,8 @@ _cache: dict[str, OrderedDict[int, tuple[float, pl.DataFrame | None]]] = {
 def _download(url: str) -> BytesIO:
     deadline = monotonic() + 4
     with requests.get(url, allow_redirects=False, stream=True, timeout=(1, 2)) as start:
+        if start.status_code == 404:
+            raise FileNotFoundError("no season release")
         location = start.headers.get("Location", "")
         target = urlsplit(location)
         if start.status_code != 302 or (target.scheme, target.netloc) != ("https", "release-assets.githubusercontent.com"):
@@ -56,23 +58,31 @@ def _season(panel: str, season: int) -> pl.DataFrame | None:
     cache = _cache[panel]
     if season in cache and cache[season][0] > monotonic():
         cache.move_to_end(season)
+        if cache[season][2]:
+            raise ValueError("previous release read failed")
         return cache[season][1]
 
     url = f"https://github.com/sportsdataverse/sportsdataverse-data/releases/download/{tag}/{prefix}_{season}.parquet"
+    failed = False
     try:
         df = pl.read_parquet(_download(url), n_rows=_MAX_ROWS + 1, parallel="none")
         if (not 0 < df.height <= _MAX_ROWS or df.estimated_size() > 5 * 1024 * 1024
                 or df["season"].null_count() or not (df["season"] == season).all()
                 or df[key].null_count()):
             raise ValueError("unexpected panel data")
+    except FileNotFoundError:
+        df = None
     except Exception as exc:
+        failed = True
         # An exception message could include GitHub's signed redirect.
         logging.warning("Unavailable preview release %s %s (%s)", panel, season, type(exc).__name__)
         df = None
-    cache[season] = (monotonic() + (900 if df is not None else 60), df)
+    cache[season] = (monotonic() + (900 if df is not None else 60), df, failed)
     cache.move_to_end(season)
     if len(cache) > 2:
         cache.popitem(last=False)
+    if failed:
+        raise ValueError("release read failed")
     return df
 
 
@@ -91,6 +101,8 @@ def panel_rows(panel: str, season: int, identity: int) -> list[dict] | None:
         if (not 0 < rows.height < 60 or rows["game_id"].n_unique() != rows.height
                 or rows["game_id"].null_count() or set(rows["games"].to_list()) != {rows.height}):
             return None
+    elif panel == "cfb-war" and rows.is_empty():
+        return []
     elif rows.height != 1:
         return None
     return rows.to_dicts()

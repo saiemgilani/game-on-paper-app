@@ -2,7 +2,8 @@
  * The Data API read behind the college team page's Schedule effect section (B1.3, behind 'bball-schedule-effect'): the team's
  * `team_adjustment_ledger` rows for the season, one per rated game, in `mbb` / `wbb`, keyed by ESPN's ids.
  */
-import { wholeLedger } from './sdv/collegeLedger.mjs';
+import { ProcessorError } from './processorErrors';
+import { wholeLedger } from '../utils/collegeLedger.mjs';
 import { previewRelease } from './sdv/previewRelease';
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
@@ -31,10 +32,13 @@ export async function retrieveScheduleEffect(league: 'mbb' | 'wbb', season: numb
         try {
             rows = await previewRelease<BbLedgerRow>(e, `${league}-ledger`, season, espnTeamId, ({ data }) =>
                 wholeLedger(data, season, espnTeamId));
-        } catch { return 'pending'; }
+        } catch (failure) {
+            if (failure === e || (failure instanceof ProcessorError && failure.status === 404)) return 'pending';
+            throw failure;
+        }
     }
     if (rows.length === 0) return 'none';
-    const effect = bballScheduleEffect(rows);
+    const effect = wholeLedger(rows, season, espnTeamId) && bballScheduleEffect(rows);
     if (effect) return effect;
     console.error(`ERROR: the ${league} ${season} team_adjustment_ledger rows of team ${espnTeamId} do not add up (${rows.length} rows)`);
     return 'pending';

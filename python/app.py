@@ -1068,11 +1068,11 @@ def preview_release(panel, season, identity):
             rows = preview_releases.panel_rows(panel, season, identity)
         finally:
             _HEAVY.release()
-        if rows:
+        if rows is not None:
             body = orjson.dumps({"panel": panel, "data": rows, "count": len(rows), "next": None})
             return Response(body, mimetype="application/json")
     except Exception:
-        logging.getLogger("root").exception("Unavailable preview data")
+        return jsonify({"status": "failed"}), 502
     return jsonify({"status": "unavailable"}), 404
 
 

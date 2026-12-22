@@ -1,4 +1,4 @@
-import { wholeLedger } from '../../src/resources/sdv/collegeLedger.mjs';
+import { wholeLedger } from '../../src/utils/collegeLedger.mjs';
 import { numericTeamFields, validPropFields } from '../../src/resources/sdv/footballFields.mjs';
 
 // These results go to public evidence. Keep only the query, status and

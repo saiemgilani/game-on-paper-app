@@ -1,4 +1,4 @@
-import { ledgerColumns } from '../../../resources/sdv/collegeLedger.mjs';
+import { ledgerColumns } from '../../../utils/collegeLedger.mjs';
 import type { FlagName } from '../registry';
 import { BB, PRO, COLLEGE, stats, games, namespace, NBA_TEAM, MBB_TEAM, WNBA_TEAM, NBA_PLAYER, NBA_PLAYER_2026, WNBA_PLAYER, NBA_FINAL, NBA_FINAL_2, MBB_FINAL, NBA_PREGAME, MBB_PREGAME, BASKETBALL_SIGNOFF, CBB_INBOX_PR, type FlagEvidence } from './shared';
 

@@ -18,7 +18,7 @@ From `astro`, supply an authorized `SDV_AUTH_TOKEN` in the environment. Run thes
 
 - `node scripts/check-football-contracts.mjs` checks the football samples, both Luck rosters and NFL usage.
 - `node scripts/check-basketball-order.mjs` pairs each probability with its original play ID and checks the deltas in corrected order. An unavailable order column blocks the curve check. If the column works but the curve fails, check whether the warehouse rebuilt win probability, stories and game pages on the same cut before advancing #940.
-- `node scripts/check-basketball-freshness.mjs` compares current and prior schedules with the feeds. Check the NCAA roster card coverage before retrying a coach build. Empty playoffs before the first final are expected.
+- `node scripts/check-basketball-freshness.mjs` compares current and prior schedules with the feeds. Check the ncaa_mbb_rapm or ncaa_wbb_rapm season asset. Within-team RAPM is a different model. College coach products are built by hand after the season with explicit seasons. Verify the NCAA roster captures and the producer's 95% coverage floor before the manual run. Empty playoffs before the first final are expected.
 - `node scripts/flag-evidence.mjs --no-browser --out <output-directory>` checks the two college ledger samples alongside the other data contracts. Compare the team and year with the preview and check both the per-game adjustments and the mean adjusted margin.
 
 ## Removing the temporary bridge

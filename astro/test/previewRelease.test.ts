@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { checkSample } from '../scripts/lib/evidence-samples.mjs';
-import { ledgerColumns } from '../src/resources/sdv/collegeLedger.mjs';
+import { ledgerColumns } from '../src/utils/collegeLedger.mjs';
+import { ProcessorError } from '../src/resources/processorErrors';
 import { previewRelease } from '../src/resources/sdv/previewRelease';
 import { SDVRequestError } from '../src/resources/sdv/response';
 import { seasonRow } from '../src/resources/sdv/footballChecks';
@@ -47,6 +48,8 @@ test('WAR is limited to its own missing table, year, player and complete respons
     }
     await expect(read(error, '../')).rejects.toBe(error);
     expect(processor).not.toHaveBeenCalled();
+    processor.mockResolvedValueOnce(JSON.stringify(envelope('cfb-war', [])));
+    expect(await read()).toEqual([]);
     const body = envelope('cfb-war', [row]);
     processor.mockResolvedValueOnce(JSON.stringify(body));
     expect(await read()).toEqual([row]);
@@ -71,8 +74,16 @@ test.each([['mbb', 150], ['wbb', 2579]] as const)('%s uses a whole matching seas
     expect(processor).not.toHaveBeenCalled();
     processor.mockResolvedValueOnce(JSON.stringify(envelope(league + '-ledger', rows)));
     expect(await read()).toEqual(normal);
+    processor.mockRejectedValueOnce(new ProcessorError(404, 'not published'));
+    expect(await read()).toBe('pending');
+    for (const status of [401, 503, 504]) {
+        processor.mockRejectedValueOnce(new ProcessorError(status, 'processor failed'));
+        await expect(read()).rejects.toMatchObject({ status });
+    }
     for (const invalid of [rows.slice(1), [rows[1], ...rows.slice(1)], [{ ...rows[0], team_id: '1' }, ...rows.slice(1)]]) {
         expect((await check(invalid)).status).toBe('fail');
+        api.mockResolvedValueOnce(invalid);
+        expect(await read()).toBe('pending');
         processor.mockResolvedValueOnce(JSON.stringify(envelope(league + '-ledger', invalid)));
         expect(await read()).toBe('pending');
     }
