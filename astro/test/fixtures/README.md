@@ -2059,6 +2059,16 @@ from the Data API on 2026-11-13. Every read is season-filtered with a small limi
 **To regenerate:** rerun the reads above (season filter and limit as listed, never unfiltered), write `{nbaRates, wnbaRates,
 mbbRates, wbbRates, wnbaRates2024, wnbaFlow, wnbaFlow2024, nbaLineups, mbbLineups, reads, captured}` as JSON and gzip.
 
+## `daily-impact-update.json.gz`
+The Daily's ratings reads (`/<nba|wnba>/daily`, `retrieveImpactUpdate`), cut on 2026-12-22 from the public sportsdataverse-data release files the
+Data API loads, values unedited: `{nba, wnba}`, each `{season, asOf, previous, now, before, players}`.
+- `now` / `before`: every row of `nba_current_impact_2027.parquet` on 2026-12-21 (638) and 2026-12-15 (640), and of `wnba_current_impact_2026.parquet` on
+  2026-09-25 (238) and 2026-09-18 (234), most possessions first, the columns of `CurrentImpactRow`;
+- `players`: the Regular Season rows of `nba_player_impact_2027.parquet` (499) and `wnba_player_impact_2026.parquet` (238), the four columns the read selects.
+
+**To regenerate:** the two files per league are the assets of the `<lg>_current_impact` and `<lg>_player_impact` releases. The current NBA file is
+rebuilt every day and keeps only its latest off-cycle date, so a new cut has new dates and the numbers pinned in `basketball/daily.test.ts` move.
+
 ## `leaderboards-current-impact-2026.json.gz`
 The NBA Impact board's Season vs Current view (#463 Q18), the `data` arrays of the board's three live Data API reads of
 2026-11-13, no edits:

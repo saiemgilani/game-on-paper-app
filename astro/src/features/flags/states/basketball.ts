@@ -99,6 +99,12 @@ export const basketball = {
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.
     'bball-best-games': 'preview',
+    // The Daily (ACC-2026-0426): /nba/daily and /wnba/daily and their Header entry, inside each league's flag. The biggest
+    // rating moves in the latest update, split into box score and on-court results (the last two dates of
+    // `{lg}.current_impact`), then today's games with their market lines. The ratings half also needs 'bball-current-impact'
+    // ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is
+    // free. Off: the page is the site's 404 and the Header is today's.
+    'bball-daily': 'preview',
     // College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's
     // flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP
     // page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages
