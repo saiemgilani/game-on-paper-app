@@ -1,5 +1,5 @@
-// 'penalty-breakdown' (preview): open a final game's "Penalties by unit" list under the box score and read each team's
-// accepted penalties by unit. The evidence build forces every 'preview' flag on. On a phone the list sits in the Box tab.
+// 'penalty-breakdown': open a final game's "Penalties by unit" list under the box score and read each team's
+// accepted penalties by unit. On a phone the list sits in the Box tab.
 export default async (page, base) => {
   await page.goto(base + '/game/401856682', { waitUntil: 'networkidle', timeout: 90_000 });
   const panel = page.locator('[data-flag="penalty-breakdown"]');

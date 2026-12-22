@@ -1,0 +1,42 @@
+{
+  "game": {
+    "id": 401909281,
+    "status_type_completed": true,
+    "home_score": 114,
+    "away_score": 121
+  },
+  "plays": [
+    {
+      "game_play_number": 80,
+      "home_score": 13,
+      "away_score": 18,
+      "order_index": 81
+    },
+    {
+      "game_play_number": 81,
+      "home_score": 13,
+      "away_score": 17,
+      "order_index": 79
+    },
+    {
+      "game_play_number": 486,
+      "home_score": 114,
+      "away_score": 121,
+      "order_index": 485
+    }
+  ],
+  "wp": [
+    {
+      "game_play_number": 80,
+      "home_win_prob": 0.5729475617408752
+    },
+    {
+      "game_play_number": 81,
+      "home_win_prob": 0.6035906076431274
+    },
+    {
+      "game_play_number": 486,
+      "home_win_prob": 0.0
+    }
+  ]
+}

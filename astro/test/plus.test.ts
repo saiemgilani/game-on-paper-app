@@ -111,7 +111,7 @@ import { METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COL
 import { BOX_CSV_COLUMNS, passDirectionLocked, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
-import { clearPlusViewerMemo, proSignInResponse } from '../src/resources/pro';
+import { clearPlusViewerMemo, createLoginToken, proSignInResponse, redeemLoginSession } from '../src/resources/pro';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
@@ -1082,6 +1082,22 @@ describe('pages', () => {
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2024&team=333', { preview: true, plus })).toContain('could not be loaded');
     }, 60_000);
 
+    test('fourth-down GET filters and team links retain preview and only authorized overrides', async () => {
+        const plus = { email: 'fan@example.com', ...plusRow() };
+        const route = '/preview/plus/fourth-downs?league=nfl&season=2025&admin_view=preview&flags=nfl-fourth-down%3Aon&source=espn';
+        for (const adminAuthed of [false, true]) {
+            const html = await render('../src/pages/plus/fourth-downs.astro', route, { preview: true, plus, adminAuthed });
+            const form = html.split('<form method="get" action="/preview/plus/fourth-downs"')[1].split('</form>')[0];
+            expect(form.includes('name="admin_view" value="preview"')).toBe(adminAuthed);
+            expect(form.includes('name="flags" value="nfl-fourth-down:on"')).toBe(adminAuthed);
+            expect(form).not.toContain('name="source"');
+            const extra = adminAuthed ? '&amp;admin_view=preview&amp;flags=nfl-fourth-down%3Aon' : '';
+            expect(html).toContain(`href="/preview/plus/fourth-downs?league=nfl&amp;season=2025&amp;team=12${extra}"`);
+            const home = await render('../src/pages/plus/index.astro', route.replace('/fourth-downs', ''), { preview: true, plus, adminAuthed });
+            expect(home).toContain(`href="/preview/plus/fourth-downs?league=nfl${extra}"`);
+        }
+    });
+
     test("'nfl-fourth-down': the NFL season board, an NFL team's decisions; off, ?league=nfl is the college page", async () => {
         const plus = { email: 'fan@example.com', ...plusRow() };
         const page = (url: string, locals: Record<string, unknown> = {}) => render('../src/pages/plus/fourth-downs.astro', url, { preview: true, plus, ...locals });
@@ -1438,6 +1454,21 @@ describe('return-to after sign-in', () => {
         expect(nextCookie((await run('/year/2025/teams/drive-efficiency', { preview: true, email: 'fan@example.com' })).res)).toBeNull();
         // off for the viewer: the page is today's, with no cookie
         expect(nextCookie((await run('/year/2025/teams/drive-efficiency')).res)).toBeNull();
+    });
+
+    test('a fourth-down link opens in a fresh browser, supersedes an unrelated return and cannot be replayed elsewhere', async () => {
+        const target = '/preview/plus/fourth-downs?league=nfl&season=2025';
+        const other = plusNextValue('/preview/plus/fourth-downs?season=2025');
+        for (const cookie of [undefined, `${PLUS_NEXT_COOKIE}=${other}`]) {
+            const token = await createLoginToken('fan@example.com', target);
+            const login = await redeemLoginSession(token, 'a'.repeat(64));
+            expect(login?.next).toBe(target);
+            const response = await proSignInResponse(login!.email, 'pro-secret', 'https://gameonpaper.com/pro/auth',
+                { preview: true } as App.Locals, undefined, cookie, login!.next);
+            expect(response.headers.get('Location')).toBe(target);
+            expect(nextCookie(response)?.includes('Max-Age=0') ?? false).toBe(!!cookie);
+            expect(await redeemLoginSession(token, 'b'.repeat(64))).toBeNull();
+        }
     });
 
     test('a sign-in lands on the remembered page and clears it; a refused value and gop-plus off land as before', async () => {

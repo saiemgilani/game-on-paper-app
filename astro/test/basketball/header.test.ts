@@ -26,6 +26,7 @@ describeBballNav('nba', {
         '  # Coaches',
         '  Coaches /nba/coaches',
         'Season ▾',
+        '  The Daily /nba/daily',
         '  Standings /nba/standings',
         '  Playoffs /nba/series',
         '  NBA Cup /nba/cup',
@@ -87,6 +88,9 @@ describeBballNav('nba', {
         ],
         'bball-best-games': [
             '  Best Games /nba/best-games',
+        ],
+        'bball-daily': [
+            '  The Daily /nba/daily',
         ],
         'bball-compare': [
             '  Compare Players /nba/players/compare',

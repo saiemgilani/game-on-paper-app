@@ -8,7 +8,7 @@
  */
 import type { AstroGlobal } from 'astro';
 import { prepareBasketballScoreboard, type BasketballScoreboardParams } from './scoreboard';
-import { retrieveGameLines } from '../../resources/gameLines';
+import { retrieveGameLines, type GameLineRow } from '../../resources/gameLines';
 import { followTeams, hubIndex, hubLine, sparkline, standouts, warLeaders, type FollowTeam, type HubLine, type HubLink, type Standout, type WarLeader } from '../../basketball/hub';
 import { retrieveDayBox, retrieveFinalsWp } from '../../resources/hubTonight';
 import { retrieveFollowSchedule, retrieveFollowStandings, retrieveFollowStrength, retrieveWarLeaders } from '../../resources/hubDashboards';
@@ -60,6 +60,21 @@ async function prepareTonight(league: BasketballLeague, board: BasketballScorebo
     return { day: box.day, standouts: standouts(box.r), sparklines };
 }
 
+/** Each game's market line as the cards print it, by ESPN game id; a game without a game_lines row is absent. */
+export function hubLines(board: BasketballScoreboardParams, rows: ReadonlyMap<string, GameLineRow>): Record<string, HubLine> {
+    const lines: Record<string, HubLine> = {};
+    for (const g of board.games) {
+        const comp = g.competitions[0];
+        const side = (ha: string) => comp.competitors.find((c) => c.homeAway === ha)!;
+        const home = side('home'), away = side('away');
+        const done = (comp.status ?? g.status)?.type?.completed === true;
+        const hs = Number(home.score ?? 0), as = Number(away.score ?? 0);
+        const line = hubLine(rows.get(g.id), { home: cleanAbbreviation(home.team), away: cleanAbbreviation(away.team) }, done && hs !== as ? (hs > as ? 'home' : 'away') : null);
+        if (line) lines[g.id] = line;
+    }
+    return lines;
+}
+
 export async function prepareBasketballHub(Astro: AstroGlobal, league: BasketballLeague): Promise<BasketballHubParams> {
     const board = await prepareBasketballScoreboard(Astro, league, { today: true });
     // `today` sends no ?date= or ?group=, the only inputs a bad-date answer comes from
@@ -73,16 +88,7 @@ export async function prepareBasketballHub(Astro: AstroGlobal, league: Basketbal
         tonightOn ? prepareTonight(league, board) : undefined,
         dashboardsOn ? prepareDashboards(league, board) : undefined,
     ]);
-    const lines: Record<string, HubLine> = {};
-    for (const g of board.games) {
-        const comp = g.competitions[0];
-        const side = (ha: string) => comp.competitors.find((c) => c.homeAway === ha)!;
-        const home = side('home'), away = side('away');
-        const done = (comp.status ?? g.status)?.type?.completed === true;
-        const hs = Number(home.score ?? 0), as = Number(away.score ?? 0);
-        const line = hubLine(rows.get(g.id), { home: cleanAbbreviation(home.team), away: cleanAbbreviation(away.team) }, done && hs !== as ? (hs > as ? 'home' : 'away') : null);
-        if (line) lines[g.id] = line;
-    }
+    const lines = hubLines(board, rows);
     return { board, lines, index: hubIndex(league), ...(tonight ? { tonight } : {}), ...(dashboards ? { dashboards } : {}) };
 }
 

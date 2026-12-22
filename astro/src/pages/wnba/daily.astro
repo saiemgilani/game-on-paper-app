@@ -1,0 +1,13 @@
+---
+// src/pages/wnba/daily.astro
+import DailyRoute from '../../components/routes/DailyRoute.astro';
+import { prepareDaily } from '../../routes/basketball/daily';
+import { isFeatureEnabled } from '../../utils/features';
+
+if (!isFeatureEnabled('bball-daily', Astro.locals)) {
+    return Astro.rewrite('/404');
+}
+const r = await prepareDaily(Astro, 'wnba');
+---
+
+<DailyRoute data={r} />

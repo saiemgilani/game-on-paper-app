@@ -196,10 +196,11 @@ describe('the game page renders it at the top of the Drives panel, not in Team S
                 request: new Request('https://gameonpaper.com/'), locals: { league, flagOverrides: { 'game-drive-summary': true } } as any });
             expect(html).not.toContain('game-drive-summary');
         });
-        test(`[${league}] public (the flag is preview, owner 2026-12-13): an anonymous viewer gets no table`, async () => {
+        test(`[${league}] public (owner 2026-12-22): an anonymous viewer gets the table, once, inside Drives`, async () => {
             const html = await render(league);
-            expect(html).not.toContain('game-drive-summary');
-            expect(html).not.toMatch(/box-heading">\s*Drive Summary\s*<\/th>/);
+            const at = html.indexOf('data-flag="game-drive-summary"');
+            expect(at).toBeGreaterThan(html.indexOf('id="drives"'));
+            expect(html.indexOf('data-flag="game-drive-summary"', at + 1)).toBe(-1);
         });
         test(`[${league}] off: no table, and the Team Stats island carries nothing new`, async () => {
             const html = await render(league, false);
