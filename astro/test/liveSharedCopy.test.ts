@@ -420,8 +420,12 @@ describe('the game page, a live game', () => {
         expect(r2.puts).toBe(0);
     });
 
-    test('on, the refresh refused: the last copy renders, degraded and tagged as a live copy, held a minute, no share card', async () => {
+    test('on, the refresh refused: the last copy renders, degraded and tagged as a live copy, held a minute, no share card', async ({ onTestFinished }) => {
         await setFlag('on');
+        const start = Date.now();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+        onTestFinished(() => { clock.mockRestore(); });
+        net.during = async () => { clock.mockReturnValue(start + 7_250); };
         await keep('cfb', ID, JSON.stringify(payload('last')), 5 * 60_000);
         net.status = 503;
         const { r, gop, cache, warmed } = await route();
@@ -432,7 +436,7 @@ describe('the game page, a live game', () => {
         const event = gop.events.find((e: { table: string }) => e.table === 'error_log');
         const context = JSON.parse(String(event?.row.context));
         expect(context).toMatchObject({ league: 'cfb', source: 'live', retrySeconds: 60 });
-        expect(context.ageMs).toBeGreaterThanOrEqual(300_000);
+        expect(context.ageMs).toBe(307_250);
         expect(cache.maxAge).toBe(60);
         expect(warmed).toBe(0);
     });
