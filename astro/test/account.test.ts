@@ -50,6 +50,10 @@ describe('GET /billing/portal', () => {
         expect(out.headers.get('location')).toBe('/pro/login');
         // the sign-in then lands on /account, where the Portal link is
         expect(out.headers.get('set-cookie')).toMatch(/^gop_plus_next=%2Faccount; Path=\/; Max-Age=1800;/);
+        // with Pro alone on, the sign-in lands on /pro, so no return is promised
+        const proOnly = await portal({ request: new Request('https://gameonpaper.com/billing/portal'), locals: { flagOverrides: { pro: true, 'gop-plus': false } } } as any);
+        expect(proOnly.headers.get('location')).toBe('/pro/login');
+        expect(proOnly.headers.get('set-cookie')).toBeNull();
         expect((await open('a@example.com')).headers.get('location')).toBe('/account?billing=none');
         expect(calls).toEqual([]);
     });
@@ -150,19 +154,24 @@ describe('GET /billing/portal?change=', () => {
 });
 
 describe('/account', () => {
-    const render = async (email: string | null, preview = true) => {
+    const render = async (email: string | null, preview = true, locals: object = { preview }) => {
         const { default: Page } = await import('../src/pages/account.astro');
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         return container.renderToResponse(Page, {
             request: new Request('https://gameonpaper.com/account', { headers: email ? { cookie: await cookie(email) } : {} }),
-            locals: { preview } as any,
+            locals: locals as any,
         });
     };
 
     test('flags off: not found; signed out: to sign-in', async () => {
         // the container can't serve the rewrite target; that it asks for /404 is the check
         await expect(render('a@example.com', false)).rejects.toThrow('/404');
-        expect((await render(null)).headers.get('location')).toBe('/pro/login');
+        const out = await render(null);
+        expect(out.headers.get('location')).toBe('/pro/login');
+        expect(out.headers.get('set-cookie')).toMatch(/^gop_plus_next=%2Faccount; /);
+        const proOnly = await render(null, true, { flagOverrides: { pro: true, 'gop-plus': false } });
+        expect(proOnly.headers.get('location')).toBe('/pro/login');
+        expect(proOnly.headers.get('set-cookie')).toBeNull();
     });
 
     test('an Analyst shows tier, team, add-ons, paid Plus, and the counters used', async () => {

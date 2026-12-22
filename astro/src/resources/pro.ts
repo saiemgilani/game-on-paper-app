@@ -309,9 +309,9 @@ export async function signInEntitlement(email: string, locals: App.Locals): Prom
 /** The signed-in redirect both sign-ins end with: the gop_pro cookie for `email` and the landing.
  * 'gop-plus': a Plus-only subscriber lands on /plus (/pro would send them to /pricing), and so does
  * everyone while 'pro' is off (its pages are the 404). Off: /pro, as before.
- * 'gop-plus' also returns a reader the Plus gate sent to /pricing to the page they came for: `cookieHeader`'s
- * PLUS_NEXT_COOKIE (utils/plus.ts), else `linkNext`, the page the magic link itself carries (opened in another browser, it
- * has no cookie). Both checked again here. Without either, or off, the landing as before; the cookie is cleared either way. */
+ * 'gop-plus' also returns a reader to the page they came from: `linkNext`, the page the magic link itself carries (the
+ * browser that opens it may be another one, with no cookie or an unrelated one), else `cookieHeader`'s
+ * PLUS_NEXT_COOKIE (utils/plus.ts). Both checked again here. Without either, or off, the landing as before; the cookie is cleared either way. */
 export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number,
                                         cookieHeader?: string | null, linkNext?: string | null): Promise<Response> {
     const plusOn = isFeatureEnabled('gop-plus', locals);
@@ -326,7 +326,7 @@ export async function proSignInResponse(email: string, secret: string, requestUr
     const res = new Response(null, {
         status: 303,
         headers: {
-            Location: (plusOn ? plusReturnPath(nextRaw) ?? (linkNext ? plusReturnPath(encodeURIComponent(linkNext)) : null) : null) ?? landing,
+            Location: (plusOn ? (linkNext ? plusReturnPath(encodeURIComponent(linkNext)) : null) ?? plusReturnPath(nextRaw) : null) ?? landing,
             'Set-Cookie': sessionCookie(PRO_COOKIE, await mintProCookie(email, secret, issuedS), PRO_COOKIE_TTL_S, requestUrl),
             'Cache-Control': 'no-store',
         },

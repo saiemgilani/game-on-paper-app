@@ -25,8 +25,9 @@ export const prerender = false;
 if (!isFeatureEnabled('gop-plus', Astro.locals) && !isFeatureEnabled('pro', Astro.locals)) return Astro.rewrite('/404');
 const email = await proSessionEmail(Astro.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
 if (!email) {
-    // back here after the sign-in (utils/plus.ts PLUS_NEXT_COOKIE), not to /plus
-    return new Response(null, { status: 302, headers: { Location: '/pro/login', 'Set-Cookie': plusNextCookie(plusNextValue('/account')!, Astro.url) } });
+    // back here after the sign-in (utils/plus.ts PLUS_NEXT_COOKIE), not to /plus. The sign-in follows it only with Plus on
+    const back = isFeatureEnabled('gop-plus', Astro.locals) ? { 'Set-Cookie': plusNextCookie(plusNextValue('/account')!, Astro.url) } : undefined;
+    return new Response(null, { status: 302, headers: { Location: '/pro/login', ...back } });
 }
 Astro.response.headers.set('Cache-Control', 'no-store');
 const goldLogo = plusGoldServer(Astro.locals);

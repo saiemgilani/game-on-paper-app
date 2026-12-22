@@ -1463,12 +1463,13 @@ describe('return-to after sign-in', () => {
         const off = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals, undefined, `${PLUS_NEXT_COOKIE}=${value}`);
         expect(off.headers.get('Location')).toBe('/pro');
         expect(off.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
-        // the emailed link's own page (opened in another browser, there is no cookie): followed, the cookie winning over it,
-        // checked again like the cookie, and ignored with gop-plus off
+        // the emailed link's own page (opened in another browser, there is no cookie, or an unrelated one): followed first,
+        // checked again like the cookie, which a refused one falls back to, and ignored with gop-plus off
         const at = async (cookie: string | undefined, linkNext: string, locals = plus) =>
             (await proSignInResponse('fan@example.com', 'pro-secret', url, locals, undefined, cookie, linkNext)).headers.get('Location');
         expect(await at(undefined, '/search/seasons?pass_yards=3000')).toBe('/search/seasons?pass_yards=3000');
-        expect(await at(`${PLUS_NEXT_COOKIE}=${value}`, '/search/seasons')).toBe('/year/2025/teams/deserved-wins?sort=luck_wins');
+        expect(await at(`${PLUS_NEXT_COOKIE}=${value}`, '/search/seasons')).toBe('/search/seasons');
+        expect(await at(`${PLUS_NEXT_COOKIE}=${value}`, '//evil.example/')).toBe('/year/2025/teams/deserved-wins?sort=luck_wins');
         for (const bad of ['//evil.example/', 'https://evil.example/', '/pro/login']) expect(await at(undefined, bad), bad).toBe('/plus');
         expect(await at(undefined, '/search/seasons', {} as App.Locals)).not.toBe('/search/seasons');
         const offPlain = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals);

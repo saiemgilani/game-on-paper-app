@@ -21,9 +21,9 @@ export const GET: APIRoute = async ({ request, locals, url }) => {
     if (!isFeatureEnabled('gop-plus', locals) && !isFeatureEnabled('pro', locals)) return new Response('Not found', { status: 404 });
     const email = await proSessionEmail(request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
     if (!email) {
-        // this route returns to /account, so the sign-in does too (utils/plus.ts PLUS_NEXT_COOKIE)
+        // this route returns to /account, so the sign-in does too (utils/plus.ts PLUS_NEXT_COOKIE), which it follows only with Plus on
         const res = go('/pro/login');
-        res.headers.append('Set-Cookie', plusNextCookie(plusNextValue('/account')!, request.url));
+        if (isFeatureEnabled('gop-plus', locals)) res.headers.append('Set-Cookie', plusNextCookie(plusNextValue('/account')!, request.url));
         return res;
     }
     if (!billingConfigured()) return go('/account?billing=unavailable');

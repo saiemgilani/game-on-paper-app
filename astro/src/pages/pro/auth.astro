@@ -5,7 +5,9 @@
  * a link with GET before the reader clicks it, and a GET that spent the token
  * left the real click on "that link did not work". A live token is spent (one
  * use, strictly: resources/pro.ts redeemLoginToken), the signed gop_pro cookie is
- * set, and the viewer lands on /pro; anything else goes back to the sign-in form.
+ * set, and the viewer lands on the page they came from when Plus is on for them and the link or
+ * their cookie names one, else on their plan's landing (proSignInResponse); anything else goes back
+ * to the sign-in form.
  * Astro's origin check rejects a cross-site POST before this runs, and the
  * middleware keeps this path no-store.
  *
