@@ -24,6 +24,7 @@
 import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { liveGame, reviewQueue, reviewSummary, routeOrder } from './lib/evidence-review.mjs';
+import { dataReadPacer } from './lib/evidence-pacing.mjs';
 import { deploymentTracker } from './lib/evidence-deployment.mjs';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { freemem, tmpdir } from 'node:os';
@@ -121,18 +122,28 @@ const auth = process.env.SDV_AUTH_TOKEN ? { Authorization: `Bearer ${process.env
 const READ_RETRY_MS = [10_000, 30_000];
 const nearDeadline = () => Date.now() > (Number(process.env.FLAG_EVIDENCE_DEADLINE) * 1000 || Infinity) - 15 * 60_000;
 let readsExhausted = 0;
+const pace = dataReadPacer();
 async function getJson(url, headers = auth) {
+    // GitHub and the Data API have independent rate limits.
+    const data = url.startsWith(API);
     for (let attempt = 0; ; attempt++) {
         let out;
         let timedOut = false;
         try {
+            if (data && !await pace.start()) return { status: 0, body: null, text: 'Data API cooldown exceeds evidence budget' };
             const r = await fetch(url, { headers, signal: AbortSignal.timeout(60_000) });
+            if (data && r.status === 429) pace.limited(r.headers.get('retry-after'), READ_RETRY_MS[attempt] ?? 30_000);
             const text = await r.text();
             let body = null; try { body = JSON.parse(text); } catch { /* not JSON */ }
             out = { status: r.status, body, text: text.slice(0, 300) };
         } catch (e) {
             timedOut = e?.name === 'TimeoutError';
             out = { status: 0, body: null, text: String(e?.message ?? e) };
+        }
+        if (data && out.status === 429) {
+            if (nearDeadline() || attempt >= READ_RETRY_MS.length || pace.stopped) return out;
+            say('Data API rate limited a read. Waiting before retry.');
+            continue;
         }
         if (out.status !== 0 && out.status < 500) { readsExhausted = 0; return out; }
         if (attempt >= READ_RETRY_MS.length) { readsExhausted++; return out; }
@@ -161,6 +172,7 @@ const samples = flags.flatMap(flag => (entries[flag].samples ?? []).map(sample =
 const sampleResults = await pool(samples, 2, async ({ flag, sample }) => ({
     flag, result: await checkSample(API, sample, getJson),
 }));
+if (pace.stopped) say('Data API cooldown exceeded the retry budget. Remaining reads are unverified.');
 say(`E1: ${reads.length} reads and ${samples.length} route samples checked`);
 
 const gh = process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' } : {};

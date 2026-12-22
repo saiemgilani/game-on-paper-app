@@ -24,7 +24,7 @@ export function nflGameProps(season: number, game: string, limit: number): Table
 /** Check both representations during the Luck projection rollout. A tied rank can be fractional.
  * The 2004 release legitimately omits both the rate and rank for zero opportunities. */
 export function luckBoard(season: number, columns: string[], metrics: string[], teams?: Set<string>): TableCheck {
-    return ({ data, count, next }) => next === null && count === data.length && data.length < 150 &&
+    return ({ data, count, next }) => next === null && count === data.length && data.length > 0 && data.length < 150 &&
         (!teams || data.length === teams.size) && new Set(data.map(row => String(row.team_id))).size === data.length &&
         data.every(row => row.season === season && positiveId(row.team_id) && (!teams || teams.has(String(row.team_id))) &&
             columns.every(k => Object.hasOwn(row, k)) && metrics.every(k => {

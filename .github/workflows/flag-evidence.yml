@@ -323,11 +323,14 @@ jobs:
           g commit -qm "chore(previews): flag evidence $(date -u +%Y-%m-%dT%H:%MZ)"
           # PR evidence pushes here too, and the weekly prune squashes the branch: on a rejected push,
           # re-stage onto the new tip (never rebase: after a prune the old history is unrelated)
+          latest_deploy() {
+            GH_TOKEN="$PUSH_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?per_page=100" --paginate \
+                --jq '.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success") | {updated_at,id,head_sha}' |
+                jq -ser 'max_by(.updated_at, .id) | select(. != null) | .head_sha + "-" + (.id | tostring)'
+          }
           for attempt in 1 2 3 4 5; do
             if [ "$(jq -r .method "$src/index.json")" != local-build ]; then
-              latest=$(GH_TOKEN="$PUSH_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?per_page=100" --paginate \
-                --jq '.workflow_runs[] | select(.head_branch == "main" and .conclusion == "success") | {updated_at,id,head_sha}' |
-                jq -ser 'max_by(.updated_at, .id) | select(. != null) | .head_sha + "-" + (.id | tostring)')
+              latest=$(latest_deploy)
               if ! node --input-type=module -e '
                 import fs from "node:fs";
                 import { currentDeployment } from "./astro/scripts/lib/evidence-deployment.mjs";
@@ -353,6 +356,15 @@ jobs:
           if [ "$(g rev-parse FETCH_HEAD:flag-evidence/index.json)" != "$(g rev-parse HEAD:flag-evidence/index.json)" ]; then
             echo "::error::Remote evidence index differs from the measured publication."
             exit 1
+          fi
+          # A deploy can finish during the push. Never report the old measurement as current.
+          if [ "$(jq -r .method "$src/index.json")" = production-preview ]; then
+            after_push=$(latest_deploy)
+            if [ "$latest" != "$after_push" ]; then
+              echo "::error::Deployment changed during publication. The published cards are stale."
+              echo "Superseded during publication by $after_push. Do not promote from this index." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
           fi
           verify >> "$GITHUB_STEP_SUMMARY"
           echo "Published $(jq '.flags | length' "$src/index.json") measured cards from $(jq -r .method "$src/index.json")." >> "$GITHUB_STEP_SUMMARY"

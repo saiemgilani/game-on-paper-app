@@ -1,3 +1,4 @@
+import { luckBoard } from '../src/resources/sdv/footballChecks';
 import { readFileSync } from 'node:fs';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { retrieveTeamSummaries } from '../src/resources/sdv/seasonSummaries';
@@ -89,4 +90,8 @@ test.each([2025, 2004])('the projected %i response rejects broken boards before 
     envelope = { next: 'more' };
     expect(await retrieveTeamSummaries(board)).toEqual([]);
     expect(calls.every(q => q.get('select')?.includes('luck_fumble_rec_pct_off'))).toBe(true);
+});
+
+test('an empty projected board never qualifies for caching', () => {
+    expect(luckBoard(2025, ['team_id', 'season'], [])({ count: 0, next: null, data: [] })).toBe(false);
 });

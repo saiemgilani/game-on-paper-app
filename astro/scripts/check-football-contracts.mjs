@@ -32,7 +32,7 @@ for (const flag of flags) {
         const listed = schema.status === 200 && schema.body?.paths ? Object.hasOwn(schema.body.paths, '/v1/' + sample.read) : null;
         const result = await checkSample(api, sample, get);
         const parity = flag === 'cfb-luck' ? await compareLuckBoards(api, sample, fixtures[sample.season], get) : undefined;
-        const passed = stamped && result.status === 'pass' && (!parity || parity.matched);
+        const passed = listed === true && stamped && result.status === 'pass' && (!parity || parity.matched);
         console.log(JSON.stringify({ flag, passed, listed, ingested: stamped ? stamp : null, ...result, parity }));
         if (!passed) process.exitCode = 1;
     }
