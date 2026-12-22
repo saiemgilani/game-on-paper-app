@@ -35,7 +35,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -264,7 +264,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
     const errors = [];
     // with where each came from: a failed resource's message carries the resource's URL (splitThrottled)
     page.on('console', (m) => { if (m.type() === 'error') errors.push({ text: m.text().slice(0, 200), url: m.location()?.url ?? '', line: m.location()?.lineNumber }); });
-    page.on('pageerror', (e) => errors.push({ text: String(e.message ?? e).slice(0, 200), url: '', src: 'pageerror' }));
+    page.on('pageerror', (e) => errors.push(pageException(e)));
     const url = BASE + (surface === 'preview' ? '/preview' : '') + route;
     const result = { url, device: device.name, surface };
     try {
@@ -298,7 +298,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         if (result.blocked) return result;
         // nor the pricing page a gated route was sent to: it would be published as the flag's page (E5 then reads incomplete)
         if (unentitled(route, result.final)) { result.shot_error = 'not taken: redirected to /pricing, needs an entitlement the job does not hold'; return result; }
-        if (surface === 'preview' && route === '/admin/login' && result.final === route) {
+        if (route === '/admin/login') {
             result.shot_error = 'not taken: owner verification required';
             return result;
         }
@@ -514,7 +514,7 @@ async function runBrowser() {
                 measured[path] = { error: 'not measured: needs an entitlement the job does not hold (redirected to /pricing)', runs: 0, entitlement: true };
                 continue;
             }
-            if (ownLoads.some(([r, l]) => ownerLoginRedirect(r, l))) {
+            if (path === '/admin/login') {
                 measured[path] = { error: 'not measured: admin login requires owner verification', runs: 0, unmeasured: true };
                 continue;
             }

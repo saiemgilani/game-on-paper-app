@@ -154,6 +154,21 @@ export function missingRoots(roots = {}) {
  */
 const RUNNER_THROTTLED_HOSTS = /(^|\.)espncdn\.com$/;
 
+// Never serialize a stack. Only its first HTTP script location is useful.
+export function pageException(error) {
+    const at = String(error.stack ?? '').split('\n').slice(1).join('\n')
+        .match(/(https?:\/\/[^\s)]+):(\d+):\d+\)?(?:\s|$)/);
+    return { text: String(error.message ?? error).slice(0, 200), src: 'pageerror',
+        url: at?.[1] ?? '', line: at ? Number(at[2]) - 1 : undefined };
+}
+
+function resourceName(location) {
+    try {
+        const u = new URL(location);
+        return ['https:', 'http:'].includes(u.protocol) ? u.origin + u.pathname : '';
+    } catch { return ''; }
+}
+
 /**
  * Split a load's console errors into the page's own and a third-party CDN's rate limit. Chrome logs a failed resource
  * as "Failed to load resource: ... status of 429", with the resource's URL as the message's location. Only a 429 from
@@ -165,7 +180,7 @@ export function splitThrottled(errors) {
     // The error remains blocking. Attribute scripts without publishing URL
     // credentials, query strings, inline document paths or source contents.
     function attributed(e) {
-        if (failedLoad(e) && e.url) return `${e.text} ${e.url}`;
+        if (failedLoad(e) && e.url) return `${e.text} ${resourceName(e.url)}`.trimEnd();
         if (!e.url) return e.text;
         try {
             const url = new URL(e.url);
@@ -181,7 +196,7 @@ export function splitThrottled(errors) {
     const throttled = errors.filter((e) => failedLoad(e) && /status of 429\b/.test(e.text) && RUNNER_THROTTLED_HOSTS.test(host(e.url)));
     return {
         errors: errors.filter((e) => !throttled.includes(e)).map(attributed),
-        throttled: throttled.map((e) => e.url),
+        throttled: throttled.map((e) => resourceName(e.url)),
     };
 }
 
