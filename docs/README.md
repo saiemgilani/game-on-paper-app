@@ -27,7 +27,7 @@ For a new SportsDataverse query, follow the [reader guide](../astro/src/resource
 ### When a score looks stale
 
 1. Compare the source, league, game ID, completion state and clock with a [captured game](game-state-fixtures.md). Check the response cache policy before investigating a chart.
-2. For a live football game, inspect [shared copies](../astro/src/resources/liveCopy.ts) and how the loader handles stale data. For a settled final, check the [processor client's](../astro/src/resources/python.ts) R2 key and older-copy fallback. The [cache generation](../python/CACHE_GENERATION) and deployed processor version serve different keys. Review compatibility before changing either.
+2. For a live football game, inspect [shared copies](../astro/src/resources/liveCopy.ts) and how the loader handles stale data. For a settled final, the page reads its R2 copy before asking ESPN or the processor (`retrieveSettledGame` in the [processor client](../astro/src/resources/python.ts)); check that copy's key, then the older-copy fallback. The [cache generation](../python/CACHE_GENERATION) and deployed processor version serve different keys. Review compatibility before changing either.
 3. For basketball, check the schedule and completeness of the ingested plays. Compare the two adapter inputs before changing the shared model. A successful fallback can still warrant a shorter hold.
 
 ## Contributing a change

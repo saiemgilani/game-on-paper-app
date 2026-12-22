@@ -11,6 +11,7 @@ export type * from './footballBox';
 import { CARD_MAX_AGE, cardState, type CardState, type CardVariant } from "../utils/shareTags"
 import { decodeFootballGame } from './footballResponse'
 import { NoPlaysError, ProcessorError } from "./processorErrors"
+import { isSettledFinal, processable } from "../utils/settledGame"
 import { liveCopyOn, sharedLiveCopy, type LiveRead } from "./liveCopy"
 
 export { NoPlaysError, ProcessorError }
@@ -1179,21 +1180,48 @@ const previousSettledKeys = (league: League, gameId: string | number): string[] 
 // R2 is a shortcut, never a dependency: a read or write slower than this is abandoned (a read
 // falls through to the processor), so a stalled binding cannot hold a page render.
 const R2_WAIT_MS = 2000;
-const within = <T,>(p: Promise<T>, what: string): Promise<T> => Promise.race([p,
-    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what} took over ${R2_WAIT_MS} ms`)), R2_WAIT_MS))]);
+const within = <T,>(p: Promise<T>, what: string, waitMs = R2_WAIT_MS): Promise<T> => Promise.race([p,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what} took over ${waitMs} ms`)), waitMs))]);
+// the read that comes before ESPN (retrieveSettledGame) runs on every uncached football game, live ones too, so a slow
+// R2 costs them this at most; the read after ESPN has called the game settled keeps the full wait.
+const R2_FIRST_WAIT_MS = 750;
 
 /** readSettled's answer when R2 failed or timed out, as distinct from null, no copy kept */
 const READ_FAILED = Symbol('settled-final read failed');
 
-async function readSettled(key: string): Promise<string | null | typeof READ_FAILED> {
+async function readSettled(key: string, waitMs = R2_WAIT_MS): Promise<string | null | typeof READ_FAILED> {
     try {
         return await within((async () => {
             const obj = await (env as any).PRO_BUCKET?.get(key);
             return obj ? await new Response(obj.body.pipeThrough(new DecompressionStream('gzip'))).text() : null;
-        })(), 'read');
+        })(), 'read', waitMs);
     } catch (e) {
         console.warn(`settled-final read failed for ${key}: ${e}`);
         return READ_FAILED;
+    }
+}
+
+/**
+ * The kept copy of a settled final, read BEFORE anyone asks ESPN, or null: no copy at this generation, a slow or failed
+ * R2, a copy that does not shape, one whose own header is not a settled game the page processes, or a league that keeps
+ * none. A copy is only ever written for a game ESPN called settled (retrieveProcessedGame's `settled`, buildSettledPack's
+ * own check), so its being there is the answer to "is this game final": ESPN has nothing to add, and an ESPN outage costs
+ * these pages nothing. The copy is ESPN's plays, so a caller with a pinned or chosen source does not use it. Only the
+ * current generation counts: after a CACHE_GENERATION bump a game is asked for again as before, and older generations stay
+ * a fallback for a failed processor.
+ */
+export async function retrieveSettledGame(league: League, gameId: string | number): Promise<ProcessedGame | null> {
+    if (!(PACK_LEAGUES as readonly League[]).includes(league) || !/^\d{1,12}$/.test(String(gameId))) return null;
+    const key = settledKey(league, gameId);
+    const text = await readSettled(key, R2_FIRST_WAIT_MS);
+    if (typeof text !== 'string') return null;
+    try {
+        const game = shapeProcessedGame(decodeFootballGame(text, league, gameId));
+        const comp = game.header?.competitions?.[0];
+        return comp && isSettledFinal(comp) && processable(comp) ? game : null;
+    } catch (e) {
+        console.warn(`settled-final ${key} unusable, asking ESPN: ${e}`);
+        return null;
     }
 }
 
@@ -1239,7 +1267,8 @@ export interface PackResult {
  * stale and the builder rewrites them, newest season first, while pages keep serving the copy that is there
  * (retrieveProcessedGame reads whatever this generation holds). A CACHE_GENERATION bump stays the hard reset.
  * The caller must only ask for settled finals (the builder's manifest: completed, kicked off two days ago or more,
- * isSettledFinal's rule): a page reads the copy only when ESPN agrees the game is settled.
+ * isSettledFinal's rule): a page that finds a copy renders it without asking ESPN (retrieveSettledGame), so the check
+ * below, ESPN's own word, is what keeps a live game's payload out.
  */
 // ponytail: a CFB /process is 9 s at p50 and 18 s at p95 in prod; past a minute the game is failed and retried next run
 const PACK_PROCESS_TIMEOUT_MS = 60_000;
@@ -1267,7 +1296,6 @@ export async function buildSettledPack(league: PackLeague, gameId: string, force
         const game = decodeFootballGame(content, league, gameId);
         shapeProcessedGame(game); // kept only if it renders, as retrieveProcessedGame does
         // ESPN's word, by the page's own rule: a game still live, or final under two days, is never kept as settled
-        const { isSettledFinal } = await import('../routes/game');
         if (!isSettledFinal((game as any).header?.competitions?.[0] ?? {})) {
             return { state: 'failed', processor, error: 'not a settled final (ESPN: not completed, or under two days)', ms: Date.now() - t0 };
         }
