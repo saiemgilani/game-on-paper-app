@@ -1,4 +1,5 @@
 import type { EspnPlayerRow, EspnTeamRow } from '../utils/officialBox';
+import type { DefenderRow } from '../utils/defenderPlays'
 
 // Football processor output. Keep these row contracts independent of Worker bindings.
 export interface ProcessedBoxScore {
@@ -27,6 +28,8 @@ export interface ProcessedBoxScore {
   // the game page's counting stats (utils/officialBox.ts). Full-game only.
   espn_team?: EspnTeamRow[]
   espn_players?: EspnPlayerRow[]
+  /** the plays each defender is credited with, from the play-by-play (utils/defenderPlays.ts) */
+  defensive_players?: DefenderRow[]
 }
 
 /** Shared usage counters: one row per (team, player) or (team, position group). */

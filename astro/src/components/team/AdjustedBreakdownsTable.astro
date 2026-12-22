@@ -1,6 +1,6 @@
 ---
 import type { SDVTeamSummary } from '../../resources/sdv';
-import { BREAKDOWNS, LOW_COVERAGE_HOVER, TIER_HOVER, breakdownCell, isLowCoverageSeason, type BreakdownRow } from '../../utils/adjustedBreakdowns';
+import { LOW_COVERAGE_HOVER, TIER_HOVER, breakdownCell, breakdownsOf, isLowCoverageSeason, type BreakdownRow } from '../../utils/adjustedBreakdowns';
 import { DEFAULT_LEAGUE, teamCountOf } from '../../utils/league';
 import { formatMetricValue, formatRank, generateColorRampValue } from '../../utils/misc';
 import TeamPlayerTable from './tables/TeamPlayerTable.astro';
@@ -12,20 +12,30 @@ interface Props {
 }
 
 const { row, summary } = Astro.props;
-const teamCount = teamCountOf(summary ?? null, Astro.locals.league ?? DEFAULT_LEAGUE);
-// replaces the page's pool sentence, which says the season tables are not adjusted: these are
-const POOL_NOTE = 'FBS vs FBS passes and rushes, garbage time dropped by score margin; the whole season, postseason included.';
-const caption = 'Each value is shrunk toward the national average by its number of plays, so a small sample cannot rank '
+const league = Astro.locals.league ?? DEFAULT_LEAGUE;
+const nfl = league === 'nfl';
+const teamCount = teamCountOf(summary ?? null, league);
+// replaces the page's pool sentence, which says the season tables are not adjusted: the college ones are
+const POOL_NOTE = nfl
+    ? 'Regular-season passes and runs, garbage time dropped by score margin; not adjusted for opponent.'
+    : 'FBS vs FBS passes and rushes, garbage time dropped by score margin; the whole season, postseason included.';
+// the NFL release adjusts nothing, so its caption says so and no cell carries an A / R mark
+const NFL_CAPTION = 'Each value is shrunk toward the league average by its number of plays, so a small sample cannot rank '
+    + 'first on luck. Not adjusted for the opponents faced: over one NFL season, adjusting did not make any of these '
+    + 'numbers consistent enough to show it (checked on 2014-2023). Defense values are what the defense allowed; rank 1 '
+    + 'is best. A blank cell is a split too inconsistent within a season to publish for that side.';
+const CFB_CAPTION = 'Each value is shrunk toward the national average by its number of plays, so a small sample cannot rank '
     + 'first on luck. A: adjusted for the opponents faced. R: raw, where adjusting for opponents did not make the number '
     + 'more consistent within a season (checked on 2014-2023). Defense values are what the defense allowed; rank 1 is '
     + 'best. A blank cell is not published for that side; a dash means too few games to rate. Hover A for the value '
     + 'before shrinking.';
+const caption = nfl ? NFL_CAPTION : CFB_CAPTION;
 // 2004-2007: ESPN play-by-play is missing 10-33% of FBS games, so the whole season is marked (as kick returns are
 // marked noisier on the Special Teams table)
-const lowCoverage = isLowCoverageSeason(row.season);
+const lowCoverage = !nfl && isLowCoverageSeason(row.season);
 ---
 
-<TeamPlayerTable id="adjusted-breakdowns" title="Adjusted Breakdowns" show={true} caption={caption} note={POOL_NOTE}>
+<TeamPlayerTable id={nfl ? 'team-breakdowns' : 'adjusted-breakdowns'} title={nfl ? 'Team Breakdowns' : 'Adjusted Breakdowns'} show={true} caption={caption} note={POOL_NOTE}>
     <Fragment slot="subtitle">EPA/play and success rate by play type, down and half, from SportsDataverse.{lowCoverage && (
         <> <span class="badge bg-secondary ms-1 text-small" title={LOW_COVERAGE_HOVER}>less reliable</span> Play-by-play covers only part of this season's games.</>
     )}</Fragment>
@@ -36,7 +46,7 @@ const lowCoverage = isLowCoverageSeason(row.season);
     </Fragment>
 
     <Fragment slot="rows">
-        {BREAKDOWNS.map((b) => (
+        {breakdownsOf(league).map((b) => (
             <tr>
                 <td class:list={["text-left", "text-nowrap", b.sub && "ps-4 text-muted text-small"]}><abbr title={b.hover}>{b.label}</abbr></td>
                 {(['off', 'def'] as const).map((side) => {
@@ -44,10 +54,10 @@ const lowCoverage = isLowCoverageSeason(row.season);
                     const cell = breakdownCell(row, b.key, side);
                     // published, but the team has too few games with plays in this split to be rated
                     return cell === null ? <td class="text-center text-muted" title="Not rated: too few games in this split">—</td> : (
-                        <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(cell.rank, teamCount, true)]} data-tier={cell.tier}>
+                        <td class:list={["numeral", "text-center", "text-nowrap", generateColorRampValue(cell.rank, teamCount, true)]} data-tier={cell.tier} title={nfl && cell.plays !== null ? `${cell.plays} plays` : undefined}>
                             {formatMetricValue(cell.value, b.format)}
                             {cell.rank !== null && <span class="align-self-center text-small" style="opacity: 50%"> #{formatRank(cell.rank)}</span>}
-                            <abbr class="text-small text-muted ms-1" title={`${TIER_HOVER[cell.tier]}${cell.plays === null ? '' : `; ${cell.plays} plays`}${cell.adj === null ? '' : `; ${formatMetricValue(cell.adj, b.format)} before shrinking`}`} aria-label={cell.tier === 'adjusted' ? 'adjusted' : 'raw'}>{cell.tier === 'adjusted' ? 'A' : 'R'}</abbr>
+                            {!nfl && <abbr class="text-small text-muted ms-1" title={`${TIER_HOVER[cell.tier]}${cell.plays === null ? '' : `; ${cell.plays} plays`}${cell.adj === null ? '' : `; ${formatMetricValue(cell.adj, b.format)} before shrinking`}`} aria-label={cell.tier === 'adjusted' ? 'adjusted' : 'raw'}>{cell.tier === 'adjusted' ? 'A' : 'R'}</abbr>}
                         </td>
                     );
                 })}

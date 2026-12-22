@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../src/utils/constants';
 import { chartExportTitle, composeChartPng, pngFileName } from '../src/utils/chartExport';
 
 // 'print-export' (ACC-2026-0297): PrintExport.astro is the one line each surface (the team, player and usage boards,
@@ -31,6 +33,36 @@ describe('the print-export gate', () => {
         expect(outside).toBe('');
         // the controls hide themselves in print
         expect(css).toMatch(/\.print-export-control \{ display: none !important; \}/);
+    });
+
+    test('dark-theme print: text outranks the dark sheets, tints and logos go back to light', async () => {
+        const css = (await render({ preview: true })).match(/<style>([\s\S]*?)<\/style>/)![1];
+        const dark = css.slice(css.indexOf('@media print and (prefers-color-scheme: dark)'));
+        // an id in :not() beats the class-level !important rules in dark-*.css (.text-muted, .badge)
+        expect(dark).toContain('body :not(#print) { color: black !important; }');
+        // rank shading (hulk-bg-*) is the one background a printed table keeps
+        expect(dark).toContain('body :not(#print):not([class*="hulk-bg-"]) { background-color: transparent !important; }');
+        expect(dark.match(/background-color:/g)).toHaveLength(1);
+        // the target tree's arcs are filled with currentColor: same colors as nav-header.css, or they print grey
+        const light = readFileSync(new URL('../public/assets/css/nav-header.css', import.meta.url), 'utf8');
+        for (const [cls, level] of [['hulk-text-green', 9], ['hulk-text-purple', 0]] as const) {
+            const color = light.match(new RegExp(`\\.hulk-text-level-${level}, \\.${cls} \\{\\s*color: ([^;]+);`))![1];
+            expect(dark).toContain(`body .${cls}:not(#print) { color: ${color} !important; }`);
+        }
+        // the site's own logos (DarkModeLogos.astro) keep their light image instead of falling back to ESPN's
+        const own = Object.keys(SPECIAL_IMAGES).sort().map((id) => `:not(.team-logo-${id})`).join('');
+        expect(dark).toContain(`img[class*="team-logo-"]:not(#print)${own} { content: normal !important; }`);
+        for (const id of Object.keys(SPECIAL_IMAGES_DARK)) expect(dark).toContain(`img.team-logo-${id}:not(#print) { content: url('${SPECIAL_IMAGES[id]}') !important; }`);
+    });
+
+    test('print uses the full paper width, without the labels of hidden controls', async () => {
+        const css = (await render({ preview: true })).match(/<style>([\s\S]*?)<\/style>/)![1];
+        expect(css).toContain('.container { max-width: none !important; }');
+        expect(css).toMatch(/select, input, label,/);
+        expect(css).toContain('details:not([open]), .print-export-control { display: none !important; }');
+        // a radar's two charts share a page
+        expect(css).toContain('max-height: 4.2in !important');
+        expect(css).toContain('.team-chart-slot { min-height: 0 !important; }');
     });
 });
 

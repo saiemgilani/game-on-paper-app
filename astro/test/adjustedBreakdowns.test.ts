@@ -143,7 +143,7 @@ describe('retrieveTeamAdjustedBreakdowns', () => {
         expect(u.searchParams.get('select')?.split(',')).toEqual(BREAKDOWN_COLUMNS);
     });
 
-    test('an unrated team is []; a failed read or a body without a data array is null; the NFL makes no read', async () => {
+    test('an unrated team is []; a failed read or a body without a data array is null; a league with no release makes no read', async () => {
         const { retrieveTeamAdjustedBreakdowns } = await import('../src/resources/sdv');
         respond = () => new Response(JSON.stringify({ data: [], next: null }), { status: 200 });
         expect(await retrieveTeamAdjustedBreakdowns(2025, 1, 'cfb')).toEqual([]);
@@ -152,7 +152,7 @@ describe('retrieveTeamAdjustedBreakdowns', () => {
         respond = () => new Response(JSON.stringify({ error: 'no table' }), { status: 200 });
         expect(await retrieveTeamAdjustedBreakdowns(2023, 61, 'cfb')).toBeNull();
         seen.length = 0;
-        expect(await retrieveTeamAdjustedBreakdowns(2025, 14, 'nfl')).toBeNull();
+        expect(await retrieveTeamAdjustedBreakdowns(2025, 14, 'nba')).toBeNull();
         expect(seen).toEqual([]);
     });
 });

@@ -4,11 +4,12 @@
 // rewritten since only for the radar charts' loading slot, which reserves their height for every viewer;
 // this file imports nothing the change added under src/, so it runs unchanged on both. A `site` in the props (the
 // flag's selector) must change nothing while the flag is off.
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { normalizeAstroSnapshot } from './helpers/normalizeAstroSnapshot';
 
 const reads = vi.hoisted(() => ({ ratings: 0 }));
 vi.mock('../src/resources/sdv', async (orig) => {
@@ -26,17 +27,22 @@ let container: AstroContainer;
 beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
-const ROOT = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
-const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replace(/ uid="[^"]*"/g, ' uid=""').replace(/data-astro-cid-[a-z0-9]+/g, 'data-astro-cid-x');
 
 const render = async (homeTeamId: string, awayTeamId: string, extra: Record<string, unknown>, locals: Record<string, unknown>) => {
     const { default: MatchupRoute } = await import('../src/components/routes/MatchupRoute.astro');
-    return normalize(await container.renderToString(MatchupRoute, {
+    return normalizeAstroSnapshot(await container.renderToString(MatchupRoute, {
         props: { league: 'cfb', awaySeason: '2024', awayTeamId, homeSeason: '2024', homeTeamId, ...extra },
         request: new Request('https://gameonpaper.com/game/matchup'),
         locals: { league: 'cfb', ...locals } as any,
     }));
 };
+
+test('the saved matchup HTML compares identically with mixed Windows script line endings', () => {
+    const html = readFileSync(new URL('./__matchup_v2_byte_identity__/osu-nd.html', import.meta.url), 'utf8');
+    const lf = html.replace(/\r\n/g, '\n');
+    const mixed = lf.replaceAll('\n', '\r\n').replace('\r\n', '\r');
+    expect(normalizeAstroSnapshot(mixed)).toBe(lf);
+});
 
 describe("CFB Matchup Builder with 'cfb-matchup-builder-v2' off renders as main", () => {
     for (const [name, home, away] of [['osu-nd', '194', '87']] as const) {
