@@ -245,7 +245,11 @@ const bball = football ? null : (() => {
             margin: 0 !important;
         }
 
-        /* Tools is the last dropdown, even when the Admin link follows it. */
+        /* Tools may wrap onto a line of its own. Keep it at the right edge so
+           its menu can always open to the left, even with Admin after it. */
+        #navOptions > ul > .dropdown:nth-last-child(1 of .dropdown) {
+            margin-inline-start: auto;
+        }
         #navOptions > ul > .dropdown:nth-last-child(1 of .dropdown) > .dropdown-menu {
             left: auto;
             right: 0;
