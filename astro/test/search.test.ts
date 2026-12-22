@@ -1,12 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { jsonResponse } from '../src/utils/misc';
+import { BASKETBALL_LEAGUES, type BasketballLeague } from '../src/utils/league';
 import { hrefFor, rankHits, searchQuery, type SearchRow } from '../src/utils/search';
 
 // The header search: the pure helpers, then the /api/search proxy with the Data API
 // and KV mocked. The upstream body is a real `GET /v1/search?q=alab&league=cfb&types=
 // team,player,game` response (captured 2026-10-07): six teams, a player and a game.
 const ALAB: SearchRow[] = JSON.parse(readFileSync(new URL('./fixtures/search-alab-cfb.json', import.meta.url)).toString());
+
+// Basketball: rows of sdv-db's own search SQL (sdv-db #435) over a database loaded from the public release files
+// (2026-12-22), keyed `<league>:<query>` and cut to a few per type. NBA and WNBA players and teams carry stats ids.
+const BBALL: Record<string, SearchRow[]> = JSON.parse(readFileSync(new URL('./fixtures/search-basketball.json', import.meta.url)).toString());
 
 const seen: { url: string; init?: RequestInit }[] = [];
 const kv = new Map<string, string>();
@@ -134,6 +139,66 @@ describe('rankHits', () => {
     });
 });
 
+describe('rankHits, basketball', () => {
+    const hits = (key: string) => rankHits(BBALL[key], { players: true, nfl: true, basketball: key.split(':')[0] as BasketballLeague });
+
+    test.each([
+        ['nba:lakers', 'team', 'Los Angeles Lakers', 'LAL / West', '/nba/team/1610612747'],
+        ['nba:luka doncic', 'player', 'Luka Dončić', 'LAL / 2019–2027', '/nba/players/1629029'],
+        ['nba:lakers', 'game', 'Lakers @ Jazz', 'Oct 25, 2026 / 132–123', '/nba/game/401909861'],
+        ['wnba:comets', 'team', 'Houston Comets', 'HOU / West', '/wnba/team/1611661316?season=2008'],
+        ['wnba:caitlin clark', 'player', 'Caitlin Clark', 'IND / 2024–2026', '/wnba/players/1642286'],
+        ['wnba:comets', 'game', 'Comets @ Sun', 'Jul 1, 2008 / 68–78', '/wnba/game/280701018'],
+        ['mbb:duke', 'team', 'Duke', 'DUKE / ACC', '/mbb/team/150'],
+        ['mbb:cooper flagg', 'player', 'Cooper Flagg', 'DUKE / 2025', '/mbb/players/5041939?season=2025'],
+        ['mbb:hartford', 'game', 'Hartford @ Stonehill', 'Dec 17, 2023 / 44–71', '/mbb/game/401589300'],
+        ['wbb:south carolina', 'team', 'South Carolina', 'SC / SEC', '/wbb/team/2579'],
+        ['wbb:caitlin clark', 'player', 'Caitlin Clark', 'IOWA / 2021–2024', '/wbb/players/4433403?season=2024'],
+        ['wbb:south carolina', 'game', 'South Carolina @ Duke', 'Dec 3, 2026 / 77–65', '/wbb/game/401915911'],
+    ])('%s: a %s links to its league\'s page, for its last season when that is not the current one', (key, type, label, sublabel, href) => {
+        expect(hits(key).find((h) => h.type === type)).toMatchObject({ label, sublabel, href });
+    });
+
+    test('team logos are keyed by the ESPN id, with the college overrides', () => {
+        const logos = (key: string, i = 0) => [hits(key)[i].logo, hits(key)[i].logoDark];
+        expect(logos('nba:lakers')).toEqual(['https://a.espncdn.com/i/teamlogos/nba/500/lal.png', 'https://a.espncdn.com/i/teamlogos/nba/500-dark/lal.png']);
+        expect(logos('wnba:comets')).toEqual(['https://a.espncdn.com/i/teamlogos/wnba/500/hou.png', 'https://a.espncdn.com/i/teamlogos/wnba/500-dark/hou.png']);
+        expect(logos('mbb:georgia')).toEqual(['/assets/img/ennui-uga.png', '/assets/img/ennui-uga.png']);
+        expect(logos('mbb:georgia', 1)).toEqual(['/assets/img/gt-old-gold.png', '/assets/img/gt-old-gold-dark.png']);
+    });
+
+    test('one id, two franchises: the row\'s season picks the 2000-02 Portland Fire or the 2026 one', () => {
+        const fire = (season: number) => rankHits([{ type: 'team', id: '1611661327', label: 'Portland Fire', sublabel: 'PDX · West', league: 'wnba', season, score: 3 }],
+            { players: true, nfl: true, basketball: 'wnba' })[0];
+        expect(fire(2002)).toMatchObject({ href: '/wnba/team/1611661327?season=2002', logo: '/assets/img/wnba/por-2000.png' });
+        expect(fire(2026).href).toBe('/wnba/team/1611661327');
+        expect(fire(2026).logo).not.toBe('/assets/img/wnba/por-2000.png');
+    });
+
+    test("the meme list applies as in football: a college team, its abbreviation and its side of a game", () => {
+        const [team, tech] = hits('mbb:georgia');
+        expect([team.label, team.sublabel]).toEqual(['georgia', 'uga / SEC']);
+        expect(tech.label).toBe('Georgia Tech');
+        expect(hits('mbb:georgia').filter((h) => h.type === 'game').map((h) => h.label)).toEqual(['georgia vs Duke', 'georgia @ Auburn']);
+    });
+
+    test("only the league asked for is kept, and football's player-pages flag does not gate its players", () => {
+        const rows = Object.values(BBALL).flat();
+        expect(rankHits(rows, { players: true, nfl: true })).toEqual([]);
+        expect(rankHits(rows, { players: true, nfl: true, basketball: 'wnba' }).every((h) => h.href.startsWith('/wnba/'))).toBe(true);
+        expect(rankHits(BBALL['nba:luka doncic'], { players: false, nfl: false, basketball: 'nba' })).toHaveLength(1);
+    });
+
+    test('a team with no page is dropped before the cap; a season the site does not list yet keeps the current page', () => {
+        const team = (id: string, season: number, score: number): SearchRow => ({ type: 'team', id, label: `team ${id}`, league: 'mbb', season, score });
+        const opts = { players: true, nfl: true, basketball: 'mbb' as const };
+        // Hartford left Division I after 2022-23
+        expect(rankHits([team('42', 2027, 9), team('150', 2027, 1)], opts).map((h) => h.id)).toEqual(['150']);
+        expect(rankHits([...Array.from({ length: 8 }, (_, i) => team(String(900000 + i), 2027, 9)), team('150', 2027, 1)], opts).map((h) => h.id)).toEqual(['150']);
+        expect(rankHits([team('150', 2028, 1)], opts)[0].href).toBe('/mbb/team/150');
+    });
+});
+
 describe('jsonResponse', () => {
     test('a JSON body with its content type, the caller\'s headers and status', async () => {
         const res = jsonResponse({ a: 1 }, { 'Cache-Control': 'no-store' }, 400);
@@ -169,6 +234,22 @@ describe('GET /api/search', () => {
         const res = await call('q=mahomes&league=nfl', { preview: true, flagOverrides: { nfl: false } });
         expect(await res.json()).toEqual([]);
         expect(seen).toHaveLength(0);
+    });
+
+    test.each(BASKETBALL_LEAGUES)("a %s query without the league's flag -> [] and no upstream call; with it, its rows", async (league) => {
+        const query = { nba: 'lakers', wnba: 'comets', mbb: 'duke', wbb: 'south carolina' }[league];
+        respond = () => Response.json(BBALL[`${league}:${query}`]);
+        const qs = new URLSearchParams({ q: query, league }).toString();
+        const off = await call(qs, { preview: true, flagOverrides: { [league]: false } });
+        expect(await off.json()).toEqual([]);
+        expect(off.headers.get('Cache-Control')).toBe('no-store');
+        expect(seen).toHaveLength(0);
+        const hits: { type: string; href: string }[] = await (await call(qs, { preview: true })).json();
+        expect(new URL(seen[0].url).searchParams.get('league')).toBe(league);
+        expect(new Set(hits.map((h) => h.type))).toContain('team');
+        expect(hits.every((h) => h.href.startsWith(`/${league}/`))).toBe(true);
+        // the held rows are per league and query, and the flag is read after them
+        expect(await (await call(qs, { preview: true, flagOverrides: { [league]: false } })).json()).toEqual([]);
     });
 
     test('one upstream team row -> 200 with the GOP href', async () => {

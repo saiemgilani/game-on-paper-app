@@ -7,7 +7,8 @@ export const platform = {
     // The header search box (components/search/SiteSearch.svelte) and the
     // GET /api/search proxy it calls, which 404s for every other viewer. Hits
     // into a gated namespace are dropped per viewer: players while
-    // 'player-pages' is off, NFL rows while 'nfl' is off. Prerendered pages
+    // 'player-pages' is off (football only), NFL rows while 'nfl' is off, and
+    // a basketball league's while its own flag is. Prerendered pages
     // (glossary, changelog) resolve the flag at build time, so
     // they show no box while this is 'preview'.
     'site-search': 'on',
