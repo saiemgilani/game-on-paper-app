@@ -13,10 +13,14 @@ The weekly glossary link check reports blocked destinations separately. A 403 do
 
 Use `/preview/nba/game/401909088` and `/preview/wbb/game/401919954?garbage=out` with authorized preview access. The full charts are server-rendered. Scroll to the shot chart or navigate to its anchor, select a team, verify the URL includes `shot_team` and check that the team and players match the box. On a narrow screen, check both themes. The initial page should not load the filter island while the section is far below the viewport.
 
-## Football scores and preview navigation
+## Game scores and preview navigation
 
 From `astro/`, run `node scripts/check-game-freshness.mjs cfb 401874408 401752696` or
-`node scripts/check-game-freshness.mjs nfl 401873139 401772944`. Choose current ESPN game IDs for each release.
+`node scripts/check-game-freshness.mjs nfl 401873139 401772944`. For NBA, run
+`node scripts/check-game-freshness.mjs nba 401910168 401766458`. Choose current ESPN game IDs for each release.
+During a game, replace the IDs with `--live` to discover in-progress games on that league's ESPN scoreboard.
+No live games, unavailable scoreboards, an unexpected canonical URL and a build change between visits all
+leave the check open and exit nonzero. Confirm the selected game manually when the scoreboard omits it.
 The probe records the ESPN state before and after two anonymous requests, the public score from the page title,
 the build in the footer and cache metadata. Only matching scores during a stable window exit zero. A challenge,
 a state change or missing data leaves the comparison open. Check clock, play progression, release identity and
@@ -27,6 +31,14 @@ before and after moving the start to 2024-12-01. Expect 17 and 25 games. Keep th
 selection through the date change. On the college Luck board, check the 2025 and 2004 seasons, sort
 and change the conference filter at 320 and 390 pixels with team images blocked. A guest entering
 the owner query alone must not gain access.
+
+Run `npm run walkthrough -- --steps scripts/walkthroughs/plus-fourth-downs.mjs` with `BASE`
+pointing at the authorized preview surface. Separate guest and signed-in sessions using the
+walkthrough's private cookie input. The pricing card covers the guest path only. With a Plus session
+and NFL enabled, verify 32 teams, the Kansas City board count against its decision rows and a smaller
+set after filtering for disagreements. Start from the Plus home page separately to check the return link.
+Use `scripts/walkthroughs/team-epa.mjs` on the same surface to compare chart totals with the last
+running row before and after shortening the date range.
 
 An allowed plan can still lack a backing file. For Pro odds, verify the bucket binding and current
 odds document. For Brooklyn's cap sheet, verify the configured private release reader and team coverage.

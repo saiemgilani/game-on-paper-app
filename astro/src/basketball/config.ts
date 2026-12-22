@@ -174,6 +174,7 @@ export const BASKETBALL_NAV: { leaderboards: NavMenu; season: NavMenu; tools: Na
     season: {
         label: 'Season',
         sections: [{ items: [
+            { label: 'The Daily', path: '/daily', leagues: PRO, flags: ['bball-daily'] },
             { label: 'Standings', path: '/standings', leagues: PRO, flags: ['bball-playoff-picture'] },
             { label: 'Playoffs', path: '/series', leagues: PRO, flags: ['bball-series'] },
             { label: 'Tournaments', path: '/tournaments', leagues: COLLEGE, flags: ['bball-series'] },

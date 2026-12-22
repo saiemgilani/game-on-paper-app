@@ -50,6 +50,9 @@ export const basketball = {
         leagues: BB, routes: ['/nba/best-games', '/mbb/best-games'],
         reads: [...games(['game_excitement', 'schedule']), ...stats(['team_group_seasons', 'group_seasons'], COLLEGE)], prs: [470, 902], evidence: [596],
     },
+    'bball-daily': {
+        leagues: PRO, routes: ['/nba/daily', '/wnba/daily'], reads: games(['current_impact', 'player_impact', 'game_lines'], PRO), prs: [945],
+    },
     'bball-bracketology': {
         leagues: COLLEGE, routes: ['/mbb/bracketology', '/wbb/bracketology'],
         reads: stats(['season_sims', 'bracketology', 'team_resume'], COLLEGE), prs: [470], evidence: [596],
@@ -203,6 +206,11 @@ export const basketball = {
     'bball-depth-ladder': {
         leagues: BB, // 2026: the 2027 WAR run covered 90 teams on 2026-12-05, not Duke, and the ladder hides with no tiers
         routes: [NBA_TEAM, '/mbb/team/150?season=2026&tiers=d1'], reads: stats(['roster_tiers', 'roster_tier_shape']), prs: [505], evidence: [596],
+    },
+    'bball-schedule-effect': {
+        leagues: COLLEGE, routes: ['/mbb/team/150?season=2025#schedule-effect', '/wbb/team/2579?season=2025#schedule-effect'],
+        reads: stats(['team_adjustment_ledger'], COLLEGE), releases: ['mbb_team_adjustment_ledger', 'wbb_team_adjustment_ledger'], prs: [948],
+        todo: 'no section until sdv-db loads mbb and wbb team_adjustment_ledger (merging its catalog rows starts that, and needs the owner), so the reads and pages fail until then',
     },
     'bball-two-for-one': {
         leagues: PRO, routes: ['/nba/team/1610612751?season=2026#two-for-one', '/nba/game/401810492#plays'], // the game: four marked plays
