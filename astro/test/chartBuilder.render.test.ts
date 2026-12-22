@@ -128,7 +128,19 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         // the season list and the "Available Seasons" copy come from the league's own seasons
         const seasons = LEAGUES[league].seasons;
         expect([...bar.matchAll(/<option value="(\d{4})"/g)].map((m) => Number(m[1]))).toEqual(seasons);
-        expect(html).toContain(`<strong>Available Seasons:</strong> ${seasons[0]} to ${seasons[seasons.length - 1]}`);
+        const page = await render(league, QUERY[league]);
+        const islandStart = page.search(/<astro-island\b[^>]*\/ChartBuilder\.svelte"/);
+        expect(islandStart).toBeGreaterThan(0);
+        expect(page.slice(0, islandStart)).toContain('Adj EPA/Play accounts for home-field advantage');
+        // Use the same CORS mode for table images and the exportable canvas.
+        const logos = html.match(/<img [^>]*team-logo-[^>]*>/g) ?? [];
+        expect(logos.length).toBeGreaterThan(0);
+        for (const logo of logos) {
+            expect(logo).toContain('loading="lazy"');
+            expect(logo).toContain('crossorigin="anonymous"');
+        }
+        expect(html).not.toContain('Adj EPA/Play accounts for home-field advantage');
+        expect(page).toContain(`<strong>Available Seasons:</strong> ${seasons[0]} to ${seasons[seasons.length - 1]}`);
         // the canvas is described by a visually hidden summary (filled in when the chart draws)
         expect(html).toMatch(/<div role="img"[^>]*aria-describedby="chart-summary">\s*<canvas id="metric_chart_canvas"/);
         expect(html).toContain('<p class="visually-hidden" id="chart-summary">');

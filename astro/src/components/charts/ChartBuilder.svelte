@@ -1,9 +1,10 @@
 <script lang="ts">
     import type { ChartPoint, PlayerChartPoint } from '../../routes/charts';
     import Chart from 'chart.js/auto';
-    import { LEAGUES, leagueFromLocation, leaguePath, teamLogoUrl } from '../../utils/league';
+    import { LEAGUES, leaguePath } from '../../utils/league';
     import { type ChartConfiguration, type ChartItem } from 'chart.js';
-    import { chartGridLines, chartTeamLogo, reconfigureChart } from '../../resources/chart';
+    import { chartGridLines, chartTeamLogo, chartTeamLogoUrl, reconfigureChart } from '../../resources/chart';
+    import ChartBuilderIntro from './ChartBuilderIntro.svelte';
     import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../../utils/constants';
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
@@ -111,7 +112,6 @@
 
     // v2 lists the league's own seasons (NFL from 2002), and the copy reads from the same list
     const seasonList = $derived(v2 ? LEAGUES[league].seasons : AVAILABLE_SEASONS);
-    const yearRange = $derived(seasonList.length > 1 ? `${seasonList[0]} to ${seasonList[seasonList.length - 1]}` : `${seasonList[0]}`)
 
     const availableMetricColumns = SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS.filter(m => !["fbs_class", "valid_games", "team_id", "pos_team", "division", "conference", "season"].includes(m) && !m.endsWith("_rank"))
     let availableMetricCategories: Record<string, Record<string, string>> = {
@@ -575,16 +575,18 @@
         })
     }
 </script>
+
+{#snippet teamMark(teamId: string | number)}
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset={chartTeamLogoUrl(league, teamId, true)} />
+        <img class={`team-logo-${teamId} me-2`} width="20" height="20" loading="lazy" decoding="async"
+            crossorigin="anonymous" src={chartTeamLogoUrl(league, teamId, false)} alt="" />
+    </picture>
+{/snippet}
+{#if !v2}
 <div class="container">
     <div class="row mb-3">
-        <div class="col-lg-6 col-xs-12 mb-xs-3">
-            <h1>Chart Builder</h1>
-            <p class="m-0 text-muted"><strong>Available Seasons:</strong> {yearRange}{league === 'cfb' ? ' - Data shown is from FBS vs FBS games only.' : ''}</p>
-            <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
-            <p class="m-0 mb-2 text-muted text-small">Adj EPA/Play accounts for home-field advantage, quality of opponent, and garbage time.{league === 'cfb' ? ' Only considers FBS vs FBS games -- as a result, adj EPA/Play and normal EPA/Play numbers may differ significantly until all teams have played multiple FBS vs FBS games.' : ''}</p>
-            <p class="m-0 mb-2 text-muted text-small">Note: this page is best viewed on desktop.</p>
-        </div>
-        {#if !v2}
+        <ChartBuilderIntro {league} {seasonList} />
         <div class="ms-auto col-lg-6 col-xs-12">
             <form class="mb-3 d-flex justify-content-xs-start justify-content-md-end">
                 <div class="col-lg-auto mx-sx-0 mx-sm-2">
@@ -629,9 +631,9 @@
                 <button onclick={onSubmit} class="btn btn-md btn-primary" title="Generate">Generate</button>
             </div>
         </div>
-        {/if}
     </div>
 </div>
+{/if}
 
 {#if v2}
 <!-- the leaderboards' pickers row (dropdowns/TeamMetricDropdown.svelte), labelled like the player page's season picker -->
@@ -791,7 +793,7 @@
                                 <button type="button" class="btn btn-link p-0 align-baseline fw-bold text-reset text-decoration-none" onclick={() => showPoint(i)} onfocus={() => showPoint(i)} onblur={() => showPoint(null)} onmouseenter={() => showPoint(i)} onmouseleave={() => showPoint(null)}>{p.name}</button>
                                 {/if}
                             </td>
-                            <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(leagueFromLocation(), p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, "pos_team")}`} title={cleanField(p, "pos_team")}/>{cleanField(p, "pos_team")}</a></td>
+                            <td class="text-left text-nowrap" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}>{@render teamMark(p.team_id)}{cleanField(p, "pos_team")}</a></td>
                             <td class="text-center" colspan="1">{p.pos && p.pos !== 'other' ? p.pos : '—'}</td>
                             <td class="text-center" colspan="1">{formatValue(volume.column, p.vol)}</td>
                             <td class={`text-center ${generateColorRampValue(Number(p.x_rank), points.length, true)}`} colspan="1">{formatValue(selectedMetricX, p.x)}</td>
@@ -823,7 +825,7 @@
                         {#each chartedPoints as p, i}
                         <tr>
                             <td class="text-right" colspan="1">{i + 1}</td>
-                            <td class="text-left" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}><img class={`img-fluid team-logo-${p.team_id} me-2`} width="20px" src={teamLogoUrl(leagueFromLocation(), p.team_id, false)} alt={`ESPN team id ${p.team_id} ${cleanField(p, "pos_team")}`} title={cleanField(p, "pos_team")}/><span class="visually-hidden">{cleanField(p, "pos_team")}</span><strong>{cleanField(p, "pos_team")}</strong></a></td>
+                            <td class="text-left" colspan="1"><a href={leaguePath(league, `/year/${season}/team/${p.team_id}`)}>{@render teamMark(p.team_id)}<span class="visually-hidden">{cleanField(p, "pos_team")}</span><strong>{cleanField(p, "pos_team")}</strong></a></td>
                             <td class={`text-center ${generateColorRampValue(Number(p.x_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricX, p.x)}</td>
                             <td class={`text-center ${generateColorRampValue(Number(p.y_rank), points.length, true)}`} colspan="1">{formatNumberForMetric(selectedMetricY, p.y)}</td>
                         </tr>
