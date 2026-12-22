@@ -16,7 +16,7 @@ import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
-import { gopStorage } from '../utils/telemetry';
+import { shareGameRead } from './shareGameRead';
 
 /** The tables are rebuilt once a day (16:00 UTC season products): the season pages' window. */
 const TTL = 6 * 60 * 60;
@@ -175,19 +175,9 @@ export const titleCase = (raw: string) => raw.replace(/[._]+/g, ' ').toLowerCase
  * read under way: on a cold cache each sent its own, and a Worker holds only six connections open, so the copies made
  * every other panel's read wait. Shared within the request only: a Worker may not await another request's I/O.
  */
-export function retrieveProGame(league: BasketballLeague, season: number, espnGameId: string): Promise<ProGame | null> {
-    const request = gopStorage.getStore();
-    if (!request) return readProGame(league, season, espnGameId);
-    const reads = proGames.get(request) ?? new Map<string, Promise<ProGame | null>>();
-    proGames.set(request, reads);
-    const key = `${league}/${season}/${espnGameId}`;
-    const read = reads.get(key) ?? readProGame(league, season, espnGameId);
-    reads.set(key, read);
-    return read;
-}
+export const retrieveProGame = shareGameRead(readProGame);
 
 interface ProGame { gameId: string; teams: { home: number; away: number } }
-const proGames = new WeakMap<object, Map<string, Promise<ProGame | null>>>();
 
 async function readProGame(league: BasketballLeague, season: number, espnGameId: string): Promise<ProGame | null> {
     const p = league; // the crosswalk's prefix: nba_game_id / wnba_game_id
@@ -201,7 +191,8 @@ async function readProGame(league: BasketballLeague, season: number, espnGameId:
  * A pro game's player names from the stats box, keyed by the stats person id: one capped read, shared (same query, same
  * cache entry) by the Impact box and BB-G26's EPV box.
  */
-export async function retrieveProNames(league: BasketballLeague, season: number, gameId: string): Promise<ImpactName[]> {
+export const retrieveProNames = shareGameRead(readProNames);
+async function readProNames(league: BasketballLeague, season: number, gameId: string): Promise<ImpactName[]> {
     const rows = await retrieveRowsFrom<ProName>(leagueSource(league), 'player_box',
         { season: String(season), game_id: gameId, select: 'person_id,first_name,family_name,name_i', limit: PLAYER_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
     return rows.map((r) => ({ player_id: String(r.person_id), name: [r.first_name, r.family_name].filter(Boolean).join(' ') || String(r.name_i ?? r.person_id) }));
@@ -212,7 +203,8 @@ export async function retrieveProNames(league: BasketballLeague, season: number,
  * and possessions while on. One capped, season-filtered read, shared (same query, same cache entry) by the Impact box and
  * BB-G36's shift chart, whose MIN reads it.
  */
-export function retrieveGamePlayerImpact(league: BasketballLeague, season: number, gameId: string): Promise<ImpactRow[]> {
+export const retrieveGamePlayerImpact = shareGameRead(readGamePlayerImpact);
+function readGamePlayerImpact(league: BasketballLeague, season: number, gameId: string): Promise<ImpactRow[]> {
     return retrieveRowsFrom<ImpactRow>(leagueSource(league), 'game_player_impact', { season: String(season), game_id: gameId, select: IMPACT_SELECT, limit: PLAYER_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
 }
 

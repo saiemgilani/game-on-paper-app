@@ -194,6 +194,23 @@ describe('cache lifetimes and read shape', () => {
             expect(putTtls.filter((p) => p.k !== 'sdv-meta:datasets').map((p) => p.ttl)).toEqual([ttl]);
         }
     });
+    test('a final reuses the schedule gate within its render and retries a rejected read', async () => {
+        const { retrieveNbaGameRows, retrieveNbaSchedule } = await import('../../src/resources/nbaGames');
+        const { createCollector, gopStorage } = await import('../../src/utils/telemetry');
+        const id = '401766458';
+        const count = () => urls.filter(u => u.includes('/v1/nba/schedule?')).length;
+        const start = count();
+        await gopStorage.run(createCollector(), async () => {
+            respond = () => new Response('unavailable', { status: 500 });
+            await expect(retrieveNbaSchedule(id, 'nba')).rejects.toThrow();
+            respond = schedule(true);
+            const row = await retrieveNbaSchedule(id, 'nba');
+            expect((await retrieveNbaGameRows(id, 'nba')).schedule).toEqual([row]);
+            expect(count() - start).toBe(2);
+        });
+        await gopStorage.run(createCollector(), () => retrieveNbaSchedule(id, 'nba'));
+        expect(count() - start).toBe(3);
+    });
     test('the game read shares the schedule key and TTL rule; the other six tables are a year', async () => {
         const { retrieveNbaGameRows, retrieveNbaSchedule } = await import('../../src/resources/nbaGames');
         respond = schedule(false);
