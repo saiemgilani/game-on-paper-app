@@ -12,6 +12,17 @@ import { formatSpecial, isPlayer, listedSpecial, parseSpecial, SPECIAL_BOARDS, s
 const fx = JSON.parse(readFileSync(new URL('./fixtures/leaders-more.json', import.meta.url)).toString());
 const params = (s: string) => new URLSearchParams(s);
 const kicking = (key: string) => SPECIAL_BOARDS.kicking.stats.find((s) => s.key === key)!;
+// when `stamp` is set, the Data API answers one row under that ingest, which `held` says is still the live one after the read
+const sdv = vi.hoisted(() => ({ stamp: undefined as string | undefined, held: true }));
+vi.mock('../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../src/resources/sdv')>()), sdvIngestStamp: async () => sdv.stamp }));
+vi.mock('../src/resources/sdv/transport', async (orig) => {
+    const real = await orig<typeof import('../src/resources/sdv/transport')>();
+    return { ...real, requestTable: async (table: string, opts: any) => {
+        if (sdv.stamp === undefined) return real.requestTable(table, opts);
+        opts.pin.held = sdv.held;
+        return { data: [{ season: 2025, player_id: '1', player_name: 'A B', pos_team: 'X', fg_made: 9, fg_attempts: 9 }] };
+    } };
+});
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 const body = (html: string) => html.split('<tbody>')[1].split('</tbody>')[0].split('<tr').slice(1);
@@ -74,7 +85,9 @@ describe('special teams controls and read', () => {
     });
 
     test('the read goes past the cut, so a tie at it can be broken', () => {
-        expect(Number(specialTeamsQuery('cfb', parseSpecial(params('sort=xp_pct'), 'cfb')).get('limit'))).toBeGreaterThan(1139);
+        const q = specialTeamsQuery('cfb', parseSpecial(params('sort=xp_pct'), 'cfb'));
+        expect(Number(q.get('limit'))).toBeGreaterThan(1139);
+        expect(q.get('order')).toBe('-xp_pct');
     });
 
     test('punting starts in 2005, when the NFL has distances and the college names are whole', () => {
@@ -96,6 +109,18 @@ describe('special teams controls and read', () => {
             expect(set).toHaveBeenCalledWith(false);
         }
         vi.unstubAllGlobals();
+    });
+
+    test('rows an ingest overtook are shown without a stamp and not cached', async () => {
+        const load = async (after: string) => {
+            sdv.stamp = '2026-12-22T10:00:00Z'; sdv.held = after === sdv.stamp;
+            const headers = new Headers(); const set = vi.fn();
+            const r = await loadSpecialTeams({ url: new URL('https://gameonpaper.com/leaders/special-teams'), locals: {}, response: { headers }, cache: { set } } as any, 'cfb');
+            sdv.stamp = undefined;
+            return { rows: r.rows?.length, stamped: r.stamp !== null, noStore: headers.get('Cache-Control'), cached: set.mock.calls[0][0] !== false };
+        };
+        expect(await load('2026-12-22T10:00:00Z')).toEqual({ rows: 1, stamped: true, noStore: null, cached: true });
+        expect(await load('2026-12-22T10:05:00Z')).toEqual({ rows: 1, stamped: false, noStore: 'no-store', cached: false });
     });
 
     test('each board says what its seasons miss', () => {

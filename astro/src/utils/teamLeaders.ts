@@ -31,6 +31,9 @@ export const TEAM_LEADER_METRICS: RailFamily[] = metricRail(undefined, true)
 /** A season's running total rather than a rate: it grows with the games played. Turnovers are per game. */
 export const isTotal = (metric: string): boolean => /^(TEPA|yards|plays|drives|total_(available|gained)_yards)_/.test(metric);
 
+/** Stats a program's average counts season by season: totals, and per-game figures (`turnovers` too). The rest are per play, so weighted by plays. */
+export const isPerSeason = (metric: string): boolean => isTotal(metric) || /game_|^turnover/.test(metric);
+
 /** The menu of a view. Over many seasons the lowest total belongs to the shortest season (2020's, and the one being played), so those stats are ranked within one season only. */
 export const teamLeaderMetrics = (view: TeamLeadersView): RailFamily[] => (view.kind === 'season' ? TEAM_LEADER_METRICS
     : TEAM_LEADER_METRICS.map((f) => ({ ...f, metrics: f.metrics.filter((m) => !(isTotal(m.key) && lowLeads(m.key))) })));
@@ -87,15 +90,14 @@ export function formatTeamStat(metric: string, value: unknown): string {
 }
 
 /**
- * Each program's average season, weighted by the plays behind the stat (a season total is not), best first. Keyed on the team id, so a school that
+ * Each program's average season, weighted by the plays behind the stat unless isPerSeason, best first. Keyed on the team id, so a school that
  * changed its name is one program; it is listed under its latest counted season's name and conference.
  */
 export function rankPrograms(rows: TeamLeaderRow[], metric: string): ProgramRow[] {
     const plays = playsColumn(metric);
     const programs = new Map<string, ProgramRow & { weight: number; sum: number }>();
     for (const r of rows) {
-        // a total is averaged season by season: weighted by plays, a long season would count twice over
-        const [value, weight] = [r[metric], isTotal(metric) ? 1 : r[plays]].map((x) => (x === null || x === undefined ? NaN : Number(x)));
+        const [value, weight] = [r[metric], isPerSeason(metric) ? 1 : r[plays]].map((x) => (x === null || x === undefined ? NaN : Number(x)));
         if (!Number.isFinite(value) || !(weight > 0)) continue;
         const key = String(r.team_id);
         const p = programs.get(key) ?? { team_id: r.team_id, pos_team: r.pos_team, conference: r.conference, seasons: 0, first: r.season, last: r.season, value: 0, weight: 0, sum: 0 };

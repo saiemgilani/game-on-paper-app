@@ -93,9 +93,12 @@ describe('programs', () => {
             ['LSU', 23, 2004, '-0.061822'], ['Boston College', 23, 2004, '-0.040212']]);
     });
 
-    test('a season total is averaged by season, not by plays', () => {
+    test('a season total or a per-game stat is averaged by season, not by plays', () => {
         const rows = [[2010, 1000, 1000], [2011, 500, 500], [2012, 600, 600]].map(([season, v, plays]): TeamLeaderRow => ({ season, team_id: 1, pos_team: 'A', conference: null, plays_off: plays, yards_off: v }));
         expect(rankPrograms(rows, 'yards_off')[0].value).toBe(700);
+        for (const m of ['turnovers_off', 'turnover_margin', 'yardsgame_off_pass']) expect(rankPrograms(rows.map((r) => ({ ...r, plays_off_pass: r.plays_off, [m]: r.yards_off })), m)[0].value, m).toBe(700);
+        // per play: (1000*1000 + 500*500 + 600*600) / 2100
+        expect(rankPrograms(rows.map((r) => ({ ...r, yardsplay_off: r.yards_off })), 'yardsplay_off')[0].value).toBeCloseTo(766.67, 1);
     });
 
     test('a renamed school is one program under its latest name; two seasons are not enough; a missing value is not a zero', () => {

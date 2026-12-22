@@ -21,8 +21,8 @@ async function readBoard<T>(Astro: AstroGlobal, league: FootballLeague, table: s
     Astro.locals.league = league;
     const pin = sdvPin(await sdvIngestStamp(league, table));
     const rows = await read(pin);
-    // the all-time player boards' policy (routes/allTime.ts): a failed read is never cached
-    if (rows === null) uncacheable(Astro);
+    // a failed read is never cached, nor rows an ingest overtook: the page would hold them for three days
+    if (rows === null || pin?.held === false) uncacheable(Astro);
     else try { (Astro as any).cache?.set(ALL_TIME_CACHE); } catch { /* cache provider absent in dev */ }
     return { rows, stamp: pin?.held ? freshnessStamp(pin.version) : null };
 }

@@ -275,6 +275,7 @@ describe('situations board', () => {
         expect(coachBoardSlugs({})).toContain('situations');
         // 'splits' is still behind 'coach-all-time'
         expect(COACH_BOARD_SLUGS).not.toContain('splits');
+        expect(coachBoardSlugs({ preview: true })).toContain('splits');
         expect(coachBoardSlugs({ preview: true }).filter((b) => b !== 'splits')).toEqual(COACH_BOARD_SLUGS);
         expect(coachBoardSlugs({ flagOverrides: { 'coach-situations': false } })).not.toContain('situations');
         const off = (p: string, params: Record<string, string>) => ({ ...fakeAstro(p, params), locals: { flagOverrides: { 'coach-situations': false } } });

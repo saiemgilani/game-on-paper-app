@@ -17,7 +17,7 @@ import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } f
 import { datasetJsonLd } from "../../utils/seo";
 import {
     formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, TEAM_LEADERS_COMPANIONS, TEAM_LEADERS_LIMIT,
-    TEAM_LEADERS_MIN_PLAYS, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
+    TEAM_LEADERS_MIN_PLAYS, isPerSeason, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
 } from "../../utils/teamLeaders";
 import "../../styles/bootstrap-icons-subset.css";
 
@@ -71,7 +71,7 @@ const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
                 <PhoneFold>
                 {allTime && <p class="m-0 mb-2 text-muted text-small">The top {TEAM_LEADERS_LIMIT} team-seasons by {title}. A season needs at least {TEAM_LEADERS_MIN_PLAYS} plays. Cells are shaded by the team's rank within its own season.</p>}
                 {view.kind === "season" && <p class="m-0 mb-2 text-muted text-small">Every {pool} team by {title}. Cells are shaded by {pool} rank.</p>}
-                {view.kind === "programs" && <p class="m-0 mb-2 text-muted text-small">Each {programNoun.toLowerCase()}'s average season by {title}{isTotal(metric) ? '' : ', weighted by plays'}, over its seasons with at least {TEAM_LEADERS_MIN_PLAYS} plays. A {programNoun.toLowerCase()} needs {PROGRAM_MIN_SEASONS} of them.{league === "cfb" && " Listed under its latest name and conference."}</p>}
+                {view.kind === "programs" && <p class="m-0 mb-2 text-muted text-small">Each {programNoun.toLowerCase()}'s average season by {title}{isPerSeason(metric) ? '' : ', weighted by plays'}, over its seasons with at least {TEAM_LEADERS_MIN_PLAYS} plays. A {programNoun.toLowerCase()} needs {PROGRAM_MIN_SEASONS} of them.{league === "cfb" && " Listed under its latest name and conference."}</p>}
                 {view.kind !== "season" && isTotal(metric) && <p class="m-0 mb-2 text-muted text-small" id="team-leaders-total">{title} is a season total, so a longer season can rank higher.</p>}
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
