@@ -193,6 +193,15 @@ export const NFL_TEAM_COLOR_OVERRIDES: Record<string, { color?: string, alternat
 /** Two dark colours (each L* below NFL_DARK_L) read as one at chart line width well past ΔE 20: they must be this far apart. */
 export const NFL_DARK_PAIR_MIN_DELTA_E = 30;
 const NFL_DARK_L = 30, NFL_DIM_L = 45;
+/** Philadelphia charts in midnight green or kelly, so its opponent never shows a green of its own. */
+const NFL_ALL_GREEN_ID = '21';
+
+/** Green from lime to aqua (hue 120-215). Near-grays and Jacksonville's blue-teal (hue 222) are not. */
+function isGreen(hex: string): boolean {
+    const [, a, b] = hexToLab(hex);
+    const hue = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+    return Math.hypot(a, b) >= 8 && hue >= 120 && hue <= 215;
+}
 
 /**
  * pickGameColors for an NFL game under 'nfl-team-colors': the overrides above, and a theme whose pick is two dark colours
@@ -200,12 +209,17 @@ const NFL_DARK_L = 30, NFL_DIM_L = 45;
  * theme judges its own pick: on light, two darks are L* < 30; the dark theme lifts every colour to read on its background
  * (L* ~38 and up), so there two dimmed colours are L* < 45. A clear pair under 30 (kelly vs silver) is left alone: its
  * re-pick would fall to the dimmed colours.
+ *
+ * Then the Eagles against a green team (NM-0570): a theme whose pick leaves the opponent green is re-picked with the
+ * opponent's first colour that is not (Packers gold, Dolphins orange, Seahawks navy, Jets white shown gray on light). An
+ * opponent with only greens keeps the pair it had.
  */
 export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], away: TeamColorSource | TeamColorSource[]): ThemedGameColors {
+    const teamId = (src: TeamColorSource | TeamColorSource[]): string =>
+        String((Array.isArray(src) ? src : [src]).map((s) => s?.id ?? s?.team_id).find((v) => v !== null && v !== undefined));
     const withOverride = (src: TeamColorSource | TeamColorSource[]): TeamColorSource[] => {
         const list = Array.isArray(src) ? src : [src];
-        const id = list.map((s) => s?.id ?? s?.team_id).find((v) => v !== null && v !== undefined);
-        const o = id === undefined ? undefined : NFL_TEAM_COLOR_OVERRIDES[String(id)];
+        const o = NFL_TEAM_COLOR_OVERRIDES[teamId(src)];
         return o ? [o, ...list] : list;
     };
     const h = withOverride(home), a = withOverride(away);
@@ -213,9 +227,20 @@ export function pickNflGameColors(home: TeamColorSource | TeamColorSource[], awa
     const murky = (p: GameColors, maxL: number) => hexToLab(p.home)[0] < maxL && hexToLab(p.away)[0] < maxL
         && deltaE2000(p.home, p.away) < NFL_DARK_PAIR_MIN_DELTA_E;
     const light = murky(base.light, NFL_DARK_L), dark = murky(base.dark, NFL_DIM_L);
-    if (!light && !dark) return base;
-    const strict = pickGameColors(h, a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E);
-    return { light: light ? strict.light : base.light, dark: dark ? strict.dark : base.dark };
+    const strict = light || dark ? pickGameColors(h, a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E) : base;
+    const picked = { light: light ? strict.light : base.light, dark: dark ? strict.dark : base.dark };
+
+    const eaglesHome = teamId(home) === NFL_ALL_GREEN_ID;
+    if (!eaglesHome && teamId(away) !== NFL_ALL_GREEN_ID) return picked;
+    const opponent = eaglesHome ? a : h, side = eaglesHome ? 'away' : 'home';
+    const other = opponent.flatMap((s) => [s?.color]).concat(opponent.flatMap((s) => [s?.alternateColor, s?.alt_color]))
+        .map(validTeamHex).find((c) => c !== null && !isGreen(c));
+    if (!other) return picked;
+    const swapped = pickGameColors(eaglesHome ? h : { color: other }, eaglesHome ? { color: other } : a, GAME_BACKGROUNDS, NFL_DARK_PAIR_MIN_DELTA_E);
+    return {
+        light: isGreen(picked.light[side]) ? swapped.light : picked.light,
+        dark: isGreen(picked.dark[side]) ? swapped.dark : picked.dark,
+    };
 }
 
 /** '#rrggbb' or null. team_info carries the literal strings 'null' / '#null' for a missing colour. */
