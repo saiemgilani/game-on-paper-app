@@ -6,9 +6,10 @@
 // name can be in both sports with its own definition ("Garbage time").
 import { generateGlossaryItems, type GlossaryEntry, type GlossarySport } from '../resources/glossary';
 import { METRIC_GLOSSARY_TERMS } from './constants';
+import { NFL_METRIC_HELP } from './nflMetricHelp';
 import { termSlugs } from './seo';
 
-/** `href` is null for an entry the glossary page does not carry yet (a preview flag holds it back). */
+/** `href` is null for an entry the glossary page does not carry (a preview flag holds it back, or it is the NFL's own). */
 export interface MetricHelp { slug: string; term: string; definition: string; href: string | null }
 
 /**
@@ -65,6 +66,11 @@ const FLAGGED_SLUGS = termSlugs([...TERMS, ...FLAGGED]);
 export function metricHelp(key: string, sport: GlossarySport = 'football', league?: string): MetricHelp | null {
     const name = PATTERNS[sport].find(([re]) => re.test(key))?.[1];
     if (!name) return null;
+    // the NFL boards' own copy or nothing: the glossary's is the college one
+    if (sport === 'football' && league === 'nfl') {
+        const slug = FLAGGED_SLUGS.get([...TERMS, ...FLAGGED].find((t) => t.term === name && inSport(t, sport))!);
+        return slug && Object.hasOwn(NFL_METRIC_HELP, name) ? { slug, term: name, definition: NFL_METRIC_HELP[name], href: null } : null;
+    }
     const entry = TERMS.find((t) => t.term === name && inSport(t, sport, league));
     const slug = entry && SLUGS.get(entry);
     if (entry && slug) return { slug, term: entry.term, definition: entry.definition, href: `/glossary/#${slug}` };
@@ -82,7 +88,7 @@ const attr = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
 export function metricHelpButton(key: string, above = false, sport: GlossarySport = 'football', league?: string): string {
     const h = metricHelp(key, sport, league);
     if (!h) return '';
-    return `${above ? '' : ' '}<button type="button" class="btn btn-link p-0${above ? '' : ' align-baseline'} metric-help-btn" popovertarget="help-${h.slug}" aria-label="${attr(`What is ${h.term}?`)}"><i class="bi bi-question-circle" aria-hidden="true"></i></button>`;
+    return `${above ? '' : ' '}<button type="button" class="btn btn-link p-0${above ? '' : ' align-baseline'} metric-help-btn"${sport === 'football' && league === 'nfl' ? ' data-flag="nfl-metric-help"' : ''} popovertarget="help-${h.slug}" aria-label="${attr(`What is ${h.term}?`)}"><i class="bi bi-question-circle" aria-hidden="true"></i></button>`;
 }
 
 /**

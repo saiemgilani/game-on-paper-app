@@ -23,11 +23,8 @@ import paper_index
 import span_box
 from football_records import fill_success, reshape_records
 
-# span key -> drive-summary period windows (drives book to their start quarter)
-_SPAN_PERIODS = {
-    "q1": {1}, "q2": {2}, "q3": {3}, "q4": {4},
-    "h1": {1, 2}, "h2": {3, 4}, "ot": "ot",
-}
+# the windows a situational summary is built for
+_SPAN_KEYS = ("q1", "q2", "q3", "q4", "h1", "h2", "ot")
 
 
 def game_drives(processed_game: dict[str, Any]) -> list[dict[str, Any]]:
@@ -198,23 +195,16 @@ class FootballGame:
         """Keep successful windows when a single quarter or half cannot be computed."""
         game, processed_game = self.processor, self.payload
         frame = getattr(game, "plays_frame", None)
-        drv_all = game_drives(processed_game)
         if frame is not None:
             with self.measure("span_summaries"):  # one stage for the whole window loop
                 hid, aid = frame["homeTeamId"][0], frame["awayTeamId"][0]
-                ds_spans, sit_spans = {}, {}
-                for key, per in _SPAN_PERIODS.items():
+                sit_spans = {}
+                for key in _SPAN_KEYS:
                     parsed = span_box.parse_span(key)
                     if parsed is None:
                         continue
                     _, expr = parsed
                     try:  # one bad window must not cost the others
-                        if drv_all:
-                            w = drive_summary.create_drive_summary(
-                                drv_all, frame, hid, aid, periods=per
-                            )
-                            if w:
-                                ds_spans[key] = w
                         w = situational_stats.create_situational_stats(
                             frame, hid, aid, window_expr=expr
                         )
@@ -224,7 +214,5 @@ class FootballGame:
                         logging.getLogger("root").warning(
                             f"span summaries window {key} failed: {e}"
                         )
-                if ds_spans:
-                    processed_game["driveSummarySpans"] = ds_spans
                 if sit_spans:
                     processed_game["situationalStatsSpans"] = sit_spans

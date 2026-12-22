@@ -87,6 +87,13 @@ function initialKey(s: unknown): string {
     return w.length < 2 ? w.join(' ') : `${w[0][0]} ${w.slice(1).join(' ')}`;
 }
 
+/** Whether `short`, a play-text name that is one initial and a surname ("J.Daley"), can be `full` read past a middle or
+ * second given name ("John Henry Daley"), which `initialKey` keeps as part of the surname. */
+function isShortFor(short: unknown, full: unknown): boolean {
+    const s = nameKey(short).split(' '), f = nameKey(full).split(' ');
+    return s.length === 2 && s[0].length === 1 && f.length >= 2 && f[0][0] === s[0] && f[f.length - 1] === s[1];
+}
+
 /**
  * One team's ESPN rows of one category, claimed as pbp lines match them, so
  * the leftovers (players ESPN lists and the play-by-play does not) can be
@@ -100,7 +107,8 @@ export class EspnCategory {
         this.rows = (all ?? []).filter((r) => r?.category === category && String(r.team_id) === String(teamId));
     }
 
-    /** By ESPN athlete id, then full name, then first initial + last name (only when unique). */
+    /** By ESPN athlete id, then full name, then first initial + last name, then the same past a middle name (each only
+     * when unique). */
     find(name: unknown, id?: unknown, among: 'open' | 'claimed' = 'open'): EspnPlayerRow | undefined {
         const open = this.rows.filter((r) => this.claimed.has(r) === (among === 'claimed'));
         const tries: Array<(r: EspnPlayerRow) => boolean> = [];
@@ -109,6 +117,7 @@ export class EspnCategory {
         if (full) tries.push((r) => nameKey(r.athlete) === full);
         const init = initialKey(name);
         if (init.includes(' ')) tries.push((r) => initialKey(r.athlete) === init);
+        tries.push((r) => isShortFor(name, r.athlete));
         for (const t of tries) {
             const hits = open.filter(t);
             if (hits.length === 1) {
@@ -362,7 +371,8 @@ export function officialDefense<T extends DefenseLike>(rows: T[], espn: EspnPlay
         const open = out.filter((r) => r.source === 'pbp');
         const unique = (hits: typeof open) => (hits.length === 1 ? hits[0] : undefined);
         const pbp = unique(open.filter((r) => nameKey(r.name) === nameKey(i.athlete)))
-            ?? unique(open.filter((r) => initialKey(r.name) === initialKey(i.athlete)));
+            ?? unique(open.filter((r) => initialKey(r.name) === initialKey(i.athlete)))
+            ?? unique(open.filter((r) => isShortFor(r.name, i.athlete)));
         if (pbp) {
             Object.assign(pbp, { INT: n(i.interceptions) ?? 0, source: 'espn', espn_athlete_id: i.athlete_id });
         } else {

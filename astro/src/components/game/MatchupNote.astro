@@ -1,0 +1,12 @@
+---
+// The Matchup Builder's notes, one per `kind`. Above the projection, or under the tables with 'matchup-notes-below'
+// (MatchupRoute.astro places them). `sample` and `method` belong to 'cfb-matchup-builder-v2'.
+import { SDV_RATINGS_PREDICTION_CONFIG } from '../../resources/sdv';
+
+type Props = { kind: 'data' | 'method' } | { kind: 'sample'; away: string; awayGames: number; home: string; homeGames: number };
+const note = Astro.props;
+const cfg = SDV_RATINGS_PREDICTION_CONFIG.cfb!;
+---
+{note.kind === 'data' && <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>}
+{note.kind === 'sample' && <p class="mb-1 text-muted text-small">Based on {note.awayGames} games ({note.away}) and {note.homeGames} games ({note.home}). Full-season numbers: a game these teams already played counts toward its own projection.</p>}
+{note.kind === 'method' && <p class="m-0 text-muted text-small">Method: the margin is {cfg.net_points_scale.toFixed(2)} points per unit of Net Adj EPA/Play between the teams, plus {cfg.hfa_points.toFixed(2)} for the host off a neutral site. The total adds both offenses' and both defenses' Adj EPA/Play and the expected plays, each team's pace (scrimmage plays per game) pulled toward its previous season. Each team's score is half the total plus or minus half the margin. For fun -- please don't use this for anything important.</p>}

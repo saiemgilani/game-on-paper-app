@@ -1,6 +1,7 @@
 // CFBE-2: with 'cfb-matchup-builder-v2' off, the CFB Matchup Builder renders byte for byte as main's. The snapshots in
 // __matchup_v2_byte_identity__/ were written by main's code (96d5d458f), before the flag existed, from the real 2024
 // team_summaries rows in fixtures/cfb-summaries-2024.json (Ohio State hosting Notre Dame);
+// rewritten since only for the radar charts' loading slot, which reserves their height for every viewer;
 // this file imports nothing the change added under src/, so it runs unchanged on both. A `site` in the props (the
 // flag's selector) must change nothing while the flag is off.
 import { fileURLToPath } from 'node:url';
@@ -40,7 +41,7 @@ const render = async (homeTeamId: string, awayTeamId: string, extra: Record<stri
 describe("CFB Matchup Builder with 'cfb-matchup-builder-v2' off renders as main", () => {
     for (const [name, home, away] of [['osu-nd', '194', '87']] as const) {
         test(`${name}: public viewer, preview viewer with the override off, and a site in the URL`, async () => {
-            const off = { 'cfb-matchup-builder-v2': false, 'print-export': false };
+            const off = { 'cfb-matchup-builder-v2': false, 'matchup-notes-below': false, 'print-export': false };
             const pub = await render(home, away, {}, { preview: false });
             await expect(pub).toMatchFileSnapshot(`__matchup_v2_byte_identity__/${name}.html`);
             expect(await render(home, away, { site: 'home' }, { preview: false })).toBe(pub);

@@ -284,7 +284,10 @@ const matchupData = [
 ---
 <div class="container mb-3">
     <MatchupRadarChart client:only awayTeam={awayTeamSeason?.team} homeTeam={homeTeamSeason?.team} teamData={matchupData} league={league} {...(colors ? { colors } : {})}>
-        <FallbackSpinner slot="fallback" />
+        {/* the two square charts' space, so the tables don't jump down when they draw */}
+        <div slot="fallback" class="row mb-3">
+            {[0, 1].map(() => <div class="col-lg-6 col-xs-12"><div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 1 / 1;"><FallbackSpinner /></div></div>)}
+        </div>
     </MatchupRadarChart>
     <div class="row">
         <Fragment set:html={produceTeamSector(awayTeamSeason?.team, awayTeamBreakdown)} />
