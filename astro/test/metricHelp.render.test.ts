@@ -57,6 +57,8 @@ async function renderPassing(locals: Record<string, unknown>, league: League = '
 const count = (html: string, s: string) => html.split(s).length - 1;
 // 'metric-help-above' is public: a render with the "?" after the title turns it off by override
 const AFTER = { flagOverrides: { 'metric-help-above': false } };
+// 'nfl-metric-help' is public: the NFL boards without their own help turn it off by override
+const NFL_OFF = { flagOverrides: { 'nfl-metric-help': false } };
 
 describe('metric help on the team leaderboard', () => {
     test('public, the "?" after the title (metric-help-above overridden off): the SR% header opens the Success Rate popover, one popover per term', async () => {
@@ -78,8 +80,8 @@ describe('metric help on the team leaderboard', () => {
     }, 60_000);
 
     test('the NFL twin gets no help while nfl-metric-help is off: the glossary copy is FBS-only', async () => {
-        expect(await renderTeams({}, 'nfl')).not.toContain('popover');
-        expect(await renderPassing({}, 'nfl')).not.toContain('popover');
+        expect(await renderTeams(NFL_OFF, 'nfl')).not.toContain('popover');
+        expect(await renderPassing(NFL_OFF, 'nfl')).not.toContain('popover');
     }, 60_000);
 
     test('the NFL Adj EPA hover is the NFL note, never the FBS one', async () => {
@@ -144,9 +146,10 @@ describe('metric help above the title (flag metric-help-above)', () => {
         expect(await renderPassing(ABOVE)).toMatch(/<span>EPA\/DB <i[^>]*><\/i><\/span><button[^>]*popovertarget="help-epa-per-play-epa-play"/);
     }, 60_000);
 
-    test('it moves help, never adds it: metric-help off or the NFL twin still render none', async () => {
+    test('it moves help, never adds it: metric-help off, or the NFL twin with its own help off, still render none', async () => {
         const off = { flagOverrides: { 'metric-help': false, 'metric-help-above': true } };
-        for (const html of [await renderTeams(off), await renderPassing(off), await renderTeams(ABOVE, 'nfl'), await renderPassing(ABOVE, 'nfl')]) {
+        const nflOff = { flagOverrides: { 'nfl-metric-help': false, 'metric-help-above': true } };
+        for (const html of [await renderTeams(off), await renderPassing(off), await renderTeams(nflOff, 'nfl'), await renderPassing(nflOff, 'nfl')]) {
             expect(html).not.toContain('popover');
             expect(html).not.toContain('metric-help-above');
         }
@@ -163,6 +166,10 @@ describe('metric help above the title (flag metric-help-above)', () => {
 // ACC-2026-0421
 describe("the NFL boards' own help (flag nfl-metric-help)", () => {
     const NFL_ON = { flagOverrides: { 'nfl-metric-help': true } };
+    test('public since 2026-12-22: a visitor with no preview or override gets it on both boards', async () => {
+        expect(await renderTeams({}, 'nfl')).toContain('data-flag="nfl-metric-help"');
+        expect(await renderPassing({}, 'nfl')).toContain('data-flag="nfl-metric-help"');
+    }, 60_000);
     test('no definition speaks of college, and every one is under a glossary term name', () => {
         const names = new Set(METRIC_GLOSSARY_TERMS.map(([, name]) => name));
         for (const [name, text] of Object.entries(NFL_METRIC_HELP)) {
@@ -177,6 +184,9 @@ describe("the NFL boards' own help (flag nfl-metric-help)", () => {
             expect(cfb.href, key).toBe(`/glossary/#${cfb.slug}`);
         }
         expect(metricHelp('yards_off', 'football', 'nfl')).toBeNull();
+    });
+    test('a term the net board shares with the one-sided boards says net is offense minus defense', () => {
+        for (const key of ['EPAplay_margin', 'success_margin', 'net_adj_epa']) expect(metricHelp(key, 'football', 'nfl')!.definition, key).toContain('On the net board it is offense minus defense');
     });
     for (const [board, render] of [['team', renderTeams], ['player', renderPassing]] as const) {
         test(`${board} board: the college twin's buttons, NFL definitions, no glossary link`, async () => {

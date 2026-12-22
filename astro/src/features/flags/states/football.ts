@@ -221,8 +221,9 @@ export const football = {
     'nfl-rating-trajectory': 'on',
     // ACC-2026-0361: the NFL team-season page's Passing Direction panel, the college panel on the team's and its
     // opponents' pass attempts from nfl/espn_pbp (pass_depth / pass_direction from ESPN's play text, 2006 on; short is
-    // under 16 air yards). Off: no read, and the page is today's.
-    'nfl-pass-direction': 'preview',
+    // under 16 air yards). Off: no read, and the page is today's. On (owner 2026-12-22, with Akshay's agreement): free, like
+    // its college twin 'team-pass-direction'.
+    'nfl-pass-direction': 'on',
     // ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and
     // half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's
     // nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league
@@ -257,12 +258,13 @@ export const football = {
     // ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL
     // pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and
     // expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no
-    // read, and the page is today's.
-    'nfl-projected-schedule': 'preview',
+    // read, and the page is today's. On (owner 2026-12-22, with Akshay's agreement): free, like its college twin.
+    'nfl-projected-schedule': 'on',
     // ACC-2026-0361: the NFL scoreboard's sort row and "red zone now" strip (the college 'slate-sorts': live first,
     // closest projected margin, closest win %, game quality) from the NFL pregame projection on this season's ratings.
-    // Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's.
-    'nfl-slate-sorts': 'preview',
+    // Needs 'nfl-pregame-projection' too. Off: no ratings read, and the scoreboard is today's. On (owner 2026-12-22,
+    // with Akshay's agreement), ahead of the college 'slate-sorts', which stays in preview.
+    'nfl-slate-sorts': 'on',
     // ACC-2026-0367: the NFL game page's player props panel, basketball's 'bball-props' for football: each player's closing
     // line for passing yards and TDs, rushing yards, receptions and receiving yards with the no-vig over chance (sdv-db's
     // nfl.player_props), beside the page's box score count. No panel when the game has no matched lines or the read fails
@@ -309,7 +311,7 @@ export const football = {
     // second colour is kelly green instead of black, and two dark colours must sit further apart (ΔE2000 30, not 20),
     // so a midnight-green-vs-navy or -black game separates. NFL game, pregame and matchup pages and the live
     // ball-spot strip (utils/misc.ts pickNflGameColors); CFB is unchanged. Off: today's pickGameColors.
-    'nfl-team-colors': 'preview',
+    'nfl-team-colors': 'on',
     // The Five Factors panel on the season team page (/year/N/team/<id> and the
     // /nfl twin), under Profile. Only this path adds the factor columns to the
     // team_summaries `select`, so for every other viewer the request, its cache
@@ -418,8 +420,8 @@ export const football = {
     'leaderboards-v2': 'preview',
     // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
     // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
-    // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only until the NFL has a
-    // projection fit. Off: `?sort=` is never read and the scoreboard is unchanged.
+    // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only: the NFL's is
+    // 'nfl-slate-sorts', which is public. Off: `?sort=` is never read and the scoreboard is unchanged.
     'slate-sorts': 'preview',
     // N7 (ACC-2026-0140): NFL postseason cards and phone rows get an outline by conference, AFC red and NFC blue, and
     // the AFC/NFC title games and the Super Bowl the championship gold in every season (ESPN's pre-2020 notes are upper
@@ -505,7 +507,7 @@ export const football = {
     // ACC-2026-0421: the same "?" on the NFL's season boards, with NFL definitions of their own (utils/nflMetricHelp.ts):
     // the glossary's copy is about FBS games and links to the college boards. A column with no NFL definition gets no
     // "?". Off: the NFL boards have no help, as today.
-    'nfl-metric-help': 'preview',
+    'nfl-metric-help': 'on',
     // Metric help above the title: the leaderboard "?" moves to its own centred line above the column
     // title (both team and player boards), so the titles share one baseline in the bottom-aligned header.
     // Off: the "?" sits after the title, as today.
@@ -532,7 +534,7 @@ export const football = {
     // table of every window at once (Q1-Q4, OT when played, both halves, the game) for eight team metrics, each cell
     // shaded by the team's margin over its opponent in that window, never by a season percentile (utils/periodMatrix.ts).
     // Final and live games; a payload with no quarter window gets neither. Off: the panel is as today.
-    'quarter-heat-matrix': 'preview',
+    'quarter-heat-matrix': 'on',
     // G17: a "Fourth Down Decisions" panel under Team Stats, one row per team: the fourth downs the play rows'
     // Fourth Down Bot cards grade, how many agreed with the bot and the win probability lost on the rest
     // (components/game/metrics/DecisionSummary.astro, utils/fourthDown.ts). Off: no panel, no nav entry.
@@ -704,7 +706,7 @@ export const football = {
     // ACC-2026-0410: the Matchup Builder's notes (games counted, data source, sample, method) move from above the
     // projection to under the matchup tables, both leagues; before two team-seasons are picked they sit under the
     // prompt. Off: the notes are where they are today.
-    'matchup-notes-below': 'preview',
+    'matchup-notes-below': 'on',
     // ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating
     // the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts).
     // Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS

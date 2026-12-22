@@ -101,13 +101,13 @@ export function projectedScore(margin: number, us: ScoringAvg | undefined, them:
 }
 
 /**
- * The panel's rows, or null when the team has no rating this season (not FBS, or no summaries yet). `now` is epoch ms.
- * (A failed schedule read never gets here: retrieveTeamGames throws and the page is not found.)
+ * The panel's rows, or null when the team has no rating this season (not FBS, or no summaries yet) or the table holds no
+ * game of it. `now` is epoch ms. (A failed schedule read never gets here: routes/seasonTeam.ts drops the panel.)
  */
 export function projectedSchedule(events: readonly SDVGame[], teamId: string, ratings: ReadonlyMap<string, ProjRating>, scoring: ReadonlyMap<string, ScoringAvg> | null, now: number, league: League = 'cfb'): ProjectedSchedule | null {
     const nfl = league === 'nfl';
     const us = ratings.get(teamId);
-    if (!us) return null;
+    if (!us || events.length === 0) return null;
     const out: ProjectedSchedule = { finals: [], remaining: [], wins: 0, losses: 0, ties: 0, expectedWins: 0, projected: 0, unprojected: 0, notPlayed: 0 };
     for (const g of [...events].sort((a, b) => Date.parse(a.start_date) - Date.parse(b.start_date))) {
         const home = String(g.home_id) === teamId;
@@ -142,9 +142,22 @@ export function projectedSchedule(events: readonly SDVGame[], teamId: string, ra
 const games = (n: number) => `${n} game${n === 1 ? '' : 's'}`;
 export const recordOf = (s: Pick<ProjectedSchedule, 'wins' | 'losses' | 'ties'>) => `${s.wins}-${s.losses}${s.ties ? `-${s.ties}` : ''}`;
 
-/** The panel's lead sentence: the record, and with games to play, Σp and the projected season total. */
-export function scheduleSummary(team: string, s: ProjectedSchedule, league: League = 'cfb'): string {
-    if (s.remaining.length === 0) return `${team} finished ${recordOf(s)}.`;
+/** The Super Bowl is the second Sunday of February at the latest (the 14th, late evening Eastern). */
+const nflSeasonOver = (season: number, now: number) => now >= Date.UTC(season + 1, 1, 16);
+
+/**
+ * The panel's lead sentence: the record, and with games to play, Σp and the projected season total. An NFL playoff game
+ * enters the schedule table once its matchup is set, so until the season is over a team with nothing listed may still
+ * have a game to come (a bye, or a winner awaiting its opponent): it has "no game scheduled", it has not "finished".
+ */
+export function scheduleSummary(team: string, s: ProjectedSchedule, league: League = 'cfb', at?: { season: number; now: number }): string {
+    // the NFL's record is read as the regular season's, so one that counts playoff games says so
+    const playoffs = league === 'nfl' && [...s.finals, ...s.remaining].some((r) => r.post) ? ', playoffs included' : '';
+    if (s.remaining.length === 0) {
+        return league === 'nfl' && at && !nflSeasonOver(at.season, at.now)
+            ? `${team} is ${recordOf(s)}${playoffs}, with no game scheduled.`
+            : `${team} finished ${recordOf(s)}${playoffs}.`;
+    }
     const left = `${team} is ${recordOf(s)} with ${games(s.remaining.length)} to play.`;
     const one = s.unprojected === 1;
     // an NFL game goes unprojected while a side has no rating (or game count) yet or fewer than 4 rated games
@@ -154,5 +167,5 @@ export function scheduleSummary(team: string, s: ProjectedSchedule, league: Leag
     if (!s.projected) return `${left}${unrated}`;
     // with an unrated game left, the total is said to leave it out: it is not a season projection then
     const total = `${(s.wins + s.expectedWins).toFixed(1)} wins${s.unprojected ? ` before the ${league === 'nfl' ? 'unprojected' : 'unrated'} ${one ? 'game' : 'games'}` : ''}`;
-    return `${left} Expected wins in the ${games(s.projected)} with a projection: ${s.expectedWins.toFixed(2)}, the sum of the win probabilities, for a projected ${total}.${unrated}`;
+    return `${left} Expected wins in the ${games(s.projected)} with a projection: ${s.expectedWins.toFixed(2)}, the sum of the win probabilities, for a projected ${total}${playoffs}.${unrated}`;
 }

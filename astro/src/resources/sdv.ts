@@ -528,11 +528,12 @@ export async function retrieveTeam(teamId: string | number, league: League = 'cf
     return result
 }
 
-export async function retrieveTeamGames(payload: SDVTeamScheduleRequest): Promise<SDVGame[]> {
+/** `[]` on a failed read; with `strict`, it throws. */
+export async function retrieveTeamGames(payload: SDVTeamScheduleRequest, strict = false): Promise<SDVGame[]> {
     const { league = 'cfb', ...rest } = payload;
     if (!LEAGUES[league].sdvEnabled) return [];
     const params = new URLSearchParams(cleanUpParams({...rest, order: "-start_date"}))
-    const content = await requestTable<SDVGame>(LEAGUES[league].scheduleTable, { source: leagueSource(league), query: params, cacheTTL: 60 * 60 * 24 });
+    const content = await requestTable<SDVGame>(LEAGUES[league].scheduleTable, { source: leagueSource(league), query: params, cacheTTL: 60 * 60 * 24, strict });
     return content.data
 }
 
@@ -592,21 +593,16 @@ export async function retrieveFirstFinal(league: League, homePoints: number, awa
     }
 }
 
-export async function retrieveTeamSchedule(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<SDVGame[]> {
-    const schedulePromises: Promise<SDVGame[]>[] = [];
-    for (const k of ["home_id", "away_id"]) {
-        let params: any = { season, league }
-        params[k] = teamId
-        schedulePromises.push(retrieveTeamGames(params))
+/** The team's season as two reads, its home games and its away games. `failed`: one or both did not answer. The other
+ *  side's games are dropped then, since half a season reads as a whole one wherever it is shown. */
+export async function retrieveTeamSchedule(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<{ events: SDVGame[]; failed: boolean }> {
+    const reads = await Promise.allSettled(["home_id", "away_id"].map((k) => retrieveTeamGames({ season, league, [k]: teamId } as any, true)));
+    const errors = reads.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []));
+    if (errors.length > 0) {
+        console.error(`ERROR while loading the ${league} ${season} schedule of team ${teamId}: ${errors.join('; ')}`);
+        return { events: [], failed: true };
     }
-    
-    let events: SDVGame[] = [];
-    const scheduleResults = await Promise.all(schedulePromises);
-    for (const sched of scheduleResults) {
-        events = events.concat(sched)
-    }
-
-    return events;
+    return { events: reads.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])), failed: false };
 }
 
 export interface SDVTeam {
@@ -629,13 +625,15 @@ export interface SDVTeam {
 export interface SDVTeamSeasonInformation {
     team: SDVTeam | null
     events: SDVGame[]
+    /** a schedule read failed: `events` is empty and there is no record, which is not a season with no games */
+    scheduleFailed?: boolean
     record?: string
     confRecord?: string
 }
 
 export async function retrieveTeamSeasonInformation(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<SDVTeamSeasonInformation> {
     const team = await retrieveTeam(teamId, league)
-    const schedule = await retrieveTeamSchedule(season, teamId, league);
+    const { events: schedule, failed } = await retrieveTeamSchedule(season, teamId, league);
     let wins = 0;
     let losses = 0;
     let ties = 0;
@@ -674,7 +672,8 @@ export async function retrieveTeamSeasonInformation(season: string | number, tea
     return {
         team,
         events: schedule,
-        record: formatRecord({ wins, losses, ties }),
+        ...(failed ? { scheduleFailed: true } : {}),
+        record: failed ? undefined : formatRecord({ wins, losses, ties }),
         confRecord: (confLosses + confWins + confTies) > 0 ? formatRecord({ wins: confWins, losses: confLosses, ties: confTies }) : undefined
     }
 }
@@ -929,9 +928,15 @@ export async function retrievePlayerPassPlays(season: number, espnId: string | n
     }
 }
 
+/**
+ * nfl/espn_pbp carries preseason games in the season under way (2026: 49 of them, `season_type` 1; none in the 2006-2025
+ * seasons read 2026-12-22), and every page on it says regular season and postseason, so its reads take 2 and up.
+ */
+const NFL_ESPN_PBP_NO_PRESEASON = { season_type__gte: '2' };
+
 /** one page of pass attempts keyed on `key`; throws on a failure or a truncated page */
 async function readPassPlays(season: number, key: 'pos_team_id' | 'def_pos_team_id' | 'passer_player_id', id: string | number, league: 'cfb' | 'nfl'): Promise<PassPlay[]> {
-    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
+    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', ...(league === 'nfl' ? NFL_ESPN_PBP_NO_PRESEASON : {}), select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
     const content = await requestTable<PassPlay>(league === 'nfl' ? 'espn_pbp' : 'pbp', {
         source: leagueSource(league), query,
         cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_PASS_PLAYS_TIMEOUT_MS,
@@ -956,6 +961,7 @@ export async function retrieveTeamFourthDowns(season: number, teamId: string | n
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     const query = new URLSearchParams({
         season: String(season), pos_team_id: String(teamId), 'start.down': '4', fourth_down_recommendation__isnull: 'false',
+        ...(league === 'nfl' ? NFL_ESPN_PBP_NO_PRESEASON : {}),
         select: FOURTH_DOWN_COLUMNS.join(','), limit: String(TEAM_FOURTH_DOWNS_LIMIT),
     });
     try {

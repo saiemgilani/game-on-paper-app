@@ -66,6 +66,23 @@ describe('Schedule panel: the NFL projection', () => {
         expect(projectedSchedule(events('12'), '12', none, null, NOW, 'nfl')!.projected).toBe(0);
     });
 
+    // the season's end by the real schedule rows; the playoff game is one of them relabelled, for the wording alone
+    test('nothing left to play: "no game scheduled" until the Super Bowl, then "finished"; playoff games are said to count', () => {
+        const at = (iso: string) => ({ season: 2026, now: Date.parse(iso) });
+        const finals = events('12').filter((g) => g.completed);
+        const s = projectedSchedule(finals, '12', ratings(), null, NOW, 'nfl')!;
+        expect(scheduleSummary('Kansas City', s, 'nfl', at('2027-01-12T12:00:00Z'))).toBe('Kansas City is 9-3, with no game scheduled.');
+        expect(scheduleSummary('Kansas City', s, 'nfl', at('2027-02-15T03:00:00Z'))).toBe('Kansas City is 9-3, with no game scheduled.');
+        expect(scheduleSummary('Kansas City', s, 'nfl', at('2027-02-16T12:00:00Z'))).toBe('Kansas City finished 9-3.');
+        const wk16 = events('12').find((g) => g.week === 16)!;
+        const p = projectedSchedule([...finals, { ...wk16, season_type: 'postseason' }], '12', ratings(), null, NOW, 'nfl')!;
+        expect(scheduleSummary('Kansas City', p, 'nfl', at('2027-01-12T12:00:00Z'))).toBe('Kansas City is 9-3 with 1 game to play. Expected wins in the 1 game with a projection: 0.51, the sum of the win probabilities, for a projected 9.5 wins, playoffs included.');
+    });
+
+    test('a season the table holds no game of: no panel, not "finished 0-0"', () => {
+        expect(projectedSchedule([], '12', ratings(), null, NOW, 'nfl')).toBeNull();
+    });
+
     test('ratingsByTeam keeps valid_games only when the read carried it (college rows stay as they were)', () => {
         const kc = SUMMARIES.find((r) => r.team_id === 12)!;
         expect(ratings().get('12')).toEqual({ net: kc.net_adj_epa, rank: kc.net_adj_epa_rank, games: 12 });
@@ -74,7 +91,7 @@ describe('Schedule panel: the NFL projection', () => {
 
     test("the panel: the NFL fit's slopes, league rank, NFL game links, and no projected-score column", async () => {
         const container = await AstroContainer.create();
-        const html = await container.renderToString(ProjectedSchedule, { props: { team: 'Kansas City', schedule: projectedSchedule(events('12'), '12', ratings(), null, NOW, 'nfl')!, league: 'nfl' } });
+        const html = await container.renderToString(ProjectedSchedule, { props: { team: 'Kansas City', schedule: projectedSchedule(events('12'), '12', ratings(), null, NOW, 'nfl')!, season: 2026, league: 'nfl' } });
         expect(html).toContain("the margin is 1.80 points with 4-5, 2.25 with 6-8 and 2.95 with 9 or more rated games (the fewer of the two teams'), for every 0.10 of difference");
         expect(html).toContain('plus 2.12 to the home team off a neutral site');
         expect(html).toContain('the normal curve at the margin over 12.77 points, a scale fit on which team won. No projection until both teams have 4 rated games.');
@@ -120,6 +137,8 @@ describe('slate sorts: the NFL', () => {
         expect(await prepareSlate(pageAstro('/nfl?sort=margin', { 'slate-sorts': true, 'nfl-slate-sorts': false }) as any, 'nfl', 2026, NFL_W13)).toBeUndefined();
         expect(nflCalls).toEqual([]);
         expect(await prepareSlate(pageAstro('/nfl', { 'nfl-slate-sorts': true }) as any, 'nfl', 2026, NFL_W13)).toEqual({ sort: 'live', ratings: null, unavailable: false });
+        // public: an anonymous viewer has the row with no override
+        expect(await prepareSlate(pageAstro('/nfl', {}) as any, 'nfl', 2026, NFL_W13)).toEqual({ sort: 'live', ratings: null, unavailable: false });
         const on = await prepareSlate(pageAstro('/nfl?sort=margin', { 'nfl-slate-sorts': true }) as any, 'nfl', 2026, NFL_W13);
         expect([on?.sort, on?.unavailable, on?.ratings?.size]).toEqual(['margin', false, 32]);
         // the games' own 2026, not summaryYearFor(2026) = 2025 under the mocked METRIC_YEAR

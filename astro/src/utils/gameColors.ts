@@ -182,7 +182,7 @@ export const GAME_COLOR_MIN_CONTRAST = 2.5;
 type TeamColorSource = { id?: unknown, team_id?: unknown, color?: string | null, alternateColor?: string | null, alt_color?: string | null } | null | undefined;
 
 /**
- * 'nfl-team-colors' (preview, ACC-2026-0378): NFL colours that ESPN's header gets wrong for a game chart, by ESPN team
+ * 'nfl-team-colors' (ACC-2026-0378): NFL colours that ESPN's header gets wrong for a game chart, by ESPN team
  * id, read before the team's own. Denver leads with its orange (ESPN lists navy first); Philadelphia's second colour is
  * its kelly green, not black, so a midnight-green-vs-navy or -black game has a colour that separates.
  */

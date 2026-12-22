@@ -157,7 +157,7 @@ const breadcrumbs: PageBreadcrumb[] = [
     {/* projSchedule is built only with 'cfb-projected-schedule' (NFL: 'nfl-projected-schedule') on; a team with no rating this season has no panel */}
     {projSchedule && (
         <div class="container mb-3" data-flag={league === 'nfl' ? 'nfl-projected-schedule' : undefined}>
-            <ProjectedSchedule team={cleanLocation(team)} schedule={projSchedule} league={league} />
+            <ProjectedSchedule team={cleanLocation(team)} schedule={projSchedule} season={Number(year)} league={league} />
         </div>
     )}
     {/* ledger is read only with 'cfb-schedule-effect' (or, on the NFL page, 'nfl-schedule-effect') on; rows that do not add

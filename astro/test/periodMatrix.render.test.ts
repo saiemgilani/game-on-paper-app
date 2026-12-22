@@ -103,13 +103,13 @@ describe('periodMatrix on real payloads', () => {
 
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-async function page(league: keyof typeof FIXTURES, flagOverrides: Record<string, boolean> = {}, edit = (_g: any) => {}) {
+async function page(league: keyof typeof FIXTURES, flagOverrides: Record<string, boolean> = {}, edit = (_g: any) => {}, preview = true) {
     const { retrieveProcessedGame } = await import('../src/resources/python');
     const id = league === 'cfb' ? 400869270 : 401872922;
     const game: any = await retrieveProcessedGame(id, 30, league);
     edit(game);
     const { default: Page } = await import('../src/components/game/GamePage.astro');
-    const html = await container.renderToString(Page, { props: { id, game, league }, locals: { league, preview: true, flagOverrides } as any });
+    const html = await container.renderToString(Page, { props: { id, game, league }, locals: (preview ? { league, preview, flagOverrides } : { league }) as any });
     return new JSDOM(html, { url: 'https://gameonpaper.com/game/1' });
 }
 
@@ -149,6 +149,12 @@ describe('the game page', () => {
         expect(shown).toEqual(periodMatrix({ ...g.advBoxScoreSpans, all: g.advBoxScore }, league === 'cfb' ? CFB : NFL).rows[0].cells.map((c) => c.shade));
         for (const td of matrix.querySelectorAll('td')) expect(td.getAttribute('style')).toBeNull();
         expect(matrix.querySelector('img')!.getAttribute('src')).toContain(`teamlogos/${logos}/`);
+    });
+
+    test.each(['cfb', 'nfl'] as const)('%s: public since 2026-12-22: a visitor with no preview or override gets both buttons and the pop-out', async (league) => {
+        const { document } = (await page(league, {}, undefined, false)).window;
+        expect(document.querySelectorAll('[data-period-matrix-open]')).toHaveLength(2);
+        expect(document.querySelector('dialog#period-matrix')).not.toBeNull();
     });
 
     test('flag off, or no quarter windows: no button and no matrix', async () => {

@@ -19,12 +19,6 @@ export const football = {
         selector: '[data-story-partial]', prs: [858],
         todo: 'no partial story is in sdv-db until the CFB game-story rebuild of 2007-13 and 2024 (42 games), which rides the CFB reprocess; then re-capture the Data API snapshot so pbp_partial is served',
     },
-    'nfl-team-colors': {
-        leagues: ['nfl'], routes: ['/nfl/game/401873112', '/nfl/game/401873114', '/nfl/game/401772906'], reads: [],
-        sources: ['the game\'s team colours: ESPN header and team_info, through utils/misc.ts pickNflGameColors'],
-        selector: null, prs: [841],
-        todo: 'no data-flag root: the colours ride every chart island, so read the flag-on shots against production\'s',
-    },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],
@@ -63,14 +57,6 @@ export const football = {
         routes: ['/nfl/year/2025/players/passing?sort=EPAplay_sd', '/nfl/year/2025/players/receiving?sort=boom_rate', '/nfl/year/2008/players/rushing?sort=EPAplay_p10'],
         reads: ['nfl/passing', 'nfl/rushing', 'nfl/receiving'],
         gates: ['owner-decision'], prs: [760],
-        todo: "the columns' definitions are behind 'nfl-metric-help': promote that one with it or before it",
-    },
-    'nfl-metric-help': {
-        leagues: ['nfl'],
-        routes: ['/nfl/year/2025/teams/offensive', '/nfl/year/2025/players/passing', '/nfl/year/2025/teams/drive-efficiency'],
-        reads: ['nfl/team_summaries', 'nfl/passing'], sources: ['utils/nflMetricHelp.ts (definitions, no new read)'],
-        selector: '[data-flag="nfl-metric-help"]', gates: ['owner-decision'], prs: [901],
-        todo: "the havoc definition lists examples, not the exact rule: check nfl-data's team summaries before naming it in full",
     },
     'nfl-leaderboard-division-filter': {
         leagues: ['nfl'],
@@ -149,10 +135,6 @@ export const football = {
         gates: ['owner-decision'], prs: [759],
         todo: "a Plus board without the opponent-adjusted drive rating until an NFL producer publishes fei_*; while 'gop-plus' is in preview the live check needs a Plus session",
     },
-    'nfl-pass-direction': {
-        leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/espn_pbp?season={season}'],
-        gates: ['owner-decision'], prs: [801],
-    },
     'nfl-team-breakdowns': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
         gates: ['owner-decision'], prs: [906],
@@ -186,15 +168,6 @@ export const football = {
         // the rushing half reads the season rushing row the page already loads (players/<id>/seasons); this adds usage_players
         leagues: ['cfb', 'nfl'], routes: ['/players/5197065?season=2025', '/nfl/players/3117251?season=2025'],
         reads: ['cfb/usage_players', 'nfl/usage_players'], gates: ['owner-decision'], prs: [855],
-    },
-    'nfl-projected-schedule': {
-        // the remaining games render only while the season is on; a past season shows its finals
-        leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2026/team/26', '/nfl/year/2025/team/12'], reads: ['nfl/team_summaries'],
-        sources: ['ESPN schedule'], gates: ['owner-decision', 'live-game-check'], prs: [803],
-    },
-    'nfl-slate-sorts': {
-        leagues: ['nfl'], routes: ['/nfl', '/nfl?sort=quality', '/nfl?sort=wp'], reads: ['nfl/team_summaries'],
-        sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [803],
     },
     'nfl-disagreed-results': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
@@ -259,10 +232,6 @@ export const football = {
         reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
         prs: [GOP_INBOX_PR],
     },
-    'quarter-heat-matrix': {
-        leagues: ['cfb', 'nfl'], routes: [`${CFB_FINAL}#period-matrix`, '/nfl/game/401772944#period-matrix'], reads: [],
-        sources: ['processor: GET /{league}/{id}/process (advBoxScoreSpans, advBoxScore)'], gates: ['owner-decision'], prs: [864, 901],
-    },
     'game-drive-summary': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary)'],
         gates: ['owner-decision'], prs: [812, 836, 840],
@@ -308,12 +277,6 @@ export const football = {
             '/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away'],
         reads: ['cfb/ratings'],
         prs: [855],
-    },
-    'matchup-notes-below': {
-        leagues: ['cfb', 'nfl'],
-        routes: ['/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333', '/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2', '/game/matchup'],
-        reads: [], sources: ["the page's own notes, moved (no read changes)"],
-        gates: ['owner-decision'], prs: [901],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read

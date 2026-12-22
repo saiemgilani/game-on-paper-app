@@ -80,10 +80,10 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     }
     // A render around a failed read is never cached: set(false), and an explicit no-store, since set(false) alone emits no
     // header and Workers Caching holds a header-less 200 ~2 h. The reads that return null only on failure (ledger,
-    // breakdowns, special teams, rating weeks, pass plays, game set, leaders) go through here, so the projected schedule's
+    // breakdowns, special teams, rating weeks, pass plays, game set, leaders) and a failed season schedule go through here, so the projected schedule's
     // maxAge further down can tell: a later cache.set({ maxAge }) re-enables Astro's cache (and its CDN-Cache-Control)
     // after a set(false), so it must not run once one of them has failed. Not yet here: vs-opponent (null on failure too),
-    // the tendencies and an empty season schedule, which can't yet tell a failure from no data.
+    // and the tendencies, which can't yet tell a failure from no data.
     let noStore = false;
     const dontCache = () => {
         noStore = true;
@@ -121,6 +121,8 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         Astro.cache.set(false);
         return { notFound: true };
     }
+    // no record and no Schedule panel around a failed read: never keep that render
+    if (teamSeason?.scheduleFailed) dontCache();
     // started before the player reads and awaited after them, so it overlaps them
     // instead of adding a round trip; it never rejects ([] on any failure). Flag
     // off: no request, and the player reads run exactly as before. The whole
@@ -237,7 +239,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     if (treeDegraded) dontCache();
     // Only project with ratings for the requested season.
     const projRatings = projScheduleOn ? ratingsByTeam(neighborRows.filter((r) => Number(r.season) === Number(year))) : null;
-    const projSchedule = projRatings ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now(), league) : null;
+    const projSchedule = projRatings && !teamSeason?.scheduleFailed ? projectedSchedule(teamSeason?.events ?? [], id, projRatings, splits ? scoringAverages(splits) : null, Date.now(), league) : null;
     // A failed leader read shows the no-photo image: keep that render out of the cache, as the game-set read does.
     const leaders = await leadersRead;
     if (leaders.failed) {

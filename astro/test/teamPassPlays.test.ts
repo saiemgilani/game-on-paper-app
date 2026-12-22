@@ -81,6 +81,8 @@ describe('retrievePlayerPassPlays', () => {
             expect(u.searchParams.get('pass_attempt')).toBe('true');
             expect(u.searchParams.get('select')?.split(',')).toEqual(PASS_PLAY_COLUMNS);
         }
+        // the NFL's table carries the preseason of the season under way, college's has none
+        expect(urls.map((u) => u.searchParams.get('season_type__gte'))).toEqual([null, '2']);
     });
 
     test('a failure, a body without a data array or a cut-short page is null; the NBA makes no read', async () => {
