@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { breakdownColumns } from '../src/utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS } from '../src/utils/specialTeamsPhase';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
-import { checkSample } from '../scripts/lib/evidence-samples.mjs';
+import { checkSample, compareLuckBoards } from '../scripts/lib/evidence-samples.mjs';
 
 const api = 'https://data.sportsdataverse.org/v1/';
 const samples = Object.values(FLAG_EVIDENCE).flatMap(e => (e.samples ?? []).map(sample => ({ e, sample })));
@@ -17,7 +17,7 @@ test('route samples only augment declared table reads and always bound the query
         if (sample.read === 'nfl/special_teams_phase') expect(SPECIAL_TEAMS_COLUMNS).toEqual(expect.arrayContaining(sample.metrics));
         const result = await checkSample(api, sample, async (url: string) => {
             const query = new URL(url).searchParams;
-            expect(query.get('limit')).toBe(sample.read === 'nfl/player_props' ? '300' : '1');
+            expect(query.get('limit')).toBe(sample.read === 'nfl/player_props' ? '300' : '2');
             for (const [key, value] of Object.entries(sample.filter)) expect(query.get(key)).toBe(String(value));
             expect(query.get('season')).toBe(String(sample.season));
             expect(query.get('select')?.split(',')).toEqual(sample.columns ?? ['season', ...Object.keys(sample.filter), ...sample.metrics]);
@@ -42,7 +42,7 @@ test('wrong rows and bad metrics cannot certify a sample, and values stay privat
     const good = await check([row]);
     expect(good.status).toBe('pass');
     expect(JSON.stringify(good)).not.toContain('0.384615');
-    for (const data of [[], [{ ...row, season: 2024 }], [{ ...row, team_id: 1 }],
+    for (const data of [[], [row, row], [{ ...row, team_id: [333] }], [{ ...row, luck_opp_fg_pct_def_rank: null }], [{ ...row, season: 2024 }], [{ ...row, team_id: 1 }],
         [{ ...row, luck_opp_fg_pct_def: 79 }], [{ ...row, luck_opp_fg_pct_def: null }], [{ ...row, luck_fumble_rec_pct_off: 'NaN' }]]) {
         expect((await check(data)).status).toBe('fail');
     }
@@ -50,10 +50,14 @@ test('wrong rows and bad metrics cannot certify a sample, and values stay privat
 
 test('props can have unmapped players and missing lines before a usable row', async () => {
     const sample = FLAG_EVIDENCE['nfl-props'].samples![0];
-    const row = { season: sample.season, ...sample.filter, athlete_id: 1, line: 0 };
+    const row = { ...Object.fromEntries(sample.columns!.map(k => [k, null])),
+        season: sample.season, ...sample.filter, athlete_id: 1, stat: 'pass_tds', line: 0 };
     const check = (data: unknown[]) => checkSample(api, sample, async () => ({ status: 200, body: { data } }));
     expect((await check([{ ...row, line: null }, row])).status).toBe('pass');
     expect((await check([{ ...row, line: null }, { ...row, athlete_id: null }])).status).toBe('fail');
+    expect((await check([{ ...row, line: 'NaN' }, row])).status).toBe('fail');
+    expect((await check([{ ...row, stat: 'unexpected' }])).status).toBe('fail');
+    expect((await check([{ ...row, athlete_id: -1 }])).status).toBe('fail');
     expect((await check(Array(300).fill(row))).status).toBe('fail');
 });
 
@@ -67,5 +71,33 @@ test('the complete NFL projections are required, including nullable columns', as
         expect((await check()).status).toBe('pass');
         Reflect.deleteProperty(row, columns.at(-1)!);
         expect((await check()).status).toBe('fail');
+    }
+});
+
+test('a truncated response cannot certify a single player release', async () => {
+    const sample = FLAG_EVIDENCE['cfb-player-war'].samples![0];
+    const data = JSON.parse(readFileSync(new URL('./fixtures/cfb-player-war.json', import.meta.url), 'utf8')).data
+        .filter((row: { player_id: number }) => row.player_id === 5164313);
+    const check = (meta: object) => checkSample(api, sample, async () => ({ status: 200, body: { data, ...meta } }));
+    expect((await check({ count: 1, next: null })).status).toBe('pass');
+    expect((await check({ count: 1, next: 'more' })).status).toBe('fail');
+    expect((await check({ count: 2, next: null })).status).toBe('fail');
+});
+
+test('the Luck preflight compares all fifteen new columns and the independent release rates and ranks', async () => {
+    const captured = JSON.parse(readFileSync(new URL('./fixtures/cfb-luck-contract.json', import.meta.url), 'utf8'));
+    const oracle = JSON.parse(readFileSync(new URL('./fixtures/cfb-luck.json', import.meta.url), 'utf8')).data;
+    for (const sample of FLAG_EVIDENCE['cfb-luck'].samples!) {
+        const full = captured.find((r: { season: number }) => r.season === sample.season);
+        const fixture = oracle[sample.season].filter((r: { team_id: number }) => r.team_id === full.team_id);
+        const check = (projection: object) => compareLuckBoards(api, sample, fixture, async (url: string) => {
+            const select = new URL(url).searchParams.get('select');
+            if (select) expect(select.split(',').sort()).toEqual(Object.keys(full).sort());
+            return { status: 200, body: { count: 1, data: [select ? projection : full], next: null } };
+        });
+        expect((await check(full)).matched).toBe(true);
+        expect((await check({ ...full, fumbles_off: full.fumbles_off + 1 })).matched).toBe(false);
+        expect((await check({ ...full, luck_fumble_rec_pct_off_rank: -1 })).matched).toBe(false);
+        expect((await check(fixture[0])).matched).toBe(false);
     }
 });

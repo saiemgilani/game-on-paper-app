@@ -41,6 +41,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrieveMatchupHistory: async () => [],
 }));
 
+import { nflGameProps } from '../src/resources/sdv/footballChecks';
 import { NFL_PROPS_OPTIONS, nflPropsBox, propsView } from '../src/utils/playerProps';
 import { FLAGS } from '../src/utils/features';
 import { PRO_VIEWER } from './helpers/viewers';
@@ -55,6 +56,18 @@ const ROWS: PropRow[] = [
     row(COKER, 29, 'Jalen Coker', 'rec_yds', 45.5), row(MAYFIELD, 27, 'Baker Mayfield', 'pass_yds', 330.5),
     row(MAYFIELD, 27, 'Baker Mayfield', 'rush_yds', 9.5), row(BENCH, 27, 'Bench Player', 'rec_yds', 20.5),
 ];
+
+test('the NFL reader rejects mismatched and truncated games before caching', () => {
+    const check = nflGameProps(2026, String(GAMES.nfl.id), 300);
+    const data = ROWS.map(prop => ({ ...prop, season: 2026, game_id: GAMES.nfl.id }));
+    expect(check({ data, count: data.length, next: null })).toBe(true);
+    expect(check({ data, next: 'more' })).toBe(false);
+    expect(check({ data: Array(300).fill(data[0]) })).toBe(false);
+    expect(check({ data: [{ ...data[0], game_id: GAMES.cfb.id }] })).toBe(false);
+    expect(check({ data: [{ ...data[0], season: 2025 }] })).toBe(false);
+    expect(check({ data: [{ ...data[0], line: 'N/A' }] })).toBe(false);
+    expect(check({ data: [{ ...data[0], line: null, athlete_id: null }] })).toBe(true);
+});
 
 let container: AstroContainer;
 const games: Partial<Record<Lg, any>> = {};
