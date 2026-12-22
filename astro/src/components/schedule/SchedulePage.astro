@@ -15,7 +15,7 @@ import DisagreedResults from "./DisagreedResults.astro";
 import { disagreedResultsOn, type PaperIndexGameRow } from "../../resources/disagreedResults";
 import Header from "../Header.astro"
 import Scripts from "../Scripts.astro"
-import { jsonLdScript, websiteJsonLd } from "../../utils/seo"
+import { jsonLdScript, scheduleTitle, websiteJsonLd } from "../../utils/seo"
 import { LEAGUES, leaguePath } from "../../utils/league"
 import { carryAdminParams } from "../../utils/adminView"
 import { SLATE_SORTS, redZoneNow, slateMetrics, sortSlate } from "../../utils/slateSort"
@@ -42,21 +42,14 @@ let { games } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const leagueName = LEAGUES[league].name;
 
-let titleParts: string[] = [];
-if (season) {
-    titleParts.push(`${season}`)
-}
-
-titleParts = titleParts.concat([leagueName, "Game on Paper"])
-
-const titleText = titleParts.join(" | ")
+const pageTitle = title || scheduleTitle({ league, season, seasontype, week })
 // Canonical/OG values. Astro.originPathname is the path the visitor requested
 // (Astro.url is the rewrite target once middleware maps /nfl/* onto these
 // routes), so this cannot drift from the real URL the way a hand-built prefix can.
 const canonicalUrl = new URL(Astro.originPathname ?? Astro.url.pathname, "https://gameonpaper.com").href
 const pageDescription = isScoreboard
     ? `Live ${leagueName.toLowerCase()} scoreboard with EPA per play, success rate, win probability and advanced box scores for every game.`
-    : `${leagueName} schedule with EPA per play, success rate, win probability and advanced stats for every game: ${titleText}.`
+    : `${pageTitle.replace(' | Game on Paper', '')}: EPA per play, success rate, win probability and advanced stats for every game.`
 
 
 games.sort((a: ESPNScheduleEvent, b: ESPNScheduleEvent) => {
@@ -205,7 +198,7 @@ if (compactRows && slateSort !== 'live') {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <SiteIcons />
-        <title>{title || titleText}</title>
+        <title>{pageTitle}</title>
         {/* The scoreboard and week pages are the most-shared URLs on the site but
             carried no description, canonical or OpenGraph tags at all, so posting
             gameonpaper.com anywhere rendered a bare link with no title or image.
@@ -215,7 +208,7 @@ if (compactRows && slateSort !== 'live') {
         <meta property="og:site_name" content="GameOnPaper.com">
         <meta property="og:type" content="website">
         <meta property="og:url" content={canonicalUrl}>
-        <meta property="og:title" content={title || titleText}>
+        <meta property="og:title" content={pageTitle}>
         <meta property="og:description" content={pageDescription}>
         <meta property="og:image" content="https://gameonpaper.com/assets/img/social-card.png">
         <meta property="og:image:width" content="1200">
@@ -223,7 +216,7 @@ if (compactRows && slateSort !== 'live') {
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:image" content="https://gameonpaper.com/assets/img/social-card.png">
         <meta name="twitter:site" content="@gameonpaper">
-        <meta name="twitter:title" content={title || titleText}>
+        <meta name="twitter:title" content={pageTitle}>
         <meta name="twitter:description" content={pageDescription}>
         {isScoreboard && <script type="application/ld+json" set:html={jsonLdScript([websiteJsonLd(league)])} />}
         <link href={assetUrl('/assets/css/bootstrap.min.css')} rel="stylesheet" crossorigin="anonymous">
@@ -240,7 +233,7 @@ if (compactRows && slateSort !== 'live') {
     <body>
         <Header />
         <div class="container mt-3">
-            <h1 class="visually-hidden">{title || titleText}</h1>
+            <h1 class="visually-hidden">{pageTitle}</h1>
             <ScheduleDropdown client:idle season={season} week={week} seasontype={seasontype} group={group} league={league} />
             {myTeamsLeague && showMyTeams && <MyTeamsFilter league={myTeamsLeague} />}
             {slateOn && (

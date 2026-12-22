@@ -56,7 +56,7 @@ const teamHref = (row: LadderTeamRow) => `/year/${row.season}/team/${row.team_id
 // phone's LCP 9 s on the first evidence run. DarkModeLogos' CSS still swaps in the dark and override logos.
 const logo = (row: LadderTeamRow) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${row.team_id}.png&h=40&w=40`;
 
-const title = season !== null ? `${conference} ${season}` : conference;
+const title = `${conference} Football${season !== null ? ` ${season}` : ''}: Team Rankings & Advanced Stats | Game on Paper`;
 const description = `${conference}${season !== null ? ` in ${season}` : ''}: its teams' opponent-adjusted EPA/play, ${thin.length === LADDER_METRIC_KEYS.length ? 'too few teams that season to rank among' : 'its rank among'} the season's Power or Group conferences, member schools and top defenses.`;
 const breadcrumbs: PageBreadcrumb[] = [
     ladderOn ? { title: "Conferences", url: "/conferences", active: false } : { title: "Conferences", active: false },

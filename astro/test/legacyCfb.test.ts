@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { legacyCfbTarget, staleRedirectTarget } from '../src/utils/legacyCfb';
 
@@ -6,6 +7,12 @@ describe('legacyCfbTarget', () => {
     for (const p of ['/cfb', '/cfb/', '/cfb/index']) {
       expect(legacyCfbTarget(p)).toBe('/');
     }
+  });
+
+  test('robots.txt lets crawlers fetch the old addresses, or they never see where they moved', () => {
+    const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
+    expect(robots).not.toMatch(/^Disallow:\s*\/cfb/m);
+    expect(robots.match(/^Disallow: \/admin$/gm)).toHaveLength(3);
   });
 
   test('legacy game links resolve (they 404d as /game/<id>/index.html)', () => {

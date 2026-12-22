@@ -104,7 +104,7 @@ describe('the Ratings panel on the season team page', () => {
         test(`flag off: byte for byte main's (${name})`, async () => {
             summaryRow = ALABAMA_2025;
             const html = await render(CFB, '333', locals);
-            expect(html).toContain('advanced stats');
+            expect(html).toContain('Advanced Stats');
             expect(html).not.toContain('cfb-ratings-shelf');
             await expect(normalize(html)).toMatchFileSnapshot(`./__ratings_shelf_byte_identity__/${name}.html`);
         });

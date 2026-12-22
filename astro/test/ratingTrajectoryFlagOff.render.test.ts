@@ -60,7 +60,7 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
             const { default: Page } = await import(/* @vite-ignore */ path);
             const html = await page.renderToString(Page, { params: { year: '2026', id: url.split('/').at(-1)! }, request: new Request(url), locals });
             expect(reads).toEqual([]);
-            expect(html).toContain('advanced stats');
+            expect(html).toContain('Advanced Stats');
             await expect(normalize(html)).toMatchFileSnapshot(`./__rating_trajectory_byte_identity__/${name}.html`);
         });
     }
