@@ -1,25 +1,30 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
-import { createClassComponent } from 'svelte/legacy';
+import { fromStore, writable } from 'svelte/store';
 import { expect, test } from 'vitest';
 import Dropdown from '../src/components/dropdowns/TeamMetricDropdown.svelte';
 import Graphic from '../src/components/nba/ShareGraphicBuilder.svelte';
 
-test('one mounted team dropdown follows a change of league and category', () => {
+test('one mounted team dropdown follows a change of league and category', async () => {
     const target = document.createElement('div');
-    const props = { league: 'cfb', season: 2025, category: 'offensive', metric: 'adj_off_epa' };
-    const app = createClassComponent({ component: Dropdown, target, props } as any);
+    const board = fromStore(writable({ league: 'cfb', category: 'offensive', metric: 'adj_off_epa' }));
+    const app = mount(Dropdown, { target, props: {
+        season: 2025, onChangeValue: () => {},
+        get league() { return board.current.league; },
+        get category() { return board.current.category; },
+        get metric() { return board.current.metric; },
+    } });
     const options = (label: string) => Array.from(target.querySelectorAll<HTMLOptionElement>(`[aria-label="${label}"] option`), o => o.value);
     try {
         expect(options('Season')).not.toContain('2002');
         expect(options('Metric')).toContain('adj_off_epa');
         const categories = options('Category');
-        flushSync(() => app.$set({ league: 'nfl', category: 'defensive', metric: 'adj_def_epa' }));
+        flushSync(() => { board.current = { league: 'nfl', category: 'defensive', metric: 'adj_def_epa' }; });
         expect(options('Season')).toContain('2002');
         expect(options('Category')).not.toEqual(categories);
         expect(options('Metric')).toContain('adj_def_epa');
         expect(options('Metric')).not.toContain('adj_off_epa');
-    } finally { app.$destroy(); }
+    } finally { await unmount(app); }
 });
 
 test('NBA 401909088 has one named preview image and no second canvas announcement', async () => {
