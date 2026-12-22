@@ -6,6 +6,7 @@
  * `{lg}.player_season_stats` (each team's athletes across every season, ~400 rows; the same read for every search).
  */
 import { retrieveRowsFrom } from './sdv';
+import { readDeadline } from '../utils/readDeadline';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import type { BasketballLeague } from '../utils/league';
@@ -43,9 +44,7 @@ class NameBudgetExpired extends Error {}
 
 /** `p`, or a rejection once `ms` pass: the budget covers the whole read (meta, KV, fetch), not just its fetch. */
 function within<T>(p: Promise<T>, ms: number): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new NameBudgetExpired(`past the ${ms} ms name budget`)), ms); });
-    return Promise.race([p, late]).finally(() => clearTimeout(timer));
+    return readDeadline(p, ms, () => new NameBudgetExpired(`past the ${ms} ms name budget`));
 }
 
 export interface BballSeasonSearch {

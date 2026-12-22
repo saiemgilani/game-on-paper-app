@@ -21,13 +21,18 @@ export function requireServedBuild(build, observed) {
     if (observed !== build) throw new Error('Serving build differs from the latest successful deploy. Do not use these grades.');
 }
 
-function deploy() {
+export function publishedIndex(sha = blob()) {
+    if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('No published index');
+    return JSON.parse(api('/git/blobs/' + sha, '-H', 'Accept: application/vnd.github.raw+json'));
+}
+
+export function latestDeployment() {
     return latestBuild(api('/actions/workflows/deploy.yml/runs?per_page=100', '--paginate', '--jq',
         '.workflow_runs[] | select(.head_branch=="main" and .conclusion=="success") | {updated_at,id,head_sha} | @json'));
 }
 
 export function livePublication(root) {
-    const build = deploy();
+    const build = latestDeployment();
     const git = (...args) => run('git', '-C', root, ...args);
     const check = () => {
         if (git('rev-parse', 'HEAD') !== build.split('-')[0] || git('status', '--porcelain', '--', 'src', 'scripts', 'test/stubs')) {
@@ -36,10 +41,9 @@ export function livePublication(root) {
     };
     check();
     const sha = blob();
-    if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('No published index');
-    const index = JSON.parse(api('/git/blobs/' + sha, '-H', 'Accept: application/vnd.github.raw+json'));
+    const index = publishedIndex(sha);
     return { build, index, verify() {
         check();
-        if (sha !== blob() || build !== deploy()) throw new Error('Publication or deployment changed. Retry.');
+        if (sha !== blob() || build !== latestDeployment()) throw new Error('Publication or deployment changed. Retry.');
     } };
 }

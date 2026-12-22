@@ -1,0 +1,58 @@
+import { currentDeployment } from './evidence-deployment.mjs';
+import { mergePreviewIndex } from './evidence-coverage.mjs';
+
+// Tested against CARD_MAX_AGE_MS in the admin vote gate (E10).
+export const maxAge = 48 * 60 * 60 * 1000;
+const production = 'production-preview';
+const buildId = /^[a-f0-9]{40}-\d+$/;
+
+function completeProduction(index, build) {
+    if (!buildId.test(build) || index.method !== production || index.commit !== build.split('-')[0]) return false;
+    const names = index.previewFlags;
+    const flags = index.flags ?? {};
+    return Array.isArray(names) && Object.keys(flags).length === names.length
+        && names.every(name => flags[name]?.method === production && flags[name].commit === index.commit)
+        && currentDeployment(index, build);
+}
+
+// Keep the age of the last full production measurement across partial and
+// local writes. A superseded run never writes the staged index. A deploy
+// during the push leaves the old build visible, and still fails the job.
+export function publicationIndex(old, run, partial) {
+    const next = partial ? mergePreviewIndex(old, run) : { ...run };
+    const full = !partial && run.method === production;
+    if (full) {
+        const first = Object.values(run.flags)[0];
+        const build = first?.servedVersions?.[first.routes?.[0]]?.[0];
+        if (!completeProduction(run, build)) {
+            throw new Error('Cannot stamp a mixed or unverified production measurement');
+        }
+        next.lastFullProduction = { build, generated_at: run.generated_at };
+    } else {
+        // Pre-marker indexes have no trustworthy build ID. Carry their
+        // oldest timestamp forward as a baseline until a full publication.
+        next.lastFullProduction = old.lastFullProduction ?? { generated_at: oldest(old) };
+    }
+    return next;
+}
+
+function oldest(index) {
+    const times = [index.generated_at, ...Object.values(index.flags ?? {}).map(card => card.generated_at)];
+    const time = Math.min(...times.map(t => Date.parse(t)));
+    return Number.isFinite(time) ? new Date(time).toISOString() : null;
+}
+
+// Health is separate from certification. The release check also needs
+// matching manifests and an independently observed production app_version.
+export function publicationHealth(index, latest, now = Date.now()) {
+    const stamp = index.lastFullProduction;
+    const measured = stamp ? stamp.generated_at : oldest(index);
+    const then = Date.parse(measured);
+    const age = now - then;
+    const stale = !Number.isFinite(age) || age < 0 || age > maxAge;
+    const observed = stamp?.build === latest && completeProduction(index, latest);
+    const status = stale ? 'stale' : observed ? 'matches latest deploy' : 'awaiting full production evidence';
+    const timestamp = Number.isFinite(then) ? new Date(then).toISOString() : 'unknown';
+    const build = buildId.test(stamp?.build ?? '') ? stamp.build : 'unverified';
+    return { status, stale, timestamp, build };
+}

@@ -1,0 +1,49 @@
+import { describe, expect, test } from 'vitest';
+import { CARD_MAX_AGE_MS } from '../src/utils/flagVotes';
+import { maxAge, publicationHealth, publicationIndex } from '../scripts/lib/evidence-health.mjs';
+
+// Deployment #950 overtook the #949 measurement. Both were distinct main builds.
+const commit = '631387ef675537a1f61e4bd0df005c4471465daa';
+const build = commit + '-51120507182';
+const generated_at = '2026-12-22T17:22:05.000Z';
+const time = Date.parse(generated_at);
+const route = '/nba/game/401909281';
+const method = 'production-preview';
+const card = { generated_at, method, commit, routes: [route], servedVersions: { [route]: [build] } };
+const run = { generated_at, method, commit, flags: { nba: card }, previewFlags: ['nba'] };
+
+describe('published evidence age', () => {
+    test('a full run matches only the measured deployment and ages out with E10', () => {
+        expect(maxAge).toBe(CARD_MAX_AGE_MS);
+        const full = publicationIndex({}, run, false);
+        expect(publicationHealth(full, build, time + maxAge)).toMatchObject({ status: 'matches latest deploy', build, stale: false });
+        expect(publicationHealth(full, build, time + maxAge + 1).stale).toBe(true);
+        expect(publicationHealth(full, build, time - 1).stale).toBe(true);
+        expect(publicationHealth(full, commit + '-1', time).status).toBe('awaiting full production evidence');
+        expect(() => publicationIndex({}, { ...run, flags: { nba: { ...card, servedVersions: {} } } }, false)).toThrow('unverified');
+        const incomplete = { ...full, previewFlags: ['nba', 'wnba'] };
+        expect(publicationHealth(incomplete, build, time).status).toBe('awaiting full production evidence');
+        expect(() => publicationIndex({}, incomplete, false)).toThrow('unverified');
+    });
+
+    test('partial writes and local fallback never move the production measurement clock', () => {
+        const full = publicationIndex({}, run, false);
+        const later = { ...run, generated_at: new Date(time + maxAge).toISOString() };
+        const partial = publicationIndex(full, later, true);
+        const local = publicationIndex(partial, { ...later, method: 'local-build' }, false);
+        expect(publicationHealth(local, build, time + maxAge).status).toBe('awaiting full production evidence');
+        for (const index of [local, partial]) {
+            expect(publicationHealth(index, build, time + maxAge + 1)).toMatchObject({ timestamp: generated_at, stale: true });
+        }
+    });
+
+    test('migration preserves the oldest card without attributing a legacy index to the new build', () => {
+        const old = '2026-12-22T07:52:46.565Z';
+        const legacy = { ...run, flags: { nba: { ...card, generated_at: old } } };
+        for (const index of [legacy, publicationIndex(legacy, run, true)]) {
+            expect(publicationHealth(index, build, time)).toMatchObject({ timestamp: old, build: 'unverified', stale: false });
+            expect(publicationHealth(index, build, time + maxAge).stale).toBe(true);
+        }
+        expect(publicationHealth({ ...run, generated_at: 'invalid' }, build, time).stale).toBe(true);
+    });
+});

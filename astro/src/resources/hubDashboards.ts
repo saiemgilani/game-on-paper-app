@@ -13,10 +13,18 @@ import { leagueSource, type BasketballLeague } from '../utils/league';
 const TTL = 6 * 60 * 60;
 const WAR_BOARD_SIZE = 25;
 
+/** A failed dashboard read omits just that section. */
+async function optionalRows<T>(read: Promise<T[]>): Promise<T[]> {
+    try {
+        return await read;
+    } catch {
+        return [];
+    }
+}
+
 export function retrieveWarLeaders(league: BasketballLeague, season: number): Promise<WarRow[]> {
-    return retrieveRowsFrom<WarRow>(leagueSource(league), 'player_war',
-        { season: String(season), select: 'player_id,player_name,team_id,war,min', order: '-war', limit: String(WAR_BOARD_SIZE) }, TTL, false, NBA_READ_TIMEOUT_MS)
-        .catch(() => []);
+    return optionalRows(retrieveRowsFrom<WarRow>(leagueSource(league), 'player_war',
+        { season: String(season), select: 'player_id,player_name,team_id,war,min', order: '-war', limit: String(WAR_BOARD_SIZE) }, TTL, false, NBA_READ_TIMEOUT_MS));
 }
 
 const SCHEDULE = 'game_id,game_date,season_type,type_abbreviation,status_type_name,status_type_completed,home_id,away_id,home_abbreviation,away_abbreviation,home_score,away_score';
@@ -24,21 +32,18 @@ const SCHEDULE = 'game_id,game_date,season_type,type_abbreviation,status_type_na
 // serve one browser-chosen team; a per-team summary table on the Data API if the read shows up in render time.
 export function retrieveFollowSchedule(league: BasketballLeague, season: number): Promise<FollowScheduleRow[]> {
     const cols = BASKETBALL[league].currentMembers ? `${SCHEDULE},home_current_rank,away_current_rank` : SCHEDULE; // the pro tables have no poll
-    return retrieveRowsFrom<FollowScheduleRow>(BASKETBALL[league].gamesSource, 'schedule', { season: String(season), select: cols, limit: '50000' }, TTL, false, NBA_READ_TIMEOUT_MS)
-        .catch(() => []);
+    return optionalRows(retrieveRowsFrom<FollowScheduleRow>(BASKETBALL[league].gamesSource, 'schedule', { season: String(season), select: cols, limit: '50000' }, TTL, false, NBA_READ_TIMEOUT_MS));
 }
 
 /** The pros' latest season_standings snapshot (one row per team and day; two days' rows at most, the latest kept). */
 export async function retrieveFollowStandings(league: BasketballLeague, season: number): Promise<FollowStandingRow[]> {
-    const rows = await retrieveRowsFrom<FollowStandingRow & { as_of_date: string }>(leagueSource(league), 'season_standings',
-        { season: String(season), select: 'as_of_date,team_id,conference,wins,losses,seed', order: '-as_of_date', limit: '60' }, TTL, false, NBA_READ_TIMEOUT_MS)
-        .catch(() => []);
+    const rows = await optionalRows(retrieveRowsFrom<FollowStandingRow & { as_of_date: string }>(leagueSource(league), 'season_standings',
+        { season: String(season), select: 'as_of_date,team_id,conference,wins,losses,seed', order: '-as_of_date', limit: '60' }, TTL, false, NBA_READ_TIMEOUT_MS));
     return rows.filter((r) => r.as_of_date === rows[0].as_of_date);
 }
 
 /** Every team's team_strength row for the season (college: ~365 teams). */
 export function retrieveFollowStrength(league: BasketballLeague, season: number): Promise<FollowStrengthRow[]> {
-    return retrieveRowsFrom<FollowStrengthRow>(leagueSource(league), 'team_strength',
-        { season: String(season), select: 'team_id,wins,losses,adj_net_rtg_rank', limit: '500' }, TTL, false, NBA_READ_TIMEOUT_MS)
-        .catch(() => []);
+    return optionalRows(retrieveRowsFrom<FollowStrengthRow>(leagueSource(league), 'team_strength',
+        { season: String(season), select: 'team_id,wins,losses,adj_net_rtg_rank', limit: '500' }, TTL, false, NBA_READ_TIMEOUT_MS));
 }

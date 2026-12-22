@@ -40,8 +40,14 @@ const GAME_ID_RE = /\/game\/(\d+)/;
 
 /** The Plus gates' entitlement check, every request (resources/pro.ts plusViewer: its KV rows held briefly per isolate).
  *  A KV failure is reported and reads as no entitlement. */
-function readPlusViewer(cookieHeader: string | null) {
-  return plusViewer(cookieHeader, getSecret('PRO_COOKIE_SECRET')).catch((err) => { captureException(err); return null; });
+async function readPlusViewer(cookieHeader: string | null) {
+  const secret = getSecret('PRO_COOKIE_SECRET');
+  try {
+    return await plusViewer(cookieHeader, secret);
+  } catch (err) {
+    captureException(err);
+    return null;
+  }
 }
 
 /**
