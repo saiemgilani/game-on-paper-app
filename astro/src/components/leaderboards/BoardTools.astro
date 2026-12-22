@@ -1,0 +1,12 @@
+---
+/**
+ * 'leaderboards-v2': a season board's extra menus (class, conference or division, Qualified) and its Chart This button on
+ * one wrapping line, so on a phone they take a row or two and not one each. Off: the slot as it is, no wrapper.
+ */
+interface Props {
+    on: boolean
+}
+
+const { on } = Astro.props;
+---
+{on ? <div class="d-flex flex-wrap gap-2 align-items-start justify-content-md-end" data-flag="leaderboards-v2"><slot /></div> : <slot />}

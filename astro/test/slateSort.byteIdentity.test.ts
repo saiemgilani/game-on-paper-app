@@ -4,6 +4,7 @@
 // (fixtures/README.md); this file imports nothing from src/ that the change added, so with its test helper
 // (helpers/liveSlate.ts) it runs unchanged on both. nfl.html was refreshed once, for the border legend's NFL rows
 // (Gray and Green only; test/scoreboardLegend.render.test.ts), the only byte difference.
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -53,7 +54,7 @@ async function scoreboard(league: 'cfb' | 'nfl', games: any[], path: string, loc
 // 'cfb-conference-ladder' is public and adds a Conferences entry to the college header, and 'championship-gold-contrast'
 // (on) marks the title games' gold, and 'image-fallback' (on) adds the Footer's script, so main's page turns all three off
 // by override
-const MAIN = { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } };
+const MAIN = { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } };
 describe('slate-sorts off: the scoreboards are main\'s, byte for byte', () => {
     test('[cfb] pregame slate, no parameter', async () => {
         await expect(await scoreboard('cfb', CFB, '/', MAIN)).toMatchFileSnapshot('./__slate_sort_byte_identity__/cfb-pre.html');
@@ -65,6 +66,6 @@ describe('slate-sorts off: the scoreboards are main\'s, byte for byte', () => {
         await expect(await scoreboard('cfb', CFB_LIVE, '/?sort=wp', MAIN)).toMatchFileSnapshot('./__slate_sort_byte_identity__/cfb-live.html');
     });
     test('[nfl] week 13 finals, ?sort=margin is never read', async () => {
-        await expect(await scoreboard('nfl', NFL, '/nfl?sort=margin', { flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false } })).toMatchFileSnapshot('./__slate_sort_byte_identity__/nfl.html');
+        await expect(await scoreboard('nfl', NFL, '/nfl?sort=margin', { flagOverrides: { 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } })).toMatchFileSnapshot('./__slate_sort_byte_identity__/nfl.html');
     });
 });

@@ -63,6 +63,17 @@ export function conferenceOptions(rows: readonly ConferenceRow[], column?: 'divi
     return names.sort((a, b) => a.localeCompare(b)).map((name) => ({ slug: conferenceSlug(name), name, ...(column ? { column } : {}) }));
 }
 
+/**
+ * The NFL's options: its two conferences, then its eight divisions, as the producer names them. Fixed since the 2002
+ * realignment, the boards' first season, so they are not read from the API: a slow or failed read can neither hold the
+ * board nor drop a `?conference=` from it.
+ */
+const NFL_CONFERENCES = ['AFC', 'NFC'];
+export const NFL_FILTER_OPTIONS: ConferenceOption[] = [
+    ...conferenceOptions(NFL_CONFERENCES.map((conference) => ({ conference }))),
+    ...conferenceOptions(NFL_CONFERENCES.flatMap((c) => ['East', 'North', 'South', 'West'].map((d) => ({ division: `${c} ${d}` }))), 'division'),
+];
+
 export interface BoardFilter {
     conference?: ConferenceOption;
     tier?: Tier;

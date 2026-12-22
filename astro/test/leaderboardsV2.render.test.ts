@@ -157,7 +157,7 @@ describe('team boards, flag on', () => {
         expect(teamReads[0].extraColumns).toEqual(['EPAplay_off_n']);
         expect(averageReads).toEqual([{ season: 2025, entity: 'team', category: 'team_summaries', league: 'nfl' }]);
         // every Plays cell is the row's own sample
-        for (const t of fx.nfl.team_summaries) expect(html).toContain(`<td class="text-center" colspan="1">${t.EPAplay_off_n}</td>`);
+        for (const t of fx.nfl.team_summaries) expect(html).toContain(`<td class="text-center" colspan="1">${t.EPAplay_off_n.toLocaleString('en-US')}</td>`);
         expectAligned(html);
     }, 60_000);
 
@@ -334,5 +334,28 @@ describe('player boards', () => {
         expect(greyCells(html)).toEqual([]);
         expect(playerReads).toHaveLength(1);
         expect(averageReads).toEqual([]);
+    }, 60_000);
+});
+
+// phones: each menu had a line of its own, which put the first row near the bottom of the screen
+describe('the menus share lines, so the table starts where the public board\'s does', () => {
+    const chart = { 'chart-builder-v2': true, 'chart-builder-players': true };
+    test('on: short placeholders, and the extra menus and Chart This in one wrapping line', async () => {
+        for (const [html, ids] of [
+            [await passing('', { ...ON, ...chart }), ['lb-nfl-filter', 'lb-qualified', 'lb-chart-this']],
+            [await teams('nfl', 'offensive', 'EPAplay_off', '', { ...ON, ...chart }), ['lb-nfl-filter', 'lb-chart-this']],
+        ] as const) {
+            const tools = html.slice(html.indexOf('<div class="d-flex flex-wrap gap-2'), html.indexOf('<thead>'));
+            for (const id of ids) expect(tools, id).toContain(`id="${id}"`);
+            expect(html).not.toContain('Choose Season...');
+            expect(html).toMatch(/<div class="col-auto mb-3">\s*<select[^>]*aria-label="Season"/);
+        }
+    }, 60_000);
+    test('off: the public menus as they were, with no wrapper', async () => {
+        for (const html of [await passing('', { 'leaderboards-v2': false }), await teams('nfl', 'offensive', 'EPAplay_off', '', {})]) {
+            expect(html).toContain('Choose Season...');
+            expect(html).toContain('col-lg-auto mb-3');
+            expect(html).not.toContain('d-flex flex-wrap gap-2 align-items-start');
+        }
     }, 60_000);
 });

@@ -1,5 +1,6 @@
 // TFD-3 'slate-sorts': the sort orders, the game-quality index and the red-zone row, on the real 2026 championship-week
 // CFB slate with the real 2026 net adjusted EPA of every rated team (fixtures/README.md).
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -181,7 +182,7 @@ const pageAstro = (path: string, locals: any) => {
 /** As pages/index.astro does it: the slate read in the page's frontmatter, then SchedulePage with its result. */
 async function scoreboardPage(league: 'cfb' | 'nfl', games: any[], path: string, on: boolean, flags: Record<string, boolean> = {}) {
     const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
-    const locals = { league, flagOverrides: { 'slate-sorts': on, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...flags } } as any; // 'image-fallback' (on) off: main's captures predate its script
+    const locals = { league, flagOverrides: { 'slate-sorts': on, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, ...flags } } as any; // 'image-fallback' (on) off: main's captures predate its script
     const page = pageAstro(path, locals);
     const slate = await prepareSlate(page as any, league, 2026, structuredClone(games));
     const html = normalize(await container.renderToString(SchedulePage, {
