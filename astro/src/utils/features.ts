@@ -22,5 +22,5 @@
 
 // Add flags in features/flags/states/<owner>.ts. Evidence is loaded separately.
 export type { FeatureState } from '../features/flags/types';
-export { FLAGS, PREVIEW_FLAG_NAMES, isFlagName, type FlagName, type FlagOwner } from '../features/flags/registry';
+export { FLAGS, PREVIEW_FLAG_NAMES, isFlagName } from '../features/flags/registry';
 export * from '../features/flags/resolve';
