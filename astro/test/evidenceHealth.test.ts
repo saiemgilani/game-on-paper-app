@@ -19,6 +19,7 @@ describe('published evidence age', () => {
         expect(publicationHealth(full, build, time + maxAge)).toMatchObject({ status: 'matches latest deploy', build, stale: false });
         expect(publicationHealth(full, build, time + maxAge + 1).stale).toBe(true);
         expect(publicationHealth(full, build, time - 1).stale).toBe(true);
+        expect(publicationHealth(full, build, time + 100, time + 1).status).toBe('awaiting full production evidence');
         expect(publicationHealth(full, commit + '-1', time).status).toBe('awaiting full production evidence');
         expect(() => publicationIndex({}, { ...run, flags: { nba: { ...card, servedVersions: {} } } }, false)).toThrow('unverified');
         const incomplete = { ...full, previewFlags: ['nba', 'wnba'] };
