@@ -50,13 +50,20 @@ describe('basketball game page: reserved boxes for client-only islands', () => {
         expect(line(island)).toBeUndefined();
         expect(island).toContain('aspect-ratio: 2 / 1');
         const gei = Number(prop(island, 'gei')), leads = prop(island, 'leadChanges'), swing = Number(prop(island, 'maxSwingPts'));
-        expect(Number.isFinite(gei) && leads != null && Number.isFinite(swing)).toBe(true);
+        expect({ gei, leadChanges: Number(leads), maxSwingPts: swing }).toEqual({
+            gei: EXCITEMENT.gei, leadChanges: EXCITEMENT.leadChanges, maxSwingPts: EXCITEMENT.maxSwingPts,
+        });
+        // The shared Svelte heading and odds note are football-only.
+        expect(prop(island, 'showOdds')).toBe('false');
         const before = html.slice(0, html.indexOf(island));
         expect(before).toContain('data-flag="bball-gei"');
         expect(before.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')).toContain(
             `Game Excitement Index: ${gei.toFixed(2)} | Lead changes: ${leads} | Biggest WP swing: ${Math.round(swing)}% | Download Chart`);
         expect(html.match(/id="wp-download"/g)).toHaveLength(1);
-        expect(before).toMatch(/id="wp-download"[^>]+aria-disabled="true"/);
+        const download = before.match(/<a [^>]*id="wp-download"[^>]*>/)?.[0];
+        for (const attr of ['aria-disabled="true"', 'tabindex="-1"', 'pointer-events: none', 'onclick="return false"']) {
+            expect(download).toContain(attr);
+        }
     });
     test("'bball-gei' off: the line is the download link alone", async () => {
         prep.mockResolvedValueOnce({ game: game() });
