@@ -246,7 +246,7 @@ const matrix = isFeatureEnabled('quarter-heat-matrix', Astro.locals)
     ? periodMatrix({ ...(game.advBoxScoreSpans ?? {}), all: game.advBoxScore } as Record<string, any>, [game.teamInfo.away.id, game.teamInfo.home.id])
     : null;
 const showMatrix = matrix !== null && hasPeriods(matrix);
-// 'game-drive-summary' (preview, G2): a condensed Drive Summary at the top of the Drives panel, one row per team for the
+// 'game-drive-summary' (G2): a condensed Drive Summary at the top of the Drives panel, one row per team for the
 // whole game, from the payload's driveSummary (Jack 2026-12-13: not in Team Stats). Server-rendered, no island prop.
 // Off, or a payload without the summary (an older copy): no table.
 const driveLines = isFeatureEnabled('game-drive-summary', Astro.locals) ? driveSummaryLines(game.driveSummary, [game.teamInfo.away.id, game.teamInfo.home.id]) : null;

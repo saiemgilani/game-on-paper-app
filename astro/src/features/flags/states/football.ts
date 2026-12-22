@@ -128,8 +128,8 @@ export const football = {
     // college from cfb.schedule's postseason rows (the CFP championship from 2014; the BCS title game 2004-2013 by its note,
     // with 2004, 2005 and 2007 pinned by game id), the NFL's Super Bowl from nfl.schedule joined to nfl.espn_schedule.
     // Gated in middleware (isChampionsPath). The Seasons menu lists the page and the sitemap carries it only once the flag
-    // is public, so preview renders keep main's bytes. Off: both paths are the site's 404.
-    'champions': 'preview',
+    // is public. Off: both paths are the site's 404. On (owner 2026-12-22, with Akshay's agreement).
+    'champions': 'on',
     // The Form page (S1, owner 2026-12-15): /year/<y>/form, /form and the /nfl twins rank players by EPA/play or success
     // rate over their last 50 to 300 dropbacks, carries or targets, and offenses over their last 150 or 300 plays, as
     // Hottest, Most Improved (then the biggest drops) or Coldest, against the window before, their form entering the season
@@ -182,8 +182,10 @@ export const football = {
     // /year/<y>/teams/fourth-downs, a free board of the FBS teams' fourth-down decisions from cfb.team_tendencies, ranked
     // here (resources/sdv.ts retrieveCfbFourthDowns; cfb.team_summaries has no fourth_go_* columns). Off: the routes 404 and
     // the category menu does not offer them, as today.
+    // 'cfb-fourth-downs' on (owner 2026-12-22, with Akshay's agreement): free, like the NFL's board; Plus keeps the
+    // decision search (/plus/fourth-downs).
     'cfb-situational': 'preview',
-    'cfb-fourth-downs': 'preview',
+    'cfb-fourth-downs': 'on',
     // S10 (parity C2, NM-0300): the college Luck board, /year/<y>/teams/luck: the share of its own fumbles a team kept, the
     // share of opponents' fumbles it took and its opponents' field-goal percentage, the public NFL Luck board's three columns
     // from cfb.team_summaries, each with the producer's rank. A free board, as the NFL's is. Off: the route 404s and the
@@ -421,8 +423,8 @@ export const football = {
     // N10 (parity Q3, "also add the division filter"): an All NFL / AFC / NFC / division select on the NFL season and week
     // player boards, read from ?conference=<slug> as the college filter is (utils/conferenceFilter.ts: a division option
     // filters the rows' `division` column), each row's conference and division in that season. Off: the parameter is not
-    // read on the NFL and the boards and their reads are today's.
-    'nfl-leaderboard-division-filter': 'preview',
+    // read on the NFL and the boards and their reads are today's. On (owner 2026-12-22, with Akshay's agreement).
+    'nfl-leaderboard-division-filter': 'on',
     // Leaderboards v2 (roadmap S5 + S5.7, owner 2026-12-15) on the football season boards, both leagues. The team boards
     // read from team_summaries open with an "FBS Avg" / "NFL Avg" row (the producer's league_averages mean); a Plays column
     // carries the producer's sample behind the sorted column where it publishes one (`<metric>_n`). The player season
@@ -495,7 +497,8 @@ export const football = {
     // Off: the Drives panel is unchanged. One game's own drives on that game's page, a per-game value, so free under the
     // Plus rule (owner 2026-12-07). It was a full table in Team Stats ('on' 2026-12-12); back to preview and moved here
     // (owner 2026-12-13, Jack: not needed in Team Stats, condense it into Drives).
-    'game-drive-summary': 'preview',
+    // On (owner 2026-12-22, with Akshay's agreement).
+    'game-drive-summary': 'on',
     // G4: a game in play (ESPN state 'in') gets an "Updated <time>" line under its header status: when /process built the data on the
     // page (the payload's `updatedAt`), localized like the season boards' "Last updated" stamp (utils/freshness.ts).
     // No in-place reload. The downloaded WP image's "| Updated" footer (utils/chartExport.ts) shows the same time only
@@ -533,7 +536,8 @@ export const football = {
     'official-team-box': 'on',
     // Full-game penalties by unit in Team Stats. Each team keeps ESPN's official
     // totals. A split requires complete play attribution and matching counts and yards.
-    'penalty-breakdown': 'preview',
+    // On (owner 2026-12-22, with Akshay's agreement).
+    'penalty-breakdown': 'on',
     // G16: the game page's Team Stats panel gets an All / Non-garbage toggle beside "Show only" (full game, college games
     // with garbage time: the processor's advBoxScoreNonGarbage, sportsdataverse-py's flag_garbage_time margins), and its
     // Overall box gets a Def Run Stop Rate row (its Power Success Rate row was dropped 2026-12-13, Jack: almost always 0%
@@ -707,7 +711,8 @@ export const football = {
     // ACC-2026-0382 (Jack's feedback, football half; the basketball boards group with fmtInt, #837). One rule:
     // utils/misc.ts groupCount (toLocaleString('en-US')), reached through formatPlayerMetric's and formatPlayerAxis's
     // `group`. The game page's box score and play-by-play are per-game lines and stay as they are.
-    'football-count-grouping': 'preview',
+    // On (owner 2026-12-22, with Akshay's agreement).
+    'football-count-grouping': 'on',
     // CFBE-2 (ACC-2026-0296), Matchup Builder v2, CFB only: a site selector (neutral, at the home team, at the away team),
     // the margin and win probability with home field on a home site, a projected score for each team from the margin
     // plus sdv-py's point total (resources/sdv.ts calculatePredictedTotal, on cfb.ratings' full-season ratings and
@@ -715,8 +720,8 @@ export const football = {
     // route step (routes/matchup.ts readMatchupRatings); a failed or cut-short read shows "unavailable" and turns the page
     // no-store. Off: the builder renders
     // byte for byte as before (test/matchupBuilderV2.byteIdentity.test.ts), no cfb.ratings read, and a site in the URL
-    // changes nothing.
-    'cfb-matchup-builder-v2': 'preview',
+    // changes nothing. On (owner 2026-12-22, with Akshay's agreement): free.
+    'cfb-matchup-builder-v2': 'on',
     // ACC-2026-0410: the Matchup Builder's notes (games counted, data source, sample, method) move from above the
     // projection to under the matchup tables, both leagues; before two team-seasons are picked they sit under the
     // prompt. Off: the notes are where they are today.
