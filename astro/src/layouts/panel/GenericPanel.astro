@@ -7,9 +7,6 @@ interface Props {
     class?: string
     /** a method note shown as a hover on the title (IF-3); omitted, the markup is unchanged */
     hint?: string
-    /** whether the panel-controls slot has content; pass it when the slot's content is conditional, since
-     *  Astro.slots.has is true for a slot whose expression renders nothing. Omitted: the slot decides */
-    controls?: boolean
 }
 
 // `class` is a reserved word and cannot be a binding name, so it aliases to
@@ -17,7 +14,7 @@ interface Props {
 const { id, title, show, class: className, hint } = Astro.props;
 // a control beside the title (title left, control right, as the team profile's
 // season picker); a panel without one renders exactly as before
-const controls = Astro.props.controls ?? Astro.slots.has('panel-controls');
+const controls = Astro.slots.has('panel-controls');
 ---
 
 <div class:list={["panel-group", className]} id={`${id}-panel`}>

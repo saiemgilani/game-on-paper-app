@@ -526,7 +526,8 @@ export const football = {
     // utils/quarterEpa.ts), final games only, and only when the game's net EPA lands within two touchdowns of the final
     // margin and no snap is missing its EPA. Off: the panel is the linescore and the plays, as today.
     'quarter-epa': 'on',
-    // G1 (owner 2026-12-15): the game page's Team Stats panel gets a View select, Tables or By period. By period is one
+    // G1 (owner 2026-12-15): a "By period" button above Team Stats' Binion box opens a pop-out over the page (G30,
+    // ACC-2026-0422; a View select in the panel's heading before that). It is one
     // table of every window at once (Q1-Q4, OT when played, both halves, the game) for eight team metrics, each cell
     // shaded by the team's margin over its opponent in that window, never by a season percentile (utils/periodMatrix.ts).
     // Final and live games; a payload with no quarter window gets neither. Off: the panel is as today.
@@ -693,11 +694,11 @@ export const football = {
     // byte for byte as before (test/matchupBuilderV2.byteIdentity.test.ts), no cfb.ratings read, and a site in the URL
     // changes nothing.
     'cfb-matchup-builder-v2': 'preview',
-    // ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating
     // ACC-2026-0410: the Matchup Builder's notes (games counted, data source, sample, method) move from above the
     // projection to under the matchup tables, both leagues; before two team-seasons are picked they sit under the
     // prompt. Off: the notes are where they are today.
     'matchup-notes-below': 'preview',
+    // ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating
     // the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts).
     // Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS
     // (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: the page byte for byte.

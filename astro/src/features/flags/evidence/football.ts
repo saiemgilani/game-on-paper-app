@@ -244,7 +244,7 @@ export const football = {
     },
     'quarter-heat-matrix': {
         leagues: ['cfb', 'nfl'], routes: [`${CFB_FINAL}#period-matrix`, '/nfl/game/401772944#period-matrix'], reads: [],
-        sources: ['processor: GET /{league}/{id}/process (advBoxScoreSpans, advBoxScore)'], gates: ['owner-decision'], prs: [864],
+        sources: ['processor: GET /{league}/{id}/process (advBoxScoreSpans, advBoxScore)'], gates: ['owner-decision'], prs: [864, 901],
     },
     'game-drive-summary': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary)'],

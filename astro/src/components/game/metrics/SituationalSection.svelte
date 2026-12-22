@@ -22,7 +22,8 @@ const EMPTY_PROCESSED_BOX_SCORE = {
 // page's sticky "Show only" bar drives the span; omitted, the markup is unchanged
 // spanKeys, spansUrl: 'lean-game-html' (utils/leanGameHtml.ts) -- advBoxScoreSpans holds the Game box only, spanKeys
 // every span's key, and the rest load from spansUrl on the first pick; omitted, every span is in advBoxScoreSpans
-const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null } = $props();
+// byPeriod: 'quarter-heat-matrix' -- the button that opens the By period pop-out (utils/periodMatrixView.ts wires it)
+const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null, byPeriod = false } = $props();
 const tab = (t: string) => (phoneTabs ? t : undefined);
 const availableSpans = ((spanKeys ?? Object.keys(advBoxScoreSpans)) as string[]).map(parseSpan).filter(p => !!p)
 let spans: Record<string, any> = $state.raw(advBoxScoreSpans);
@@ -117,7 +118,11 @@ $effect(() => {
         <button type="button" class="btn btn-sm btn-outline-secondary" class:active={garbageOut} aria-pressed={garbageOut} title="Leaves out plays run with the margin past 43, 37, 27 and 21 points in the first to fourth quarters (overtime uses the fourth's)" onclick={() => (garbageOut = true)}>Non-garbage</button>
     </div>
     {/if}
+    {#if byPeriod}{@render periodButton('d-none d-md-inline-block')}{/if}
 </div>
+{#snippet periodButton(cls: string)}
+    <button type="button" class="btn btn-sm btn-outline-secondary {cls}" aria-haspopup="dialog" aria-controls="period-matrix" data-period-matrix-open data-flag="quarter-heat-matrix">By period</button>
+{/snippet}
 {#snippet officialBox()}
     {#if officialTeam && selectedSpan == "all" && !showingNonGarbage}
     <TeamMetricsTable
@@ -142,6 +147,11 @@ $effect(() => {
     <div class="col-md-4 ms-sm-auto col-lg-4">
         <!-- a phone stacks the columns, so the familiar Box Score leads there (#540 review); from md up it heads column 2 -->
         <div class="d-md-none" data-ptab={tab("box")}>{@render officialBox()}</div>
+        {#if byPeriod}
+        <!-- from md up it sits in the "Show only" row above, so the three columns' headings stay level. The class goes on the button: the
+             phone layout lifts the "box" blocks without .d-md-none to the top (GamePhoneBlock.astro), this one with the Binion box -->
+        <div data-ptab={tab("box")}>{@render periodButton('d-md-none mb-2')}</div>
+        {/if}
         <BinionBoxScore phoneTab={tab("box")} season={season} advancedBoxScore={selectedBoxScore} percentiles={percentiles} league={league} span={showingNonGarbage ? "non-garbage" : selectedSpan} runRows={runRows} />
         <TeamMetricsTable
             title="Expected Points"
