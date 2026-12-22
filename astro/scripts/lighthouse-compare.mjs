@@ -101,6 +101,11 @@ if (!PRESETS.every((p) => p === 'mobile' || p === 'desktop')) usage(`unknown pre
 if (opt['backend-cmd'] && !opt['python-url']) usage('--backend-cmd needs --python-url (the address it serves)');
 // file names derive from routes (the stems visual-check.mjs and walkthrough.mjs use too)
 const slug = slugger(routes);
+const ownerRoute = '/admin/access?admin_view=preview';
+// Never let the temporary owner cookie affect public routes in the same comparison.
+const recordingGroups = routes.includes(ownerRoute)
+  ? [[ownerRoute], routes.filter(r => r !== ownerRoute)].filter(group => group.length)
+  : [routes];
 
 const git = (...args) => execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8' }).trim();
 const sha = { base: git('rev-parse', `${opt.base}^{commit}`), head: git('rev-parse', `${opt.head}^{commit}`) };
@@ -256,7 +261,7 @@ function prepareTree(name) {
   rmSync(join(astro, 'dist'), { recursive: true, force: true });
   runStep(astro, ['node', 'node_modules/astro/bin/astro.mjs', 'build'], log);
 
-  const owner = routes.length === 1 && routes[0] === '/admin/access?admin_view=preview' && opt['python-url']
+  const owner = routes.includes(ownerRoute) && opt['python-url']
     ? localAccessReview() : undefined;
   if (opt['python-url']) configurePreview(astro, opt['python-url'], process.env.NBA_CAP_EVIDENCE_FIXTURE === '1', owner);
   return { name, sha: sha[name], dir, astro, log, flagsOn, owner };
@@ -300,11 +305,11 @@ async function capture(tree, origin) {
     // first request pays page generation; the second is the warm response
     for (let i = 0; i < 2; i++) {
       const t0 = performance.now();
-      res = await fetch(origin + route, { headers: tree.ownerCookie ? { cookie: tree.ownerCookie } : undefined, signal: AbortSignal.timeout(300_000) });
+      res = await fetch(origin + route, { headers: tree.ownerCookie && route === ownerRoute ? { cookie: tree.ownerCookie } : undefined, signal: AbortSignal.timeout(300_000) });
       ms = performance.now() - t0;
       body = await res.text();
     }
-    if (tree.owner && tree.name === 'head' && !body.includes('data-flag="admin-access"')) {
+    if (tree.owner && route === ownerRoute && tree.name === 'head' && !body.includes('data-flag="admin-access"')) {
       throw new Error('Owner evidence did not reach the access matrix');
     }
     const title = (body.match(/<title>([^<]*)/i)?.[1] ?? '').trim();
@@ -491,25 +496,28 @@ try {
       }
       if (opt.shots && name === 'head') {
         say('head: screenshots (desktop/mobile x light/dark)');
-        const code = await new Promise((ok) => {
-          const child = spawn(process.execPath, [join(ASTRO, 'scripts', 'visual-check.mjs'), ...routes], {
-            stdio: 'inherit',
-            env: { ...process.env, BASE: origin, OUT: join(OUT, 'shots'), ...(trees[name].ownerCookie ? { VISUAL_CHECK_COOKIES: trees[name].ownerCookie } : {}), VISUAL_CHECK_FORMAT: 'jpeg', VISUAL_CHECK_THUMBS: '1' },
+        for (const group of recordingGroups) {
+          const code = await new Promise((ok) => {
+            const child = spawn(process.execPath, [join(ASTRO, 'scripts', 'visual-check.mjs'), ...group], {
+              stdio: 'inherit',
+              env: { ...process.env, BASE: origin, OUT: join(OUT, 'shots'), ...(group[0] === ownerRoute && trees[name].ownerCookie ? { VISUAL_CHECK_COOKIES: trees[name].ownerCookie } : {}), VISUAL_CHECK_FORMAT: 'jpeg', VISUAL_CHECK_THUMBS: '1' },
+            });
+            child.on('exit', ok);
           });
-          child.on('exit', ok);
-        });
-        if (code !== 0) failures.push(`visual-check exited ${code}`);
+          if (code !== 0) failures.push(`visual-check exited ${code}`);
+        }
       }
       if (opt.walkthrough && name === 'head') {
         // one recorder run per flow: the routes' scroll-throughs, then each steps module
         const steps = opt.steps.split(',').map((f) => f.trim()).filter(Boolean);
-        const runs = [routes, ...steps.map((f) => ['--steps', f])];
+        const runs = [...recordingGroups, ...steps.map((f) => ['--steps', f])];
         for (const args of runs) {
+          const needsOwner = args[0] === ownerRoute || (args[0] === '--steps' && args[1] === 'scripts/walkthroughs/admin-access.mjs');
           say(`head: walkthrough ${args[0] === '--steps' ? args[1] : 'of ' + args.join(' ')}`);
           const code = await new Promise((ok) => {
             const child = spawn(process.execPath, [join(ASTRO, 'scripts', 'walkthrough.mjs'), ...args], {
               stdio: 'inherit',
-              env: { ...process.env, BASE: origin, OUT: join(OUT, 'walkthrough'), ...(trees[name].ownerCookie ? { WALKTHROUGH_COOKIE: trees[name].ownerCookie } : {}) },
+              env: { ...process.env, BASE: origin, OUT: join(OUT, 'walkthrough'), ...(needsOwner && trees[name].ownerCookie ? { WALKTHROUGH_COOKIE: trees[name].ownerCookie } : {}) },
             });
             child.on('exit', ok);
           });

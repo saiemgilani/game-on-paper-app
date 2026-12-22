@@ -86,6 +86,29 @@ describe('the reads', () => {
         expect(st.calls.filter((c) => c.table === 'player_season_stats')).toHaveLength(6);
     });
 
+    test('an expired timer closes the shared queue even when the wall clock still has a millisecond left', async () => {
+        // Reproduce an early timer wake-up without relying on CI clock precision.
+        vi.useFakeTimers();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+        try {
+            st.league = 'wbb';
+            st.delayMs = 40;
+            const search = retrieveBballSeasonSearch('wbb', { pts: 780 }, 30);
+            await vi.advanceTimersByTimeAsync(29);
+            clock.mockReturnValue(1_029);
+            await vi.advanceTimersByTimeAsync(1);
+            const reads = () => st.calls.filter(c => c.table === 'player_season_stats');
+            expect(reads()).toHaveLength(6);
+            await vi.advanceTimersByTimeAsync(10);
+            expect((await search)?.degraded).toBe(true);
+            expect(reads()).toHaveLength(6);
+            expect(st.maxInFlight).toBe(6);
+        } finally {
+            clock.mockRestore();
+            vi.useRealTimers();
+        }
+    });
+
     test('the budget covers a whole read, not just its fetch: a read still running at the deadline is dropped, degraded', async () => {
         st.rows = [{ season: 2020, athlete_id: 1, team_id: 7777, games: 1, minutes: 1, pts: 100, reb: 0, ast: 0 }];
         fx.mbb = { rows: [], teams: { 7777: [{ athlete_id: 1, athlete_display_name: 'Late Name' }] } };
