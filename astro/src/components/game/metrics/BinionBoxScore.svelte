@@ -23,7 +23,7 @@ const {season, advancedBoxScore, percentiles, league = 'cfb', span = 'all', runR
 // the ladder is single full games: a quarter or half shows its values unranked
 const ladder = $derived(span === 'all' ? percentiles : []);
 // the population the percentiles describe: "FBS vs FBS" for college, "NFL" for the pros
-const percentilePool = league === 'cfb' ? `${LEAGUES.cfb.pool} vs ${LEAGUES.cfb.pool}` : LEAGUES[league].pool;
+const percentilePool = $derived(league === 'cfb' ? `${LEAGUES.cfb.pool} vs ${LEAGUES.cfb.pool}` : LEAGUES[league].pool);
 const groups = $derived(advancedBoxScore.team.map((group: any) => group.pos_team));
 
 const slim_title_mapping: Record<string, string> = {
