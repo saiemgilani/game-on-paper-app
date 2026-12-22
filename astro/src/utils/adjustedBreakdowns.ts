@@ -33,7 +33,7 @@ export interface Breakdown {
 }
 
 /** The release's first season. Reliability was checked on 2014-2023; 2004-2013 were published later on the same tiers. */
-export const BREAKDOWNS_FIRST_SEASON = 2004;
+const BREAKDOWNS_FIRST_SEASON = 2004;
 
 /** The last season whose ESPN play-by-play covers too few FBS games (67-90%) for the breakdowns to be as reliable. */
 const BREAKDOWNS_LOW_COVERAGE_LAST_SEASON = 2007;
@@ -73,7 +73,7 @@ export const BREAKDOWNS: Breakdown[] = [
  * at least 2.4 EPA or a run worth at least 1.8; a standard down is first down, second and under 8, third or fourth and
  * under 5 (sdv-py `nfl_adjusted_breakdowns`).
  */
-export const NFL_BREAKDOWNS: Breakdown[] = [
+const NFL_BREAKDOWNS: Breakdown[] = [
     { key: 'epa_all', label: 'EPA/Play', hover: 'EPA per play, every pass and run outside garbage time', format: 'num2', sides: BOTH },
     { key: 'epa_pass', label: 'Passing', hover: 'EPA per pass play, sacks included', format: 'num2', sides: ['off'], sub: true },
     { key: 'epa_rush', label: 'Rushing', hover: 'EPA per run play, scrambles included', format: 'num2', sides: ['off'], sub: true },
@@ -90,7 +90,7 @@ export const NFL_BREAKDOWNS: Breakdown[] = [
 ];
 
 /** The NFL release's first season (nflverse play-by-play starts there). */
-export const NFL_BREAKDOWNS_FIRST_SEASON = 1999;
+const NFL_BREAKDOWNS_FIRST_SEASON = 1999;
 
 /** The breakdowns a league's table draws, one row each. */
 export const breakdownsOf = (league: League): Breakdown[] => (league === 'nfl' ? NFL_BREAKDOWNS : BREAKDOWNS);

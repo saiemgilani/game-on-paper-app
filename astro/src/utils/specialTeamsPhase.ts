@@ -26,7 +26,7 @@ export interface Phase {
 }
 
 /** The release's first season: the shrinkage constants were fitted on 2014-2023, and nothing earlier is published. */
-export const SPECIAL_TEAMS_FIRST_SEASON = 2014;
+const SPECIAL_TEAMS_FIRST_SEASON = 2014;
 
 export const PHASES: Phase[] = [
     { key: 'punt', label: 'Punting', hover: 'EPA per punt for the punting team' },
@@ -36,10 +36,10 @@ export const PHASES: Phase[] = [
 ];
 
 /** The NFL's phases: the same four, with kickoffs marked noisier too (split-half .239 raw, .232 shrunk on 2014-2023). */
-export const NFL_PHASES: Phase[] = PHASES.map((p) => (p.key === 'kickoff' ? { ...p, noisy: true } : p));
+const NFL_PHASES: Phase[] = PHASES.map((p) => (p.key === 'kickoff' ? { ...p, noisy: true } : p));
 
 /** The NFL release's first season (nflverse play-by-play starts there). */
-export const NFL_SPECIAL_TEAMS_FIRST_SEASON = 1999;
+const NFL_SPECIAL_TEAMS_FIRST_SEASON = 1999;
 
 /** The phases a league's table draws; the keys, and so the columns read, are the same in both leagues. */
 export const phasesOf = (league: League): Phase[] => (league === 'nfl' ? NFL_PHASES : PHASES);
