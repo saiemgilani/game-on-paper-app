@@ -204,7 +204,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         // processor again, and a busy processor is not asked on every view.
         const olderCopyAge = olderCopyMaxAge(game);
         const olderCopy = olderCopyAge !== null;
-        if (olderCopy) {
+        if (olderCopy && game) {
             const gop = gopStorage.getStore();
             if (gop) {
                 gop.render_outcome = 'degraded';
