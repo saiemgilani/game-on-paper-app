@@ -29,8 +29,8 @@ const breadcrumbs: PageBreadcrumb[] = [{ title: name, url: lp('/'), active: fals
 const listed = listedSeasons(league);
 const q = listed.includes(season) ? seasonQuery(season, listed.at(-1)!) : '';
 const lists: { id: string; label: string; rows: Mover[]; none: string }[] = ratings.state === 'ok' ? [
-    { id: 'daily-up', label: 'Risers', rows: ratings.movers.up, none: 'No one rose over these games.' },
-    { id: 'daily-down', label: 'Fallers', rows: ratings.movers.down, none: 'No one fell over these games.' },
+    { id: 'daily-up', label: 'Risers', rows: ratings.movers.up, none: 'No player with enough possessions rose over these games.' },
+    { id: 'daily-down', label: 'Fallers', rows: ratings.movers.down, none: 'No player with enough possessions fell over these games.' },
 ] : [];
 const tone = (v: number) => (signed2(v).startsWith('+') ? 'hulk-text-green' : signed2(v).startsWith('−') ? 'hulk-text-purple' : 'text-muted');
 
@@ -54,7 +54,7 @@ const heading = board.degraded && !board.isLive ? "Today's games" : tonight ? 'T
         )}
         {ratings.state === 'ok' && (
           <Fragment>
-            <p class="text-muted small mb-2" id="daily-movers-scope">Current impact after the games of {gamesBetween(ratings.previous, ratings.asOf)}, for players who played in them. Points per 100 possessions.</p>
+            <p class="text-muted small mb-2" id="daily-movers-scope">Current impact after the games of {gamesBetween(ratings.previous, ratings.asOf)}, for players who played in them and had at least {ratings.floor} offensive possessions this season before them. Points per 100 possessions.</p>
             <div class="row">
               {lists.map((l) => (
                 <div class="col-lg-6 mb-3" id={l.id}>
