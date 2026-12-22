@@ -1,8 +1,9 @@
 {
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-22T23:18:33.471Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "ca02ba21383dff05b73568b793d88be45bc4468d",
  "previewFlags": [
+  "team-epa-timeline",
   "game-story-partial",
   "game-finder",
   "nfl-turnover-luck",
@@ -14,7 +15,6 @@
   "nfl-ngs",
   "nfl-playoff-picture",
   "football-best-games",
-  "champions",
   "form",
   "league-multiples",
   "rankings-analytics",
@@ -22,7 +22,6 @@
   "pregame-models",
   "cfb-turnover-luck",
   "cfb-situational",
-  "cfb-fourth-downs",
   "cfb-luck",
   "cfb-plus-fourth-downs",
   "nfl-team-breakdowns",
@@ -36,12 +35,8 @@
   "chart-builder-players",
   "nfl-weekly-leaders",
   "nfl-leaderboard-consistency",
-  "nfl-leaderboard-division-filter",
-  "leaderboards-v2",
   "slate-sorts",
   "usage-leaderboard",
-  "game-drive-summary",
-  "penalty-breakdown",
   "prediction-tracker",
   "defender-play-credits",
   "lean-game-html",
@@ -49,8 +44,6 @@
   "deserved-wins-sort",
   "game-drive-filters",
   "decision-in-team-stats",
-  "football-count-grouping",
-  "cfb-matchup-builder-v2",
   "cfb-ratings-shelf",
   "nba",
   "wnba",
@@ -68,6 +61,7 @@
   "bball-all-time",
   "bball-scatter-extras",
   "bball-best-games",
+  "bball-daily",
   "bball-bracketology",
   "bball-bracketology-odds",
   "bball-playoff-picture",
@@ -93,6 +87,7 @@
   "bball-series",
   "bball-factor-points",
   "bball-depth-ladder",
+  "bball-schedule-effect",
   "bball-two-for-one",
   "bball-game-set",
   "bball-game-logs",
@@ -136,9 +131,11 @@
   "plus-teasers",
   "pro",
   "pro-odds",
+  "pro-mbb",
   "gop-plus",
   "plus-gold-logo",
   "nfl-site-pricing",
+  "admin-access",
   "about-page",
   "agent-demo",
   "pwa",
@@ -396,28 +393,6 @@
    },
    "verdict_digest": "c16ecfaf428d53cc33e477d32970ce6760249c6ddbe57612ba4f317060ce3374"
   },
-  "champions": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "2b6e1cb53785ae1b1629e3e4b9f937198a9ac65cdad4335baa4036dd8e983b97",
-   "method": "production-preview",
-   "summary": "Champions history (S13, owner 2026-12-15): /history/champions and /nfl/history/champions list each season's title game and its winner, linked to the game and both team-season pages, from the Data API's schedules (utils/champions.ts): college from cfb.schedule's postseason rows (the CFP championship from 2014; the BCS title game 2004-2013 by its note, with 2004, 2005 and 2007 pinned by game id), the NFL's Super Bowl from nfl.schedule joined to nfl.espn_schedule. Gated in middleware (isChampionsPath). The Seasons menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are the site's 404.",
-   "routes": [
-    "/history/champions",
-    "/nfl/history/champions"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "pass",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "635292e46d0173f5026a841506b0d475af8600bc0921685b1d10463d84cccb22"
-  },
   "form": {
    "generated_at": "2026-12-22T07:52:46.565Z",
    "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
@@ -566,28 +541,6 @@
    "routes": [
     "/year/2025/teams/situational",
     "/year/2012/teams/situational"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "96ca32457b85fbdba6feff592b97efb2c04554ae525d8f3e6fe093d564fd8f5e"
-  },
-  "cfb-fourth-downs": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "917ad2dbc83c33b2b6ea54f70fc6452c8bdb4ebca650231e43969644232d87c8",
-   "method": "production-preview",
-   "summary": null,
-   "routes": [
-    "/year/2025/teams/fourth-downs",
-    "/year/2012/teams/fourth-downs"
    ],
    "automated_state": "passing",
    "statuses": {
@@ -890,53 +843,6 @@
    },
    "verdict_digest": "c6158d84180382f61529a4c445c979559e99b6fd9399a1266dedb4e5cec00fa7"
   },
-  "nfl-leaderboard-division-filter": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "f3042699d66481f9df1016e6ab56d6d29497caf110549a68adc37ae25b2330d7",
-   "method": "production-preview",
-   "summary": "N10 (parity Q3, \"also add the division filter\"): an All NFL / AFC / NFC / division select on the NFL season and week player boards, read from ?conference=<slug> as the college filter is (utils/conferenceFilter.ts: a division option filters the rows' `division` column), each row's conference and division in that season. Off: the parameter is not read on the NFL and the boards and their reads are today's.",
-   "routes": [
-    "/nfl/year/2025/players/passing?conference=afc-east",
-    "/nfl/year/2025/players/receiving?conference=nfc",
-    "/nfl/year/2002/players/rushing?conference=nfc-south"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "c6158d84180382f61529a4c445c979559e99b6fd9399a1266dedb4e5cec00fa7"
-  },
-  "leaderboards-v2": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "49813886ca8e862d8fe873c00af0f56355b7719ae46e7f38918e3e0f539b2aa4",
-   "method": "production-preview",
-   "summary": "Leaderboards v2 (roadmap S5 + S5.7, owner 2026-12-15) on the football season boards, both leagues. The team boards read from team_summaries open with an \"FBS Avg\" / \"NFL Avg\" row (the producer's league_averages mean); a Plays column carries the producer's sample behind the sorted column where it publishes one (`<metric>_n`). The player season boards get the average row and a Qualified / All Players select (?qualified=all lists the non-qualifiers by volume under a divider, unranked and grey). Cells keep the public boards' green to purple shading, below average included (owner 2026-12-21, ACC-2026-0409). \"Chart This\" opens the chart builder on the sorted metric (offense vs defense from a team board; Players mode from a player board, with 'chart-builder-players'), and the NFL team boards get the All NFL / AFC / NFC / division select. Off: none of it is read or rendered.",
-   "routes": [
-    "/year/2025/teams/offensive",
-    "/nfl/year/2025/teams/offensive?conference=afc",
-    "/nfl/year/2025/players/passing?sort=EPAplay&qualified=all",
-    "/year/2025/players/receiving?sort=EPAplay"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "74685cd67009b3d0d7b53c8fdb64f6a2b148898ddc816768db82be523576b11b"
-  },
   "slate-sorts": {
    "generated_at": "2026-12-22T07:52:46.565Z",
    "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
@@ -981,50 +887,6 @@
     "E5": "n/a"
    },
    "verdict_digest": "c7c7f513e66df1c43408a8a67ddb221009e860409f4df05b21528990635f9186"
-  },
-  "game-drive-summary": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "be41ff2b1c8159dc0e937128f79ff579054a0f6719e0eded27e5ce43258fb81f",
-   "method": "production-preview",
-   "summary": "G2 (NM-0211): the Drives panel opens with a condensed Drive Summary, one row per team for the whole game: drives, touchdowns, field goals, punts, turnovers and average starting field position, from the payload's driveSummary (sportsdataverse-py's drive summary, already sent; utils/driveSummary.ts, components/game/drives/DriveSummary.astro). Off: the Drives panel is unchanged. One game's own drives on that game's page, a per-game value, so free under the Plus rule (owner 2026-12-07). It was a full table in Team Stats ('on' 2026-12-12); back to preview and moved here (owner 2026-12-13, Jack: not needed in Team Stats, condense it into Drives).",
-   "routes": [
-    "/game/401856682",
-    "/nfl/game/401772944"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "n/a",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "d9e53256f1d70ac0087f03f0ab6994741418401c6922848a6e12a145d9ce429e"
-  },
-  "penalty-breakdown": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "e9c8f356f4833a275a1d223a7087376b2215ed0d5d037dfa979030cd071cb73f",
-   "method": "production-preview",
-   "summary": "Full-game penalties by unit in Team Stats. Each team keeps ESPN's official totals. A split requires complete play attribution and matching counts and yards.",
-   "routes": [
-    "/game/401729745",
-    "/nfl/game/401872922"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "n/a",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "499f778530b5db5c4fa432800295d1370ab2bff4bd5d22299f99d8318b32473b"
   },
   "prediction-tracker": {
    "generated_at": "2026-12-22T07:52:46.565Z",
@@ -1182,53 +1044,6 @@
     "E5": "n/a"
    },
    "verdict_digest": "e836b8d630f94fdb64ceb3bafb6b762f2bc50356b76d7b7dba524cf86381d5dd"
-  },
-  "football-count-grouping": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "531abc8de29e96a184fa6599158cb9a515799c038b2381bfb61d78e64b03184f",
-   "method": "production-preview",
-   "summary": "The football stat surfaces print whole counts grouped by thousands (\"4,191\", not \"4191\"): the season and all-time player boards, the player page's season table, Career row and summary, compare, the team page's passing, rushing and receiving tables and leader lines, the pregame Players to Watch card, Season Search and the player chart builder. Rates, percentages and decimals are unchanged. Both leagues. Off: every surface is byte-for-byte today's.",
-   "routes": [
-    "/year/2025/players/passing",
-    "/nfl/year/2025/players/rushing",
-    "/nfl/year/2025/team/12",
-    "/nfl/players/3139477"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "n/a",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "f27f293b3da6a3896ca0068cca8831c91333b60121afeddafa255b89a47d064b"
-  },
-  "cfb-matchup-builder-v2": {
-   "generated_at": "2026-12-22T07:52:46.565Z",
-   "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-   "manifestDigest": "3f41623366bc540e43cff076cdb7b37a0fd7329325bcace5ccdc4d5de91d9c12",
-   "method": "production-preview",
-   "summary": "CFBE-2 (ACC-2026-0296), Matchup Builder v2, CFB only: a site selector (neutral, at the home team, at the away team), the margin and win probability with home field on a home site, a projected score for each team from the margin plus sdv-py's point total (resources/sdv.ts calculatePredictedTotal, on cfb.ratings' full-season ratings and tempo), expected plays a side, each team's games behind its rating, and a method caption. The ratings are read in the route step (routes/matchup.ts readMatchupRatings); a failed or cut-short read shows \"unavailable\" and turns the page no-store. Off: the builder renders byte for byte as before (test/matchupBuilderV2.byteIdentity.test.ts), no cfb.ratings read, and a site in the URL changes nothing.",
-   "routes": [
-    "/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390",
-    "/game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home",
-    "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away"
-   ],
-   "automated_state": "passing",
-   "statuses": {
-    "E1": "pass",
-    "E2": "pass",
-    "E3": "warn",
-    "E4": "pass",
-    "E6": "n/a",
-    "E10": "pass",
-    "E5": "n/a"
-   },
-   "verdict_digest": "476c570c5b7f638383dc362b48c9f1c634b6aa61f0936fddce3d4af5342f1575"
   },
   "cfb-ratings-shelf": {
    "generated_at": "2026-12-22T07:52:46.565Z",
@@ -3320,6 +3135,39 @@
     "E5": "n/a"
    },
    "verdict_digest": "9d2dd820c65079f80d0d600518e16e0f4f01e040accb9323cb37169281f0a014"
+  },
+  "bball-schedule-effect": {
+   "servedVersions": {
+    "/mbb/team/150?season=2025#schedule-effect": [
+     "ca02ba21383dff05b73568b793d88be45bc4468d-51191937448"
+    ],
+    "/wbb/team/2579?season=2025#schedule-effect": [
+     "ca02ba21383dff05b73568b793d88be45bc4468d-51191937448"
+    ]
+   },
+   "generated_at": "2026-12-22T23:18:33.471Z",
+   "commit": "ca02ba21383dff05b73568b793d88be45bc4468d",
+   "manifestDigest": "7634fd68c8433918d3afb067bd00fbde8237026d1c717bfd7fd1b0cafa3ee0e1",
+   "method": "production-preview",
+   "summary": "B1.3 (ACC-2026-0331): a Schedule effect section on /mbb and /wbb /team/[id], the football team page's panel for college basketball: how much of the season's Adj. EM is the team's own margin, its opponents and home court, with every game's line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's per-game split (sdv-py mbb_adjustment_ledger / wbb_adjustment_ledger); until that table is served there is no section. Off: no read, no section.",
+   "routes": [
+    "/mbb/team/150?season=2025#schedule-effect",
+    "/wbb/team/2579?season=2025#schedule-effect"
+   ],
+   "automated_state": "passing",
+   "statuses": {
+    "E1": "pass",
+    "E2": "pass",
+    "E3": "warn",
+    "E4": "pass",
+    "E6": "n/a",
+    "E10": "pass",
+    "E5": "n/a"
+   },
+   "verdict_digest": "20d4370334526fcdaa2a3a1f4ff1ec21101a5c7a46acad3cb681fff7a5f416e9"
   }
+ },
+ "lastFullProduction": {
+  "generated_at": "2026-12-22T07:52:46.565Z"
  }
 }

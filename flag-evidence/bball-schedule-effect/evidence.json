@@ -1,0 +1,311 @@
+{
+ "servedVersions": {
+  "/mbb/team/150?season=2025#schedule-effect": [
+   "ca02ba21383dff05b73568b793d88be45bc4468d-51191937448"
+  ],
+  "/wbb/team/2579?season=2025#schedule-effect": [
+   "ca02ba21383dff05b73568b793d88be45bc4468d-51191937448"
+  ]
+ },
+ "flag": "bball-schedule-effect",
+ "generated_at": "2026-12-22T23:18:33.471Z",
+ "base": "https://gameonpaper.com",
+ "commit": "ca02ba21383dff05b73568b793d88be45bc4468d",
+ "method": "production-preview",
+ "summary": "B1.3 (ACC-2026-0331): a Schedule effect section on /mbb and /wbb /team/[id], the football team page's panel for college basketball: how much of the season's Adj. EM is the team's own margin, its opponents and home court, with every game's line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's per-game split (sdv-py mbb_adjustment_ledger / wbb_adjustment_ledger); until that table is served there is no section. Off: no read, no section.",
+ "manifest": {
+  "leagues": [
+   "mbb",
+   "wbb"
+  ],
+  "routes": [
+   "/mbb/team/150?season=2025#schedule-effect",
+   "/wbb/team/2579?season=2025#schedule-effect"
+  ],
+  "reads": [
+   "mbb/team_adjustment_ledger",
+   "wbb/team_adjustment_ledger"
+  ],
+  "releases": [
+   "mbb_team_adjustment_ledger",
+   "wbb_team_adjustment_ledger"
+  ],
+  "prs": [
+   948
+  ],
+  "samples": [
+   {
+    "read": "mbb/team_adjustment_ledger",
+    "season": 2025,
+    "filter": {
+     "team_id": 150
+    },
+    "columns": [
+     "season",
+     "team_id",
+     "game_id",
+     "date",
+     "opp_team_id",
+     "opponent",
+     "is_home",
+     "neutral_site",
+     "off_eff",
+     "def_eff",
+     "home_term",
+     "opp_adj_em",
+     "game_adj_em",
+     "games",
+     "adj_em",
+     "loo_influence"
+    ],
+    "metrics": [
+     "adj_em"
+    ]
+   },
+   {
+    "read": "wbb/team_adjustment_ledger",
+    "season": 2025,
+    "filter": {
+     "team_id": 2579
+    },
+    "columns": [
+     "season",
+     "team_id",
+     "game_id",
+     "date",
+     "opp_team_id",
+     "opponent",
+     "is_home",
+     "neutral_site",
+     "off_eff",
+     "def_eff",
+     "home_term",
+     "opp_adj_em",
+     "game_adj_em",
+     "games",
+     "adj_em",
+     "loo_influence"
+    ],
+    "metrics": [
+     "adj_em"
+    ]
+   }
+  ],
+  "todo": "Verify both Data API ledgers after first load and compare the season splits with the preview release rows."
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "mbb/team_adjustment_ledger",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-22T23:15:46.864397+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wbb/team_adjustment_ledger",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-22T23:15:55.586097+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "mbb/team_adjustment_ledger?season=2025&team_id=150",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
+    },
+    {
+     "read": "wbb/team_adjustment_ledger?season=2025&team_id=2579",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
+    }
+   ],
+   "releases": [
+    {
+     "tag": "mbb_team_adjustment_ledger",
+     "status": "pass",
+     "reason": "28 assets"
+    },
+    {
+     "tag": "wbb_team_adjustment_ledger",
+     "status": "pass",
+     "reason": "16 assets"
+    }
+   ]
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "loads": [
+    {
+     "route": "/mbb/team/150?season=2025#schedule-effect",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/mbb/team/150?season=2025#schedule-effect",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/team/2579?season=2025#schedule-effect",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "route": "/wbb/team/2579?season=2025#schedule-effect",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": [],
+     "notices": [
+      {
+       "text": "ResizeObserver loop completed with undelivered notifications.",
+       "count": 1
+      }
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/mbb/team/150?season=2025#schedule-effect: CLS 0.000, LCP 2728 ms; /wbb/team/2579?season=2025#schedule-effect: CLS 0.000, LCP 3191 ms",
+   "routes": [
+    {
+     "route": "/mbb/team/150?season=2025#schedule-effect",
+     "cls": 0,
+     "lcp_ms": 2728.0020000000004,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/wbb/team/2579?season=2025#schedule-effect",
+     "cls": 0,
+     "lcp_ms": 3190.5975000000003,
+     "runs": 3,
+     "cls_observed": 0.00033688523501441845,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/bballScheduleEffect.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/bballScheduleEffect.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "ca02ba21383dff05b73568b793d88be45bc4468d",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51191937565"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    948
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-22T23:18:33.471Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/mbb/team/150?season=2025#schedule-effect",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2025_schedule-effect/preview-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2025#schedule-effect",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2025_schedule-effect/preview-desktop.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2025#schedule-effect",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/mbb-team-150_season_2025_schedule-effect/public-mobile.jpg"
+    },
+    {
+     "route": "/mbb/team/150?season=2025#schedule-effect",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/mbb-team-150_season_2025_schedule-effect/public-desktop.jpg"
+    },
+    {
+     "route": "/wbb/team/2579?season=2025#schedule-effect",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wbb-team-2579_season_2025_schedule-effect/preview-mobile.jpg"
+    },
+    {
+     "route": "/wbb/team/2579?season=2025#schedule-effect",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wbb-team-2579_season_2025_schedule-effect/preview-desktop.jpg"
+    },
+    {
+     "route": "/wbb/team/2579?season=2025#schedule-effect",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wbb-team-2579_season_2025_schedule-effect/public-mobile.jpg"
+    },
+    {
+     "route": "/wbb/team/2579?season=2025#schedule-effect",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wbb-team-2579_season_2025_schedule-effect/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "20d4370334526fcdaa2a3a1f4ff1ec21101a5c7a46acad3cb681fff7a5f416e9"
+}
