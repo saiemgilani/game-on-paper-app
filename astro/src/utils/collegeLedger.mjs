@@ -1,4 +1,4 @@
-// Compare the same public ledger in the release bridge and the independent
+// Compare the same public ledger on the team page and in the independent
 // Data API samples. Do not accept a truncated or duplicated season as rated.
 export const ledgerColumns = ['season', 'team_id', 'game_id', 'date', 'opp_team_id', 'opponent', 'is_home',
     'neutral_site', 'off_eff', 'def_eff', 'home_term', 'opp_adj_em', 'game_adj_em', 'games', 'adj_em', 'loo_influence'];

@@ -48,6 +48,7 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
     retrieveCoverageRows: async () => coverage(),
 }));
 
+import Page from '../src/pages/mbb/team/[id].astro';
 import TeamScheduleEffect from '../src/components/nba/TeamScheduleEffect.astro';
 import { retrieveScheduleEffect } from '../src/resources/bballScheduleEffect';
 import { prepareBasketballTeam } from '../src/routes/basketball/team';
@@ -175,7 +176,6 @@ describe('rendered', () => {
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
     const section = (props: Record<string, unknown>, league: 'mbb' | 'wbb' = 'mbb') => container.renderToString(TeamScheduleEffect, { props: { season: 2025, teamName: 'Duke Blue Devils', ...props } as any, locals: { league } as unknown as App.Locals });
     const page = async (flags: Record<string, boolean>) => {
-        const { default: Page } = await import('../src/pages/mbb/team/[id].astro');
         return container.renderToString(Page, { params: { id: String(TEX) }, request: new Request(`https://gameonpaper.com/mbb/team/${TEX}?season=2026`), locals: { flagOverrides: { mbb: true, ...flags } } as unknown as App.Locals });
     };
     const text = (s: string) => s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();

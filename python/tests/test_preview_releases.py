@@ -1,7 +1,6 @@
 """The authenticated bridge consumes public season files, never arbitrary URLs."""
 import base64
 from datetime import date
-import gzip
 from io import BytesIO
 import json
 from pathlib import Path
@@ -48,7 +47,8 @@ def test_auth_scope_and_reuse(client, monkeypatch):
     monkeypatch.setattr(releases, "_download", download)
     path = "cfb-war/2026/5079720"
     assert client.get("/preview-release/" + path).status_code == 401
-    for bad in ["nfl-props/2026/1", "cfb-war/2003/1", f"nfl-phases/{date.today().year + 1}/2", "cfb-war/2026/0"]:
+    for bad in ["mbb-ledger/2025/150", "wbb-ledger/2025/2579",
+                "nfl-props/2026/1", "cfb-war/2003/1", f"nfl-phases/{date.today().year + 1}/2", "cfb-war/2026/0"]:
         assert _get(client, bad).status_code == 404
     assert not urls
     assert _get(client, path).json == {"count": 1, "data": [SMITH], "next": None, "panel": "cfb-war"}
@@ -86,13 +86,11 @@ def test_invalid_redirect_never_followed(client, monkeypatch):
     ("cfb-war", 5164313, "cfb-player-war.json", "data"),
     ("nfl-breakdowns", 12, "nfl-adjusted-breakdowns.json", "rows"),
     ("nfl-phases", 12, "nfl-special-teams-phase.json", "rows"),
-    ("mbb-ledger", 150, "team-adjustment-ledger-college.json.gz", "mbb"),
-    ("wbb-ledger", 2579, "team-adjustment-ledger-college.json.gz", "wbb"),
 ])
 def test_authenticated_release_matches_panel_capture(client, monkeypatch, panel, identity, file, field):
     # Same production captures as the Astro render tests. Only the download is stubbed.
     raw = (Path(__file__).resolve().parents[2] / "astro/test/fixtures" / file).read_bytes()
-    captures = json.loads(gzip.decompress(raw) if file.endswith(".gz") else raw)[field]
+    captures = json.loads(raw)[field]
     season = [row for row in captures if row["season"] == 2025]
     key = "player_id" if panel == "cfb-war" else "team_id"
     expected = [row for row in season if str(row[key]) == str(identity)]

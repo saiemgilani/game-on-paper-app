@@ -1,4 +1,4 @@
-"""Temporary access to five public releases while the SDV catalog catches up.
+"""Temporary access to three public releases while the SDV catalog catches up.
 
 Only the authenticated processor can call this. The app must see "unknown
 table" first. Never use for private feeds or as a general API outage fallback.
@@ -19,8 +19,6 @@ PANELS = {
     "cfb-war": ("cfb_player_war", "cfb_player_war", 2004, "player_id"),
     "nfl-breakdowns": ("nfl_adjusted_breakdowns", "adjusted_breakdowns", 1999, "team_id"),
     "nfl-phases": ("nfl_special_teams_phase", "special_teams_phase", 1999, "team_id"),
-    "mbb-ledger": ("mbb_team_adjustment_ledger", "mbb_team_adjustment_ledger", 2005, "team_id"),
-    "wbb-ledger": ("wbb_team_adjustment_ledger", "wbb_team_adjustment_ledger", 2017, "team_id"),
 }
 _MAX_FILE = 2 * 1024 * 1024
 _MAX_ROWS = 16_000
@@ -91,17 +89,13 @@ def panel_rows(panel: str, season: int, identity: int) -> list[dict] | None:
     if config is None or not 0 < identity <= 2**31 - 1:
         return None
     _, _, first, key = config
-    if not first <= season <= date.today().year + int(panel.endswith("-ledger")):
+    if not first <= season <= date.today().year:
         return None
     df = _season(panel, season)
     if df is None:
         return None
     rows = df.filter(pl.col(key).cast(pl.String) == str(identity))
-    if panel.endswith("-ledger"):
-        if (not 0 < rows.height < 60 or rows["game_id"].n_unique() != rows.height
-                or rows["game_id"].null_count() or set(rows["games"].to_list()) != {rows.height}):
-            return None
-    elif panel == "cfb-war" and rows.is_empty():
+    if panel == "cfb-war" and rows.is_empty():
         return []
     elif rows.height != 1:
         return None

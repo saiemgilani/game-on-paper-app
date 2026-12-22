@@ -1,0 +1,110 @@
+"""Read-only release checks for CFB play rankings and historical story coverage.
+
+From python/ with SDV_AUTH_TOKEN, run python -m tools.cfb_coverage.
+The live slice is independent of a replay. Never infer a complete season
+from three matching plays or zero missing values from an unavailable query.
+"""
+
+import json
+import math
+from collections.abc import Callable
+from typing import Any
+
+from tools.nfl_usage import ContractError, Row, api
+
+LIMIT = 10_000
+SEASONS = (*range(2007, 2014), 2024)
+# Two truncated games and one full control from the preview manifest.
+CONTROLS = {302450005: True, 272580024: True, 401628333: False}
+
+
+def rows(path: str) -> list[Row]:
+    page = api(f"cfb/{path}&limit={LIMIT}")
+    data = page["data"]
+    if not isinstance(data, list) or len(data) >= LIMIT or page["next"] is not None or page["count"] != len(data):
+        raise ContractError("unbounded or incomplete response")
+    return data
+
+
+def index(data: list[Row], key: str) -> dict[int, Row]:
+    result = {}
+    for row in data:
+        value = row[key]
+        if not str(value).isdecimal() or int(value) <= 0 or int(value) in result:
+            raise ContractError("invalid or repeated identity")
+        result[int(value)] = row
+    return result
+
+
+def finite(value: Any) -> bool:
+    return type(value) in (float, int) and math.isfinite(value)
+
+
+def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
+    path = f"pbp?season={season}&select=season,game_id,id,wpa,EPA,wp_before,wp_after"
+    target, = read(f"{path}&game_id={game}&id={play}")
+    if int(target["id"]) != play or target["game_id"] != game or target["season"] != season:
+        raise ContractError("target mismatch")
+    before, after = target["wp_before"], target["wp_after"]
+    if not all(finite(target[k]) for k in ("wp_before", "wp_after", "wpa", "EPA")) or not (
+        0 <= before <= 1 and 0 <= after <= 1 and abs(after - before - target["wpa"]) <= 1e-6
+    ):
+        raise ContractError("invalid target")
+    report: Row = {"season": season, "game": game, "play": play, "passed": True}
+    for metric in ("wpa", "EPA"):
+        value = target[metric]
+        lower = index(read(f"{path}&{metric}__lt={value}"), "id")
+        missing = index(read(f"{path}&{metric}__isnull=true"), "id")
+        if any(r["season"] != season or not finite(r[metric]) or r[metric] >= value for r in lower.values()):
+            raise ContractError("invalid comparison row")
+        if any(r["season"] != season or r[metric] is not None for r in missing.values()):
+            raise ContractError("invalid missing-value response")
+        if play in lower or play in missing or lower.keys() & missing.keys():
+            raise ContractError("inconsistent reads")
+        report[metric] = {
+            "value": value, "rank_among_scored": len(lower) + 1,
+            "lowest_play": min(lower, key=lambda k: (lower[k][metric], k), default=play),
+            "missing": len(missing), "affected_games": sorted({r["game_id"] for r in missing.values()}),
+        }
+        if missing:
+            report["passed"] = False
+    return report
+
+
+def stories(season: int, read: Callable = rows) -> Row:
+    schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_points,away_points"), "game_id")
+    finals = {k: v for k, v in schedule.items() if v["completed"] is True}
+    data = index(read(f"game_story_summary?season={season}"), "game_id")
+    if not finals or not data:
+        raise ContractError("empty season")
+    projected = all(type(r.get("pbp_partial")) is bool for r in data.values())
+    partial = [k for k, v in data.items() if v.get("pbp_partial") is True]
+    conflicts = [k for k in partial if k not in finals or any(
+        not finite(data[k][side + "_score"]) or data[k][side + "_score"] != finals[k][side + "_points"]
+        for side in ("home", "away")
+    )]
+    failures = [k for k, expected in CONTROLS.items() if k in schedule and data.get(k, {}).get("pbp_partial") is not expected]
+    return {"season": season, "finals": len(finals), "without_story": len(finals.keys() - data.keys()),
+            "partial": len(partial) if projected else None, "score_conflicts": conflicts, "failed_controls": failures,
+            "controls": sorted(CONTROLS.keys() & schedule.keys()), "passed": projected and not conflicts and not failures}
+
+
+def main() -> int:
+    controls: set[int] = set()
+    passed = True
+    for season in (2026, *SEASONS):
+        try:
+            result = ranking(season, 401874295, 401874295199) if season == 2026 else stories(season)
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            result = {"season": season, "error": type(error).__name__, "passed": False}
+        controls.update(result.get("controls", []))
+        print(json.dumps(result))
+        passed &= result["passed"]
+    if controls != CONTROLS.keys():
+        print(json.dumps({"missing_controls": sorted(CONTROLS.keys() - controls)}))
+        return 1
+    return int(not passed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
