@@ -32,13 +32,12 @@ function answer(table: string, query: Record<string, string>): unknown[] {
     if (table === 'espn_schedule' || table === 'espn_player_box' || table.startsWith('adv_')) return query.week === '13' ? fx[table] : [];
     return fx[table] ?? [];
 }
-// the one read that goes straight to the Data API, retrieveSeasonConferences's team_summaries, answers from the fixture
+// nothing else answers: a board's conference and division options are fixed, so a down Data API can't drop a filter
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
-        if (!String(url).includes('/team_summaries')) return new Response('{"data":[]}', { status: 200 });
-        reads.push({ table: 'team_summaries', query: Object.fromEntries(new URL(url).searchParams) });
-        return new Response(JSON.stringify({ data: fx.team_summaries }), { status: 200 });
+        reads.push({ table: new URL(url).pathname.split('/').at(-1)!, query: Object.fromEntries(new URL(url).searchParams) });
+        return new Response('down', { status: 503 });
     },
 }));
 vi.mock('../src/resources/sdv', async (orig) => {
@@ -185,6 +184,12 @@ describe("'nfl-weekly-leaders' on: the NFL 2026 week 13 boards and Top performan
 });
 
 describe("'nfl-leaderboard-division-filter' on", () => {
+    test("the fixed options are the season's own conferences and divisions, and need no read", async () => {
+        const { conferenceOptions } = await import('../src/utils/conferenceFilter');
+        const { retrieveSeasonConferences } = await import('../src/resources/sdv');
+        expect(await retrieveSeasonConferences(2026, 'nfl')).toEqual([...conferenceOptions(fx.team_summaries), ...conferenceOptions(fx.team_summaries, 'division')]);
+        expect(reads).toEqual([]);
+    });
     test('one select: All NFL, then AFC and NFC, then the eight divisions; no Power / Group', async () => {
         const html = await board('?conference=afc-east', PREVIEW);
         const select = html.split('id="lb-nfl-filter"')[1]?.split('</select>')[0] ?? '';

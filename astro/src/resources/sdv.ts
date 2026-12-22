@@ -7,7 +7,7 @@ import { PLAYER_SPLITS } from '../utils/players';
 import { earliestFinals, FIRST_FINAL_SPAN, type FinalScoreRow } from '../utils/finalScore';
 import { SEASON_USAGE_COLUMNS, SEASON_USAGE_EPA_COLUMN, type SeasonUsageRow } from '../utils/seasonTargetTree';
 import { USAGE_COLUMNS, USAGE_MIN_OPPORTUNITIES, type UsageRow } from '../utils/usageBoard';
-import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFilter';
+import { conferenceOptions, NFL_FILTER_OPTIONS, type ConferenceOption } from '../utils/conferenceFilter';
 import { FPI_WEEK_COLUMNS, type FpiWeek } from '../utils/pregameModels';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
@@ -40,20 +40,20 @@ export interface SDVAPIResponse<T> {
 
 export { retrieveQaSeason, type SDVQaRow, type SDVQaSeason } from './sdv/qa';
 
+const CONFERENCES_TIMEOUT_MS = 8000;
 /**
  * The conferences a season's FBS teams played in, from that season's team_summaries (each row
  * carries its team's conference in that season): the options of the leaderboards' conference filter.
- * The NFL's are its two conferences, then its eight divisions ('nfl-leaderboard-division-filter').
+ * The NFL's are fixed (NFL_FILTER_OPTIONS), so they need no read ('nfl-leaderboard-division-filter').
  */
 export async function retrieveSeasonConferences(season: number, league: League = 'cfb'): Promise<ConferenceOption[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
-    const nfl = league === 'nfl';
-    const query = new URLSearchParams({ season: String(season), select: nfl ? 'team_id,conference,division' : 'team_id,conference', limit: '500' });
+    if (league === 'nfl') return NFL_FILTER_OPTIONS;
+    const query = new URLSearchParams({ season: String(season), select: 'team_id,conference', limit: '500' });
     try {
         // a season's membership is fixed once its first game is ingested, so the KV entry's 3 days cannot go stale
-        const content = await requestTable<{ team_id: number; conference: string; division?: string }>('team_summaries', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 3 });
-        const rows = content.data;
-        return nfl ? [...conferenceOptions(rows), ...conferenceOptions(rows, 'division')] : conferenceOptions(rows);
+        const content = await requestTable<{ team_id: number; conference: string }>('team_summaries', { source: leagueSource(league), query, cacheTTL: 60 * 60 * 24 * 3, timeoutMs: CONFERENCES_TIMEOUT_MS });
+        return conferenceOptions(content.data);
     } catch (err) {
         // no options: the board renders unfiltered (a ?conference= is ignored), never an error page
         console.error(`ERROR while loading the ${season} conference list from SDV: ${err}`);
@@ -105,13 +105,14 @@ export {
     retrieveRankedRows,
 } from './sdv/playerBoards';
 
+const CFB_RATINGS_TIMEOUT_MS = 8000;
 /** One season of cfb.ratings, the totals model's inputs; null when the read fails or comes back cut short (the page
  *  then says the score is unavailable and is not cached), [] when the season has no rows. */
 export async function retrieveCfbRatings(season: number): Promise<SDVCfbRating[] | null> {
     try {
         const content = await requestTable<SDVCfbRating>('ratings', {
             source: leagueSource('cfb'), query: new URLSearchParams({ season: String(season), select: 'team_id,adj_off_epa,adj_def_epa,games,off_pace', limit: '150' }),
-            cacheTTL: 60 * 60 * 24 * 3, strict: true,
+            cacheTTL: 60 * 60 * 24 * 3, strict: true, timeoutMs: CFB_RATINGS_TIMEOUT_MS,
         });
         // a partial season would skew the league-average pace, so it counts as no read
         return !content.next ? content.data : null;
