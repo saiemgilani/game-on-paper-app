@@ -297,10 +297,8 @@ export const football = {
     // link into a 404 namespace is worse than no link. Promote to 'on' once the
     // player-keyed Data API routes are live and the sitemap block is filled in.
     'player-pages': 'on',
-    // Game-page header links: the team names in the h1 go to /team/<id>, and the
-    // Back button goes to the game's own week. Links on text the page already
-    // shows, no new element. Read in GameHeader.astro, which both game-page
-    // twins and the pregame page import.
+    // Link the team names in the h1 to /team/<id>. GameHeader is shared by
+    // both game-page twins and the pregame page. Back always opens the scoreboard.
     'game-links': 'on',
     // One team-colour decision per game (utils/misc.ts pickGameColors), a pair
     // per theme, handed to every chart on the game page (WP, EP, drive charts,

@@ -42,16 +42,12 @@ const gameDate = espnComp.date;
 const league = Astro.locals.league;
 const links = isFeatureEnabled('game-links', Astro.locals);
 const scheduled = statusDescription.includes("Schedule");
-const season = espnHeader?.season;
-// the game's own week when linking is on; the scoreboard (today's week) otherwise
-const backToWeek = links && season?.year && espnHeader?.week != null;
-const backHref = backToWeek
-    ? leaguePath(league, `/year/${season.year}/type/${season.type}/week/${espnHeader.week}`)
-    : leaguePath(league, "/");
-// the phone button says where it goes
-const backLabel = backToWeek ? `Back to Week ${espnHeader.week}` : 'Back to Scoreboard';
+// The league root follows the live scoreboard refresh cycle. A fixed
+// season/week URL can keep serving a cached slate after a game changes.
+const backHref = leaguePath(league, '/');
+const backLabel = 'Back to Scoreboard';
 // 'share-card' (preview): a Share button beside Watch, in every game state. The phone row
-// gets a gap: with Share in it, long labels ("Back to Week 10", "Replay (Prime Video)") met.
+// gets a gap: with Share in it, long labels ("Back to Scoreboard", "Replay (Prime Video)") met.
 const share = isFeatureEnabled('share-card', Astro.locals);
 const shareUrl = new URL(leaguePath(league, `/game/${espnHeader?.id ?? espnComp.id}`), "https://gameonpaper.com").href;
 const shareProps = { url: shareUrl, spoilerFreeUrl: `${shareUrl}?spoilers=off` };
@@ -83,7 +79,7 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
     <header class="blog-header d-none d-lg-inline">
         <div class="row d-flex flex-wrap justify-content-between align-items-center">
             <div class={share ? "col-2" : "col-2 pt-1"}>
-                <a class={share ? "btn btn-sm btn-outline-primary align-middle p-2" : "btn btn-sm btn-outline-primary align-middle"} href={backHref}><i class="bi-arrow-left"></i></a>
+                <a class={share ? "btn btn-sm btn-outline-primary align-middle p-2" : "btn btn-sm btn-outline-primary align-middle"} href={backHref} aria-label={backLabel}><i class="bi-arrow-left"></i></a>
             </div>
             <div class="col-8 text-center">
                 <div>
