@@ -215,6 +215,8 @@ describe('the page', () => {
         expect(dataset.name).toBe(`Career ${name} Points Leaders`);
         expect(html).toMatch(new RegExp(`<strong>Seasons covered:</strong>[^<]*${first}`));
         expect(html).not.toMatch(/All-Time|all-time leaders/);
+        // a fixed-width logo (no img-fluid, as #903): a narrow table would discount it and run the team into the next column
+        expect(html).toMatch(/<img class="team-logo-\d+[^"]*" width="20"/);
     }, 60_000);
 
     test('a rate board states the 500-minute bar and shows the per-game columns to one decimal (numbers sent as strings too)', async () => {
