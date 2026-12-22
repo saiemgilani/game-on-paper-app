@@ -8,7 +8,7 @@ import { inspect, samples, selection, audiences, type Selection } from '../src/a
 import { renderSample } from '../src/admin/accessFrame';
 import { renderLocals } from './helpers/renderLocals';
 import { isFlagName } from '../src/utils/features';
-import { proAllows } from '../src/utils/pro';
+import { hasPlus, proAllows } from '../src/utils/pro';
 
 const owner = { user: 'owner', role: 'owner', name: 'Owner' } as const;
 const guest: Selection = { tier: 'guest', surface: 'preview', addons: [] };
@@ -40,6 +40,10 @@ test('plan and add-on policy stays aligned with actual Pro route gates', () => {
     expect(inspect(sample('/games/find'), guest).access).toBe('Plus');
     expect(inspect(sample('/games/find'), { ...guest, tier: 'analyst' }).access).toBe('Open');
     expect(inspect(sample('/nba/shots'), { ...guest, surface: 'launch' }).access).toBe('Plus');
+    expect(inspect(sample('/nba/team/1610612751/cap'), guest).access).toBe('Teaser');
+    expect(inspect(sample('/nba/team/1610612751/cap'), { ...guest, tier: 'plus' }).access).toBe('Open');
+    expect(inspect(sample('/nfl/year/2025/ngs/passing'), guest).access).toBe('Open');
+    expect(inspect(sample('/nfl/year/2025/ngs/passing?week=1'), guest).access).toBe('Plus');
     expect(inspect(sample('/nfl/game/401873094'), guest).locals.pro).toBeNull();
 });
 
@@ -85,18 +89,75 @@ test('no rendering arbitrary destinations, downloads, gated pages, reviewer acce
 
 test('a render has no operator identity and cannot return a redirect or set cookies', async () => {
     const ctx = request('/glossary/');
-    const result = await renderSample(ctx, async target => {
-        expect(target).toBeInstanceOf(Request);
-        expect((target as Request).headers.get('cookie')).toBeNull();
-        expect((target as Request).url).toBe('https://gameonpaper.com/glossary/');
-        expect(ctx.locals).toMatchObject({ pro: null, plus: null, adminAuthed: false, adminPlus: false });
-        expect(ctx.locals.adminUser).toBeUndefined();
-        expect(ctx.locals.adminActor).toBeUndefined();
-        expect(ctx.locals.flagOverrides).toBeUndefined();
+    const next = vi.fn(async (_target?: unknown) => {
         return new Response(null, { status: 302, headers: { location: '/admin', 'set-cookie': 'test=1' } });
     });
+    const result = await renderSample(ctx, next);
+    expect(next).toHaveBeenCalledOnce();
+    const target = next.mock.calls[0][0];
+    expect(target).toBeInstanceOf(Request);
+    expect((target as Request).headers.get('cookie')).toBeNull();
+    expect((target as Request).url).toBe('https://gameonpaper.com/glossary/');
+    expect(ctx.locals).toMatchObject({ pro: null, plus: null, adminAuthed: false, adminPlus: false });
+    expect(ctx.locals.adminUser).toBeUndefined();
+    expect(ctx.locals.adminActor).toBeUndefined();
+    expect(ctx.locals.flagOverrides).toBeUndefined();
     expect(result.status).toBe(502);
     expect(result.headers.has('location')).toBe(false);
     expect(result.headers.has('set-cookie')).toBe(false);
     expect(result.headers.get('content-security-policy')).toContain('sandbox');
+});
+
+test('each paid plan includes Plus and the basketball launch gate uses live feature flags', () => {
+    const launch = { ...guest, surface: 'launch' } as const;
+    for (const path of ['/games/find', '/nba/shots', '/mbb/leaderboards?board=lineups', '/nba/leaderboards?board=value']) {
+        expect(inspect(sample(path), launch).access, path).toBe('Plus');
+        for (const tier of audiences) {
+            if (tier === 'guest') continue;
+            const paid = inspect(sample(path), { ...launch, tier });
+            expect(paid.access, tier + path).toBe('Open');
+            expect(paid.locals.plus?.tier).toBe(tier);
+            expect(hasPlus({ tier, expires: '2099-01-01' })).toBe(true);
+        }
+    }
+    expect(inspect(sample('/nba/shots'), guest).access).toBe('Open');
+});
+
+test('a thrown render error is private and does not leak its details', async () => {
+    const result = await renderSample(request('/glossary/'), async () => { throw new Error('private detail'); });
+    expect(result.status).toBe(502);
+    expect(result.headers.get('cache-control')).toBe('private, no-store');
+    expect(await result.text()).not.toContain('private detail');
+});
+
+test('a successful snapshot strips navigation, active content, cookies and the target cache policy', async () => {
+    const ctx = request('/glossary/');
+    const set = vi.fn();
+    Object.assign(ctx, { cache: { set } });
+    const doc = new JSDOM('<link rel="stylesheet" crossorigin="anonymous" href="/assets/bootstrap.css"><script>test()</script><form><input></form><a href="/account">Account</a>').window.document;
+    vi.stubGlobal('HTMLRewriter', class {
+        on(selector: string, handler: { element: (el: Element) => void }) {
+            doc.querySelectorAll(selector).forEach(el => handler.element(el));
+            return this;
+        }
+        transform(response: Response) { return new Response(doc.documentElement.outerHTML, { headers: response.headers }); }
+    });
+    try {
+        const result = await renderSample(ctx, async () => {
+            set({ maxAge: 600 });
+            return new Response(doc.documentElement.outerHTML, { headers: {
+                'content-type': 'text/html', 'cache-control': 'public', 'set-cookie': 'bad=1',
+            } });
+        });
+        expect(result.status).toBe(200);
+        expect(set).toHaveBeenLastCalledWith(false);
+        expect(result.headers.get('cache-control')).toBe('private, no-store');
+        expect(result.headers.has('set-cookie')).toBe(false);
+        expect(result.headers.get('content-security-policy')).toContain("style-src 'self' https://gameonpaper.com");
+        const page = new JSDOM(await result.text()).window.document;
+        expect(page.querySelector('script,a[href],link[crossorigin]')).toBeNull();
+        expect(page.querySelector('input[inert]')).toBeTruthy();
+    } finally {
+        vi.unstubAllGlobals();
+    }
 });

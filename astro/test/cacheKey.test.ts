@@ -20,6 +20,11 @@ describe('keyedRequest', () => {
         expect(keyed('/game/401856682?flags=bball-poe:on&view=public&source=shield&preview_key=k&admin_view=live', admin))
             .toBe('/game/401856682?admin_view=live&flags=bball-poe%3Aon&preview_key=k&source=shield&view=public');
     });
+    test('owner preview selectors never fragment public responses', () => {
+        expect(keyed('/game/401856682?frame=foo&surface=preview&addon=dossier')).toBe('/game/401856682');
+        const path = '/admin/access?frame=foo&surface=preview&addon=dossier';
+        expect(keyed(path)).toBe(path);
+    });
     test('keys a request without the admin cookie without the admin-only overrides, which only an admin render reads', () => {
         expect(keyed('/game/401856682?flags=bball-poe:on&view=public&source=shield&preview_key=k&admin_view=live')).toBe('/game/401856682?preview_key=k&view=public');
         expect(keyed('/nba/standings?view=seeds&admin_view=preview', { headers: { cookie: 'gop_admin=' } })).toBe('/nba/standings?view=seeds');

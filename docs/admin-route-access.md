@@ -14,3 +14,7 @@ The server accepts only fixed page examples. Never add authentication, billing, 
 2. Compare Agency with Program on teams and PFF reports. Check Portal and Dossier grants independently.
 3. Confirm the selected page does not inherit the owner's toolbar, saved account, custom flags or Plus access.
 4. Verify a reviewer cannot open either the matrix or a previously copied preview URL. A screenshot of the login page cannot satisfy this check.
+
+## Automated review
+
+The PR comparison runner supports a single evidence route, `/admin/access?admin_view=preview`, with `scripts/walkthroughs/admin-access.mjs`. It generates a temporary local owner in the isolated preview manifests, authenticates through the login endpoint on loopback, and checks the Plus glossary snapshot. A production login redirect still requires a named owner to do the checks above. Snapshots keep scripts disabled and may use fallback fonts because the sandbox has an opaque origin.

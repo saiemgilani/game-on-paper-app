@@ -3,7 +3,7 @@ import { CFB_FINAL, type FlagEvidence } from './shared';
 
 export const platform = {
     'admin-access': {
-        leagues: ['site'], routes: ['/admin/login'], reads: [], sources: ['Named owner session and the site entitlement rules'],
+        leagues: ['site'], routes: ['/admin/access?admin_view=preview'], reads: [], sources: ['Named owner session and the site entitlement rules'],
         selector: null, gates: ['owner-decision'], prs: [933],
         todo: 'A login screen cannot prove ownership. As a named owner check /admin/access?admin_view=preview for all tiers and both add-ons. Verify a reviewer cannot open a snapshot.',
     },

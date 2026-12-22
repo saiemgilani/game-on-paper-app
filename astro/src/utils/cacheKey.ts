@@ -19,6 +19,8 @@ import { hasProPanels } from './pro';
 import { STAT_FILTERS } from './statSearch';
 import { BBALL_STAT_FILTERS } from './bballSeasonSearch';
 
+// Only the uncached owner view reads these. Never split a public cache key on them.
+const ACCESS_PARAMS = ['surface', 'addon', 'frame'];
 export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // the Checkout outcome note on /pricing (pages/billing/checkout.ts)
     'billing',
@@ -68,7 +70,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
     // /api/search
     'q', 'league', 'type',
     // admin view, flag override and source switch (utils/adminView.ts), preview links (utils/preview.ts)
-    'admin_view', 'flags', 'source', 'preview_key',
+    'admin_view', 'flags', 'source', 'preview_key', ...ACCESS_PARAMS,
     // the stat search form (utils/statSearch.ts)
     ...Object.keys(STAT_FILTERS),
     // basketball's (utils/bballSeasonSearch.ts)
@@ -80,7 +82,7 @@ export const CACHE_KEY_PARAMS: ReadonlySet<string> = new Set([
 
 /** Read only for an authenticated admin (middleware.ts applyAdminView, routes/game.ts and routes/basketball/game.ts
  *  `?source=`), so a request without the admin cookie is keyed without them. */
-const ADMIN_ONLY_PARAMS: ReadonlySet<string> = new Set([VIEW_PARAM, FLAGS_PARAM, SOURCE_PARAM]);
+const ADMIN_ONLY_PARAMS: ReadonlySet<string> = new Set([VIEW_PARAM, FLAGS_PARAM, SOURCE_PARAM, ...ACCESS_PARAMS]);
 
 /** Read only by spans.json (routes/gameSpans.ts), so any other path is keyed without them: `/game/<id>?gen=1` is the page. */
 const SPANS_ONLY_PARAMS: ReadonlySet<string> = new Set(['gen', 'src', 'h']);

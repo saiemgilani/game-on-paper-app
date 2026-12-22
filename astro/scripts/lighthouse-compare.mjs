@@ -40,6 +40,7 @@
 // (glibc < 2.35), set LH_ASTRO_PREFIX to a command prefix for the npm/astro steps.
 // `{cwd}` expands to the tree's astro dir, e.g.
 //   LH_ASTRO_PREFIX='docker run --rm --init --network host -v /tmp:/tmp -v {cwd}:{cwd} -w {cwd} node:22-bookworm'
+import { localAccessReview } from './lib/local-access-review.mjs';
 import { clientAssets, configurePreview } from './lib/worker-output.mjs';
 import { flagFiles } from './lib/flag-sources.mjs';
 import { parseArgs } from 'node:util';
@@ -255,8 +256,10 @@ function prepareTree(name) {
   rmSync(join(astro, 'dist'), { recursive: true, force: true });
   runStep(astro, ['node', 'node_modules/astro/bin/astro.mjs', 'build'], log);
 
-  if (opt['python-url']) configurePreview(astro, opt['python-url'], process.env.NBA_CAP_EVIDENCE_FIXTURE === '1');
-  return { name, sha: sha[name], dir, astro, log, flagsOn };
+  const owner = routes.length === 1 && routes[0] === '/admin/access?admin_view=preview' && opt['python-url']
+    ? localAccessReview() : undefined;
+  if (opt['python-url']) configurePreview(astro, opt['python-url'], process.env.NBA_CAP_EVIDENCE_FIXTURE === '1', owner);
+  return { name, sha: sha[name], dir, astro, log, flagsOn, owner };
 }
 
 function removeTree(tree) {
@@ -279,6 +282,7 @@ async function withPreview(tree, fn) {
     const [bin, args] = astroCommand(tree.astro, ['node', 'node_modules/astro/bin/astro.mjs', 'preview', '--host', '127.0.0.1', '--port', String(PORT)]);
     preview = startBackground(tree.astro, bin, args, tree.log);
     await waitUp(`${origin}/`, preview, tree.log, 180_000);
+    if (tree.owner) tree.ownerCookie = await tree.owner.signIn(origin);
     return await fn(origin);
   } finally {
     await stop(preview);
@@ -296,9 +300,12 @@ async function capture(tree, origin) {
     // first request pays page generation; the second is the warm response
     for (let i = 0; i < 2; i++) {
       const t0 = performance.now();
-      res = await fetch(origin + route, { signal: AbortSignal.timeout(300_000) });
+      res = await fetch(origin + route, { headers: tree.ownerCookie ? { cookie: tree.ownerCookie } : undefined, signal: AbortSignal.timeout(300_000) });
       ms = performance.now() - t0;
       body = await res.text();
+    }
+    if (tree.owner && tree.name === 'head' && !body.includes('data-flag="admin-access"')) {
+      throw new Error('Owner evidence did not reach the access matrix');
     }
     const title = (body.match(/<title>([^<]*)/i)?.[1] ?? '').trim();
     if (tree.name === 'base' && res.status === 404) {
@@ -487,7 +494,7 @@ try {
         const code = await new Promise((ok) => {
           const child = spawn(process.execPath, [join(ASTRO, 'scripts', 'visual-check.mjs'), ...routes], {
             stdio: 'inherit',
-            env: { ...process.env, BASE: origin, OUT: join(OUT, 'shots'), VISUAL_CHECK_FORMAT: 'jpeg', VISUAL_CHECK_THUMBS: '1' },
+            env: { ...process.env, BASE: origin, OUT: join(OUT, 'shots'), ...(trees[name].ownerCookie ? { VISUAL_CHECK_COOKIES: trees[name].ownerCookie } : {}), VISUAL_CHECK_FORMAT: 'jpeg', VISUAL_CHECK_THUMBS: '1' },
           });
           child.on('exit', ok);
         });
@@ -502,7 +509,7 @@ try {
           const code = await new Promise((ok) => {
             const child = spawn(process.execPath, [join(ASTRO, 'scripts', 'walkthrough.mjs'), ...args], {
               stdio: 'inherit',
-              env: { ...process.env, BASE: origin, OUT: join(OUT, 'walkthrough') },
+              env: { ...process.env, BASE: origin, OUT: join(OUT, 'walkthrough'), ...(trees[name].ownerCookie ? { WALKTHROUGH_COOKIE: trees[name].ownerCookie } : {}) },
             });
             child.on('exit', ok);
           });

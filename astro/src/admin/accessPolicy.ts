@@ -7,6 +7,7 @@ import {
     isBasketballPath, isFootballPlayerPath, isPlusGatedPage, isPlusPath, plusTeamBoard, plusTeaserPage, teamBoardLive, usageTeaserDefault,
     PLUS_TEAM_BOARDS, PLUS_NFL_TEAM_BOARDS, type PlusViewer,
 } from '../utils/plus';
+import { isNbaTeamCapPath } from '../utils/nbaCap';
 import { BASKETBALL_LEAGUES } from '../utils/league';
 
 export const audiences = ['guest', 'plus', ...PRO_TIERS] as const;
@@ -46,11 +47,16 @@ export const samples: Sample[] = [
                 page('Team board', prefix + '/year/2025/teams/' + slug, ...flags)),
         ];
     }),
+    page('Rankings movement', '/rankings?view=movement&poll=ap&season=2026', 'rankings-analytics'),
+    page('NFL rankings', '/nfl/rankings', 'nfl', 'rankings-analytics'),
+    page('Next Gen Stats season', '/nfl/year/2025/ngs/passing', 'nfl', 'nfl-ngs'),
+    page('Next Gen Stats week', '/nfl/year/2025/ngs/passing?week=1', 'nfl', 'nfl-ngs'),
     page('NBA game', '/nba/game/401909088', 'nba'),
     page('Nets cap sheet', '/nba/team/1610612751/cap', 'nba', 'nba-team-cap-sheet'),
     ...BASKETBALL_LEAGUES.flatMap(lg => [
         page('Game finder', '/' + lg + '/games/find', lg, 'game-finder'),
         page('Season search', '/' + lg + '/search/seasons', lg, 'bball-season-search'),
+        page('Career points', '/' + lg + '/all-time/players/pts', lg, 'bball-all-time'),
         page('League shots', '/' + lg + '/shots', lg, 'bball-league-shots'),
         ...['value', 'poe', 'lineups', 'impact'].map(board =>
             page('Leaderboard', '/' + lg + '/leaderboards?board=' + board, lg, 'bball-leaderboards-v2',
@@ -69,6 +75,9 @@ export const samples: Sample[] = [
     policy('Saved board', '/pro/board'),
     policy('Player export', '/pro/export'),
     policy('Program report', '/pro/roles/team/333'),
+    policy('Collective report', '/pro/roles/collective/333'),
+    policy('Athletic director report', '/pro/roles/ad/333'),
+    policy('Agent report', '/pro/roles/agent/market'),
     policy('Player report', '/pro/roles/player/4433971'),
     policy('PFF download', '/pro/file/pro/2025/players/4433971.pff.pdf'),
     policy('Coach dossier', '/pro/file/pro/coaches/report.pdf'),
@@ -113,7 +122,8 @@ export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
         }
         locals.plus = plus;
     }
-    if (path.endsWith('/cap') || (isPlusLaunched(flags) && (isBasketballPath(path) || (isFootballPlayerPath(path) && live('player-pass-direction'))))) locals.plus = plus;
+    if (isNbaTeamCapPath(path) && !plus) return result('Teaser', 'Subscription required for cap data');
+    if (isNbaTeamCapPath(path) || (isPlusLaunched(flags) && (isBasketballPath(path) || (isFootballPlayerPath(path) && live('player-pass-direction'))))) locals.plus = plus;
     if (hasProPanels(path, live)) {
         locals.pro = pro && proAllows(pro, '/pro/odds') ? pro : null;
         return result('Open', locals.pro ? 'Pro panels included when populated' : 'Without Pro panels');
