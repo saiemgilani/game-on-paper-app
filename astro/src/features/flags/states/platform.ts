@@ -27,8 +27,8 @@ export const platform = {
     'feedback-inbox': 'on',
     // The glossary's search box, and with two sports on the page (a basketball league public) its All / Football /
     // Basketball chips, plus the Header's and Footer's link opening it filtered to the league's sport
-    // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The page prerenders, so it follows the flag's
-    // build-time state. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
+    // (components/glossary/GlossaryFilter.astro, utils/glossaryNav.ts). The glossary uses the
+    // public state even in preview. Off: no search, no chips, and the Header and Footer link to the plain /glossary.
     'glossary-filter': 'on',
     // ACC-2026-0153 (on; owner 2026-12-05): a team logo or player headshot that fails to load (a broken-image icon or a gap today), a TBD
     // playoff slot and ESPN's generic art (default-team-logo, nophoto) show the site's own grey art: a shield for a

@@ -34,8 +34,8 @@ describe('PRERENDERED_PATHS', () => {
     });
 
     test('a trailing slash does not matter; other paths are not prerendered', () => {
-        expect(isPrerenderedPath('/glossary/')).toBe(true);
-        expect(isPrerenderedPath('/glossary')).toBe(true);
+        expect(isPrerenderedPath('/glossary/')).toBe(false);
+        expect(isPrerenderedPath('/glossary')).toBe(false);
         expect(isPrerenderedPath('/changelog/')).toBe(true);
         expect(isPrerenderedPath('/glossaryx')).toBe(false);
         expect(isPrerenderedPath('/game/401752746')).toBe(false);
@@ -58,10 +58,25 @@ describe('the /preview surface and prerendered pages', () => {
         return { res, rewrittenTo };
     }
 
-    test('a prerendered page goes to its public URL, query kept, never rewritten', async () => {
+    test('the authenticated glossary cannot seed the public cache', async () => {
+        const { withPreviewCacheGuard } = await import('../src/middleware');
+        const request = new Request('https://gameonpaper.com/glossary/');
+        const cache = { set: vi.fn() };
+        const response = withPreviewCacheGuard({ request, locals: { adminAuthed: true }, cache }, new Response('page'));
+        expect(response.headers.get('Cache-Control')).toBe('no-store');
+        expect(cache.set).toHaveBeenCalledWith(false);
+    });
+
+    test('the glossary keeps its preview session and query', async () => {
         const { res, rewrittenTo } = await visit('/preview/glossary/?sport=basketball');
+        expect(res.status).toBe(200);
+        expect(rewrittenTo).toBe('/glossary/?sport=basketball');
+    });
+
+    test('a prerendered page goes to its public URL, query kept, never rewritten', async () => {
+        const { res, rewrittenTo } = await visit('/preview/changelog/?page=2');
         expect(res.status).toBe(302);
-        expect(res.headers.get('Location')).toBe('/glossary/?sport=basketball');
+        expect(res.headers.get('Location')).toBe('/changelog/?page=2');
         expect(rewrittenTo).toBe('not called');
     });
 
@@ -73,11 +88,11 @@ describe('the /preview surface and prerendered pages', () => {
     test('a doubled slash reaches the prerendered redirect through the canonical 308, never a rewrite', async () => {
         // /preview/changelog//latest rewrote to a path the router collapsed onto a prerendered page: the same 500
         // (the other // shapes are in doubleSlash.test.ts)
-        const first = await visit('/preview///glossary/');
+        const first = await visit('/preview///changelog/');
         expect(first.res.status).toBe(308);
         expect(first.rewrittenTo).toBe('not called');
         const second = await visit(first.res.headers.get('Location')!);
-        expect(second.res.headers.get('Location')).toBe('/glossary/');
+        expect(second.res.headers.get('Location')).toBe('/changelog/');
         expect(second.rewrittenTo).toBe('not called');
     });
 

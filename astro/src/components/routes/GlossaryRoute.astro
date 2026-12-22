@@ -1,5 +1,5 @@
 ---
-// The glossary, for /glossary (prerendered) and each league's copy (utils/sitePages.ts): one page, one canonical.
+// The glossary, for /glossary and each league's copy (utils/sitePages.ts): one page, one canonical.
 import { generateGlossaryItems, glossarySports } from '../../resources/glossary';
 import { glossaryFilterOn } from '../../utils/glossaryNav';
 import GlossaryFilter from '../../components/glossary/GlossaryFilter.astro';
@@ -14,7 +14,7 @@ const glossary = generateGlossaryItems();
 const title = `College Football Advanced Stats Glossary: EPA, Success Rate, Win Probability | Game on Paper`;
 const subtitle = 'Definitions of EPA (expected points added), EPA per play, adjusted EPA, success rate, explosiveness, havoc rate and win probability as used on Game on Paper.';
 
-// This page prerenders to /glossary/ (see the sitemap test). The canonical
+// Keep /glossary/ as the canonical URL (see the sitemap test). The canonical
 // previously pointed at /cfb/glossary -- the pre-Astro URL that robots.txt
 // Disallows -- so Google was told the authoritative copy of the site's ONLY
 // ranking page was one it may not crawl. Measured 2026-08-29.

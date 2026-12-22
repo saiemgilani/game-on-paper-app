@@ -27,7 +27,7 @@ const h1s = (html: string) => [...html.matchAll(/<h1[\s\S]*?<\/h1>/g)].map((m) =
 describe('game-links: the header text links into the site', () => {
     for (const league of ['cfb', 'nfl'] as const) {
         const prefix = league === 'nfl' ? '/nfl' : '';
-        test(`[${league}] flag on: both h1s link both teams, Back goes to the game's week`, async () => {
+        test(`[${league}] flag on: both h1s link both teams, Back goes to the live league scoreboard`, async () => {
             const { html, game } = await renderHeader(league, true);
             const heads = h1s(html);
             expect(heads).toHaveLength(2); // the desktop and the phone header
@@ -39,13 +39,13 @@ describe('game-links: the header text links into the site', () => {
             const comps = game.header.competitions[0].competitors;
             const [away, home] = ['away', 'home'].map((side) => comps.find((c: any) => c.homeAway === side));
             for (const h of heads) expect(wpExportTitle(away, home, 'Final')).toBe(`${h.replace(/<[^>]+>/g, '')}: Win Probability (Final)`);
-            // pinned literally: header.season.type is the numeric route type (2 = regular season in both fixtures)
-            const week = `href="${prefix}/year/${game.header.season.year}/type/2/week/${game.header.week}"`;
-            expect(html.split(week).length - 1).toBe(2); // both Back buttons
-            expect(html).not.toContain('[object Object]');
-            // the phone button says where it goes
-            expect(html).toContain(`Back to Week ${game.header.week}`);
-            expect(html).not.toContain('Back to Scoreboard');
+            const back = html.match(/<a\b[^>]*><i class="bi-arrow-left"><\/i>[^<]*<\/a>/g) ?? [];
+            expect(back).toHaveLength(2);
+            for (const anchor of back) expect(anchor).toContain(`href="${prefix || '/'}"`);
+            const desktop = back.find(anchor => anchor.endsWith('</i></a>'));
+            expect(desktop).toContain('aria-label="Back to Scoreboard"');
+            const phone = back.find(anchor => anchor.endsWith('</i> Scoreboard</a>'));
+            expect(phone).toContain('aria-label="Back to Scoreboard"');
         });
         // ESPN marks an unset bowl/playoff slot with a negative id ("-1", "-2") and "TBD";
         // the second case has no "TBD", so it fails if only the abbreviation half guards
