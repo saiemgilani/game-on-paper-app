@@ -1,0 +1,77 @@
+---
+/**
+ * Men's college basketball roster reports ('pro-mbb'): every Division I team's WAR returning, lost to the portal and
+ * coming in, from `pro/mbb/<season>/rosters/index.json`. Sorted by ?sort=, narrowed by ?q=.
+ */
+import GenericPage from '../../../../layouts/GenericPage.astro';
+import ProNav from '../../../../components/pro/ProNav.astro';
+import { cleanTextForTeam } from '../../../../utils/misc';
+import { sortNullsLast } from '../../../../utils/pro';
+import { MBB_ROSTER_SORTS, mbbNum, mbbPageGate, type MbbRosterIndex, type MbbRosterSort } from '../../../../utils/proMbb';
+import { PRO_MBB_SEASON, proMbbObject } from '../../../../resources/pro';
+
+const gate = mbbPageGate(Astro.locals, '/pro/mbb/rosters');
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+const index = await proMbbObject<MbbRosterIndex>('rosters/index.json');
+const season = index?.season ?? PRO_MBB_SEASON;
+const params = Astro.url.searchParams;
+const q = (params.get('q') ?? '').trim().slice(0, 80);
+const sortParam = params.get('sort') ?? '';
+const sort = (MBB_ROSTER_SORTS as readonly string[]).includes(sortParam) ? sortParam as MbbRosterSort : 'net_war';
+const teams = sortNullsLast((index?.teams ?? []).filter((t) => t.team.toLowerCase().includes(q.toLowerCase())), (t) => t[sort], sort === 'team');
+const href = (s: MbbRosterSort) => `/pro/mbb/rosters?${new URLSearchParams(q ? { q, sort: s } : { sort: s })}`;
+const columns: [MbbRosterSort, string, string][] = [
+    ['team', 'Team', 'text-left'],
+    ['returning_war', 'Returning', 'text-center'],
+    ['lost_war', 'Lost', 'text-center'],
+    ['incoming_war', 'Coming in', 'text-center'],
+    ['net_war', 'On paper next season', 'text-center'],
+];
+---
+<GenericPage title="Men's Basketball Roster Reports | Game on Paper Pro" subtitle={`${season} roster reports`} slug="/pro/mbb/rosters"
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: "Men's college basketball", url: '/pro/mbb', active: false }, { title: 'Rosters', active: true }]}
+    heading="Men's college basketball roster reports">
+    <ProNav league="mbb" active="rosters" />
+    <div class="container mb-4" data-flag="pro-mbb">
+        <h1 class="fs-3">Roster reports</h1>
+        <p>
+            Wins above replacement returning, lost to the portal and coming in for every Division I team in the {season} portal window.
+            On paper next season is returning plus coming in, before anyone develops or leaves for another reason.
+        </p>
+        {!index
+            ? <p class="text-muted" id="pro-rosters-unavailable">Roster reports are unavailable right now.</p>
+            : (
+            <Fragment>
+                <form method="get" action="/pro/mbb/rosters" class="d-flex gap-2 mb-3" role="search">
+                    <label class="visually-hidden" for="pro-q">Team</label>
+                    <input class="form-control" type="search" id="pro-q" name="q" value={q} placeholder="Team" />
+                    {sortParam && <input type="hidden" name="sort" value={sort} />}
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+                </form>
+                {teams.length === 0
+                    ? <p class="text-muted" id="pro-no-hits">No team matches "{q}".</p>
+                    : (
+                    <div class="table-responsive">
+                        <table class="table table-sm" id="pro-rosters">
+                            <thead>
+                                <tr>{columns.map(([s, title, cls]) => <th class={cls} colspan="1"><a href={href(s)}>{title}</a></th>)}</tr>
+                            </thead>
+                            <tbody>
+                                {teams.map((t) => (
+                                    <tr>
+                                        <td class="text-left" colspan="1"><a href={`/pro/mbb/rosters/${t.team_id}`}>{cleanTextForTeam(t.team, t.team_id)}</a></td>
+                                        <td class="text-center numeral" colspan="1">{mbbNum(t.returning_war)}</td>
+                                        <td class="text-center numeral" colspan="1">{mbbNum(t.lost_war)}</td>
+                                        <td class="text-center numeral" colspan="1">{mbbNum(t.incoming_war)}</td>
+                                        <td class="text-center numeral" colspan="1">{mbbNum(t.net_war)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    )}
+                <p class="text-muted text-small">{index.teams.length} teams. Data {index.snapshot}, rendered {index.rendered}. How every number is made: <a href="/pro/methodology#mens-basketball">methodology</a>.</p>
+            </Fragment>
+            )}
+    </div>
+</GenericPage>

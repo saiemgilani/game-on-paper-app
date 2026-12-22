@@ -47,7 +47,8 @@ export interface StoredEntitlement { tier: EntitlementTier; expires: string; tea
  * Coach Dossiers are bought separately. Everything else (profiles, search, methodology)
  * is open to any tier. null = no extra requirement.
  */
-function proRequirement(path: string): { tiers?: ProTier[]; addon?: ProAddon } | null {
+function proRequirement(path: string): { tiers?: readonly ProTier[]; addon?: ProAddon } | null {
+    if (isProMbbPath(path)) return mbbRequirement(path);
     // the PFF report: the one file with raw PFF grades and charting stats (owner NQ1, 2026-12-07)
     if (/^\/pro\/file\/pro\/\d{4}\/players\/\d+\.pff\.pdf$/.test(path)) return { tiers: [...PFF_REPORT_TIERS] };
     if (/^\/pro\/(portal|board)(\/|$)/.test(path) || /^\/pro\/file\/pro\/\d{4}\/portal\//.test(path)) return { addon: 'portal' };
@@ -66,6 +67,27 @@ function proRequirement(path: string): { tiers?: ProTier[]; addon?: ProAddon } |
     const kind = role?.[1].split(/[/.]/)[0];
     if (role && !(isRoleKind(kind) && ROLE_KINDS[kind].everyTier)) return { tiers: ['pro', 'program'] };
     return null;
+}
+
+/** No tier opens it. */
+const CLOSED = { tiers: [] } as const;
+
+/**
+ * The same split for men's college basketball (/pro/mbb/** and its files, 'pro-mbb'): the Portal Board is the portal
+ * add-on (one add-on covers both sports), roster reports are Pro and Program, search and player profiles are every
+ * tier's. Closed unless named here: gop-pro keeps internal files beside the board, and a new folder must not open by
+ * being forgotten.
+ */
+function mbbRequirement(path: string): ReturnType<typeof proRequirement> {
+    const file = /^\/pro\/file\/pro\/mbb\/\d{4}\/(.+)$/.exec(path)?.[1];
+    if (file) {
+        if (file === 'portal/board.csv') return { addon: 'portal' };
+        if (/^rosters\/\d+\.pdf$/.test(file)) return { tiers: ['pro', 'program'] };
+        return /^players\/\d+\.pdf$/.test(file) ? null : CLOSED;
+    }
+    if (/^\/pro\/mbb\/portal\/?$/.test(path)) return { addon: 'portal' };
+    if (/^\/pro\/mbb\/rosters(\/[^/]*)?\/?$/.test(path)) return { tiers: ['pro', 'program'] };
+    return /^\/pro\/mbb(\/players\/[^/]+)?\/?$/.test(path) ? null : CLOSED;
 }
 
 /**
@@ -206,6 +228,11 @@ export function isProPath(path: string): boolean {
     return path === '/pro' || path.startsWith('/pro/');
 }
 
+/** Men's college basketball's pages and files ('pro-mbb'). */
+export function isProMbbPath(path: string): boolean {
+    return /^\/pro\/(?:file\/pro\/)?mbb(\/|$)/.test(path);
+}
+
 /**
  * A basketball game page (/<league>/game/<id>, pregame, live or final): the page the basketball Pro market panels render
  * on (features.ts BBALL_PRO_FLAGS).
@@ -330,7 +357,7 @@ export const BOARD_SORTS = ['name', 'position', 'from', 'entered', 'stars', 'ban
 export type BoardSort = typeof BOARD_SORTS[number];
 
 /** A row's identity for "my board": the ESPN id, or name + school for an unmatched entrant. */
-export function entrantKey(e: BoardEntrant): string {
+export function entrantKey(e: Pick<BoardEntrant, 'espn_id' | 'name' | 'from_team'>): string {
     return e.espn_id != null ? String(e.espn_id) : `${e.name}|${e.from_team}`;
 }
 
@@ -373,7 +400,11 @@ export function sortBoard(rows: BoardEntrant[], sort: BoardSort | undefined, met
             case 'projusd': return e.value?.proj_usd ?? null;
         }
     };
-    const asc = s === 'name' || s === 'position' || s === 'from';
+    return sortNullsLast(rows, val, s === 'name' || s === 'position' || s === 'from');
+}
+
+/** Sorted copy by one value, up or down; a missing value sorts last either way. */
+export function sortNullsLast<T>(rows: readonly T[], val: (row: T) => string | number | null | undefined, asc: boolean): T[] {
     return rows.toSorted((a, b) => {
         const va = val(a), vb = val(b);
         if (va === null || va === undefined) return vb === null || vb === undefined ? 0 : 1;

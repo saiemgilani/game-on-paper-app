@@ -1,0 +1,179 @@
+---
+/**
+ * A men's college basketball Pro profile ('pro-mbb'): the web twin of gop-pro's mbb_profile.typ, read from
+ * `pro/mbb/<season>/players/<espn id>.json`. Every D-I player with WAR has one, in the portal or not.
+ */
+import GenericPage from '../../../../layouts/GenericPage.astro';
+import Panel from '../../../../layouts/panel/GenericPanel.astro';
+import ProNav from '../../../../components/pro/ProNav.astro';
+import BandBar from '../../../../components/pro/BandBar.astro';
+import DarkModeLogos from '../../../../components/DarkModeLogos.astro';
+import { cleanTextForTeam, roundNumber } from '../../../../utils/misc';
+import { teamLogoUrl } from '../../../../utils/league';
+import { isFeatureEnabled } from '../../../../utils/features';
+import { mbbNum, mbbPageGate, mbbRange, mbbSeasonLabel, mbbSigned, type MbbProfile } from '../../../../utils/proMbb';
+import { proMbbObject } from '../../../../resources/pro';
+
+const id = Astro.params.id ?? '';
+const gate = mbbPageGate(Astro.locals, `/pro/mbb/players/${id}`);
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+const doc = /^\d{1,10}$/.test(id) ? await proMbbObject<MbbProfile>(`players/${id}.json`) : null;
+if (!doc) return Astro.rewrite('/404');
+
+const p = doc.player;
+const season = mbbSeasonLabel(doc.season);
+const name = cleanTextForTeam(p.name ?? 'Player', p.team_id);
+const team = cleanTextForTeam(p.team, p.team_id);
+const portal = doc.portal;
+const bio = [p.class, p.height, doc.minutes === null ? null : `${roundNumber(doc.minutes, 0, 0)} minutes`, doc.tier].filter(Boolean);
+/** WAR and VORP are totals; BPM and RAPM are plus-minus, printed with their sign. */
+const isTotal = (key: string) => key === 'war' || key === 'vorp';
+const show = (key: string, v: number | null | undefined) => (isTotal(key) ? mbbNum(v) : mbbSigned(v));
+// one number per cell: a plus-minus metric's offense and defense are their own indented rows
+const metricRows = doc.metrics.flatMap((m) => [
+    { key: m.key, label: m.label, value: m.value, range: mbbRange(m.lo, m.hi), pct: m.pct, part: false },
+    ...(m.offense == null ? [] : [{ key: m.key, label: 'Offense', value: m.offense, range: '—', pct: null, part: true }]),
+    ...(m.defense == null ? [] : [{ key: m.key, label: 'Defense', value: m.defense, range: '—', pct: null, part: true }]),
+]);
+const portalTiles: [string, string][] = portal ? [
+    ['Status', portal.status],
+    ['Entered', portal.entered ?? '—'],
+    ['From', cleanTextForTeam(portal.from_team, portal.from_team_id)],
+    ['To', portal.to_team ? `${cleanTextForTeam(portal.to_team, portal.to_team_id)}${portal.status === 'Entered' ? ' (expected)' : ''}` : '—'],
+    ['Stars', portal.stars === null ? '—' : String(portal.stars)],
+    ['247 / On3 rank', `${portal.rank ?? '—'} / ${portal.rank_on3 ?? '—'}`],
+] : [];
+---
+<GenericPage title={`${p.name ?? 'Player'} | Game on Paper Pro`} subtitle={`${season} men's college basketball Pro profile`} slug={`/pro/mbb/players/${id}`}
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: "Men's college basketball", url: '/pro/mbb', active: false }, { title: name, active: true }]}
+    heading={`${name} ${season} Pro profile`}>
+    <ProNav league="mbb" active="players" />
+    <div class="container" data-flag="pro-mbb">
+        {p.team_id && <DarkModeLogos teamIds={[p.team_id]} league="mbb" />}
+        <div class="card border rounded mb-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        {p.team_id && (
+                            <img class={`img img-fluid team-logo-${p.team_id}`} width="50px"
+                                src={teamLogoUrl('mbb', p.team_id, false)} alt={`${p.team ?? ''} logo`} />
+                        )}
+                        <div>
+                            <h2 class="mb-0">{name}</h2>
+                            <p class="mb-0 text-muted">{[p.position, p.jersey ? `#${p.jersey}` : null, team].filter(Boolean).join(' / ')}</p>
+                        </div>
+                    </div>
+                    <a class="btn btn-sm btn-outline-secondary text-nowrap" href={`/pro/file/pro/mbb/${doc.season}/players/${p.espn_id}.pdf`} id="pro-pdf">Download PDF</a>
+                </div>
+                <div class="d-flex flex-column flex-md-row justify-content-md-between gap-2">
+                    <p class="m-0 text-muted text-small" id="pro-bio">{[season, ...bio].join(' / ')}</p>
+                    {isFeatureEnabled('mbb', Astro.locals) && <a class="text-small" href={`/mbb/players/${p.espn_id}`} id="pro-free-page">Free player page</a>}
+                </div>
+            </div>
+        </div>
+
+        {portal && (
+        <Panel id="pro-portal" title="Transfer portal" show={true} class="mb-md-3">
+            <Fragment slot="panel-body">
+                <div class="row g-2" id="pro-portal-tiles">
+                    {portalTiles.map(([label, v]) => (
+                        <div class="col-lg col-md-4 col-6">
+                            <div class="border rounded p-2 h-100">
+                                <div class="text-muted text-small text-uppercase">{label}</div>
+                                <div class="fs-5 fw-bold numeral">{v}</div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </Fragment>
+        </Panel>
+        )}
+
+        <Panel id="pro-value" title="Value" show={true} class="mb-md-3">
+            <p slot="panel-subtitle" class="m-0 text-muted text-small">{season}. The range is an 80% interval; percentiles are among Division I players who qualify.</p>
+            <Fragment slot="panel-body">
+                {metricRows.length === 0
+                    ? <p class="m-0 text-muted text-small">No value metrics this season.</p>
+                    : (
+                    <div class="table-responsive" id="pro-value-table">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="text-left" colspan="1">Metric</th>
+                                    <th class="text-center" colspan="1">Value</th>
+                                    <th class="text-center" colspan="1">80% range</th>
+                                    <th class="text-center" colspan="1">Percentile</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {metricRows.map((m) => (
+                                    <tr data-metric={m.part ? undefined : m.key}>
+                                        <td class:list={['text-left', m.part && 'ps-4 text-muted']} colspan="1">{m.label}</td>
+                                        <td class="text-center numeral" colspan="1">{show(m.key, m.value)}</td>
+                                        <td class="text-center numeral text-nowrap" colspan="1">{m.range}</td>
+                                        {/* floored, as the PDF prints it: 99.9 is the 99th percentile */}
+                                        <td class="text-center" colspan="1">{m.part ? '—' : <BandBar mid={m.pct === null ? null : Math.floor(m.pct)} />}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    )}
+            </Fragment>
+        </Panel>
+
+        {doc.projection && (
+        <Panel id="pro-projection" title="Next season" show={true} class="mb-md-3">
+            <Fragment slot="panel-body">
+                <p class="m-0">
+                    Projected box plus-minus if he moves within Division I: <strong class="numeral">{mbbSigned(doc.projection.bpm)}</strong>, from <span class="numeral">{mbbSigned(doc.projection.pre_bpm)}</span> this season.
+                    Projections like this one missed by <span class="numeral">{mbbNum(doc.projection.holdout_mae)}</span> on average.
+                </p>
+            </Fragment>
+        </Panel>
+        )}
+
+        {doc.history.length > 0 && (
+        <Panel id="pro-history" title="By season" show={true} class="mb-md-3">
+            <Fragment slot="panel-body">
+                <div class="table-responsive" id="pro-history-table">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th class="text-left" colspan="1">Season</th>
+                                <th class="text-center" colspan="1">Min</th>
+                                <th class="text-center" colspan="1">WAR</th>
+                                <th class="text-center" colspan="1">80% range</th>
+                                <th class="text-center" colspan="1">BPM</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {doc.history.toReversed().map((h) => (
+                                <tr>
+                                    <td class="text-left numeral" colspan="1">{mbbSeasonLabel(h.season)}</td>
+                                    <td class="text-center numeral" colspan="1">{mbbNum(h.min, 0)}</td>
+                                    <td class="text-center numeral" colspan="1">{mbbNum(h.war)}</td>
+                                    <td class="text-center numeral text-nowrap" colspan="1">{mbbRange(h.war_lo, h.war_hi)}</td>
+                                    <td class="text-center numeral" colspan="1">{mbbSigned(h.bpm)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </Fragment>
+        </Panel>
+        )}
+
+        <div class="alert alert-warning mb-3" id="pro-caveats">
+            <p class="fw-bold mb-1">What this page can't tell you</p>
+            <ul class="mb-0">
+                {doc.notes.map((n) => <li data-note={n.key}>{n.text}</li>)}
+                {doc.limits.map((l) => <li>{l}</li>)}
+            </ul>
+        </div>
+
+        <p class="text-muted text-small" id="pro-provenance">
+            Data {doc.snapshot}, rendered {doc.rendered}. How every number is made: <a href="/pro/methodology#mens-basketball">methodology</a>.
+        </p>
+    </div>
+</GenericPage>

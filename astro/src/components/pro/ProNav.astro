@@ -8,11 +8,19 @@ import { isFeatureEnabled } from '../../utils/features';
 import { PLUS_HINT_CLEAR } from '../../utils/plusLogo';
 
 interface Props {
+    /** whose sections the row lists; the pages both leagues share (Odds, Methodology) list football's */
+    league?: 'cfb' | 'mbb'
     active?: 'players' | 'compare' | 'portal' | 'teams' | 'rosters' | 'positions' | 'market' | 'roles' | 'odds' | 'methodology'
 }
-const { active } = Astro.props;
+const { active, league = 'cfb' } = Astro.props;
 const viewer = Astro.locals.pro ?? null;
-const links: [string, string, Props['active']][] = ([
+const mbbLinks: [string, string, Props['active']][] = [
+    ['/pro/mbb', 'Players', 'players'],
+    ['/pro/mbb/portal', 'Portal Board', 'portal'],
+    ['/pro/mbb/rosters', 'Rosters', 'rosters'],
+    ['/pro/methodology#mens-basketball', 'Methodology', 'methodology'],
+];
+const links: [string, string, Props['active']][] = (league === 'mbb' ? mbbLinks : [
     ['/pro', 'Players', 'players'],
     ['/pro/compare', 'Compare', 'compare'],
     ['/pro/portal', 'Portal Board', 'portal'],
@@ -26,12 +34,21 @@ const links: [string, string, Props['active']][] = ([
 ] as [string, string, Props['active']][])
     .filter(([href]) => href !== '/pro/odds' || isFeatureEnabled('pro-odds', Astro.locals))
     .filter(([href]) => !viewer || proAllows(viewer, href));
+// the league switch ('pro-mbb') keeps the section where the other league has it too
+const mbbOn = isFeatureEnabled('pro-mbb', Astro.locals);
+const twin = active === 'portal' || active === 'rosters' ? `/${active}` : '';
 // 'gop-plus' opens the shared sign-in pages while 'pro' may still be off: no row of links into a 404 then.
 // With 'gop-plus' off this is always true, as before.
 const showNav = isFeatureEnabled('pro', Astro.locals) || !isFeatureEnabled('gop-plus', Astro.locals);
 ---
 {showNav && (
 <div class="container mb-3">
+    {mbbOn && (
+        <div class="d-flex align-items-center flex-wrap gap-1 mb-2" id="pro-league" data-flag="pro-mbb">
+            <a href={`/pro${twin}`} class:list={['btn btn-sm btn-outline-secondary', { active: league === 'cfb' }]}>College football</a>
+            <a href={`/pro/mbb${twin}`} class:list={['btn btn-sm btn-outline-secondary', { active: league === 'mbb' }]}>Men's college basketball</a>
+        </div>
+    )}
     <div class="d-flex align-items-center flex-wrap gap-1" id="pro-nav">
         {links.map(([href, title, key]) => (
             <a href={href} class:list={['btn btn-sm btn-outline-secondary', { active: key === active }]}>{title}</a>

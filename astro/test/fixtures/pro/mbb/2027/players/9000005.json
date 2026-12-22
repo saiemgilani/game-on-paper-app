@@ -1,0 +1,71 @@
+{
+ "schema": 1,
+ "league": "mbb",
+ "season": 2027,
+ "snapshot": "20270401T120000Z",
+ "rendered": "2027-04-01",
+ "player": {
+  "espn_id": 9000005,
+  "name": "Synthetic Stayerfive",
+  "team": "Kansas Jayhawks",
+  "team_id": 2305,
+  "position": "G",
+  "jersey": "1",
+  "class": "Junior",
+  "height": "6' 5\"",
+  "headshot": null
+ },
+ "portal": null,
+ "minutes": 800.0,
+ "tier": "Starter",
+ "metrics": [
+  {
+   "key": "war",
+   "label": "Wins above replacement",
+   "value": 2.0,
+   "lo": 1.5,
+   "hi": 2.5,
+   "pct": 88.0
+  },
+  {
+   "key": "vorp",
+   "label": "Value over replacement",
+   "value": 2.2,
+   "pct": 87.0
+  },
+  {
+   "key": "bpm",
+   "label": "Box plus-minus",
+   "value": 3.0,
+   "pct": 85.0,
+   "offense": 1.0,
+   "defense": 2.0
+  }
+ ],
+ "projection": null,
+ "history": [
+  {
+   "team_id": 2305,
+   "min": 800.0,
+   "war": 2.0,
+   "war_lo": 1.5,
+   "war_hi": 2.5,
+   "war_pct": 90.0,
+   "bpm": 3.0,
+   "season": 2027
+  }
+ ],
+ "notes": [
+  {
+   "key": "no_rapm",
+   "text": "No RAPM: no NCAA play-by-play match this season."
+  },
+  {
+   "key": "no_projection",
+   "text": "No projection: not in the portal (the model is a mover's)."
+  }
+ ],
+ "limits": [
+  "WAR is the season just played, with an 80% interval; percentiles are among D-I players."
+ ]
+}

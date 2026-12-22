@@ -123,6 +123,7 @@ const seedOld = async () => {
     await kv.put('bill:subs:old@example.com', JSON.stringify({}));
     await kv.put('pro:acct:old@example.com', JSON.stringify({ name: 'Ada' }));
     await kv.put('pro:board:old@example.com', '["x"]');
+    await kv.put('pro:board-mbb:old@example.com', '["y"]');
     await kv.put('plus:teams:old@example.com:cfb', '["333"]');
     await memEnv.PRO_BUCKET.put(`quota/dl/${await sha256Hex('old@example.com')}.json`, '{"day":"2026-12-06","n":40}');
 };
@@ -207,7 +208,7 @@ describe('/account profile: email change', () => {
         expect(JSON.parse(calls.find((c) => c.path === '/gop/forget')!.body)).toMatchObject({ who: 'old@example.com', to: 'new@example.com' });
         expect(calls.find((c) => c.path === '/v1/subscriptions/sub_p')!.body).toContain('metadata%5Bgop_email%5D=new%40example.com');
         expect(calls.find((c) => c.path === '/v1/customers/cus_old')!.body).toContain('email=new%40example.com');
-        for (const k of ['pro:ent', 'pro:cust', 'bill:subs', 'pro:acct', 'pro:board']) {
+        for (const k of ['pro:ent', 'pro:cust', 'bill:subs', 'pro:acct', 'pro:board', 'pro:board-mbb']) {
             expect(await kv.get(`${k}:new@example.com`)).not.toBeNull();
             expect(await kv.get(`${k}:old@example.com`)).toBeNull();
         }

@@ -98,6 +98,7 @@ const seedTwo = async () => {
         await kv.put(`pro:cust:${e}`, c);
         await kv.put(`pro:acct:${e}`, JSON.stringify({ name, providers: { email: '2026-12-01' } }));
         await kv.put(`pro:board:${e}`, JSON.stringify([`${name}-board`]));
+        await kv.put(`pro:board-mbb:${e}`, JSON.stringify([`${name}-hoops`]));
         await kv.put(`plus:teams:${e}:cfb`, JSON.stringify([`${name}-team`]));
         await kv.put(`pro:filters:${e}`, JSON.stringify({ q: `${name}-filter` }));
         const a = e.startsWith('a');
@@ -145,6 +146,7 @@ describe('/account/export', () => {
         expect(d.profile).toEqual({ name: 'Ada', providers: { email: '2026-12-01' } });
         expect(d.plan).toMatchObject({ tier: 'pro', sub: 'sub_p', plusSub: 'sub_l' });
         expect(d.saved.board).toEqual(['Ada-board']);
+        expect(d.saved.board_mbb).toEqual(['Ada-hoops']);
         expect(d.saved.teams.cfb).toEqual(['Ada-team']);
         expect(d.usage.downloads.today).toBe(7);
         expect(d.usage.csv_exports_today).toBe(2);
@@ -265,7 +267,7 @@ describe('account deletion', () => {
         expect(calls.some((c) => /sub_c|sub_b|customers/.test(c.path))).toBe(false);
         // the address's sign-in log rows are erased (resources/signinLog.ts forgetSignIns)
         expect(calls.filter((c) => c.path === '/gop/forget').map((c) => JSON.parse(c.body))).toMatchObject([{ who: 'a@example.com', to: null }]);
-        for (const k of ['pro:ent', 'pro:cust', 'pro:board', 'pro:acct', 'pro:filters', 'bill:subs']) expect(await kv.get(`${k}:a@example.com`), k).toBeNull();
+        for (const k of ['pro:ent', 'pro:cust', 'pro:board', 'pro:board-mbb', 'pro:acct', 'pro:filters', 'bill:subs']) expect(await kv.get(`${k}:a@example.com`), k).toBeNull();
         expect(await kv.get('plus:teams:a@example.com:cfb')).toBeNull();
         const ha = await sha256Hex('a@example.com');
         for (const k of [`quota/dl/${ha}.json`, `quota/plus/${ha}.json`, `auth/chgn/${ha}/${new Date().toISOString().slice(0, 10)}/0.json`]) expect(memEnv.PRO_BUCKET.m.has(k), k).toBe(false);

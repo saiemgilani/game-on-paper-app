@@ -10,6 +10,7 @@
 //   plus:teams:<email>:<league>  [id...]              a Plus viewer's saved teams, one key per SAVED_TEAM_LEAGUES league (resources/plus.ts)
 //   pro:tok:<hex>        <email>, 15-minute TTL       one magic link (spent by its R2 marker)
 //   pro:board:<email>    ["<entrantKey>", ...]        "Save to my board"
+//   pro:board-mbb:<email>  the same, for the men's college basketball board ('pro-mbb')
 //   pro:filters:<email>  {pos?, metric?, min?}        what the portal digest matches
 //   R2 quota/dl/<sha256(email)>.json  {day, n, month, pdf}   claimDownload's counter
 //   R2 auth/tok/<sha256(token)>.json  {n: sha256(nonce), at}  a spent magic link (swept daily)
@@ -39,6 +40,8 @@ import type { EntitlementRow } from '../utils/entitlements';
 
 /** The season every Pro route reads: the site's current CFB season. */
 export const PRO_SEASON = CURRENT_YEAR;
+/** The basketball season under way, by its END year as gop-pro keys `pro/mbb/`: football 2026 runs beside 2026-27, 2027. */
+export const PRO_MBB_SEASON = CURRENT_YEAR + 1;
 
 const kv = (): KVNamespace => (env as any).SESSION;
 const bucket = (): R2Bucket | undefined => (env as any).PRO_BUCKET;
@@ -470,13 +473,17 @@ export async function readDownloadUsage(email: string, now = new Date()): Promis
     return { today: q.day === day ? Number(q.n) || 0 : 0, pdfs: q.month === day.slice(0, 7) ? Number(q.pdf) || 0 : 0 };
 }
 
-export async function readBoard(email: string): Promise<string[]> {
-    const raw = await kv().get(`pro:board:${email}`, 'json');
+/** Which saved board: basketball keeps its own, since the two boards' ESPN athlete ids can coincide. */
+export type ProLeague = 'cfb' | 'mbb';
+export const boardKey = (email: string, league: ProLeague = 'cfb') => (league === 'mbb' ? `pro:board-mbb:${email}` : `pro:board:${email}`);
+
+export async function readBoard(email: string, league: ProLeague = 'cfb'): Promise<string[]> {
+    const raw = await kv().get(boardKey(email, league), 'json');
     return Array.isArray(raw) ? raw.map(String) : [];
 }
 
-export async function writeBoard(email: string, keys: string[]): Promise<void> {
-    await kv().put(`pro:board:${email}`, JSON.stringify([...new Set(keys)].slice(0, 500)));
+export async function writeBoard(email: string, keys: string[], league: ProLeague = 'cfb'): Promise<void> {
+    await kv().put(boardKey(email, league), JSON.stringify([...new Set(keys)].slice(0, 500)));
 }
 
 export async function readFilters(email: string): Promise<BoardFilters | null> {
@@ -592,6 +599,14 @@ export async function latestBoard(season = PRO_SEASON): Promise<{ season: number
         if (board) return { season: s, board };
     }
     return null;
+}
+
+/**
+ * One men's college basketball file, `pro/mbb/<season>/<rest>`: this season's once its portal window is published, else
+ * the season before's. The file's own `season` says which it is, and the pages label and link by that.
+ */
+export async function proMbbObject<T = unknown>(rest: string, season = PRO_MBB_SEASON): Promise<T | null> {
+    return await proObject<T>(`pro/mbb/${season}/${rest}`) ?? await proObject<T>(`pro/mbb/${season - 1}/${rest}`);
 }
 
 const CONTENT_TYPES: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv; charset=utf-8', json: 'application/json' };

@@ -1,0 +1,121 @@
+---
+/**
+ * One men's college basketball roster report ('pro-mbb'): the web twin of gop-pro's mbb_roster.typ, read from
+ * `pro/mbb/<season>/rosters/<ESPN team id>.json`. Pro and Program (utils/pro.ts).
+ */
+import GenericPage from '../../../../layouts/GenericPage.astro';
+import Panel from '../../../../layouts/panel/GenericPanel.astro';
+import ProNav from '../../../../components/pro/ProNav.astro';
+import DarkModeLogos from '../../../../components/DarkModeLogos.astro';
+import { cleanTextForTeam } from '../../../../utils/misc';
+import { teamLogoUrl } from '../../../../utils/league';
+import { mbbNum, mbbPageGate, mbbRange, mbbSigned, type MbbRosterPlayer, type MbbRosterReport } from '../../../../utils/proMbb';
+import { proMbbObject } from '../../../../resources/pro';
+
+const id = Astro.params.id ?? '';
+const gate = mbbPageGate(Astro.locals, `/pro/mbb/rosters/${id}`);
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+const doc = /^\d{1,10}$/.test(id) ? await proMbbObject<MbbRosterReport>(`rosters/${id}.json`) : null;
+if (!doc) return Astro.rewrite('/404');
+const team = cleanTextForTeam(doc.team.team, doc.team.team_id);
+const t = doc.totals;
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const tiles: [string, string, string][] = [
+    ['Returning WAR', mbbNum(t.returning_war), `${count(t.returning, 'player', 'players')}, ${mbbNum(t.returning_war_seniors)} from seniors`],
+    ['Lost to the portal', mbbNum(t.lost_war), `${count(t.lost, 'entrant', 'entrants')}${t.lost_unmatched ? `, ${t.lost_unmatched} with no values` : ''}`],
+    ['Coming in', mbbNum(t.incoming_war), count(t.incoming, 'commitment', 'commitments')],
+    ['On paper next season', mbbNum(t.net_war), 'returning plus coming in'],
+];
+const place = (name: string | null | undefined, teamId: number | null | undefined) => (name ? cleanTextForTeam(name, teamId) : '—');
+type Extra = [string, (r: MbbRosterPlayer) => string][];
+const sections: { key: string; title: string; empty: string; rows: MbbRosterPlayer[]; extra: Extra }[] = [
+    { key: 'incoming', title: 'Coming in', empty: 'No commitments yet.', rows: doc.incoming,
+        extra: [['From', (r) => place(r.from_team, r.from_team_id)], ['Next yr BPM', (r) => mbbSigned(r.proj_bpm)]] },
+    { key: 'lost', title: 'Lost to the portal', empty: 'Nobody has entered the portal.', rows: doc.lost,
+        extra: [['Status', (r) => r.status ?? '—'], ['To', (r) => (r.to_team && r.status === 'Entered' ? `${place(r.to_team, r.to_team_id)} (expected)` : place(r.to_team, r.to_team_id))]] },
+    { key: 'returning', title: 'Returning', empty: 'No returning players.', rows: doc.returning, extra: [] },
+];
+---
+<GenericPage title={`${team} Roster Report | Game on Paper Pro`} subtitle={`${doc.season} roster report`} slug={`/pro/mbb/rosters/${id}`}
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: "Men's college basketball", url: '/pro/mbb', active: false },
+        { title: 'Rosters', url: '/pro/mbb/rosters', active: false }, { title: team, active: true }]}
+    heading={`${team} ${doc.season} roster report`}>
+    <ProNav league="mbb" active="rosters" />
+    <div class="container" data-flag="pro-mbb">
+        <DarkModeLogos teamIds={[doc.team.team_id]} league="mbb" />
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <img class={`img img-fluid team-logo-${doc.team.team_id}`} width="50px" src={teamLogoUrl('mbb', doc.team.team_id, false)} alt={`${doc.team.team} logo`} />
+                <div>
+                    <h1 class="fs-3 mb-0">{team}</h1>
+                    <p class="mb-0 text-muted">{doc.season} portal window</p>
+                </div>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary text-nowrap" href={`/pro/file/pro/mbb/${doc.season}/rosters/${doc.team.team_id}.pdf`} id="pro-pdf">Download PDF</a>
+        </div>
+
+        <div class="row g-2 mb-3" id="pro-kpis">
+            {tiles.map(([label, val, note]) => (
+                <div class="col-lg col-md-4 col-6">
+                    <div class="border rounded p-2 h-100">
+                        <div class="text-muted text-small text-uppercase">{label}</div>
+                        <div class="fs-5 fw-bold numeral">{val}</div>
+                        <div class="text-muted text-small">{note}</div>
+                    </div>
+                </div>
+            ))}
+        </div>
+
+        {sections.map((s) => (
+            <Panel id={`pro-${s.key}`} title={s.title} show={true} class="mb-md-3">
+                <Fragment slot="panel-body">
+                    {s.rows.length === 0
+                        ? <p class="m-0 text-muted text-small">{s.empty}</p>
+                        : (
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0" id={`pro-${s.key}-table`}>
+                                <thead>
+                                    <tr>
+                                        <th class="text-left" colspan="1">Player</th>
+                                        <th class="text-center" colspan="1">Pos</th>
+                                        <th class="text-center d-none d-md-table-cell" colspan="1">Class</th>
+                                        <th class="text-center d-none d-md-table-cell" colspan="1">Min</th>
+                                        <th class="text-center" colspan="1">WAR</th>
+                                        <th class="text-center d-none d-md-table-cell" colspan="1">80% range</th>
+                                        <th class="text-center" colspan="1">BPM</th>
+                                        {s.extra.map(([title]) => <th class="text-center" colspan="1">{title}</th>)}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {s.rows.map((r) => {
+                                        const name = cleanTextForTeam(r.name, doc.team.team_id);
+                                        return (
+                                        <tr>
+                                            <td class="text-left" colspan="1">{r.has_profile && r.espn_id != null ? <a href={`/pro/mbb/players/${r.espn_id}`}><strong>{name}</strong></a> : <strong>{name}</strong>}</td>
+                                            <td class="text-center" colspan="1">{r.position ?? '—'}</td>
+                                            <td class="text-center d-none d-md-table-cell" colspan="1">{r.class ?? '—'}</td>
+                                            <td class="text-center numeral d-none d-md-table-cell" colspan="1">{mbbNum(r.min, 0)}</td>
+                                            <td class="text-center numeral" colspan="1">{mbbNum(r.war)}</td>
+                                            <td class="text-center numeral text-nowrap d-none d-md-table-cell" colspan="1">{mbbRange(r.war_lo, r.war_hi)}</td>
+                                            <td class="text-center numeral" colspan="1">{mbbSigned(r.bpm)}</td>
+                                            {s.extra.map(([, cell]) => <td class="text-center numeral" colspan="1">{cell(r)}</td>)}
+                                        </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                        )}
+                </Fragment>
+            </Panel>
+        ))}
+
+        <div class="alert alert-warning mb-3" id="pro-caveats">
+            <p class="fw-bold mb-1">What this report can't tell you</p>
+            <ul class="mb-0">{doc.limits.map((l) => <li>{l}</li>)}</ul>
+        </div>
+        <p class="text-muted text-small" id="pro-provenance">
+            Data {doc.snapshot}, rendered {doc.rendered}. How every number is made: <a href="/pro/methodology#mens-basketball">methodology</a>.
+        </p>
+    </div>
+</GenericPage>
