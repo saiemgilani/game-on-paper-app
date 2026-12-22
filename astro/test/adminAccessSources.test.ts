@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { APIContext } from 'astro';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { accessSources, sourceRows } from '../src/admin/accessSources';
 import { GET } from '../src/pages/admin/api/access-sources';
 
 const { head, read } = vi.hoisted(() => ({ head: vi.fn(), read: vi.fn() }));
@@ -51,4 +52,35 @@ test('reports only cap readability, including when the renderer would refuse pri
     expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'present' });
     read.mockResolvedValueOnce({ ok: true, file: { ...file, admin_only_fields: ['unrecognized'] } });
     expect(await (await check(owner)).json()).toMatchObject({ netsCap: 'unsupported' });
+});
+
+test('source rows keep the two MBB years distinct and never display exception details or object keys', async () => {
+    head.mockImplementation(async (key: string) => {
+        if (key.includes('rosters')) throw new Error('private error');
+        if (key.includes('2027')) return { size: 0 };
+        return key.includes('2026') ? { size: 120, etag: 'private' } : null;
+    });
+    expect(sourceRows(await accessSources())).toEqual([
+        { name: 'Brooklyn cap sheet', status: 'Not configured' },
+        { name: 'Odds report', status: 'Missing' },
+        { name: 'MBB player · 2027', status: 'Empty' },
+        { name: 'MBB player · 2026', status: 'Present' },
+        { name: 'MBB roster · 2027', status: 'Read failed' },
+        { name: 'MBB roster · 2026', status: 'Read failed' },
+    ]);
+});
+
+test('a stalled object check preserves the results of the other probes', async () => {
+    vi.useFakeTimers();
+    try {
+        head.mockImplementation((key: string) => key.includes('odds') ? new Promise(() => {}) : Promise.resolve({ size: 42 }));
+        const checking = accessSources();
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(await checking).toMatchObject({
+            odds: 'unavailable', mbb: { player: { current: 'present' }, roster: { previous: 'present' } },
+        });
+        expect(vi.getTimerCount()).toBe(0);
+    } finally {
+        vi.useRealTimers();
+    }
 });

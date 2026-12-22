@@ -220,7 +220,7 @@ export const basketball = {
     'bball-two-for-one': {
         leagues: PRO, routes: ['/nba/team/1610612751?season=2026#two-for-one', '/nba/game/401810492#plays'], // the game: four marked plays
         reads: [...stats(['possessions'], PRO), ...games(['schedule_crosswalk'], PRO)], gates: ['owner-decision'], prs: [868],
-        todo: 'set prs to the PR number once it opens; the WNBA shows nothing until sdv-db reloads wnba_stats.possessions with the 2-for-1 columns: then add /wnba/team/1611661328?season=2026 and /wnba/game/401856929',
+        todo: 'Verify WNBA possessions for game 1022600040 include two_for_one, first_shot_clock and margin_at_change before adding the team and game routes.',
     },
     'bball-shot-profile': {
         leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, MBB_TEAM],
@@ -236,8 +236,7 @@ export const basketball = {
     'wnba-play-styles': {
         leagues: ['wnba'], routes: ['/wnba/players/1629481?season=2025'],
         reads: games(['player_play_styles'], ['wnba']), requires: ['bball-play-styles'], selector: '#play-styles', prs: [829],
-        todo: 'the sdv-db WNBA play-styles backfill (2006-2026) must run before the route shows a chip; on promotion, add wnba to '
-            + "the glossary's Play style entry (glossary-basketball.json: its leagues and its last sentence)",
+        todo: 'Verify the 2025 Ogunbowale chip against wnba_player_id 1629481 and check historical coverage before updating the glossary.',
     },
     // ACC-0375: the Nets' cap sheet; no Data API read, the private release asset only (resources/nbaCap.ts)
     'nba-team-cap-sheet': {
@@ -261,10 +260,10 @@ export const basketball = {
     'bball-impact': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026],
         reads: [...games(['player_impact'], PRO), ...stats(['ncaa_rapm', 'player_value', 'ncaa_player_crosswalk'], COLLEGE)], prs: [470],
-        todo: 'college ncaa_rapm had no 2026-27 rows at the 12-02 evidence run',
+        todo: 'Verify both college leagues have usable current-season RAPM, including player identity and possession counts.',
     },
     'bball-current-impact': {
-        leagues: ['nba'], routes: [NBA_PLAYER], reads: games(['current_impact', 'player_impact'], ['nba']), prs: [470], todo: 'nba current_impact had no 2026-27 rows at the 12-02 evidence run',
+        leagues: ['nba'], routes: [NBA_PLAYER], reads: games(['current_impact', 'player_impact'], ['nba']), prs: [470], todo: 'Compare the as-of date and values for the selected NBA player against the latest published row.',
     },
     'bball-war': {
         leagues: BB, routes: [NBA_PLAYER, NBA_PLAYER_2026], reads: stats(['player_war', 'epv_player_seasons']), prs: [470], evidence: [596],
@@ -284,7 +283,7 @@ export const basketball = {
         leagues: ['nba'], routes: [NBA_PLAYER, NBA_TEAM],
         reads: stats(['shot_quality', 'gravity', 'leverage', 'handle_scores', 'dunk_scores', 'zone_defense'], ['nba']),
         prs: [731],
-        todo: 'The six nba_stats routes answer 500 until the first nightly after the Inside the Game releases are published, so the panels say unavailable. The game report and the WNBA reads are built but held off by SERVED in resources/insideTheGame.ts until sdv-db serves their routes.',
+        todo: 'Compare all six NBA panels against published values. Keep game reports and WNBA gated until their own routes are verified.',
     },
     'bball-gei': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_excitement']), sources: ['processor: game_excitement in the /<league>/<id>/process payload (a game not yet ingested)'],

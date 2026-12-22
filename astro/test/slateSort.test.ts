@@ -207,6 +207,16 @@ describe('slate-sorts on, the CFB scoreboard', () => {
         expect(ratingsCalls).toEqual([]);
         expect(html).not.toContain('id="red-zone-now"');
     });
+    test('Live first puts a later live kickoff ahead of earlier games on phones and desktop', async () => {
+        const live = liveSlate(CFB, { '401869545': { homeWp: 0.62, ball: 'away', text: '2nd & 6 at UGA 12', redZone: true } });
+        for (const path of ['/', '/?sort=quality']) {
+            ratingsFail = path !== '/';
+            const html = await scoreboard('cfb', live, path, true);
+            expect(order(html, GRID)[0]).toBe('401869545');
+            expect(order(html, PHONE)).toEqual(order(html, GRID));
+            expect(html).toContain('class="gb-slot');
+        }
+    });
     test('?sort=quality: both lists in quality order, one phone list without kickoff headers, the 2026 ratings read once', async () => {
         const html = await scoreboard('cfb', CFB, '/?sort=quality', true);
         expect(order(html, GRID)).toEqual(QUALITY_ORDER);

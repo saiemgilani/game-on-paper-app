@@ -13,6 +13,7 @@ import fixture from './fixtures/projected-schedule-nfl-2026.json';
 import type { SDVGame } from '../src/resources/sdv';
 import { projectedSchedule, ratingsByTeam, scheduleSummary } from '../src/utils/projectedSchedule';
 import { slateMetrics, sortSlate } from '../src/utils/slateSort';
+import { liveSlate } from './helpers/liveSlate';
 import { prepareSlate } from '../src/routes/scoreboard';
 import ProjectedSchedule from '../src/components/team/ProjectedSchedule.astro';
 
@@ -153,6 +154,28 @@ describe('slate sorts: the NFL', () => {
         expect(await prepareSlate(page as any, 'nfl', 2026, NFL_W13)).toEqual({ sort: 'live', ratings: null, unavailable: true });
         expect(calls).toContainEqual(false);
         expect(page.response.headers.get('Cache-Control')).toBe('no-store');
+    });
+
+    test('a live Sunday kickoff leads both lists, with the red-zone link outside the lists', async () => {
+        const { default: SchedulePage } = await import('../src/components/schedule/SchedulePage.astro');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const locals = { league: 'nfl', flagOverrides: {} } as App.Locals;
+        const id = String(NFL_W13.find(g => g.date > NFL_W13[0].date)!.id);
+        const games = liveSlate(NFL_W13, { [id]: { homeWp: 0.62, ball: 'home', text: '1st and goal', redZone: true } });
+        const slate = await prepareSlate({ ...pageAstro('/nfl', {}), locals } as any, 'nfl', 2026, games);
+        const html = await container.renderToString(SchedulePage, {
+            props: { season: 2026, week: 13, seasontype: 2, isScoreboard: true, games, slate },
+            request: new Request('https://gameonpaper.com/nfl'), locals,
+        });
+        const [before, lists] = html.split('game-compact-list');
+        expect(before).toContain('id="red-zone-now"');
+        expect(before).toContain(`href="/nfl/game/${id}"`);
+        const [phone, grid] = lists.split('<div class="row mb-3 d-none d-md-flex">');
+        const ids = (s: string) => [...s.matchAll(/href="\/nfl\/game\/(\d+)"/g)].map(m => m[1]);
+        expect(ids(phone)[0]).toBe(id);
+        expect(new Set(ids(phone)).size).toBe(NFL_W13.length);
+        expect([...new Set(ids(phone))]).toEqual([...new Set(ids(grid))]);
+        expect(phone).toContain('class="gb-slot');
     });
 
     test('the NFL scoreboard sorted by margin: its own flag on the row, the under-4-games note, the Python order', async () => {

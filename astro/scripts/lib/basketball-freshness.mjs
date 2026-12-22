@@ -13,7 +13,7 @@ export function firstGame(body, season) {
 }
 
 function calendar(rows, league, type) {
-    const ncaa = type === 3 && league !== 'nba';
+    const ncaa = type === 3 && league !== 'nba' && league !== 'wnba';
     if (!rows || !rows.every(row => row.season_type === type && typeof row.status_type_completed === 'boolean'
         && Number.isInteger(row.id) && typeof row.game_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.game_date)
         && Number.isFinite(Date.parse(row.game_date)) && new Date(row.game_date).toISOString().startsWith(row.game_date)
@@ -56,7 +56,7 @@ export function postseason(league, schedule, games, teams, players, control = fa
     if (!dates || (control && !dates.firstCompleted)) return { state: 'unavailable', reason: 'schedule' };
     const { finals, ...summary } = dates;
     summary.completed = finals.size;
-    const college = league !== 'nba';
+    const college = league !== 'nba' && league !== 'wnba';
     const key = college ? 'run_id' : 'series_id';
     const invalidKey = row => typeof row[key] !== 'string' || !row[key].trim();
     if ([games, teams, players].some(rows => !rows || rows.some(invalidKey))

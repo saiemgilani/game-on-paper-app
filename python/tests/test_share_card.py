@@ -291,7 +291,7 @@ def test_route_every_state_and_variant(client, monkeypatch, no_pipeline, process
         calls.append((st, va, game.get("plays"), game.get("paperIndex")))
         return real(game, league, st, va, *a, **k)
 
-    monkeypatch.setattr(app_mod.share_card, "render", spy)
+    monkeypatch.setattr(share_card, "render", spy)
     page = _page_plays(processed)
     url = f"/cfb/{GAMES['cfb']}/card.png?state={state}&variant={variant}"
     # a pregame card has no plays: the Worker's GET, cacheable at the edge; a played game's POST carries them
@@ -311,7 +311,7 @@ def test_route_without_the_page_plays_draws_a_card_without_a_chart(client, monke
     monkeypatch.setitem(app_mod._PROCESSORS, "cfb", _as("live"))
     seen = {}
     real = share_card.render
-    monkeypatch.setattr(app_mod.share_card, "render", lambda game, *a, **k: seen.update(game) or real(game, *a, **k))
+    monkeypatch.setattr(share_card, "render", lambda game, *a, **k: seen.update(game) or real(game, *a, **k))
     assert c.get(f"/cfb/{GAMES['cfb']}/card.png?state=live&variant=full", headers=_auth()).status_code == 200
     assert "plays" not in seen and "paperIndex" not in seen
 
@@ -337,7 +337,7 @@ def test_route_passes_the_projection(client, monkeypatch):
     seen = {}
     real = share_card.render
     monkeypatch.setattr(
-        app_mod.share_card,
+        share_card,
         "render",
         lambda game, *a, **k: seen.update(game) or real(game, *a, **k),
     )
@@ -437,7 +437,7 @@ def test_route_draws_the_art_the_worker_chose(client, monkeypatch):
     app_mod, c = client
     seen = {}
     real = share_card.render
-    monkeypatch.setattr(app_mod.share_card, "render", lambda game, *a, **k: seen.update(game) or real(game, *a, **k))
+    monkeypatch.setattr(share_card, "render", lambda game, *a, **k: seen.update(game) or real(game, *a, **k))
     r = c.get(
         f"/cfb/{GAMES['cfb']}/card.png",
         query_string={"state": "final", "variant": "full", "home_logo": UGA, "away_logo": GT},
@@ -461,7 +461,7 @@ def test_a_refused_logo_prints_the_abbreviation(client, monkeypatch):
     app_mod, c = client
     drawn = []
     real = share_card.render
-    monkeypatch.setattr(app_mod.share_card, "render", lambda game, league, st, va, fetch, now: real(game, league, st, va, fetch, now, drawn))
+    monkeypatch.setattr(share_card, "render", lambda game, league, st, va, fetch, now: real(game, league, st, va, fetch, now, drawn))
     r = c.get(
         f"/cfb/{GAMES['cfb']}/card.png",
         query_string={
