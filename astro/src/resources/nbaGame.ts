@@ -359,11 +359,22 @@ function excitementRow(r: BasketballRow | undefined): NbaExcitement | null {
 /** Excitement the WP line and the share card draw a GEI from (NbaWinProbability, cardGei): taken to the result, with an index. */
 export const drawsGei = (ex: NbaExcitement | undefined): boolean => ex?.completed === true && ex.gei != null
 
+/**
+ * One game's plays in the order they were played: by `order_index` (sdv-py's repaired order, the one the pbp's scores fit) when
+ * every play has a distinct one, else by ESPN's `game_play_number`, as before. sdv-py `espn_order_repairs._sort_in_play_order`.
+ */
+export function inPlayOrder<T extends BasketballRow>(rows: readonly T[]): T[] {
+    const at = rows.map((r) => num(r.order_index))
+    const repaired = !at.includes(null) && new Set(at).size === rows.length
+    const key = repaired ? 'order_index' : 'game_play_number'
+    return [...rows].sort((a, b) => (num(a[key]) ?? 0) - (num(b[key]) ?? 0))
+}
+
 export function fromDataApi(rows: DataApiGameRows, league: BasketballLeague): NbaGame {
     const s = rows.schedule[0]
     const excitement = excitementRow(rows.game_excitement?.[0])
     const wpByN = new Map(rows.play_wp.map((w) => [num(w.game_play_number), w]))
-    const plays = [...rows.pbp].sort((a, b) => (num(a.game_play_number) ?? 0) - (num(b.game_play_number) ?? 0)).map((r) => play(r, wpByN.get(num(r.game_play_number))))
+    const plays = inPlayOrder(rows.pbp).map((r) => play(r, wpByN.get(num(r.game_play_number))))
     const reg = scheduleRegulation(s, league)
     const periods = Math.max(reg.periods, ...plays.map((p) => p.period))
     const wp0 = rows.play_wp[0]

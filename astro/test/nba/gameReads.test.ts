@@ -79,6 +79,7 @@ describe('retrieveNbaGameRows', () => {
         const nba = urls.filter((u) => u.includes('/v1/nba/'));
         expect(nba).toHaveLength(7);
         expect(nba.find((u) => u.includes('/pbp?'))).toContain('order=game_play_number');
+        expect(new URL(nba.find((u) => u.includes('/pbp?'))!).searchParams.get('select')!.split(',')).toContain('order_index');
         expect(nba.find((u) => u.includes('/schedule?'))).toContain('id=401766458');
         expect(nba.every((u) => u.includes('select='))).toBe(true);
     });
