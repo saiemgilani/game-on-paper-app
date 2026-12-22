@@ -9,7 +9,7 @@
  */
 import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
-import { retrieveGamePlayerImpact, retrieveProGame } from './impactBox';
+import { retrieveCollegeBox, retrieveGamePlayerImpact, retrieveProGame } from './impactBox';
 import { BASKETBALL } from '../basketball/config';
 import { PRO_LEAGUES, leagueSource, type BasketballLeague } from '../utils/league';
 
@@ -68,8 +68,7 @@ async function readStints(league: BasketballLeague, season: number, espnGameId: 
         if (!x) return { stints: [], minutes: {} };
         gameId = x.gameId;
     } else {
-        // the Impact box's query string exactly (impactBox.ts), so both panels share its cache entry
-        const box = await read<{ contest_id: string | null }>(leagueSource(league), 'ncaa_player_box', { espn_game_id: espnGameId, select: 'contest_id,player_id,clean_name,player', limit: '80' });
+        const box = await retrieveCollegeBox(league, season, espnGameId);
         if (!box[0]?.contest_id) return { stints: [], minutes: {} };
         gameId = String(box[0].contest_id);
     }

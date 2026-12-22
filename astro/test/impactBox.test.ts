@@ -429,3 +429,13 @@ test('the Impact, EPV and stint panels share player reads only within a render',
     await gopStorage.run(createCollector(), ask);
     expect(calls()).toBe(4);
 });
+
+test.each([CAPTURES.mbb, CAPTURES.wbb])('college panels share one captured contest box per render ($league)', async c => {
+    const { retrieveCollegeBox } = await import('../src/resources/impactBox');
+    const { createCollector, gopStorage } = await import('../src/utils/telemetry');
+    const ask = () => retrieveCollegeBox(c.league, c.season, c.espnGameId);
+    const [, epv, stints] = await gopStorage.run(createCollector(), () => Promise.all([reads(c), ask(), ask()]));
+    expect(epv).toEqual(c.box);
+    expect(stints).toEqual(c.box);
+    expect(api.calls.filter(call => call.table === 'ncaa_player_box')).toHaveLength(1);
+});

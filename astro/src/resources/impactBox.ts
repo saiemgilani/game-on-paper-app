@@ -162,6 +162,11 @@ export const EMPTY_IMPACT: ImpactBoxReads = { gameId: null, teams: null, players
 
 interface ProCrosswalk { [k: string]: string | number | null }
 interface ProName { person_id: number; first_name: string | null; family_name: string | null; name_i: string | null }
+// Impact, EPV and stints all resolve the contest from this same box.
+export const retrieveCollegeBox = shareGameRead((league: BasketballLeague, season: number, espnGameId: string) =>
+    retrieveRowsFrom<NcaaName>(leagueSource(league), 'ncaa_player_box',
+        { season: String(season), espn_game_id: espnGameId, select: 'contest_id,player_id,clean_name,player', limit: PLAYER_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS));
+
 interface NcaaPair { ncaa_player_id: string | null; espn_athlete_id: number | string | null }
 interface NcaaName { contest_id: string; player_id: string | null; clean_name: string | null; player: string | null }
 
@@ -228,7 +233,7 @@ export async function retrieveImpactBox(league: BasketballLeague, season: number
         ({ gameId, teams } = x);
         namesRead = retrieveProNames(league, season, gameId);
     } else {
-        const box = await read<NcaaName>('ncaa_player_box', { espn_game_id: espnGameId, select: 'contest_id,player_id,clean_name,player', limit: PLAYER_LIMIT });
+        const box = await retrieveCollegeBox(league, season, espnGameId);
         if (!box[0]?.contest_id) return EMPTY_IMPACT;
         gameId = String(box[0].contest_id);
         teams = { home: homeId, away: awayId };
