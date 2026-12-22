@@ -1,0 +1,188 @@
+---
+/**
+ * The men's college basketball Portal Board ('pro-mbb'): `pro/mbb/<season>/portal/board.json`, filtered and sorted
+ * through the query string (?q=&pos=&status=&min=&sort=&page=) as the football board is, so it needs no script and every
+ * view is a link. "Save" keeps a row on the viewer's own basketball board (KV pro:board-mbb:<email>, POST /pro/board).
+ * WAR only: no dollar figures (owner, NM-0389).
+ */
+import GenericPage from '../../../layouts/GenericPage.astro';
+import Panel from '../../../layouts/panel/GenericPanel.astro';
+import ProNav from '../../../components/pro/ProNav.astro';
+import { cleanTextForTeam } from '../../../utils/misc';
+import { entrantKey } from '../../../utils/pro';
+import {
+    boardPage, filterMbbBoard, MBB_BOARD_PAGE, MBB_BOARD_SORTS, MBB_STATUSES, mbbNum, mbbPageGate, mbbRange, mbbSavedKey, mbbSigned,
+    parseMbbFilters, sortMbbBoard, type MbbBoard, type MbbBoardSort,
+} from '../../../utils/proMbb';
+import { PRO_MBB_SEASON, proMbbObject, readBoard } from '../../../resources/pro';
+import { isFeatureEnabled } from '../../../utils/features';
+
+const gate = mbbPageGate(Astro.locals, '/pro/mbb/portal');
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
+const viewer = Astro.locals.pro!;
+// before a window opens there is no board for it yet, so the last window's shows, labelled
+const [board, saved] = await Promise.all([proMbbObject<MbbBoard>('portal/board.json'), readBoard(viewer.email, 'mbb')]);
+const season = board?.season ?? PRO_MBB_SEASON;
+const params = Astro.url.searchParams;
+const f = parseMbbFilters(params);
+const sortParam = params.get('sort');
+const sort = (MBB_BOARD_SORTS as readonly string[]).includes(sortParam ?? '') ? sortParam as MbbBoardSort : undefined;
+const all = board?.entrants ?? [];
+const matching = sortMbbBoard(filterMbbBoard(all, f), sort);
+const { page, pages } = boardPage(params.get('page'), matching.length);
+const rows = matching.slice((page - 1) * MBB_BOARD_PAGE, page * MBB_BOARD_PAGE);
+const savedSet = new Set(saved);
+const mine = all.filter((e) => mbbSavedKey(e, savedSet));
+const positions = [...new Set(all.map((e) => e.position))].filter((p): p is string => !!p).sort();
+const here = Astro.url.pathname + Astro.url.search;
+
+/** This board's URL with some parameters replaced, the filters kept. */
+const href = (set: Record<string, string>) => {
+    const next = new URLSearchParams(params);
+    next.delete('page');
+    for (const [k, v] of Object.entries(set)) next.set(k, v);
+    return `/pro/mbb/portal?${next}`;
+};
+const wide = 'text-center d-none d-md-table-cell';
+const columns: [MbbBoardSort | null, string, string, string?][] = [
+    ['rank', '247', wide, '247Sports transfer rank'],
+    ['name', 'Player', 'text-left'],
+    ['position', 'Pos', 'text-center'],
+    ['from', 'From', 'text-left'],
+    ['to', 'To', 'text-left d-none d-md-table-cell'],
+    ['status', 'Status', wide],
+    ['entered', 'Entered', wide],
+    ['stars', 'Stars', wide],
+    ['war', 'WAR', 'text-center', 'Wins above replacement'],
+    [null, '80% range', 'text-center d-none d-lg-table-cell'],
+    ['bpm', 'BPM', wide, 'Box plus-minus'],
+    ['rapm', 'RAPM', wide, 'Regularized adjusted plus-minus per 100 possessions'],
+    ['proj', 'Next yr BPM', 'text-center', 'Projected box plus-minus next season if he moves within Division I'],
+    [null, '', 'text-center'],
+];
+---
+<GenericPage title="Men's Basketball Portal Board | Game on Paper Pro" subtitle={`${season} transfer portal board`} slug="/pro/mbb/portal"
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: "Men's college basketball", url: '/pro/mbb', active: false }, { title: 'Portal Board', active: true }]}
+    heading="Men's college basketball transfer portal board">
+    <ProNav league="mbb" active="portal" />
+    <div class="container" data-flag="pro-mbb">
+        {!board
+            ? <p class="text-muted" id="pro-board-unavailable">The board is unavailable right now.</p>
+            : (
+        <Fragment>
+        <Panel id="pro-board" title="Portal Board" show={true} class="mb-3">
+            <p slot="panel-subtitle" class="m-0 text-muted text-small" id="pro-board-cycle">{season} window{season < PRO_MBB_SEASON ? ` (the ${PRO_MBB_SEASON} window has not opened yet)` : ''}. WAR, BPM and RAPM are the season just played. Next yr BPM: the projection if a player moves within Division I, off by {mbbNum(board.projection.holdout_mae)} on average. Updated {board.rendered}.</p>
+            <Fragment slot="panel-body">
+                <form method="get" action="/pro/mbb/portal" class="d-flex flex-wrap align-items-end gap-2 mb-3" id="pro-board-filters">
+                    <div>
+                        <label class="form-label text-muted text-small mb-0" for="board-q">Player or school</label>
+                        <input class="form-control form-control-sm" type="search" id="board-q" name="q" value={f.q ?? ''} />
+                    </div>
+                    <div>
+                        <label class="form-label text-muted text-small mb-0" for="board-pos">Position</label>
+                        <select class="form-select form-select-sm w-auto" id="board-pos" name="pos">
+                            <option value="">All</option>
+                            {positions.map((pos) => <option value={pos} selected={f.pos === pos}>{pos}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label text-muted text-small mb-0" for="board-status">Status</label>
+                        <select class="form-select form-select-sm w-auto" id="board-status" name="status">
+                            <option value="">All</option>
+                            {MBB_STATUSES.map((s) => <option value={s} selected={f.status === s}>{s}</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label text-muted text-small mb-0" for="board-min">WAR percentile at least</label>
+                        <input class="form-control form-control-sm" style="width: 6em" type="number" min="0" max="100" id="board-min" name="min" value={f.min ?? ''} />
+                    </div>
+                    {sort && <input type="hidden" name="sort" value={sort} />}
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Apply</button>
+                    <a class="btn btn-sm btn-outline-secondary" href={`/pro/file/pro/mbb/${season}/portal/board.csv`} id="pro-board-csv">Download CSV</a>
+                </form>
+                <div class="table-responsive" id="pro-board-table">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                {columns.map(([s, title, cls, tip]) => (
+                                    <th class={cls} colspan="1">{s ? <a href={href({ sort: s })} title={tip}>{title}</a> : title}</th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((e) => {
+                                const savedKey = mbbSavedKey(e, savedSet);
+                                const key = savedKey ?? entrantKey(e);
+                                const name = cleanTextForTeam(e.name, e.from_team_id);
+                                return (
+                                <tr data-key={entrantKey(e)}>
+                                    <td class="text-center numeral d-none d-md-table-cell" colspan="1">{e.rank ?? '—'}</td>
+                                    <td class="text-left" colspan="1">
+                                        {e.has_profile && e.espn_id != null
+                                            ? <a href={`/pro/mbb/players/${e.espn_id}`}><strong>{name}</strong></a>
+                                            : <strong>{name}</strong>}
+                                    </td>
+                                    <td class="text-center" colspan="1">{e.position ?? '—'}</td>
+                                    <td class="text-left" colspan="1">{cleanTextForTeam(e.from_team, e.from_team_id)}</td>
+                                    <td class="text-left d-none d-md-table-cell" colspan="1">{e.to_team
+                                        // On3's "Expected": reported, not announced
+                                        ? `${cleanTextForTeam(e.to_team, e.to_team_id)}${e.status === 'Entered' ? ' (expected)' : ''}` : '—'}</td>
+                                    <td class="text-center d-none d-md-table-cell" colspan="1">{e.status}</td>
+                                    <td class="text-center numeral text-nowrap d-none d-md-table-cell" colspan="1">{e.entered ?? '—'}</td>
+                                    <td class="text-center numeral d-none d-md-table-cell" colspan="1">{e.stars ?? '—'}</td>
+                                    <td class="text-center numeral" colspan="1">{mbbNum(e.war)}</td>
+                                    <td class="text-center numeral text-nowrap d-none d-lg-table-cell" colspan="1">{mbbRange(e.war_lo, e.war_hi)}</td>
+                                    <td class="text-center numeral d-none d-md-table-cell" colspan="1">{mbbSigned(e.bpm)}</td>
+                                    <td class="text-center numeral d-none d-md-table-cell" colspan="1">{mbbSigned(e.rapm)}</td>
+                                    <td class="text-center numeral" colspan="1">{mbbSigned(e.proj_bpm)}</td>
+                                    <td class="text-center" colspan="1">
+                                        <form method="post" action="/pro/board" class="mb-0">
+                                            <input type="hidden" name="league" value="mbb" />
+                                            <input type="hidden" name="key" value={key} />
+                                            <input type="hidden" name="back" value={here} />
+                                            <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit" name="action"
+                                                value={savedKey ? 'remove' : 'add'}>{savedKey ? 'Saved' : 'Save'}</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+                {matching.length === 0
+                    ? <p class="m-0 text-muted text-small">No entrant matches these filters.</p>
+                    : (
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2" id="pro-board-pages">
+                        {page > 1 && <a class="btn btn-sm btn-outline-secondary" href={href({ page: String(page - 1) })} rel="prev">Previous</a>}
+                        <span class="text-muted text-small">{(page - 1) * MBB_BOARD_PAGE + 1} to {(page - 1) * MBB_BOARD_PAGE + rows.length} of {matching.length} players</span>
+                        {page < pages && <a class="btn btn-sm btn-outline-secondary" href={href({ page: String(page + 1) })} rel="next">Next</a>}
+                    </div>
+                    )}
+            </Fragment>
+        </Panel>
+
+        <Panel id="pro-my-board" title="My Board" show={true} class="mb-md-3">
+            <Fragment slot="panel-body">
+                {mine.length === 0
+                    ? <p class="m-0 text-muted text-small">Nothing saved yet. Save a row above to keep it here.</p>
+                    : (
+                    <ul class="mb-0" id="pro-my-board-list">
+                        {mine.map((e) => {
+                            const name = cleanTextForTeam(e.name, e.from_team_id);
+                            return (
+                            <li>
+                                {e.has_profile && e.espn_id != null ? <a href={`/pro/mbb/players/${e.espn_id}`}>{name}</a> : name}: {[e.position, cleanTextForTeam(e.from_team, e.from_team_id), e.status].filter(Boolean).join(', ')}
+                            </li>
+                            );
+                        })}
+                    </ul>
+                    )}
+            </Fragment>
+        </Panel>
+        <p class="text-muted text-small">Data {board.snapshot}, rendered {board.rendered}. How every number is made: <a href="/pro/methodology#mens-basketball">methodology</a>.</p>
+        </Fragment>
+            )}
+    </div>
+</GenericPage>

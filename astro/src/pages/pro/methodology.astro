@@ -15,6 +15,7 @@
 import GenericPage from '../../layouts/GenericPage.astro';
 import ProNav from '../../components/pro/ProNav.astro';
 import { PRO_SEASON, proObject } from '../../resources/pro';
+import { isFeatureEnabled } from '../../utils/features';
 
 // A PFF-free build says so in the players index (gop-pro docs/contract.md): then this page makes
 // no claim about PFF figures or the valuation built on them. An unreadable index keeps the licensed
@@ -164,6 +165,24 @@ const hasGrades = playersIndex?.grades !== false;
                         includes them, and each team's run-blocking effect feeds the offensive line and unit projections.</li>
                 </ul>
                 <p>Every fitted number is in the <a href={`/pro/file/pro/${PRO_SEASON}/valuation/valuation.pdf`}>valuation methodology PDF</a>.</p>
+                </Fragment>)}
+
+                {isFeatureEnabled('pro-mbb', Astro.locals) && (<Fragment>
+                <h2 class="fs-4 mt-4" id="mens-basketball" data-flag="pro-mbb">Men's college basketball</h2>
+                <p>The basketball board, profiles and roster reports rank players on wins above replacement. They carry no dollar values.</p>
+                <ul>
+                    <li><strong>WAR</strong>: the season just played, with an 80% interval, ranked among Division I players. A roster
+                        report counts it at the school where he earned it.</li>
+                    <li><strong>BPM and RAPM</strong>: box plus-minus is ranked among players with 150 minutes. RAPM, from lineup data per 100
+                        possessions, is ranked among players with 500 possessions. A player we can't match to NCAA play-by-play has no RAPM.</li>
+                    <li><strong>Next season's BPM</strong>: fitted on players who changed Division I schools and played 150 minutes at both.
+                        On players it had not seen it missed by 2.19 on average, against 2.37 for repeating this season's number. It assumes a
+                        move within Division I and says nothing about minutes or role. Players who withdrew or played under 150 minutes have none.</li>
+                    <li><strong>Portal entrants</strong>: 247Sports and On3 lists, merged and matched to ESPN players by name and school. An
+                        entrant we can't match is listed with no values. "Expected" is a reported destination, not an announced one.</li>
+                    <li><strong>Roster reports</strong>: returning counts every rostered player outside the portal, seniors included. Lost counts
+                        every entrant who hasn't withdrawn, committed or not. Coming in counts commitments only.</li>
+                </ul>
                 </Fragment>)}
 
                 <h2 class="fs-4 mt-4">What this doesn't cover</h2>

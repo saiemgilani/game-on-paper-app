@@ -1,0 +1,39 @@
+{
+ "season": 2027,
+ "snapshot": "20270401T120000Z",
+ "rendered": "2027-04-01",
+ "players": [
+  {
+   "espn_id": 9000001,
+   "name": "Synthetic Guardone",
+   "team": "Kansas Jayhawks",
+   "team_id": 2305,
+   "position": "G",
+   "portal": true
+  },
+  {
+   "espn_id": 9000002,
+   "name": "Synthetic Wingtwo",
+   "team": "Purdue Boilermakers",
+   "team_id": 2509,
+   "position": "F",
+   "portal": true
+  },
+  {
+   "espn_id": 9000003,
+   "name": "Synthetic Bigthree",
+   "team": "Kansas Jayhawks",
+   "team_id": 2305,
+   "position": "C",
+   "portal": true
+  },
+  {
+   "espn_id": 9000005,
+   "name": "Synthetic Stayerfive",
+   "team": "Kansas Jayhawks",
+   "team_id": 2305,
+   "position": "G",
+   "portal": false
+  }
+ ]
+}

@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { isFeatureEnabled } from '../../utils/features';
 import { parseBoardFilters } from '../../utils/pro';
 import { readBoard, writeBoard, writeFilters } from '../../resources/pro';
 import { capRequest, tooLarge } from '../../utils/feedback';
@@ -18,20 +19,25 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (!capped) return tooLarge();
         form = await capped.formData();
     } catch { return new Response('Bad request', { status: 400 }); }
+    // men's college basketball's board (pages/pro/mbb/portal.astro) has its own list and no digest
+    const mbb = form.get('league') === 'mbb';
+    if (mbb && !isFeatureEnabled('pro-mbb', locals)) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    const league = mbb ? 'mbb' : 'cfb';
     const action = String(form.get('action') ?? '');
     const key = String(form.get('key') ?? '').slice(0, 200);
     if ((action === 'add' || action === 'remove') && key) {
-        const keys = await readBoard(email);
-        await writeBoard(email, action === 'add' ? [...keys, key] : keys.filter((k) => k !== key));
-    } else if (action === 'filters') {
+        const keys = await readBoard(email, league);
+        await writeBoard(email, action === 'add' ? [...keys, key] : keys.filter((k) => k !== key), league);
+    } else if (action === 'filters' && !mbb) {
         await writeFilters(email, parseBoardFilters(Object.fromEntries(form)));
-    } else if (action === 'clear-filters') {
+    } else if (action === 'clear-filters' && !mbb) {
         await writeFilters(email, null);
     } else {
         return new Response('Bad request', { status: 400 });
     }
     // same-site board views only, so the form cannot be turned into an open redirect
     const back = String(form.get('back') ?? '');
-    const location = /^\/pro\/portal(\?[^\\]*)?$/.test(back) ? back : '/pro/portal';
+    const home = mbb ? '/pro/mbb/portal' : '/pro/portal';
+    const location = (mbb ? /^\/pro\/mbb\/portal(\?[^\\]*)?$/ : /^\/pro\/portal(\?[^\\]*)?$/).test(back) ? back : home;
     return new Response(null, { status: 303, headers: { Location: location, 'Cache-Control': 'no-store' } });
 };

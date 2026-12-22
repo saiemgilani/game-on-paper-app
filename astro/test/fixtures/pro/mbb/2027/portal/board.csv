@@ -1,0 +1,5 @@
+espn_id,name,position,height,from_team,from_team_id,to_team,to_team_id,entered,status,stars,rank,rank_on3,war,war_lo,war_hi,war_pct,vorp,vorp_pct,war_tier,min,bpm,obpm,dbpm,bpm_pct,bpm_min,rapm,orapm,drapm,rapm_pct,rapm_poss,proj_bpm,has_profile,source,keys,match
+9000001,Synthetic Guardone,PG,6-5,Kansas,2305,Louisville,97,2027-03-24,Committed,5,1,2,5.25,4.5,6.0,99.9,8.1,99.5,Star,1100.0,9.44,6.0,3.44,99.1,1100.0,8.2,5.0,3.2,98.0,3700,7.3,True,247,247:1,school_name
+9000002,Synthetic Wingtwo,SF,6-5,Purdue,2509,Kansas,2305,2027-03-26,Entered,4,2,,1.5,0.9,2.1,80.2,1.1,79.0,Rotation,600.0,1.26,1.0,0.26,70.0,600.0,,,,,,1.5,True,247,247:1,school_name
+9000003,Synthetic Bigthree,C,6-5,Kansas,2305,,,2027-03-28,Withdrawn,3,3,,-0.12,-0.5,0.2,20.0,-0.2,18.0,Fringe,120.0,-3.46,-2.0,-1.46,,120.0,,,,,,,True,247,247:1,school_name
+,Synthetic Unmatchedfour,CG,6-5,Somewhere State,,,,2027-03-25,Entered,,,,,,,,,,,,,,,,,,,,,,,False,247,247:1,

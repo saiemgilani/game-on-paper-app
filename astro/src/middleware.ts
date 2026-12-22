@@ -10,7 +10,7 @@ import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
   readCookie, sessionCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
-import { customerKey, hasProPanels, isOpenProPath, isProPath, proAllows } from './utils/pro';
+import { customerKey, hasProPanels, isOpenProPath, isProMbbPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
 import { isBasketballPath, isFootballPlayerPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
@@ -314,6 +314,9 @@ const handleRequest = (async (context, next) => {
   const plusOn = isFeatureEnabled('gop-plus', context.locals);
   const plusShared = plusOn && (isPricing || isSharedSignInPath(effectivePath));
   if ((proPath || isPricing) && !isFeatureEnabled('pro', context.locals) && !plusShared) {
+    previewRewrite = '/404';
+  } else if (isProMbbPath(effectivePath) && !isFeatureEnabled('pro-mbb', context.locals)) {
+    // men's college basketball inside Pro (pages and files): its own flag, asked before the entitlement
     previewRewrite = '/404';
   } else if (proPath) {
     const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
