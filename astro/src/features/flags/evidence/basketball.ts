@@ -43,7 +43,8 @@ export const basketball = {
 
     // ---- basketball season boards (own routes) ----
     'bball-best-games': {
-        leagues: BB, routes: ['/nba/best-games', '/mbb/best-games'], reads: games(['game_excitement', 'schedule']), prs: [470], evidence: [596],
+        leagues: BB, routes: ['/nba/best-games', '/mbb/best-games'],
+        reads: [...games(['game_excitement', 'schedule']), ...stats(['team_group_seasons', 'group_seasons'], COLLEGE)], prs: [470], evidence: [596],
     },
     'bball-bracketology': {
         leagues: COLLEGE, routes: ['/mbb/bracketology', '/wbb/bracketology'],

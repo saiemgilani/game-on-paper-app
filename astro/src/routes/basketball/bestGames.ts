@@ -2,11 +2,13 @@
 /**
  * Page-side step of /<league>/best-games (BB-G29, behind 'bball-best-games' inside the league's flag): the season (the current
  * one, or last season's while the current one has fewer than FALLBACK_BELOW ranked games), its games joined and ordered by GEI, then the
- * day-range and team filters. The template is components/routes/BestGamesRoute.astro.
+ * day-range, team and (college, ACC-2026-0407) conference filters. The template is components/routes/BestGamesRoute.astro.
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveBestGamesSeason } from '../../resources/bestGames';
-import { BOARD_SIZE, filterBestGames, isDay, joinBestGames, teamOptions, type BestGame, type BestGamesFilter } from '../../utils/bestGames';
+import { retrieveConferenceRows, type GroupRow, type TeamGroupRow } from '../../resources/nbaShots';
+import { boardConferences, BOARD_SIZE, filterBestGames, isDay, joinBestGames, teamOptions, type BestGame, type BestGamesFilter } from '../../utils/bestGames';
+import type { ConferenceOption } from '../../basketball/dashboards';
 import { LEAGUES, PRO_LEAGUES, type BasketballLeague, type League } from '../../utils/league';
 import { collegeSeasonOf } from '../../utils/bracketology';
 import { proSeasonOf, type ProLeague } from '../../features/playoffPicture/basketball/standings';
@@ -34,7 +36,11 @@ export interface BestGamesParams {
     currentTotal: number;
     filter: BestGamesFilter;
     teams: { id: string; name: string }[];
-    /** the board: the first BOARD_SIZE of the games that pass the filters */
+    /** college: the season's conferences to pick, Power first; absent for the other leagues and a season with none on record */
+    conferences?: ConferenceOption[];
+    /** the conference read failed: the page has no conference select and says so */
+    conferenceFailed?: true;
+    /** the board: every game that passes the filters when a team is picked, else the first BOARD_SIZE of them */
     games: BestGame[];
     /** the games that pass the filters */
     matched: number;
@@ -55,6 +61,7 @@ export async function prepareBestGames(Astro: AstroGlobal, league: BasketballLea
         league, current: seasonOf(league, today), first: GEI_FIRST_SEASON[league],
         load: async (s) => { const r = await retrieveBestGamesSeason(league, s); return joinBestGames(r.excitement, r.schedule); },
         cache: seasonCache(league),
+        ...(PRO_LEAGUES.includes(league) ? {} : { conferences: (s: number) => retrieveConferenceRows(s, league) }),
     });
 }
 
@@ -65,6 +72,8 @@ export interface BoardSource {
     first: number;
     /** a season's ranked games, joined and ordered (joinBestGames); throws on a failed read */
     load: (season: number) => Promise<BestGame[]>;
+    /** college basketball: the season's conference rows; a failed read drops the select, not the board */
+    conferences?: (season: number) => Promise<{ teams: TeamGroupRow[]; groups: GroupRow[] }>;
     /** the hold for a non-empty board */
     cache: { maxAge: number; swr?: number; tags: string[] };
 }
@@ -100,16 +109,34 @@ export async function prepareBoard(Astro: AstroGlobal, src: BoardSource): Promis
     const from = sp.get('from');
     const to = sp.get('to');
     const t = sp.get('team');
+    // read for the season shown, which the fallback settles above
+    let conferences: ReturnType<typeof boardConferences> | undefined;
+    let conferenceFailed = false;
+    if (src.conferences && all.length > 0) {
+        try {
+            conferences = boardConferences(all, await src.conferences(season), season);
+        } catch (e: any) {
+            console.error(`ERROR while loading the ${league} conferences for the ${season} best games: ${e}, ${e?.stack}`);
+            conferenceFailed = true;
+        }
+    }
+    const conference = conferences?.options.find((o) => o.slug === sp.get('conference'))?.slug;
     const filter: BestGamesFilter = {
         from: isDay(from) ? from : null,
         to: isDay(to) ? to : null,
         team: t && teams.some((x) => x.id === t) ? t : null,
+        ...(conference ? { conference } : {}),
     };
-    // an empty board is never held for the season window
-    if (all.length > 0) setCache(Astro, src.cache);
+    // an empty board, or one missing its conferences, is never held for the season window
+    if (all.length > 0 && !conferenceFailed) setCache(Astro, src.cache);
     else uncacheable(Astro);
     const dates = all.map((g) => g.date).sort();
     const days = dates.length ? { first: dates[0], last: dates.at(-1)! } : null;
-    const matches = filterBestGames(all, filter);
-    return { league, seasons, current, season, fallback, currentTotal, filter, teams, games: matches.slice(0, BOARD_SIZE), matched: matches.length, total: all.length, days };
+    const matches = filterBestGames(all, filter, conference ? conferences!.teamsOf(conference) : undefined);
+    return {
+        league, seasons, current, season, fallback, currentTotal, filter, teams,
+        ...(conferences?.options.length ? { conferences: conferences.options } : {}), ...(conferenceFailed ? { conferenceFailed: true as const } : {}),
+        // a team's season is short enough to list whole; its mildest games are otherwise nowhere on the page (ACC-2026-0406)
+        games: filter.team ? matches : matches.slice(0, BOARD_SIZE), matched: matches.length, total: all.length, days,
+    };
 }

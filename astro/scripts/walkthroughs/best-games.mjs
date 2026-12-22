@@ -1,5 +1,5 @@
 // Best Games board (BB-G29): /nba/best-games (the current season, or last season's labelled board), a past season from
-// the select, a team, a day range, then a game page from the board; and /wbb/best-games. Behind 'bball-best-games' inside each
+// the select, a team, a day range, then a game page from the board; and /mbb/best-games by conference. Behind 'bball-best-games' inside each
 // league's flag: pass WALKTHROUGH_COOKIE (see README.md) or run against a tree with the flags forced on. With the cookie the
 // flow starts on the uncacheable /preview surface, since the public URL may answer an edge-cached anonymous 404 first.
 const pre = process.env.WALKTHROUGH_COOKIE ? '/preview' : '';
@@ -22,6 +22,12 @@ export default async (page, base) => {
   await page.waitForTimeout(1200);
   await Promise.all([page.waitForURL(/\/nba\/game\//), page.locator('#best-games-table tbody a').first().click()]);
   await page.waitForTimeout(1500);
-  await go(`${pre}/wbb/best-games`);
-  await page.waitForTimeout(1500);
+  await go(`${pre}/mbb/best-games?season=2026`);
+  await page.waitForTimeout(1200);
+  for (const label of ['Power 5', 'SEC']) {
+    await page.locator('#best-games-conference').selectOption({ label });
+    await Promise.all([page.waitForURL(/conference=/), page.getByRole('button', { name: 'Apply' }).click()]);
+    await page.locator('#best-games-scope', { hasText: `at least one ${label} team` }).waitFor();
+    await page.waitForTimeout(1500);
+  }
 };
