@@ -20,7 +20,7 @@ import { seasonCache, setCache, uncacheable } from './cache';
 import { hubLines } from './hub';
 import { prepareBasketballScoreboard, type BasketballScoreboardParams } from './scoreboard';
 
-export type DailyRatings =
+type DailyRatings =
     /** the league's ratings flag is off for this viewer: no section */
     | { state: 'hidden' }
     /** Plus has launched and this viewer has none: the Plus card */

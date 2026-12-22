@@ -48,7 +48,7 @@ export function retrieveCurrentImpact(league: BasketballLeague, season: number, 
 }
 
 /** The players' names and teams The Daily prints, from the season's `player_impact` rows (every rated player who has played). */
-export interface RatedPlayer { player_id: number; player_name: string | null; team_abbreviation: string | null; teams: string | null }
+interface RatedPlayer { player_id: number; player_name: string | null; team_abbreviation: string | null; teams: string | null }
 export interface ImpactUpdate {
     /** the latest rating date, and the one before it; null when the season has none, or only opening night's */
     asOf: string | null;
