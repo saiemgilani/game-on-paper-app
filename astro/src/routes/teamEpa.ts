@@ -1,6 +1,6 @@
 import type { AstroGlobal } from 'astro';
 import { retrieveRows } from '../resources/sdv';
-import { METRIC_YEAR } from '../utils/constants';
+import { CURRENT_YEAR } from '../utils/constants';
 import { isFeatureEnabled } from '../utils/features';
 import { LEAGUES } from '../utils/league';
 import { type Game, type TeamBox, seasonsForRange, teamTimeline } from '../utils/teamEpa';
@@ -27,9 +27,10 @@ export async function prepareTeamEpa(Astro: AstroGlobal, league: Football) {
     if (!isFeatureEnabled('team-epa-timeline', Astro.locals)) return null;
     const q = Astro.url.searchParams;
     const team = q.get('team') ?? (league === 'cfb' ? '333' : '12');
-    const from = q.get('from') ?? METRIC_YEAR + '-08-01';
-    const to = q.get('to') ?? (METRIC_YEAR + 1) + '-02-28';
-    const seasons = seasonsForRange(from, to, LEAGUES[league].seasons.filter(y => y <= METRIC_YEAR));
+    const from = q.get('from') ?? CURRENT_YEAR + '-08-01';
+    const to = q.get('to') ?? (CURRENT_YEAR + 1) + '-02-28';
+    // Game boxes open with the schedule, before the season leaderboard release.
+    const seasons = seasonsForRange(from, to, LEAGUES[league].seasons);
     const params = { league, from, to, team: Number(team) };
     if (!/^[1-9]\d{0,7}$/.test(team) || !seasons.length) {
         Astro.response.status = 400;

@@ -6,6 +6,10 @@ import { retrieveRows } from '../src/resources/sdv';
 import cfb from './fixtures/team-epa-cfb.json';
 import nfl from './fixtures/team-epa-nfl.json';
 
+// The schedule can already be live in August while the ranked metrics still use the prior season.
+vi.mock('../src/utils/constants', async orig => ({
+    ...(await orig<typeof import('../src/utils/constants')>()), CURRENT_YEAR: 2026, METRIC_YEAR: 2025,
+}));
 vi.mock('../src/resources/sdv', () => ({ retrieveRows: vi.fn() }));
 beforeEach(() => { vi.resetAllMocks(); });
 
@@ -81,6 +85,22 @@ test('team-epa-timeline uses the NFL ESPN schedule and two strict reads for a wh
     vi.mocked(retrieveRows).mockResolvedValueOnce(nfl.schedule).mockResolvedValueOnce(nfl.boxes);
     const page = await prepareTeamEpa(ctx(`team=12&from=${from}&to=${to}`, true), 'nfl');
     expect(page?.result?.games).toHaveLength(17);
-    expect(vi.mocked(retrieveRows).mock.calls.map(([lg, table, , , strict]) => [lg, table, strict]))
-        .toEqual([['nfl', 'espn_schedule', true], ['nfl', 'adv_team', true]]);
+    expect(vi.mocked(retrieveRows).mock.calls.map(([lg, table, query, , strict]) => [lg, table, query, strict]))
+        .toEqual([
+            ['nfl', 'espn_schedule', {
+                season: '2025', limit: '10000',
+                select: 'game_id,start_date,completed,season_type_id,home_id,home_team,away_id,away_team',
+            }, true],
+            ['nfl', 'adv_team', {
+                season: '2025', limit: '10000',
+                select: 'game_id,pos_team_id,EPA_overall_offense,EPA_passing_overall,EPA_rushing_overall,EPA_special_teams',
+            }, true],
+        ]);
+});
+
+test('before ranked metrics open, the default timeline still requests the current schedule and boxes', async () => {
+    vi.mocked(retrieveRows).mockResolvedValue([]);
+    await prepareTeamEpa(ctx('', true), 'nfl');
+    expect(vi.mocked(retrieveRows).mock.calls.map(([, , query]) => query.season))
+        .toEqual(['2026', '2026']);
 });

@@ -72,16 +72,20 @@ export function teamTimeline(schedule: Game[], boxes: TeamBox[], team: number, f
     const totals: Values = { offense: 0, defense: 0, special: 0, pass: 0, rush: 0 };
     const games = [];
     const missing = [];
-    const finals = schedule.filter(g => g.completed === true && [2, 3].includes(g.season_type_id));
-    finals.sort((a, b) => Date.parse(a.start_date) - Date.parse(b.start_date) || a.game_id - b.game_id);
-    for (const g of finals) {
-        const pair = pairs.get(g.game_id);
-        if (pair) {
+    // Build the picker once, then sort only this team's games (four CFB seasons can exceed 15,000 fixtures).
+    const finals: Game[] = [];
+    for (const g of schedule) {
+        if (g.completed !== true || ![2, 3].includes(g.season_type_id)) continue;
+        if (pairs.has(g.game_id)) {
             teams.set(g.home_id, g.home_team);
             teams.set(g.away_id, g.away_team);
         }
+        if (g.home_id === team || g.away_id === team) finals.push(g);
+    }
+    finals.sort((a, b) => Date.parse(a.start_date) - Date.parse(b.start_date) || a.game_id - b.game_id);
+    for (const g of finals) {
+        const pair = pairs.get(g.game_id);
         const home = g.home_id === team;
-        if (!home && g.away_id !== team) continue;
         if (!Number.isSafeInteger(g.game_id) || seen.has(g.game_id)) throw new Error('Invalid or duplicate schedule game');
         seen.add(g.game_id);
         const date = easternDate(g.start_date);
