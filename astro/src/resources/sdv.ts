@@ -10,7 +10,7 @@ import { earliestFinals, FIRST_FINAL_SPAN, type FinalScoreRow } from '../utils/f
 import { LEDGER_COLUMNS, type LedgerRow } from '../utils/scheduleEffect';
 import { PASS_PLAY_COLUMNS, type PassPlay } from '../utils/passDirection';
 import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../utils/fourthDownHistory';
-import { BREAKDOWN_COLUMNS, type BreakdownRow } from '../utils/adjustedBreakdowns';
+import { breakdownColumns, type BreakdownRow } from '../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../utils/specialTeamsPhase';
 import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../utils/ratingTrajectory';
 import { nflverseTeamAbbr } from '../utils/teams';
@@ -980,13 +980,14 @@ export async function retrieveTeamAdjustmentLedger(season: number, teamId: strin
 /**
  * 'cfb-adjusted-breakdowns': one team-season row of the producer's adjusted breakdowns (sdv-py
  * `cfb_adjusted_breakdowns`, table `adjusted_breakdowns`), the table's columns only: `[]` for a team the season does
- * not rate, null on any failure or a non-array body (the page drops the table either way). College only.
+ * not rate, null on any failure or a non-array body (the page drops the table either way). Football only:
+ * 'nfl-team-breakdowns' reads the NFL producer's nfl/adjusted_breakdowns, which publishes fewer breakdowns.
  */
 export const TEAM_BREAKDOWNS_TIMEOUT_MS = 8000;
 export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: string | number, league: League = 'cfb'): Promise<BreakdownRow[] | null> {
-    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     try {
-        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: BREAKDOWN_COLUMNS.join(',') });
+        const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: breakdownColumns(league).join(',') });
         const content = await requestTable<BreakdownRow>('adjusted_breakdowns', {
             source: leagueSource(league), query,
             cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_BREAKDOWNS_TIMEOUT_MS,
@@ -1001,11 +1002,12 @@ export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: str
 /**
  * 'cfb-special-teams-phase': one team-season row of the producer's special teams by phase (sdv-py
  * `cfb_special_teams_phase`, table `special_teams_phase`), the table's columns only: `[]` for a team the season does
- * not rate, null on any failure or a non-array body (the page drops the table either way). College only.
+ * not rate, null on any failure or a non-array body (the page drops the table either way). Football only:
+ * 'nfl-special-teams-phase' reads the NFL producer's nfl/special_teams_phase, the same columns.
  */
 export const TEAM_SPECIAL_TEAMS_TIMEOUT_MS = 8000;
 export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: string | number, league: League = 'cfb'): Promise<SpecialTeamsRow[] | null> {
-    if (league !== 'cfb' || !LEAGUES[league].sdvEnabled) return null;
+    if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     try {
         const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: SPECIAL_TEAMS_COLUMNS.join(',') });
         const content = await requestTable<SpecialTeamsRow>('special_teams_phase', {

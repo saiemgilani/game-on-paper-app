@@ -2347,6 +2347,15 @@ response, no edits other than the filter noted:
 
 **To regenerate:** rerun the same reads (season filter and limit as above, never unfiltered), keep the ACC rows of `luck`, wrap and gzip.
 
+## `nfl-adjusted-breakdowns.json` / `nfl-special-teams-phase.json`
+The NFL team page's Team Breakdowns ('nfl-team-breakdowns') and Special Teams ('nfl-special-teams-phase') tables: the
+2025 rows of Kansas City (ESPN 12), Seattle (26) and Pittsburgh (23) and the 1999 row of Kansas City, every column, from
+the `nfl_adjusted_breakdowns` and `nfl_special_teams_phase` releases of `sportsdataverse/sportsdataverse-data`
+(`adjusted_breakdowns_<season>.csv.gz`, `special_teams_phase_<season>.csv.gz`), downloaded 2026-12-22. An empty CSV cell
+is null (every `_adj`, and the 1999 `division`); numbers are otherwise as published. Nothing is edited.
+
+**Used by:** `test/nflTeamBreakdowns.test.ts`.
+
 ## `special-teams-phase-2025.json`
 The Special Teams table ('cfb-special-teams-phase'): the 2025 rows of Georgia (61), Indiana (84) and Tulane (2655) of
 the `cfb_special_teams_phase` release, every column, as cfbfastR-cfb-data's stage 70 built them (sportsdataverse-py
