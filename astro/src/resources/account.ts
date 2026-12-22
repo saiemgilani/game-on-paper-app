@@ -16,7 +16,7 @@ import {
 } from '../utils/account';
 import { entitlementParts } from '../utils/entitlements';
 import { SAVED_TEAM_LEAGUES } from '../utils/plus';
-import { PRO_TOKEN_TTL_S } from '../utils/pro';
+import { isEmail, PRO_TOKEN_TTL_S } from '../utils/pro';
 import { applySubscriptions, subscriptionState } from '../utils/billing';
 import { expireOpenCheckouts, getSubscription, stripe, StripeError, subscriptionsFor, withHolds } from './billing';
 import { forgetSignIns } from './signinLog';
@@ -189,6 +189,8 @@ const ROWS = (e: string) => [`pro:cust:${e}`, `bill:subs:${e}`, `pro:acct:${e}`,
 /** The download and export counters (R2, keyed by a hash of the address): moved too, so a new address is no new quota. */
 const QUOTAS = async (e: string) => { const h = await sha256Hex(e); return [`quota/dl/${h}.json`, `quota/plus/${h}.json`]; };
 const ENDED = new Set(['canceled', 'incomplete_expired']);
+// Paused and unpaid can end access but still need moving or canceling.
+const SUBSCRIPTION_STATUSES = new Set([...ENDED, 'active', 'trialing', 'past_due', 'incomplete', 'unpaid', 'paused']);
 const lockKey = async (from: string) => `chg/lock/${await sha256Hex(from)}.json`;
 
 /**
@@ -245,8 +247,16 @@ async function liveSubscriptions(email: string, ent: unknown, opts: { alsoNaming
             // Never migrate or delete a subscription on an ambiguous lookup.
             const row = recordOrNull(r.value);
             if (!row || row.id !== requested[i] || !SUB_ID.test(requested[i])
-                || typeof row.status !== 'string' || !row.status.trim()) throw new Error('Malformed subscription');
-            return { ...row, id: requested[i], status: row.status, metadata: recordOrNull(row.metadata) };
+                || typeof row.status !== 'string' || !SUBSCRIPTION_STATUSES.has(row.status)) throw new Error('Malformed subscription');
+            // A prior deletion can legitimately have cleared the address. Never interpret
+            // malformed ownership as a cleared key or as a subscription that moved elsewhere.
+            const metadata = recordOrNull(row.metadata);
+            const owner = metadata?.gop_email;
+            if ((row.metadata != null && !metadata)
+                || (owner !== undefined && (typeof owner !== 'string' || !isEmail(owner.trim())))) {
+                throw new Error('Malformed subscription metadata');
+            }
+            return { ...row, id: requested[i], status: row.status, metadata };
         }
         if (r.reason instanceof StripeError && r.reason.status === 404) return null;
         throw r.reason;
@@ -288,36 +298,41 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
     if (!t || typeof t.from !== 'string' || typeof t.to !== 'string') return { result: 'expired' };
     if (t.from !== signedIn) return { result: 'elsewhere' };
     const { from, to } = t;
-    // a started change, by its record or (when KV reads stale) by holding the lock
-    const lock = t.started === true ? 'mine' : await lockChange(from, token);
-    if (lock === 'busy') return { result: 'busy' };
-    // the locks this change holds (a started one took both)
-    const held = lock === 'mine' ? [from, to] : [from];
-    const release = async () => { const b = bucket(); if (b) await b.delete(await Promise.all(held.map(lockKey))); };
-    if (lock === 'new') {
-        // two accounts moving to one address at once would mix their rows there
-        if ((await lockChange(to, token)) === 'busy') { await release(); return { result: 'busy' }; }
-        held.push(to);
-    }
-    const oldEnt = await kv().get(`pro:ent:${from}`, 'json');
-    const old = await Promise.all(ROWS(from).map((k) => kv().get(k)));
+    const b = bucket();
+    // A duplicate click can see both locks before the destination has been checked. Mirror the
+    // started bit during KV replication lag (auth/ is swept daily). Older changes still have KV.
+    const startedKey = `auth/chg/${await sha256Hex(token)}.json`;
+    const source = await lockChange(from, token);
+    if (source === 'busy') return { result: 'busy' };
+    const acquired = source === 'new' ? [from] : [];
+    let oldEnt: unknown;
+    let old: (string | null)[];
     let subs: AccountSubscription[];
+    let started = false;
     try {
-        // on a retry, also the ones the first try already moved (search lists those under the new address now)
-        subs = await liveSubscriptions(from, oldEnt, { alsoNaming: lock === 'mine' ? to : undefined });
-    } catch (err) {
-        console.warn(`[account] email change: subscriptions not read (${err instanceof StripeError ? err.status : 'error'})`);
-        return { result: 'failed' };
-    }
-    if (lock === 'new') {
-        // the new address's own plan (a lapsed row doesn't count), customer, or a subscription whose webhook hasn't landed
-        const toParts = entitlementParts(await kv().get(`pro:ent:${to}`, 'json'));
-        const taken = toParts.pro || toParts.plus || (await kv().get(`pro:cust:${to}`)) !== null
-            || (await subscriptionsFor(to)).some((s) => !ENDED.has(s?.status));
-        if (taken) { await release(); return { result: 'taken' }; }
-        // nothing left to move: another change from this address already finished
-        if (oldEnt === null && old.every((v) => v === null) && !subs.length) { await release(); return { result: 'expired' }; }
-        await kv().put(key, JSON.stringify({ from, to, started: true }), { expirationTtl: STARTED_TTL_S });
+        const retry = t.started === true || (source === 'mine' && !!(await b?.get(startedKey)));
+        // A retry must still own both addresses. A first attempt must acquire both itself.
+        const expected = retry && b ? 'mine' : 'new';
+        if (source !== expected) return { result: 'busy' };
+        const destination = await lockChange(to, token);
+        if (destination === 'new') acquired.push(to);
+        if (destination !== expected) return { result: 'busy' };
+        started = retry;
+        oldEnt = await kv().get(`pro:ent:${from}`, 'json');
+        old = await Promise.all(ROWS(from).map((k) => kv().get(k)));
+        subs = await liveSubscriptions(from, oldEnt, { alsoNaming: retry ? to : undefined });
+        if (!retry) {
+            const toParts = entitlementParts(await kv().get(`pro:ent:${to}`, 'json'));
+            const taken = toParts.pro || toParts.plus || (await kv().get(`pro:cust:${to}`)) !== null
+                || (await subscriptionsFor(to)).some((s) => !ENDED.has(s?.status));
+            if (taken) return { result: 'taken' };
+            if (oldEnt === null && old.every((v) => v === null) && !subs.length) return { result: 'expired' };
+            await kv().put(key, JSON.stringify({ from, to, started: true }), { expirationTtl: STARTED_TTL_S });
+            started = true;
+            await b?.put(startedKey, '1');
+        }
+    } finally {
+        if (!started && acquired.length) await b?.delete(await Promise.all(acquired.map(lockKey)));
     }
     // an open Checkout tab of the old address, paid after the move, would grant the old address: expired first; one
     // paid whose webhook hasn't landed yet (or Stripe unsure) waits, and the retry moves what it made
@@ -346,7 +361,6 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         const cur = await Promise.all(ROWS(to).map((k) => kv().get(k)));
         await Promise.all(ROWS(to).map((k, i) => (copy(k) && old[i] !== null && cur[i] === null ? kv().put(k, old[i]!) : null)));
         if (subs.length) await writeSubscriptionViews(to, subs);
-        const b = bucket();
         if (b) {
             const [src, dst] = [await QUOTAS(from), await QUOTAS(to)];
             // the old address's count wins: the new one can't have downloaded since (it has no cookie until this ends),
@@ -364,7 +378,7 @@ async function moveAccount(token: string, signedIn: string | null): Promise<Emai
         await Promise.all([`pro:ent:${from}`, ...ROWS(from)].map((k) => kv().delete(k)));
         forgetPlusViewer(from);  // resources/pro.ts holds the entitlement read for 15 s; this isolate drops it now
         await forgetSignIns(from, to);  // the sign-in log's rows follow the account (never throws)
-        await release();
+        await b?.delete([await lockKey(from), await lockKey(to), startedKey]);
     } catch (err) {
         console.warn(`[account] email change: rows not moved (${(err as Error)?.name ?? 'error'})`);
         return { result: 'failed' };

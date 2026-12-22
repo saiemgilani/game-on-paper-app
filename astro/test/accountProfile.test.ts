@@ -343,6 +343,47 @@ describe('/account profile: email change', () => {
         expect(new Set(Object.values(SUBS).filter((s) => s.status !== 'canceled').map((s) => s.metadata.gop_email))).toEqual(new Set([`${gotIt}@example.com`]));
     });
 
+    test('a failed subscription preflight releases its locks and rechecks a newly occupied destination', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        SUBS.sub_l.status = 'unknown';
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
+        expect(calls).toEqual([]);
+        for (const email of ['old@example.com', 'new@example.com']) {
+            expect(memEnv.PRO_BUCKET.m.has(`chg/lock/${await sha256Hex(email)}.json`)).toBe(false);
+        }
+        SUBS.sub_l.status = 'active';
+        await kv.put('pro:cust:new@example.com', 'cus_other');
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-taken');
+        expect(calls).toEqual([]);
+        expect(await kv.get('pro:cust:new@example.com')).toBe('cus_other');
+    });
+
+    test.each([false, true])('revalidates a destination held by another token (started=%s)', async started => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const other = await startEmailChange('b@example.com', 'new@example.com');
+        if (started) await kv.put(`pro:chg:${t}`, JSON.stringify({ from: 'old@example.com', to: 'new@example.com', started }));
+        const source = `chg/lock/${await sha256Hex('old@example.com')}.json`;
+        const destination = `chg/lock/${await sha256Hex('new@example.com')}.json`;
+        await memEnv.PRO_BUCKET.put(source, t);
+        await memEnv.PRO_BUCKET.put(destination, other);
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-busy');
+        expect(calls).toEqual([]);
+        expect(memEnv.PRO_BUCKET.m.get(destination)?.v).toBe(other);
+        expect(await kv.get('pro:ent:new@example.com')).toBeNull();
+    });
+
+    test('a duplicate click cannot treat an unfinished preflight as an approved move', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        for (const email of ['old@example.com', 'new@example.com']) {
+            await memEnv.PRO_BUCKET.put(`chg/lock/${await sha256Hex(email)}.json`, t);
+        }
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-busy');
+        expect(calls).toEqual([]);
+    });
+
     test('a change half-done holds the address until its own link finishes it', async () => {
         await seedOld();
         const t1 = await startEmailChange('old@example.com', 'new@example.com');
@@ -357,6 +398,16 @@ describe('/account profile: email change', () => {
         await kv.put(`pro:chg:${t1}`, JSON.stringify({ from: 'old@example.com', to: 'new@example.com' }));
         await kv.put('pro:ent:new@example.com', JSON.stringify({ tier: 'pro', expires: future(62), sub: 'sub_p' }));
         expect(note(await confirm(t1, 'old@example.com'))).toBe('email-done');
+        expect(SUBS.sub_l.metadata.gop_email).toBe('new@example.com');
+    });
+
+    test('a change started before the replication marker was added can still finish', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        failOnce = { path: '/v1/subscriptions/sub_l', status: 500 };
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
+        await memEnv.PRO_BUCKET.delete(`auth/chg/${await sha256Hex(t)}.json`);
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
         expect(SUBS.sub_l.metadata.gop_email).toBe('new@example.com');
     });
 
