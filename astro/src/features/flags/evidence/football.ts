@@ -9,6 +9,13 @@ const luckMetrics = ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck
 const luckColumns = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', ...luckMetrics, ...luckMetrics.map(k => k + '_rank')];
 
 export const football = {
+    'team-epa-timeline': {
+        leagues: ['cfb', 'nfl'],
+        routes: ['/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31', '/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28'],
+        reads: ['cfb/schedule', 'cfb/adv_team', 'nfl/espn_schedule', 'nfl/adv_team'],
+        selector: '[data-flag="team-epa-timeline"] tbody tr', gates: ['owner-decision'], prs: [931],
+        todo: 'Compare game and running totals on a full season, a postseason week and a range crossing two seasons.',
+    },
     // every league's finder ('bball-game-finder' until ACC-2026-0355); a Plus page while 'gop-plus' is on, so on /preview the
     // job lands on the Plus card unless it holds an entitlement (scripts/lib/flag-evidence-checks.mjs entitlementGated)
     'game-finder': {

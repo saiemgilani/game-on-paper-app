@@ -1,0 +1,448 @@
+{
+  "schedule": [
+    {
+      "game_id": 401772714,
+      "start_date": "2025-09-06T00:00:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 24,
+      "home_team": "Los Angeles Chargers",
+      "away_id": 12,
+      "away_team": "Kansas City Chiefs"
+    },
+    {
+      "game_id": 401772837,
+      "start_date": "2025-09-14T20:25:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 12,
+      "home_team": "Kansas City Chiefs",
+      "away_id": 21,
+      "away_team": "Philadelphia Eagles"
+    },
+    {
+      "game_id": 401772920,
+      "start_date": "2025-09-22T00:20:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 19,
+      "home_team": "New York Giants",
+      "away_id": 12,
+      "away_team": "Kansas City Chiefs"
+    },
+    {
+      "game_id": 401772741,
+      "start_date": "2025-09-28T20:25:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 12,
+      "home_team": "Kansas City Chiefs",
+      "away_id": 33,
+      "away_team": "Baltimore Ravens"
+    },
+    {
+      "game_id": 401772814,
+      "start_date": "2025-10-07T00:15:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 30,
+      "home_team": "Jacksonville Jaguars",
+      "away_id": 12,
+      "away_team": "Kansas City Chiefs"
+    },
+    {
+      "game_id": 401772923,
+      "start_date": "2025-10-13T00:20:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 12,
+      "home_team": "Kansas City Chiefs",
+      "away_id": 8,
+      "away_team": "Detroit Lions"
+    },
+    {
+      "game_id": 401772753,
+      "start_date": "2025-10-19T17:00:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 12,
+      "home_team": "Kansas City Chiefs",
+      "away_id": 13,
+      "away_team": "Las Vegas Raiders"
+    },
+    {
+      "game_id": 401772817,
+      "start_date": "2025-10-28T00:15:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 12,
+      "home_team": "Kansas City Chiefs",
+      "away_id": 28,
+      "away_team": "Washington Commanders"
+    },
+    {
+      "game_id": 401772768,
+      "start_date": "2025-11-02T21:25:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 2,
+      "home_team": "Buffalo Bills",
+      "away_id": 12,
+      "away_team": "Kansas City Chiefs"
+    },
+    {
+      "game_id": 401772778,
+      "start_date": "2025-11-16T21:25:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 7,
+      "home_team": "Denver Broncos",
+      "away_id": 12,
+      "away_team": "Kansas City Chiefs"
+    },
+    {
+      "game_id": 401772779,
+      "start_date": "2025-11-23T18:00:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 12,
+      "home_team": "Kansas City Chiefs",
+      "away_id": 11,
+      "away_team": "Indianapolis Colts"
+    },
+    {
+      "game_id": 401772694,
+      "start_date": "2025-11-27T21:30:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 6,
+      "home_team": "Dallas Cowboys",
+      "away_id": 12,
+      "away_team": "Kansas City Chiefs"
+    },
+    {
+      "game_id": 401772932,
+      "start_date": "2025-12-08T01:20:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 12,
+      "home_team": "Kansas City Chiefs",
+      "away_id": 34,
+      "away_team": "Houston Texans"
+    },
+    {
+      "game_id": 401772798,
+      "start_date": "2025-12-14T18:00:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 12,
+      "home_team": "Kansas City Chiefs",
+      "away_id": 24,
+      "away_team": "Los Angeles Chargers"
+    },
+    {
+      "game_id": 401772803,
+      "start_date": "2025-12-21T18:00:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 10,
+      "home_team": "Tennessee Titans",
+      "away_id": 12,
+      "away_team": "Kansas City Chiefs"
+    },
+    {
+      "game_id": 401772622,
+      "start_date": "2025-12-26T01:15:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 12,
+      "home_team": "Kansas City Chiefs",
+      "away_id": 7,
+      "away_team": "Denver Broncos"
+    },
+    {
+      "game_id": 401772957,
+      "start_date": "2026-01-04T21:25:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 13,
+      "home_team": "Las Vegas Raiders",
+      "away_id": 12,
+      "away_team": "Kansas City Chiefs"
+    }
+  ],
+  "boxes": [
+    {
+      "game_id": 401772714,
+      "pos_team_id": 24,
+      "EPA_overall_offense": 18.657633115595672,
+      "EPA_passing_overall": 17.113125225529075,
+      "EPA_rushing_overall": 1.5445078900665976,
+      "EPA_special_teams": -0.6404049996781396
+    },
+    {
+      "game_id": 401772714,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 9.62748290282616,
+      "EPA_passing_overall": 1.5639909361489117,
+      "EPA_rushing_overall": 8.063491966677248,
+      "EPA_special_teams": 1.4854032789298799
+    },
+    {
+      "game_id": 401772837,
+      "pos_team_id": 12,
+      "EPA_overall_offense": -7.71775085767149,
+      "EPA_passing_overall": -7.670914169153548,
+      "EPA_rushing_overall": -0.04683668851794209,
+      "EPA_special_teams": 0.8286857979837805
+    },
+    {
+      "game_id": 401772837,
+      "pos_team_id": 21,
+      "EPA_overall_offense": -0.2818532039091224,
+      "EPA_passing_overall": -4.725078029834549,
+      "EPA_rushing_overall": 4.443224825925427,
+      "EPA_special_teams": 2.7150269442936406
+    },
+    {
+      "game_id": 401772920,
+      "pos_team_id": 19,
+      "EPA_overall_offense": -17.545249145870912,
+      "EPA_passing_overall": -15.693713640837814,
+      "EPA_rushing_overall": -1.8515355050330982,
+      "EPA_special_teams": -1.7647110109828645
+    },
+    {
+      "game_id": 401772920,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 5.520760480118042,
+      "EPA_passing_overall": 4.889848992446787,
+      "EPA_rushing_overall": 0.6309114876712556,
+      "EPA_special_teams": -4.8077979766676435
+    },
+    {
+      "game_id": 401772741,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 15.645871259272099,
+      "EPA_passing_overall": 15.345101534432615,
+      "EPA_rushing_overall": 0.3007697248394834,
+      "EPA_special_teams": -1.806086581229465
+    },
+    {
+      "game_id": 401772741,
+      "pos_team_id": 33,
+      "EPA_overall_offense": -4.984581735232496,
+      "EPA_passing_overall": -12.907708037499106,
+      "EPA_rushing_overall": 7.92312630226661,
+      "EPA_special_teams": -3.0853119809471536
+    },
+    {
+      "game_id": 401772814,
+      "pos_team_id": 30,
+      "EPA_overall_offense": 2.1697842487556045,
+      "EPA_passing_overall": 0.04141062821872765,
+      "EPA_rushing_overall": 2.128373620536877,
+      "EPA_special_teams": 2.4988212222233415
+    },
+    {
+      "game_id": 401772814,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 11.631555705767823,
+      "EPA_passing_overall": 2.2609226520289667,
+      "EPA_rushing_overall": 9.370633053738857,
+      "EPA_special_teams": -3.5394565026799683
+    },
+    {
+      "game_id": 401772923,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 15.13956774631879,
+      "EPA_passing_overall": 14.247510639605025,
+      "EPA_rushing_overall": 0.8920571067137644,
+      "EPA_special_teams": -1.3644810880941804
+    },
+    {
+      "game_id": 401772923,
+      "pos_team_id": 8,
+      "EPA_overall_offense": 5.666978249908425,
+      "EPA_passing_overall": 6.1459729388298,
+      "EPA_rushing_overall": -0.4789946889213752,
+      "EPA_special_teams": -2.744608153196168
+    },
+    {
+      "game_id": 401772753,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 16.13233444758953,
+      "EPA_passing_overall": 18.67777505864069,
+      "EPA_rushing_overall": -2.5454406110511627,
+      "EPA_special_teams": -0.724475183582399
+    },
+    {
+      "game_id": 401772753,
+      "pos_team_id": 13,
+      "EPA_overall_offense": -20.8929475973855,
+      "EPA_passing_overall": -10.605976812192239,
+      "EPA_rushing_overall": -10.286970785193262,
+      "EPA_special_teams": 0.8472125941771083
+    },
+    {
+      "game_id": 401772817,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 16.57930857114843,
+      "EPA_passing_overall": 13.158942646041396,
+      "EPA_rushing_overall": 3.420365925107035,
+      "EPA_special_teams": -2.2910980523447506
+    },
+    {
+      "game_id": 401772817,
+      "pos_team_id": 28,
+      "EPA_overall_offense": -9.974989143607672,
+      "EPA_passing_overall": -8.54027371009579,
+      "EPA_rushing_overall": -1.434715433511883,
+      "EPA_special_teams": -0.9421953121200204
+    },
+    {
+      "game_id": 401772768,
+      "pos_team_id": 2,
+      "EPA_overall_offense": 14.681773908232572,
+      "EPA_passing_overall": 9.948499368074408,
+      "EPA_rushing_overall": 4.733274540158163,
+      "EPA_special_teams": -4.919889983430039
+    },
+    {
+      "game_id": 401772768,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 1.9000042375046178,
+      "EPA_passing_overall": -2.455292724807805,
+      "EPA_rushing_overall": 4.355296962312423,
+      "EPA_special_teams": 0.27772229016409256
+    },
+    {
+      "game_id": 401772778,
+      "pos_team_id": 7,
+      "EPA_overall_offense": 3.4775601043365896,
+      "EPA_passing_overall": 5.9267354905750835,
+      "EPA_rushing_overall": -2.449175386238494,
+      "EPA_special_teams": 2.677622609946411
+    },
+    {
+      "game_id": 401772778,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 1.3081355121103115,
+      "EPA_passing_overall": -0.812104882163112,
+      "EPA_rushing_overall": 2.1202403942734236,
+      "EPA_special_teams": -6.442151807801565
+    },
+    {
+      "game_id": 401772779,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 1.5306656707034563,
+      "EPA_passing_overall": 5.357412052151631,
+      "EPA_rushing_overall": -3.8267463814481744,
+      "EPA_special_teams": -5.438762746991415
+    },
+    {
+      "game_id": 401772779,
+      "pos_team_id": 11,
+      "EPA_overall_offense": -1.1074078418751014,
+      "EPA_passing_overall": 0.43333412043284625,
+      "EPA_rushing_overall": -1.5407419623079477,
+      "EPA_special_teams": 0.29431238547113026
+    },
+    {
+      "game_id": 401772694,
+      "pos_team_id": 6,
+      "EPA_overall_offense": 16.447472975123674,
+      "EPA_passing_overall": 15.968432815046981,
+      "EPA_rushing_overall": 0.4790401600766927,
+      "EPA_special_teams": -1.02619190045516
+    },
+    {
+      "game_id": 401772694,
+      "pos_team_id": 12,
+      "EPA_overall_offense": 14.025644143519457,
+      "EPA_passing_overall": 12.773708458349574,
+      "EPA_rushing_overall": 1.251935685169883,
+      "EPA_special_teams": -2.1493313895189203
+    },
+    {
+      "game_id": 401772932,
+      "pos_team_id": 12,
+      "EPA_overall_offense": -19.109040018476662,
+      "EPA_passing_overall": -22.78045994686545,
+      "EPA_rushing_overall": 3.6714199283887865,
+      "EPA_special_teams": -4.496789547949447
+    },
+    {
+      "game_id": 401772932,
+      "pos_team_id": 34,
+      "EPA_overall_offense": -4.667606476039509,
+      "EPA_passing_overall": -0.4579635424888693,
+      "EPA_rushing_overall": -4.20964293355064,
+      "EPA_special_teams": -2.5200893316650763
+    },
+    {
+      "game_id": 401772798,
+      "pos_team_id": 12,
+      "EPA_overall_offense": -6.408347641132423,
+      "EPA_passing_overall": -5.1284909456881,
+      "EPA_rushing_overall": -1.2798566954443231,
+      "EPA_special_teams": 1.5468724862876115
+    },
+    {
+      "game_id": 401772798,
+      "pos_team_id": 24,
+      "EPA_overall_offense": -3.0567032678372925,
+      "EPA_passing_overall": -0.3790092957933666,
+      "EPA_rushing_overall": -2.677693972043926,
+      "EPA_special_teams": 1.0180513409286505
+    },
+    {
+      "game_id": 401772803,
+      "pos_team_id": 10,
+      "EPA_overall_offense": 3.372553330787923,
+      "EPA_passing_overall": 5.817465328684193,
+      "EPA_rushing_overall": -2.44491199789627,
+      "EPA_special_teams": -0.6503685829957249
+    },
+    {
+      "game_id": 401772803,
+      "pos_team_id": 12,
+      "EPA_overall_offense": -12.39744088119187,
+      "EPA_passing_overall": -10.4813468275388,
+      "EPA_rushing_overall": -0.7119745630770922,
+      "EPA_special_teams": -3.7255227487621596
+    },
+    {
+      "game_id": 401772622,
+      "pos_team_id": 12,
+      "EPA_overall_offense": -7.0454189810479875,
+      "EPA_passing_overall": -7.413482719472086,
+      "EPA_rushing_overall": 0.3680637384240981,
+      "EPA_special_teams": 1.0705417440331075
+    },
+    {
+      "game_id": 401772622,
+      "pos_team_id": 7,
+      "EPA_overall_offense": 6.4408580328235985,
+      "EPA_passing_overall": 2.5155423046890064,
+      "EPA_rushing_overall": 3.925315728134592,
+      "EPA_special_teams": -2.1111643034382723
+    },
+    {
+      "game_id": 401772957,
+      "pos_team_id": 13,
+      "EPA_overall_offense": -30.09844102532952,
+      "EPA_passing_overall": -18.243030976707814,
+      "EPA_rushing_overall": -11.855410048621707,
+      "EPA_special_teams": -0.8102292958355974
+    },
+    {
+      "game_id": 401772957,
+      "pos_team_id": 12,
+      "EPA_overall_offense": -26.993247973441612,
+      "EPA_passing_overall": -21.449290483418736,
+      "EPA_rushing_overall": -5.543957490022876,
+      "EPA_special_teams": 2.120624296978349
+    }
+  ]
+}
