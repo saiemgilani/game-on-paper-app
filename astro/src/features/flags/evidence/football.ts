@@ -227,6 +227,8 @@ export const football = {
         // 2004 has six teams with no opponent fumble or field goal on record (their cells read "-")
         leagues: ['cfb'], routes: ['/year/2025/teams/luck', '/year/2004/teams/luck'], reads: ['cfb/team_summaries'],
         gates: ['owner-decision'], prs: [921],
+        todo: 'the Data API does not serve the luck columns of cfb.team_summaries yet: the sdv-db schema-snapshot PR that adds them '
+            + 'must land and deploy; until then the board read is a 400 and the page has its average row and no teams',
     },
     'cfb-plus-fourth-downs': {
         // a /plus page: the evidence job loads it signed in as the test customer (scripts/lib/journey.mjs, the JOURNEY_KEY secret)
