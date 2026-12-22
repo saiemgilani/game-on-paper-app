@@ -26,15 +26,17 @@ async function withLeagues(on: League[], filter = true) {
 }
 const termsOf = (g: Map<string, { term: string }[]>) => [...g.values()].flat().map((t) => t.term);
 /** a container per render: it has to come after the module reset, or it renders with the old modules */
-async function render(on: League[], what: 'glossary' | 'header' | 'footer', locals: Record<string, unknown> = {}, filter = true) {
+async function render(on: League[], what: 'glossary' | 'nflGlossary' | 'header' | 'footer', locals: Record<string, unknown> = {}, filter = true) {
     await withLeagues(on, filter);
     const { experimental_AstroContainer } = await import('astro/container');
     const { loadRenderers } = await import('astro:container');
     const { getContainerRenderer } = await import('@astrojs/svelte/container-renderer');
     const container = await experimental_AstroContainer.create({ renderers: await loadRenderers([getContainerRenderer()]) });
     const { default: C } = what === 'glossary' ? await import('../src/pages/glossary.astro')
+        : what === 'nflGlossary' ? await import('../src/pages/nfl/glossary.astro')
         : what === 'header' ? await import('../src/components/Header.astro') : await import('../src/components/Footer.astro');
-    return container.renderToString(C, { request: new Request('https://gameonpaper.com/glossary/'), locals: locals as any });
+    const path = what === 'nflGlossary' ? '/nfl/glossary' : '/glossary/';
+    return container.renderToString(C, { request: new Request('https://gameonpaper.com' + path), locals: locals as any });
 }
 const page = (on: League[]) => render(on, 'glossary');
 
@@ -124,6 +126,26 @@ describe('the page', { timeout: 30_000 }, () => {
         expect(html).not.toContain('glossaryFilter');
         expect(html).toContain('id="expected-points-added-epa"');
     });
+    test.each([
+        ['glossary', ['nfl'], 'College Football', 'College Football Advanced Stats Glossary'],
+        ['nflGlossary', ['nfl'], 'NFL', 'NFL Advanced Stats Glossary'],
+        ['nflGlossary', ALL_BB, 'NFL', 'Advanced Stats Glossary: Football and Basketball'],
+    ] as const)('%s with public leagues %j uses the %s title and heading "%s"', async (route, leagues, league, heading) => {
+        const html = await render([...leagues], route);
+        const doc = new JSDOM(html).window.document;
+        const title = league + ' Advanced Stats Glossary: EPA, Success Rate, Win Probability | Game on Paper';
+        expect([...doc.querySelectorAll('h1')].map(h => h.textContent)).toEqual([heading]);
+        expect(doc.title).toBe(title);
+        for (const attr of ['property="og:title"', 'name="twitter:title"', 'name="title"']) {
+            expect(doc.querySelector(`meta[${attr}]`)?.getAttribute('content')).toBe(title);
+        }
+        const canonical = 'https://gameonpaper.com/glossary/';
+        expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(canonical);
+        const schemas = [...doc.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent!));
+        expect(schemas).toContainEqual(expect.objectContaining({ '@type': 'DefinedTermSet', '@id': canonical, name: heading }));
+        expect(html).toContain('"url":"https://gameonpaper.com/glossary/#havoc-rate"');
+    });
+
     test('football only (today): the page as it was, plus a search box hidden until the script shows it', async () => {
         const html = await page(['nfl']);
         expect(html).toMatch(/<h1[^>]*>\s*College Football Advanced Stats Glossary\s*<\/h1>/);
