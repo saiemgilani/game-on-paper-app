@@ -123,12 +123,21 @@ describe('the game page', () => {
     test('a stalled R2 costs under a second before ESPN is asked', async () => {
         r2.mode = 'hang';
         net.page.gamepackageJSON.header.competitions[0].date = new Date(Date.now() - 86_400_000).toISOString();
-        const t0 = Date.now();
+        const timers = vi.spyOn(globalThis, 'setTimeout');
         const { text } = await route();
+        const waits = timers.mock.calls.map(([, ms]) => ms);
+        timers.mockRestore();
         expect(text).toBe('processor');
-        const ms = Date.now() - t0;
-        expect(ms).toBeGreaterThanOrEqual(740);
-        expect(ms).toBeLessThan(1900); // not the 2 s a read after ESPN gets
+        expect(waits).toContain(750);
+        expect(waits).not.toContain(2000); // the wait a read after ESPN gets
+    });
+
+    test('a stalled R2 costs a pinned game nothing: its copy is not waited for', async () => {
+        r2.mode = 'hang';
+        const { overrideKey } = await import('../src/utils/sourceOverride');
+        kv.rows.set(overrideKey('cfb', ID), { source: 'cbs' });
+        const first = Promise.race([route({ locals: { preview: true } }).then(({ text }) => text), new Promise((r) => setTimeout(r, 700, 'waited'))]);
+        expect(await first).toBe('processor');
     });
 
     test("a pinned source, or an admin's ?source=, is never answered with ESPN's copy", async () => {
@@ -161,6 +170,9 @@ describe('the other readers', () => {
         expect([net.espn, net.process]).toEqual([0, 0]);
         expect((await retrieveProcessedGameAsPage(ID, 'cfb', 'cbs', true))?.plays[0].text).toBe('processor');
         expect([net.espn, net.process]).toEqual([1, 1]);
+        // a pin KV could not read: ESPN is asked first, as the page does
+        await retrieveProcessedGameAsPage(ID, 'cfb', undefined, true, true);
+        expect(net.espn).toBe(2);
     });
 
     const card = async (locals: any = {}) => {

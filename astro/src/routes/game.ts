@@ -84,11 +84,13 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     let modelsRead: Promise<PregameModels> | undefined;
     try {
         // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
-        const [{ source, unknown: pinUnknown }, kept] = await Promise.all([sourceRead, explicitSource ? null : retrieveSettledGame(league, id)]);
+        // the kept copy's read (it never rejects) runs beside the pin's, and is waited for only when it can be used
+        const keptRead = explicitSource ? null : retrieveSettledGame(league, id);
+        const { source, unknown: pinUnknown } = await sourceRead;
         renderSource = source;
         // a settled final we keep needs nothing from ESPN: its copy carries the header read below. A pin, or not knowing
         // whether there is one, reads as before: the copy is ESPN's plays.
-        if (kept && !source && !pinUnknown) game = kept;
+        if (!source && !pinUnknown) game = await keptRead;
         const guarded: GuardedGamePage = game ? { page: { gameId: Number(id), gamepackageJSON: { header: game.header } }, regressed: false, reason: null }
             : await retrieveGamePageGuarded(id, league);
         espnGame = guarded.page;
@@ -289,10 +291,11 @@ export function processorRead(comp: any): { ttl: number; notFoundTtl: number; se
  * process the game: an invalid status (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES) or a TBD team (processable), or no header unless ESPN's fetch failed with 'source-switch'
  * on (the page's no-header fallback is for an ESPN outage; ESPN's "no such game" is null). A scheduled game is processed, as the page does: ESPN's status can lag a
  * game that already has plays. `source` is the game's pin,
- * if any (utils/sourceOverride.ts gameSource), with the page's fall-back-on-retired behaviour.
+ * if any (utils/sourceOverride.ts gameSourceRead), with the page's fall-back-on-retired behaviour; `pinUnknown` says the
+ * pin could not be read, and ESPN is then asked first, as the page does.
  */
-export async function retrieveProcessedGameAsPage(id: string, league: League, source: string | undefined, sourceSwitch: boolean): Promise<ProcessedGame | null> {
-    if (!source) {
+export async function retrieveProcessedGameAsPage(id: string, league: League, source: string | undefined, sourceSwitch: boolean, pinUnknown = false): Promise<ProcessedGame | null> {
+    if (!source && !pinUnknown) {
         const kept = await retrieveSettledGame(league, id); // as the page: a settled final we keep is not asked of ESPN
         if (kept) return kept;
     }

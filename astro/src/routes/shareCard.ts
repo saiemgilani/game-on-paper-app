@@ -113,8 +113,10 @@ export function shareCardRoute(league: League): APIRoute {
             return new Response('Bad request', { status: 400, headers: NO_STORE });
         }
         // a settled final we keep is drawn from its copy, as its page is: neither ESPN nor the processor is asked
-        const [pin, stored] = await Promise.all([gameSourceRead(league, id, isFeatureEnabled('source-switch', locals)), retrieveSettledGame(league, id)]);
-        const settled = pin.source || pin.unknown ? null : stored;
+        // (read beside the pin, and waited for only when it can be used; it never rejects)
+        const storedRead = retrieveSettledGame(league, id);
+        const pin = await gameSourceRead(league, id, isFeatureEnabled('source-switch', locals));
+        const settled = pin.source || pin.unknown ? null : await storedRead;
         const guarded = settled ? { page: { gamepackageJSON: { header: settled.header } }, regressed: false } : await retrieveGamePageGuarded(id, league);
         const header = guarded.page?.gamepackageJSON?.header;
         if (!header?.competitions?.[0]) return new Response('Not found', { status: 404, headers: NO_STORE });
