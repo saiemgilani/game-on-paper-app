@@ -9,11 +9,12 @@ import { publicationHealth } from './lib/evidence-health.mjs';
 import { livePublication, requireServedBuild } from './lib/live-publication.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const [file, requestedBuild] = process.argv.slice(2);
+const [file, requestedBuild, completedAt] = process.argv.slice(2);
 const live = file === '--live' ? livePublication(root) : null;
 const build = live?.build ?? requestedBuild;
-if (!file || !/^[a-f0-9]{40}-\d+$/.test(build ?? '')) {
-    console.error('Usage: node scripts/check-evidence-publication.mjs <index.json> <deploy-sha>-<run-id>');
+const completed = live?.completed ?? Number(completedAt);
+if (!file || !Number.isSafeInteger(completed) || completed <= 0 || !/^[a-f0-9]{40}-\d+$/.test(build ?? '')) {
+    console.error('Usage: node scripts/check-evidence-publication.mjs (--live <app_version> | <index.json> <app_version> <deploy-web-completed-ms>)');
     process.exit(2);
 }
 const { FLAGS, FLAG_EVIDENCE } = await evidenceRegistry(root);
@@ -23,7 +24,7 @@ const expected = Object.fromEntries(Object.keys(FLAGS).filter(name => FLAGS[name
 }));
 const index = live?.index ?? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const issues = publicationProblems(index, build, expected);
-const health = publicationHealth(index, build, Date.now(), live?.completed);
+const health = publicationHealth(index, build, Date.now(), completed);
 if (health.status !== 'matches latest deploy') issues.push(health.status);
 if (live) {
     live.verify();

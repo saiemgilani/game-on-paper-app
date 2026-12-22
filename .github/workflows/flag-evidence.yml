@@ -376,7 +376,7 @@ jobs:
               fi
             fi
             if [ -z "$FLAGS_INPUT" ] && [ "$(jq -r .method "$src/index.json")" = production-preview ]; then
-              node astro/scripts/check-evidence-publication.mjs "$wt/flag-evidence/index.json" "$build"
+              node astro/scripts/check-evidence-publication.mjs "$wt/flag-evidence/index.json" "$build" "$completed"
             fi
             g push -q origin HEAD:refs/heads/pr-previews && break
             [ "$attempt" = 5 ] && exit 1

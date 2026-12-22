@@ -24,10 +24,10 @@ For an offline check, use the deployed revision of the repository and install th
 ```sh
 gh api -H 'Accept: application/vnd.github.raw+json' \
   'repos/saiemgilani/game-on-paper-app/contents/flag-evidence/index.json?ref=pr-previews' > "$TMPDIR/gop-index.json"
-node astro/scripts/check-evidence-publication.mjs "$TMPDIR/gop-index.json" "$DEPLOY_SHA-$DEPLOY_RUN_ID"
+node astro/scripts/check-evidence-publication.mjs "$TMPDIR/gop-index.json" "$DEPLOY_SHA-$DEPLOY_RUN_ID" "$DEPLOY_WEB_COMPLETED_MS"
 ```
 
-Set the three shell variables before running these commands. Use a writable temporary directory outside the checkout. The verifier exits 1 for stale or missing evidence and lists affected cards. It checks the registered preview set, manifest digests, required routes and every measured preview version, including an extra live game. A successful check establishes publication identity. Inspect the actual grades, screenshots, timestamps and outstanding manual gates separately.
+Set the four shell variables before running these commands. Use a writable temporary directory outside the checkout. The verifier exits 1 for stale or missing evidence and lists affected cards. It checks the registered preview set, manifest digests, required routes and every measured preview version, including an extra live game. A successful check establishes publication identity. Inspect the actual grades, screenshots, timestamps and outstanding manual gates separately.
 
 A full production refresh checks the staged index before pushing. After a push, the workflow fetches the remote branch, verifies its index blob and checks the newest successful deploy again. If a deployment completed during the push, the job fails and marks the publication stale. Wait for the new build’s evidence. An unrelated PR media commit can advance the branch without changing this blob. A manual partial refresh can legitimately leave other cards on older builds. A local fallback cannot demonstrate production performance.
 
@@ -53,8 +53,10 @@ for any route skipped during an ESPN outage, then recheck that route.
 The public version includes the run ID but omits the attempt number.
 A rerun invalidates evidence collected before its web job finished.
 Compare the measured version again after publication. The live verifier
-also requires a matching full measurement within 48 hours. An offline
-comparison can check the marker and age but cannot verify attempt timing.
+also requires a matching full measurement within 48 hours. Offline comparison requires the completed UTC epoch milliseconds
+from the exact deploy-web attempt in DEPLOY_WEB_COMPLETED_MS.
+Use the first result of the history command while online. Keep that
+snapshot with the index and repeat the live check before any promotion.
 
 If an evidence run stops, check its job summary, the serving version and the
 next queued full run. An overtaking deploy schedules a replacement even

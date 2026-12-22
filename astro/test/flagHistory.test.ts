@@ -45,6 +45,13 @@ test('an older rerun wins only when its own web attempt completed last', () => {
     const withJob = (j: typeof web) => (run: typeof previous) => run.id === previous.id ? [j] : jobs(run);
     expect(resolveDeployments(current, withJob(web))[0]).toMatchObject({ attempt: 2, build: previous.head_sha + '-' + previous.id });
     expect(() => resolveDeployments(current, jobs)).toThrow(/attempt/);
+    expect(() => resolveDeployments([runs[0], { ...rerun, conclusion: 'failure' }], () => [])).toThrow(/deploy-web/);
+    expect(() => resolveDeployments([runs[0], { ...rerun, status: 'in_progress' }], jobs)).toThrow(/pending/);
+    for (const name of ['Incomplete Web smoke coverage', 'Incomplete API smoke coverage']) {
+        const flagged = (conclusion: string) => [{ ...web, steps: [{ name, conclusion }] }];
+        expect(() => resolveDeployments([rerun], () => flagged('success'))).toThrow(/skipped smoke/);
+        expect(resolveDeployments([rerun], () => flagged('skipped'))[0].attempt).toBe(2);
+    }
     expect(() => resolveDeployments(current, withJob({ ...web, completed_at: jobs(runs[0])[0].completed_at }))).toThrow(/Ambiguous/);
     expect(() => resolveDeployments(current, withJob({ ...web, conclusion: 'failure' }))).toThrow(/failed/);
     expect(() => resolveDeployments([...current.slice(0, 1), { ...rerun, conclusion: 'failure' }], withJob(web))).toThrow(/failed/);

@@ -11,6 +11,9 @@ const blob = () => api('/contents/flag-evidence/index.json?ref=pr-previews', '--
 export function resolveDeployments(runs, jobsFor, count = 1) {
     const ranked = [];
     const seen = new Set();
+    if (runs.some(run => run.status !== 'completed' && run.run_attempt > 1)) {
+        throw new Error('A deployment rerun is pending. Retry after the attempt finishes.');
+    }
     const finished = runs.filter(run => run.status === 'completed');
     for (const run of finished) {
         if (!Number.isSafeInteger(run.id) || !Number.isSafeInteger(run.run_attempt) ||
@@ -27,7 +30,8 @@ export function resolveDeployments(runs, jobsFor, count = 1) {
         const web = jobs.filter(job => job.name === 'deploy-web');
         // A cancelled queue entry or failed API job may never have touched the Worker.
         if (!web.length || web[0].conclusion === 'skipped') {
-            if (run.conclusion !== 'success') continue;
+            // The preceding attempt of this run may still be serving.
+            if (run.run_attempt === 1 && run.conclusion !== 'success') continue;
             throw new Error('Missing successful deploy-web for ' + run.id);
         }
         const [job] = web;
@@ -36,8 +40,11 @@ export function resolveDeployments(runs, jobsFor, count = 1) {
             job.head_sha !== run.head_sha || !Number.isFinite(completed) || completed > Date.parse(run.updated_at)) {
             throw new Error('Unverified deploy-web attempt for ' + run.id);
         }
-        const smokeSkipped = jobs.some(j => j.name === 'smoke-api' && j.conclusion === 'skipped') ||
-            job.steps?.some(s => s.name === 'Smoke check the site' && s.conclusion === 'skipped');
+        const smokeSkipped = jobs.some(j =>
+            (j.name === 'smoke-api' && j.conclusion === 'skipped') ||
+            j.steps?.some(step =>
+                (['Smoke check the site', 'Smoke check the API'].includes(step.name) && step.conclusion === 'skipped') ||
+                (['Incomplete Web smoke coverage', 'Incomplete API smoke coverage'].includes(step.name) && step.conclusion !== 'skipped')));
         ranked.push({
             build: run.head_sha + '-' + run.id, attempt: run.run_attempt, completed,
             success: run.conclusion === 'success' && job.conclusion === 'success' && !smokeSkipped,
