@@ -108,10 +108,10 @@ const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, 
 // "No ranked teams in the AFC East." on the NFL
 const filterName = nflFilterOn ? (filter.conference ? `the ${filter.conference.name}` : undefined)
     : filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
-// the NFL select's links: this board, its sort kept, under another filter (the metric dropdown keeps `&conference=` through keepSearch)
+// The separate NFL select replaces the filter. Only season, category and metric changes retain the active division.
 const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterSearch(slug)}`);
 const overrides = Astro.locals.adminAuthed === true ? new URLSearchParams(adminParams(Astro.url.search)).toString() : "";
-const keepSearch = (nflFilterOn ? filterSearch(filter.conference?.slug) : "") + (overrides ? "&" + overrides : "");
+const nflConference = nflFilterOn ? filter.conference?.slug : undefined;
 const dropdownFilter = filterOn ? {
     conferences,
     conference: filter.conference?.slug ?? '',
@@ -199,7 +199,8 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})} {...(keepSearch ? { keepSearch } : {})} />
+                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})}
+                    {...(nflConference ? { nflConference } : {})} {...(overrides ? { keepSearch: "&" + overrides } : {})} />
                 {nflFilterOn && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">
                         <div class="row">

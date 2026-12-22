@@ -1,3 +1,4 @@
+import { JSDOM } from 'jsdom';
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -211,6 +212,15 @@ describe('team boards, flag on', () => {
         for (const t of east) expect(html).toContain(`<td class="text-right" colspan="1">${t.EPAplay_off_rank}</td>`);
         expect(html).toContain('<abbr title="Rank among all NFL teams, kept when the board is filtered">NFL Rk</abbr>');
         expect(html).toMatch(/<option value="\/nfl\/year\/2025\/teams\/offensive\?sort=EPAplay_off&amp;conference=afc-east" selected[^>]*>AFC East<\/option>/);
+        // NFL clearing uses this native select, independent of the island that keeps a division across sorts.
+        const doc = new JSDOM(html).window.document;
+        const select = doc.querySelector<HTMLSelectElement>('#lb-nfl-filter')!;
+        const all = [...select.options].find(option => option.textContent === 'All NFL')!;
+        const { pathname, search, href } = new URL('https://gameonpaper.com/preview/nfl/year/2025/teams/offensive?conference=afc-east&admin_view=preview');
+        const location = { pathname, search, href };
+        new Function('window', select.getAttribute('onchange')!).call({ value: all.value }, { location, URL, URLSearchParams });
+        expect(location.href).toBe('/preview/nfl/year/2025/teams/offensive?sort=EPAplay_off&admin_view=preview');
+        expect(teamIds(await teams('nfl', 'offensive', 'EPAplay_off', new URL(location.href, 'https://gameonpaper.com').search))).toHaveLength(32);
         // the AFC is its sixteen; an unknown value is the whole league
         expect(teamIds(await teams('nfl', 'offensive', 'EPAplay_off', '?conference=afc'))).toHaveLength(16);
         expect(teamIds(await teams('nfl', 'offensive', 'EPAplay_off', '?conference=sec'))).toHaveLength(32);

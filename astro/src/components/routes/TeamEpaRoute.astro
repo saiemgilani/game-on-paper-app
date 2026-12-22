@@ -10,9 +10,10 @@ type Props = TeamEpaProps;
 const { league, team, from, to, result, error } = Astro.props;
 // GET replaces the action query. Preserve only the override controls accepted by middleware for this request.
 const overrides = Astro.locals.adminAuthed === true ? Astro.url.search : '';
-const path = (href: string) => carryAdminParams(leaguePath(league, href), overrides);
+const surface = Astro.originPathname ?? Astro.url.pathname;
+const path = (href: string) => carryAdminParams(keepPreviewSurface(leaguePath(league, href), surface), overrides);
 const slug = leaguePath(league, '/charts/team-epa');
-const action = keepPreviewSurface(slug, Astro.originPathname ?? Astro.url.pathname);
+const action = keepPreviewSurface(slug, surface);
 const heading = (result?.name ?? LEAGUES[league].shortName) + ' cumulative EPA';
 const games = result?.games ?? [];
 const totals = games.flatMap(g => metrics.map(m => g.running[m]));

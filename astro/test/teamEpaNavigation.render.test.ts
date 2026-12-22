@@ -10,11 +10,11 @@ const from = '2025-08-01', to = '2026-02-28';
 const overrides = 'admin_view=preview&flags=team-epa-timeline%3Aon';
 const path = '/nfl/charts/team-epa';
 
-async function render(adminAuthed: boolean, failed = false) {
+async function render(adminAuthed: boolean, prefix: string, failed = false) {
     const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
     const { default: Route } = await import('../src/components/routes/TeamEpaRoute.astro');
     const html = await container.renderToString(Route, {
-        request: new Request(`https://gameonpaper.com${path}?team=12&from=${from}&to=${to}&${overrides}&source=espn&unrelated=1`),
+        request: new Request(`https://gameonpaper.com${prefix}${path}?team=12&from=${from}&to=${to}&${overrides}&source=espn&unrelated=1`),
         props: { league: 'nfl', team: 12, from, to, error: failed ? 'Game data is unavailable.' : '',
             result: failed ? null : teamTimeline(nfl.schedule, nfl.boxes, 12, from, to) },
         locals: { league: 'nfl', adminAuthed, preview: true } as App.Locals,
@@ -22,10 +22,13 @@ async function render(adminAuthed: boolean, failed = false) {
     return new JSDOM(html).window;
 }
 
-test.each([true, false])('EPA navigation retains only authenticated overrides (admin %s)', async admin => {
-    const window = await render(admin);
+test.each([
+    { admin: true, prefix: '' }, { admin: false, prefix: '' },
+    { admin: true, prefix: '/preview' }, { admin: false, prefix: '/preview' },
+])('EPA navigation keeps the surface and authenticated overrides ($prefix, admin $admin)', async ({ admin, prefix }) => {
+    const window = await render(admin, prefix);
     const form = window.document.querySelector<HTMLFormElement>('main form')!;
-    expect(form.getAttribute('action')).toBe(path);
+    expect(form.getAttribute('action')).toBe(prefix + path);
     form.querySelector<HTMLInputElement>('#epa-from')!.value = '2024-12-01';
     expect(Object.fromEntries(new window.FormData(form))).toEqual({
         team: '12', from: '2024-12-01', to,
@@ -34,7 +37,10 @@ test.each([true, false])('EPA navigation retains only authenticated overrides (a
     const suffix = admin ? '?' + overrides : '';
     const games = window.document.querySelectorAll('main tbody a');
     expect(games).toHaveLength(17);
-    expect(games[0].getAttribute('href')).toBe('/nfl/game/401772714' + suffix);
-    const error = await render(admin, true);
-    expect(error.document.querySelector('main [role="alert"] a')?.getAttribute('href')).toBe(path + suffix);
+    expect(games[0].getAttribute('href')).toBe(prefix + '/nfl/game/401772714' + suffix);
+    for (const href of ['/nfl/teams', '/nfl/team/12']) {
+        expect([...window.document.links].map(a => a.getAttribute('href'))).toContain(prefix + href + suffix);
+    }
+    const error = await render(admin, prefix, true);
+    expect(error.document.querySelector('main [role="alert"] a')?.getAttribute('href')).toBe(prefix + path + suffix);
 });

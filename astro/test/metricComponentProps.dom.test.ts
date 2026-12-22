@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { fromStore, writable } from 'svelte/store';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import Dropdown from '../src/components/dropdowns/TeamMetricDropdown.svelte';
 import Graphic from '../src/components/nba/ShareGraphicBuilder.svelte';
 
@@ -25,6 +25,35 @@ test('one mounted team dropdown follows a change of league and category', async 
         expect(options('Metric')).toContain('adj_def_epa');
         expect(options('Metric')).not.toContain('adj_off_epa');
     } finally { await unmount(app); }
+});
+
+test.each(['', '&admin_view=preview&flags=cfb-luck%3Aon'])('team selection keeps only the supplied overrides (%s)', async keepSearch => {
+    const target = document.createElement('div');
+    const app = mount(Dropdown, { target, props: {
+        season: 2025, league: 'cfb', category: 'luck', metric: 'luck_fumble_rec_pct_off', onChangeValue: null,
+        flaggedCategories: ['luck'], keepSearch, filter: {
+            conferences: [{ name: 'SEC', slug: 'sec' }, { name: 'Big Ten', slug: 'big-ten' }], conference: 'sec', tier: '',
+            tierLabels: { p4: 'Power 4', g6: 'Group of 6' },
+        },
+    } });
+    const location = { pathname: '/preview/year/2025/teams/luck', href: '' };
+    const choose = (label: string, value: string) => {
+        const select = target.querySelector<HTMLSelectElement>(`[aria-label="${label}"]`)!;
+        select.value = value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        return location.href;
+    };
+    try {
+        vi.stubGlobal('window', { location });
+        const board = location.pathname + '?sort=';
+        expect(choose('Metric', 'luck_opp_fg_pct_def')).toBe(board + 'luck_opp_fg_pct_def&conference=sec' + keepSearch);
+        expect(choose('Conference or Power / Group', 'conference:big-ten')).toBe(board + 'luck_fumble_rec_pct_off&conference=big-ten' + keepSearch);
+        expect(choose('Conference or Power / Group', 'tier:p4')).toBe(board + 'luck_fumble_rec_pct_off&tier=p4' + keepSearch);
+        expect(choose('Conference or Power / Group', '')).toBe(board + 'luck_fumble_rec_pct_off' + keepSearch);
+    } finally {
+        vi.unstubAllGlobals();
+        await unmount(app);
+    }
 });
 
 test('NBA 401909088 has one named preview image and no second canvas announcement', async () => {
