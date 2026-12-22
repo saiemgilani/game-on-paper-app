@@ -96,10 +96,13 @@ export async function evidenceRevision(entry: IndexEntry | undefined, manifest: 
     if (!entry.manifestDigest || !entry.commit || typeof entry.commit !== 'string') return 'Unverified';
     if (entry.method === 'production-preview') {
         const observed = entry.servedVersions;
-        if (!observed || !entry.routes?.length || entry.routes.some(r => !observed[r]?.length || observed[r].includes('unknown'))) return 'Unverified';
+        if (!observed || !Array.isArray(entry.routes) || !entry.routes.length || entry.routes.some(r =>
+            typeof r !== 'string' || !Array.isArray(observed[r]) || !observed[r].length ||
+            observed[r].some(v => typeof v !== 'string' || !/^[a-f0-9]{40}-[0-9]+$/.test(v)))) return 'Unverified';
         const versions = new Set(entry.routes.flatMap(r => observed[r]));
-        if (versions.size !== 1 || ![...versions][0].startsWith(entry.commit + '-')) return 'Mixed deployment';
+        if (versions.size !== 1) return 'Mixed deployment';
         if (deployed && !versions.has(deployed)) return 'Earlier deployment';
+        if (![...versions][0].startsWith(entry.commit + '-')) return 'Different revision';
     }
     return latest && entry.commit !== latest ? 'Different revision' : '';
 }

@@ -260,6 +260,9 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
     const jar = [...bypassCookies(), ...(panelPath ? [] : sessionCookies()), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
     const page = await ctx.newPage();
+    if (surface === 'preview' && deployment) page.on('response', res => {
+        if (res.request().isNavigationRequest() && res.frame() === page.mainFrame()) deployment.observe(route, res);
+    });
     await page.addInitScript(CLS_OBSERVER);
     await page.addInitScript(CLIENT_LOG_KEEPER);
     const errors = [];
@@ -275,7 +278,6 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
             if (!success) throw new Error('Paid session unavailable');
         }
         const res = await page.goto(url, { waitUntil: 'load', timeout: 90_000 });
-        if (surface === 'preview') deployment?.observe(route, res);
         result.status = res?.status() ?? 0;
         // a 403 is Cloudflare's only when its body is Cloudflare's block page: the site's own 403s are the page's answer
         const body = result.status === 403 ? await page.content().catch(() => '') : '';
@@ -491,7 +493,7 @@ async function runBrowser() {
         await chrome.addCookies([previewCookie(), ...bypassCookies(), ...sessionCookies()]);
         // the tabs Lighthouse opens keep the telemetry beacon in the page too (CLIENT_LOG_KEEPER): nothing graded reads it here
         if (deployment) chrome.on('response', res => {
-            if (res.request().resourceType() === 'document' && res.frame() === res.frame().page().mainFrame()) {
+            if (res.request().isNavigationRequest() && res.frame() === res.frame().page().mainFrame()) {
                 deployment.observe(paths[k], res);
             }
         });
@@ -749,6 +751,10 @@ writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
 }
 if (opt['no-browser']) lighthouseDone = true; // E3 then says 'not run (--no-browser)'
 else await runBrowser();
+if (fallbackReason && existsSync(join(OUT, 'superseded.json'))) {
+    // Never clear a production conflict or replace prior cards via a local rerun.
+    process.exit(0);
+}
 if (fallbackReason) {
     // no cards from a challenged run: the workflow serves a local build and runs this script again
     console.error(process.env.GITHUB_ACTIONS ? `::warning::${fallbackReason}: falling back to a local build` : `${fallbackReason}. Run again against a local build: --base http://127.0.0.1:4321`);

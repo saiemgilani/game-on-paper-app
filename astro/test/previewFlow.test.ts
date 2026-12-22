@@ -134,6 +134,7 @@ describe('the preview magic link', () => {
             redirect: (l: string) => new Response(null, { status: 302, headers: { Location: l } }),
         };
         const res = await (onRequest as any)(ctx, async () => new Response('SECRET'));
+        expect(res.headers.get('X-GOP-Preview-Version')).toBe('a66ab97c94a69ac18678a4e93a2d6e88c02b77d6-50992480069');
         expect(res.status).toBe(302);
         expect(res.headers.get('Location')).toBe('/admin/api/purge-game');
         expect(ctx.locals.preview).toBeUndefined();

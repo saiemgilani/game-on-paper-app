@@ -1,3 +1,4 @@
+import type { MiddlewareHandler } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { getSecret } from 'astro:env/server';
 import { captureException } from '@sentry/cloudflare';
@@ -72,7 +73,24 @@ export function canonicalPath(pathname: string): string | null {
   return u.pathname;
 }
 
+// Include early exits (the owner login bounce, entitlement redirects and
+// error responses) without treating them as successful page renders.
 export const onRequest = defineMiddleware(async (context, next) => {
+  const path = new URL(context.request.url).pathname;
+  const response = await handleRequest(context, next);
+  if (response && (path === PREVIEW_PATH_PREFIX || path.startsWith(PREVIEW_PATH_PREFIX + '/'))) {
+    const version = getSecret('APP_VERSION');
+    if (version && /^[a-f0-9]{40}-[0-9]+$/.test(version)) {
+      const headers = new Headers(response.headers);
+      headers.set('X-GOP-Preview-Version', version);
+      headers.set('Cache-Control', 'no-store');
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
+  }
+  return response;
+});
+
+const handleRequest = (async (context, next) => {
   const url = new URL(context.request.url);
 
   // Gates below compare url.pathname; make it the router's view first (see canonicalPath).
@@ -506,7 +524,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   emit(context, collector, url, response, response.status, t0, key);
   return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, markOfflineFinal(context, response, isPerViewerRender(context, url))))), plusTeaserNext, url);
-});
+}) satisfies MiddlewareHandler;
 
 /** A teaser render (middleware's Plus gate, 'plus-teasers') remembers its page like the redirect it replaces. */
 function withPlusTeaserNext(response: Response, next: string | null, url: URL): Response {
@@ -645,12 +663,6 @@ export function withPreviewCacheGuard(context: any, response: Response): Respons
   if (context.locals?.preview === true || isPreviewPath || isPerViewerRender(context, url)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     response.headers.set('Cache-Control', 'no-store');
-    if (context.locals?.preview === true) {
-      // The build identifier is already public in the footer. Also expose it to
-      // the evidence runner on preview documents without a standard footer.
-      const version = getSecret('APP_VERSION');
-      if (version && /^[a-f0-9]{40}-[0-9]+$/.test(version)) response.headers.set('X-GOP-Preview-Version', version);
-    }
     if (isPreviewPath) response.headers.set('X-Robots-Tag', 'noindex');
   }
   return response;

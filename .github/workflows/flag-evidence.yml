@@ -278,6 +278,18 @@ jobs:
           # PR evidence pushes here too, and the weekly prune squashes the branch: on a rejected push,
           # re-stage onto the new tip (never rebase: after a prune the old history is unrelated)
           for attempt in 1 2 3 4 5; do
+            if [ "$(jq -r .method "$src/index.json")" != local-build ]; then
+              latest=$(GH_TOKEN="$PUSH_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0] | .head_sha + "-" + (.id|tostring)')
+              if ! node --input-type=module -e '
+                import fs from "node:fs";
+                import { currentDeployment } from "./astro/scripts/lib/evidence-deployment.mjs";
+                if (!currentDeployment(JSON.parse(fs.readFileSync(process.argv[1], "utf8")), process.argv[2])) process.exit(1);
+              ' "$src/index.json" "$latest"; then
+                echo "::warning::Deployment changed before publication. Prior cards retained."
+                echo 'Superseded before publication. No cards published.' >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
             g push -q origin HEAD:refs/heads/pr-previews && break
             [ "$attempt" = 5 ] && exit 1
             g fetch -q --filter=blob:none origin pr-previews

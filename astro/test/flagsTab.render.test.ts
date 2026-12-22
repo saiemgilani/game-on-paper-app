@@ -83,7 +83,7 @@ test('a partial refresh retains the prior card revision and reports missing card
 
 test('the measured deployment and current Worker are distinct from the index revision', async () => {
     const { evidenceRevision } = await import('../src/utils/flagVotes');
-    const { deploymentTracker } = await import('../scripts/lib/evidence-deployment.mjs');
+    const { deploymentTracker, currentDeployment } = await import('../scripts/lib/evidence-deployment.mjs');
     const { createHash } = await import('node:crypto');
     const manifest = FLAG_EVIDENCE[PLAIN];
     const commit = 'a66ab97c94a69ac18678a4e93a2d6e88c02b77d6';
@@ -96,7 +96,12 @@ test('the measured deployment and current Worker are distinct from the index rev
         status: () => 200, request: () => ({ isNavigationRequest: () => true }),
         url: () => url, headers: () => ({ 'x-gop-preview-version': version }),
     });
-    track.observe(route, res('bad', base + route));
+    const ignored = vi.fn();
+    const rejected = deploymentTracker(commit, base, ignored);
+    rejected.observe('/admin/login', res('bad', base + '/admin/login'));
+    expect(ignored).not.toHaveBeenCalled();
+    rejected.observe(route, res('bad', base + route));
+    expect(ignored).toHaveBeenCalledOnce();
     track.observe(route, res(build));
     const entry = {
         method: 'production-preview', routes: [route], commit, verdict_digest: 'b'.repeat(64),
@@ -115,4 +120,13 @@ test('the measured deployment and current Worker are distinct from the index rev
     expect(conflict).toHaveBeenCalledTimes(2);
     deploymentTracker(commit, base, conflict).observe(route, res(''));
     expect(conflict).toHaveBeenCalledTimes(3);
+    deploymentTracker(commit, base, conflict).forRoutes([route]);
+    expect(conflict).toHaveBeenCalledTimes(4);
+    const card = { ...entry, servedVersions: { [route]: [build] } };
+    const index = { method: entry.method, flags: { example: card } };
+    expect(currentDeployment(index, build)).toBe(true);
+    expect(currentDeployment(index, commit + '-50992480070')).toBe(false);
+    expect(currentDeployment({ ...index, method: 'local-build' }, 'other')).toBe(true);
+    expect(await evidenceRevision({ ...card, servedVersions: { [route]: [null as any] } }, manifest, commit, build)).toBe('Unverified');
+    expect(await evidenceRevision({ ...card, commit: 'other' }, manifest, commit, build)).toBe('Different revision');
 });
