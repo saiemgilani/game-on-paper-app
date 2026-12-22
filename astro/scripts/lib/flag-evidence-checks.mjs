@@ -308,3 +308,49 @@ export function verdictDigest(checks, prs, noteRev = null, gates = {}, method = 
         ...(method && method !== 'production-preview' ? { method } : {}) });
     return createHash('sha256').update(body).digest('hex');
 }
+
+// The public and preview screenshots are shared across flags. A paid panel
+// needs its own, unrecorded root check on the exact manifest game or cap URL.
+export function panelTier(flag, route) {
+    if (flag === 'nba-team-cap-sheet' && /^\/nba\/team\/\d+\/cap$/.test(route)) return 'plus';
+    if (flag === 'nfl-props' && /^\/nfl\/game\/\d+$/.test(route)) return 'pro';
+    if (['bball-lines', 'bball-props'].includes(flag) && /^\/(nba|wnba|mbb)\/game\/\d+$/.test(route)) return 'pro';
+    return null;
+}
+
+export function panelSessionPath(base, flag, opens, route) {
+    const tier = panelTier(flag, route);
+    if (base !== 'https://gameonpaper.com' || !tier || !opens) return null;
+    if (opens !== 'pro' && !(tier === 'plus' && opens === 'plus')) return null;
+    return '/preview' + route;
+}
+
+export function panelSelector(flag) {
+    if (flag === 'nba-team-cap-sheet') return '#nba-cap-grid';
+    if (flag === 'bball-lines') return '#lines-body';
+    if (flag === 'bball-props' || flag === 'nfl-props') return '#player-props';
+    return null;
+}
+
+// Chromium accepts a host-only URL together with an exact cookie path.
+// Playwright's addCookies(url) alone would infer the parent directory.
+export function panelCookie(path, value) {
+    return { name: 'gop_pro', value, url: 'https://gameonpaper.com' + path, path,
+        secure: true, httpOnly: true, sameSite: 'Lax' };
+}
+
+export function onPreview(path) {
+    return path === '/preview' || !!path?.startsWith('/preview/');
+}
+
+// Only counts and fixed diagnostics can leave the private browser context.
+export function panelResult(load, route) {
+    return {
+        url: 'https://gameonpaper.com/preview' + route, // requested path for the challenge diagnostic
+        status: load.status, blocked: load.blocked, roots: load.roots,
+        ...(load.root_retry ? { root_retry: { missing: load.root_retry.missing } } : {}),
+        final: load.final === '/preview' + route ? load.final : 'unexpected destination',
+        error: load.error ? 'paid page did not load' : undefined,
+        errors: (load.errors ?? []).map(() => 'paid page console error'),
+    };
+}

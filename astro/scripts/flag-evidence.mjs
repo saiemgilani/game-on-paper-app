@@ -35,7 +35,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -171,6 +171,7 @@ function e1(flag) {
 const DEVICES = [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 800 }];
 const selectorOf = (flag) => (entries[flag].selector === undefined ? `[data-flag="${flag}"]` : entries[flag].selector);
 const flagsOn = Object.fromEntries(routes.map((r) => [r, flags.filter((f) => entries[f].routes.includes(r))]));
+const panels = new Map();
 const pages = {};   // route -> { preview: {device: load}, public: {device: load} }
 const vitals = {};  // route -> { cls, lcp, runs, error? }
 let cookie = null;
@@ -251,11 +252,11 @@ const CLIENT_LOG_KEEPER = `(() => {
     };
 })();`;
 
-async function loadPage(browser, route, device, surface) {
+async function loadPage(browser, route, device, surface, panelPath = null) {
     const ctx = await browser.newContext({
         viewport: { width: device.width, height: device.height }, colorScheme: 'light', deviceScaleFactor: 1,
     });
-    const jar = [...bypassCookies(), ...sessionCookies(), ...(surface === 'preview' ? [previewCookie()] : [])];
+    const jar = [...bypassCookies(), ...(panelPath ? [] : sessionCookies()), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
     const page = await ctx.newPage();
     await page.addInitScript(CLS_OBSERVER);
@@ -267,17 +268,24 @@ async function loadPage(browser, route, device, surface) {
     const url = BASE + (surface === 'preview' ? '/preview' : '') + route;
     const result = { url, device: device.name, surface };
     try {
+        if (panelPath) {
+            const cdp = await ctx.newCDPSession(page);
+            const { success } = await cdp.send('Network.setCookie', panelCookie(panelPath, proCookie));
+            if (!success) throw new Error('Paid session unavailable');
+        }
         const res = await page.goto(url, { waitUntil: 'load', timeout: 90_000 });
         result.status = res?.status() ?? 0;
         // a 403 is Cloudflare's only when its body is Cloudflare's block page: the site's own 403s are the page's answer
         const body = result.status === 403 ? await page.content().catch(() => '') : '';
         result.blocked = isChallenge({ status: result.status, headers: res?.headers() ?? {}, body });
         await page.waitForTimeout(2_000); // islands hydrate after load
-        result.final = new URL(page.url()).pathname;
+        const destination = new URL(page.url());
+        result.final = destination.origin === new URL(BASE).origin ? destination.pathname : 'another origin';
         result.cls_observed = await page.evaluate(() => window.__cls ?? null);
         result.roots = {};
         for (const f of flagsOn[route]) {
-            const sel = selectorOf(f);
+            if (panelPath && !panelTier(f, route)) continue;
+            const sel = (panelPath || SEEDED) && panelTier(f, route) ? panelSelector(f) : selectorOf(f);
             result.roots[f] = sel === null ? null : await page.evaluate((s) => {
                 const root = document.querySelector(s);
                 if (!root) return { present: false };
@@ -285,6 +293,7 @@ async function loadPage(browser, route, device, surface) {
                 return { present: true, tables: tables.length, rows: tables.reduce((n, t) => n + t.querySelectorAll('tbody tr').length, 0) };
             }, sel);
         }
+        if (panelPath) return result; // no screenshots of paid content
         // a blocked load's screenshot is Cloudflare's page: never let it replace the published one (E5 then reads incomplete)
         if (result.blocked) return result;
         // nor the pricing page a gated route was sent to: it would be published as the flag's page (E5 then reads incomplete)
@@ -332,12 +341,14 @@ async function loadPage(browser, route, device, surface) {
 // A 200 whose page lacks a flag's root is loaded once more: a page drops a section whose server-side read failed for a
 // moment (the mobile load of /mbb/game/401926127 on 2026-12-05, with the desktop load a minute later showing it).
 let loads5xx = 0;
-async function loadWithRetry(browser, route, device, surface) {
+async function loadWithRetry(browser, route, device, surface, panelPath = null) {
     let result;
     let rootRetried = false;
     for (let attempt = 0; ; attempt++) {
-        result = await loadPage(browser, route, device, surface);
-        const missing = missingRoots(result.roots).filter(rootExpected);
+        result = await loadPage(browser, route, device, surface, panelPath);
+        // Paid panels have a prerequisite note even when this run holds the
+        // right session. Retry their missing data roots only on entitled loads.
+        const missing = missingRoots(result.roots).filter(f => panelTier(f, route) ? !!panelPath || SEEDED : rootExpected(f));
         if (surface === 'preview' && !rootRetried && result.status === 200 && !result.blocked && !result.error
             && !unentitled(route, result.final) && missing.length && Date.now() <= DEADLINE - 15 * 60_000) {
             rootRetried = true;
@@ -345,7 +356,7 @@ async function loadWithRetry(browser, route, device, surface) {
             const first = result;
             await new Promise((r) => setTimeout(r, 5_000));
             // the card keeps what the first load missed: a section a visitor can also lose must stay visible
-            result = { ...(await loadPage(browser, route, device, surface)), root_retry: { missing, first_errors: first.errors?.length ?? 0 } };
+            result = { ...(await loadPage(browser, route, device, surface, panelPath)), root_retry: { missing, first_errors: first.errors?.length ?? 0 } };
         }
         const server = result.status >= 500;
         if (!server) loads5xx = 0;
@@ -386,8 +397,10 @@ function lighthouseRun(cli, url, port, reportPath) {
                 // Lighthouse refuses a 403/429 document ("... (Status code: 403)"): Cloudflare's answer, not the page's
                 if (rep.runtimeError) return ok({ error: rep.runtimeError.message, blocked: lighthouseChallenged(rep.runtimeError.message) });
                 // a redirect off the preview surface would grade the public page
-                const landed = new URL(rep.finalDisplayedUrl ?? rep.finalUrl ?? url).pathname;
-                if (!landed.startsWith('/preview')) return ok({ error: `left the preview surface for ${landed}` });
+                const landed = new URL(rep.finalDisplayedUrl ?? rep.finalUrl ?? url);
+                if (landed.origin !== new URL(BASE).origin || !onPreview(landed.pathname)) {
+                    return ok({ error: `left the preview surface for ${landed.pathname}` });
+                }
                 ok({ cls: rep.audits['cumulative-layout-shift']?.numericValue ?? null, lcp: rep.audits['largest-contentful-paint']?.numericValue ?? null });
             } catch { ok({ error: 'no report' }); } finally { rmSync(reportPath, { force: true }); }
         });
@@ -418,6 +431,16 @@ async function runBrowser() {
             for (const surface of ['preview', 'public']) {
                 for (const d of DEVICES) pages[route][surface][d.name] = await loadWithRetry(browser, route, d, surface);
             }
+            // Never replace a shared preview load with a paid one. Keep the
+            // normal screenshots, Lighthouse measurements and guest checks.
+            const panel = flagsOn[route].find(f => panelTier(f, route));
+            const path = proCookie && panelSessionPath(BASE, panel, sessionOpens, route);
+            if (path) {
+                for (const d of DEVICES) {
+                    const load = await loadWithRetry(browser, route, d, 'preview', path);
+                    panels.set(route + ':' + d.name, panelResult(load, route));
+                }
+            }
             say(`page ${k + 1}/${routes.length} ${route}`);
         });
     } finally { await browser.close(); }
@@ -425,9 +448,10 @@ async function runBrowser() {
     const previewLoads = routes.flatMap((r) => Object.values(pages[r].preview));
     // public loads too: their screenshots are E5's other half
     const allLoads = routes.flatMap((r) => [...Object.values(pages[r].preview), ...Object.values(pages[r].public)]);
+    allLoads.push(...panels.values());
     if (!LOCAL && (fallbackReason = whyFallBack({ loads: allLoads, bypass: !!BYPASS }))) return;
     // a challenge page keeps its /preview URL, so a blocked load never counts as reaching the surface
-    const previewOk = previewLoads.filter((l) => !l.blocked && l.final?.startsWith('/preview'));
+    const previewOk = previewLoads.filter((l) => !l.blocked && onPreview(l.final));
     if (previewLoads.length && !previewOk.length) {
         console.error(LOCAL ? 'the local build refused every preview load: does ADMIN_PASS match its .dev.vars?' : 'production refused every preview load: is ADMIN_PASS the deployed one?');
         process.exit(1);
@@ -556,9 +580,12 @@ function e2(flag) {
     if (opt['no-browser']) return { status: undefined, reason: 'not run (--no-browser)', loads: [] };
     const sel = selectorOf(flag);
     const loads = entries[flag].routes.flatMap((r) => DEVICES.map((d) => {
-        const l = pages[r]?.preview?.[d.name] ?? { error: 'not loaded' };
+        const tier = panelTier(flag, r);
+        const paid = tier && panels.get(r + ':' + d.name);
+        const l = paid || pages[r]?.preview?.[d.name] || { error: 'not loaded' };
         const root = l.roots?.[flag];
         const problems = [];
+        if (tier && !paid && !SEEDED) problems.push(`needs a verified ${tier} test session`);
         if (l.blocked) return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: Cloudflare answered HTTP ${l.status}`], errors: [] };
         // a Pro or Plus page without the entitlement is the pricing page: nothing on it speaks for the flag
         if (!l.error && unentitled(r, l.final)) {
@@ -567,9 +594,15 @@ function e2(flag) {
         if (l.error) problems.push(`navigation failed: ${l.error}`);
         else {
             if (l.status !== 200) problems.push(`HTTP ${l.status}`);
-            if (!l.final?.startsWith('/preview')) problems.push(`left the preview surface for ${l.final}`);
+            if (!onPreview(l.final)) problems.push(flag === 'admin-accounts'
+                ? 'admin login cannot prove owner access through preview; owner verification required'
+                : `left the preview surface for ${l.final}`);
+            if (flag === 'nba-team-cap-sheet' && l.status === 404) {
+                problems.push('verify NBA_CAP_DATA_TOKEN access, the current release and the requested team');
+            }
             if (l.errors?.length) problems.push(`${l.errors.length} console errors: ${l.errors[0]}`);
-            if (sel !== null && !root?.present) problems.push(`no ${sel}`);
+            if (sel !== null && !root?.present) problems.push(`no ${(paid || SEEDED) && tier ? panelSelector(flag) : sel}`);
+            if (tier && root?.present && !root.tables) problems.push('panel rendered without its data table');
             if (root?.tables && !root.rows) problems.push('a table with no rows');
         }
         // kept on the load, not counted: another host's 429 (the runner's, splitThrottled), ResizeObserver's loop notice

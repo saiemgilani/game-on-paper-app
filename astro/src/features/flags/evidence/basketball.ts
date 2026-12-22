@@ -228,7 +228,7 @@ export const basketball = {
         sources: ['GitHub release sportsdataverse/nba-cap-data nba_cap_sheets: gop_team_cap.json (private, read with NBA_CAP_DATA_TOKEN)'],
         prs: [831],
         todo: 'set the NBA_CAP_DATA_TOKEN Worker secret (a read-only fine-grained token on sportsdataverse/nba-cap-data) before the '
-            + 'route renders; the sheet itself needs a Plus or admin viewer (owner D5), so the evidence check sees the Plus card otherwise',
+            + 'route renders; the sheet itself needs a Plus or admin viewer (owner D5), so confirm a populated grid with the entitled test customer',
     },
     'bball-poe': {
         leagues: BB, routes: [NBA_TEAM, NBA_PLAYER, '/nba/game/401811022'], reads: stats(['shot_quality_game', 'shot_quality_season']), prs: [470], evidence: [596],
@@ -388,11 +388,11 @@ export const basketball = {
     // sees them with no entitlement: no `requires: ['pro']`, whose flag-ready email line would tell them to set one.
     'bball-props': {
         leagues: ['nba', 'wnba', 'mbb'], routes: [NBA_FINAL, MBB_FINAL], reads: games(['player_props'], ['nba', 'wnba', 'mbb']), prs: [470],
-        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
+        todo: 'Verify populated lines with the Pro test customer. Guest screenshots omit the paid panel.',
     },
     'bball-lines': {
         leagues: BB, routes: [NBA_FINAL, MBB_FINAL], reads: games(['game_lines', 'rated_priors']), prs: [470],
-        todo: 'a Pro panel: renders only for a viewer whose entitlement opens /pro/odds or a signed-in admin, so the live check finds no root until the evidence job loads the game page with a Pro or admin session',
+        todo: 'Verify populated lines with the Pro test customer. Guest screenshots omit the paid panel.',
     },
     'bball-pbp-controls': {
         leagues: BB, routes: [NBA_FINAL, `${MBB_FINAL}?order=desc`], reads: [], sources: ['the page\'s own plays'], prs: [470],
