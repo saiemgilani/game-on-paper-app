@@ -86,3 +86,15 @@ describe('any other section', () => {
         expect(cells(html).map(Number)).toEqual(want.map((v: number) => Number(roundNumber(v, 2, 2))));
     }, 60_000);
 });
+
+test.each(['cfb', 'nfl'] as const)('rushing terms stay in the %s glossary', async league => {
+    const { default: Table } = await import('../src/components/game/metrics/TeamMetricsTable.svelte');
+    const game = league === 'cfb' ? g : loadGzJson('game-401873094-nfl.json.gz');
+    const html = await container.renderToString(Table as any, {
+        props: { title: 'Rushing', league, teamKey: 'pos_team', season: game.season.year,
+            columns: ['team.line_yards', 'team.rushing_highlight_yards'], box: game.advBoxScore, useSuffix: false, decimalPoints: 2 },
+        locals: locals(league),
+    });
+    const path = league === 'cfb' ? '/glossary' : '/nfl/glossary';
+    for (const anchor of ['ol-line-yards', 'highlight-yards']) expect(html).toContain(`href="${path}#${anchor}"`);
+});

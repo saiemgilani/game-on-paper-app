@@ -230,7 +230,9 @@ function getMetricTitle(rowKey: string): string {
     const splitKeys = rowKey.split(".");
     const item = splitKeys.length > 1 ? splitKeys.slice(1).join(".") : splitKeys[0];
 
-    return V2_METRIC_KEY_TITLE_MAPPING_OVERRIDES[item] || METRIC_KEY_TITLE_MAPPING[item] || item;
+    const title = V2_METRIC_KEY_TITLE_MAPPING_OVERRIDES[item] || METRIC_KEY_TITLE_MAPPING[item] || item;
+    const anchor = item === 'line_yards' ? 'ol-line-yards' : item === 'rushing_highlight_yards' ? 'highlight-yards' : null;
+    return anchor ? `<a href="${leaguePath(league, '/glossary')}#${anchor}">${title}</a>` : title;
 }
 </script>
 

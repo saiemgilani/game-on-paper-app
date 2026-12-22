@@ -43,7 +43,7 @@
         {
             "term": "DETMER",
             "definition": "<b>D</b>ownfield <b>E</b>ventful <b>T</b>hrowing <b>M</b>etric <b>E</b>ncouraging <b>R</b>ippin' it. Measuring how 'sicko' a quarterback's performance is, based on their passing yardage, interceptions, and touchdowns.",
-            "source": "https://sickoscommittee.substack.com/p/introducing-detmer-the-first-ever"
+            "source": "https://sickos-newsletter.beehiiv.com/p/introducing-detmer-the-first-ever"
         },
         {
             "term": "Defense vs position",
@@ -67,11 +67,11 @@
         {
             "term": "Expected turnovers",
             "definition": "(From FootballStudyHall.com) What a team's turnover margin would have been if it had recovered exactly 50 percent of all the fumbles that occurred in its games, and if the INTs-to-PDs for both teams was equal to the national average, which is generally around 21-22 percent.",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L13323-L13338"
         },
         {
             "term": "Expected QBR (xQBR)",
-            "definition": "an estimated version of <a href=''>ESPN's QBR</a> based on historical data.",
+            "definition": "an estimated version of <a href='https://www.espn.com/college-football/qbr'>ESPN's QBR</a> based on historical data.",
             "source": "https://github.com/akeaswaran/cfb_qbr"
         },
         {
@@ -121,7 +121,7 @@
     "G": [
         {
             "term": "Garbage time",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary",
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_opponent_adjust.py#L74",
             "definition": "Plays run after a game is effectively decided, when starters sit and play-calling stops resembling a real contest. On Game on Paper, a play is garbage time when the score margin at the snap is more than 43 points in the first quarter, 37 in the second, 27 in the third, or 21 in the fourth quarter and overtime, which leaves about 91% of plays in. <a href='#glossary-section-A'>Adjusted EPA/Play</a> drops these plays from both the opponent-strength fit and each team's own EPA/play; raw EPA/play still counts every play. A college game page's Team Stats can switch to a Non-garbage view, the full-game box re-counted without these plays."
         },
         {
@@ -140,7 +140,7 @@
         {
             "term": "Highlight yards",
             "definition": "(From FootballStudyHall.com) portion of a given run that is credited only to the running back; after a certain number of yards, the line has done its job, and most of the rest of the run will be determined by the running back himself.",
-            "source": "https://www.footballstudyhall.com/2011/4/13/2102634/the-toolbox-highlight-yards"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10901-L10927"
         }
     ],
     "I": [
@@ -193,12 +193,12 @@
         {
             "term": "Power run",
             "definition": "(From FootballStudyHall.com) runs on third or fourth down, two yards or less to go, that achieved a first down or touchdown",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10974"
         },
         {
             "term": "Passing down",
             "definition": "(From FootballStudyHall.com) Second-and-8 or more, third-and-5 or more, or fourth-and-5 or more. These are downs in which passing is easily the most likely option for gaining the necessary yardage, and defenses hold the upper hand. Offenses typically throw about two-thirds of the time on passing downs.",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L11022"
         },
         {
             "term": "Points per drive",
@@ -211,7 +211,7 @@
         {
             "term": "Rush opportunity",
             "definition": "(From FootballStudyHall.com) carries in which the offensive line 'does its job' and produces at least four yards of rushing for the runner",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10884"
         }
     ],
     "S": [
@@ -233,17 +233,17 @@
         {
             "term": "Scoring opportunity",
             "definition": "A drive with at least one run or pass inside the opponent's 40-yard line, a wider net than the red zone that also catches field-goal range. Scoring-opportunity trip rate is the share of drives that got there; touchdown rate, score rate and points per trip describe how the offense finished once it did. Shown on the <a href='/year/{season}/coaches/scoring'>head coach scoring board</a> next to the red-zone figures.",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10852"
         },
         {
             "term": "Successful play / Success Rate",
             "definition": "On Game on Paper, a successful play is any play with positive EPA — the offense left the field in a better scoring position than it started. Success rate is the share of plays that were successful, and it measures <i>consistency</i>: an offense that gains four yards every snap has a high success rate but few explosive plays, and the two together describe how a unit moves the ball. Success rate is shown for offense and defense (where lower is better) and split by passing and rushing on the <a href='/year/{season}/teams/offensive'>offensive</a> and <a href='/year/{season}/teams/defensive'>defensive</a> leaderboards. Other sites define success by yardage instead of EPA, as follows: <table class='table table-sm table-responsive'><thead><tr><th>Down</th><th>Success Criteria</th></tr></thead><tbody><tr><td>1</td><td>50%+ of distance </td></tr><tr><td>2</td><td>70+% of distance</td></tr><tr><td>3+</td><td>100% of distance</td></tr></tbody></table>",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L11911"
         },
         {
             "term": "Stuffed run",
             "definition": "(From FootballStudyHall.com) Rushing play where the runner is tackled at or behind the line of scrimmage",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10857"
         },
         {
             "term": "Stopped run",
@@ -253,7 +253,7 @@
         {
             "term": "Standard down",
             "definition": "(From FootballStudyHall.com) First downs, second-and-7 or fewer, third-and-4 or fewer, and fourth-and-4 or fewer. These are the downs in which the offense could conceivably either run or pass and therefore has an overall advantage over the defense. Offenses typically run about 60 percent of the time on standard downs.",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L10995"
         },
         {
             "term": "Stop Rate",
@@ -276,7 +276,7 @@
         {
             "term": "Turnover Luck",
             "definition": "(From FootballStudyHall.com) the difference between a team's turnover and expected turnover margins and, using the average point value of a turnover (~5.0 points), projects how many points a team gained or lost per game.",
-            "source": "https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary"
+            "source": "https://github.com/sportsdataverse/sportsdataverse-py/blob/43a48ae9b9cd11823fcb90f6d817adcac801096d/sportsdataverse/cfb/cfb_pbp.py#L13332-L13338"
         },
         {
             "term": "Two-point try recommendations",
