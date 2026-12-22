@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto';
 // reading only seeded sources is graded, and one reading any other KV or R2 source leaves E2 not measured.
 import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync, execSync, spawn } from 'node:child_process';
+import { deploymentTracker } from './lib/evidence-deployment.mjs';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { freemem, tmpdir } from 'node:os';
 import { delimiter, join, relative, resolve } from 'node:path';
@@ -259,6 +260,9 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
     const jar = [...bypassCookies(), ...(panelPath ? [] : sessionCookies()), ...(surface === 'preview' ? [previewCookie()] : [])];
     if (jar.length) await ctx.addCookies(jar);
     const page = await ctx.newPage();
+    if (surface === 'preview' && deployment) page.on('response', res => {
+        if (res.request().isNavigationRequest() && res.frame() === page.mainFrame()) deployment.observe(route, res);
+    });
     await page.addInitScript(CLS_OBSERVER);
     await page.addInitScript(CLIENT_LOG_KEEPER);
     const errors = [];
@@ -488,6 +492,11 @@ async function runBrowser() {
         chrome = await chromium.launchPersistentContext(profile, { ...lo, viewport: null, args: [...(lo.args ?? []), '--remote-debugging-port=0'] });
         await chrome.addCookies([previewCookie(), ...bypassCookies(), ...sessionCookies()]);
         // the tabs Lighthouse opens keep the telemetry beacon in the page too (CLIENT_LOG_KEEPER): nothing graded reads it here
+        if (deployment) chrome.on('response', res => {
+            if (res.request().isNavigationRequest() && res.frame() === res.frame().page().mainFrame()) {
+                deployment.observe(paths[k], res);
+            }
+        });
         await chrome.addInitScript(CLIENT_LOG_KEEPER);
         // up to 5 s for Chrome to write the file, a tiny chance per launch that ~170 launches a run would otherwise meet
         for (let wait = 0; ; wait++) {
@@ -708,6 +717,12 @@ const methodNote = LOCAL ? {
             : 'KV and R2 are empty (E2 not measured on pages that read them)') + '; CLS is graded, LCP is not',
     fallback_reason: process.env.FLAG_EVIDENCE_FALLBACK_REASON?.trim() || null,
 } : {};
+// Preserve a conflict even when an earlier checkpoint already wrote cards.
+const deployment = LOCAL || opt['no-browser'] ? null : deploymentTracker(commit, BASE, conflict => {
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(join(OUT, 'superseded.json'), JSON.stringify(conflict));
+    say('Production deployment changed or could not be verified. Retaining the previously published evidence.');
+});
 let index;
 function writeCards() {
 // the top level describes this run only: a partial run's publish merges its flags into an index other runs wrote,
@@ -718,8 +733,9 @@ for (const flag of flags) {
     const E5 = e5(flag);
     checks.E5 = E5;
     const gates = Object.fromEntries((entries[flag].gates ?? []).map((g) => [g, 'open']));
+    const served = deployment ? { servedVersions: deployment.forRoutes(entries[flag].routes) } : {};
     const card = {
-        flag, generated_at, base: BASE, commit, method: METHOD, ...methodNote, summary: flagSummary(FEATURES_SRC, flag), manifest: entries[flag], checks,
+        ...served, flag, generated_at, base: BASE, commit, method: METHOD, ...methodNote, summary: flagSummary(FEATURES_SRC, flag), manifest: entries[flag], checks,
         automated_state: automatedState(checks, E5.complete),
         // the admin Flags tab recomputes this with the gates' and notes' real state (verdictDigest)
         verdict_digest: verdictDigest(checks, checks.E6.prs, null, gates, METHOD),
@@ -729,12 +745,16 @@ for (const flag of flags) {
     // per flag, so a partial run's merged index never makes an untouched flag look fresh
     // method, note and reason per flag: a partial run merges these entries into an index other runs wrote
     const manifestDigest = createHash('sha256').update(JSON.stringify(entries[flag])).digest('hex');
-    index.flags[flag] = { generated_at, commit, manifestDigest, method: METHOD, ...methodNote, summary: card.summary, routes: entries[flag].routes, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
+    index.flags[flag] = { ...served, generated_at, commit, manifestDigest, method: METHOD, ...methodNote, summary: card.summary, routes: entries[flag].routes, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
 }
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
 }
 if (opt['no-browser']) lighthouseDone = true; // E3 then says 'not run (--no-browser)'
 else await runBrowser();
+if (fallbackReason && existsSync(join(OUT, 'superseded.json'))) {
+    // Never clear a production conflict or replace prior cards via a local rerun.
+    process.exit(0);
+}
 if (fallbackReason) {
     // no cards from a challenged run: the workflow serves a local build and runs this script again
     console.error(process.env.GITHUB_ACTIONS ? `::warning::${fallbackReason}: falling back to a local build` : `${fallbackReason}. Run again against a local build: --base http://127.0.0.1:4321`);
