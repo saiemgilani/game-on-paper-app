@@ -109,6 +109,15 @@ const bodyRows = (html: string, id: string): string[] => {
     expect(table, id).toBeTruthy();
     return table.split('</table>')[0].split('<tr').slice(2);
 };
+
+// A percentage max-width (Bootstrap's img-fluid) lets a narrow table discount
+// the logo when sizing the cell, so team or opponent names can cover the next stat.
+function expectFixedTeamLogo(row: string) {
+    const logo = row.match(/<img [^>]*team-logo-\d+[^>]*>/)?.[0];
+    expect(logo).toContain('width="20px"');
+    expect(logo).not.toContain('img-fluid');
+}
+
 /**
  * The game log's rows, one per game. A game's stat line is a second `<tr>` under
  * it (`stat-line-row`), so it rides along with the row above: `rows[i]` is game i.
@@ -192,6 +201,7 @@ describe('CFB player page', () => {
         }
         // the abbreviation comes from the team index, not from truncating the name
         const first = bodyRows(html, 'player-season-passing')[0];
+        expectFixedTeamLogo(first);
         expect(first).toContain('<span class="d-md-none">SYR</span>');
         expect(first).toContain('<span class="d-none d-md-inline">Syracuse</span>');
     }, 60_000);
@@ -257,6 +267,7 @@ describe('CFB player page', () => {
         expect((head.match(/<th[\s>]/g) ?? []).length).toBe(6);
         const rows = logRows(html);
         expect(rows.length).toBe(cfb.games.data.length);
+        expectFixedTeamLogo(rows[0]);
         cfb.games.data.forEach((g: any, i: number) => {
             const c = logCells(rows[i]);
             // the date is a LocalDate island (client:only), so what the server
@@ -623,6 +634,8 @@ describe('NFL player page', () => {
         expect(html).toContain('<title>WR Davante Adams 2024 advanced stats');
         expect(html).toContain('gameonpaper.com/nfl/players/16800');
         const rows = bodyRows(html, 'player-season-receiving');
+        expectFixedTeamLogo(rows[0]);
+        expectFixedTeamLogo(rows[1]);
         // LV and NYJ in 2024, then the career roll-up over every season
         expect(cells(rows[0])[1]).toContain('NYJ'); // sorted by plays, 114 > 27
         expect(cells(rows[1])[1]).toContain('LV');
@@ -641,6 +654,7 @@ describe('NFL player page', () => {
         const html = await renderPage('nfl', '16800', 2024);
         const rows = logRows(html);
         expect(rows.length).toBe(nfl.games.data.length);
+        expectFixedTeamLogo(rows[0]);
         // the one game the mocked crosswalk knows becomes a link to the ESPN id
         expect(html).toContain('href="/nfl/game/401671592"');
         // and no row ever links to a raw nflverse id

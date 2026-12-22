@@ -220,7 +220,7 @@ const opponentIds = [...new Set(games.map(opponentId).filter(Boolean))] as (stri
                             <span class="text-muted">{g.home_away === 'away' ? 'at' : 'vs'}</span>
                             <a class="d-flex align-items-center gap-1" href={opponentId(g) ? leaguePath(league, `/year/${g.season}/team/${opponentId(g)}`) : undefined}>
                                 {opponentId(g) && (
-                                    <img class={`img-fluid team-logo-${opponentId(g)}`} width="20px"
+                                    <img class={`team-logo-${opponentId(g)}`} width="20px"
                                         src={smallTeamLogo(league, opponentId(g) as string | number)}
                                         alt={`${g.opponent ?? opponentId(g)} logo`} />
                                 )}
