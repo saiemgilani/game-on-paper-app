@@ -6,6 +6,8 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { render as renderSvelte } from 'svelte/server';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { renderLocals } from './helpers/renderLocals';
+import { draftAxes, plotUrl } from '../src/utils/chartDraft';
 import { filterPlayers, metricRail, PLAYER_AXES, plottedMedians } from '../src/utils/chartBuilder';
 import { LEAGUES } from '../src/utils/league';
 // /charts/builder and its /nfl twin, rendered from real Data API rows: the cfb
@@ -74,7 +76,7 @@ beforeEach(() => { feed.calls = []; feed.ranked = []; feed.colors = 0; feed.colo
 
 /** What pages/{,nfl/}charts/builder.astro do: the loader (with a stub Astro, since the container has
  *  no Workers Caching), then the route component with its result spread in. */
-async function render(league: 'cfb' | 'nfl', query: string, locals = {} as App.Locals, cacheSets: unknown[] = []) {
+async function render(league: 'cfb' | 'nfl', query: string, locals = renderLocals(), cacheSets: unknown[] = []) {
     const url = `https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/charts/builder?${query}`;
     const { loadChartBuilder } = await import('../src/routes/charts');
     const data = await loadChartBuilder({ url: new URL(url), locals, cache: { set: (v: unknown) => { cacheSets.push(v); } } } as any, league);
@@ -215,6 +217,26 @@ describe("'metric-registry' (F13): the island gets it only when the flag admits 
         const off = await islandMarkup('cfb', Q, OFF);
         expect(off).toMatch(/<option value="plays_off_rush"[^>]*>Off Total Rushs<\/option>/);
     });
+});
+
+test.each(['cfb', 'nfl'] as const)('%s draft switches entities without leaking player filters or replacing the plotted axes', async league => {
+    const flags = renderLocals({ flagOverrides: { 'chart-builder-players': true } });
+    const team = island(await render(league, QUERY[league]));
+    const path = league === 'cfb' ? '/preview/charts/builder' : '/preview/nfl/charts/builder';
+    const { season, x, y } = team;
+    const draft = { season, x, y, category: 'receiving' } as const;
+    const [px, py] = draftAxes(draft, Object.keys(PLAYER_AXES.receiving));
+    const target = plotUrl(league, path, { ...draft, x: px, y: py }, { pos: 'all', min: 0, mode: 'logos', hl: '' });
+    expect(target).toBe(path + `?entity=player&category=receiving&season=${season}&x=EPAplay&y=success`);
+    const player = island(await render(league, target.split('?')[1] + '&pos=WR&min=40&mode=logos', flags));
+    expect(player.points.length).toBeGreaterThan(0);
+    const loaded = { ...player.player, mode: player.mode, hl: player.highlight };
+    const next = { season, x: px, y: py, category: 'receiving' } as const;
+    expect(plotUrl(league, path, next, loaded)).toBe(target + '&pos=WR&min=40&mode=logos');
+    expect(plotUrl(league, path, { ...next, category: 'passing' }, loaded)).toBe(target.replace('receiving', 'passing') + '&mode=logos');
+    expect(draftAxes({ season, x: px, y: py }, [x, y])).toEqual(['adj_off_epa', 'adj_def_epa']);
+    expect(draftAxes({ season, x, y }, [x, y])).toEqual([x, y]);
+    expect(plotUrl(league, path, { season, x, y }, loaded)).toBe(path + '?' + QUERY[league]);
 });
 
 describe("'chart-builder-players' off (override): the builder is the team builder, whatever the URL says", () => {
