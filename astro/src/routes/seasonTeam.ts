@@ -121,7 +121,7 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
         Astro.cache.set(false);
         return { notFound: true };
     }
-    // half a season (or none) makes a wrong record and a wrong projection: never keep that render
+    // no record and no Schedule panel around a failed read: never keep that render
     if (teamSeason?.scheduleFailed) dontCache();
     // started before the player reads and awaited after them, so it overlaps them
     // instead of adding a round trip; it never rejects ([] on any failure). Flag

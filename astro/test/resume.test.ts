@@ -101,19 +101,18 @@ describe('resumeRows on the captured schedules', () => {
         expect(info.confRecord).toBe('4-2');
     });
 
-    test('a failed home or away read is said, never passed off as the whole season', async () => {
+    test('a failed home or away read is said, with no half season and no half record', async () => {
         const { clearPayloadMemo, retrieveTeamSeasonInformation } = await import('../src/resources/sdv');
         Object.assign(served, dal);
         const full = await retrieveTeamSeasonInformation(2025, 6, 'nfl');
-        expect(full.scheduleFailed).toBeUndefined();
+        expect([full.scheduleFailed, full.events.length]).toEqual([undefined, 17]);
         try {
             for (const side of ['home_id', 'away_id']) {
                 clearPayloadMemo();
                 failSide.side = side;
                 const half = await retrieveTeamSeasonInformation(2025, 6, 'nfl');
                 expect(half.scheduleFailed).toBe(true);
-                expect(half.events.length).toBeGreaterThan(0);
-                expect(half.events.length).toBeLessThan(full.events.length);
+                expect([half.events, half.record, half.confRecord]).toEqual([[], undefined, undefined]);
             }
         } finally {
             failSide.side = null;

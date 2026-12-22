@@ -75,6 +75,21 @@ describe('the public team-season page with a projected game', () => {
             }
         });
 
+    test('a failed schedule read has no Schedule panel; the same page with the read back has it', async () => {
+        const panel = async () => {
+            const { loadSeasonTeam } = await import('../src/routes/seasonTeam');
+            const r = await loadSeasonTeam({
+                params: { year: '2026', id: '61' }, url: new URL('https://gameonpaper.com/year/2026/team/61'),
+                locals: {} as any, cache: { set: () => {} }, response: { headers: new Headers() },
+            } as any, 'cfb');
+            return 'projSchedule' in r ? r.projSchedule : undefined;
+        };
+        state.fail = 'schedule';
+        expect(await panel()).toBeNull();
+        state.fail = null;
+        expect(await panel()).toMatchObject({ wins: 1, losses: 0 });
+    });
+
     test('caches until 4 hours after the next kickoff, tagged season', async () => {
         const kickoff = Date.now() + 48 * HOUR;
         state.events = [FINAL, upcoming(kickoff)];

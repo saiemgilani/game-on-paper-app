@@ -593,14 +593,16 @@ export async function retrieveFirstFinal(league: League, homePoints: number, awa
     }
 }
 
-/** The team's season as two reads, its home games and its away games. `failed`: one or both did not answer, so `events` is
- *  half a season or none of it, which an empty list alone cannot say. */
+/** The team's season as two reads, its home games and its away games. `failed`: one or both did not answer. The other
+ *  side's games are dropped then, since half a season reads as a whole one wherever it is shown. */
 export async function retrieveTeamSchedule(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<{ events: SDVGame[]; failed: boolean }> {
     const reads = await Promise.allSettled(["home_id", "away_id"].map((k) => retrieveTeamGames({ season, league, [k]: teamId } as any, true)));
-    return {
-        events: reads.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
-        failed: reads.some((r) => r.status === 'rejected'),
-    };
+    const errors = reads.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []));
+    if (errors.length > 0) {
+        console.error(`ERROR while loading the ${league} ${season} schedule of team ${teamId}: ${errors.join('; ')}`);
+        return { events: [], failed: true };
+    }
+    return { events: reads.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])), failed: false };
 }
 
 export interface SDVTeam {
@@ -623,7 +625,7 @@ export interface SDVTeam {
 export interface SDVTeamSeasonInformation {
     team: SDVTeam | null
     events: SDVGame[]
-    /** a schedule read failed: `events` and the records miss the home games, the away games or both */
+    /** a schedule read failed: `events` is empty and there is no record, which is not a season with no games */
     scheduleFailed?: boolean
     record?: string
     confRecord?: string
@@ -671,7 +673,7 @@ export async function retrieveTeamSeasonInformation(season: string | number, tea
         team,
         events: schedule,
         ...(failed ? { scheduleFailed: true } : {}),
-        record: formatRecord({ wins, losses, ties }),
+        record: failed ? undefined : formatRecord({ wins, losses, ties }),
         confRecord: (confLosses + confWins + confTies) > 0 ? formatRecord({ wins: confWins, losses: confLosses, ties: confTies }) : undefined
     }
 }
