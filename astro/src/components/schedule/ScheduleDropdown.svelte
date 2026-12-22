@@ -5,7 +5,7 @@
 	// `league` is passed from SchedulePage (SSR knows Astro.locals.league);
 	// it defaults to cfb so every existing caller is unchanged.
 	const { season, week, seasontype, group, league = 'cfb' } = $props()
-	const cfg = LEAGUES[league];
+	const cfg = $derived(LEAGUES[league]);
 	// cfb weeks come from the static schedule map (bowl/CFP weeks vary by
 	// season); the nfl's is 17 or 18 regular weeks and ESPN's postseason weeks for the season (nflPostseasonWeeks).
 	function weeksFor(s) {
@@ -14,39 +14,38 @@
 		const post = nflPostseasonWeeks(s).map((label, i) => ({ type: 3, value: i + 1, label, detail: 'Postseason' }));
 		return reg.concat(post);
 	}
-	// svelte-ignore state_referenced_locally
-	let selectedSeason = $state({ value: String(season) });
-	let selectedSeasonWeeks = $derived({ value: weeksFor(selectedSeason.value) });
-	let groupList = $derived(groupsForSeason(selectedSeason.value));
+	let selectedSeason = $derived(String(season));
+	let selectedSeasonWeeks = $derived({ value: weeksFor(selectedSeason) });
+	let groupList = $derived(groupsForSeason(selectedSeason));
 	// a conference the season lacks (a bookmarked ?group=, or a season change) would
 	// submit a filter with no games while the select shows a different one
 	const validGroup = (id) => groupList.some((g) => g.id == id) ? id : cfg.defaultGroup;
-	let selectedGroup = $state({ value: cfg.defaultGroup === null ? null : validGroup(group || cfg.defaultGroup) });
-	let selectedWeek = $state({ value: (week && seasontype) ? `${seasontype};${week}`: "-1;-1" });
+	let selectedGroup = $derived(cfg.defaultGroup === null ? null : validGroup(group || cfg.defaultGroup));
+	let selectedWeek = $derived((week && seasontype) ? `${seasontype};${week}`: "-1;-1");
 
 
 	function onChangeSeason(e) {
-		selectedSeason.value = e.target.value;
+		const keepGroup = selectedGroup;
+		selectedSeason = e.target.value;
 
-		document.getElementById("weekSelect").selectedIndex = 0;
-		selectedWeek.value = "-1;-1"
-		selectedGroup.value = validGroup(selectedGroup.value);
+		selectedWeek = "-1;-1"
+		selectedGroup = cfg.defaultGroup === null ? null : validGroup(keepGroup);
 	}
 
 	function onSubmit(e) {
 		e.preventDefault();
 
-		var baseUrl = `/year/${selectedSeason.value}`
-		if (selectedWeek.value != "-1;-1") {
-			const cleanWeekItems = selectedWeek.value.split(';')
+		var baseUrl = `/year/${selectedSeason}`
+		if (selectedWeek != "-1;-1") {
+			const cleanWeekItems = selectedWeek.split(';')
 			const scheduleType = cleanWeekItems[0]
 			const cleanWeek = cleanWeekItems[1]
 
 			baseUrl += `/type/${scheduleType}/week/${cleanWeek}`
 		}
 
-		if (selectedGroup.value != null) {
-			baseUrl += `?group=${selectedGroup.value}`;
+		if (selectedGroup != null) {
+			baseUrl += `?group=${selectedGroup}`;
 		}
 
 		window.location = leaguePath(league, baseUrl);
@@ -59,24 +58,24 @@
             <select class="form-select form-select-lg" aria-label="Season" onchange={onChangeSeason}>
 				<option value="-1" disabled>Choose Season...</option>
 				{#each cfg.seasons as s}
-					<option value={s} selected={(selectedSeason.value == s)}>{s}</option>
+					<option value={s} selected={(selectedSeason == s)}>{s}</option>
 				{/each}
             </select>
         </div>
         <div class="col-lg-auto mb-3">
-        <select class="form-select form-select-lg" id="weekSelect" aria-label="Week" onchange={(e) => selectedWeek.value = e.target.value}>
-            <option value="-1;-1">Choose Week...</option>
+        <select class="form-select form-select-lg" id="weekSelect" aria-label="Week" onchange={(e) => selectedWeek = e.target.value}>
+            <option value="-1;-1" selected={selectedWeek === "-1;-1"}>Choose Week...</option>
 			{#each selectedSeasonWeeks.value as w}
-				<option value={`${w.type};${w.value}`} selected={selectedWeek.value == `${w.type};${w.value}`}>{`${w.label} (${w.detail})`}</option>
+				<option value={`${w.type};${w.value}`} selected={selectedWeek == `${w.type};${w.value}`}>{`${w.label} (${w.detail})`}</option>
 			{/each}
         </select>
         </div>
 
 		{#if cfg.defaultGroup !== null}
         <div class="col-lg-auto mb-3">
-            <select class="form-select form-select-lg" aria-label="Division or conference" onchange={(e) => selectedGroup.value = e.target.value}>
+            <select class="form-select form-select-lg" aria-label="Division or conference" onchange={(e) => selectedGroup = e.target.value}>
 				{#each groupList as g}
-					<option value={g.id} selected={selectedGroup.value == g.id}>{g.name}</option>
+					<option value={g.id} selected={selectedGroup == g.id}>{g.name}</option>
 				{/each}
             </select>
         </div>

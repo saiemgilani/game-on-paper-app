@@ -1,6 +1,6 @@
 // astro/test/glossaryBySport.test.ts
 // One glossary for six leagues: each term carries its sport (football or basketball) and the leagues whose pages show
-// it; the prerendered page carries a term once one of those leagues is public, and is for a sport once one of that
+// it; the request-rendered page carries a term once one of those leagues is public, and is for a sport once one of that
 // sport's leagues is. For two sports it gains a sport filter, a sport (or league) badge on each term and a two-sport
 // heading, and the Header's and Footer's link from a league opens it filtered to that league's sport. The search works
 // with one sport or two. The filter script runs here on the rendered page.

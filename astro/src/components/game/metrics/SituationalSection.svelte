@@ -25,8 +25,8 @@ const EMPTY_PROCESSED_BOX_SCORE = {
 // byPeriod: 'quarter-heat-matrix' -- the button that opens the By period pop-out (utils/periodMatrixView.ts wires it)
 const { season, advBoxScoreSpans, league, percentiles, teamIds, officialTeam = null, nonGarbage = null, runRows = false, phoneTabs = false, spanKeys = null, spansUrl = null, byPeriod = false } = $props();
 const tab = (t: string) => (phoneTabs ? t : undefined);
-const availableSpans = ((spanKeys ?? Object.keys(advBoxScoreSpans)) as string[]).map(parseSpan).filter(p => !!p)
-let spans: Record<string, any> = $state.raw(advBoxScoreSpans);
+const availableSpans = $derived(((spanKeys ?? Object.keys(advBoxScoreSpans)) as string[]).map(parseSpan).filter(p => !!p))
+let spans: Record<string, any> = $derived(advBoxScoreSpans);
 let selectedSpan = $state("all");
 // the toggle is the full game's only: a window shows every play in it
 let garbageOut = $state(false);

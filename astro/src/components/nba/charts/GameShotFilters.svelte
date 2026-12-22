@@ -3,6 +3,7 @@
     // server renders the asked filters first). With the league curve (BB-G39) each team's chart, signature and distance bars (Share / FG%)
     // share a `data-shot-link` dashboard. The signature and bars follow the team and shooter menus only (#451 Q4: a zone, period or
     // type cut leaves too few shots to set against the league curve): a chosen player's are his whole game, a team's its whole game.
+    import { untrack } from 'svelte';
     import ChartSvg from './ChartSvg.svelte';
     import ShootingSignature from './ShootingSignature.svelte';
     import DistanceBarsToggle from './DistanceBarsToggle.svelte';
@@ -29,7 +30,8 @@
         initial?: ShotFilters; court?: Court
     } = $props();
 
-    const f: ShotFilters = $state({ ...initial });
+    // The current URL seeds the editable controls once. Later selections belong to the user.
+    const f: ShotFilters = $state(untrack(() => ({ ...initial })));
     const allPlayers = $derived(sides.flatMap((s) => s.players));
     const nameOf = (id: string) => allPlayers.find((p) => p.id === id)?.name ?? '';
     // a chosen player shows his team's chart alone

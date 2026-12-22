@@ -130,7 +130,7 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         expect([...bar.matchAll(/<option value="(\d{4})"/g)].map((m) => Number(m[1]))).toEqual(seasons);
         expect(html).toContain(`<strong>Available Seasons:</strong> ${seasons[0]} to ${seasons[seasons.length - 1]}`);
         // the canvas is described by a visually hidden summary (filled in when the chart draws)
-        expect(html).toMatch(/<canvas id="metric_chart_canvas"[^>]*role="img"[^>]*aria-describedby="chart-summary"/);
+        expect(html).toMatch(/<div role="img"[^>]*aria-describedby="chart-summary">\s*<canvas id="metric_chart_canvas"/);
         expect(html).toContain('<p class="visually-hidden" id="chart-summary">');
         // the FBS group/conference filters stay below the chart, client-side
         expect(html.indexOf('Focus on:')).toBeGreaterThan(html.indexOf('id="chart_container"'));
@@ -282,7 +282,7 @@ describe("'chart-builder-players' on: player mode on the real cfb 2026 rows", ()
         const top = PLAYERS.passing.find((r: any) => r.EPAplay_rank === 1);
         expect(rows).toContain(`<a href="/players/${top.player_id}?season=2026"`);
         // the canvas is named for the players
-        expect(html).toMatch(/<canvas[^>]*aria-label="Pass SR% vs EPA\/DB: Passing \(2026\)"/);
+        expect(html).toMatch(/<div role="img"[^>]*aria-label="Pass SR% vs EPA\/DB: Passing \(2026\)"/);
     });
 
     test('a ?pos= nobody plays this season reads as All Positions, not an empty chart', async () => {
@@ -299,7 +299,7 @@ describe("'chart-builder-players' on: player mode on the real cfb 2026 rows", ()
         const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
         expect(rows.match(/<tr>/g)).toHaveLength(kept);
         expect(html).toContain(`${kept} of 729 qualified receivers (the season leaderboards' minimum), at least 60 targets.`);
-        expect(html).toMatch(/<canvas[^>]*aria-label="[^"]*\(Filtered\)"/);
+        expect(html).toMatch(/<div role="img"[^>]*aria-label="[^"]*\(Filtered\)"/);
     });
 });
 
@@ -346,7 +346,7 @@ describe("'chart-builder-players' on: player mode on the real nfl 2025 rows", ()
         expect(rows.match(/<a href="\/nfl\/players\/00-\d{7}\?season=2025"/g)).toHaveLength(196);
         const top = NFL.receiving.find((r: any) => r.EPAplay_rank === 1);
         expect(rows).toContain(`<a href="/nfl/players/${top.player_id}?season=2025"`);
-        expect(html).toMatch(/<canvas[^>]*aria-label="[^"]*: Receiving \(2025\)"/);
+        expect(html).toMatch(/<div role="img"[^>]*aria-label="[^"]*: Receiving \(2025\)"/);
     });
 
     test('?pos and ?min filter the nfl table on load', async () => {

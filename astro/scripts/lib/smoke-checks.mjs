@@ -18,6 +18,9 @@ const espnPbp = (espnPath, id) => `https://cdn.espn.com/core/${espnPath}/playbyp
 // a page this deploy rendered fresh must carry the new one. Drop it on the next change to the route.
 export const SMOKE_ROUTES = [
     { path: '/health', expect: '"status":"ok"' },
+    // Both use the same canonical URL. A league title swapped by a bad cached copy must still fail.
+    { path: '/glossary/', expect: '<title>College Football Advanced Stats Glossary:' },
+    { path: '/nfl/glossary', expect: '<title>NFL Advanced Stats Glossary:' },
     { path: '/', expect: '<title>College Football Scores, Win Probability &amp; EPA per Play | Game on Paper</title>', was: '<title>College Football | Game on Paper</title>' },
     { path: '/nfl', expect: '<title>NFL Scores, Win Probability &amp; EPA per Play | Game on Paper</title>', was: '<title>NFL | Game on Paper</title>' },
     // A settled final per football league (the flag-evidence finals), never a live game: its processed payload is the

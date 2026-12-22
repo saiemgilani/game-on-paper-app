@@ -9,8 +9,8 @@
     // site: 'cfb-matchup-builder-v2' only (unset with the flag off), kept across a new pair of teams
     const { teamSeasons, homeTeamId, homeSeason, awayTeamId, awaySeason, projection, league = leagueFromLocation(), site } = $props();
 
-    let selectedHomeTeamId = $state(homeTeamId || "59")
-    let selectedHomeSeason = $state(homeSeason)  // the page defaults it (routes/matchup.ts)
+    let selectedHomeTeamId = $derived(homeTeamId || "59")
+    let selectedHomeSeason = $derived(homeSeason)  // the page defaults it (routes/matchup.ts)
     let availableHomeTeamSeasons = $derived(teamSeasons.filter((t: TeamIndex) => String(t.team_id) == String(selectedHomeTeamId)).flatMap((t: TeamIndex) => t.seasons))
 
     function onChangeHomeTeam(e: Event) {
@@ -26,8 +26,8 @@
     }
 
 
-    let selectedAwayTeamId = $state(awayTeamId || "52")
-    let selectedAwaySeason = $state(awaySeason)
+    let selectedAwayTeamId = $derived(awayTeamId || "52")
+    let selectedAwaySeason = $derived(awaySeason)
     let availableAwayTeamSeasons = $derived(teamSeasons.filter((t: TeamIndex) => String(t.team_id) == String(selectedAwayTeamId)).flatMap((t: TeamIndex) => t.seasons))
 
     function onChangeAwayTeam(e: Event) {
