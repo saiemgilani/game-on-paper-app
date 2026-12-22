@@ -15,7 +15,8 @@
     // `consistency` (TFD-5g, the 'leaderboard-consistency' flag, read by the page) adds the season boards' consistency metrics.
     // `classSearch` (ACC-2026-0118, the 'leaderboard-class-filter' flag; the page renders the Class select itself): the
     // season board's `&class=<fr|so|jr|sr>`, kept across a season, category, metric or filter change.
-    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, classSearch = '' } = $props()
+    // `allTimeMark`: ' (Plus)' after All-Time once Plus gates that board (utils/plus.ts plusMark), as in the Header.
+    const { season, category, metric, league = 'cfb', allTime = false, filter = null, weekly = null, consistency = false, classSearch = '', allTimeMark = '' } = $props()
     const seasons = $derived(LEAGUES[league].seasons);
     const ALL_TIME = 'all-time';
     // the filter select's value: '' (All FBS), tier:p4 / tier:g6 or conference:<slug>
@@ -55,7 +56,7 @@
             <select class="form-select form-select-md" aria-label="Season" onchange={onChangeSeason}>
 				<option value="-1" disabled>Choose Season...</option>
 				{#if allTime}
-					<option value={ALL_TIME} selected={season == null}>All-Time</option>
+					<option value={ALL_TIME} selected={season == null}>All-Time{allTimeMark}</option>
 				{/if}
 				{#each seasons as s}
 					<option value={s} selected={(season == s)}>{s}</option>

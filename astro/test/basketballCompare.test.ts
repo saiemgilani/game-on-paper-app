@@ -285,7 +285,7 @@ describe('the page', () => {
         expect(cells(card(page, MPJ), 'impact').map(([label]) => label)).toEqual(['BPM', 'BPM off', 'BPM def']);
         expect(cells(card(page, MPJ), 'value')).toEqual([]);
         // each card's Impact says the rest is Plus, linking to /pricing (owner 2026-12-10: "Link it to /pricing")
-        const note = /data-compare-plus>RAPM, WAR and the rest of the impact family come with <a href="\/pricing#plus">GoP Plus<\/a>\.<\/p>/;
+        const note = /data-compare-plus>RAPM, WAR and the rest of the impact family come with <a href="\/pricing#plus" data-plus-return>GoP Plus<\/a>\.<\/p>/;
         for (const id of [MPJ, CLOWNEY]) expect(card(page, id).split(note)).toHaveLength(2);
         // a card whose impact read failed says so, with no note
         reads.impact.mockImplementation(async (_l: string, _s: number, id: number) => { if (id === CLOWNEY) throw new Error('Data API 502'); return byId(PC.nbaImpact, id); });
@@ -317,7 +317,7 @@ describe('the page', () => {
             feed.seasonRows = () => ids.map((id) => ({ ...(lg === 'wbb' ? PC.mbbSeasonPlayers : PC.nbaSeasonPlayers)[0], person_id: id }));
             reads.impact.mockImplementation(async (_l: string, _s: number, id: number) => byId(impact, id));
             reads.war.mockImplementation(async (_l: string, _s: number, id: number) => byId(war, id));
-            const note = /data-compare-plus>RAPM, WAR and the rest of the impact family come with <a href="\/pricing#plus">GoP Plus<\/a>\.<\/p>/;
+            const note = /data-compare-plus>RAPM, WAR and the rest of the impact family come with <a href="\/pricing#plus" data-plus-return>GoP Plus<\/a>\.<\/p>/;
             try {
                 const free = await render(lg, `?ids=${ids.join(',')}&season=${season}`, on({ 'gop-plus': true }));
                 for (const id of ids) {

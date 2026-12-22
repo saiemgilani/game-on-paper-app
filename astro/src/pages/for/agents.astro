@@ -1,6 +1,7 @@
 ---
 import GenericPage from '../../layouts/GenericPage.astro';
-import { isFeatureEnabled } from '../../utils/features';
+import { isFeatureEnabled, isPlusLaunched } from '../../utils/features';
+import { plusMark } from '../../utils/plus';
 import { isEspnAthleteId } from '../../utils/players';
 import { CURRENT_YEAR } from '../../utils/constants';
 import { adminParams } from '../../utils/adminView';
@@ -20,6 +21,9 @@ const team = pick(q.get('team'), (s) => /^\d{1,6}$/.test(s), '59');
 // The form submits to the URL it was opened on (no action), so /preview/for/agents stays on the preview surface;
 // an admin's ?admin_view= and ?flags= ride along as hidden fields, or the next render loses the preview and 404s.
 const carried = adminParams(Astro.url.search).map(([name, value]) => ({ name, value }));
+
+// once Plus has launched some boards need it, so "every page is free" stops being true
+const [freePages, are] = isPlusLaunched(Astro.locals) ? ['most pages', 'are'] : ['every page', 'is'];
 
 const tour = [
     {
@@ -69,13 +73,13 @@ const tour = [
             { label: 'Passing', href: `/year/${season}/players/passing` },
             { label: 'Rushing', href: `/year/${season}/players/rushing` },
             { label: 'Receiving', href: `/year/${season}/players/receiving` },
-            { label: 'Season search', href: '/search/seasons' },
+            { label: `Season search${plusMark('/search/seasons', Astro.locals)}`, href: '/search/seasons' },
         ],
     },
     {
         id: 'plain-english',
         title: 'Plain English for families',
-        shows: 'Every metric is defined in the Glossary, and every page is free to open and share.',
+        shows: `Every metric is defined in the Glossary, and ${freePages} ${are} free to open and share.`,
         use: 'send a family the link after a call, so the numbers mean the same thing at the kitchen table.',
         links: [{ label: 'Glossary', href: '/glossary' }],
     },
@@ -104,7 +108,7 @@ const subtitle = 'How agents can use the free site in conversations with program
         <ol id="agent-demo-points">
             <li>A number a program cannot wave away: every stat ranked against his position group.</li>
             <li>A development story: season by season, game by game, situation by situation.</li>
-            <li>Plain English for families: every metric defined, every page free to share.</li>
+            <li>Plain English for families: every metric defined, {freePages} free to share.</li>
         </ol>
 
         <form class="row g-2 align-items-end my-3" method="get" id="agent-demo-form">

@@ -20,7 +20,7 @@ import {
     describeFilters, digestEntrants, digestText, filterBoard, formatOdds, formatProDelta, formatProMetric,
     formatUsd, mintProCookie, parseBoardFilters, PRO_COOKIE, PRO_TOKEN_TTL_S, proAllows, sortBoard, verifyProCookie, type BoardEntrant,
 } from '../src/utils/pro';
-import { claimDownload, claimLoginSend, createLoginToken, isProKey, latestBoard, redeemLoginToken, runProDigest, sweepLoginMarkers } from '../src/resources/pro';
+import { claimDownload, claimLoginSend, createLoginToken, isProKey, latestBoard, redeemLoginSession, redeemLoginToken, runProDigest, sweepLoginMarkers } from '../src/resources/pro';
 import { PRO_AUTH_RETRY_S, ROLE_KINDS } from '../src/utils/pro';
 
 const board: { entrants: BoardEntrant[] } = JSON.parse(readFileSync(new URL('./fixtures/pro/2026/portal/board.json', import.meta.url)).toString());
@@ -138,6 +138,15 @@ describe('the magic link', () => {
             expect(k + e.v).not.toContain(t);
             expect(e.v).not.toContain('coach@');
         }
+    });
+
+    test('a token carries the page to return to; one past what KV metadata holds is left out, never a failed link', async () => {
+        const kept = await redeemLoginSession(await createLoginToken('coach@example.edu', '/search/seasons?a=1'), A);
+        expect(kept).toMatchObject({ email: 'coach@example.edu', next: '/search/seasons?a=1' });
+        const long = await redeemLoginSession(await createLoginToken('coach@example.edu', '/x?' + 'a'.repeat(1020)), A);
+        expect(long!.email).toBe('coach@example.edu');
+        expect(long!.next).toBeUndefined();
+        expect((await redeemLoginSession(await createLoginToken('coach@example.edu'), A))!.next).toBeUndefined();
     });
 
     test('a token dies after 15 minutes', async () => {
