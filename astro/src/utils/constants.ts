@@ -1469,7 +1469,6 @@ export const SDV_BASE_METRIC_TITLES: Record<string, string> = {
     "turnover": "Turnover Margin",
 }
 
-export const SESSION_FAVORITES_DEFAULT = { teams: [], games: [] };
 export const EVENT_KEY_TRENDS_METRIC_CHANGED = 'TrendsMetricChanged';
 
 /**

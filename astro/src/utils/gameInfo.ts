@@ -9,7 +9,7 @@ import type { ESPNGameSummary } from '../resources/espn';
 export interface GameOfficial { name: string; /** ESPN's id where the source carries one (the WNBA and WBB tables); else null */ id: number | null }
 
 /** The rates official_seasons publishes, each with `<rate>_n`, the games it is over. */
-export const OFFICIAL_RATES = ['fouls_per_game', 'fta_per_game', 'pace', 'home_win_pct', 'home_minus_away_fouls'] as const;
+const OFFICIAL_RATES = ['fouls_per_game', 'fta_per_game', 'pace', 'home_win_pct', 'home_minus_away_fouls'] as const;
 export type OfficialRate = typeof OFFICIAL_RATES[number];
 
 /** One official's regular season (sdv-py `_common.official_seasons`). */

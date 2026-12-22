@@ -1,4 +1,4 @@
-import {LineController, type UpdateMode, Chart, type Plugin} from "chart.js";
+import {LineController, type UpdateMode} from "chart.js";
 import { color } from "chart.js/helpers";
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from "../utils/constants";
 import { teamLogoUrl, type League } from "../utils/league";

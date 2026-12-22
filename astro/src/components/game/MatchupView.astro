@@ -58,7 +58,7 @@ function produceRankHtml(breakdown: any, rank?: number, addClass: string = "", a
     return `<td class="${generateColorRampValue(rank, teamCountOf(breakdown, league), true) || ""} ${addClass} text-center" style="${addStyle}">${rankString}</td>`
 }
 
-function produceMatchupRow(title: string, awayBreakdown: any, homeBreakdown: any, awaySideOfBall: string, category: string, statKey: string): string {
+function produceMatchupRow(title: string, awayBreakdown: any, homeBreakdown: any, awaySideOfBall: 'offensive' | 'defensive', statKey: string): string {
     const homeSuffix = (awaySideOfBall == "offensive") ? "_def" : "_off";
     const awaySuffix = (awaySideOfBall == "offensive") ? "_off" : "_def";
 
@@ -304,13 +304,13 @@ const matchupData = [
                         </tr>
                     </thead>
                     <tbody>
-                        <Fragment set:html={produceMatchupRow("EPA/Pass", awayTeamBreakdown, homeTeamBreakdown, "offensive", "passing", "EPAplay_off_pass")} />
-                        <Fragment set:html={produceMatchupRow("EPA/Rush", awayTeamBreakdown, homeTeamBreakdown, "offensive", "rushing", "EPAplay_off_rush")} />
-                        <Fragment set:html={produceMatchupRow("Available Yards %", awayTeamBreakdown, homeTeamBreakdown, "offensive", "overall", "available_yards_pct_off")} />
-                        <Fragment set:html={produceMatchupRow("Starting Field Position", awayTeamBreakdown, homeTeamBreakdown, "offensive", "overall", "start_position_off")} />
-                        <Fragment set:html={produceMatchupRow("Early Downs EPA/Play", awayTeamBreakdown, homeTeamBreakdown, "offensive", "overall", "early_down_EPA_off")} />
-                        <Fragment set:html={produceMatchupRow("3rd/4th Down Success", awayTeamBreakdown, homeTeamBreakdown, "offensive", "overall", "late_down_success_off")} />
-                        <Fragment set:html={produceMatchupRow("Avg 3rd Down Distance", awayTeamBreakdown, homeTeamBreakdown, "offensive", "overall", "third_down_distance_off")} />
+                        <Fragment set:html={produceMatchupRow("EPA/Pass", awayTeamBreakdown, homeTeamBreakdown, "offensive", "EPAplay_off_pass")} />
+                        <Fragment set:html={produceMatchupRow("EPA/Rush", awayTeamBreakdown, homeTeamBreakdown, "offensive", "EPAplay_off_rush")} />
+                        <Fragment set:html={produceMatchupRow("Available Yards %", awayTeamBreakdown, homeTeamBreakdown, "offensive", "available_yards_pct_off")} />
+                        <Fragment set:html={produceMatchupRow("Starting Field Position", awayTeamBreakdown, homeTeamBreakdown, "offensive", "start_position_off")} />
+                        <Fragment set:html={produceMatchupRow("Early Downs EPA/Play", awayTeamBreakdown, homeTeamBreakdown, "offensive", "early_down_EPA_off")} />
+                        <Fragment set:html={produceMatchupRow("3rd/4th Down Success", awayTeamBreakdown, homeTeamBreakdown, "offensive", "late_down_success_off")} />
+                        <Fragment set:html={produceMatchupRow("Avg 3rd Down Distance", awayTeamBreakdown, homeTeamBreakdown, "offensive", "third_down_distance_off")} />
                     </tbody>
                 </table>
             </div>
@@ -327,13 +327,13 @@ const matchupData = [
                         </tr>
                     </thead>
                     <tbody>
-                        <Fragment set:html={produceMatchupRow("EPA/Pass", awayTeamBreakdown, homeTeamBreakdown, "defensive", "passing", "EPAplay_off_pass")} />
-                        <Fragment set:html={produceMatchupRow("EPA/Rush", awayTeamBreakdown, homeTeamBreakdown, "defensive", "rushing", "EPAplay_off_rush")} />
-                        <Fragment set:html={produceMatchupRow("Available Yards %", awayTeamBreakdown, homeTeamBreakdown, "defensive", "overall", "available_yards_pct_off")} />
-                        <Fragment set:html={produceMatchupRow("Starting FP", awayTeamBreakdown, homeTeamBreakdown, "defensive", "overall", "start_position_off")} />
-                        <Fragment set:html={produceMatchupRow("Early Downs EPA/Play", awayTeamBreakdown, homeTeamBreakdown, "defensive", "overall", "early_down_EPA_off")} />
-                        <Fragment set:html={produceMatchupRow("3rd/4th Down Success", awayTeamBreakdown, homeTeamBreakdown, "defensive", "overall", "late_down_success_off")} />
-                        <Fragment set:html={produceMatchupRow("Avg 3rd Down Distance", awayTeamBreakdown, homeTeamBreakdown, "defensive", "overall", "third_down_distance_off")} />
+                        <Fragment set:html={produceMatchupRow("EPA/Pass", awayTeamBreakdown, homeTeamBreakdown, "defensive", "EPAplay_off_pass")} />
+                        <Fragment set:html={produceMatchupRow("EPA/Rush", awayTeamBreakdown, homeTeamBreakdown, "defensive", "EPAplay_off_rush")} />
+                        <Fragment set:html={produceMatchupRow("Available Yards %", awayTeamBreakdown, homeTeamBreakdown, "defensive", "available_yards_pct_off")} />
+                        <Fragment set:html={produceMatchupRow("Starting FP", awayTeamBreakdown, homeTeamBreakdown, "defensive", "start_position_off")} />
+                        <Fragment set:html={produceMatchupRow("Early Downs EPA/Play", awayTeamBreakdown, homeTeamBreakdown, "defensive", "early_down_EPA_off")} />
+                        <Fragment set:html={produceMatchupRow("3rd/4th Down Success", awayTeamBreakdown, homeTeamBreakdown, "defensive", "late_down_success_off")} />
+                        <Fragment set:html={produceMatchupRow("Avg 3rd Down Distance", awayTeamBreakdown, homeTeamBreakdown, "defensive", "third_down_distance_off")} />
                     </tbody>
                 </table>
             </div>

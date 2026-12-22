@@ -1,5 +1,4 @@
 ---
-import { DateTime } from 'luxon';
 import { retrieveGameSummary, type ESPNPlayByPlayResponse } from '../../resources/espn';
 import type { SDVTeamSeasonInformation, SDVTeamSummary } from '../../resources/sdv';
 import { retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, retrieveTeamTalent } from '../../resources/sdv';
@@ -7,10 +6,8 @@ import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { CURRENT_YEAR, METRIC_YEAR } from '../../utils/constants';
 import { cleanLocation, isChampionshipEvent, pickGameColors, pickNflGameColors } from '../../utils/misc';
 import DarkModeLogos from '../DarkModeLogos.astro';
-import LocalDate from '../LocalDate.svelte';
 import TeamCard from '../team/TeamCard.astro';
 import MatchupView from './MatchupView.astro';
-import WatchButton from './WatchButton.astro';
 import Footer from '../Footer.astro';
 import SiteIcons from '../SiteIcons.astro';
 import "../../styles/bootstrap-icons-subset.css";

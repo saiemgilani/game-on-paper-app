@@ -33,7 +33,6 @@ export const PLAY_ICON_LABEL: Record<PlayIconId, string> = {
     explosive: 'Explosive play',
 };
 
-/** Two marks are set as text pills rather than pictograms (decided 2026-09-01 after nine drawing rounds). */
 /**
  * Explosive-return cutoff: +1.1 of return-team EPA, one number for both kicking
  * families. It rounds the 90th percentile measured over the 15 seasons
@@ -45,8 +44,6 @@ export const PLAY_ICON_LABEL: Record<PlayIconId, string> = {
  * those carry no return-yards value.
  */
 const RETURN_EXPLOSIVE_EPA = 1.1;
-
-export const PLAY_PILL_TEXT: Partial<Record<PlayIconId, string>> = { sack: 'SACK', tfl: 'TFL', onside: 'ONSIDE' };
 
 /** Marks shown in the table legend, in a reading order that groups families. */
 export const PLAY_ICON_LEGEND: readonly PlayIconId[] = [

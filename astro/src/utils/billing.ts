@@ -1,3 +1,4 @@
+import { recordOrNull } from './record';
 // Stripe billing for Plus and Pro (lanes G5/G7): the pure half. Storage and the Stripe API are
 // resources/billing.ts; the routes are pages/billing/*.ts.
 //
@@ -248,16 +249,20 @@ export function liftRefunds(h: Hold, inv: any): Hold {
  * whose lines carry no period counts as current (a full refund then ends access).
  * Lines past the first page (Stripe includes up to 10; `has_more`) are unseen, so such an invoice counts as current.
  */
-export function periodOver(inv: any, at: number): boolean {
-    if (inv?.lines?.has_more) return false;
-    const ends = (Array.isArray(inv?.lines?.data) ? inv.lines.data : []).map((l: any) => l?.period?.end).filter((e: unknown): e is number => typeof e === 'number');
-    return ends.length > 0 && ends.every((e: number) => e <= at);
+export function periodOver(inv: unknown, at: number): boolean {
+    const lines = recordOrNull(recordOrNull(inv)?.lines);
+    if (lines?.has_more || !Array.isArray(lines?.data)) return false;
+    const ends = lines.data.map(line => recordOrNull(recordOrNull(line)?.period)?.end)
+        .filter((end): end is number => typeof end === 'number');
+    return ends.length > 0 && ends.every(end => end <= at);
 }
 
 /** The invoice's subscription id (`parent.subscription_details` since 2025-03-31, `subscription` before). */
-export function invoiceSubscription(inv: any): string | null {
-    const id = inv?.parent?.subscription_details?.subscription ?? inv?.subscription;
-    return typeof id === 'string' ? id : (typeof id?.id === 'string' ? id.id : null);
+export function invoiceSubscription(inv: Record<string, unknown>): string | null {
+    const parent = recordOrNull(inv.parent);
+    const id = recordOrNull(parent?.subscription_details)?.subscription ?? inv.subscription;
+    const ref = typeof id === 'string' ? id : recordOrNull(id)?.id;
+    return typeof ref === 'string' ? ref : null;
 }
 
 export function money(amount: unknown, currency: unknown): string {

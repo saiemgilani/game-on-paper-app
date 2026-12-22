@@ -302,6 +302,18 @@ describe('POST /billing/webhook', () => {
         expect(kv.m.get('pro:ent:buyer@example.com')).toBe(stored);
     });
 
+    test('a signed malformed envelope is rejected before a subscription read or event marker', async () => {
+        for (const bad of [
+            { id: 'evt_invalid', type: 123 },
+            { id: 123, type: 'customer.subscription.updated' },
+            { id: 'evt_invalid' },
+        ]) {
+            expect((await deliver(bad)).status).toBe(400);
+        }
+        expect(calls).toEqual([]);
+        expect(await kv.get('bill:evt:evt_invalid')).toBeNull();
+    });
+
     test("Stripe's own final 4xx is marked and answered 200; a code error asks for a retry", async () => {
         const r = await deliver({ id: 'evt_404', type: 'customer.subscription.updated', data: { object: { id: 'sub_gone' } } });
         expect(r.status).toBe(200);
