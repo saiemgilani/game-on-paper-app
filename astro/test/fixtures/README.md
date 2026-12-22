@@ -1098,7 +1098,8 @@ fixture above was checked cell for cell against it. No hand edits.
 
 **Used by:** `test/mbb/bestGamesConference.test.ts`.
 
-**To regenerate:** the WNBA file's two reads with `mbb` and `season=2026`, or the call above.
+**To regenerate:** the WNBA file's two reads with `mbb` and `season=2026`, each with `limit=50000` (the default 1,000 rows
+would cut the season short), or the call above.
 ## `best-games-cfb-2025.json.gz`, `best-games-nfl-2025.json.gz`
 `{ game_excitement, schedule }` for the 2025 college and NFL seasons, exactly as the football Best Games boards read them
 (ACC-2026-0363, `resources/footballBestGames.ts`): college 955 `game_excitement` rows (every final with play-by-play win probability; the schedule's
