@@ -2239,6 +2239,21 @@ rows are `load_cfb_schedule([2025])`. Written 2026-11-26. The ledger's per-team 
 `cfb_team_summaries_2025` `net_adj_epa` for all 136 rated teams (max difference 2e-16, checked the same day): LSU 0.139188,
 Georgia 0.342839. Nothing is edited.
 
+## `team-adjustment-ledger-college.json.gz`
+B1.3's Schedule effect section (college basketball): rows of the published `mbb_team_adjustment_ledger` and
+`wbb_team_adjustment_ledger` releases, as `{mbb: [...], wbb: [...]}`: Duke (150) and South Carolina (2579) 2025, men (39 and 32
+games) and women (37 and 39), and Texas (251) men 2026 (36 games). Only the section's columns, plus `season` and `team_id`.
+Downloaded 2026-12-22 from
+`https://github.com/sportsdataverse/sportsdataverse-data/releases/download/<league>_team_adjustment_ledger/<league>_team_adjustment_ledger_<season>.parquet`
+(sha256 `eeccd47f3a9a...` mbb 2025, `a999743137cd...` mbb 2026, `7c60c7cb6165...` wbb 2025). On every row of those files, and of
+2017, 2021 and 2027, `off_eff - def_eff + opp_adj_em - home_term` is `game_adj_em` and each team's mean `game_adj_em` is its
+`adj_em` (largest miss 7e-13, checked the same day). Nothing is edited.
+
+**Used by:** `test/bballScheduleEffect.test.ts`.
+
+**To regenerate:** download the three files and keep those teams' rows, or, once sdv-db serves the table, capture
+`/v1/mbb/team_adjustment_ledger?season=2025&team_id=150&order=date&limit=60` and its twins.
+
 ## `nfl-team-adjustment-ledger-2024.json.gz`
 N2.3's NFL Schedule Effect panel: the 2024 rows of Kansas City (ESPN team 12) and Buffalo (2) as nfl-data stage 10
 (`python/nfl_team_summaries/ledger.py`, `build_ledger`) writes them for the `nfl_team_adjustment_ledger` release, built on

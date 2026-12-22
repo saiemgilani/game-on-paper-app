@@ -236,6 +236,12 @@ export const basketball = {
     // median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section.
     // Off: no read, no section.
     'bball-depth-ladder': 'preview',
+    // B1.3 (ACC-2026-0331): a Schedule effect section on /mbb and /wbb /team/[id], the football team page's panel for college
+    // basketball: how much of the season's Adj. EM is the team's own margin, its opponents and home court, with every game's
+    // line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's
+    // per-game split (sdv-py mbb_adjustment_ledger / wbb_adjustment_ledger); until that table is served there is no section.
+    // Off: no read, no section.
+    'bball-schedule-effect': 'preview',
     // BB-G62 (ACC-2026-0354): 2-for-1s, NBA and WNBA. On /<league>/team/[id], a card beside the league average: how often the
     // team shoots early to get the ball back when it gets it with 33 to 46 seconds left in a period, how often it does get it
     // back, and the net points gap between going and holding at the same second on the clock. On /<league>/game/[id] for a
