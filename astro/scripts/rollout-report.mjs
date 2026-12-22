@@ -13,7 +13,13 @@ function lines(path) {
     try { return file.split(/\r?\n/).map(line => JSON.parse(line)); }
     catch { throw new Error('Expected UTF-8 JSON Lines from the two NFL checks'); }
 }
-const report = rolloutReport(build, publishedIndex(), lines(boards), lines(schedule)[0]);
+let index;
+try {
+    index = publishedIndex();
+} catch {
+    console.error('Published evidence unavailable. Verify the branch before rollout.');
+}
+const report = rolloutReport(build, index, lines(boards), lines(schedule)[0]);
 const repo = '/repos/saiemgilani/game-on-paper-app';
 function api(path) {
     return JSON.parse(execFileSync('gh', ['api', repo + path], {

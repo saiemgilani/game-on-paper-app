@@ -17,9 +17,9 @@ export function rolloutReport(build, index, rows, credits, now = Date.now()) {
         !boards.every(key => rows.some(row => row.table === key))) {
         throw new Error('Supply all eleven usage results and the corresponding season credit check');
     }
-    const health = publicationHealth(index, build, now);
+    const health = index ? publicationHealth(index, build, now) : null;
     const performance = { pass: 0, warn: 0, fail: 0, other: 0 };
-    for (const card of Object.values(index.flags ?? {})) {
+    for (const card of Object.values(index?.flags ?? {})) {
         const grade = card?.statuses?.E3;
         if (grade === 'pass' || grade === 'warn' || grade === 'fail') performance[grade]++;
         else performance.other++;
@@ -32,9 +32,14 @@ export function rolloutReport(build, index, rows, credits, now = Date.now()) {
         extra: count(row.extra), changed: count(row.changed), parity: row.passed === true,
     }));
     return {
-        observed: build, evidence: { ...health, performance },
+        observed: build, evidence: health ? { ...health, performance } : null,
         season, completedGames: count(credits.completedGames), excludedGames: count(credits.excludedGames),
         creditCheck: credits.status === 'pass' ? 'pass' : 'investigate',
+        credits: {
+            extra: count(credits.extra), missing: count(credits.missing), changed: count(credits.changed),
+            missingGames: count(credits.missingGames), partialGames: count(credits.partialGames),
+            unexpectedGames: count(credits.unexpectedGames),
+        },
         releases,
     };
 }

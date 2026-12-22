@@ -5,9 +5,12 @@ import cut from './fixtures/rollout-nfl-2026.json';
 test('reports the observed deployment and the 224-game cut without upstream details', () => {
     const { build, rows, credits } = cut;
     const report = rolloutReport(build, {}, rows, credits);
-    expect(report.evidence.stale).toBe(true);
+    expect(report.evidence?.stale).toBe(true);
     expect(report.completedGames).toBe(224);
-    expect(credits.changed).toBe(341); // Credit counts are a subset of the release column comparison.
+    expect(report.credits).toMatchObject({ extra: 388, missing: 0, changed: 341, missingGames: 1 });
+    const partial = rolloutReport(build, null, rows, credits);
+    expect(partial.evidence).toBeNull();
+    expect(partial.releases).toEqual(report.releases);
     expect(report.creditCheck).toBe('investigate');
     expect(report.releases).toHaveLength(11);
     expect(report.releases).toContainEqual(expect.objectContaining({

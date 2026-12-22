@@ -8,3 +8,4 @@ WHERE ts >= now() - interval '7 days'
   AND qa_fallback IS NOT NULL
 GROUP BY 1
 ORDER BY 1 DESC
+LIMIT 8
