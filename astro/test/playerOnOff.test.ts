@@ -268,8 +268,8 @@ describe('the section', () => {
         const shaded = [...row.matchAll(/hulk-bg-level-\d+/g)].map((m) => m[0]);
         const want = (['on', 'diff'] as const).flatMap((s) => (['off_rtg', 'def_rtg', 'net_rtg'] as const).map((m) => generateColorRampValue(me[`${m}_${s}_pct`], 100))).filter(Boolean);
         expect(shaded.sort()).toEqual((want as string[]).sort());
-        expect(html).toContain('stats.nba.com counts the off side only while the player was on the roster');
-        expect(html).toContain("So on plus off is always the team's whole season.");
+        expect(html).toContain('stats.nba.com goes by its own roster dates');
+        expect(html.replaceAll('&#39;', "'")).toContain("off is the rest of the team's minutes in the player's time with it");
         expect(html).toContain('Shaded by league percentile where Anthony Edwards is ranked (on the floor and On − off);');
         expect(html).toContain('DRtg and Net are ranked for few players.</caption>');
         expect(html).not.toMatch(/undefined|NaN/);
@@ -308,7 +308,7 @@ describe('the section', () => {
         expect(html).not.toContain('<table');
     });
     test('WNBA names its own reference', async () => {
-        expect(await render(await data(), 'wnba')).toContain('stats.wnba.com counts the off side');
+        expect(await render(await data(), 'wnba')).toContain('stats.wnba.com goes by its own roster dates');
     });
     test('empty tables (before the backfill), no pairs, a failed read: each says so', async () => {
         const none = { teams: [], partners: [], names: new Map(), tricodes: new Map() };

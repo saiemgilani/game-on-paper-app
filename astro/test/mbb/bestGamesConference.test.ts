@@ -66,6 +66,11 @@ describe('the conferences offered', () => {
         // the label counts them: the same rows read as a 2024 season miss the Pac-12, so no Power option is offered at all
         expect(boardConferences(games, rows(), 2024).options.map((o) => o.slug)).not.toContain('power');
     });
+    test('Power 6 with the Pac-12: 2018-19\'s real conference rows', () => {
+        const { options, teamsOf } = boardConferences(games, { teams: conferences(2019) as any[], groups: conferenceNames(2019) as any[] }, 2019);
+        expect(options[0]).toEqual({ slug: 'power', label: 'Power 6' });
+        expect(teamsOf('power').has('26')).toBe(true); // UCLA, a Pac-12 member then
+    });
     test('a conference none of whose teams has a ranked game is not offered; no rows, no options', () => {
         const ivy = new Set((conferences(2026) as any[]).filter((r) => /ivy/.test(r.conference_id)).map((r) => String(r.team_id)));
         expect(ivy.size).toBe(8);
