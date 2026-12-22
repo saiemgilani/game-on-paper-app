@@ -50,4 +50,12 @@ jobs:
           else
             echo "::warning::orjson latest is '${latest:-unknown}', not 3.13.0: the four orjson ignores are off"
           fi
+          # The same for pillow 13.0.0 (owner 2026-12-21): a crash in ImageMath integer divide/modulo, which nothing here
+          # or in our dependencies calls. Once a fix ships, bump the pillow floor and the lock, then delete this block.
+          latest=$(curl -fsS -m 20 https://pypi.org/pypi/pillow/json | jq -r .info.version) || latest=""
+          if [ "$latest" = "13.0.0" ]; then
+            ignore+=(--ignore-vuln CVE-2026-137940)
+          else
+            echo "::warning::pillow latest is '${latest:-unknown}', not 13.0.0: the pillow ignore is off"
+          fi
           uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --no-deps --progress-spinner off "${ignore[@]}"
