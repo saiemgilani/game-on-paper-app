@@ -30,7 +30,7 @@ export const PREVIEW_LINK_TTL_S = 14 * 24 * 60 * 60;
 // They are static files with no server component, so the /preview surface cannot rewrite into them
 // (that answers 500), and a build-time page holds no preview state to show; the surface sends
 // them to their public URL. test/previewPrerendered.test.ts keeps the list in step with src/pages.
-export const PRERENDERED_PATHS: readonly string[] = ['/changelog', '/changelog/latest', '/glossary', '/sitemap.xml'];
+export const PRERENDERED_PATHS: readonly string[] = ['/changelog', '/changelog/latest', '/sitemap.xml'];
 
 /** Whether a path (no query) is a prerendered page; a trailing slash doesn't matter. */
 export function isPrerenderedPath(pathname: string): boolean {
