@@ -134,23 +134,19 @@ export interface SDVTeamSummaryRequest {
     team_id?: string | number
     columns?: string[]
     fbs_class?: string
-    maxLookback?: number
+    maxLookback?: number // retained for legacy callers; no implicit season substitution
+    strict?: boolean
     league?: League
     pin?: SdvPin // a stamped render's pin; see requestTable
     withGames?: boolean // also read valid_games: only 'nfl-pregame-projection' and the team page's 'nfl-projected-schedule' ask, so flag-off reads are unchanged
     timeoutMs?: number // a board read's bound (TEAM_BOARD_TIMEOUT_MS); unset, the read waits as it always has
     extraColumns?: string[] // 'leaderboards-v2': columns selected as they are, with no _rank twin (the producer's <metric>_n)
 }
-export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, maxLookback, league = 'cfb', pin, withGames = false, timeoutMs, extraColumns = [] }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
+export async function retrieveTeamSummaries({ season, week, fbs_class, category, team_id, columns, strict = false, league = 'cfb', pin, withGames = false, timeoutMs, extraColumns = [] }: SDVTeamSummaryRequest): Promise<SDVTeamSummary[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
     if (!season && !category && !team_id) {
         console.error(`failed to retreive remote league data, must provide 'year' AND/OR 'type'`)
         return [];
-    }
-
-    // default max lookback to season - 1
-    if (!maxLookback && season) {
-        maxLookback = (season - 1)
     }
 
     const payload: Record<string, any> = {};
@@ -190,25 +186,15 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
     payload["select"] = (["pos_team", "team_id", "season", "conference", "division", "fbs_class"].concat(week ? ["week"] : []).concat(withGames ? ["valid_games"] : []).concat([...new Set(category_columns)]).concat(extraColumns)).join(",");
     payload["limit"] = 150;
 
-    try {        
-        const content = await requestTable<SDVTeamSummary>(endpoint, {
-            source: leagueSource(league), query: new URLSearchParams(payload),
-            cacheTTL: 60 * 60 * 24 * 3, timeoutMs, pin,
-        });
-        return content.data;
-    } catch (err) {
-        console.error(`could not find team summary data from SDV in ${season}, checking ${(season || 0) - 1}`)
-        if (err) {
-            console.error(`ERROR while loading team summaries from SDV: ${err}`);
-            return [];
-        } else if (!season) {
-            return [];
-        } else if ((season >= SDV_MAX_LOOKBACK_YEAR) && ((season - 1) < (maxLookback || SDV_MAX_LOOKBACK_YEAR))) {
-            return [];
-        } else {
-            return await retrieveTeamSummaries({ season: (season - 1), category, week, team_id, columns, maxLookback, league, pin, withGames, timeoutMs, extraColumns });
-        }
-    }
+    const content = await requestTable<SDVTeamSummary>(endpoint, {
+        source: leagueSource(league), query: new URLSearchParams(payload),
+        cacheTTL: 60 * 60 * 24 * 3, timeoutMs, pin, strict,
+        checkTable: strict ? ({ data }) => data.every(row =>
+            Number.isSafeInteger(Number(row.team_id)) && Number(row.team_id) > 0
+            && (team_id == null || String(row.team_id) === String(team_id))
+            && (season == null || Number(row.season) === season)) : undefined,
+    });
+    return content.data;
 }
 
 /**
@@ -316,8 +302,21 @@ export async function retrieveCfbFourthDowns(season: number, pin?: SdvPin): Prom
     return rankCfbFourthDowns(teams, tendencies);
 }
 
+interface SeasonLeaderQuery {
+    sortBy: string;
+    league: League;
+    limit: number;
+    strict: true;
+}
+
 /** `filters`: extra equality filters on the table (`{ conference: 'SEC' }`, the conference filter's reads; utils/conferenceFilter.ts). */
-export async function retrievePlayerSummaries(season: number, category: SummaryType, team_id?: string | number | null, sortBy?: string, ascending: boolean = false, limit: number = 150, maxLookback = SDV_MAX_LOOKBACK_YEAR, league: League = 'cfb', pin?: SdvPin, filters?: Record<string, string>): Promise<SDVPlayerSummary[]> {
+export async function retrievePlayerSummaries(season: number, category: SummaryType, team_id?: string | number | null, order?: string | SeasonLeaderQuery, ascending: boolean = false, limit: number = 150, _maxLookback = SDV_MAX_LOOKBACK_YEAR, league: League = 'cfb', pin?: SdvPin, filters?: Record<string, string>): Promise<SDVPlayerSummary[]> {
+    const leaders = typeof order === 'object' ? order : undefined;
+    const sortBy = typeof order === 'string' ? order : leaders?.sortBy;
+    if (leaders) {
+        league = leaders.league;
+        limit = leaders.limit;
+    }
     if (!LEAGUES[league].sdvEnabled) return [];
     if (!season && !category) {
         console.error(`failed to retreive remote league data, must provide 'year' AND/OR 'type'`)
@@ -343,25 +342,17 @@ export async function retrievePlayerSummaries(season: number, category: SummaryT
 
     payload["limit"] = limit;
 
-    try {        
-        if (!Object.values(SummaryType).includes(category)) throw Error(`Category '${category}' not implemented`);
-        const content = await requestTable<SDVPlayerSummary>(category, {
-            source: leagueSource(league), query: new URLSearchParams(payload), cacheTTL: 60 * 60 * 24 * 3, pin,
-        });
-        return content.data;
-    } catch (err) {
-        console.error(`could not find player summary data from SDV in ${season}, checking ${season - 1}`)
-        if (err) {
-            console.error(`ERROR while loading player summaries from SDV: ${err}`);
-            return [];
-        } else if (!season) {
-            return [];
-        } else if ((season >= SDV_MAX_LOOKBACK_YEAR) && ((season - 1) < maxLookback)) {
-            return [];
-        } else {
-            return await retrievePlayerSummaries((season - 1), category, team_id, sortBy, ascending, limit, maxLookback, league, pin, filters);
-        }
-    }
+    if (!Object.values(SummaryType).includes(category)) return [];
+    const content = await requestTable<SDVPlayerSummary>(category, {
+        source: leagueSource(league), query: new URLSearchParams(payload), cacheTTL: 60 * 60 * 24 * 3, pin,
+        strict: leaders?.strict,
+        // NFL players use GSIS strings, college players have numeric ESPN ids.
+        checkTable: leaders ? ({ data }) => data.every(row =>
+            String(row.team_id) === String(team_id) && Number(row.season) === season
+            && (typeof row.player_id === 'string' ? row.player_id.trim() !== ''
+                : typeof row.player_id === 'number' && Number.isSafeInteger(row.player_id) && row.player_id > 0)) : undefined,
+    });
+    return content.data;
 }
 
 /**
