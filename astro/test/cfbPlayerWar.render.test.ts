@@ -120,6 +120,7 @@ describe('the college player page', () => {
     };
     test('read: the block after Situational Splits; not read: no block', async () => {
         const html = await page([row('Ashton Jeanty', 2024)]);
+        expect(html).toContain('id="player-splits-panel"');
         expect(html.indexOf('id="player-splits-panel"')).toBeLessThan(html.indexOf('data-flag="cfb-player-war"'));
         expect(html).toContain('data-flag="cfb-player-war"');
         expect(await page()).not.toContain('player-value');
