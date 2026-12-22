@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
 const repo = 'repos/saiemgilani/game-on-paper-app';
-const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, windowsHide: true }).trim();
+const run = (cmd, ...args) => execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 120_000, windowsHide: true }).trim();
 const api = (path, ...args) => run('gh', 'api', repo + path, ...args);
 const blob = () => api('/contents/flag-evidence/index.json?ref=pr-previews', '--jq', '.sha');
 

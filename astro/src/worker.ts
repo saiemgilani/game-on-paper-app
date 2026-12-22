@@ -20,8 +20,22 @@ import { runForgets } from './resources/signinLog';
 import { runPushCron } from './resources/webPush';
 import { pushRunLog, pushSendingOn } from './utils/webPush';
 
+// Wrangler generates the bound resources. Optional deployment secrets need
+// explicit types at the Worker boundary and may be absent in local previews.
+type WorkerEnv = Env & {
+    SENTRY_DSN?: string;
+    SENTRY_ENVIRONMENT?: string;
+    APP_VERSION?: string;
+    VAPID_PUBLIC_KEY?: string;
+    VAPID_PRIVATE_KEY?: string;
+    WEB_PUSH_SEND?: string;
+    ADMIN_ACCOUNTS?: string;
+    FLAG_REVIEW_EMAILS?: string;
+    PRO_DIGEST_ENABLED?: string;
+};
+
 // Clear the summary-backed pages once per Data API ingest (utils/pagePurge.ts).
-async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
+async function purgePagesAfterIngest(env: WorkerEnv, ctx: ExecutionContext) {
     try {
         const purgedFor = await env.SDV_API_CACHE.get<IngestStamps>(PURGED_FOR_INGEST_KEY, 'json') ?? {};
         const target = await sdvPurgeTarget(purgedFor, Date.now());
@@ -44,7 +58,7 @@ async function purgePagesAfterIngest(env: Env, ctx: ExecutionContext) {
  * only shapes the key: it hands each request over with the query parameters no page reads dropped
  * (utils/cacheKey.ts), so `?v=…` or `?x=1` is a cache hit instead of a render.
  */
-class SiteEntrypoint extends WorkerEntrypoint<Env> {
+class SiteEntrypoint extends WorkerEntrypoint<WorkerEnv> {
     fetch(request: Request) {
         return handle(request, this.env, this.ctx);
     }
@@ -56,9 +70,9 @@ class SiteEntrypoint extends WorkerEntrypoint<Env> {
 
 // Sentry (utils/sentry.ts) wraps both entrypoints: Site renders the pages (the middleware reports a failed render),
 // the default one runs the cron. Inert until the SENTRY_DSN secret is set.
-export const Site = withSentry((env: Env) => sentryOptions(env as any), SiteEntrypoint);
+export const Site = withSentry((env: WorkerEnv) => sentryOptions(env), SiteEntrypoint);
 
-export default withSentry((env: Env) => sentryOptions(env as any), {
+export default withSentry((env: WorkerEnv) => sentryOptions(env), {
     async fetch(request, env, ctx) {
         // a signed-in admin's page renders here, uncached, instead of reaching Site's cached copy (utils/cacheKey.ts)
         // security headers on the way out (utils/securityHeaders.ts), here so a Workers Caching HIT gets them too
@@ -103,7 +117,7 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         }
         // Final-score alerts ('web-push', utils/webPush.ts): on odd minutes, only with the flags not off, the VAPID pair
         // set and WEB_PUSH_SEND "1" (the owner's go-live switch). Registered before the scoreboard await, like the purge.
-        if (scheduledMinute % 2 == 1 && pushSendingOn(FLAGS, env as any)) {
+        if (scheduledMinute % 2 == 1 && pushSendingOn(FLAGS, env)) {
             ctx.waitUntil(runPushCron(env, controller.scheduledTime)
                 .then((r) => { const line = pushRunLog(r); if (line) console.info(line); })
                 .catch(failed('push alerts')));
@@ -156,13 +170,13 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
         // address: FLAG_REVIEW_EMAILS (account name to address) for ADMIN_ACCOUNTS, or one on an Accounts-tab reviewer.
         if (flagNotifyDue(controller.scheduledTime)) {
             ctx.waitUntil(runFlagReadyNotify({
-                kv: (env as any).GOP_ADMIN, accountsRaw: (env as any).ADMIN_ACCOUNTS, emailsRaw: (env as any).FLAG_REVIEW_EMAILS,
+                kv: env.GOP_ADMIN, accountsRaw: env.ADMIN_ACCOUNTS, emailsRaw: env.FLAG_REVIEW_EMAILS,
                 flags: FLAGS, send: sendEmail, now: controller.scheduledTime,
             })
                 .then((r) => { const line = flagNotifyLog(r); if (line) console.info(line); })
                 .catch(failed('flag-ready emails')));
         }
-        if ((env as any).PRO_DIGEST_ENABLED === '1' && at.getUTCHours() === 12 && at.getUTCMinutes() === 0) {
+        if (env.PRO_DIGEST_ENABLED === '1' && at.getUTCHours() === 12 && at.getUTCMinutes() === 0) {
             const today = at.toISOString().slice(0, 10);
             const yesterday = new Date(controller.scheduledTime - 86_400_000).toISOString().slice(0, 10);
             ctx.waitUntil(runProDigest(yesterday, today)
@@ -170,4 +184,4 @@ export default withSentry((env: Env) => sentryOptions(env as any), {
                 .catch(failed('Pro portal digest')));
         }
     },
-} satisfies ExportedHandler<Env>);
+} satisfies ExportedHandler<WorkerEnv>);
