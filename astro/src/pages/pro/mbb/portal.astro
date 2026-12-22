@@ -11,7 +11,7 @@ import ProNav from '../../../components/pro/ProNav.astro';
 import { cleanTextForTeam } from '../../../utils/misc';
 import { entrantKey } from '../../../utils/pro';
 import {
-    boardPage, filterMbbBoard, MBB_BOARD_PAGE, MBB_BOARD_SORTS, MBB_STATUSES, mbbNum, mbbPageGate, mbbRange, mbbSigned,
+    boardPage, filterMbbBoard, MBB_BOARD_PAGE, MBB_BOARD_SORTS, MBB_STATUSES, mbbNum, mbbPageGate, mbbRange, mbbSavedKey, mbbSigned,
     parseMbbFilters, sortMbbBoard, type MbbBoard, type MbbBoardSort,
 } from '../../../utils/proMbb';
 import { PRO_MBB_SEASON, proMbbObject, readBoard } from '../../../resources/pro';
@@ -33,7 +33,7 @@ const matching = sortMbbBoard(filterMbbBoard(all, f), sort);
 const { page, pages } = boardPage(params.get('page'), matching.length);
 const rows = matching.slice((page - 1) * MBB_BOARD_PAGE, page * MBB_BOARD_PAGE);
 const savedSet = new Set(saved);
-const mine = all.filter((e) => savedSet.has(entrantKey(e)));
+const mine = all.filter((e) => mbbSavedKey(e, savedSet));
 const positions = [...new Set(all.map((e) => e.position))].filter((p): p is string => !!p).sort();
 const here = Astro.url.pathname + Astro.url.search;
 
@@ -112,10 +112,11 @@ const columns: [MbbBoardSort | null, string, string, string?][] = [
                         </thead>
                         <tbody>
                             {rows.map((e) => {
-                                const key = entrantKey(e);
+                                const savedKey = mbbSavedKey(e, savedSet);
+                                const key = savedKey ?? entrantKey(e);
                                 const name = cleanTextForTeam(e.name, e.from_team_id);
                                 return (
-                                <tr data-key={key}>
+                                <tr data-key={entrantKey(e)}>
                                     <td class="text-center numeral d-none d-md-table-cell" colspan="1">{e.rank ?? '—'}</td>
                                     <td class="text-left" colspan="1">
                                         {e.has_profile && e.espn_id != null
@@ -141,7 +142,7 @@ const columns: [MbbBoardSort | null, string, string, string?][] = [
                                             <input type="hidden" name="key" value={key} />
                                             <input type="hidden" name="back" value={here} />
                                             <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit" name="action"
-                                                value={savedSet.has(key) ? 'remove' : 'add'}>{savedSet.has(key) ? 'Saved' : 'Save'}</button>
+                                                value={savedKey ? 'remove' : 'add'}>{savedKey ? 'Saved' : 'Save'}</button>
                                         </form>
                                     </td>
                                 </tr>

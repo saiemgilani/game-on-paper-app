@@ -6,7 +6,7 @@
  */
 import { isFeatureEnabled } from './features';
 import { roundNumber } from './misc';
-import { proAllows, sortNullsLast, type ProViewer } from './pro';
+import { entrantKey, proAllows, sortNullsLast, type ProViewer } from './pro';
 
 /** Every file says which snapshot it was built from and when; the pages print both. */
 export interface MbbMeta { season: number; snapshot: string; rendered: string }
@@ -24,6 +24,14 @@ export interface MbbEntrant {
     proj_bpm: number | null
     has_profile: boolean
 }
+/**
+ * The key this entrant is saved under, or null. A player saved before ESPN's id was matched keeps the name and school key,
+ * so both are looked up, and the one found is the one "Saved" removes.
+ */
+export function mbbSavedKey(e: Pick<MbbEntrant, 'espn_id' | 'name' | 'from_team'>, saved: Set<string>): string | null {
+    return [entrantKey(e), entrantKey({ ...e, espn_id: null })].find((k) => saved.has(k)) ?? null;
+}
+
 export interface MbbBoard extends MbbMeta {
     projection: { min_minutes: number; holdout_mae: number }
     entrants: MbbEntrant[]

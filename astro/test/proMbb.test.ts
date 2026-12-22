@@ -180,6 +180,13 @@ describe('the saved board', () => {
         expect(await saved('pro:filters')).toBeNull();
     });
 
+    test('past 500 saves the newest is kept and the oldest goes', async () => {
+        await SESSION.put('pro:board-mbb:coach@example.edu', JSON.stringify(Array.from({ length: 500 }, (_, i) => String(i))));
+        await post({ action: 'add', key: 'new', league: 'mbb' });
+        const keys = await saved('pro:board-mbb') as string[];
+        expect([keys.length, keys[0], keys.at(-1)]).toEqual([500, '1', 'new']);
+    });
+
     test('flag off: a basketball save is a 404 and writes nothing', async () => {
         expect((await post({ action: 'add', key: '1', league: 'mbb' }, off)).status).toBe(404);
         expect(await saved('pro:board-mbb')).toBeNull();
@@ -303,6 +310,16 @@ describe('the pages', () => {
         expect(row(html, 'data-key="9000002"')).toContain('value="remove"');
         expect(row(html, 'data-key="9000001"')).toContain('value="add"');
         expect(board.entrants.map(entrantKey)).toHaveLength(new Set(board.entrants.map(entrantKey)).size);
+    }, 60_000);
+
+    test('the board: a player saved before the ESPN id was matched stays saved, and can be removed', async () => {
+        const key = 'Synthetic Wingtwo|' + board.entrants.find((e) => e.espn_id === 9000002)!.from_team;
+        await SESSION.put('pro:board-mbb:coach@example.edu', JSON.stringify([key]));
+        const html = await render('/pro/mbb/portal');
+        expect(html.split('id="pro-my-board-list"')[1].split('</ul>')[0]).toContain('Synthetic Wingtwo');
+        const tr = row(html, 'data-key="9000002"');
+        expect(tr).toContain('value="remove"');
+        expect(tr).toContain(`name="key" value="${key}"`);
     }, 60_000);
 
     test('the profile: values with ranges, floored percentiles, the portal, the projection and earlier seasons', async () => {

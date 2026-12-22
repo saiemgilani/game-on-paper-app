@@ -482,8 +482,9 @@ export async function readBoard(email: string, league: ProLeague = 'cfb'): Promi
     return Array.isArray(raw) ? raw.map(String) : [];
 }
 
+/** Keeps the newest 500, so a save past the limit drops the oldest one, never the one just made. */
 export async function writeBoard(email: string, keys: string[], league: ProLeague = 'cfb'): Promise<void> {
-    await kv().put(boardKey(email, league), JSON.stringify([...new Set(keys)].slice(0, 500)));
+    await kv().put(boardKey(email, league), JSON.stringify([...new Set(keys)].slice(-500)));
 }
 
 export async function readFilters(email: string): Promise<BoardFilters | null> {
