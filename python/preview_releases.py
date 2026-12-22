@@ -106,3 +106,17 @@ def panel_rows(panel: str, season: int, identity: int) -> list[dict] | None:
     elif rows.height != 1:
         return None
     return rows.to_dicts()
+
+
+class Busy(Exception):
+    """No spare processor slot for an optional read."""
+
+
+def read_panel(panel: str, season: int, identity: int, *, capacity):
+    # Reserve the health thread. A busy processor must drop optional reads immediately.
+    if not capacity.acquire(blocking=False):
+        raise Busy
+    try:
+        return panel_rows(panel, season, identity)
+    finally:
+        capacity.release()

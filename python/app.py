@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from functools import partial, wraps
 from typing import Any
 
@@ -36,7 +35,8 @@ import preview_releases
 import dq
 from football_pipeline import FootballGame
 import qa
-import share_card
+from football_cards import card_response
+from football_sources import fetch_football
 from basketball_cards import register_basketball_cards
 import playoff_projection
 
@@ -395,50 +395,6 @@ def _bounded_roster(game_id: int):
         return []
 
 
-@dataclass(slots=True)
-class FootballSource:
-    processor: Any
-    payload: dict | None
-    served: str
-    fallback: bool
-    provenance: dict | None
-
-
-def _fetch_football(league: str, game_id: int, source: str | None, timings: dict) -> FootballSource:
-    """Dispatch already returns a processed game. ESPN still needs the participant-aware pipeline."""
-    cls, fetch_name = _PROCESSORS[league]
-    if source is None or source == "espn":
-        # The unchanged path. Deliberately NOT dispatch's espn adapter: that
-        # one runs the processor with join_participants=False, which would
-        # cost the default response its participant-derived columns.
-        game = cls(gameId=game_id)
-        game.join_participants = True
-        # serving requests: skip the per-athlete lookups for names the participants
-        # sidecar omits (sportsdataverse-py#1034 reads this; the processor's own roster
-        # fetch is three requests from that release on)
-        setattr(game, "resolve_missing", False)  # optional hook read via getattr by sdv-py
-        with stage(timings, "espn_fetch"):
-            getattr(game, fetch_name)()
-        # the processor's own condition for fetching a roster (cfb_pbp __attach_player_ids)
-        if (
-            _game_roster_entries is not None
-            and isinstance(game, CFBPlayProcess)
-            and game.join_participants
-            and game.game_roster is None
-        ):
-            with stage(timings, "roster_fetch"):
-                game.game_roster = _bounded_roster(game_id)
-
-        return FootballSource(game, None, "espn", False, None)
-
-    with stage(timings, "source_dispatch"):
-        if _dispatch_game is None:
-            raise RuntimeError("football source dispatch unavailable")
-        dispatched = _dispatch_game(league, game_id, source=source)
-    provenance = dispatched.provenance
-    return FootballSource(dispatched.processor, dispatched.game, provenance["served"], provenance["fallback"], provenance)
-
-
 def _log_football_fetch(game_id, timings, served="espn", status=200, error=None):
     TEL.push(
         "upstream_log",
@@ -469,7 +425,15 @@ def _process_game(league: str, game_id: int, source: str | None = None):
         return _unknown_source(league, source)
     try:
         g.gop_meta = {"game_id": str(game_id), "league": league, "timings": timings}
-        fetched = _fetch_football(league, game_id, source, timings)
+        fetched = fetch_football(
+            league,
+            game_id,
+            source,
+            timings,
+            processor_spec=_PROCESSORS[league],
+            dispatch=_dispatch_game,
+            roster_for=_bounded_roster if _game_roster_entries is not None else None,
+        )
         _log_football_fetch(game_id, timings, fetched.served)
         fetch_logged = True
         game, processed_game = fetched.processor, fetched.payload
@@ -913,78 +877,9 @@ def _card_summary(league: str, game_id: int, final: bool):
 
 
 def _card(league: str, game_id: int):
-    """The game's 1200x630 share card (share_card.py) as a PNG.
-
-    The Worker names the state it read from ESPN (`pre|live|final`) and the
-    variant (`full|spoilerfree`); a pregame card may carry GOP's projection
-    (`proj_margin`, home-relative points, and `proj_wp`, the home side's win
-    probability). A played game's POST body carries what the page already processed
-    (`plays`, `paperIndex`): the Worker takes it from the page's cached `/process`,
-    so a card costs drawing and never a second play-by-play run. The PNG's caching is the
-    Worker's: this route draws every call, and keeps only a final game's ESPN header (_card_summary).
-    """
-    state, variant = request.args.get("state"), request.args.get("variant", "full")
-    if state not in share_card.STATES or variant not in share_card.VARIANTS:
-        return jsonify(
-            {
-                "status": "bad",
-                "message": "state is pre|live|final, variant full|spoilerfree",
-            }
-        ), 400
-    projection = None
-    try:
-        if request.args.get("proj_margin") is not None:
-            wp = request.args.get("proj_wp")
-            projection = {
-                "margin": float(request.args["proj_margin"]),
-                "homeWinProb": float(wp) if wp is not None else None,
-            }
-    except ValueError:
-        return jsonify(
-            {"status": "bad", "message": "proj_margin / proj_wp must be numbers"}
-        ), 400
-
-    page = request.get_json(silent=True) if request.method == "POST" else None
-    if request.method == "POST" and (
-        request.content_length is None
-        or request.content_length > _CARD_BODY_MAX
-        or not isinstance(page, dict)
-        or not (
-            isinstance(page.get("plays", []), list)
-            and all(isinstance(p, dict) for p in page.get("plays", []))
-            and isinstance(page.get("paperIndex", {}), dict)
-        )
-    ):
-        return jsonify({"status": "bad", "message": "body is {plays: [..], paperIndex: {..}}"}), 400
-
-    summary = _card_summary(league, game_id, final=state == "final")
-    if summary is None:
-        return jsonify({"status": "bad", "message": "unknown game"}), 404
-    # The Worker read the state from its own ESPN fetch. Across a transition (or a
-    # stale copy) the two can disagree, and a live game drawn as final would be
-    # cached for a year: refuse, and the Worker serves an uncached error instead.
-    status = (summary["header"]["competitions"][0].get("status") or {}).get("type") or {}
-    actual = "final" if status.get("completed") is True else ("live" if status.get("state") == "in" else "pre")
-    if actual != state:
-        return jsonify({"status": "bad", "message": f"ESPN says {actual}, not {state}"}), 409
-
-    card = {
-        "header": summary["header"],  # shared by every render of a final game: render must not change it
-        "gameInfo": summary.get("gameInfo"),
-        "projection": projection,
-        # the Worker resolves each side's art (astro utils/shareTags.ts cardLogoUrl)
-        "logos": {side: request.args.get(f"{side}_logo") for side in ("home", "away")},
-    }
-    # the page's own processed plays; a card without them draws without the chart
-    for key in ("plays", "paperIndex"):
-        if state != "pre" and page and page.get(key):
-            card[key] = page[key]
-    try:
-        png = share_card.render(card, league, state, variant, _logo_fetch, dt.now(tz.utc))
-    except Exception as e:  # not a 401: require_auth_token answers that for any raise
-        logging.getLogger("root").error(f"card: render failed for {league} {game_id}: {e!r}")
-        return jsonify({"status": "bad", "message": "card render failed"}), 500
-    return Response(png, mimetype="image/png")
+    return card_response(
+        league, game_id, summary_for=_card_summary, logo_fetch=_logo_fetch, body_max=_CARD_BODY_MAX,
+    )
 
 
 @app.route("/cfb/<int:game_id>/card.png", methods=["GET", "POST"])
@@ -1060,17 +955,12 @@ def _emit_dq(game_id, game, processed_game):
 @require_auth_token
 def preview_release(panel, season, identity):
     try:
-        # Preserve the spare health thread. Unlike a full game, this optional read
-        # must drop immediately on contention rather than retry a busy processor.
-        if not _HEAVY.acquire(blocking=False):
-            return jsonify({"status": "busy"}), 503, {"X-GOP-No-Retry": "1"}
-        try:
-            rows = preview_releases.panel_rows(panel, season, identity)
-        finally:
-            _HEAVY.release()
+        rows = preview_releases.read_panel(panel, season, identity, capacity=_HEAVY)
         if rows is not None:
             body = orjson.dumps({"panel": panel, "data": rows, "count": len(rows), "next": None})
             return Response(body, mimetype="application/json")
+    except preview_releases.Busy:
+        return jsonify({"status": "busy"}), 503, {"X-GOP-No-Retry": "1"}
     except Exception:
         return jsonify({"status": "failed"}), 502
     return jsonify({"status": "unavailable"}), 404
