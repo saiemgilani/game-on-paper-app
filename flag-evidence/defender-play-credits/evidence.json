@@ -1,0 +1,226 @@
+{
+ "flag": "defender-play-credits",
+ "generated_at": "2026-12-22T04:58:59.250Z",
+ "base": "https://gameonpaper.com",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "method": "production-preview",
+ "summary": "ACC-2026-0276: the football game page's Defense lines add each defender's forced fumbles and fumble recoveries, and a defender no line holds gets one from the play-by-play (sacks, interceptions, passes broken up, forced fumbles, recoveries; no tackles, which nothing counted). That gives a Defense section to a team ESPN publishes no defensive box for, and to the quarter and half windows that had none. From the processor's defensive_players rows the payload already carries (utils/defenderPlays.ts). Off: the player sections are unchanged.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/game/401873094",
+   "/game/400869270",
+   "/nfl/game/401671789"
+  ],
+  "reads": [],
+  "sources": [
+   "processor: GET /{league}/{id}/process (advBoxScore.defensive_players)"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   906
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (processor: GET /{league}/{id}/process (advBoxScore.defensive_players))",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "6 loads clean",
+   "loads": [
+    {
+     "route": "/nfl/game/401873094",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/400869270",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/400869270",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/game/401873094: CLS 0.000, LCP 2789 ms; /nfl/game/401671789: CLS 0.000, LCP 2930 ms",
+   "routes": [
+    {
+     "route": "/nfl/game/401873094",
+     "cls": 0,
+     "lcp_ms": 2788.6727000000005,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/game/400869270",
+     "cls": 0,
+     "lcp_ms": 2490.4015,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "cls": 0,
+     "lcp_ms": 2929.6597499999993,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/defenderPlays.test.ts"
+   ],
+   "naming": [
+    "astro/test/defenderPlays.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    906
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-22T04:58:59.250Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873094/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873094/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401873094/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401873094",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401873094/public-desktop.jpg"
+    },
+    {
+     "route": "/game/400869270",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-400869270/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/400869270",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-400869270/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/400869270",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-400869270/public-mobile.jpg"
+    },
+    {
+     "route": "/game/400869270",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-400869270/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-game-401671789/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-game-401671789/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-game-401671789/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/game/401671789",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-game-401671789/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "ce819190483793d5ff3a25491009aa796736a318405bef277679efc6ee02d36f"
+}

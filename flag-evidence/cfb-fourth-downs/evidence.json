@@ -1,8 +1,8 @@
 {
  "flag": "cfb-fourth-downs",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -88,22 +88,22 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2025/teams/fourth-downs: CLS 0.002, LCP 3418 ms; /year/2012/teams/fourth-downs: CLS 0.008, LCP 3352 ms",
+   "reason": "/year/2025/teams/fourth-downs: CLS 0.000, LCP 3330 ms; /year/2012/teams/fourth-downs: CLS 0.008, LCP 3404 ms",
    "routes": [
     {
      "route": "/year/2025/teams/fourth-downs",
-     "cls": 0.002398078559024972,
-     "lcp_ms": 3418.325,
+     "cls": 0,
+     "lcp_ms": 3330.2309999999998,
      "runs": 3,
-     "cls_observed": 0.000005140184493747981,
+     "cls_observed": 0.0021861303302597333,
      "status": "warn"
     },
     {
      "route": "/year/2012/teams/fourth-downs",
-     "cls": 0.00798502657307393,
-     "lcp_ms": 3351.9939999999997,
+     "cls": 0.008003750399359208,
+     "lcp_ms": 3403.6071310477937,
      "runs": 3,
-     "cls_observed": 0.008696136083630802,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     }
    ]
@@ -123,8 +123,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -135,7 +135,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

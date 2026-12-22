@@ -1,8 +1,8 @@
 {
  "flag": "nfl-projected-schedule",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "ACC-2026-0361: the NFL team-season page's Schedule panel, the college 'cfb-projected-schedule' panel with the NFL pregame page's projection (NFL_PREGAME_PREDICTION: a slope per games played, none until both teams have 4) and expected wins = the sum of the win probabilities; no projected score. Needs 'nfl-pregame-projection' too. Off: no read, and the page is today's.",
  "manifest": {
@@ -37,7 +37,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T15:28:23.135477+00:00",
+     "ingested_at": "2026-12-22T02:30:19.040544+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -100,20 +100,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2026/team/12: CLS 0.000, LCP 2810 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2856 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2886 ms",
+   "reason": "/nfl/year/2026/team/12: CLS 0.000, LCP 2914 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2883 ms; /nfl/year/2025/team/12: CLS 0.000, LCP 2883 ms",
    "routes": [
     {
      "route": "/nfl/year/2026/team/12",
      "cls": 0,
-     "lcp_ms": 2810.2922068130856,
+     "lcp_ms": 2913.9719999999998,
      "runs": 3,
-     "cls_observed": 0.000034488145251534995,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2026/team/26",
      "cls": 0,
-     "lcp_ms": 2855.8575,
+     "lcp_ms": 2882.59164820739,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -121,7 +121,7 @@
     {
      "route": "/nfl/year/2025/team/12",
      "cls": 0,
-     "lcp_ms": 2885.937702373896,
+     "lcp_ms": 2883.4264223191967,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -130,19 +130,21 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "2 tests turn it on",
+   "reason": "3 tests turn it on",
    "covering": [
     "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/nflTeamBreakdowns.test.ts",
     "astro/test/nflTeamPanels.test.ts"
    ],
    "naming": [
     "astro/test/nflProjectedScheduleSlate.test.ts",
+    "astro/test/nflTeamBreakdowns.test.ts",
     "astro/test/nflTeamPanels.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -153,7 +155,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

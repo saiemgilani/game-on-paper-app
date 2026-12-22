@@ -1,8 +1,8 @@
 {
  "flag": "bball-scatter-extras",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "ACC-2026-0360 (owner 2026-12-12, NM-0396 \"Port football's extras\"): football's chart-builder extras on the basketball scatter (/{nba,wnba,mbb,wbb}/scatter, inside each league's flag): a generated title, the median crosshair's corner labels (Better/Worse, or High/Low for volume axes), a one-line summary, and ?x=&y= kept in the URL with a Copy link button (components/nba/ScatterBuilder.svelte, nba/scatterExtras.ts). Off: the scatter pages are today's, byte for byte.",
  "manifest": {
@@ -100,7 +100,7 @@
     {
      "route": "/nba/scatter?x=tsPct&y=usgPct",
      "cls": 0.006737525470728563,
-     "lcp_ms": 2375.0370999999996,
+     "lcp_ms": 2238.0930000000008,
      "runs": 3,
      "cls_observed": 0.014295171638967265,
      "status": "pass"
@@ -108,7 +108,7 @@
     {
      "route": "/wbb/scatter",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2363.67,
+     "lcp_ms": 2323.6841,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -132,8 +132,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -144,7 +144,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "chart-builder-players",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
  "manifest": {
@@ -64,7 +64,7 @@
      "read": "nfl/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-20T23:30:21.416956+00:00",
+     "ingested_at": "2026-12-22T02:30:19.518674+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -72,7 +72,7 @@
      "read": "nfl/rushing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-20T23:30:21.875716+00:00",
+     "ingested_at": "2026-12-22T02:30:19.957056+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -80,7 +80,7 @@
      "read": "nfl/receiving",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-20T23:30:22.411796+00:00",
+     "ingested_at": "2026-12-22T02:30:20.422265+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -130,7 +130,7 @@
       "missing": [
        "chart-builder-players"
       ],
-      "first_errors": 4
+      "first_errors": 12
      }
     },
     {
@@ -146,7 +146,7 @@
       "missing": [
        "chart-builder-players"
       ],
-      "first_errors": 8
+      "first_errors": 4
      }
     }
    ]
@@ -163,8 +163,8 @@
     },
     {
      "route": "/nfl/charts/builder?entity=player&category=passing",
-     "cls": 0.0003258215877279354,
-     "lcp_ms": 2374.0796,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2480.651,
      "runs": 3,
      "cls_observed": 0.06296972215359044,
      "status": "pass"
@@ -188,8 +188,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -204,7 +204,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

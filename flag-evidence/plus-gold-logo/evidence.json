@@ -1,8 +1,8 @@
 {
  "flag": "plus-gold-logo",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "The gold GP+ shield (Jack's pick, S3 of the gold-badge mockups, 2026-12-13) as the Header logo, on every page, for a browser signed into Plus. A render for a Plus viewer draws it outright; any other render, which may be cached for everyone, draws the blue shield and a few bytes of inline script that swap in the gold one before the first paint when the browser holds the Plus hint (localStorage gop:plus, kept current by Plus renders, /account and sign-out: utils/plusLogo.ts). A Pro tier counts (it includes Plus). The server-drawn shield and the hint it keeps need 'gop-plus' on for the request too: without it every viewer gets the same page (the swap script). Off: the Header is byte for byte today's. Promoting it changes every page's Header: after that deploy, purge with tags=league-flip, or cached pages keep the blue shield with no swap until they expire.",
  "manifest": {
@@ -78,25 +78,24 @@
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/glossary: left the preview surface for /glossary/",
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
    "routes": [
     {
      "route": "/",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2349.8665,
+     "lcp_ms": 2334.1005999999998,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/glossary",
-     "cls": null,
-     "lcp_ms": null,
-     "runs": 0,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2167.4397,
+     "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "fail",
-     "error": "left the preview surface for /glossary/"
+     "status": "pass"
     }
    ]
   },
@@ -171,8 +170,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -183,7 +182,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",
@@ -241,5 +240,5 @@
   }
  },
  "automated_state": "failing",
- "verdict_digest": "704d21ff7c17c9ff331c6ea3af1de8f98c61228dd2f3bc54caab9e190f1445c2"
+ "verdict_digest": "503e82cde9442baa3938b210e2553466221d78c10f9e0594db23bc62442945c2"
 }

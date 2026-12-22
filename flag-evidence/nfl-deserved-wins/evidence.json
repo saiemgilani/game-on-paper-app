@@ -1,8 +1,8 @@
 {
  "flag": "nfl-deserved-wins",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": null,
  "manifest": {
@@ -33,7 +33,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T15:28:23.135477+00:00",
+     "ingested_at": "2026-12-22T02:30:19.040544+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -80,12 +80,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/deserved-wins: CLS 0.000, LCP 3034 ms; /nfl/year/2010/teams/deserved-wins: CLS 0.000, LCP 3752 ms",
+   "reason": "/nfl/year/2025/teams/deserved-wins: CLS 0.000, LCP 2878 ms; /nfl/year/2010/teams/deserved-wins: CLS 0.000, LCP 3481 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/deserved-wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 3034.319990916987,
+     "lcp_ms": 2877.686230604566,
      "runs": 3,
      "cls_observed": 0.000014988605204458398,
      "status": "warn"
@@ -93,7 +93,7 @@
     {
      "route": "/nfl/year/2010/teams/deserved-wins",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 3751.8354999999997,
+     "lcp_ms": 3480.8959000000004,
      "runs": 3,
      "cls_observed": 0.000014988605204458398,
      "status": "warn"
@@ -113,8 +113,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -125,7 +125,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

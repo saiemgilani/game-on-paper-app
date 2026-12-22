@@ -1,8 +1,8 @@
 {
  "flag": "nfl-turnover-luck",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "The NFL Plus team boards (owner 2026-12-06, Option 1): /nfl/year/<y>/teams/turnover-luck (giveaways and takeaways against the producer's expected turnovers, and its turnover luck) and /nfl/year/<y>/teams/situational (early downs, third downs, red zone), from published nfl.team_summaries columns (routes/leaderboards.ts NFL_FLAGGED_TEAM_CATEGORIES). While 'gop-plus' is on they are Plus pages (utils/plus.ts PLUS_NFL_TEAM_BOARDS). Off: the routes 404 and the category menu does not offer them, as today. Promoting 'nfl-turnover-luck' while 'gop-plus' is already on: the NFL season team pages cached before it still show the Five Factors Expected and Luck rows, so purge PAGE_CACHE_TAG then.",
  "manifest": {
@@ -33,7 +33,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T15:28:23.135477+00:00",
+     "ingested_at": "2026-12-22T02:30:19.040544+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -80,20 +80,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/turnover-luck: CLS 0.000, LCP 3789 ms; /nfl/year/2021/teams/turnover-luck: CLS 0.000, LCP 3038 ms",
+   "reason": "/nfl/year/2025/teams/turnover-luck: CLS 0.000, LCP 3956 ms; /nfl/year/2021/teams/turnover-luck: CLS 0.000, LCP 3368 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3788.729935271581,
+     "lcp_ms": 3955.7895000000003,
      "runs": 3,
-     "cls_observed": 0.0003536309923104568,
+     "cls_observed": 0.000005140184493747981,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2021/teams/turnover-luck",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3037.809284331621,
+     "lcp_ms": 3367.58,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -121,8 +121,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -133,7 +133,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

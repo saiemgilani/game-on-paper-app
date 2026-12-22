@@ -1,8 +1,8 @@
 {
  "flag": "usage-leaderboard",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "USAGE-LB (NM-0151 keep list): a Usage category on the player boards (/year/[year]/players/usage, college and NFL): each player's share of his team's touches, targets and first downs, from sdv-py's season usage table (resources/sdv.ts retrieveUsageLeaders, utils/usageBoard.ts). The other season boards link it under their title. A Plus page once 'gop-plus' is on (owner 2026-12-12, \"Plus with a teaser\"): utils/plus.ts isUsageBoardPage, and a reader without Plus gets the 'plus-teasers' teaser. Off: a 404, and the other boards are today's.",
  "manifest": {
@@ -51,7 +51,7 @@
      "read": "nfl/usage_players",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T15:28:24.230511+00:00",
+     "ingested_at": "2026-12-22T02:31:09.104591+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -98,12 +98,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/year/2026/players/usage: CLS 0.000, LCP 3333 ms; /nfl/year/2026/players/usage: CLS 0.000, LCP 3249 ms",
+   "reason": "/year/2026/players/usage: CLS 0.000, LCP 3183 ms; /nfl/year/2026/players/usage: CLS 0.000, LCP 3330 ms",
    "routes": [
     {
      "route": "/year/2026/players/usage",
      "cls": 0,
-     "lcp_ms": 3333.0091499999994,
+     "lcp_ms": 3183.3694999999993,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -111,7 +111,7 @@
     {
      "route": "/nfl/year/2026/players/usage",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 3248.879,
+     "lcp_ms": 3330.2843710890656,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -141,8 +141,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -154,7 +154,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

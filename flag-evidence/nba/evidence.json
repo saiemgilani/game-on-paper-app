@@ -1,8 +1,8 @@
 {
  "flag": "nba",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -190,7 +190,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2434.7237499999997,
+     "lcp_ms": 2323.6038,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,7 +198,7 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2328.8010000000004,
+     "lcp_ms": 2337.1476000000002,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -312,6 +312,7 @@
     "astro/test/wnba/courts.test.ts"
    ],
    "naming": [
+    "astro/test/adjustedBreakdowns.test.ts",
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/archiveGameNoindex.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -399,6 +400,7 @@
     "astro/test/situationalBox.test.ts",
     "astro/test/situations.test.ts",
     "astro/test/sourceOverride.test.ts",
+    "astro/test/specialTeamsPhase.test.ts",
     "astro/test/targetEpaShade.test.ts",
     "astro/test/teamAdjustmentLedger.test.ts",
     "astro/test/teamCompare.test.ts",
@@ -483,8 +485,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -499,7 +501,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

@@ -1,8 +1,8 @@
 {
  "flag": "nfl-metric-help",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "ACC-2026-0421: the same \"?\" on the NFL's season boards, with NFL definitions of their own (utils/nflMetricHelp.ts): the glossary's copy is about FBS games and links to the college boards. A column with no NFL definition gets no \"?\". Off: the NFL boards have no help, as today.",
  "manifest": {
@@ -39,7 +39,7 @@
      "read": "nfl/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T15:28:23.135477+00:00",
+     "ingested_at": "2026-12-22T02:30:19.040544+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -47,7 +47,7 @@
      "read": "nfl/passing",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-20T23:30:21.416956+00:00",
+     "ingested_at": "2026-12-22T02:30:19.518674+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -110,12 +110,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/teams/offensive: CLS 0.000, LCP 3236 ms; /nfl/year/2025/players/passing: CLS 0.000, LCP 3194 ms; /nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 3031 ms",
+   "reason": "/nfl/year/2025/teams/offensive: CLS 0.000, LCP 3181 ms; /nfl/year/2025/players/passing: CLS 0.000, LCP 3331 ms; /nfl/year/2025/teams/drive-efficiency: CLS 0.000, LCP 3328 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/teams/offensive",
-     "cls": 0.00002299150860804805,
-     "lcp_ms": 3236.4474999999998,
+     "cls": 0.0000209847684552259,
+     "lcp_ms": 3180.6547,
      "runs": 3,
      "cls_observed": 0.000014988605204458398,
      "status": "warn"
@@ -123,15 +123,15 @@
     {
      "route": "/nfl/year/2025/players/passing",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3194.0756072545655,
+     "lcp_ms": 3331.4239000000002,
      "runs": 3,
-     "cls_observed": 0.000004297885354016168,
+     "cls_observed": 0.00034814288697814167,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2025/teams/drive-efficiency",
      "cls": 0.0000209847684552259,
-     "lcp_ms": 3030.6157483428697,
+     "lcp_ms": 3327.5388944098218,
      "runs": 3,
      "cls_observed": 0.000014988605204458398,
      "status": "warn"
@@ -153,8 +153,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -165,7 +165,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

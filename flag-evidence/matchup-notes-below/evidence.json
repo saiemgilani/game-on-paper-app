@@ -1,8 +1,8 @@
 {
  "flag": "matchup-notes-below",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "ACC-2026-0410: the Matchup Builder's notes (games counted, data source, sample, method) move from above the projection to under the matchup tables, both leagues; before two team-seasons are picked they sit under the prompt. Off: the notes are where they are today.",
  "manifest": {
@@ -89,12 +89,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 3035 ms; /nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2: CLS 0.000, LCP 2734 ms; /game/matchup: CLS 0.000, LCP 3064 ms",
+   "reason": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 2881 ms; /nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2: CLS 0.000, LCP 3002 ms; /game/matchup: CLS 0.000, LCP 3040 ms",
    "routes": [
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3034.586496183654,
+     "lcp_ms": 2880.9019,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,7 +102,7 @@
     {
      "route": "/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2734.0042500000004,
+     "lcp_ms": 3002.1065000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -110,7 +110,7 @@
     {
      "route": "/game/matchup",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3063.7814999999996,
+     "lcp_ms": 3039.5229000000004,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -130,8 +130,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -142,7 +142,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

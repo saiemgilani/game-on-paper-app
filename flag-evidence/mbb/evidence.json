@@ -1,8 +1,8 @@
 {
  "flag": "mbb",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "Men's college basketball (pages/mbb/**: the teams-index landing, the scoreboard, game pages and the shooting pages; its Header menu and league-switch entry), gated in middleware like 'nba'. Promote to 'on' when the design owner signs off, in a one-line commit: the sitemap then lists /mbb, the Header's pages and the 365 member team pages.",
  "manifest": {
@@ -216,7 +216,7 @@
     {
      "route": "/mbb",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2340.892700000001,
+     "lcp_ms": 2347.5462,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -224,7 +224,7 @@
     {
      "route": "/mbb/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2352.1282000000006,
+     "lcp_ms": 2324.5622,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -233,7 +233,7 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "90 tests turn it on",
+   "reason": "91 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -314,6 +314,7 @@
     "astro/test/basketball/leagueShots.test.ts",
     "astro/test/basketball/rollingMovers.render.test.ts",
     "astro/test/basketball/sourceAdmin.route.test.ts",
+    "astro/test/mbb/bestGamesConference.test.ts",
     "astro/test/mbb/collegeImpactScatter.test.ts",
     "astro/test/mbb/game.render.test.ts",
     "astro/test/mbb/header.test.ts",
@@ -416,6 +417,7 @@
     "astro/test/basketball/sourceAdmin.route.test.ts",
     "astro/test/basketball/sourceAdmin.test.ts",
     "astro/test/basketball/statCard.test.ts",
+    "astro/test/mbb/bestGamesConference.test.ts",
     "astro/test/mbb/collegeImpactScatter.test.ts",
     "astro/test/mbb/config.test.ts",
     "astro/test/mbb/copy.test.ts",
@@ -459,8 +461,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -473,7 +475,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

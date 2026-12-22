@@ -1,8 +1,8 @@
 {
  "flag": "nfl-player-war",
- "generated_at": "2026-12-22T02:08:15.610Z",
+ "generated_at": "2026-12-22T04:58:59.250Z",
  "base": "https://gameonpaper.com",
- "commit": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
  "method": "production-preview",
  "summary": "ACC-2026-0364: the NFL player page's Value block on a season view (components/player/PlayerValue.astro): his season WAR and its air-yards, yards-after-catch and rushing parts from sdv-db nfl.player_war (resources/playerWar.ts retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no sections.war key, and the page is today's.",
  "manifest": {
@@ -33,7 +33,7 @@
      "read": "nfl/player_war",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-15T15:11:07.082189+00:00",
+     "ingested_at": "2026-12-22T02:31:08.161004+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -85,7 +85,7 @@
     {
      "route": "/nfl/players/3139477?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2484.44445,
+     "lcp_ms": 2483.4210000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -93,7 +93,7 @@
     {
      "route": "/nfl/players/16800?season=2024",
      "cls": 0.0034687732557891187,
-     "lcp_ms": 2493.559049999999,
+     "lcp_ms": 2368.5454499999996,
      "runs": 3,
      "cls_observed": 0.0027523087837869947,
      "status": "pass"
@@ -111,8 +111,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "dc1047f6fb0a8b79fdb2eadf4e070f12c95f785e",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50950038268"
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
    }
   },
   "E6": {
@@ -123,7 +123,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T02:08:15.610Z"
+   "generated_at": "2026-12-22T04:58:59.250Z"
   },
   "E5": {
    "status": "n/a",

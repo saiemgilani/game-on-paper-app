@@ -1,0 +1,246 @@
+{
+ "flag": "nfl-team-breakdowns",
+ "generated_at": "2026-12-22T04:58:59.250Z",
+ "base": "https://gameonpaper.com",
+ "commit": "762038197a987bd271afe620e9584ca35c37399f",
+ "method": "production-preview",
+ "summary": "ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league average by plays, none adjusted for opponent (no NFL split earned it), so the panel does not say adjusted. Off: no read, and the page is today's.",
+ "manifest": {
+  "leagues": [
+   "nfl"
+  ],
+  "routes": [
+   "/nfl/year/2025/team/12",
+   "/nfl/year/2026/team/26",
+   "/nfl/year/1999/team/12"
+  ],
+  "reads": [
+   "nfl/adjusted_breakdowns"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   906
+  ],
+  "todo": "sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; until then the read 404s and the page has no panel"
+ },
+ "checks": {
+  "E1": {
+   "status": "fail",
+   "reason": "nfl/adjusted_breakdowns: HTTP 404",
+   "reads": [
+    {
+     "read": "nfl/adjusted_breakdowns",
+     "http": 404,
+     "newest_season": null,
+     "ingested_at": null,
+     "status": "fail",
+     "reason": "HTTP 404"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/nfl/year/2025/team/12 @ mobile: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/2025/team/12 @ desktop: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/2026/team/26 @ mobile: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/2026/team/26 @ desktop: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/1999/team/12 @ mobile: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/1999/team/12 @ desktop: no [data-flag=\"nfl-team-breakdowns\"]",
+   "loads": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-team-breakdowns\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-team-breakdowns\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-team-breakdowns\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-team-breakdowns\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-team-breakdowns\"]"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "no [data-flag=\"nfl-team-breakdowns\"]"
+     ],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2883 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2883 ms; /nfl/year/1999/team/12: CLS 0.000, LCP 2581 ms",
+   "routes": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "cls": 0,
+     "lcp_ms": 2883.4264223191967,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "cls": 0,
+     "lcp_ms": 2882.59164820739,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "cls": 0,
+     "lcp_ms": 2581.287,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/nflTeamBreakdowns.test.ts"
+   ],
+   "naming": [
+    "astro/test/nflTeamBreakdowns.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "6fe8143e4aef01c285e777e9bbc0adb56c91663a",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50973099216"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    906
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-22T04:58:59.250Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2025-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2025/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2025-team-12/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-26/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-26/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-2026-team-26/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/2026/team/26",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-2026-team-26/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-year-1999-team-12/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-year-1999-team-12/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-year-1999-team-12/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/year/1999/team/12",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-year-1999-team-12/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "failing",
+ "verdict_digest": "e006e6fa064dff8601aa65f2a014d5e694b695e6a73cd1f441ed2585664b3bd5"
+}
