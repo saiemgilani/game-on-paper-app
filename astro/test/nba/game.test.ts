@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { fromDataApi, fromProcessor, parseLinescores, parseRecord } from '../../src/resources/nbaGame';
 import type { NbaPlay } from '../../src/resources/nbaGame';
-import { biggestPlays, dash, orderPlayers, shotsOf, wpChartPlays } from '../../src/nba/data/game';
+import { biggestPlays, dash, isSettle, orderPlayers, shotsOf, wpChartPlays } from '../../src/nba/data/game';
 import { sanityGate } from '../../src/routes/basketball/game';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/nba/${name}.json`, import.meta.url)).toString());
@@ -209,7 +209,7 @@ describe('pure helpers', () => {
     });
     test('biggestPlays skips the first play and the period-end and game-end settle rows', () => {
         const mk = (n: number, typeText: string, wpDelta: number): NbaPlay => ({ ...proc.plays[10], n, id: String(n), typeText, wpDelta });
-        const plays = [mk(1, 'Jumpball', 0.9), mk(2, 'End Period', -0.8), mk(3, 'End Game', 0.7), mk(4, 'Jump Shot', 0.1), mk(5, 'Jump Shot', -0.2)];
+        const plays = [{ ...mk(1, 'Jumpball', 0.9), opening: true as const }, mk(2, 'End Period', -0.8), mk(3, 'End Game', 0.7), mk(4, 'Jump Shot', 0.1), mk(5, 'Jump Shot', -0.2)];
         expect(biggestPlays(plays).map((p) => p.n)).toEqual([5, 4]);
         const top = biggestPlays(proc.plays);
         expect(top.some((p) => p.n === 1 || p.typeText === 'End Period' || p.typeText === 'End Game')).toBe(false);
@@ -257,7 +257,8 @@ describe('plays are read in the order they were played', () => {
         expect(at).toEqual([...at].sort((a, b) => a - b));
         const wp = new Map(rows.play_wp.map((r: any) => [r.game_play_number, r.home_win_prob]));
         for (const p of g.plays) expect(p.homeWinProb).toBe(wp.get(p.n));
-        expect(wpChartPlays(g)).toHaveLength(rows.pbp.length);
+        const drawn = [...rows.pbp].sort((a: any, b: any) => a.order_index - b.order_index).map((r: any) => wp.get(r.game_play_number));
+        expect(wpChartPlays(g).map((r) => r.winProbability.before)).toEqual(drawn);
         expect(sanityGate(rows, 'nba')).toBeNull();
     });
     test.each([
@@ -268,6 +269,13 @@ describe('plays are read in the order they were played', () => {
         const g = fromDataApi(changed, 'nba');
         expect(g.plays.map((p) => p.n)).toEqual(rows.pbp.map((r: any) => r.game_play_number).sort((a: number, b: number) => a - b));
         expect(stepsBack(g.plays)).toBe(13);
+    });
+    test('the opening play is the first one played, whatever ESPN numbered it', () => {
+        // mutation: ESPN's numbers 1 and 2 swapped, each play keeping its own win probability
+        const swap = (r: any) => ({ ...r, game_play_number: ({ 1: 2, 2: 1 } as Record<number, number>)[r.game_play_number] ?? r.game_play_number });
+        const g = fromDataApi({ ...rows, pbp: rows.pbp.map(swap), play_wp: rows.play_wp.map(swap) }, 'nba');
+        expect(g.plays.slice(0, 2).map((p) => [p.n, isSettle(p)])).toEqual([[2, true], [1, false]]);
+        expect(g.plays.filter((p) => p.opening)).toHaveLength(1);
     });
     test('the sanity gate judges the last play in that order', () => {
         // mutation: the final buzzer numbered first, as ESPN numbers other plays out of place; its order_index still says last
