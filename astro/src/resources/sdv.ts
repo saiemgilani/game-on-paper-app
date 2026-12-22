@@ -20,7 +20,7 @@ import { conferenceOptions, type ConferenceOption } from '../utils/conferenceFil
 import { FPI_WEEK_COLUMNS, type FpiWeek } from '../utils/pregameModels';
 import { LADDER_FIRST_SEASON, LADDER_SELECT, type LadderTeamRow } from '../utils/conferenceLadder';
 
-import { readTable, requestTable, requestPlayerIdentity, retrieveRowsFrom, type SdvPin } from './sdv/transport';
+import { readTable, requestTable, requestPlayerIdentity, requestPlayerPage, retrieveRowsFrom, type SdvPin } from './sdv/transport';
 import { SDVRequestError, type Row } from './sdv/response';
 import { CFB_FOURTH_DOWN_READS, DVP_METRICS, pivotDefenseVsPosition, rankCfbFourthDowns, rankNflDriveEfficiency, type BoardTeam, type DriveRow } from './sdv/rankings';
 import type { SDVCfbRating } from './sdv/predictions';
@@ -1170,6 +1170,40 @@ export async function retrievePlayer(espnId: string, league: League = 'cfb'): Pr
         source: leagueSource(league), cacheTTL: 86_400, timeoutMs: PLAYER_READ_TIMEOUT_MS,
     }));
     return player as SDVPlayer | null;
+}
+
+/** A player page's own reads: the identity, every season row, and the season's games and splits. */
+export interface SDVPlayerPage {
+    player: SDVPlayer
+    seasons: any[]
+    games: any[]
+    splits: SDVPlayerSplit[]
+}
+
+//: Shorter than the separate reads' timeout, since they still run after it when it fires.
+export const PLAYER_PAGE_TIMEOUT_MS = 4_000;
+
+/**
+ * `GET /players/{id}/page` (sdv-db #440): the four reads below in one call, built by the same functions there, so the
+ * rows are the same. With no `season` it is the career view: `games` and `splits` are `[]`.
+ *
+ * `null` is the API saying it has no such player. `undefined` is any other failure (an API that does not serve the
+ * route yet, a timeout, a 5xx, a malformed body): the caller makes the separate reads instead, so one bad section still
+ * degrades alone and an outage is still a 503. A season outside the league's list is `undefined` without a call: any
+ * four digits are a valid `?season=`, and each would otherwise be its own cache key and its own play-by-play query.
+ */
+export async function retrievePlayerPage(espnId: string, league: League = 'cfb', season: number | null = null): Promise<SDVPlayerPage | null | undefined> {
+    if (season !== null && !LEAGUES[league].seasons.includes(season)) return undefined;
+    try {
+        return await requestPlayerPage(`players/${espnId}/page`, {
+            source: leagueSource(league), query: new URLSearchParams(season === null ? {} : { season: String(season) }),
+            cacheTTL: 60 * 60 * 6, timeoutMs: PLAYER_PAGE_TIMEOUT_MS,
+        }) as unknown as SDVPlayerPage;
+    } catch (e) {
+        if (e instanceof SDVRequestError && e.status === 404 && /\bno \w+ player with ESPN id \d+/.test(e.message)) return null;
+        console.warn(`player page: the one-call read failed, making the separate reads: ${e}`);
+        return undefined;
+    }
 }
 
 /** Every season row the player has, all seasons -- the career roll-up needs them all. */

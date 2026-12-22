@@ -54,3 +54,16 @@ export function decodePlayer(value: unknown, endpoint: string) {
     }
     return value;
 }
+
+/** GET /players/{id}/page: the identity object and the rows of its seasons, games and splits routes, in one body. */
+export function decodePlayerPage(value: unknown, endpoint: string): { player: Row; seasons: Row[]; games: Row[]; splits: Row[] } {
+    const rows = (key: string) => {
+        const data = isRecord(value) ? value[key] : undefined;
+        if (!Array.isArray(data) || !data.every(isRecord)) throw new InvalidPayload(endpoint, `no ${key} rows in the response`);
+        return data;
+    };
+    return {
+        player: decodePlayer(isRecord(value) ? value.player : undefined, endpoint),
+        seasons: rows('seasons'), games: rows('games'), splits: rows('splits'),
+    };
+}

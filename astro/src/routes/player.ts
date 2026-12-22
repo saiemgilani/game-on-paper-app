@@ -12,9 +12,9 @@ import type { AstroGlobal } from 'astro';
 import { leaguePath, type League } from '../utils/league';
 import { GAME_PERCENTILE_MIN_PLAYS, NO_COHORT, seasonGamePercentileGroup, isEspnAthleteId, isGsisId, PLAYER_NAME_FIELD, type GameLadderCohort, type PlayerCategory, type PlayerGameRow, type SeasonRow } from '../utils/players';
 import {
-    resolveEspnAthleteId, retrievePlayer, retrievePlayerSeasons, retrievePlayerGames, retrievePlayerSplits,
+    resolveEspnAthleteId, retrievePlayer, retrievePlayerPage, retrievePlayerSeasons, retrievePlayerGames, retrievePlayerSplits,
     retrieveNflEspnGameIds, retrievePlayerGamePercentiles, retrievePlayerSplitPercentiles, retrieveTeamSummaries, retrieveRankedRows, retrievePlayerPassPlays, retrievePlayerUsage,
-    PLAYER_READ_TIMEOUT_MS, type SDVPlayer, type SDVPlayerSplit, type SDVTeamSummary,
+    PLAYER_READ_TIMEOUT_MS, type SDVPlayer, type SDVPlayerPage, type SDVPlayerSplit, type SDVTeamSummary,
 } from '../resources/sdv';
 
 /**
@@ -175,9 +175,12 @@ export async function preparePlayer(Astro: AstroGlobal, league: League): Promise
     // exist would be indexed as a thin page. A read that THROWS is a different
     // thing and answers differently (503, see `PlayerPrep`); either way it is
     // uncacheable, so neither can freeze a real player's page.
+    // The one-call read brings the sections' rows with the identity; when it could not
+    // answer (`undefined`), the identity and the sections are read on their own.
+    const page = await retrievePlayerPage(id, league, season);
     let player: SDVPlayer | null = null;
     try {
-        player = await retrievePlayer(id, league);
+        player = page === undefined ? await retrievePlayer(id, league) : page?.player ?? null;
     } catch (e: any) {
         console.error(`ERROR while loading player ${id}: ${e}, ${e?.stack}`);
         uncacheable(Astro);
@@ -194,7 +197,7 @@ export async function preparePlayer(Astro: AstroGlobal, league: League): Promise
         return { notFound: true };
     }
     // no `?season=` is not "the latest season": it is the career view
-    const { sections, degraded } = await loadPlayerSections(player, season, league, Astro.locals);
+    const { sections, degraded } = await loadPlayerSections(player, season, league, Astro.locals, page ?? undefined);
     // A page rendered around a failed read is served, but never cached: frozen
     // for the TTL it would keep saying "unavailable" long after the upstream
     // recovered (CodeRabbit on #267). The reads are made HERE, not in the page
@@ -261,16 +264,17 @@ export async function loadSplitBreaks(season: number, league: League, group: str
  * Every section's read, settled independently: `Promise.all` would let one
  * upstream hiccup reject the lot and blank a page whose other sections were
  * fine. The career view needs only the season rows; the season-only reads are
- * not made at all rather than made and thrown away.
+ * not made at all rather than made and thrown away. `page` is the one-call read's
+ * answer: its season, game and split rows are used instead of reading them again.
  */
 export async function loadPlayerSections(player: SDVPlayer, season: number | null, league: League,
-    locals: { preview?: boolean; flagOverrides?: Record<string, boolean> } = {}):
+    locals: { preview?: boolean; flagOverrides?: Record<string, boolean> } = {}, page?: SDVPlayerPage):
     Promise<{ sections: PlayerSections, degraded: boolean }> {
-    const seasons = retrievePlayerSeasons(player.espn_id, league);
+    const seasons: Promise<SeasonRow[]> = page ? Promise.resolve(page.seasons) : retrievePlayerSeasons(player.espn_id, league);
     const reads = await Promise.allSettled(([
         seasons,
-        season === null ? Promise.resolve([]) : retrievePlayerGames(player.espn_id, season, league),
-        season === null ? Promise.resolve([]) : retrievePlayerSplits(player.espn_id, season, league),
+        season === null ? Promise.resolve([]) : page ? Promise.resolve(page.games) : retrievePlayerGames(player.espn_id, season, league),
+        season === null ? Promise.resolve([]) : page ? Promise.resolve(page.splits) : retrievePlayerSplits(player.espn_id, season, league),
         season !== null && league === 'nfl' ? retrieveNflEspnGameIds(season) : Promise.resolve({}),
         // a not-yet-deployed percentiles route is a 404 -> {}, not a failure
         // the ladder's cohort is that season's roster group, so it waits on the seasons read
