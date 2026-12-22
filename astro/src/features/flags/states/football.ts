@@ -1,6 +1,8 @@
 import type { FeatureState } from '../types';
 
 export const football = {
+    // Team EPA history: four seasons of offense, defense and net special teams with each game's box values.
+    'team-epa-timeline': 'preview',
     // The rebuilt game page (#189) AND play marks (#187): public traffic gets
     // the frozen pre-v2 snapshot (components/game/classic/); the preview cookie
     // renders the new tree. Promote by flipping to 'on' and deleting classic/.

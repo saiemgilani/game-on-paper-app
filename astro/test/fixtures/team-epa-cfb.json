@@ -1,0 +1,396 @@
+{
+  "schedule": [
+    {
+      "game_id": 401752665,
+      "start_date": "2025-08-30T19:30:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 52,
+      "home_team": "Florida State",
+      "away_id": 333,
+      "away_team": "Alabama"
+    },
+    {
+      "game_id": 401752681,
+      "start_date": "2025-09-06T23:45:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 333,
+      "home_team": "Alabama",
+      "away_id": 2433,
+      "away_team": "UL Monroe"
+    },
+    {
+      "game_id": 401752696,
+      "start_date": "2025-09-13T16:00:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 333,
+      "home_team": "Alabama",
+      "away_id": 275,
+      "away_team": "Wisconsin"
+    },
+    {
+      "game_id": 401752718,
+      "start_date": "2025-09-27T23:30:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 61,
+      "home_team": "Georgia",
+      "away_id": 333,
+      "away_team": "Alabama"
+    },
+    {
+      "game_id": 401752726,
+      "start_date": "2025-10-04T19:30:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 333,
+      "home_team": "Alabama",
+      "away_id": 238,
+      "away_team": "Vanderbilt"
+    },
+    {
+      "game_id": 401752734,
+      "start_date": "2025-10-11T16:00:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 142,
+      "home_team": "Missouri",
+      "away_id": 333,
+      "away_team": "Alabama"
+    },
+    {
+      "game_id": 401752738,
+      "start_date": "2025-10-18T23:30:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 333,
+      "home_team": "Alabama",
+      "away_id": 2633,
+      "away_team": "Tennessee"
+    },
+    {
+      "game_id": 401752751,
+      "start_date": "2025-10-25T19:30:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 2579,
+      "home_team": "South Carolina",
+      "away_id": 333,
+      "away_team": "Alabama"
+    },
+    {
+      "game_id": 401752759,
+      "start_date": "2025-11-09T00:30:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 333,
+      "home_team": "Alabama",
+      "away_id": 99,
+      "away_team": "LSU"
+    },
+    {
+      "game_id": 401752765,
+      "start_date": "2025-11-15T20:30:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 333,
+      "home_team": "Alabama",
+      "away_id": 201,
+      "away_team": "Oklahoma"
+    },
+    {
+      "game_id": 401752773,
+      "start_date": "2025-11-22T19:00:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 333,
+      "home_team": "Alabama",
+      "away_id": 2197,
+      "away_team": "Eastern Illinois"
+    },
+    {
+      "game_id": 401752784,
+      "start_date": "2025-11-30T00:30:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 2,
+      "home_team": "Auburn",
+      "away_id": 333,
+      "away_team": "Alabama"
+    },
+    {
+      "game_id": 401769072,
+      "start_date": "2026-01-01T21:00:00.000Z",
+      "completed": true,
+      "season_type_id": 3,
+      "home_id": 84,
+      "home_team": "Indiana",
+      "away_id": 333,
+      "away_team": "Alabama"
+    },
+    {
+      "game_id": 401777351,
+      "start_date": "2025-12-06T21:00:00.000Z",
+      "completed": true,
+      "season_type_id": 2,
+      "home_id": 333,
+      "home_team": "Alabama",
+      "away_id": 61,
+      "away_team": "Georgia"
+    },
+    {
+      "game_id": 401779840,
+      "start_date": "2025-12-20T01:00:00.000Z",
+      "completed": true,
+      "season_type_id": 3,
+      "home_id": 201,
+      "home_team": "Oklahoma",
+      "away_id": 333,
+      "away_team": "Alabama"
+    }
+  ],
+  "boxes": [
+    {
+      "game_id": 401752665,
+      "pos_team_id": 52,
+      "EPA_overall_offense": 11.95,
+      "EPA_passing_overall": 1.42,
+      "EPA_rushing_overall": 10.52,
+      "EPA_special_teams": 1.9
+    },
+    {
+      "game_id": 401752665,
+      "pos_team_id": 333,
+      "EPA_overall_offense": -0.74,
+      "EPA_passing_overall": 0.69,
+      "EPA_rushing_overall": -1.44,
+      "EPA_special_teams": 4.87
+    },
+    {
+      "game_id": 401752681,
+      "pos_team_id": 333,
+      "EPA_overall_offense": 40.38,
+      "EPA_passing_overall": 33.93,
+      "EPA_rushing_overall": 6.45,
+      "EPA_special_teams": 0.06
+    },
+    {
+      "game_id": 401752681,
+      "pos_team_id": 2433,
+      "EPA_overall_offense": -13.71,
+      "EPA_passing_overall": -4.83,
+      "EPA_rushing_overall": -8.88,
+      "EPA_special_teams": -4.67
+    },
+    {
+      "game_id": 401752696,
+      "pos_team_id": 333,
+      "EPA_overall_offense": 15.78,
+      "EPA_passing_overall": 17.78,
+      "EPA_rushing_overall": -1.99,
+      "EPA_special_teams": 1.18
+    },
+    {
+      "game_id": 401752696,
+      "pos_team_id": 275,
+      "EPA_overall_offense": -2.39,
+      "EPA_passing_overall": -4.58,
+      "EPA_rushing_overall": 2.18,
+      "EPA_special_teams": 11.43
+    },
+    {
+      "game_id": 401752718,
+      "pos_team_id": 61,
+      "EPA_overall_offense": 4.28,
+      "EPA_passing_overall": 3.47,
+      "EPA_rushing_overall": 0.81,
+      "EPA_special_teams": 0.87
+    },
+    {
+      "game_id": 401752718,
+      "pos_team_id": 333,
+      "EPA_overall_offense": 7.37,
+      "EPA_passing_overall": 11.26,
+      "EPA_rushing_overall": -3.89,
+      "EPA_special_teams": -0.9
+    },
+    {
+      "game_id": 401752726,
+      "pos_team_id": 333,
+      "EPA_overall_offense": 22.88,
+      "EPA_passing_overall": 17.28,
+      "EPA_rushing_overall": 5.6,
+      "EPA_special_teams": -2.24
+    },
+    {
+      "game_id": 401752726,
+      "pos_team_id": 238,
+      "EPA_overall_offense": -1.91,
+      "EPA_passing_overall": -2,
+      "EPA_rushing_overall": 0.08,
+      "EPA_special_teams": 0.75
+    },
+    {
+      "game_id": 401752734,
+      "pos_team_id": 142,
+      "EPA_overall_offense": 4.01,
+      "EPA_passing_overall": -1.2,
+      "EPA_rushing_overall": 5.21,
+      "EPA_special_teams": -1.55
+    },
+    {
+      "game_id": 401752734,
+      "pos_team_id": 333,
+      "EPA_overall_offense": 4.08,
+      "EPA_passing_overall": 6.21,
+      "EPA_rushing_overall": -2.13,
+      "EPA_special_teams": -0.1
+    },
+    {
+      "game_id": 401752738,
+      "pos_team_id": 333,
+      "EPA_overall_offense": 11.14,
+      "EPA_passing_overall": 14.76,
+      "EPA_rushing_overall": -3.63,
+      "EPA_special_teams": 1.03
+    },
+    {
+      "game_id": 401752738,
+      "pos_team_id": 2633,
+      "EPA_overall_offense": 3.73,
+      "EPA_passing_overall": -6.66,
+      "EPA_rushing_overall": 10.39,
+      "EPA_special_teams": 2.3
+    },
+    {
+      "game_id": 401752751,
+      "pos_team_id": 2579,
+      "EPA_overall_offense": -6.42,
+      "EPA_passing_overall": -1.06,
+      "EPA_rushing_overall": -5.36,
+      "EPA_special_teams": 5.77
+    },
+    {
+      "game_id": 401752751,
+      "pos_team_id": 333,
+      "EPA_overall_offense": -1.6,
+      "EPA_passing_overall": 0.53,
+      "EPA_rushing_overall": -2.13,
+      "EPA_special_teams": 6.58
+    },
+    {
+      "game_id": 401752759,
+      "pos_team_id": 333,
+      "EPA_overall_offense": -1.67,
+      "EPA_passing_overall": 4.71,
+      "EPA_rushing_overall": -6.38,
+      "EPA_special_teams": -0.04
+    },
+    {
+      "game_id": 401752759,
+      "pos_team_id": 99,
+      "EPA_overall_offense": -10.99,
+      "EPA_passing_overall": -7.45,
+      "EPA_rushing_overall": -3.54,
+      "EPA_special_teams": 4.89
+    },
+    {
+      "game_id": 401752765,
+      "pos_team_id": 333,
+      "EPA_overall_offense": -1.19,
+      "EPA_passing_overall": -3.24,
+      "EPA_rushing_overall": 2.05,
+      "EPA_special_teams": -3.37
+    },
+    {
+      "game_id": 401752765,
+      "pos_team_id": 201,
+      "EPA_overall_offense": -10.45,
+      "EPA_passing_overall": -4.12,
+      "EPA_rushing_overall": -4.22,
+      "EPA_special_teams": 4.05
+    },
+    {
+      "game_id": 401752773,
+      "pos_team_id": 333,
+      "EPA_overall_offense": 22.75,
+      "EPA_passing_overall": 8.37,
+      "EPA_rushing_overall": 14.38,
+      "EPA_special_teams": -0.73
+    },
+    {
+      "game_id": 401752773,
+      "pos_team_id": 2197,
+      "EPA_overall_offense": -23.63,
+      "EPA_passing_overall": -13.46,
+      "EPA_rushing_overall": -10.17,
+      "EPA_special_teams": -6.38
+    },
+    {
+      "game_id": 401752784,
+      "pos_team_id": 2,
+      "EPA_overall_offense": -6.13,
+      "EPA_passing_overall": -8.38,
+      "EPA_rushing_overall": 2.25,
+      "EPA_special_teams": 4.58
+    },
+    {
+      "game_id": 401752784,
+      "pos_team_id": 333,
+      "EPA_overall_offense": -7.29,
+      "EPA_passing_overall": -11.55,
+      "EPA_rushing_overall": 3.03,
+      "EPA_special_teams": 2.93
+    },
+    {
+      "game_id": 401777351,
+      "pos_team_id": 333,
+      "EPA_overall_offense": -14.68,
+      "EPA_passing_overall": -8.01,
+      "EPA_rushing_overall": -6.67,
+      "EPA_special_teams": -2.95
+    },
+    {
+      "game_id": 401777351,
+      "pos_team_id": 61,
+      "EPA_overall_offense": 5.79,
+      "EPA_passing_overall": 4.87,
+      "EPA_rushing_overall": 0.93,
+      "EPA_special_teams": 3.32
+    },
+    {
+      "game_id": 401779840,
+      "pos_team_id": 201,
+      "EPA_overall_offense": -8.93,
+      "EPA_passing_overall": -3.19,
+      "EPA_rushing_overall": -5.74,
+      "EPA_special_teams": -3.28
+    },
+    {
+      "game_id": 401779840,
+      "pos_team_id": 333,
+      "EPA_overall_offense": -1.59,
+      "EPA_passing_overall": 1.51,
+      "EPA_rushing_overall": -3.09,
+      "EPA_special_teams": 2.01
+    },
+    {
+      "game_id": 401769072,
+      "pos_team_id": 84,
+      "EPA_overall_offense": 17.78,
+      "EPA_passing_overall": 11.73,
+      "EPA_rushing_overall": 6.05,
+      "EPA_special_teams": 1.57
+    },
+    {
+      "game_id": 401769072,
+      "pos_team_id": 333,
+      "EPA_overall_offense": -12.29,
+      "EPA_passing_overall": -7.04,
+      "EPA_rushing_overall": -5.24,
+      "EPA_special_teams": 2.26
+    }
+  ]
+}

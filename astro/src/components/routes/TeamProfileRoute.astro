@@ -100,6 +100,8 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
             <div class="col-lg-6 col-xs-12 mb-xs-3">
                 <h1 class="d-flex"><img class={`img-fluid team-logo-${team.id} me-2`} width="50px" src={teamLogoUrl(league, team.id, false)} alt={`ESPN team id ${team.id}`}/> <span class="ms-1">{cleanLocation(team)}</span></h1>
                 <p class="m-0 text-muted"><strong>Available Seasons:</strong> {range}{league === 'cfb' && " - Data shown is from FBS vs FBS games only."}{league === 'nfl' && " - Regular season games only."}</p>
+                {isFeatureEnabled('team-epa-timeline', Astro.locals) &&
+                    <a href={leaguePath(league, `/charts/team-epa?team=${team.id}`)}>Cumulative EPA by game</a>}
                 <!-- <p class="m-0 text-muted text-small game-context">Last updated: <abbr title="If this is more than one week out of date during the season, please let us know at @gameonpaper.com on BlueSky."><span class="game-date">{SummaryModel.last_updated}</span></abbr></p> -->
             </div>
             <div class="col-lg-6 col-xs-12 mb-xs-3">

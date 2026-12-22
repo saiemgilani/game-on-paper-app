@@ -1,0 +1,8 @@
+---
+import TeamEpaRoute from '../../../components/routes/TeamEpaRoute.astro';
+import { prepareTeamEpa } from '../../../routes/teamEpa';
+
+const data = await prepareTeamEpa(Astro, 'nfl');
+if (!data) return Astro.rewrite('/404');
+---
+<TeamEpaRoute {...data} />
