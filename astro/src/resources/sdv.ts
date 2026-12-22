@@ -223,8 +223,10 @@ export interface SDVTeamSeasonInformation {
 }
 
 export async function retrieveTeamSeasonInformation(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<SDVTeamSeasonInformation> {
-    const team = await retrieveTeam(teamId, league)
-    const { events: schedule, failed } = await retrieveTeamSchedule(season, teamId, league);
+    const [team, { events: schedule, failed }] = await Promise.all([
+        retrieveTeam(teamId, league),
+        retrieveTeamSchedule(season, teamId, league),
+    ]);
     let wins = 0;
     let losses = 0;
     let ties = 0;
