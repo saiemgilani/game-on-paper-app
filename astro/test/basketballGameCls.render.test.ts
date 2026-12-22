@@ -41,16 +41,22 @@ const prop = (island: string, key: string) => island.match(new RegExp(`&quot;${k
 const line = (island: string) => island.match(/<p class="text-small invisible">([^]*?)<\/p>/)?.[1].replace(/<!--[^]*?-->/g, '');
 
 describe('basketball game page: reserved boxes for client-only islands', () => {
-    test("the win-probability chart's fallback is its own markup: the text line in its words, then a 2:1 canvas box", async () => {
+    test('a completed game paints the GEI once before the island loads and reserves the canvas', async () => {
         prep.mockResolvedValueOnce({ game: game() });
-        const island = wpIsland(await render());
+        const html = await render();
+        const island = wpIsland(html);
         expect(island).toContain('client="only"');
-        // the chart's .row: its text line (invisible), then the canvas's 2:1 box in a w-100 column
-        expect(island).toMatch(/<div class="row" aria-hidden="true"><div><p class="text-small invisible">[^]*?<\/p><\/div><div class="w-100"><div style="aspect-ratio: 2 \/ 1"><\/div><\/div><\/div>/);
-        // on a phone the GEI line wraps to two lines: the fallback repeats it word for word, from the island's own props
+        expect(prop(island, 'staticHead')).toBe('true');
+        expect(line(island)).toBeUndefined();
+        expect(island).toContain('aspect-ratio: 2 / 1');
         const gei = Number(prop(island, 'gei')), leads = prop(island, 'leadChanges'), swing = Number(prop(island, 'maxSwingPts'));
-        expect(Number.isFinite(gei) && leads != null && Number.isFinite(swing), 'a final with the processor GEI').toBe(true);
-        expect(line(island)).toBe(`<span data-flag="bball-gei">Game Excitement Index:</span> <span class="px-1">${gei.toFixed(2)}</span> | Lead changes: ${leads} | Biggest WP swing: ${Math.round(swing)}% | Download Chart`);
+        expect(Number.isFinite(gei) && leads != null && Number.isFinite(swing)).toBe(true);
+        const before = html.slice(0, html.indexOf(island));
+        expect(before).toContain('data-flag="bball-gei"');
+        expect(before.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')).toContain(
+            `Game Excitement Index: ${gei.toFixed(2)} | Lead changes: ${leads} | Biggest WP swing: ${Math.round(swing)}% | Download Chart`);
+        expect(html.match(/id="wp-download"/g)).toHaveLength(1);
+        expect(before).toMatch(/id="wp-download"[^>]+aria-disabled="true"/);
     });
     test("'bball-gei' off: the line is the download link alone", async () => {
         prep.mockResolvedValueOnce({ game: game() });
