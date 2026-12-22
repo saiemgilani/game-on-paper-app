@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-22T23:18:33.471Z",
+ "generated_at": "2026-12-22T23:39:12.659Z",
  "base": "https://gameonpaper.com",
- "commit": "ca02ba21383dff05b73568b793d88be45bc4468d",
+ "commit": "c3f7333123594b95c508f4b6ce10b8e3050898c6",
  "previewFlags": [
   "team-epa-timeline",
   "game-story-partial",
@@ -45,6 +45,9 @@
   "game-drive-filters",
   "decision-in-team-stats",
   "cfb-ratings-shelf",
+  "team-leaders",
+  "special-teams-leaders",
+  "coach-all-time",
   "nba",
   "wnba",
   "mbb",
@@ -3139,14 +3142,14 @@
   "bball-schedule-effect": {
    "servedVersions": {
     "/mbb/team/150?season=2025#schedule-effect": [
-     "ca02ba21383dff05b73568b793d88be45bc4468d-51191937448"
+     "c3f7333123594b95c508f4b6ce10b8e3050898c6-51197673772"
     ],
     "/wbb/team/2579?season=2025#schedule-effect": [
-     "ca02ba21383dff05b73568b793d88be45bc4468d-51191937448"
+     "c3f7333123594b95c508f4b6ce10b8e3050898c6-51197673772"
     ]
    },
-   "generated_at": "2026-12-22T23:18:33.471Z",
-   "commit": "ca02ba21383dff05b73568b793d88be45bc4468d",
+   "generated_at": "2026-12-22T23:39:12.659Z",
+   "commit": "c3f7333123594b95c508f4b6ce10b8e3050898c6",
    "manifestDigest": "7634fd68c8433918d3afb067bd00fbde8237026d1c717bfd7fd1b0cafa3ee0e1",
    "method": "production-preview",
    "summary": "B1.3 (ACC-2026-0331): a Schedule effect section on /mbb and /wbb /team/[id], the football team page's panel for college basketball: how much of the season's Adj. EM is the team's own margin, its opponents and home court, with every game's line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's per-game split (sdv-py mbb_adjustment_ledger / wbb_adjustment_ledger); until that table is served there is no section. Off: no read, no section.",
