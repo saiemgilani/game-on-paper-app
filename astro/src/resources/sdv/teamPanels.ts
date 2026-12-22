@@ -7,6 +7,7 @@ import { breakdownColumns, type BreakdownRow } from '../../utils/adjustedBreakdo
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
 import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../../utils/ratingTrajectory';
 import { nflverseTeamAbbr } from '../../utils/teams';
+import { previewRelease } from './previewRelease';
 import { seasonRow } from './footballChecks';
 import { requestTable } from './transport';
 
@@ -43,10 +44,14 @@ export async function retrieveTeamAdjustedBreakdowns(season: number, teamId: str
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     try {
         const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: breakdownColumns(league).join(',') });
+        const check = league === 'nfl' ? seasonRow(season, 'team_id', teamId, breakdownColumns(league)) : undefined;
         const content = await requestTable<BreakdownRow>('adjusted_breakdowns', {
             source: leagueSource(league), query,
             cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_BREAKDOWNS_TIMEOUT_MS,
-            checkTable: league === 'nfl' ? seasonRow(season, 'team_id', teamId, breakdownColumns(league)) : undefined,
+            checkTable: check,
+        }).catch(async error => {
+            if (!check) throw error;
+            return { data: await previewRelease<BreakdownRow>(error, 'nfl-breakdowns', season, teamId, check) };
         });
         return content.data;
     } catch (e) {
@@ -66,10 +71,14 @@ export async function retrieveTeamSpecialTeamsPhase(season: number, teamId: stri
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     try {
         const query = new URLSearchParams({ season: String(season), team_id: String(teamId), select: SPECIAL_TEAMS_COLUMNS.join(',') });
+        const check = league === 'nfl' ? seasonRow(season, 'team_id', teamId, SPECIAL_TEAMS_COLUMNS) : undefined;
         const content = await requestTable<SpecialTeamsRow>('special_teams_phase', {
             source: leagueSource(league), query,
             cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_SPECIAL_TEAMS_TIMEOUT_MS,
-            checkTable: league === 'nfl' ? seasonRow(season, 'team_id', teamId, SPECIAL_TEAMS_COLUMNS) : undefined,
+            checkTable: check,
+        }).catch(async error => {
+            if (!check) throw error;
+            return { data: await previewRelease<SpecialTeamsRow>(error, 'nfl-phases', season, teamId, check) };
         });
         return content.data;
     } catch (e) {

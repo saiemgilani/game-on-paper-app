@@ -1,3 +1,4 @@
+import { wholeLedger } from '../../src/resources/sdv/collegeLedger.mjs';
 import { numericTeamFields, validPropFields } from '../../src/resources/sdv/footballFields.mjs';
 
 // These results go to public evidence. Keep only the query, status and
@@ -8,8 +9,9 @@ export async function checkSample(api, sample, getJson) {
     // Match the panel's projection (nullable columns must still exist).
     // The NFL props reader accepts multiple players per game and rejects a capped result.
     const columns = sample.columns ?? [...Object.keys(where), ...metrics];
+    const ledger = read === 'mbb/team_adjustment_ledger' || read === 'wbb/team_adjustment_ledger';
     const props = read === 'nfl/player_props';
-    const query = new URLSearchParams({ ...where, select: columns.join(','), limit: props ? '300' : '2' });
+    const query = new URLSearchParams({ ...where, select: columns.join(','), limit: props ? '300' : ledger ? '60' : '2' });
     const result = await getJson(`${api}${read}?${query}`);
     const info = { read: `${read}?${new URLSearchParams(where)}`, http: result.status };
     const fail = reason => ({ ...info, status: 'fail', reason });
@@ -20,7 +22,10 @@ export async function checkSample(api, sample, getJson) {
     const rows = result.body?.data;
     if (!Array.isArray(rows) || !rows.length) return fail('no sample row');
     if (result.body.next != null || (result.body.count != null && result.body.count !== rows.length)) return fail('incomplete sample response');
-    if (!props && rows.length !== 1) return fail('duplicate sample identity');
+    if (ledger && (result.body.next !== null || result.body.count !== rows.length || !wholeLedger(rows, season, filter.team_id))) {
+        return fail('incomplete or inconsistent college schedule ledger');
+    }
+    if (!props && !ledger && rows.length !== 1) return fail('duplicate sample identity');
     if (props && rows.length >= 300) return fail('props result reached the panel limit');
     if (rows.some(row => !row || row.season !== season || Object.entries(filter).some(([key, value]) =>
         row[key] !== value && row[key] !== String(value)))) {

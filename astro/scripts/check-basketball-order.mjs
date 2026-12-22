@@ -1,5 +1,5 @@
 // Read-only preflight for the basketball play-order migration. No credentials or response bodies in reports.
-import { verifyFinal } from './lib/basketball-order.mjs';
+import { verifyFinal, orderedCurve } from './lib/basketball-order.mjs';
 
 const token = process.env.SDV_AUTH_TOKEN;
 if (!token) throw new Error('SDV_AUTH_TOKEN required');
@@ -20,15 +20,16 @@ for (const [league, season, game] of samples) {
         const columns = 'game_play_number,home_score,away_score';
         const baseline = await read('pbp', columns);
         const ordered = await read('pbp', columns + ',order_index');
-        const wp = await read('play_wp', 'game_play_number,home_win_prob');
+        const wp = await read('play_wp', 'game_play_number,home_win_prob,wp_delta');
         const schedule = await read('schedule', 'status_type_completed,home_score,away_score');
         const result = baseline.rows && ordered.rows && wp.rows && schedule.rows?.length === 1 &&
             ordered.rows.length === baseline.rows.length
             ? verifyFinal(schedule.rows[0], ordered.rows, wp.rows, baseline.rows)
             : { passed: false, reason: 'missing or incomplete game data' };
-        const passed = result.passed;
+        const curve = result.passed ? orderedCurve(schedule.rows[0], ordered.rows, wp.rows) : null;
+        const passed = result.passed && curve === true;
         console.log(JSON.stringify({ league, season, game, baseline: baseline.http, ordered: ordered.http, wp: wp.http,
-            schedule: schedule.http, ...result, passed }));
+            schedule: schedule.http, ...result, curve, passed }));
         if (!passed) process.exitCode = 1;
     } catch {
         console.error(JSON.stringify({ league, season, game, passed: false, reason: 'request or response failed' }));

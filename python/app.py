@@ -32,6 +32,7 @@ from telemetry import TEL, stage, init_flask
 from sentry_scrub import init_sentry
 import gop_routes
 import espn_proxy
+import preview_releases
 import dq
 from football_pipeline import FootballGame
 import qa
@@ -1053,6 +1054,26 @@ def _emit_dq(game_id, game, processed_game):
         league = (getattr(g, "gop_meta", None) or {}).get("league", "cfb")
         for row in dq.build_dq_rows(processed_game, game_id, _SDV_VERSION, _SDV_SHA, league=league):
             TEL.push("dq_boxscore", row)
+
+
+@app.get("/preview-release/<panel>/<int:season>/<int:identity>")
+@require_auth_token
+def preview_release(panel, season, identity):
+    try:
+        # Preserve the spare health thread. Unlike a full game, this optional read
+        # must drop immediately on contention rather than retry a busy processor.
+        if not _HEAVY.acquire(blocking=False):
+            return jsonify({"status": "busy"}), 503, {"X-GOP-No-Retry": "1"}
+        try:
+            rows = preview_releases.panel_rows(panel, season, identity)
+        finally:
+            _HEAVY.release()
+        if rows:
+            body = orjson.dumps({"panel": panel, "data": rows, "count": len(rows), "next": None})
+            return Response(body, mimetype="application/json")
+    except Exception:
+        logging.getLogger("root").exception("Unavailable preview data")
+    return jsonify({"status": "unavailable"}), 404
 
 
 @app.route("/healthcheck", methods=["GET"])

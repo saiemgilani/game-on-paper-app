@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { firstGame, postseason, regularSeason, rowsOf } from '../scripts/lib/basketball-freshness.mjs';
+import { firstGame, postseason, producerRows, regularSeason, rowsOf } from '../scripts/lib/basketball-freshness.mjs';
 
 // SDV API field projections from the 2026-12-22 live checks. Negative cases drop rows or damage a field.
 const opener = { season: 2027, id: 401920983, game_date: '2026-11-01', status_type_completed: true, season_type: 2 };
@@ -70,4 +70,15 @@ describe('basketball producer diagnostics', () => {
         expect(postseason('nba', [schedule], [], [], []).state).toBe('missing');
         expect(postseason('nba', [schedule], [{ ...game, series_id: null }], [], []).state).toBe('unavailable');
     });
+});
+
+test('a season stamp cannot hide unusable college coach or RAPM rows', () => {
+    // 2026 WBB Data API projections captured 2026-12-22.
+    const coach = { season: 2026, team_id: 2, coach_id: 45832, coach: 'Larry Vickers', games: 32 };
+    const player = { season: 2026, player_id: '9341835', rapm_net: 19.67137785227147, off_poss: 1954, def_poss: 1954 };
+    expect(producerRows('coach_seasons', [coach])).toEqual([coach]);
+    expect(producerRows('ncaa_rapm', [player])).toEqual([player]);
+    expect(producerRows('coach_seasons', [{ ...coach, games: null }])).toBeNull();
+    expect(producerRows('ncaa_rapm', [{ ...player, rapm_net: null }])).toBeNull();
+    expect(producerRows('ncaa_rapm', [])).toEqual([]);
 });
