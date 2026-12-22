@@ -5,7 +5,7 @@ import { LEAGUES, type League, type SdvSource, leagueSource } from '../../utils/
 import { safeCachePut } from '../../utils/misc';
 import { gopStorage, wrappedFetch } from '../../utils/telemetry';
 import { type IngestStamps, purgeTarget } from '../../utils/pagePurge';
-import { decodePlayer, decodeTable, InvalidPayload, isRecord, SDVRequestError, type Row, type TableCheck, type TableBody } from './response';
+import { decodePlayer, decodePlayerPage, decodeTable, InvalidPayload, isRecord, SDVRequestError, type Row, type TableCheck, type TableBody } from './response';
 
 // the API base is per league: LEAGUES[league].sdvApiBase
 const SDV_AUTH_TOKEN = getSecret("SDV_AUTH_TOKEN")
@@ -166,11 +166,14 @@ function cohortEmpty(endpoint: string, body: string): boolean {
 }
 /** The /v1/meta tables a player route reads (sdv-db player_routes.py), for a route with no meta entry of its own:
  *  seasons the season tables, splits with a `season` the play-by-play (without one it also reads the per-game and
- *  season tables, so it is left unversioned), and for NFL also the ESPN-to-gsis crosswalk both resolve the id through
- *  (players, then rosters). A key stamped with all of them moves when any one ingests. The identity route, the game
+ *  season tables, so it is left unversioned), the one-call page every table its identity and rows come from (so a new
+ *  player's 404 is dropped by the ingest that brings him), and for NFL also the ESPN-to-gsis crosswalk they resolve the
+ *  id through (players, then rosters). A key stamped with all of them moves when any one ingests. The identity route, the game
  *  log and the ladders keep the unversioned key: they read more tables, 404 far less, or (the ladders) would recompute
  *  a season scan at every ingest. */
-const PLAYER_ROUTE_TABLES: [RegExp, string[], ((q?: URLSearchParams) => boolean)?][] = [
+const PLAYER_ROUTE_TABLES: [RegExp, string[] | ((schema: string) => string[]), ((q?: URLSearchParams) => boolean)?][] = [
+    [/^players\/[^/]+\/page$/, (schema) => ['passing', 'rushing', 'receiving', 'pbp',
+        ...(schema === LEAGUES.nfl.sdvSchema ? ['player_stats'] : ['rosters', 'player_box'])]],
     [/^players\/[^/]+\/seasons$/, ['passing', 'rushing', 'receiving']],
     [/^players\/[^/]+\/splits$/, ['pbp'], (q) => !!q?.get('season')],
 ];
@@ -178,7 +181,8 @@ const NFL_ID_TABLES = ['players', 'rosters'];
 /** The ingest stamp a read is keyed by: its own table's, or every table a player route reads (undefined, so the key
  *  stays unversioned, when meta lacks any of them). */
 export async function endpointStamp(schema: string, endpoint: string, query?: URLSearchParams): Promise<string | undefined> {
-    const route = PLAYER_ROUTE_TABLES.find(([r, , applies]) => r.test(endpoint) && (applies?.(query) ?? true))?.[1];
+    const reads = PLAYER_ROUTE_TABLES.find(([r, , applies]) => r.test(endpoint) && (applies?.(query) ?? true))?.[1];
+    const route = typeof reads === 'function' ? reads(schema) : reads;
     const tables = route && schema === LEAGUES.nfl.sdvSchema ? [...route, ...NFL_ID_TABLES] : route;
     if (!tables) return ingestStamp(schema, endpoint);
     const stamps = await Promise.all(tables.map((t) => ingestStamp(schema, t)));
@@ -366,6 +370,10 @@ export async function requestTable<T = Row>(endpoint: string, options: TableOpti
 
 export function requestPlayerIdentity(endpoint: string, options: RequestOptions<Row>) {
     return requestSDV(endpoint, options, decodePlayer);
+}
+
+export function requestPlayerPage(endpoint: string, options: RequestOptions<ReturnType<typeof decodePlayerPage>>) {
+    return requestSDV(endpoint, options, decodePlayerPage);
 }
 
 /**

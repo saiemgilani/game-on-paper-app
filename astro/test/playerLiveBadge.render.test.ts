@@ -106,6 +106,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 }));
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
+    retrievePlayerPage: async () => undefined, // the separate reads below answer
     retrievePlayer: async () => identity,
     retrievePlayerSeasons: async () => cfb.seasons.data,
     retrievePlayerGames: async () => games,

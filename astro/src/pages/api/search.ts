@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getSecret } from 'astro:env/server';
 import { env } from 'cloudflare:workers';
 import { isFeatureEnabled } from '../../utils/features';
+import { BASKETBALL_LEAGUES } from '../../utils/league';
 import { jsonResponse, safeCachePut } from '../../utils/misc';
 import { rankHits, searchQuery, type SearchRow } from '../../utils/search';
 import { wrappedFetch } from '../../utils/telemetry';
@@ -19,18 +20,21 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
  * GET /api/search?q=&league= : the header search's proxy to the Data API's entity search,
  * which needs the bearer token and locks CORS. The upstream rows are held in KV for an hour
  * per (league, query); what this viewer may follow is decided after the cache. A bad query,
- * an unknown league or any upstream failure answers [], never the upstream's own message.
+ * a league that is unknown or gated for the viewer, or any upstream failure answers [], never
+ * the upstream's own message.
  */
 export const GET: APIRoute = async ({ url, locals }) => {
     if (!isFeatureEnabled('site-search', locals)) return new Response(null, { status: 404, headers: NO_STORE });
     const q = searchQuery(url.searchParams.get('q'));
     const league = url.searchParams.get('league') ?? 'cfb';
     const nfl = isFeatureEnabled('nfl', locals);
-    if (!q || (league !== 'cfb' && league !== 'nfl') || (league === 'nfl' && !nfl)) return jsonResponse([], NO_STORE);
+    // a basketball league is searched only while its own flag shows this viewer its pages
+    const basketball = BASKETBALL_LEAGUES.find((l) => l === league && isFeatureEnabled(l, locals));
+    if (!q || !(league === 'cfb' || (league === 'nfl' && nfl) || basketball)) return jsonResponse([], NO_STORE);
     const rows = await upstream(q, league);
     // ?type= narrows the hits to one type before the cap
     const only = url.searchParams.get('type') ?? undefined;
-    return jsonResponse(rankHits(rows, { players: isFeatureEnabled('player-pages', locals), nfl, only }), NO_STORE);
+    return jsonResponse(rankHits(rows, { players: isFeatureEnabled('player-pages', locals), nfl, basketball, only }), NO_STORE);
 };
 
 async function upstream(q: string, league: string): Promise<SearchRow[]> {

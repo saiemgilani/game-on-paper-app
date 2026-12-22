@@ -32,6 +32,7 @@ vi.mock('../src/resources/sdv', async (orig) => {
     const pick = (league: string) => (league === 'nfl' ? feed.nfl : feed.cfb);
     return {
         ...real,
+        retrievePlayerPage: async () => undefined, // the separate reads below answer
         retrievePlayer: async (id: string, league = 'cfb') =>
             (feed.missing.has(id) ? null : pick(league).identity),
         retrievePlayerSeasons: async (_id: string, league = 'cfb') => pick(league).seasons.data,
