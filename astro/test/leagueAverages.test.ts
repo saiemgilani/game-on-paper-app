@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // retrieveLeagueAverages goes through requestSDV -> wrappedFetch; the KV stub always misses.
 const seen: string[] = [];
+const signals: unknown[] = [];
 let body: unknown = { count: 0, data: [] };
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
-    wrappedFetch: async (url: string) => {
+    wrappedFetch: async (url: string, init?: RequestInit) => {
         seen.push(String(url));
+        if (String(url).includes('/league_averages')) signals.push(init?.signal);
         return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
     },
 }));
@@ -31,6 +33,8 @@ describe('retrieveLeagueAverages', () => {
         expect(url.searchParams.get('category')).toBe('passing');
         expect(url.searchParams.has('level')).toBe(false);
         expect(rows).toHaveLength(3);
+        // bounded: the average row is an extra on a public board, so a stalled read must not hold the page
+        expect(signals.at(-1)).toBeInstanceOf(AbortSignal);
     });
 });
 

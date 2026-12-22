@@ -432,8 +432,9 @@ export const football = {
     // under a divider, unranked and grey). Cells keep the public boards' green to purple shading, below average included
     // (owner 2026-12-21, ACC-2026-0409). "Chart This" opens the chart builder on the sorted metric
     // (offense vs defense from a team board; Players mode from a player board, with 'chart-builder-players'), and the NFL
-    // team boards get the All NFL / AFC / NFC / division select. Off: none of it is read or rendered.
-    'leaderboards-v2': 'preview',
+    // team boards get the All NFL / AFC / NFC / division select. Off: none of it is read or rendered. On (owner 2026-12-22,
+    // with Akshay's agreement).
+    'leaderboards-v2': 'on',
     // TFD-3: the CFB scoreboard gets a sort row (live first, the default; closest projected margin; closest win %,
     // live for games in progress; a game-quality index, from current ratings) and a "red zone now" row of the games in progress with
     // the ball inside the 20 (utils/slateSort.ts, components/schedule/SchedulePage.astro). CFB only: the NFL's is

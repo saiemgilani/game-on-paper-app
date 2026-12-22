@@ -1,5 +1,5 @@
 /**
- * flagOverrides that turn off the seven football features made public on 2026-12-22. Spread it into the overrides of a
+ * flagOverrides that turn off the football features made public on 2026-12-22. Spread it into the overrides of a
  * capture written before they were public, so the capture still compares against the page it was taken from.
  */
 export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
@@ -10,9 +10,10 @@ export const FOOTBALL_DEC22_OFF: Record<string, boolean> = {
     'penalty-breakdown': false,
     'cfb-fourth-downs': false,
     'champions': false,
+    'leaderboards-v2': false,
 };
 
-/** Runs `fn` with the seven back at 'preview' in FLAGS, for what reads FLAGS directly (the sitemap, the glossary). */
+/** Runs `fn` with them back at 'preview' in FLAGS, for what reads FLAGS directly (the sitemap, the glossary). */
 export async function withFootballDec22Preview<T>(fn: () => Promise<T>): Promise<T> {
     const { FLAGS } = await import('../../src/utils/features');
     const names = Object.keys(FOOTBALL_DEC22_OFF);

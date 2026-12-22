@@ -26,12 +26,14 @@ export interface SDVLeagueAverage {
     qualifier_min: number | null
 }
 
+/** an extra table on public boards: a stalled read leaves the average row out instead of holding the page */
+const LEAGUE_AVERAGES_TIMEOUT_MS = 5_000;
 export async function retrieveLeagueAverages(season: number, filters: { entity?: 'team' | 'player'; category?: string; level?: string } = {}, league: League = 'cfb'): Promise<SDVLeagueAverage[]> {
     if (!LEAGUES[league].sdvEnabled) return [];
     // the API defaults to 1000 rows; one season across every level can run past that
     const query: Record<string, string> = { season: String(season), limit: '5000' };
     for (const [k, v] of Object.entries(filters)) if (v) query[k] = v;
-    const content = await requestTable<SDVLeagueAverage>('league_averages', { source: leagueSource(league), query: new URLSearchParams(query), cacheTTL: 60 * 60 * 24 });
+    const content = await requestTable<SDVLeagueAverage>('league_averages', { source: leagueSource(league), query: new URLSearchParams(query), cacheTTL: 60 * 60 * 24, timeoutMs: LEAGUE_AVERAGES_TIMEOUT_MS });
     return content.data;
 }
 
