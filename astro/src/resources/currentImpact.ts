@@ -1,7 +1,8 @@
 /**
  * The Data API read behind the player page's Season impact / Current impact rows (BB-G56, behind 'bball-current-impact';
  * the WNBA's behind 'wnba-current-impact', NM-0407): the games schema's `current_impact` (BB-D39; the WNBA's at SDs fit
- * on WNBA seasons), one row per player per `as_of` date (opening night, then every 7 days), keyed by the stats.nba.com /
+ * on WNBA seasons), one row per player per `as_of` date (opening night, then every 7 days, and in the season being
+ * played the day after the latest game), keyed by the stats.nba.com /
  * stats.wnba.com person id. Current impact is his expected impact as of that date, from games before it; the
  * page reads the season's latest `as_of` row. Season impact (BB-D38's `reml_rapm` trio) rides on the `player_impact` row
  * the Impact panel already reads (resources/playerImpact.ts). Every number is the producer's (rule B6).
@@ -10,8 +11,9 @@ import { retrieveRowsFrom } from './sdv';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import type { BasketballLeague } from '../utils/league';
+import { boardChecks } from './sdv/rowChecks';
 
-/** The ratings move once a week: the season pages' window is plenty. */
+/** The ratings move once a day at most: the season pages' window is plenty, and the read's cache key carries the ingest stamp. */
 const TTL = 6 * 60 * 60;
 /** The first season BB-D38 / BB-D39 build: 2006-07 for the NBA, 2007 for the WNBA (both `season` 2007). */
 export const CURRENT_IMPACT_FIRST_SEASON = 2007;
@@ -43,4 +45,41 @@ export interface CurrentImpactRow {
 export function retrieveCurrentImpact(league: BasketballLeague, season: number, personId: number): Promise<CurrentImpactRow[]> {
     return retrieveRowsFrom<CurrentImpactRow>(BASKETBALL[league].gamesSource, 'current_impact',
         { season: String(season), player_id: String(personId), order: '-as_of', limit: '1' }, TTL, true, NBA_READ_TIMEOUT_MS);
+}
+
+/** The players' names and teams The Daily prints, from the season's `player_impact` rows (every rated player who has played). */
+export interface RatedPlayer { player_id: number; player_name: string | null; team_abbreviation: string | null; teams: string | null }
+export interface ImpactUpdate {
+    /** the latest rating date, and the one before it; null when the season has none, or only opening night's */
+    asOf: string | null;
+    previous: string | null;
+    now: CurrentImpactRow[];
+    before: CurrentImpactRow[];
+    players: RatedPlayer[];
+}
+/** Over a season's players (582 in 2025-26): a read that fills it may have dropped some. */
+const UPDATE_CAP = 2000;
+
+/**
+ * The season's last two rating dates, every player on each (The Daily, 'bball-daily'). Strict: any failed read throws, since
+ * half an update would read as nobody having moved. Call only when hasCurrentImpact.
+ */
+export async function retrieveImpactUpdate(league: BasketballLeague, season: number): Promise<ImpactUpdate> {
+    const s = String(season);
+    const read = <T>(table: string, q: Record<string, string>, check: Parameters<typeof retrieveRowsFrom>[6]) =>
+        retrieveRowsFrom<T>(BASKETBALL[league].gamesSource, table, { season: s, ...q }, TTL, true, NBA_READ_TIMEOUT_MS, check);
+    const day = async (q: Record<string, string>) => (await read<{ as_of: string }>('current_impact', { ...q, select: 'as_of', order: '-as_of', limit: '1' }, boardChecks.latest))[0]?.as_of ?? null;
+    const on = async (asOf: string) => {
+        const rows = await read<CurrentImpactRow>('current_impact', { as_of: asOf, order: '-off_poss', limit: String(UPDATE_CAP) }, boardChecks.current(asOf));
+        if (rows.length >= UPDATE_CAP) throw new Error(`${league} current_impact on ${asOf} filled its ${UPDATE_CAP}-row limit`);
+        return rows;
+    };
+    const asOf = await day({});
+    const previous = asOf ? await day({ as_of__lt: asOf }) : null;
+    if (!asOf || !previous) return { asOf, previous, now: [], before: [], players: [] };
+    const [now, before, players] = await Promise.all([
+        on(asOf), on(previous),
+        read<RatedPlayer>('player_impact', { season_type: 'Regular Season', select: 'player_id,player_name,team_abbreviation,teams', limit: String(UPDATE_CAP) }, boardChecks.players),
+    ]);
+    return { asOf, previous, now, before, players };
 }

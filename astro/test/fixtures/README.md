@@ -2059,6 +2059,16 @@ from the Data API on 2026-11-13. Every read is season-filtered with a small limi
 **To regenerate:** rerun the reads above (season filter and limit as listed, never unfiltered), write `{nbaRates, wnbaRates,
 mbbRates, wbbRates, wnbaRates2024, wnbaFlow, wnbaFlow2024, nbaLineups, mbbLineups, reads, captured}` as JSON and gzip.
 
+## `daily-impact-update.json.gz`
+The Daily's ratings reads (`/<nba|wnba>/daily`, `retrieveImpactUpdate`), cut on 2026-12-22 from the public sportsdataverse-data release files the
+Data API loads, values unedited: `{nba, wnba}`, each `{season, asOf, previous, now, before, players}`.
+- `now` / `before`: every row of `nba_current_impact_2027.parquet` on 2026-12-21 (638) and 2026-12-15 (640), and of `wnba_current_impact_2026.parquet` on
+  2026-09-25 (238) and 2026-09-18 (234), most possessions first, the columns of `CurrentImpactRow`;
+- `players`: the Regular Season rows of `nba_player_impact_2027.parquet` (499) and `wnba_player_impact_2026.parquet` (238), the four columns the read selects.
+
+**To regenerate:** the two files per league are the assets of the `<lg>_current_impact` and `<lg>_player_impact` releases. The current NBA file is
+rebuilt every day and keeps only its latest off-cycle date, so a new cut has new dates and the numbers pinned in `basketball/daily.test.ts` move.
+
 ## `leaderboards-current-impact-2026.json.gz`
 The NBA Impact board's Season vs Current view (#463 Q18), the `data` arrays of the board's three live Data API reads of
 2026-11-13, no edits:
@@ -2815,3 +2825,18 @@ rendered cells the test types by hand change with the rows.
 
 - `season-summary-leaders.json.gz` — SportsDataverse Data API, 2026-12-21. Ohio State (CFB 194) and Kansas City (NFL 12), season 2025. First team_summaries row and team_id, player_id, season and plays from the first passing, rushing and receiving row ordered by descending plays.
 - `drive-summary-returns.json` — `espn_cfb_pbp` 2025 release file, read 2026-12-22. Games 401752665, 401752802, 401756963 and 401757261: every drive's team, start period, start and end clocks and result, and the last scoring play of each scoring drive, in the shape of the payload's `driveSummary` (`teams` holds the drive count only). **Used by:** `test/driveSummary.render.test.ts`, whose counts were made by hand from the drive lists.
+
+### NFL usage release
+`nfl-season-usage.json` contains complete player-team slices of the Data API's
+`nfl/adv_player_usage` and `nfl/usage_players` projections on 2026-12-22. The 2025
+control includes postseason and two distinct unnamed-ID credits on team 9.
+The 2026 season table predates the fix. Keep it as a negative control alongside
+the actual game rows (preseason only, regular only, and mixed).
+The corrected rows are from the nfl-data 306f7dc5 rebuild of those published game credits.
+
+### basketball-order.json
+
+The first reversed score pair and final play of NBA 401909281, with matching
+play probabilities and schedule fields, projected from the captured game in
+#940 at 413f09e27a1986102919f50a4779d68d3b50d7a6 (nba/game_401909281_api.json).
+This exercises the corrected order independently of the production column rollout.

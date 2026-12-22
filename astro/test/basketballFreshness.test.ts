@@ -1,0 +1,73 @@
+import { describe, expect, test } from 'vitest';
+import { firstGame, postseason, regularSeason, rowsOf } from '../scripts/lib/basketball-freshness.mjs';
+
+// SDV API field projections from the 2026-12-22 live checks. Negative cases drop rows or damage a field.
+const opener = { season: 2027, id: 401920983, game_date: '2026-11-01', status_type_completed: true, season_type: 2 };
+const wbit = { season: 2026, id: 401864970, game_date: '2026-03-19', status_type_completed: true, season_type: 3, tournament_id: 62 };
+const firstFour = { season: 2026, id: 401859470, game_date: '2026-03-18', status_type_completed: true, season_type: 3, tournament_id: 22 };
+const runs = ['2026-22-2617', '2026-22-2623'].map(run_id => ({ season: 2026, run_id }));
+const games = runs.map(run => ({ ...run, completed: true, game_id: firstFour.id, tournament_kind: 'ncaa' }));
+
+describe('basketball producer diagnostics', () => {
+    test('a complete empty response differs from failed, paginated, malformed and wrong-season responses', () => {
+        const empty = { count: 0, data: [], next: null };
+        expect(rowsOf(empty, 2027)).toEqual([]);
+        for (const body of [null, { ...empty, next: 'page2' }, { ...empty, count: 1 },
+            { ...empty, count: 1, data: [firstFour] }, { ...empty, count: 1, data: [null] }]) {
+            expect(rowsOf(body, 2027)).toBeNull();
+        }
+        expect(postseason('nba', null, [], [], [])).toMatchObject({ state: 'unavailable', reason: 'schedule' });
+        expect(postseason('nba', [], [], [], [])).toMatchObject({ state: 'waiting', scheduled: 0 });
+        expect(postseason('nba', [], [], [], [], true)).toMatchObject({ state: 'unavailable' });
+    });
+
+    test('only the first completed game query can use a single row with more pages', () => {
+        const page = { data: [opener], count: 2, next: 'page2' };
+        expect(firstGame(page, 2027)).toEqual([opener]);
+        expect(rowsOf(page, 2027)).toBeNull();
+        expect(firstGame(page, 2026)).toBeNull();
+        expect(firstGame({ ...page, count: 0 }, 2027)).toBeNull();
+        expect(firstGame({ ...page, data: [] }, 2027)).toBeNull();
+        expect(firstGame({ ...page, data: [opener, opener] }, 2027)).toBeNull();
+        expect(firstGame({ data: [], count: 0, next: null }, 2027)).toEqual([]);
+    });
+
+    test('a completed WBB regular game establishes demand for each producer independently', () => {
+        expect(regularSeason([opener], [], [])).toEqual({
+            firstCompleted: '2026-11-01', ncaa_rapm: 'missing', coach_seasons: 'missing',
+        });
+        expect(regularSeason([opener], [{ season: 2027 }], null)).toMatchObject({
+            ncaa_rapm: 'present', coach_seasons: 'unavailable',
+        });
+        expect(regularSeason([], [], []).coach_seasons).toBe('waiting');
+        expect(regularSeason(null, [], []).coach_seasons).toBe('unavailable');
+    });
+
+    test('WBIT finals and upcoming NCAA placeholders do not establish an NCAA producer gap', () => {
+        expect(postseason('wbb', [wbit], [], [], [])).toMatchObject({ state: 'waiting', scheduled: 0 });
+        const upcoming = { season: 2027, id: 401940167, game_date: '2027-03-16', status_type_completed: false, season_type: 3, tournament_id: 22 };
+        const placeholder = { season: 2027, run_id: '2027-22--1', game_id: 401940167, completed: false, tournament_kind: 'ncaa' };
+        expect(postseason('mbb', [upcoming], [placeholder], [], [])).toMatchObject({
+            state: 'waiting', firstScheduled: '2027-03-16', firstCompleted: null, games: 0,
+        });
+    });
+
+    test('both sides and their team and player feeds must cover the eligible WBB game', () => {
+        expect(postseason('wbb', [firstFour, wbit], games, runs, runs)).toMatchObject({
+            state: 'present', games: 1, completed: 1, firstCompleted: '2026-03-18',
+        });
+        expect(postseason('wbb', [firstFour], [games[0], games[0]], runs, runs)).toMatchObject({ state: 'missing', missing: ['games'] });
+        expect(postseason('wbb', [firstFour], games, [runs[0]], [runs[1]])).toMatchObject({ state: 'missing', missing: ['teams', 'players'] });
+        expect(postseason('wbb', [], games, runs, runs).state).toBe('unavailable');
+        expect(postseason('wbb', [firstFour], games, null, runs).state).toBe('unavailable');
+    });
+
+    test('NBA final requires one series per game', () => {
+        const schedule = { season: 2026, id: 401869190, game_date: '2026-04-18', status_type_completed: true, season_type: 3 };
+        const series = { season: 2026, series_id: '2026-10-13' };
+        const game = { ...series, completed: true, game_id: 401869190 };
+        expect(postseason('nba', [schedule], [game], [series], [series]).state).toBe('present');
+        expect(postseason('nba', [schedule], [], [], []).state).toBe('missing');
+        expect(postseason('nba', [schedule], [{ ...game, series_id: null }], [], []).state).toBe('unavailable');
+    });
+});

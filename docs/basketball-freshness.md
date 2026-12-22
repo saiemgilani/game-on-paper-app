@@ -1,0 +1,33 @@
+# Basketball producer freshness
+
+Run `node scripts/check-basketball-freshness.mjs` from `astro/` with the read-only `SDV_AUTH_TOKEN` in your environment. The script writes one JSON line per league and season for the evidence job's expected season and the preceding season. It leaves E1 thresholds, grades and flag states unchanged.
+
+Use `sources` for HTTP status, returned row count and the table-wide UTC ingestion timestamp from SDV metadata. The type 2 query requests only the earliest completed regular season game. A recent ingestion can refresh older seasons, so compare the season rows against `firstCompleted`.
+
+- **Present** means regular season rows exist or the postseason feeds cover the eligible finals. This checks availability only. It cannot establish that every individual stat is current.
+- **Missing** means play has started and a producer lacks coverage. For the postseason, inspect `missing` to identify the affected tables.
+- **Waiting** means no eligible game has finished. A successful empty schedule has `scheduled: 0`. Future games have a `firstScheduled` date.
+- **Unavailable** means a required read failed validation, the schedule disagrees with completed producer games, or the prior control has no eligible final. Check `sources` before contacting a producer.
+
+Exit 0 covers present or waiting feeds. Exit 1 signals a producer gap. Exit 2 takes precedence for unavailable data, missing credentials or missing ingestion timestamps.
+
+## Producer triage on 2026-12-22 UTC
+
+MBB and WBB both recorded their first completed 2027 regular season games on 2026-11-01.
+
+| Producer | Last ingest UTC | 2027 rows | 2026 rows | Follow-up |
+| --- | --- | ---: | ---: | --- |
+| `wbb.ncaa_rapm` | 2026-10-12 | 0 | 4,596 | Check the season rollover and RAPM publication first. Impact, leaderboards and college scatter depend on it. |
+| `mbb.coach_seasons` | 2026-12-13 | 0 | 363 | Verify the coach season job includes 2027. |
+| `wbb.coach_seasons` | 2026-12-13 | 0 | 358 | Verify the coach season job includes 2027. |
+| `mbb.ncaa_rapm` | 2026-12-22 | 5,141 | 4,974 | Healthy comparison. |
+
+Only completed type 3 games count toward playoff coverage. College schedules must also identify NCAA tournament 22. Other postseason events and future bracket placeholders cannot establish a gap. Each NCAA final needs both team run IDs. Each NBA final needs a series ID. Each matched ID needs both team and player rows.
+
+| Postseason feeds | Ingest UTC (games / teams / players) | 2027 schedule | 2026 first final and coverage |
+| --- | --- | --- | --- |
+| `wbb.tournament_run_*` | 2026-12-21 / 2026-11-26 / 2026-11-26 | Starts 2027-03-17, no finals | 2026-03-18, 67/67 |
+| `mbb.tournament_run_*` | 2026-12-21 / 2026-11-26 / 2026-11-26 | Starts 2027-03-16, no finals | 2026-03-17, 67/67 |
+| `nba.playoff_series_*` | 2026-12-15 / 2026-12-15 / 2026-12-15 | HTTP 200, no games listed | 2026-04-18, 85/85 |
+
+Recheck each postseason feed after its first eligible final. Confirm the regular season gaps clear after the producers publish and rerun the existing evidence checks before any release decision.
