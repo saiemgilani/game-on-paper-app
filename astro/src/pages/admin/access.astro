@@ -4,6 +4,7 @@ export const prerender = false;
 import GenericPage from '../../layouts/GenericPage.astro';
 import { isAdminOwner } from '../../utils/adminAuth';
 import { isFeatureEnabled } from '../../utils/features';
+import { accessSources, sourceRows } from '../../admin/accessSources';
 import { PRO_ADDONS } from '../../utils/pro';
 import { audiences, inspect, samples, selection, surfaces } from '../../admin/accessPolicy';
 
@@ -23,6 +24,11 @@ const labels = { public: 'Live flags', preview: 'Preview flags', launch: 'Previe
 const rows = samples.map(sample => ({
     sample, results: audiences.map(tier => ({ tier, ...inspect(sample, { ...view, tier }) })),
 }));
+// Keep private store reads opt-in. This view never mints a tier or reads a customer.
+const checkParams = new URLSearchParams(params);
+if (selected) checkParams.set('page', selected.path);
+checkParams.set('sources', 'check');
+const sources = query.get('sources') === 'check' ? sourceRows(await accessSources()) : null;
 const title = 'Route access';
 ---
 <GenericPage title="Route access | Game on Paper" subtitle={title} slug="/admin/access" breadcrumbs={[]} noAnalytics>
@@ -30,6 +36,22 @@ const title = 'Route access';
         <a class="text-reset" href="/admin?admin_view=preview">← Admin</a>
         <h1 class="h2 mt-3">{title}</h1>
         <p>Compare plans using the same feature and subscription rules as the site. Previews are read-only and never use a customer account.</p>
+        <section id="sources" aria-labelledby="source-heading" class="mb-4">
+            <h2 id="source-heading" class="h5">Paid report availability</h2>
+            <p class="small">Check the sample reports separately from plan access. A file can exist even when the page cannot display it.</p>
+            <a class="btn btn-sm btn-outline-secondary" href={'/admin/access?' + checkParams + '#sources'}>
+                {sources ? 'Check again' : 'Check report sources'}
+            </a>
+            {sources && <>
+                <dl class="row mt-3 mb-1">
+                    {sources.map(row => <>
+                        <dt class="col-7">{row.name}</dt>
+                        <dd class="col-5">{row.status}</dd>
+                    </>)}
+                </dl>
+                <p class="small">MBB reports can use the previous season during rollover. The cap check accepts the last readable copy for up to 24 hours. Verify allowed and restricted views before launch.</p>
+            </>}
+        </section>
         <form method="get" class="row g-3 align-items-end mb-4">
             <input type="hidden" name="admin_view" value="preview" />
             {selected && <input type="hidden" name="page" value={selected.path} />}
@@ -86,6 +108,12 @@ const title = 'Route access';
     </main>
 </GenericPage>
 <style>
+    /* The fixed footer buttons cover the plan and add-on controls on short screens.
+       Keep both in the document flow on this owner-only page. */
+    :global(#feedback-open), :global([data-admin-preview]) {
+        position: static !important;
+        margin: 1rem;
+    }
     .chosen { background: rgba(55, 143, 217, .16); font-weight: 600; }
     th small { overflow-wrap: anywhere; min-width: 10rem; max-width: 24rem; }
     td { white-space: nowrap; }

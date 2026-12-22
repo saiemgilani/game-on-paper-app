@@ -29,7 +29,7 @@ test('the comparison covers all tiers, uses registered flags and only fixed inte
 test('plan and add-on policy stays aligned with actual Pro route gates', () => {
     for (const tier of ['analyst', 'pro', 'agency', 'program'] as const) {
         for (const s of samples.filter(s => s.path.startsWith('/pro'))) {
-            for (const addons of [[], ['portal'], ['dossier']] as Selection['addons'][]) {
+            for (const addons of [[], ['portal'], ['dossier'], ['portal', 'dossier']] as Selection['addons'][]) {
                 expect(inspect(s, { ...guest, tier, addons }).access === 'Open', s.path)
                     .toBe(proAllows({ tier, addons, expires: '2099-01-01' }, s.path));
             }
@@ -93,6 +93,10 @@ test('admin-access is owner only even with the flag on', async () => {
     const response = await render(allowed);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     const doc = new JSDOM(await response.text()).window.document;
+    const check = new URL(doc.querySelector<HTMLAnchorElement>('#sources a')!.href, 'https://gameonpaper.com');
+    expect(check.searchParams.get('sources')).toBe('check');
+    expect(check.searchParams.get('page')).toBe('/pro/market');
+    expect(doc.querySelector('#sources dl')).toBeNull();
     expect(doc.querySelectorAll('tr[data-route]')).toHaveLength(samples.length);
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
     expect(doc.querySelector('h1')?.textContent).toBe('Route access');
