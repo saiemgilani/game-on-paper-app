@@ -5,7 +5,7 @@ import { coverage } from './lib/evidence-coverage.mjs';
 const [published, source, revision, selection] = process.argv.slice(2);
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const run = read(source);
-const { missing, mismatched } = coverage(read(published), run, revision);
+const { missing, mismatched } = coverage(read(published), run, revision, !!selection?.trim());
 for (const [name, entry] of Object.entries(run.flags)) {
     const card = read(join(dirname(published), name, 'evidence.json'));
     if (card.flag !== name || card.commit !== revision || card.generated_at !== entry.generated_at

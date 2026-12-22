@@ -71,8 +71,12 @@ test('a partial refresh retains the prior card revision and reports missing card
     expect(await evidenceRevision(entry, manifest, entry.commit)).toBe('');
     expect(await evidenceRevision(entry, manifest, '76203819')).toBe('Different revision');
     expect(await evidenceRevision(entry, { ...manifest, routes: [] })).toBe('Inputs changed');
-    vi.stubGlobal('fetch', async () => Response.json({ workflow_runs: [{ status: 'pending' }, { status: 'in_progress' }] }));
+    const feed = vi.fn(async (_url: string) => Response.json({ workflow_runs: [
+        { status: 'pending', head_branch: 'main' }, { status: 'in_progress', head_branch: 'manual' },
+    ] }));
+    vi.stubGlobal('fetch', feed);
     expect(await evidenceQueue()).toBe('Running and queued');
+    expect(new URL(feed.mock.calls[0][0]).searchParams.has('branch')).toBe(false);
     vi.stubGlobal('fetch', async () => new Response(null, { status: 403 }));
     expect(await evidenceQueue()).toBe('Queue unavailable');
 });

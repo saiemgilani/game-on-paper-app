@@ -254,10 +254,13 @@ jobs:
               done
               # screenshots are shared between flags: overwrite this run's routes, keep the rest
               if [ -d "$src/shots" ]; then cp -r "$src/shots/." "$wt/flag-evidence/shots/"; fi
-              node -e '
-                const fs = require("fs"), path = require("path"), dir = process.argv[1], run = require(process.argv[2]);
+              node --input-type=module -e '
+                import fs from "node:fs";
+                import path from "node:path";
+                import { mergePreviewIndex } from "./astro/scripts/lib/evidence-coverage.mjs";
+                const dir = process.argv[1], run = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
                 const old = fs.existsSync(path.join(dir, "index.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "index.json"))) : { flags: {} };
-                fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify({ ...run, flags: { ...old.flags, ...run.flags } }, null, 1) + "\n");
+                fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify(mergePreviewIndex(old, run), null, 1) + "\n");
               ' "$wt/flag-evidence" "$src/index.json"
             fi
             verify

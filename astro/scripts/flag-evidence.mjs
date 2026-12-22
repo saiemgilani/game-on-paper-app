@@ -80,6 +80,7 @@ const wanted = opt.flags ? opt.flags.split(',').map((s) => s.trim()).filter(Bool
 const missing = wanted.filter((f) => !FLAG_EVIDENCE[f]);
 if (missing.length) { console.error(`not in the manifest: ${missing.join(', ')}`); process.exit(2); }
 const flags = wanted.filter((f) => FLAGS[f] === 'preview');
+if (opt.flags && !flags.length) { console.error('No preview flags selected'); process.exit(2); }
 // none left in preview (all promoted): an empty index, so the published set empties too
 if (!flags.length) say('no preview flag to check');
 const entries = Object.fromEntries(flags.map((f) => [f, FLAG_EVIDENCE[f]]));

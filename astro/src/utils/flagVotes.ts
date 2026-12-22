@@ -103,7 +103,7 @@ export async function evidenceQueue(): Promise<string> {
     // Read only public run metadata, concurrently with the cached index. A failed
     // status request must never prevent owners from opening the Flags tab.
     try {
-        const response = await fetch('https://api.github.com/repos/saiemgilani/game-on-paper-app/actions/workflows/flag-evidence.yml/runs?branch=main&per_page=20', {
+        const response = await fetch('https://api.github.com/repos/saiemgilani/game-on-paper-app/actions/workflows/flag-evidence.yml/runs?per_page=100', {
             headers: { 'User-Agent': 'GameOnPaper' }, signal: AbortSignal.timeout(1500),
             cf: { cacheEverything: true, cacheTtl: 60 },
         } as RequestInit);
