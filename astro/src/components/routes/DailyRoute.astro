@@ -16,7 +16,7 @@ import { LEAGUES, leaguePath } from '../../utils/league';
 import { signed1 } from '../../utils/shotQuality';
 
 interface Props { data: DailyParams }
-const { league, season, board, lines, ratings } = Astro.props.data;
+const { league, season, board, lines, ratings, tonight } = Astro.props.data;
 const cfg = basketball(league);
 const name = LEAGUES[league].shortName;
 const lp = (p: string) => leaguePath(league, p);
@@ -35,8 +35,8 @@ const lists: { id: string; label: string; rows: Mover[]; none: string }[] = rati
 const tone = (v: number) => (signed2(v).startsWith('+') ? 'hulk-text-green' : signed2(v).startsWith('−') ? 'hulk-text-purple' : 'text-muted');
 
 const darkCss = darkLogoCss(board.games.flatMap((g) => g.competitions[0].competitors.filter((c) => hasEspnLogo(c, league)).map((c) => ({ id: c.id, abbreviation: c.team?.abbreviation, season: g.season?.year }))), cfg.darkLogo);
-// as the hub: the live board names its day when that day is not tonight; a failed read names none
-const heading = board.degraded && !board.isLive ? "Today's games" : board.isLive && !board.offDay ? 'Tonight' : board.nav.label;
+// a board of any other day names it; a failed read names none
+const heading = board.degraded && !board.isLive ? "Today's games" : tonight ? 'Tonight' : board.nav.label;
 ---
 <GenericPage title={`${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">

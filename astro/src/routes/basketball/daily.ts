@@ -8,6 +8,8 @@
  * section follows that flag: a viewer it is locked for gets the Plus card and no ratings read is made for the render.
  */
 import type { AstroGlobal } from 'astro';
+import { DateTime } from 'luxon';
+import { basketball } from '../../basketball/config';
 import { proSeasonOf, type ProLeague } from '../../features/playoffPicture/basketball/standings';
 import { currentImpactFlag, hasCurrentImpact, retrieveImpactUpdate } from '../../resources/currentImpact';
 import { retrieveGameLines, type GameLineRow } from '../../resources/gameLines';
@@ -36,6 +38,9 @@ export interface DailyParams {
     /** ESPN game id -> its line; a game without one is absent */
     lines: Record<string, HubLine>;
     ratings: DailyRatings;
+    /** the live board's games are on the league's own date today: ESPN keeps last night's until about noon, and an off-season
+     *  board opens on the next season's first day */
+    tonight: boolean;
 }
 
 async function prepareRatings(Astro: AstroGlobal, league: ProLeague, season: number): Promise<DailyRatings> {
@@ -69,5 +74,6 @@ export async function prepareDaily(Astro: AstroGlobal, league: ProLeague, today 
             return { board, lines: hubLines(board, rows) };
         })(),
     ]);
-    return { league, season, ...games, ratings };
+    const day = DateTime.fromJSDate(today, { zone: basketball(league).scoreboardTimeZone }).toISODate();
+    return { league, season, ...games, ratings, tonight: games.board.isLive && games.board.day === day };
 }

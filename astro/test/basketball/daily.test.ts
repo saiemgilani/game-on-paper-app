@@ -189,6 +189,20 @@ describe('the page', () => {
             expect(res.headers.get('Cache-Control')).toBe('no-store');
         }
     });
+    test("the games are headed Tonight only on their own Eastern date: last night's and next season's name their day", async () => {
+        const heading = (html: string) => text(html.slice(html.indexOf('id="daily-games-heading"')).split('</h2>')[0].split('>')[1]);
+        serve('nba');
+        for (const [day, at, want] of [
+            ['2026-12-22', '2026-12-22T17:00:00Z', 'Tonight'],
+            ['2026-12-22', '2026-12-23T04:30:00Z', 'Tonight'],  // 11:30 PM ET, already tomorrow in UTC
+            ['2026-12-21', '2026-12-22T15:30:00Z', 'Monday, December 21'],
+            ['2027-05-08', '2026-12-22T15:30:00Z', 'Saturday, May 8'],
+        ] as const) {
+            vi.setSystemTime(new Date(at));
+            sb.mockResolvedValue({ day, events: events('nba'), degraded: false });
+            expect(heading((await page('nba')).html), `${day} at ${at}`).toBe(want);
+        }
+    });
     test('ESPN down: the scoreboard says so and the ratings still show', async () => {
         serve('nba');
         sb.mockResolvedValue({ day: DAY.nba, events: [], degraded: true });
