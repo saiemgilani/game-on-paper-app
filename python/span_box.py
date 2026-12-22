@@ -20,6 +20,8 @@ import logging
 import polars as pl
 from sportsdataverse.cfb.cfb_opponent_adjust import flag_garbage_time
 
+from span_box_columns import UNREAD
+
 _PERIODS = {
     "q1": [1],
     "q2": [2],
@@ -72,6 +74,13 @@ def _plays_frame(game):
     return plays if isinstance(plays, pl.DataFrame) else None
 
 
+def window_frame(frame):
+    """``frame`` without the columns the per-window code never reads (about two thirds
+    of them): each window filters and re-aggregates the frame, so its width is most of
+    the cost. A column UNREAD does not list is kept."""
+    return frame.drop([c for c in frame.columns if c in UNREAD])
+
+
 def spanned_box(game, raw_span):
     """Recompute advBoxScore over the window. Returns (box_dict, key) or (None, None)
     when the span is invalid or selects no plays (caller keeps the full box)."""
@@ -82,7 +91,7 @@ def spanned_box(game, raw_span):
     if frame is None:
         return None, None
     key, expr = parsed
-    box = _box_for(game, frame, expr)
+    box = _box_for(game, window_frame(frame), expr)
     return (box, key) if box is not None else (None, None)
 
 
@@ -111,7 +120,7 @@ def non_garbage_box(game):
     flagged = flag_garbage_time(frame)
     if not flagged["garbage_time"].any():
         return None
-    kept = flagged.filter(~pl.col("garbage_time")).drop("garbage_time")
+    kept = window_frame(flagged.filter(~pl.col("garbage_time")).drop("garbage_time"))
     return game.create_box_score(kept) if kept.height else None
 
 
@@ -124,6 +133,7 @@ def all_span_boxes(game):
     frame = _plays_frame(game)
     if frame is None:
         return {}
+    frame = window_frame(frame)
     out = {}
     for key in _ALL_KEYS:
         _, expr = parse_span(key)
