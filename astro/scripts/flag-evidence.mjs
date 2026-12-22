@@ -25,6 +25,8 @@ import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync, execSync, spawn } from 'node:child_process';
 import { flagHistory } from './lib/flag-history.mjs';
 import { liveGame, reviewQueue, reviewSummary, routeOrder } from './lib/evidence-review.mjs';
+import { seasonReport, seriesEvidence, wnbaEvidence } from './lib/basketball-season-report.mjs';
+import { expectedSeason } from './lib/flag-evidence-checks.mjs';
 import { checkUsage } from './lib/usage-parity.mjs';
 import { dataReadPacer } from './lib/evidence-pacing.mjs';
 import { deploymentTracker } from './lib/evidence-deployment.mjs';
@@ -180,6 +182,22 @@ if (usageRead) {
     if (Number.isInteger(usageRead.newest_season) && usageRead.newest_season > 2026) seasons.add(usageRead.newest_season);
     for (const season of seasons) usageParity.push(await checkUsage(API, season, getJson));
 }
+// A current season marker can be a placeholder. Require every eligible final and its
+// team/player rows. Keep the normal freshness grades, including previous-season warnings.
+const seriesChecks = [];
+if (flags.includes('bball-series')) {
+    for (const league of ['nba', 'mbb', 'wbb']) {
+        const current = expectedSeason(league, now);
+        for (const season of [current - 1, current]) {
+            const report = await seasonReport(league, season, current, meta, path => getJson(API + path), false);
+            seriesChecks.push(seriesEvidence(report));
+        }
+    }
+}
+const wnbaChecks = new Map();
+for (const flag of ['bball-two-for-one', 'wnba-play-styles']) {
+    if (flags.includes(flag)) wnbaChecks.set(flag, await wnbaEvidence(flag, path => getJson(API + path)));
+}
 const samples = flags.flatMap(flag => (entries[flag].samples ?? []).map(sample => ({ flag, sample })));
 const sampleResults = await pool(samples, 2, async ({ flag, sample }) => ({
     flag, result: await checkSample(API, sample, getJson),
@@ -199,6 +217,8 @@ function e1(flag) {
     const e = entries[flag];
     if (e.reads.includes(UNKNOWN)) return { status: 'fail', reason: `reads not traced yet: ${e.todo ?? 'see the manifest'}`, reads: [], releases: [] };
     const rs = e.reads.map((r) => readResults[r]);
+    if (flag === 'bball-series') rs.push(...seriesChecks);
+    if (wnbaChecks.has(flag)) rs.push(wnbaChecks.get(flag));
     if (usageRead && e.reads.includes(usageRead.read)) rs.push(...usageParity);
     rs.push(...sampleResults.filter(s => s.flag === flag).map(s => s.result));
     const rel = (e.releases ?? []).map((t) => releaseResults[t]);

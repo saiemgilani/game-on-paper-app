@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { seriesEvidence, wnbaEvidence } from '../scripts/lib/basketball-season-report.mjs';
 import { firstGame, postseason, producerRows, regularSeason, rowsOf } from '../scripts/lib/basketball-freshness.mjs';
 
 // SDV API field projections from the 2026-12-22 live checks. Negative cases drop rows or damage a field.
@@ -81,4 +82,23 @@ test('a season stamp cannot hide unusable college coach or RAPM rows', () => {
     expect(producerRows('coach_seasons', [{ ...coach, games: null }])).toBeNull();
     expect(producerRows('ncaa_rapm', [{ ...player, rapm_net: null }])).toBeNull();
     expect(producerRows('ncaa_rapm', [])).toEqual([]);
+});
+
+test('postseason evidence checks coverage even with a current-season row', () => {
+    const grade = (result: ReturnType<typeof postseason>, incomplete = false) =>
+        seriesEvidence({ league: 'wbb', season: 2026, postseason: result, incomplete }).status;
+    expect(grade(postseason('wbb', [wbit], [], [], []))).toBe('warn');
+    expect(grade(postseason('wbb', [firstFour], games.slice(1), runs, runs))).toBe('fail');
+    const complete = postseason('wbb', [firstFour], games, runs, runs);
+    expect(grade(complete)).toBe('pass');
+    expect(grade(complete, true)).toBe('fail');
+});
+
+test('WNBA sample checks schema and league ID, independent of the newest season', async () => {
+    const arike = { season: 2025, wnba_player_id: 1629481, archetype: 'heavy-minutes starter' };
+    const result = (row: object) => async () => ({ status: 200, body: { data: [row] } });
+    expect((await wnbaEvidence('wnba-play-styles', result(arike))).status).toBe('pass');
+    expect((await wnbaEvidence('wnba-play-styles', result({ ...arike, wnba_player_id: 203827 }))).status).toBe('fail');
+    expect((await wnbaEvidence('bball-two-for-one', result({ game_id: '1022600040', period: 1 }))).status).toBe('fail');
+    expect((await wnbaEvidence('bball-two-for-one', async () => ({ status: 400 })))).toMatchObject({ status: 'fail', http: 400 });
 });

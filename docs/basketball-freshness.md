@@ -31,3 +31,13 @@ Only completed type 3 games count toward playoff coverage. College schedules mus
 | `nba.playoff_series_*` | 2026-12-15 / 2026-12-15 / 2026-12-15 | HTTP 200, no games listed | 2026-04-18, 85/85 |
 
 Recheck each postseason feed after its first eligible final. Confirm the regular season gaps clear after the producers publish and rerun the existing evidence checks before any release decision.
+
+## Evidence and producer handoff
+
+The nightly `bball-series` check uses the same postseason reader for both seasons. Before the first eligible final a waiting season is a warning. Afterward, missing games, teams or player coverage fails the check. A missing ingestion stamp or incomplete page fails even if a sample row exists. The previous season is the control.
+
+For WNBA, test the player identity and the season and game projections independently. On December 22, 2026 the 2025 archetype was available for Arike Ogunbowale (1629481). The WNBA possessions projection for game 1022600040 (ESPN 401856929) still returned HTTP 400. After the producer reload, verify flagged choices and clock values on the page as well.
+
+The December 22 local WBB league RAPM candidate for 2027 covered 4,605 players with 80.87% usable possessions and a team correlation of 0.9703 across 352 teams. These are build diagnostics only. Check the published season asset and matching Data API player IDs, possession counts and estimates before approving impact, leaderboards or scatter. Keep the within-team product separate.
+
+For coach feeds, retain the previous season label until the postseason build meets the producer's 95% coverage gate. For the Latest strip, use an in-progress game and the approved preview. Match the five most recent plays and the next 30-second poll to the feed. Verify an empty response, a suspended game and the first final, including removal of the strip and termination of polling. Captured processor tests cover transitions but cannot sign off the live window.
