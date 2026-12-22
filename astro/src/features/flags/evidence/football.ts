@@ -292,6 +292,12 @@ export const football = {
         reads: ['cfb/ratings'],
         prs: [855],
     },
+    'matchup-notes-below': {
+        leagues: ['cfb', 'nfl'],
+        routes: ['/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333', '/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2', '/game/matchup'],
+        reads: [], sources: ["the page's own notes, moved (no read changes)"],
+        gates: ['owner-decision'], prs: [901],
+    },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read
         leagues: ['cfb'], routes: ['/year/2025/team/333', '/year/2025/team/2390'], reads: [],

@@ -1,9 +1,10 @@
 ---
 import PrintExport from "../PrintExport.astro";
+import MatchupNote from "../../components/game/MatchupNote.astro";
 import MatchupView from "../../components/game/MatchupView.astro";
 import MatchupBuilder from "../../components/game/MatchupBuilder.svelte";
 import GenericPage from "../../layouts/GenericPage.astro";
-import { calculatePredictedPointMargin, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, calculatePredictedWinProb, calculatePredictedTotal, SDV_RATINGS_PREDICTION_CONFIG, type SDVGame } from "../../resources/sdv";
+import { calculatePredictedPointMargin, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, calculatePredictedWinProb, calculatePredictedTotal, type SDVGame } from "../../resources/sdv";
 import { retrieveAllTeams } from "../../utils/teams";
 import DarkModeLogos from "../../components/DarkModeLogos.astro";
 import { isTeamFavorite, roundNumber } from "../../utils/misc";
@@ -18,6 +19,8 @@ type Props = MatchupParams;
 const { league, awaySeason, awayTeamId, homeSeason, homeTeamId, site = 'neutral', ratings, models } = Astro.props;
 // CFBE-2: the site selector, home field and the projected score. Off: `site` is ignored and the page is unchanged.
 const v2 = league === 'cfb' && isFeatureEnabled('cfb-matchup-builder-v2', Astro.locals);
+// ACC-2026-0410: the notes sit under the tables, so the projection leads
+const notesBelow = isFeatureEnabled('matchup-notes-below', Astro.locals);
 
 let allTeamSeasons = retrieveAllTeams(league);
 allTeamSeasons.sort((a, b) => {
@@ -70,7 +73,7 @@ const total: ReturnType<typeof calculatePredictedTotal> = v2 && ratings && homeT
 const homeName = `${homeSeason} ${homeTeamSummary?.pos_team}`, awayName = `${awaySeason} ${awayTeamSummary?.pos_team}`
 const siteLabel = site === 'home' ? `at ${homeName}` : site === 'away' ? `at ${awayName}` : 'at a neutral site'
 const siteHref = (s: string) => leaguePath(league, `/game/matchup?${new URLSearchParams({ awaySeason, awayTeamId, homeSeason, homeTeamId, ...(s === 'neutral' ? {} : { site: s }) })}`)
-const cfg = SDV_RATINGS_PREDICTION_CONFIG.cfb!
+const sample = total && { away: awayName, awayGames: total.awayGames, home: homeName, homeGames: total.homeGames }
 
 const projection = (homeTeamSummary && awayTeamSummary && predWinProb) ? {
     winner: ((predMargin || 0) > 0) ? `${homeSeason} ${homeTeamSummary.pos_team}` : `${awaySeason} ${awayTeamSummary.pos_team}`,
@@ -91,8 +94,8 @@ const canDisplayMatchupView = (awaySeason && homeSeason && awayTeamId && homeTea
         <div class="row mb-3">
             <div class="col-12 mb-xs-3">
                 <h1>Matchup Builder</h1>
-                {league === 'cfb' && <p class="m-0 text-muted">Data shown is from FBS vs FBS games only.</p>}
-                <p class="m-0 mb-2 text-muted text-small">Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>, may differ from ESPN due to data availability/quality. Note: other than for Adj EPA/Play, metrics are <strong>not</strong> adjusted for quality of opponent or garbage time.</p>
+                {!notesBelow && league === 'cfb' && <p class="m-0 text-muted">Data shown is from FBS vs FBS games only.</p>}
+                {!notesBelow && <MatchupNote kind="data" />}
             </div>
         </div>
     </div>
@@ -112,10 +115,10 @@ const canDisplayMatchupView = (awaySeason && homeSeason && awayTeamId && homeTea
                             <>
                                 <p class="mb-1 fs-5"><strong>Projected score: {awayName} {roundNumber((total.total - predMargin) / 2, 1, 1)}, {homeName} {roundNumber((total.total + predMargin) / 2, 1, 1)}</strong></p>
                                 <p class="mb-1">Total {roundNumber(total.total, 1, 1)} pts, about {roundNumber(total.plays, 0, 0)} plays a side</p>
-                                <p class="mb-1 text-muted text-small">Based on {total.awayGames} games ({awayName}) and {total.homeGames} games ({homeName}). Full-season numbers: a game these teams already played counts toward its own projection.</p>
+                                {!notesBelow && sample && <MatchupNote kind="sample" {...sample} />}
                             </>
                         )}
-                        <p class="m-0 text-muted text-small">Method: the margin is {cfg.net_points_scale.toFixed(2)} points per unit of Net Adj EPA/Play between the teams, plus {cfg.hfa_points.toFixed(2)} for the host off a neutral site. The total adds both offenses' and both defenses' Adj EPA/Play and the expected plays, each team's pace (scrimmage plays per game) pulled toward its previous season. Each team's score is half the total plus or minus half the margin. For fun -- please don't use this for anything important.</p>
+                        {!notesBelow && <MatchupNote kind="method" />}
                     </div>
                 </div>
             </div>
@@ -135,6 +138,20 @@ const canDisplayMatchupView = (awaySeason && homeSeason && awayTeamId && homeTea
     {
         canDisplayMatchupView && (
             <MatchupView awayTeamSeason={awayTeam} homeTeamSeason={homeTeam} awayTeamSummary={awayTeamSummary} homeTeamSummary={homeTeamSummary} matchupHistory={matchupHistory} models={models} />
+        )
+    }
+    {
+        notesBelow && (
+            <div class="container" data-flag="matchup-notes-below">
+                <div class="row mb-3">
+                    <div class="col-12">
+                        {league === 'cfb' && <p class="m-0 text-muted text-small">Data shown is from FBS vs FBS games only.</p>}
+                        <MatchupNote kind="data" />
+                        {sample && <MatchupNote kind="sample" {...sample} />}
+                        {v2 && canDisplayMatchupView && <MatchupNote kind="method" />}
+                    </div>
+                </div>
+            </div>
         )
     }
 </GenericPage>

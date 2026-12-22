@@ -694,6 +694,10 @@ export const football = {
     // changes nothing.
     'cfb-matchup-builder-v2': 'preview',
     // ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating
+    // ACC-2026-0410: the Matchup Builder's notes (games counted, data source, sample, method) move from above the
+    // projection to under the matchup tables, both leagues; before two team-seasons are picked they sit under the
+    // prompt. Off: the notes are where they are today.
+    'matchup-notes-below': 'preview',
     // the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts).
     // Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS
     // (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: the page byte for byte.
