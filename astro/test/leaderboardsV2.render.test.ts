@@ -92,6 +92,8 @@ const teamAvg = (league: 'cfb' | 'nfl') => indexLeagueAverages(fx[league].league
 const shades = (html: string) => Object.fromEntries(html.split('<tbody')[1].split('<tr').filter((r) => r.includes('/year/2025/team/'))
     .map((r) => [`${/\/year\/2025\/team\/\d+/.exec(r)![0]} ${/<strong>([^<]+)<\/strong>/.exec(r)?.[1] ?? ''}`, [...r.matchAll(/hulk-bg-level-(\d+)/g)].map((m) => Number(m[1]))]));
 const levels = (html: string) => Object.values(shades(html)).flat();
+// the grey table cells, wherever text-muted sits in the class list
+const greyCells = (html: string) => html.match(/<td\b[^>]*\bclass="(?:[^"]*\s)?text-muted(?=[\s"])[^>]*>/g) ?? [];
 // a team's row, and the phone copy of the sorted column in it (the first cell that carries d-md-none)
 const rowOf = (html: string, id: number) => html.split('<tr').find((r) => r.includes(`/year/2025/team/${id}"`))!;
 const phoneCell = (row: string) => /<td class="([^"]*) d-md-none"/.exec(row)![1];
@@ -165,7 +167,7 @@ describe('team boards, flag on', () => {
             expect(Object.keys(shades(on)), `${league} ${category}`).toHaveLength(fx[league].team_summaries.length);
             expect(shades(on), `${league} ${category}`).toEqual(shades(off));
             expect(levels(on).filter((l) => l <= 3).length, `${league} ${category} purple`).toBeGreaterThan(50);
-            expect(on, `${league} ${category}`).not.toContain('class="text-center text-muted');
+            expect(greyCells(on), `${league} ${category}`).toEqual([]);
             expectAligned(on);
         }
     }, 120_000);
@@ -221,7 +223,7 @@ describe('team boards, flag off', () => {
             const html = await teams(league, 'offensive', 'EPAplay_off', '?conference=afc', {});
             expect(html).not.toContain('leaderboards-v2');
             expect(html).not.toContain('>Plays</abbr>');
-            expect(html).not.toContain('class="text-center text-muted');
+            expect(greyCells(html)).toEqual([]);
             expect(html).not.toContain('Chart This');
             expect(html).not.toContain('id="lb-nfl-filter"');
             for (const r of teamReads) expect(r.extraColumns).toBeUndefined();
@@ -243,7 +245,7 @@ describe('player boards', () => {
         expect(formatPlayerMetric('passing', 'EPAplay', mean, '-')).toMatch(/^-?\d+\.\d\d$/);
         expect(html).toContain('id="lb-qualified"');
         expect(html).not.toContain('leaderboard-partial-divider');
-        expect(html).not.toContain('class="text-center text-muted');
+        expect(greyCells(html)).toEqual([]);
         expect(playerReads).toHaveLength(1);
         // ACC-2026-0409: purple below average, as with the flag off
         expect(shades(html)).toEqual(shades(await passing('?sort=EPAplay', {})));
@@ -297,7 +299,7 @@ describe('player boards', () => {
         averagesFail = true;
         const html = await passing('?sort=EPAplay&qualified=all');
         expect(html).not.toContain('leaderboard-average');
-        expect(html).not.toContain('class="text-center text-muted');
+        expect(greyCells(html)).toEqual([]);
         expect(html).not.toContain('id="lb-qualified"');
         expect(playerReads.some((r) => r.filters?.EPAplay_rank__isnull)).toBe(false);
     }, 60_000);
@@ -319,7 +321,7 @@ describe('player boards', () => {
         const html = await passing('?sort=EPAplay&qualified=all', {});
         expect(html).not.toContain('leaderboards-v2');
         expect(html).not.toContain('leaderboard-partial-divider');
-        expect(html).not.toContain('text-center text-muted');
+        expect(greyCells(html)).toEqual([]);
         expect(playerReads).toHaveLength(1);
         expect(averageReads).toEqual([]);
     }, 60_000);
