@@ -1,0 +1,517 @@
+{
+ "401752665": {
+  "teams": {
+   "52": {
+    "total_drives": 10
+   },
+   "333": {
+    "total_drives": 10
+   }
+  },
+  "chart": [
+   {
+    "team_id": "333",
+    "period": 1,
+    "result": "TD"
+   },
+   {
+    "team_id": "52",
+    "period": 1,
+    "result": "TD"
+   },
+   {
+    "team_id": "333",
+    "period": 1,
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "result": "TD"
+   },
+   {
+    "team_id": "333",
+    "period": 2,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "result": "FG"
+   },
+   {
+    "team_id": "333",
+    "period": 2,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "result": "END OF HALF"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "result": "TD"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "result": "FG"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "result": "FUMBLE"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "333",
+    "period": 4,
+    "result": "TD"
+   },
+   {
+    "team_id": "52",
+    "period": 4,
+    "result": "TD"
+   },
+   {
+    "team_id": "333",
+    "period": 4,
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "52",
+    "period": 4,
+    "result": "END OF GAME"
+   }
+  ],
+  "scores": [
+   {
+    "team_id": "333",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Ty Simpson pass complete to Josh Cuevas for 2 yds for a TD (Conor Talty KICK)"
+   },
+   {
+    "team_id": "52",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Tommy Castellanos run for 9 yds for a TD (Jake Weinberg KICK)"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "result": "TD",
+    "finishing_play": "Micahi Danzy run for 32 yds for a TD (Jake Weinberg KICK)"
+   },
+   {
+    "team_id": "52",
+    "period": 2,
+    "result": "FG",
+    "finishing_play": "Jake Weinberg 45 yd FG GOOD"
+   },
+   {
+    "team_id": "52",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "Caziah Holmes run for 4 yds for a TD (Jake Weinberg KICK)"
+   },
+   {
+    "team_id": "333",
+    "period": 3,
+    "result": "FG",
+    "finishing_play": "Conor Talty 40 yd FG GOOD"
+   },
+   {
+    "team_id": "333",
+    "period": 4,
+    "result": "TD",
+    "finishing_play": "Ty Simpson pass complete to Rico Scott for 6 yds for a TD (Conor Talty KICK)"
+   },
+   {
+    "team_id": "52",
+    "period": 4,
+    "result": "TD",
+    "finishing_play": "Gavin Sawchuk run for 14 yds for a TD (Jake Weinberg KICK)"
+   }
+  ]
+ },
+ "401752802": {
+  "teams": {
+   "127": {
+    "total_drives": 13
+   },
+   "2711": {
+    "total_drives": 12
+   }
+  },
+  "chart": [
+   {
+    "team_id": "2711",
+    "period": 1,
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "127",
+    "period": 1,
+    "result": "TD"
+   },
+   {
+    "team_id": "127",
+    "period": 1,
+    "result": "TD"
+   },
+   {
+    "team_id": "2711",
+    "period": 1,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 2,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 2,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "result": "TD"
+   },
+   {
+    "team_id": "2711",
+    "period": 2,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 2,
+    "result": "INT"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "127",
+    "period": 3,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 3,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 3,
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "127",
+    "period": 3,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 3,
+    "result": "SF"
+   },
+   {
+    "team_id": "127",
+    "period": 3,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2711",
+    "period": 3,
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "2711",
+    "period": 4,
+    "result": "Not provided"
+   },
+   {
+    "team_id": "127",
+    "period": 4,
+    "result": "Not provided"
+   },
+   {
+    "team_id": "2711",
+    "period": 4,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "127",
+    "period": 4,
+    "result": "TD"
+   },
+   {
+    "team_id": "2711",
+    "period": 4,
+    "result": "Not provided"
+   },
+   {
+    "team_id": "127",
+    "period": 4,
+    "result": "END OF GAME"
+   }
+  ],
+  "scores": [
+   {
+    "team_id": "127",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Aidan Chiles pass complete to Nick Marsh for 7 yds for a TD (Blake Sislo KICK)"
+   },
+   {
+    "team_id": "127",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "Brandon Tullis run for 12 yds for a TD (Blake Sislo KICK)"
+   },
+   {
+    "team_id": "127",
+    "period": 2,
+    "result": "TD",
+    "finishing_play": "Makhi Frazier run for 9 yds for a TD (Blake Sislo KICK)"
+   },
+   {
+    "team_id": "2711",
+    "period": 3,
+    "result": "SF",
+    "finishing_play": "Team Safety"
+   },
+   {
+    "team_id": "127",
+    "period": 4,
+    "result": "TD",
+    "finishing_play": "Tate Hallock 32 Yd Interception Return (Two-Point Pass Conversion Failed)"
+   }
+  ]
+ },
+ "401756963": {
+  "teams": {
+   "252": {
+    "total_drives": 10
+   },
+   "2116": {
+    "total_drives": 12
+   }
+  },
+  "chart": [
+   {
+    "team_id": "2116",
+    "period": 1,
+    "result": "TD"
+   },
+   {
+    "team_id": "252",
+    "period": 1,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "2116",
+    "period": 1,
+    "result": "TD"
+   },
+   {
+    "team_id": "252",
+    "period": 1,
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 2,
+    "result": "INT"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "2116",
+    "period": 2,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 2,
+    "result": "PUNT"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "result": "FG"
+   },
+   {
+    "team_id": "2116",
+    "period": 2,
+    "result": "END OF HALF"
+   },
+   {
+    "team_id": "252",
+    "period": 3,
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "result": "TD"
+   },
+   {
+    "team_id": "252",
+    "period": 3,
+    "result": "TD"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "result": "FUMBLE"
+   },
+   {
+    "team_id": "252",
+    "period": 4,
+    "result": "MISSED FG"
+   },
+   {
+    "team_id": "2116",
+    "period": 4,
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "252",
+    "period": 4,
+    "result": "FG"
+   },
+   {
+    "team_id": "2116",
+    "period": 4,
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "252",
+    "period": 4,
+    "result": "DOWNS"
+   },
+   {
+    "team_id": "2116",
+    "period": 4,
+    "result": "END OF QUARTER"
+   }
+  ],
+  "scores": [
+   {
+    "team_id": "2116",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "(09:30) Shotgun #2 T.Jackson pass complete short left to #0 D.Wade caught at BYU00, for 4 yards to the BYU00 TOUCHDOWN, clock 09:27 #16 N.Ruelas kick attempt good (H: #40 A.Venneri, LS: #47 D.Riggs)"
+   },
+   {
+    "team_id": "2116",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "(03:39) Shotgun #2 T.Jackson pass complete short left to #35 A.Addae caught at BYU05, for 20 yards to the BYU00 TOUCHDOWN, clock 03:39, 1ST DOWN #16 N.Ruelas kick attempt good (H: #40 A.Venneri, LS: #47 D.Riggs)"
+   },
+   {
+    "team_id": "252",
+    "period": 1,
+    "result": "TD",
+    "finishing_play": "(13:37) Shotgun #4 L.Martin rush middle for 1 yard gain to the UCF00 TOUCHDOWN, clock 13:34 #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "result": "TD",
+    "finishing_play": "(04:57) Shotgun #4 L.Martin rush middle for 1 yard gain to the UCF00 TOUCHDOWN, clock 04:54 #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "252",
+    "period": 2,
+    "result": "FG",
+    "finishing_play": "(00:12) #44 W.Ferrin field goal attempt from 26 yards GOOD (H: #35 S.Vander Haar, LS: #26 G.Grimes), clock 00:09"
+   },
+   {
+    "team_id": "252",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "(09:08) Shotgun #4 L.Martin rush middle for 4 yards gain to the UCF00 TOUCHDOWN, clock 08:54. The previous play is under automatic review - \"Runner broke the plane\". CALL UPHELD #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "(07:26) #40 A.Venneri punt 39 yards to the BYU45 #11 P.Kingston return 55 yards to the UCF00 TOUCHDOWN, clock 07:13 #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "2116",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "(03:28) Shotgun #35 A.Addae pass complete short left to #2 T.Jackson caught at BYU03, for 4 yards to the BYU00 TOUCHDOWN, clock 03:24 #16 N.Ruelas kick attempt good (H: #40 A.Venneri, LS: #47 D.Riggs)"
+   },
+   {
+    "team_id": "252",
+    "period": 3,
+    "result": "TD",
+    "finishing_play": "(00:57) Shotgun #47 B.Bachmeier pass complete short middle to #11 P.Kingston caught at UCF34, for 46 yards to the UCF00 TOUCHDOWN, clock 00:47, 1ST DOWN #44 W.Ferrin kick attempt good (H: #35 S.Vander Haar, LS: #26 G.Grimes)"
+   },
+   {
+    "team_id": "252",
+    "period": 4,
+    "result": "FG",
+    "finishing_play": "(03:58) #44 W.Ferrin field goal attempt from 50 yards GOOD (H: #35 S.Vander Haar, LS: #26 G.Grimes), clock 03:53"
+   }
+  ]
+ }
+}
