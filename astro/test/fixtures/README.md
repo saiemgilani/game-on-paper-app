@@ -987,9 +987,12 @@ plus `nba-open-only`, a 2026-27 game no book had closed on (`n_books` 0, every `
 **To regenerate:** re-run the reads above with a read key; finals do not change, the open-only row will (it closes).
 
 ## `hub-standouts-box.json.gz` and `hub-play-wp.json.gz`
-Real Data API rows for the league hub's "Tonight" (BB-G48), captured 2026-11-10 with the hub's own reads. No edits.
+Real Data API rows for the league hub's "Tonight" (BB-G48), captured 2026-11-10 with the hub's own reads. One edit
+(ACC-2026-0292, 2026-12-22): each box row gained `game_score`, which the hub now reads instead of computing, from sdv-db's own
+`load._with_game_score` (main ad6b1ab) over the captured columns. Every captured value is unchanged, and the box columns
+the score is made of stay in the file.
 - `hub-standouts-box.json.gz`: `{ "<league>:<game_date>": rows }`, each the answer to
-  `/v1/<league>/player_box?season=<s>&game_date=<day>&select=<the standouts columns>&order=-points&limit=200` for the four
+  `/v1/<league>/player_box?season=<s>&game_date=<day>&select=<the box-score columns>&order=-points&limit=200` for the four
   scoreboard captures' days above (`nba:2025-01-15`, `wnba:2025-08-01`, `mbb:2025-02-22`, `wbb:2026-02-07`) and the NBA's day
   before (`nba:2025-01-14`, the "no final yet" fallback).
 - `hub-play-wp.json.gz`: `{ "<ESPN game id>": [home_win_prob, ...] }`, the `home_win_prob` column of
@@ -998,7 +1001,7 @@ Real Data API rows for the league hub's "Tonight" (BB-G48), captured 2026-11-10 
 
 **Used by:** `test/basketball/hubTonight.test.ts` (BB-G48).
 
-**To regenerate:** re-run the reads above with a read key; finals do not change.
+**To regenerate:** re-run the reads above with a read key, adding `game_score` to the box select; finals do not change.
 
 ## `hub-war-leaders.json` and `hub-season-schedule.json.gz`
 Real Data API rows for the league hub's dashboards (BB-G49), captured 2026-11-10 with the hub's own reads. No edits.
@@ -1082,6 +1085,21 @@ match these rows cell for cell (the same 312 ids each, no differing value).
 
 **To regenerate:** re-read the two URLs above (Bearer key) and gzip `{ game_excitement, schedule }`. The test pins the
 312 games, the top game (401736289, GEI 11.18) and the 24 postseason games.
+## `best-games-mbb-2026.json.gz`
+`{ game_excitement, schedule }` for the whole 2025-26 men's college season, in the columns the Best Games board reads
+(ACC-2026-0407): 6,275 `game_excitement` rows (every one completed and ranked) and the season's 6,318 schedule rows. The whole
+season, so the conference filter's counts are the real ones.
+
+**Provenance (2026-12-22):** built, not captured (no Data API key where it was made), by the producer's own function on the
+published release files: `sportsdataverse.nba.nba_game_page.season_game_excitement` with `league="mbb"` over `load_mbb_pbp([2026])` and
+`load_mbb_schedule([2026])` (sdv-py main 9e8117e6; `play_by_play_2026.parquet` updated 2026-12-12T06:21:12Z,
+`mbb_schedule_2026.parquet` updated 2026-09-01T20:00:38Z). sdv-db fills `mbb.game_excitement` with the same function; the WNBA
+fixture above was checked cell for cell against it. No hand edits.
+
+**Used by:** `test/mbb/bestGamesConference.test.ts`.
+
+**To regenerate:** the WNBA file's two reads with `mbb` and `season=2026`, each with `limit=50000` (the default 1,000 rows
+would cut the season short), or the call above.
 ## `best-games-cfb-2025.json.gz`, `best-games-nfl-2025.json.gz`
 `{ game_excitement, schedule }` for the 2025 college and NFL seasons, exactly as the football Best Games boards read them
 (ACC-2026-0363, `resources/footballBestGames.ts`): college 955 `game_excitement` rows (every final with play-by-play win probability; the schedule's
@@ -1587,6 +1605,9 @@ The rated pregame projections for the schedule's projection column (Q21 on GOP#4
 (6,318 rows), kept to games with `home_team_id` or `away_team_id` 150 (Duke, 38 games, all rated). NBA (the rated prior's
 `wp_prior_exp_home_margin`, sdv-db#236) re-captured live on 2026-11-18 the same way (1,330 rows), kept to team 17 (the
 Nets, 82 games, all rated: the rated prior rates a team from opening night). No other edits. Both re-captured live on 2026-11-18 to keep `home_team_id`; every margin was unchanged.
+The MBB rows gained `result_vs_proj` on 2026-12-22 (ACC-2026-0292): sdv-db's own `season_products.with_result_vs_proj` (main
+ad6b1ab) over these rows and `game-set-mbb-2026.json.gz`'s finals (17 home, 21 away). The NBA rows have none on purpose: the
+producer grades `exp_home_margin` in every league, and the pros' column shows `wp_prior_exp_home_margin`.
 
 **Used by:** `test/bballScheduleContext.test.ts`.
 

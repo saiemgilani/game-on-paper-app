@@ -1,8 +1,10 @@
 // The pure steps of /<league>/best-games (BB-G29): join the season's game_excitement rows to its schedule, filter by
 // day range and team, order by GEI. No number is computed here: the GEI, lead changes, swing and season rank are sdv-py's.
 import type { BestGameScheduleRow, GameExcitementRow } from '../resources/bestGames';
+import type { GroupRow, TeamGroupRow } from '../resources/nbaShots';
+import { conferenceSlug, conferenceTeamIds, type ConferenceOption } from '../basketball/dashboards';
 
-/** The board's length: a season's top games, not its whole table. */
+/** The board's length: a season's top games, not its whole table. A team's own games are never cut (ACC-2026-0406). */
 export const BOARD_SIZE = 50;
 
 export interface BestGameTeam { id: string; name: string; abbr: string; score: number | null }
@@ -28,6 +30,8 @@ export interface BestGamesFilter {
     to: string | null;
     /** an ESPN team id; null for every team */
     team: string | null;
+    /** college: a conference's slug, or POWER; absent for every conference */
+    conference?: string;
 }
 
 /** Ids are bigint in one schema and integer in another: one string form at the join, never a float's "123.0". */
@@ -58,9 +62,49 @@ export function joinBestGames(excitement: GameExcitementRow[], schedule: BestGam
 
 export const isDay = (s: string | null | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
-/** The games in the day range (inclusive) that the team played, in board order. */
-export function filterBestGames(games: BestGame[], f: BestGamesFilter): BestGame[] {
-    return games.filter((g) => (!f.from || g.date >= f.from) && (!f.to || g.date <= f.to) && (!f.team || g.home.id === f.team || g.away.id === f.team));
+/**
+ * The games in the day range (inclusive) that the team played, in board order. `conferenceTeams` keeps the games with at
+ * least one of its teams, so a conference's games against anyone count, not only its league games.
+ */
+export function filterBestGames(games: BestGame[], f: BestGamesFilter, conferenceTeams?: ReadonlySet<string>): BestGame[] {
+    return games.filter((g) => (!f.from || g.date >= f.from) && (!f.to || g.date <= f.to) && (!f.team || g.home.id === f.team || g.away.id === f.team)
+        && (!conferenceTeams || conferenceTeams.has(g.home.id) || conferenceTeams.has(g.away.id)));
+}
+
+/** The conference select's value for every power conference at once (no conference has this slug). */
+export const POWER = 'power';
+const POWER_CONFERENCES = ['acc', 'big-12', 'big-east', 'big-ten', 'sec'];
+/** The Pac-12 was the sixth through 2023-24, when ten of its teams left; the league that plays from 2026-27 is not one. */
+const PAC12_LAST_POWER_SEASON = 2024;
+/** The slugs of the season's (END year) college basketball power conferences. */
+export const powerConferences = (season: number): string[] => (season <= PAC12_LAST_POWER_SEASON ? [...POWER_CONFERENCES, 'pac-12'] : POWER_CONFERENCES);
+
+/** The season's conferences for the board, from the reference rows (resources/nbaShots.ts retrieveConferenceRows). */
+export interface BoardConferences {
+    /** the power conferences together (when the season's rows have them all and one has played), then each conference A to Z */
+    options: ConferenceOption[];
+    /** the power conferences' names A to Z, played yet or not; empty when they are not offered together */
+    powerNames: string[];
+    /** an option's ESPN team ids, in the games' string form */
+    teamsOf: (slug: string) => ReadonlySet<string>;
+}
+
+/** The conferences with a team in the season's games (a conference that played none, the 2021 Ivy League, is not offered). */
+export function boardConferences(games: BestGame[], rows: { teams: TeamGroupRow[]; groups: GroupRow[] }, season: number): BoardConferences {
+    const played = new Set(games.flatMap((g) => [g.home.id, g.away.id]));
+    const names = new Map(rows.groups.map((g) => [conferenceSlug(g.group_id), g.short_name]));
+    const slugs = [...new Set(rows.teams.filter((r) => played.has(String(r.team_id))).map((r) => conferenceSlug(r.conference_id)))];
+    const options = slugs.map((slug) => ({ slug, label: names.get(slug) ?? slug })).sort((a, b) => a.label.localeCompare(b.label));
+    const power = powerConferences(season);
+    // by membership: early in a season one of them may have no ranked game yet
+    const members = new Set(rows.teams.map((r) => conferenceSlug(r.conference_id)));
+    const hasPower = power.every((s) => members.has(s)) && power.some((s) => slugs.includes(s));
+    if (hasPower) options.unshift({ slug: POWER, label: `Power ${power.length}` });
+    return {
+        options,
+        powerNames: hasPower ? power.map((s) => names.get(s) ?? s).sort((a, b) => a.localeCompare(b)) : [],
+        teamsOf: (slug) => new Set((slug === POWER ? power : [slug]).flatMap((s) => [...conferenceTeamIds(rows.teams, s)].map(String))),
+    };
 }
 
 /** Every team that played a ranked game, by name: the team select's options. */

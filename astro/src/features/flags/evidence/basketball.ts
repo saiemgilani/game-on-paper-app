@@ -43,7 +43,8 @@ export const basketball = {
 
     // ---- basketball season boards (own routes) ----
     'bball-best-games': {
-        leagues: BB, routes: ['/nba/best-games', '/mbb/best-games'], reads: games(['game_excitement', 'schedule']), prs: [470], evidence: [596],
+        leagues: BB, routes: ['/nba/best-games', '/mbb/best-games'],
+        reads: [...games(['game_excitement', 'schedule']), ...stats(['team_group_seasons', 'group_seasons'], COLLEGE)], prs: [470, 902], evidence: [596],
     },
     'bball-bracketology': {
         leagues: COLLEGE, routes: ['/mbb/bracketology', '/wbb/bracketology'],
@@ -120,12 +121,12 @@ export const basketball = {
     },
     'bball-coaches': {
         leagues: PRO, routes: ['/nba/coaches', '/wnba/coaches?season=2025'],
-        reads: stats(['coach_careers', 'coach_seasons'], PRO), prs: [470], evidence: [596],
+        reads: stats(['coach_careers', 'coach_seasons'], PRO), prs: [470, 902], evidence: [596],
     },
     // NM-0408: 2024-25, a finished college season
     'bball-college-coaches': {
         leagues: COLLEGE, routes: ['/mbb/coaches', '/mbb/coaches?season=2025', '/wbb/coaches?season=2025&board=four-factors'],
-        reads: stats(['coach_careers', 'coach_seasons'], COLLEGE), prs: [826],
+        reads: stats(['coach_careers', 'coach_seasons'], COLLEGE), prs: [826, 902],
     },
     'bball-series': {
         leagues: BB, routes: ['/nba/series?season=2025', '/nba/series/2025-11-25', '/mbb/tournaments?season=2025'],
@@ -186,7 +187,7 @@ export const basketball = {
     },
     'bball-on-off': {
         leagues: BB, routes: ['/nba/team/1610612750?season=2027', MBB_TEAM], // player_bio names a pro with no season row (routes/basketball/team.ts); college never reads it
-        reads: [...stats(['player_on_off', 'player_wowy']), ...stats(['player_bio'], PRO)], prs: [470], evidence: [596],
+        reads: [...stats(['player_on_off', 'player_wowy']), ...stats(['player_bio'], PRO)], prs: [470, 902], evidence: [596],
     },
     'bball-lineup-shotchart': {
         leagues: BB, routes: ['/nba/team/1610612751?season=2027&p=1629008&s=on', '/wbb/team/36?season=2027', MBB_TEAM],

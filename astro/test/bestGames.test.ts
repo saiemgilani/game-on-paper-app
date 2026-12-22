@@ -173,6 +173,23 @@ describe('the reads and the loader', () => {
         expect(r.matched).toBeGreaterThan(BOARD_SIZE);
         expect(r.games).toHaveLength(BOARD_SIZE);
     });
+    test("a team's season is listed whole, past the board's 50 (ACC-2026-0406)", async () => {
+        const all = joinBestGames(fixture().game_excitement, fixture().schedule);
+        const most = teamOptions(all).map((t) => ({ ...t, n: filterBestGames(all, { from: null, to: null, team: t.id }).length })).sort((x, y) => y.n - x.n)[0];
+        expect(most.n).toBeGreaterThan(BOARD_SIZE);
+        const { astro } = fakeAstro(`/wnba/best-games?season=2025&team=${most.id}`);
+        const r = await prepareBestGames(astro, 'wnba', MARCH) as any;
+        expect([r.games.length, r.matched]).toEqual([most.n, most.n]);
+        const html = await container.renderToString(BestGamesRoute, { props: { data: r }, locals: { league: 'wnba', preview: true } as App.Locals });
+        expect(html).toContain(`All ${most.n} completed games involving ${most.name} (312 in the season).`);
+        expect(html.match(/<tr>/g)).toHaveLength(most.n + 1);
+    });
+    test('the pros have no conference select and read no conference tables', async () => {
+        const r = await prepareBestGames(fakeAstro('/wnba/best-games?season=2025&conference=sec').astro, 'wnba', MARCH) as any;
+        expect(r).not.toHaveProperty('conferences');
+        expect(r.filter).toEqual({ from: null, to: null, team: null });
+        expect(new Set(reads.mock.calls.map((c) => c[1]))).toEqual(new Set(['game_excitement', 'schedule']));
+    });
     test('the current season is the one being played: college from August, the WNBA from November', async () => {
         const nov = new Date('2026-11-04T12:00:00Z');
         expect(await prepareBestGames(fakeAstro('/mbb/best-games').astro, 'mbb', nov)).toMatchObject({ current: 2027, season: 2026, fallback: true });

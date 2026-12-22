@@ -12,15 +12,14 @@ import type { BasketballLeague } from '../utils/league';
 
 /** Nightly tables; the cache key also carries the table's ingest stamp, so a new ingest is a new read. */
 const TTL = 6 * 60 * 60;
-const BOX = 'game_id,athlete_id,athlete_display_name,team_id,team_abbreviation,opponent_team_abbreviation,minutes,points,field_goals_made,field_goals_attempted,free_throws_made,free_throws_attempted,offensive_rebounds,defensive_rebounds,rebounds,assists,steals,blocks,turnovers,fouls';
-// ponytail: the day's top scorers stand in for "every line" (an all-D-I day is ~4,000 rows and game score is not an API column);
-// a top-5 game score from outside the top 200 scorers is a 15-and-15 night on a full college slate. A game_score column if it matters.
-const STANDOUT_CANDIDATES = 200;
+const BOX = 'game_id,athlete_display_name,team_abbreviation,opponent_team_abbreviation,minutes,points,rebounds,assists,game_score';
+/** Five are shown; the rest is room for ties and for a line with no minutes. */
+const STANDOUT_CANDIDATES = 25;
 
-/** A day's player_box lines, its top scorers first. Empty for a day the nightly has not ingested yet. */
+/** A day's best player_box lines by the producer's `game_score` (the API sorts its nulls, the DNPs, last). Empty for a day the nightly has not ingested yet. */
 export async function retrieveDayBox(league: BasketballLeague, season: number, day: string): Promise<StandoutBoxRow[]> {
     return retrieveRowsFrom<StandoutBoxRow>(BASKETBALL[league].gamesSource, 'player_box',
-        { season: String(season), game_date: day, select: BOX, order: '-points', limit: String(STANDOUT_CANDIDATES) }, TTL, false, NBA_READ_TIMEOUT_MS)
+        { season: String(season), game_date: day, select: BOX, order: '-game_score', limit: String(STANDOUT_CANDIDATES) }, TTL, false, NBA_READ_TIMEOUT_MS)
         .catch(() => []);
 }
 

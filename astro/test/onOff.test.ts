@@ -55,7 +55,7 @@ import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 import { playerNames } from '../src/utils/lineups';
 import { generateColorRampValue } from '../src/utils/misc';
-import { isShortTenure, ON_OFF_MIN_MINUTES, parseWowy, shownLines, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, wowyLines, type OnOffTab as Tab } from '../src/utils/onOff';
+import { isShortTenure, ON_OFF_MIN_MINUTES, onOffCaption, parseWowy, shownLines, shownPct, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, wowyLines, type OnOffTab as Tab } from '../src/utils/onOff';
 import { fmtInt as fmtIntT } from '../src/nba/format';
 import { withoutRoot } from './helpers/astroRoot';
 
@@ -225,20 +225,40 @@ const tabOf = (c: Capture, names: Map<string, string>, wowy: string | null = nul
 };
 const render = (league: 'nba' | 'mbb', data: Tab) =>
     container.renderToString(OnOffTab, { props: { data, season: 2025, current: 2026, basePath: BASE, teamName: 'Team' }, locals: { league } as App.Locals });
+const unescape = (html: string) => html.replaceAll('&#39;', "'");
 const rowsOf = (html: string, id: string) => html.split(`id="${id}"`)[1].split('<tbody>')[1].split('</tbody>')[0].match(/<tr/g)?.length ?? 0;
 const NBA_TAB = (all = false) => tabOf(NBA, playerNames(NBA_NAMES, []), null, all);
 
+describe('the caption (ACC-2026-0408)', () => {
+    test("each league's says which On − off ratings are ever ranked", () => {
+        expect(onOffCaption('nba', 'the player')).toContain('(on the floor and On − off)');
+        expect(onOffCaption('nba', 'the player')).toContain('DRtg and Net are ranked for few players.');
+        expect(onOffCaption('wnba', 'the player')).toContain('On − off is ranked for ORtg only');
+        for (const lg of ['mbb', 'wbb'] as const) {
+            expect(onOffCaption(lg, 'the player')).toContain('(on the floor);');
+            expect(onOffCaption(lg, 'the player')).toContain('On − off is never ranked');
+        }
+    });
+    test('the section shows it', async () => {
+        expect(await render('nba', NBA_TAB())).toContain(`<caption class="small text-muted">${onOffCaption('nba', 'the player')}</caption>`);
+        expect(await render('mbb', tabOf(MBB, playerNames([], MBB_NAMES), null, true))).toContain('On − off is never ranked: a college season is too short.');
+    });
+});
+
 describe('OnOffTab', () => {
-    test("Minnesota: one row per player, the producer's ratings, shaded only where ranked, the whole-season note", async () => {
+    test("Minnesota: one row per player, the producer's ratings, shaded only where ranked, the note on the player's time with the team", async () => {
         const html = await render('nba', NBA_TAB(true));
         expect(rowsOf(html, 'on-off-table')).toBe(20);
         expect(html).toContain('Anthony Edwards');
         expect(html).toContain(NBA.players[0].off_rtg_on.toFixed(1));
         expect(html).toContain(NBA.players[0].def_rtg_off.toFixed(1));
-        // the off side is the team's whole season, which stats.nba.com's is not
-        expect(html).toContain('all 82 of its games, including any before the player joined');
-        expect(html).toContain('So on plus off is always the team\'s whole season.');
-        expect(html).toContain('stats.nba.com counts the off side only while the player was on the roster');
+        // the pros' off side is the player's time with the team (sdv-py tenure=True), college's the whole season
+        expect(unescape(html)).toContain("the rest of the team's minutes in the player's time with it, from the first game played or listed for to the last");
+        expect(html).toContain('stats.nba.com goes by its own roster dates');
+        expect(html).not.toContain('whole season');
+        const college = await render('mbb', tabOf(MBB, playerNames([], MBB_NAMES), null, true));
+        expect(unescape(college)).toContain("So on plus off is always the team's whole season.");
+        expect(college).not.toContain('roster dates');
         // a cell is shaded by its producer percentile on the site's ramp (on and diff only; the two middle steps are plain)
         const pcts = NBA.players.flatMap((p) => (['on', 'diff'] as const).flatMap((s) => RATINGS.map((m) => p[`${m}_${s}_pct`]))).filter((p) => generateColorRampValue(p, 100) !== null);
         expect(pcts.length).toBeGreaterThan(0);
@@ -272,10 +292,10 @@ describe('OnOffTab', () => {
         expect(isShortTenure({ games: 62, team_games: 82 })).toBe(false);
         expect(isShortTenure({ games: 61, team_games: 82 })).toBe(true);
         expect(html.match(/>†</g)).toHaveLength(short.length);
-        expect(html).toMatch(/title="Played 39 of the team('|&#39;)s 82 games, so his off side includes games he was not with the team or did not play"/);
+        expect(html).toMatch(/title="Played 39 of the team('|&#39;)s 82 games, so the off side includes games the player missed or was not with the team for"/);
         expect(html).toContain('† marks a player who played under three quarters');
     });
-    test("a † player's off side and on − off are the producer's span columns (his time with the team); everyone else's the full season", async () => {
+    test("a † player's off side and on − off are the producer's span columns (the time with the team); everyone else's the main ones", async () => {
         const grimes = PHI.players.find((p) => p.player_id === GRIMES)!;
         expect([grimes.games, grimes.team_games, grimes.team_games_span, grimes.span_first_date, grimes.span_last_date]).toEqual([28, 82, 34, '2025-02-04', '2025-04-13']);
         expect(Math.round(grimes.minutes_off_span)).toBe(694);
@@ -294,11 +314,23 @@ describe('OnOffTab', () => {
         expect(cells.slice(0, 3)).toEqual(['28', '943', '694']);
         expect(cells.slice(6, 9)).toEqual([grimes.off_rtg_off_span.toFixed(1), grimes.def_rtg_off_span.toFixed(1), '-5.3']);
         expect(cells[11]).toBe('-8.3'); // the span on − off, not the full season's -9.3
-        // the span on − off is unranked, so never shaded
-        expect(row.split('<td').slice(-3).join('')).not.toMatch(/hulk-bg-level/);
-        expect(row).toMatch(/title="Played 28 of the team('|&#39;)s 82 games\. His off side and on − off cover only his time with the team: its 34 games from Feb 4 to Apr 13"/);
-        expect(html).toContain('his off side and on − off cover only his time with the team, the team');
-        expect(html).toContain("So on plus off is the team's whole season for a player without †.");
+        // a percentile is shown only beside the number it ranks: a † row whose span on − off is the
+        // ranked one keep it; this capture (2026-11-13) predates the producer's span off side, so player 202331's differs and has none
+        const at = (id: number) => PHI.players.find((p) => p.player_id === id)!;
+        expect([usesSpan(at(1630178)), shownPct(at(1630178), 'off_rtg', 'diff')]).toEqual([true, at(1630178).off_rtg_diff_pct]);
+        expect(at(1630178).off_rtg_diff_pct).toBeGreaterThan(90);
+        expect([at(202331).off_rtg_diff_pct === null, shownPct(at(202331), 'off_rtg', 'diff')]).toEqual([false, null]);
+        expect(shownPct(at(1630178), 'off_rtg', 'off')).toBeNull();
+        // and so in the rendered cells: ORtg on − off is the tenth
+        const diffClass = (id: number) => {
+            const name = BIO.find((b) => b.player_id === id)!.player_name;
+            const r = unescape(html).split('id="on-off-table"')[1].split('<tr>').find((x) => x.includes(name))!;
+            return [...r.matchAll(/<td([^>]*)>[^<]*<\/td>/g)][9][1];
+        };
+        expect(diffClass(1630178)).toMatch(/hulk-bg-level-9/);
+        expect(diffClass(202331)).not.toMatch(/hulk-bg-level/);
+        expect(row).toMatch(/title="Played 28 of the team('|&#39;)s 82 games\. The off side and on − off cover only the player('|&#39;)s time with the team: its 34 games from Feb 4 to Apr 13"/);
+        expect(unescape(html)).toContain("under three quarters of the team's games; the mark says which of them the off side and on − off cover.");
         // Tyrese Maxey: full season, his own numbers
         const mrow = html.split('id="on-off-table"')[1].split('<tr>').find((r) => r.includes(BIO.find((b) => b.player_id === maxey.player_id).player_name))!;
         expect(mrow).toContain(`>${fmtIntT(maxey.minutes_off)}<`);

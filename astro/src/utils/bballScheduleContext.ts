@@ -6,10 +6,11 @@
  * days earlier. Days are the tip's day where the league keeps its scoreboard. A road trip is a run of games away from home
  * (a neutral site counts as away). The ATS result and the line are the producer's (game_lines); this only turns home/away
  * into the team's side. The projection is the producer's (rated_priors: the pros' rated prior, college's exp_home_margin), turned to the team's side; the
- * result against it (W: won by more than projected, or lost by less) and its W-L are counted here (Q21 on GOP#457).
+ * result against it (W: won by more than projected, or lost by less) is college's `result_vs_proj` turned the same way, and is
+ * counted here for the pros and for a final the producer has not graded yet; its W-L is counted here (Q21 on GOP#457).
  */
 import { DateTime } from 'luxon';
-import type { LineRow, OppStrength, RotationBoxRow, ScheduleContextReads } from '../resources/bballScheduleContext';
+import type { AtsResult, LineRow, OppStrength, ProjRow, RotationBoxRow, ScheduleContextReads } from '../resources/bballScheduleContext';
 import type { ScheduleRow } from './teamSeason';
 import { numberOrNull } from './misc';
 
@@ -43,27 +44,28 @@ const localDay = (iso: string, zone: string) => {
     return Date.UTC(t.year, t.month - 1, t.day) / 86_400_000;
 };
 
+/** The team's side of a producer's home / away / push result. */
+const teamSide = (r: AtsResult | null | undefined, listedHome: boolean): Ats | null =>
+    r === 'push' ? 'P' : r === 'home' || r === 'away' ? ((r === 'home') === listedHome ? 'W' : 'L') : null;
+
 /** The team's side of the producer's ATS result: `listedHome` is ESPN's home team, which a neutral site keeps. */
 export function teamAts(line: LineRow | undefined, listedHome: boolean): { spread: number | null; ats: Ats | null } {
     const close = numberOrNull(line?.spread_home_close);
     const spread = close === null ? null : listedHome ? close : -close;
-    const r = line?.ats_result;
-    const ats = r === 'push' ? 'P' : r === 'home' || r === 'away' ? ((r === 'home') === listedHome ? 'W' : 'L') : null;
-    return { spread: spread === 0 ? 0 : spread, ats };
+    return { spread: spread === 0 ? 0 : spread, ats: teamSide(line?.ats_result, listedHome) };
 }
 
-/** The team's side of the producer's projected home margin, and (final games) the result against it. */
-export function teamProj(expHome: number | undefined, listedHome: boolean, g: Pick<ScheduleRow, 'completed' | 'teamScore' | 'oppScore'>): { proj: number | null; vsProj: Ats | null } {
-    if (expHome === undefined) return { proj: null, vsProj: null };
-    const proj = listedHome ? expHome : -expHome;
+/** The team's side of the producer's projected home margin, and (final games) the result against it: the producer's `result` where it has one, else counted from the score. */
+export function teamProj(p: Pick<ProjRow, 'margin' | 'result'> | undefined, listedHome: boolean, g: Pick<ScheduleRow, 'completed' | 'teamScore' | 'oppScore'>): { proj: number | null; vsProj: Ats | null } {
+    if (p === undefined) return { proj: null, vsProj: null };
+    const proj = listedHome ? p.margin : -p.margin;
     if (!g.completed || g.teamScore === null || g.oppScore === null) return { proj, vsProj: null };
     const d = g.teamScore - g.oppScore - proj;
-    return { proj, vsProj: d > 0 ? 'W' : d < 0 ? 'L' : 'P' };
+    return { proj, vsProj: teamSide(p.result, listedHome) ?? (d > 0 ? 'W' : d < 0 ? 'L' : 'P') };
 }
 
-/** The producer's home margin, only when its home side is ESPN's (as the game page's card checks). */
-const homeMargin = (p: { margin: number; teamHome: boolean } | undefined, listedHome: boolean): number | undefined =>
-    p && p.teamHome === listedHome ? p.margin : undefined;
+/** The producer's projection, only when its home side is ESPN's (as the game page's card checks). */
+const sameSides = (p: ProjRow | undefined, listedHome: boolean): ProjRow | undefined => (p?.teamHome === listedHome ? p : undefined);
 
 /** Every schedule game's context by game id. `rows` in date order (scheduleRows); `listedHome` by game id. */
 export function scheduleContext(rows: ScheduleRow[], listedHome: Map<string, boolean>, reads: ScheduleContextReads, zone: string): Map<string, GameContext> {
@@ -89,7 +91,7 @@ export function scheduleContext(rows: ScheduleRow[], listedHome: Map<string, boo
             trip: tripOf[i],
             opp: reads.strength?.get(String(g.oppId)) ?? null,
             ...teamAts(reads.lines?.get(g.gameId), listedHome.get(g.gameId) ?? g.venue === 'home'),
-            ...teamProj(homeMargin(reads.proj?.get(g.gameId), listedHome.get(g.gameId) ?? g.venue === 'home'), listedHome.get(g.gameId) ?? g.venue === 'home', g),
+            ...teamProj(sameSides(reads.proj?.get(g.gameId), listedHome.get(g.gameId) ?? g.venue === 'home'), listedHome.get(g.gameId) ?? g.venue === 'home', g),
         });
     });
     return out;

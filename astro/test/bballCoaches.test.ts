@@ -24,7 +24,7 @@ import WbbCoachesPage from '../src/pages/wbb/coaches.astro';
 import { prepareBasketballCoaches, type BasketballCoachesParams } from '../src/routes/basketball/coaches';
 import { SDVRequestError } from '../src/resources/sdv';
 import type { CoachRow } from '../src/utils/coaches';
-import { BBALL_COACH_BOARDS, BBALL_COACH_FIRST_SEASON, bballCoachBoard, bballCoachSelect, bballCoachSort, splitBballCoachRows } from '../src/utils/bballCoaches';
+import { BBALL_COACH_BOARDS, BBALL_COACH_FIRST_SEASON, bballCoachBoard, bballCoachGames, bballCoachSelect, bballCoachSort, bballShortSeason, splitBballCoachRows } from '../src/utils/bballCoaches';
 import { FLAGS } from '../src/utils/features';
 
 type LeagueFixture = { season: number; seasons: CoachRow[]; careers: CoachRow[] };
@@ -69,6 +69,32 @@ describe('the board helpers', () => {
         const drtg = splitBballCoachRows(fx.nba.seasons, bballCoachSort(bballCoachBoard('ratings'), 'def_rtg')).qualified;
         expect(drtg.map((r) => r.def_rtg_rank)).toEqual(drtg.map((_, i) => i + 1));
         expect(qualified[0]).toMatchObject({ team: 'OKC', coach: 'Mark Daigneault' });
+    });
+});
+
+describe('games out of the team\'s, and shortened seasons (ACC-2026-0405)', () => {
+    test("a season's cell is the games coached of the team's; a career's, with no team games, is the games alone", () => {
+        const of = (coach: string) => bballCoachGames(fx.nba.seasons.find((r) => r.coach === coach)!);
+        expect(['Mike Brown', 'Mitch Johnson', 'Mark Daigneault'].map(of)).toEqual(['32 of 82', '77 of 82', '82 of 82']);
+        expect(bballCoachGames(fx.nba.careers[0])).toBe(String(fx.nba.careers[0].games));
+        expect(bballCoachGames({ ...fx.nba.seasons[0], games: null })).toBe('—');
+    });
+    test('the shortened seasons, by the year each ended; none on a normal season or the careers board', () => {
+        const years = (lg: 'nba' | 'wnba' | 'mbb' | 'wbb') => Array.from({ length: 30 }, (_, i) => 1998 + i).filter((y) => bballShortSeason(lg, y));
+        expect([years('nba'), years('wnba'), years('mbb'), years('wbb')]).toEqual([[1999, 2012, 2020, 2021], [2020], [2020, 2021], [2020, 2021]]);
+        expect(bballShortSeason('nba', null)).toBeNull();
+    });
+    test('the page: the cell, its heading and the note', async () => {
+        const html = await render({ league: 'nba', seasons: seasonsOf('nba'), season: 2025, board: 'ratings', sort: 'net_rtg', rows: fx.nba.seasons });
+        expect(html).toContain('<td class="text-center text-nowrap">32 of 82</td>');
+        expect(html).toContain(`title="Games credited as head coach, of the team's games"`);
+        expect(html).not.toContain('id="coach-short-season"');
+        const short = await render({ league: 'nba', seasons: [2020], season: 2020, board: 'ratings', sort: 'net_rtg', rows: fx.nba.seasons });
+        expect(short).toMatch(/id="coach-short-season">The 2019-20 season was suspended in March 2020/);
+        const careers = await render({ league: 'nba', seasons: seasonsOf('nba'), season: null, board: 'ratings', sort: 'net_rtg', rows: fx.nba.careers });
+        expect(careers).toContain('title="Games credited as head coach"');
+        expect(careers).not.toMatch(/\d+ of \d+<\/td>/);
+        expect(careers).not.toContain('id="coach-short-season"');
     });
 });
 

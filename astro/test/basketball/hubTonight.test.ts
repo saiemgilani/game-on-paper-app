@@ -9,7 +9,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { gameScore, sparkline, standouts } from '../../src/basketball/hub';
+import { sparkline, standouts } from '../../src/basketball/hub';
 import { MAX_LINE_READS } from '../../src/resources/gameLines';
 import type { BasketballLeague } from '../../src/utils/league';
 import { bballOnly } from '../helpers/flags';
@@ -26,7 +26,7 @@ const BOARDS: Record<BasketballLeague, string> = {
 };
 const events = (lg: BasketballLeague) => JSON.parse(fix(BOARDS[lg]).toString()).content.sbData.events as any[];
 const DAYS: Record<BasketballLeague, string> = { nba: '2025-01-15', wnba: '2025-08-01', mbb: '2025-02-22', wbb: '2026-02-07' };
-/** `<league>:<game_date>` -> that day's real player_box read (top 200 scorers); ESPN game id -> its real play_wp home WP by play */
+/** `<league>:<game_date>` -> that day's real player_box read (top 200 scorers, with the producer's game_score); ESPN game id -> its real play_wp home WP by play */
 const BOX = JSON.parse(gunzipSync(fix('hub-standouts-box.json.gz')).toString()) as Record<string, any[]>;
 const WP = JSON.parse(gunzipSync(fix('hub-play-wp.json.gz')).toString()) as Record<string, number[]>;
 const finals = (lg: BasketballLeague) => events(lg).filter((e) => e.competitions[0].status.type.completed);
@@ -80,18 +80,20 @@ describe("flag off: BB-G47's hub, byte for byte, and no new read", () => {
     }
 });
 
-describe('gameScore, standouts and sparkline', () => {
+describe('standouts and sparkline', () => {
     const night = BOX['nba:2025-01-15'];
-    test("game score of a real line: Brunson's 38 (14-22 FG, 7-9 FT, 1+4 REB, 4 AST, 2 STL, 5 TO, 1 PF)", () => {
+    test("the producer's game score is the one shown: Brunson's 38 (14-22 FG, 7-9 FT, 1+4 REB, 4 AST, 2 STL, 5 TO, 1 PF) is 28.7", () => {
         const r = night.find((x) => x.athlete_display_name === 'Jalen Brunson')!;
-        expect(gameScore(r)).toBeCloseTo(28.7, 10);
+        expect(r.game_score).toBe(28.7);
+        expect(standouts([r])).toEqual([{ gameId: String(r.game_id), name: 'Jalen Brunson', team: 'NY', opponent: 'PHI', line: '38 PTS, 5 REB, 4 AST', gameScore: 28.7 }]);
+        // a line the producer left unscored is not a 0.0 standout
+        expect(standouts([{ ...r, game_score: null }])).toEqual([]);
     });
     test('the five best by game score, best first; a DNP never counts; every one names its game', () => {
         const top = standouts(night);
         expect(top).toHaveLength(5);
         for (let i = 1; i < top.length; i++) expect(top[i - 1].gameScore).toBeGreaterThanOrEqual(top[i].gameScore);
-        const best = Math.max(...night.map(gameScore));
-        expect(top[0].gameScore).toBe(Math.round(best * 10) / 10);
+        expect(top[0]).toMatchObject({ name: 'Mark Williams', gameScore: Math.max(...night.map((r) => r.game_score)) });
         for (const s of top) expect(night.some((r) => String(r.game_id) === s.gameId && r.athlete_display_name === s.name), s.name).toBe(true);
         // the WNBA day's read carries 24 zero-minute rows
         const w = BOX['wnba:2025-08-01'];
@@ -122,7 +124,7 @@ describe('/<league> behind bball-hub-tonight', () => {
             rows.mockImplementation(dataFrom(lg));
             const html = await render(lg);
             // one standouts read, of the board's own day, by the season of its games
-            expect(reads('player_box')).toEqual([expect.objectContaining({ season: String(events(lg)[0].season.year), game_date: DAYS[lg], order: '-points', limit: '200' })]);
+            expect(reads('player_box')).toEqual([expect.objectContaining({ season: String(events(lg)[0].season.year), game_date: DAYS[lg], order: '-game_score', limit: '25', select: expect.stringContaining('game_score') })]);
             expect(reads('play_wp').map((q) => q.game_id).sort()).toEqual(finals(lg).map((e) => e.id).sort());
             const top = standouts(BOX[`${lg}:${DAYS[lg]}`]);
             expect(top).toHaveLength(5);

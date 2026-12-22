@@ -7,7 +7,7 @@
 import GenericPage, { type PageBreadcrumb } from '../../layouts/GenericPage.astro';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import type { BestGamesParams } from '../../routes/basketball/bestGames';
-import type { BestGame, BestGameTeam } from '../../utils/bestGames';
+import { POWER, type BestGame, type BestGameTeam } from '../../utils/bestGames';
 import { snapshotDay } from '../../utils/bracketology';
 import { roundNumber } from '../../utils/misc';
 import { LEAGUES, leaguePath, teamLogoUrl, type BasketballLeague } from '../../utils/league';
@@ -17,7 +17,7 @@ import { assetUrl } from '../../utils/assetUrl';
 import { carryAdminParams } from '../../utils/adminView';
 
 interface Props { data: BestGamesParams }
-const { league, seasons, current, season, fallback, currentTotal, filter, teams, games, matched, total, days } = Astro.props.data;
+const { league, seasons, current, season, fallback, currentTotal, filter, teams, conferences, powerNames = [], conferenceFailed, games, matched, total, days } = Astro.props.data;
 const football = LEAGUES[league].sport === 'football';
 const lp = (p: string) => leaguePath(league, p);
 const path = lp('/best-games');
@@ -32,10 +32,20 @@ const description = `The most exciting ${name} games of ${label} by the game exc
 const breadcrumbs: PageBreadcrumb[] = [{ title: LEAGUES[league].shortName, url: lp('/'), active: false }, { title: 'Best Games', active: true }];
 const canonical = withParams(path, { season: String(season) }, { season: String(current) });
 
-const filtered = !!(filter.from || filter.to || filter.team);
-const teamName = filter.team ? teams.find((t) => t.id === filter.team)?.name : null;
-const logo = (id: string) => teamLogoUrl(league, id, false, season);
 const shortDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const filtered = !!(filter.from || filter.to || filter.team || filter.conference);
+const teamName = filter.team ? teams.find((t) => t.id === filter.team)?.name : null;
+const conferenceName = filter.conference ? conferences?.find((c) => c.slug === filter.conference)?.label : null;
+const kind = football ? 'ranked' : 'completed';
+// a team's games are all listed; any other board is its first BOARD_SIZE
+const count = !filter.team ? `The top ${games.length} of ${matched.toLocaleString()} ${kind} games` : matched === 1 ? `The 1 ${kind} game` : `All ${matched} ${kind} games`;
+const range = filter.from || filter.to ? `, ${filter.from ? shortDay(filter.from) : 'the start'} to ${filter.to ? shortDay(filter.to) : 'the end'}` : '';
+const scope = filtered
+    ? `${count}${teamName ? ` involving ${teamName}` : ''}${conferenceName ? `${teamName ? ',' : ''} with at least one ${conferenceName} team` : ''}${range} (${total.toLocaleString()} in the season).`
+    : `${count}.`;
+const power = conferences?.find((c) => c.slug === POWER);
+const powerNote = power ? ` ${power.label} is the ${powerNames.slice(0, -1).join(', ')} and ${powerNames.at(-1)}.` : '';
+const logo = (id: string) => teamLogoUrl(league, id, false, season);
 const won = (g: BestGame, t: BestGameTeam) => t.score != null && t.score > ((t === g.home ? g.away.score : g.home.score) ?? Infinity);
 const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter(Boolean))];
 ---
@@ -46,7 +56,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
       <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h1 class="fs-3 m-0">{title}</h1>
         {/* a GET form on the page's own path, so it stays on the uncacheable /preview surface; empty fields are left out of the URL */}
-        <form id="best-games-filters" method="get" action="" class="d-flex flex-wrap align-items-center gap-2" onsubmit="const off = [...this.elements].filter((e) => e.name && !e.value); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
+        <form id="best-games-filters" method="get" action="" class="mw-100 d-flex flex-wrap align-items-center gap-2" onsubmit="const off = [...this.elements].filter((e) => e.name && !e.value); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
           <label class="visually-hidden" for="best-games-season">Season</label>
           <select id="best-games-season" name="season" class="form-select form-select-sm w-auto" onchange="this.form.from.value = ''; this.form.to.value = ''; this.form.requestSubmit()">
             {[...seasons].reverse().map((s) => (<option value={String(s)} selected={s === season}>{seasonLabel(s)}</option>))}
@@ -56,10 +66,19 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
           <label class="small text-muted" for="best-games-to">to</label>
           <input id="best-games-to" type="date" name="to" class="form-control form-control-sm w-auto" value={filter.to ?? undefined} min={days?.first} max={days?.last} />
           <label class="visually-hidden" for="best-games-team">Team</label>
-          <select id="best-games-team" name="team" class="form-select form-select-sm w-auto">
+          <select id="best-games-team" name="team" class="form-select form-select-sm w-auto mw-100">
             <option value="" selected={!filter.team}>All teams</option>
             {teams.map((t) => (<option value={t.id} selected={t.id === filter.team}>{t.name}</option>))}
           </select>
+          {conferences && (
+            <Fragment>
+              <label class="visually-hidden" for="best-games-conference">Conference</label>
+              <select id="best-games-conference" name="conference" class="form-select form-select-sm w-auto">
+                <option value="" selected={!filter.conference}>All conferences</option>
+                {conferences.map((c) => (<option value={c.slug} selected={c.slug === filter.conference}>{c.label}</option>))}
+              </select>
+            </Fragment>
+          )}
           <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
           {filtered && (<a class="btn btn-sm btn-link" href={canonical} id="best-games-clear">Clear</a>)}
         </form>
@@ -75,11 +94,12 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
     )}
     {matched > 0 && (
       <p class="small text-muted" id="best-games-scope">
-        {filtered
-          ? `The top ${games.length} of ${matched.toLocaleString()} ${football ? 'ranked' : 'completed'} games${teamName ? ` involving ${teamName}` : ''}${filter.from || filter.to ? `, ${filter.from ? shortDay(filter.from) : 'the start'} to ${filter.to ? shortDay(filter.to) : 'the end'}` : ''} (${total.toLocaleString()} in the season).`
-          : `The top ${games.length} of ${total.toLocaleString()} ${football ? 'ranked' : 'completed'} games.`}
+        {scope}
         {!fallback && season === current && seasons.includes(current - 1) && (<Fragment> Last season: <a href={withParams(path, { season: String(current - 1) })}>{seasonLabel(current - 1)}</a>.</Fragment>)}
       </p>
+    )}
+    {conferenceFailed && (
+      <p class="small text-muted" id="best-games-conference-unavailable">The conference list is temporarily unavailable, so every conference is shown.</p>
     )}
     {total > 0 && matched === 0 && (
       <p class="text-muted" id="best-games-none">No games match these filters.</p>
@@ -114,7 +134,8 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
                       </Fragment>
                     ))}
                   </a>
-                  {g.note && (<div class="small text-muted">{g.note}</div>)}
+                  {/* a tournament's long note wraps, or on a phone the sticky column covers every number */}
+                  {g.note && (<div class="small text-muted text-wrap">{g.note}</div>)}
                 </td>
                 <td class="text-center text-nowrap" title={snapshotDay(g.date)}>{shortDay(g.date)}</td>
                 <td class="text-center numeral fw-bold">{roundNumber(g.gei, 2, 2)}</td>
@@ -130,7 +151,7 @@ const shownIds = [...new Set(games.flatMap((g) => [g.home.id, g.away.id]).filter
 
     {total > 0 && (
       <p class="small text-muted mt-3">
-        How this works: sportsdataverse-py adds up how far the home team's win probability moved on every play, taking the last play to the final result, and scales the sum to a game of average length, {football ? "the index each game page shows beside its win probability chart" : "as Game on Paper's football pages do"}. The biggest swing is the largest of those single-play moves. Hover a season rank for the season's number of {football ? 'ranked' : 'completed'} games.{football ? ' A ranked game is a final with play-by-play win probability.' : ''}
+        How this works: sportsdataverse-py adds up how far the home team's win probability moved on every play, taking the last play to the final result, and scales the sum to a game of average length, {football ? "the index each game page shows beside its win probability chart" : "as Game on Paper's football pages do"}. The biggest swing is the largest of those single-play moves. Hover a season rank for the season's number of {football ? 'ranked' : 'completed'} games.{football ? ' A ranked game is a final with play-by-play win probability.' : ''}{powerNote}
       </p>
     )}
   </div>

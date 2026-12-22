@@ -8,6 +8,7 @@
 // player_on_off / player_wowy).
 import { RATINGS, type OnOffRow, type Rating } from '../../resources/playerOnOff';
 import type { PlayerOnOff } from '../../utils/playerOnOff';
+import { onOffCaption, onOffNote } from '../../utils/onOff';
 import { fmtInt } from '../../nba/format';
 import { playerHref, teamHref, teamHrefFromEspn } from '../../nba/links';
 import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
@@ -41,10 +42,10 @@ const tricode = (id: number) => tricodes.get(String(id)) ?? `#${id}`;
   <h2 class="h5">On/Off</h2>
   {teams === null ? (<p class="text-muted" id="on-off-unavailable">The {label} on/off numbers are temporarily unavailable.</p>) : unmatched ? (<p class="text-muted" id="on-off-unmatched">No {label} on/off numbers for {name}: this player is not matched to the on/off records yet.</p>) : teams.length === 0 ? (<p class="text-muted" id="on-off-empty">No {label} on/off numbers for {name} yet.</p>) : (
     <Fragment>
-      <p class="small text-muted mb-2" id="on-off-note">On is the team with {name} on the floor; off is the rest of the team's season: every one of its games, including any before the player joined or after the player left, and the games the player missed. So on plus off is always the team's whole season.{pro && cfg.statsSourceLabel && ` ${cfg.statsSourceLabel} counts the off side only while the player was on the roster, so for a player traded or signed mid-season its numbers differ from these.`}</p>
+      <p class="small text-muted mb-2" id="on-off-note">{onOffNote(league, name, (pro && cfg.statsSourceLabel) || null)}</p>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0" id="on-off-table">
-          <caption class="small text-muted">Per 100 possessions. Shading by league percentile where {name} is ranked (on and on − off); a plain cell is below the rank gate.</caption>
+          <caption class="small text-muted">{onOffCaption(league, name)}</caption>
           <thead>
             <tr>
               <td colspan="4"></td>

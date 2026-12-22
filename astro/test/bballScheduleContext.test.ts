@@ -44,8 +44,8 @@ vi.mock('../src/resources/sdv', async (orig) => {
         if (!(key in rows)) return (real.retrieveRowsFrom as any)(src, table, q, ...rest); // the page's own reads: fetch throws
         sdv.calls.push(key);
         if (q.season !== '2026') throw new Error(`unfiltered ${key}`);
-        // the pros read the rated prior's margin, college the row's own
-        if (table === 'rated_priors' && q.select !== `game_id,home_team_id,${src.schema === 'nba' ? 'wp_prior_exp_home_margin' : 'exp_home_margin'}`) throw new Error(`select ${key} ${q.select}`);
+        // the pros read the rated prior's margin, college the row's own and the producer's result against it
+        if (table === 'rated_priors' && q.select !== `game_id,home_team_id,${src.schema === 'nba' ? 'wp_prior_exp_home_margin' : 'exp_home_margin,result_vs_proj'}`) throw new Error(`select ${key} ${q.select}`);
         if (sdv.fail.has(key)) throw new Error(`503 ${key}`);
         if (!rows[key]) throw new Error(`unexpected ${key} ${JSON.stringify(q)}`);
         return rows[key];
@@ -100,14 +100,23 @@ describe('teamAts', () => {
 });
 
 describe('teamProj (Q21)', () => {
+    const final = { completed: true, teamScore: 100, oppScore: 95 };
+    const p = (margin: number, result: 'home' | 'away' | 'push' | null = null) => ({ margin, result });
     test("the producer's home margin becomes the team's side; a final's result against it is W / L / P", () => {
-        const final = { completed: true, teamScore: 100, oppScore: 95 };
-        expect(teamProj(3.5, true, final)).toEqual({ proj: 3.5, vsProj: 'W' });
-        expect(teamProj(3.5, false, final)).toEqual({ proj: -3.5, vsProj: 'W' });
-        expect(teamProj(-7, false, final)).toEqual({ proj: 7, vsProj: 'L' });
-        expect(teamProj(5, true, final).vsProj).toBe('P');
-        expect(teamProj(5, true, { completed: false, teamScore: null, oppScore: null })).toEqual({ proj: 5, vsProj: null });
+        expect(teamProj(p(3.5), true, final)).toEqual({ proj: 3.5, vsProj: 'W' });
+        expect(teamProj(p(3.5), false, final)).toEqual({ proj: -3.5, vsProj: 'W' });
+        expect(teamProj(p(-7), false, final)).toEqual({ proj: 7, vsProj: 'L' });
+        expect(teamProj(p(5), true, final).vsProj).toBe('P');
+        expect(teamProj(p(5), true, { completed: false, teamScore: null, oppScore: null })).toEqual({ proj: 5, vsProj: null });
         expect(teamProj(undefined, true, final)).toEqual({ proj: null, vsProj: null });
+    });
+    test("the producer's result, where it has one, is the one shown, on the team's side", () => {
+        // each disagrees with the score's own answer (W), so only the producer's can give it
+        expect(teamProj(p(3.5, 'away'), true, final).vsProj).toBe('L');
+        expect(teamProj(p(3.5, 'home'), false, final).vsProj).toBe('L');
+        expect(teamProj(p(3.5, 'push'), true, final).vsProj).toBe('P');
+        // never before the game is final
+        expect(teamProj(p(3.5, 'home'), true, { completed: false, teamScore: null, oppScore: null }).vsProj).toBeNull();
     });
 });
 
@@ -133,6 +142,8 @@ for (const [lg, c, proj, espnId, unrated, col] of [['nba', NETS_BLOCK, NETS_PROJ
                 want[d > 0 ? 'w' : d < 0 ? 'l' : 'p']++;
             }
             expect(atsRecord(ctx.values(), 'vsProj')).toEqual(want);
+            // college carries the producer's result on every rated final; the pros' margin has none (it grades another one)
+            expect([...r.proj!.values()].filter((x) => x.result !== null)).toHaveLength(lg === 'mbb' ? r.proj!.size : 0);
             expect(want.w + want.l + want.p).toBe(rows.length - unrated);
         });
         test('the columns and the W-L against our projection render', async () => {

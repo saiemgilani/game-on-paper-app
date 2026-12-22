@@ -39,7 +39,8 @@ export type OnOffRow = {
     poss_off: number;
     /**
      * The producer's span columns: the off side over only the team's games from his first game for it to his last
-     * (team_games_span of them, span_first_date to span_last_date), unranked. Null where the producer has no span.
+     * (team_games_span of them, span_first_date to span_last_date). The pros' `_off` and `_diff` columns are these too, so
+     * the `_diff` ranks are theirs. Null where the producer has no span.
      */
     team_games_span: number | null;
     span_first_date: string | null;

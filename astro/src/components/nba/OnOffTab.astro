@@ -7,7 +7,7 @@
 // neither. Every number is the producer's (sdv-db player_on_off / player_wowy).
 import { SELECT_NAV } from '../../utils/adminView';
 import { RATINGS, type OnOffRow, type Rating } from '../../resources/onOff';
-import { isShortTenure, ON_OFF_MIN_MINUTES, shownLines, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, type OnOffTab } from '../../utils/onOff';
+import { isShortTenure, ON_OFF_MIN_MINUTES, onOffCaption, onOffNote, shownLines, shownPct, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, type OnOffTab } from '../../utils/onOff';
 import { fmtDate, fmtInt } from '../../nba/format';
 import { withParams } from '../../nba/links';
 import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
@@ -31,8 +31,6 @@ const HEAD: Record<Rating, { label: string; hover: string }> = {
     def_rtg: { label: 'DRtg', hover: 'Points allowed per 100 possessions' },
     net_rtg: { label: 'Net', hover: 'ORtg minus DRtg' },
 };
-// the off side is never ranked; a span on − off (a † player's time with the team) is not either
-const pctOf = (p: OnOffRow, m: Rating, side: 'on' | 'off' | 'diff') => (side === 'off' || (side === 'diff' && usesSpan(p)) ? null : p[`${m}_${side}_pct`]);
 const teamGames = players?.[0]?.team_games;
 const wowyName = wowy === null ? '' : name(wowy);
 const defaults = { season: String(current), wowy: String(players?.[0]?.player_id ?? ''), onoff: '' };
@@ -45,23 +43,23 @@ const hidden = players ? players.length - rows.length : 0;
 const mates = shownLines(lines, all);
 const hiddenMates = lines.length - mates.length;
 const shortOf = (p: OnOffRow) => !isShortTenure(p) ? null : usesSpan(p)
-  ? `Played ${fmtInt(p.games)} of the team's ${fmtInt(p.team_games)} games. His off side and on − off cover only his time with the team: its ${fmtInt(p.team_games_span)} games from ${fmtDate(p.span_first_date!)} to ${fmtDate(p.span_last_date!)}`
-  : `Played ${fmtInt(p.games)} of the team's ${fmtInt(p.team_games)} games, so his off side includes games he was not with the team or did not play`;
+  ? `Played ${fmtInt(p.games)} of the team's ${fmtInt(p.team_games)} games. The off side and on − off cover only the player's time with the team: its ${fmtInt(p.team_games_span)} games from ${fmtDate(p.span_first_date!)} to ${fmtDate(p.span_last_date!)}`
+  : `Played ${fmtInt(p.games)} of the team's ${fmtInt(p.team_games)} games, so the off side includes games the player missed or was not with the team for`;
 const anyShort = rows.some((p) => isShortTenure(p));
 const anySpan = rows.some((p) => usesSpan(p));
-// the pros' off side differs from stats.nba.com's / stats.wnba.com's; college has no such reference to differ from
+// the pros' stats site counts by its own roster dates; college has no such reference to differ from
 const proSource = isNcaaDashboards(cfg.league) ? null : cfg.statsSourceLabel;
 ---
 <section id="on-off" aria-label={`${label} on/off`} class="mb-4" data-flag="bball-on-off">
   <h2 class="h5">On/Off</h2>
   {players === null ? (<p class="text-muted" id="on-off-unavailable">The {label} on/off numbers are temporarily unavailable.</p>) : players.length === 0 ? (<p class="text-muted" id="on-off-empty">No {teamName} on/off numbers for {label} yet.</p>) : (
     <Fragment>
-      <p class="small text-muted mb-2" id="on-off-note">On is the team with the player on the floor; off is the rest of the team's season: all {teamGames ? fmtInt(teamGames) : ''} of its games, including any before the player joined or after the player left, and the games the player missed. So on plus off is {anySpan ? '' : 'always '}the team's whole season{anySpan && ' for a player without †'}.{proSource && ` ${proSource} counts the off side only while the player was on the roster, so for a player traded or signed mid-season${anySpan ? ' without †' : ''} its numbers differ from these.`}{anyShort && (anySpan ? " † marks a player who played under three quarters of the team's games: his off side and on − off cover only his time with the team, the team's games from his first game for it to his last (the dates are on the mark), and his on − off is not ranked." : " † marks a player who played under three quarters of the team's games.")}</p>
+      <p class="small text-muted mb-2" id="on-off-note">{onOffNote(cfg.league, 'the player', proSource, teamGames ? fmtInt(teamGames) : undefined)}{anyShort && ` † marks a player who played under three quarters of the team's games${anySpan ? '; the mark says which of them the off side and on − off cover' : ''}.`}</p>
       <p class="small mb-2" id="on-off-minimum">{all ? (<Fragment>Every player and teammate is shown. <a href={allHref}>Hide players under {ON_OFF_MIN_MINUTES} minutes on the floor and teammates under {WOWY_MIN_MINUTES} minutes together</a></Fragment>) : (<Fragment><span class="text-muted">Players with {ON_OFF_MIN_MINUTES}+ minutes on the floor{hidden > 0 && ` (${fmtInt(hidden)} hidden)`}; WOWY teammates with {WOWY_MIN_MINUTES}+ minutes together.</span> <a href={allHref}>Show all</a></Fragment>)}</p>
       {rows.length === 0 ? (<p class="text-muted" id="on-off-few">No {teamName} player has {ON_OFF_MIN_MINUTES} minutes on the floor in {label} yet. <a href={allHref}>Show all</a></p>) : (
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0" id="on-off-table">
-          <caption class="small text-muted">Per 100 possessions. Shading by league percentile where the player is ranked (on and on − off); a plain cell is below the rank gate{anySpan ? ", or a † player's on − off over his time with the team" : ''}.</caption>
+          <caption class="small text-muted">{onOffCaption(cfg.league, 'the player')}</caption>
           <thead>
             <tr>
               <td colspan="4"></td>
@@ -84,7 +82,7 @@ const proSource = isNcaaDashboards(cfg.league) ? null : cfg.statsSourceLabel;
                 <td class="numeral text-end">{fmtInt(p.games)}</td>
                 <td class="numeral text-end">{fmtInt(p.minutes_on)}</td>
                 <td class="numeral text-end">{fmtInt(usesSpan(p) ? p.minutes_off_span : p.minutes_off)}</td>
-                {(['on', 'off', 'diff'] as const).flatMap((side) => RATINGS.map((m) => (<td class:list={['numeral', 'text-end', shade(pctOf(p, m, side))]}>{fmt(m, side, sideValue(p, m, side))}</td>)))}
+                {(['on', 'off', 'diff'] as const).flatMap((side) => RATINGS.map((m) => (<td class:list={['numeral', 'text-end', shade(shownPct(p, m, side))]}>{fmt(m, side, sideValue(p, m, side))}</td>)))}
               </tr>
             ))}
           </tbody>
