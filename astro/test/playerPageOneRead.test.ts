@@ -33,8 +33,9 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
         const f = fx[league];
         if (route === 'page') return Response.json({
             league, espn_id: m[2], season: season && Number(season), player: f.identity, seasons: f.seasons.data,
-            games: season ? f.games.data : [], splits: season ? f.splits.data : [],
+            games: season === '2024' ? f.games.data : [], splits: season === '2024' ? f.splits.data : [],
         });
+        if ((route === 'games' || route === 'splits') && season !== '2024') return Response.json({ ...f[route], data: [] }); // the captures' season
         return Response.json(f[route]);
     },
 }));
