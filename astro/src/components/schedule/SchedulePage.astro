@@ -177,7 +177,10 @@ if (compactRows && slateSort !== 'live') {
         .map((g) => Date.parse(g.date)).filter(Number.isFinite);
     if (kickoffs.length) sortedDay = Math.max(...kickoffs) - Math.min(...kickoffs) > 6 * 86_400_000 ? 'date' : 'weekday';
 } else if (compactRows) {
-    for (const g of [...games].sort((a, b) => Date.parse(a.date) - Date.parse(b.date))) {
+    // Live first already ranks in-progress games ahead of earlier kickoffs on the grid.
+    // Only pages without a sort control need a chronological list for the phone slots.
+    const slotGames = slateOn ? games : [...games].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    for (const g of slotGames) {
         // no announced kickoff: the date is a placeholder midnight, so a time
         // label (and client-side localization) would be a lie
         const tbd = (g.competitions?.[0] as any)?.timeValid === false;
