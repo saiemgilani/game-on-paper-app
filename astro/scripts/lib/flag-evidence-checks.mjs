@@ -132,7 +132,10 @@ function entitlementGated(route) {
  */
 export function entitlementRedirect(route, final) {
     const landed = (final ?? '').replace(/^\/preview(?=\/|$)/, '') || '/';
-    return landed === '/pricing' && entitlementGated(route);
+    // A league can keep the reader on its own pricing page. Never
+    // excuse a cross-league redirect or a public route landing there.
+    const league = /^\/(nfl|nba|wnba|mbb|wbb)\//.exec(route ?? '')?.[1];
+    return (landed === '/pricing' || (!!league && landed === `/${league}/pricing`)) && entitlementGated(route);
 }
 
 /**
@@ -151,6 +154,21 @@ export function missingRoots(roots = {}) {
  */
 const RUNNER_THROTTLED_HOSTS = /(^|\.)espncdn\.com$/;
 
+// Never serialize a stack. Only its first HTTP script location is useful.
+export function pageException(error) {
+    const at = String(error.stack ?? '').split('\n').slice(1).join('\n')
+        .match(/(https?:\/\/[^\s)]+):(\d+):\d+\)?(?:\s|$)/);
+    return { text: String(error.message ?? error).slice(0, 200), src: 'pageerror',
+        url: at?.[1] ?? '', line: at ? Number(at[2]) - 1 : undefined };
+}
+
+function resourceName(location) {
+    try {
+        const u = new URL(location);
+        return ['https:', 'http:'].includes(u.protocol) ? u.origin + u.pathname : '';
+    } catch { return ''; }
+}
+
 /**
  * Split a load's console errors into the page's own and a third-party CDN's rate limit. Chrome logs a failed resource
  * as "Failed to load resource: ... status of 429", with the resource's URL as the message's location. Only a 429 from
@@ -159,12 +177,26 @@ const RUNNER_THROTTLED_HOSTS = /(^|\.)espncdn\.com$/;
  * text does not), so the card says which request failed.
  */
 export function splitThrottled(errors) {
+    // The error remains blocking. Attribute scripts without publishing URL
+    // credentials, query strings, inline document paths or source contents.
+    function attributed(e) {
+        if (failedLoad(e) && e.url) return `${e.text} ${resourceName(e.url)}`.trimEnd();
+        if (!e.url) return e.text;
+        try {
+            const url = new URL(e.url);
+            if (!['https:', 'http:'].includes(url.protocol)) return e.text;
+            const file = url.pathname.split('/').pop();
+            const script = /^[a-z0-9._-]{1,120}\.m?js$/i.test(file) ? '/' + file : '';
+            const line = Number.isInteger(e.line) && e.line >= 0 ? ':' + (e.line + 1) : '';
+            return `${e.text} [${url.host}${script}${line}]`;
+        } catch { return e.text; }
+    }
     const host = (u) => { try { return new URL(u).host; } catch { return ''; } }; // host, with any port: only the CDN's default ports match
     const failedLoad = (e) => /^Failed to load resource: /.test(e.text);
     const throttled = errors.filter((e) => failedLoad(e) && /status of 429\b/.test(e.text) && RUNNER_THROTTLED_HOSTS.test(host(e.url)));
     return {
-        errors: errors.filter((e) => !throttled.includes(e)).map((e) => (failedLoad(e) && e.url ? `${e.text} ${e.url}` : e.text)),
-        throttled: throttled.map((e) => e.url),
+        errors: errors.filter((e) => !throttled.includes(e)).map(attributed),
+        throttled: throttled.map((e) => resourceName(e.url)),
     };
 }
 
@@ -353,4 +385,11 @@ export function panelResult(load, route) {
         error: load.error ? 'paid page did not load' : undefined,
         errors: (load.errors ?? []).map(() => 'paid page console error'),
     };
+}
+
+// Middleware deliberately bounces /preview/admin/* before preview auth.
+// A healthy login page cannot prove that the owner exercised the account flow.
+export function ownerLoginRedirect(route, load) {
+    return route === '/admin/login' && load.final === route && load.status === 200
+        && !load.error && !load.blocked && !load.errors?.length;
 }
