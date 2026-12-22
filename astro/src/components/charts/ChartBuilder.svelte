@@ -7,7 +7,7 @@
     import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../../utils/constants';
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
-    import { builderUrl, carriedFilters, CHART_TEXT, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
+    import { builderUrl, carriedFilters, CHART_TEXT, chartFilterCaption, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
 
@@ -320,8 +320,9 @@
                         chart.ctx.font = "8px Helvetica";
                         chart.ctx.globalAlpha = 0.75;
                         chart.ctx.fillStyle = window.matchMedia('(prefers-color-scheme: dark)').matches ? '#e8e6e3' : '#525252';
-                        const playerFilters = cat ? `, Position - ${selectedPos}, Min. ${volume.label} - ${selectedMin}` : '';
-                        chart.ctx.fillText(`Filters: FBS groups - ${selectedFBSClassFilter}, Conferences - ${selectedConferenceFilter}${playerFilters}`, sizeWidth * (1 - margin + xAdjust), (baseMultiplier - (2 * lineMultiplier)) * (sizeHeight / 8))
+                        const playerFilters = cat ? `Position - ${selectedPos}, Min. ${volume.label} - ${selectedMin}` : '';
+                        const caption = chartFilterCaption(league, selectedFBSClassFilter, selectedConferenceFilter, playerFilters);
+                        if (caption) chart.ctx.fillText(caption, sizeWidth * (1 - margin + xAdjust), (baseMultiplier - (2 * lineMultiplier)) * (sizeHeight / 8))
                         chart.ctx.restore();
 
                         // v2 lifts the axis-flip note above its bottom quadrant labels, which would sit on top of it
@@ -693,6 +694,7 @@
     <canvas id="metric_chart_canvas" class="mb-3" style="display: block; box-sizing: border-box; height: 1200px; width: 800px;"  width="1200" height="800"></canvas>
 </div>
 {/if}
+{#if league === 'cfb' || cat}
 <div class="container mb-3">
     <div class="row d-flex">
         <div class="col-xs-12 col-sm-auto mb-xs-1 mb-sm-3 mx-xs-0 mx-sm-1 d-flex justify-content-start">
@@ -723,7 +725,7 @@
 
         {#if league === 'cfb'}
         <form class="col-xs-12 col-sm-auto mb-3 mr-xs-0 mr-sm-2 d-flex justify-content-start">
-            <select class="form-select form-select-md" onchange={onChangeFBSClassFilter}>
+            <select class="form-select form-select-md" aria-label="FBS group" onchange={onChangeFBSClassFilter}>
                 <option value="-1" disabled>Focus on FBS group...</option>
                 <option value="all">All FBS Groups</option>
                 {#if selectedSeason >= 2024}
@@ -732,13 +734,13 @@
                 {/if}
                 {#if selectedSeason < 2024}
                 <option value="G5" selected={selectedFBSClassFilter == "G5"}>Group of 5</option>
-                <option value="P5" selected={selectedConferenceFilter == "P5"}>Power 5 + ND</option>
+                <option value="P5" selected={selectedFBSClassFilter == "P5"}>Power 5 + ND</option>
                 {/if}
             </select>
             
         </form>
         <form class="col-xs-12 col-sm-auto mb-3 mr-xs-0 mr-sm-2 d-flex justify-content-start" onchange={onChangeConferenceFilter}>
-            <select class="form-select form-select-md">
+            <select class="form-select form-select-md" aria-label="FBS conference">
                 <option value="-1" disabled>Focus on FBS conference...</option>
                 <option value="all">All FBS Conferences</option>
                 {#each conferenceList as c}
@@ -749,6 +751,7 @@
         {/if}
     </div>
 </div>
+{/if}
 
 <div class="container" id="points_table">
     <div class="row">

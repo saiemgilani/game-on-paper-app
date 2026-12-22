@@ -112,6 +112,12 @@ export function isPlusBuilderMetric(key: string): boolean {
     return PLUS_BUILDER_BASES.includes(key.replace(/_rank$/, '').replace(/_(pass|rush)$/, '').replace(/_(off|def|margin)$/, ''));
 }
 
+export function chartFilterCaption(league: League, group: string, conference: string, playerFilters = ''): string {
+    const college = league === 'cfb' ? `FBS groups - ${group}, Conferences - ${conference}` : '';
+    const filters = [college, playerFilters].filter(Boolean).join(', ');
+    return filters ? `Filters: ${filters}` : '';
+}
+
 export function chartTitle(x: string, y: string, season: string | number, filtered: boolean, registry = false): string {
     return `${metricTitle(y, registry)} vs ${metricTitle(x, registry)} (${season})${filtered ? ' (Filtered)' : ''}`;
 }

@@ -133,7 +133,14 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         expect(html).toMatch(/<div role="img"[^>]*aria-describedby="chart-summary">\s*<canvas id="metric_chart_canvas"/);
         expect(html).toContain('<p class="visually-hidden" id="chart-summary">');
         // the FBS group/conference filters stay below the chart, client-side
-        expect(html.indexOf('Focus on:')).toBeGreaterThan(html.indexOf('id="chart_container"'));
+        if (league === 'cfb') {
+            expect(html.indexOf('Focus on:')).toBeGreaterThan(html.indexOf('id="chart_container"'));
+            expect(html).toContain('aria-label="FBS group"');
+            expect(html).toContain('aria-label="FBS conference"');
+        } else {
+            expect(html).not.toContain('Focus on:');
+            expect(html).not.toContain('FBS');
+        }
     });
 
     test('an unknown mode falls back to logos, and the highlight is capped at 60 characters', async () => {
