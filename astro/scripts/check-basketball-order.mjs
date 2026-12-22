@@ -26,7 +26,7 @@ for (const [league, season, game] of samples) {
             ordered.rows.length === baseline.rows.length
             ? verifyFinal(schedule.rows[0], ordered.rows, wp.rows, baseline.rows)
             : { passed: false, reason: 'missing or incomplete game data' };
-        const passed = result.passed && (league !== 'nba' || result.after === 0);
+        const passed = result.passed;
         console.log(JSON.stringify({ league, season, game, baseline: baseline.http, ordered: ordered.http, wp: wp.http,
             schedule: schedule.http, ...result, passed }));
         if (!passed) process.exitCode = 1;

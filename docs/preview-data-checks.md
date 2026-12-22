@@ -32,7 +32,7 @@ Run `node scripts/check-basketball-order.mjs` before switching to the corrected
 play order. All four leagues must return the new field alongside the same
 scoring plays, the original play-number probability join and the scheduled
 final. For NBA game 401909281 the 13 score decreases must disappear. Examine
-other decreases against the scorer's corrections. Do not renumber plays.
+any other decrease against the scorer's corrections before proceeding. Do not renumber plays.
 
 For feed lag use [the calendar and producer checks](basketball-freshness.md).
 A future bracket with placeholders cannot validate a completed tournament.

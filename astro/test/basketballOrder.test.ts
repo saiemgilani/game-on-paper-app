@@ -8,6 +8,8 @@ test('NBA 401909281 restores scoring order while retaining the original play key
 
 test('a missing, ambiguous or changed play cannot certify an ordered feed', () => {
     const [a, b, last] = plays;
+    const unrepaired = plays.map(r => ({ ...r, order_index: r.game_play_number }));
+    expect(verifyFinal(game, unrepaired, wp, plays)).toMatchObject({ passed: false, after: 1 });
     const duplicate = [a, { ...b, order_index: a.order_index }, last];
     expect(verifyFinal(game, duplicate, wp, plays).passed).toBe(false);
     expect(verifyFinal(game, plays, wp.slice(1), plays).passed).toBe(false);

@@ -27,8 +27,10 @@ export function verifyFinal(game, plays, probabilities, baseline) {
     const sorted = [...plays].sort((a, b) => a.order_index - b.order_index);
     const last = sorted.at(-1);
     if (game.home_score !== last.home_score || game.away_score !== last.away_score) return fail('final score mismatch');
-    // Real score corrections exist. Report decreases for review instead of rewriting them.
+    // Any remaining decrease in these control games needs review, even a scorer correction.
     const decreases = rows => rows.filter((r, i) => i && (r.home_score < rows[i-1].home_score || r.away_score < rows[i-1].away_score)).length;
-    return { passed: true, rows: plays.length, before: decreases([...plays].sort((a, b) => a.game_play_number - b.game_play_number)),
-        after: decreases(sorted) };
+    const before = decreases([...plays].sort((a, b) => a.game_play_number - b.game_play_number));
+    const after = decreases(sorted);
+    return { passed: after === 0, rows: plays.length, before, after,
+        ...(after ? { reason: 'score decreases after ordering' } : {}) };
 }
