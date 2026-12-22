@@ -928,9 +928,15 @@ export async function retrievePlayerPassPlays(season: number, espnId: string | n
     }
 }
 
+/**
+ * nfl/espn_pbp carries preseason games in the season under way (2026: 49 of them, `season_type` 1; none in the 2006-2025
+ * seasons read 2026-12-22), and every page on it says regular season and postseason, so its reads take 2 and up.
+ */
+const NFL_ESPN_PBP_NO_PRESEASON = { season_type__gte: '2' };
+
 /** one page of pass attempts keyed on `key`; throws on a failure or a truncated page */
 async function readPassPlays(season: number, key: 'pos_team_id' | 'def_pos_team_id' | 'passer_player_id', id: string | number, league: 'cfb' | 'nfl'): Promise<PassPlay[]> {
-    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
+    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', ...(league === 'nfl' ? NFL_ESPN_PBP_NO_PRESEASON : {}), select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
     const content = await requestTable<PassPlay>(league === 'nfl' ? 'espn_pbp' : 'pbp', {
         source: leagueSource(league), query,
         cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_PASS_PLAYS_TIMEOUT_MS,
@@ -955,6 +961,7 @@ export async function retrieveTeamFourthDowns(season: number, teamId: string | n
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     const query = new URLSearchParams({
         season: String(season), pos_team_id: String(teamId), 'start.down': '4', fourth_down_recommendation__isnull: 'false',
+        ...(league === 'nfl' ? NFL_ESPN_PBP_NO_PRESEASON : {}),
         select: FOURTH_DOWN_COLUMNS.join(','), limit: String(TEAM_FOURTH_DOWNS_LIMIT),
     });
     try {
