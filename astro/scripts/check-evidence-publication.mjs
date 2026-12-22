@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { publicationProblems } from './lib/evidence-deployment.mjs';
 import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
 
-import { livePublication } from './lib/live-publication.mjs';
+import { livePublication, requireServedBuild } from './lib/live-publication.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const [file, requestedBuild] = process.argv.slice(2);
@@ -26,6 +26,7 @@ if (live) {
     live.verify();
     console.log(`Published index at ${index.commit} with ${Object.keys(index.flags ?? {}).length} cards`);
     if (!issues.length) {
+        requireServedBuild(build, requestedBuild);
         const cards = Object.values(index.flags);
         for (const key of ['automated_state', 'E1', 'E2', 'E3', 'E4']) {
             const groups = Object.groupBy(cards, c => (key === 'automated_state' ? c[key] : c.statuses?.[key]) ?? 'unknown');

@@ -14,6 +14,13 @@ export function latestBuild(lines) {
     return latest.head_sha + '-' + latest.id;
 }
 
+// Deploy smoke checks can fail after the Worker is already serving a new build.
+// A successful Actions run alone is never sufficient to certify a publication.
+export function requireServedBuild(build, observed) {
+    if (!observed) throw new Error('Supply the current app_version from /admin/api/version or the fresh site footer after --live');
+    if (observed !== build) throw new Error('Serving build differs from the latest successful deploy. Do not use these grades.');
+}
+
 function deploy() {
     return latestBuild(api('/actions/workflows/deploy.yml/runs?per_page=100', '--paginate', '--jq',
         '.workflow_runs[] | select(.head_branch=="main" and .conclusion=="success") | {updated_at,id,head_sha} | @json'));

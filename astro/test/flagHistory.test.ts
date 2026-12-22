@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { scanChanges } from '../scripts/lib/flag-history.mjs';
 import { timingSummary } from '../scripts/lib/evidence-timing.mjs';
-import { latestBuild } from '../scripts/lib/live-publication.mjs';
+import { latestBuild, requireServedBuild } from '../scripts/lib/live-publication.mjs';
 
 test('assigns only changed markers to the PR that touched them', async () => {
     const flags = new Map(['nba', 'player-profile-tiles', 'usage-leaderboard'].map(f => [f, new Set<number>()]));
@@ -42,4 +42,11 @@ test('reports slow routes even if the last timing record was interrupted', () =>
     expect(summary).not.toMatch(/hidden|private/);
     expect(summary).toContain('0 measured runs');
     expect(summary).toContain('omitted · 1');
+});
+
+test('even complete cards for the last successful deploy require a matching serving observation', () => {
+    const build = 'a'.repeat(40) + '-10';
+    expect(() => requireServedBuild(build, undefined)).toThrow(/app_version/);
+    expect(() => requireServedBuild(build, 'a'.repeat(40) + '-11')).toThrow(/Serving build/);
+    expect(() => requireServedBuild(build, build)).not.toThrow();
 });

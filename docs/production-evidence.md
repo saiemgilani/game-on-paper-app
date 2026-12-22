@@ -1,11 +1,23 @@
 # Check production flag evidence
 
-With authenticated GitHub CLI and locked web dependencies, run
-`node astro/scripts/check-evidence-publication.mjs --live` from a clean checkout
-of the deployed revision. This reads the most recently completed successful
-main deploy and pins the public index by blob ID. If the deployment, registry
-checkout or index changes, retry. Grade counts appear only after the coverage
-check passes. Manual gates and failing grades still need review.
+While signed in to production, read `app_version` from the uncached
+`/admin/api/version` endpoint, or check **App version** on a freshly loaded
+page in the site footer. Use the full value as `SERVED_BUILD` below. An
+upload can go live even when the deploy smoke test fails, so copying a
+successful run ID from Actions can give a stale answer.
+
+From a clean checkout of the deployed revision with authenticated GitHub CLI
+and locked web dependencies, run
+
+```sh
+node astro/scripts/check-evidence-publication.mjs --live "$SERVED_BUILD"
+```
+
+The check reads the latest successful main deploy and pins the public index
+by blob ID. It can report mismatches without a serving version, but requires
+a matching observed version before reporting success or grades. If the deploy,
+registry checkout, serving version or index changes, retry with a fresh
+observation. Manual gates and failing grades still need review.
 
 For an offline check, use the deployed revision of the repository and install the locked web dependencies. From the repository root, use the full SHA and run ID of the latest successful main **deploy**, ordered by completion. A rerun of the evidence workflow has its own ID. The version printed in the site footer should match the deploy.
 
