@@ -69,3 +69,18 @@ test('source rows keep the two MBB years distinct and never display exception de
         { name: 'MBB roster · 2026', status: 'Read failed' },
     ]);
 });
+
+test('a stalled object check preserves the results of the other probes', async () => {
+    vi.useFakeTimers();
+    try {
+        head.mockImplementation((key: string) => key.includes('odds') ? new Promise(() => {}) : Promise.resolve({ size: 42 }));
+        const checking = accessSources();
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(await checking).toMatchObject({
+            odds: 'unavailable', mbb: { player: { current: 'present' }, roster: { previous: 'present' } },
+        });
+        expect(vi.getTimerCount()).toBe(0);
+    } finally {
+        vi.useRealTimers();
+    }
+});
