@@ -35,7 +35,7 @@ interface Props {
     image?: { url: string, alt: string }
 }
 
-const { title, subtitle, slug, breadcrumbs, description, jsonLd, heading, canonicalPath, noAnalytics, image } = Astro.props;
+const { title, subtitle, breadcrumbs, description, jsonLd, heading, canonicalPath, noAnalytics, image } = Astro.props;
 const socialImage = image?.url ?? "https://gameonpaper.com/assets/img/social-card.png";
 const metaDescription = description || subtitle;
 // One <script> per object: a single tag holding an array is valid JSON-LD, but

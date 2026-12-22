@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers"
 import type { CacheOptions } from "astro";
 import { DateTime, Interval } from "luxon";
-import type { ESPNScheduleEntry, ESPNStatus } from "../resources/espn";
+import type { ESPNStatus } from "../resources/espn";
 import { CURRENT_YEAR } from "./constants";
 import { GLOBAL_SCHEDULE_MAP } from "../resources/schedule";
 import type { League } from "./league";

@@ -160,8 +160,8 @@ export async function prepareBasketballTeam(Astro: AstroGlobal, league: Basketba
             const [c, games] = await membershipP;
             conferences = c;
             member = withSeasonMembers(team ? [team] : [], c.teams, games, season, league).find((t) => t.team_id === teamId);
-        } catch (e: any) {
-            console.error(`ERROR while reading the ${league} ${season} membership for team ${teamId}: ${e}, ${e?.stack}`);
+        } catch (e) {
+            console.error(`ERROR while reading the ${league} ${season} membership for team ${teamId}: ${teamReadError(e)}`);
             uncacheable(Astro);
             return { unavailable: true };
         }
@@ -270,10 +270,14 @@ async function readTrend(league: BasketballLeague, season: number, teamId: numbe
         const scoped = scopeTrendRows(rows, conferences.teams, conferences.groups, teamId, scope ?? 'conference');
         const board = trendBoard(scoped.rows, teamId, abbrOf);
         return board ? { board, scope: { view: scoped.view, conference: scoped.conference } } : undefined;
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} trend board for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} trend board for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
+}
+
+function teamReadError(error: unknown): string {
+    return error instanceof Error ? `${error}, ${error.stack}` : String(error);
 }
 
 /** The team game log's game_flow rows (BB-G50); null when the read failed (the log leaves its flow columns out). */
@@ -281,7 +285,7 @@ async function readTeamFlow(league: BasketballLeague, season: number, teamId: nu
     const espnId = espnIdOf(league, season, teamId);
     try {
         return await retrieveTeamGameFlow(league, season, teamId, espnId, scheduleRows(block.games, block.gameRates, espnId));
-    } catch (e: any) {
+    } catch (e) {
         console.error(`ERROR while loading the ${league} ${season} game flow for team ${teamId}: ${e}`);
         return null;
     }
@@ -291,8 +295,8 @@ async function readTeamFlow(league: BasketballLeague, season: number, teamId: nu
 async function readTeamNeighbors(league: BasketballLeague, season: number, teamId: number, q: string): Promise<NeighborList[] | null> {
     try {
         return bballTeamNeighborLists(await retrieveTeamRankRows(league, season), teamId, league, season, q);
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} nearby ranks for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} nearby ranks for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
 }
@@ -303,8 +307,8 @@ async function readSeasonBlock(league: BasketballLeague, season: number, teamId:
     try {
         if (!espnId) throw new Error('no ESPN id for the team-season');
         return await retrieveTeamSeason(league, season, teamId, espnId);
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} season block for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} season block for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
 }
@@ -327,8 +331,8 @@ async function readLineups(Astro: AstroGlobal, league: BasketballLeague, season:
         // the season rows are ESPN-keyed in college: they name no unit (stats.ncaa.org ids), they only say which pages exist
         const names = playerNames(college ? [] : rows, read.names);
         return { ...controls, units, labels: unitLabels(units, names, playerPages(rows, college ? read.pairs ?? [] : undefined)) };
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} ${unit}-man lineups for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} ${unit}-man lineups for team ${teamId}: ${teamReadError(e)}`);
         return { ...controls, units: null, labels: [] };
     }
 }
@@ -352,8 +356,8 @@ async function readOnOff(Astro: AstroGlobal, league: BasketballLeague, season: n
             for (const r of bio) if (r.player_name && missing.includes(String(r.player_id))) names.set(String(r.player_id), r.player_name);
         }
         return { players: read.players, names, wowy, lines: wowyLines(read.pairs, wowy), all };
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} on/off for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} on/off for team ${teamId}: ${teamReadError(e)}`);
         return { players: null, names: new Map(), wowy: null, lines: [], all };
     }
 }
@@ -367,8 +371,8 @@ async function readSituations(Astro: AstroGlobal, league: BasketballLeague, seas
         // the season rows are ESPN-keyed in college: never mix them with the units' and players' stats.ncaa.org ids
         const names = playerNames(isNcaaDashboards(league) ? [] : rows, reads.names);
         return { situation, options, reads, playerNames: nameRows(reads.players, names), unitLabels: unitLabels(reads.units, names) };
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} ${situation.key} situational splits for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} ${situation.key} situational splits for team ${teamId}: ${teamReadError(e)}`);
         return { situation, options, reads: null, playerNames: [], unitLabels: [] };
     }
 }
@@ -377,8 +381,8 @@ async function readSituations(Astro: AstroGlobal, league: BasketballLeague, seas
 async function readTeamPlayStyles(season: number, teamId: number): Promise<PlayStyleChip[] | null> {
     try {
         return teamPlayStyles(await retrieveTeamPlayStyle(season, teamId));
-    } catch (e: any) {
-        console.error(`ERROR while loading the nba ${season} play style for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the nba ${season} play style for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
 }
@@ -387,8 +391,8 @@ async function readTeamPlayStyles(season: number, teamId: number): Promise<PlayS
 async function readDepthLadder(league: BasketballLeague, season: number, teamId: number, scope: 'league' | 'conference'): Promise<DepthLadderResult | null> {
     try {
         return await retrieveDepthLadder(league, season, teamId, scope);
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} depth ladder for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} depth ladder for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
 }
@@ -398,8 +402,8 @@ async function readTwoForOne(league: BasketballLeague, season: number, teamId: n
     try {
         const rows = await retrieveTwoForOneSeason(league, season);
         return rows === 'pending' ? undefined : twoForOneCard(rows, teamId) ?? undefined;
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} 2-for-1s for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} 2-for-1s for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
 }
@@ -408,8 +412,8 @@ async function readTwoForOne(league: BasketballLeague, season: number, teamId: n
 async function readTeamPoe(league: BasketballLeague, season: number, teamId: number): Promise<ShotQualityRow[] | null> {
     try {
         return await retrieveTeamShotQuality(league, season, teamId);
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} shot quality for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} shot quality for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
 }
@@ -418,8 +422,8 @@ async function readTeamPoe(league: BasketballLeague, season: number, teamId: num
 async function readTeamShotZones(league: BasketballLeague, season: number, teamId: number): Promise<TeamZoneReads | null> {
     try {
         return await retrieveTeamShotZones(league, season, teamId);
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} shot zones for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} shot zones for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
 }
@@ -428,8 +432,8 @@ async function readTeamShotZones(league: BasketballLeague, season: number, teamI
 async function readGameSetCounts(league: BasketballLeague, season: number, teamId: number, conference: boolean, playoffs: boolean): Promise<GameSetCountReads | null> {
     try {
         return await retrieveGameSetCounts(league, season, teamId, espnIdOf(league, season, teamId), conference, playoffs);
-    } catch (e: any) {
-        console.error(`ERROR while loading the ${league} ${season} game-set counts for team ${teamId}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading the ${league} ${season} game-set counts for team ${teamId}: ${teamReadError(e)}`);
         return null;
     }
 }

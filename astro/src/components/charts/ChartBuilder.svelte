@@ -8,7 +8,8 @@
     import { AVAILABLE_SEASONS, SDV_TEAM_SUMMARY_AVAILABLE_COLUMNS } from '../../utils/constants';
     import { formatNumberForMetric, getAxisTitleSizeForViewport, getCurrentViewport, getImageSizeForViewport, getTitleSizeForViewport, roundNumber, waitForElement, metricHasBetterSide, generateCategoryForMetric, generateSubCategoryForMetric, STANDARD_THEME_COLOR, cleanField, generateColorRampValue, isTeamFavorite, escapeHtml } from '../../utils/misc'
     import "../../styles/bootstrap-icons-subset.css";
-    import { builderUrl, carriedFilters, CHART_TEXT, chartFilterCaption, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_DEFAULT_AXES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
+    import { draftAxes, plotUrl } from '../../utils/chartDraft';
+    import { CHART_TEXT, chartFilterCaption, chartLabelLayout, compareAxis, chartSummary, chartTitle, dotColor, emptyChartMessage, filterPlayers, formatPlayerAxis, keepPreviewSurface, LABEL_PX, labelOrder, lowerIsBetter, metricRail, metricTitle, PLAYER_AXES, PLAYER_CATEGORY_TITLES, PLAYER_NOUN, PLAYER_VOLUME, playerBuilderUrl, playerChartHref, playerMetricTitle, playerRail, placeLabels, plottedMedians, positionsPresent, quadrantLabels, randomAxes, isPlusBuilderMetric } from '../../utils/chartBuilder';
     import { GAME_BACKGROUNDS } from '../../utils/misc';
     import { PLAYER_CATEGORIES } from '../../utils/players';
 
@@ -49,19 +50,18 @@
         formX = nx;
         formY = ny;
     }
-    // switching Teams / Players or the category keeps the axes when the new menus have them, else its defaults
+    const draft = $derived({
+        category: formEntity === 'player' ? formCategory : undefined,
+        season: formSeason, x: formX, y: formY,
+    });
     function onEntityChange() {
-        if (metricKeys.includes(formX) && metricKeys.includes(formY)) return;
-        [formX, formY] = formEntity === 'player' ? PLAYER_DEFAULT_AXES[formCategory] : ['adj_off_epa', 'adj_def_epa'];
+        [formX, formY] = draftAxes(draft, metricKeys);
     }
     function onPlot(e: SubmitEvent) {
         e.preventDefault();
-        // position and minimum carry over only within the loaded category (carriedFilters)
-        const target = formEntity === 'player'
-            ? playerBuilderUrl(league, { season: formSeason, category: formCategory, x: formX, y: formY, hl: highlight,
-                ...carriedFilters(formCategory, cat, selectedPos, selectedMin), mode: cat ? selectedMode : 'dots' })
-            : builderUrl(league, { season: formSeason, x: formX, y: formY, hl: highlight, mode: cat ? 'logos' : mode });
-        window.location.href = keepPreviewSurface(target, window.location.pathname);
+        window.location.href = plotUrl(league, window.location.pathname, draft, {
+            category: cat, mode: selectedMode, pos: selectedPos, min: selectedMin, hl: highlight,
+        });
     }
 
     let conferenceList = $derived([...new Set(points.map(p => p.conference))].sort())
