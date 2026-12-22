@@ -19,12 +19,6 @@ export const football = {
         selector: '[data-story-partial]', prs: [858],
         todo: 'no partial story is in sdv-db until the CFB game-story rebuild of 2007-13 and 2024 (42 games), which rides the CFB reprocess; then re-capture the Data API snapshot so pbp_partial is served',
     },
-    'nfl-team-colors': {
-        leagues: ['nfl'], routes: ['/nfl/game/401873112', '/nfl/game/401873114', '/nfl/game/401772906'], reads: [],
-        sources: ['the game\'s team colours: ESPN header and team_info, through utils/misc.ts pickNflGameColors'],
-        selector: null, prs: [841],
-        todo: 'no data-flag root: the colours ride every chart island, so read the flag-on shots against production\'s',
-    },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],

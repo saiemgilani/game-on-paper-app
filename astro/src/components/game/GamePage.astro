@@ -119,7 +119,7 @@ const gameStatus = game.header.competitions[0].status;
 // pair, and every chart paints the one for the theme in effect. Off, each chart
 // keeps its own legacy colours and the islands' props are exactly what they
 // were (no `colors` key at all).
-// 'nfl-team-colors' (preview): the NFL picks of ACC-2026-0378 (Denver orange, Philadelphia kelly, two darks further apart)
+// 'nfl-team-colors': the NFL picks of ACC-2026-0378 (Denver orange, Philadelphia kelly, two darks further apart)
 const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 'nfl' && isFeatureEnabled('nfl-team-colors', Astro.locals) ? pickNflGameColors : pickGameColors)(game.teamInfo.home, game.teamInfo.away) : undefined;
 const colorProps = gameColors ? { colors: gameColors } : {};
 

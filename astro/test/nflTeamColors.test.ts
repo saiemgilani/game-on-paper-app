@@ -62,12 +62,12 @@ describe('pickNflGameColors', () => {
 // the call sites outside GamePage (gameColors.render.test.ts) read the league and the flag the same way
 describe('call sites', () => {
     const spot = { x: 40, offense: 'home' as const, toGo: 60, redZone: false, downDistance: null };
-    const strip = async (league: 'nfl' | 'cfb', on: boolean) => {
+    const strip = async (league: 'nfl' | 'cfb', on?: boolean) => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         const { default: Strip } = await import('../src/components/game/BallSpotStrip.astro');
         const html = await container.renderToString(Strip, {
             props: { spot, homeTeam: { ...T.PHI, abbreviation: 'PHI' }, awayTeam: { ...T.LV, abbreviation: 'LV' } },
-            locals: { league, flagOverrides: { 'nfl-team-colors': on } } as any,
+            locals: { league, ...(on === undefined ? {} : { flagOverrides: { 'nfl-team-colors': on } }) } as any,
         });
         return /--ez-home:(#[0-9a-f]{6})/.exec(html)![1];
     };
@@ -76,6 +76,10 @@ describe('call sites', () => {
         expect(await strip('nfl', false)).toBe(pickGameColors(T.PHI, T.LV).light.home);
         expect(await strip('cfb', true)).toBe(pickGameColors(T.PHI, T.LV).light.home);
         expect(pickNflGameColors(T.PHI, T.LV).light.home).not.toBe(pickGameColors(T.PHI, T.LV).light.home);
+    });
+    test('public since 2026-12-22: a visitor with no preview or override reads the NFL picks; college does not', async () => {
+        expect(await strip('nfl')).toBe(pickNflGameColors(T.PHI, T.LV).light.home);
+        expect(await strip('cfb')).toBe(pickGameColors(T.PHI, T.LV).light.home);
     });
     test('the matchup view: NFL with the flag on reads the NFL picks; college does not', async () => {
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });

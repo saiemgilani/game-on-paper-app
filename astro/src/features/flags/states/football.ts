@@ -313,7 +313,7 @@ export const football = {
     // second colour is kelly green instead of black, and two dark colours must sit further apart (ΔE2000 30, not 20),
     // so a midnight-green-vs-navy or -black game separates. NFL game, pregame and matchup pages and the live
     // ball-spot strip (utils/misc.ts pickNflGameColors); CFB is unchanged. Off: today's pickGameColors.
-    'nfl-team-colors': 'preview',
+    'nfl-team-colors': 'on',
     // The Five Factors panel on the season team page (/year/N/team/<id> and the
     // /nfl twin), under Profile. Only this path adds the factor columns to the
     // team_summaries `select`, so for every other viewer the request, its cache
