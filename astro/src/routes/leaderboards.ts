@@ -14,10 +14,10 @@ import { parseClass, type PlayerClass } from '../utils/classFilter';
 import { retrieveClassIds } from '../resources/playerClass';
 import { retrieveWeek, retrieveWeeks, WEEKLY_CATEGORIES, WEEKLY_FLAG, type WeekRead, type WeeklyCategory } from '../resources/weeklyLeaders';
 import { uncacheable } from './player';
-import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
+import { retrieveCfbFourthDowns, retrieveCoachAllSeasons, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveUsageLeaders, sdvIngestStamp, sdvPin, type SDVLeagueAverage, type SdvPin, type SDVTeamSummary } from '../resources/sdv';
 import { PLAYER_LEADERBOARD_CATEGORIES } from '../utils/seo';
 import { USAGE, USAGE_FIRST_SEASON, usageSort, type UsageRow } from '../utils/usageBoard';
-import { COACH_BOARDS, COACH_SEASON_VIEW_CURRENT, DEFAULT_COACH_BOARD, coachBoardSlugs, resolveCoachSort } from '../utils/coaches';
+import { COACH_BOARDS, COACH_MIN_PLAYS, COACH_SEASON_VIEW_CURRENT, COACH_VIEW_SEASONS, DEFAULT_COACH_BOARD, coachBoardColumns, coachBoardSlugs, coachColumnSources, resolveCoachSort, type CoachRow } from '../utils/coaches';
 
 interface LeaderboardParams {
     season: number;
@@ -243,6 +243,21 @@ export function prepareCoachCareers(Astro: AstroGlobal, league: League): CoachBo
     }
     const metric = resolveCoachSort(board, Astro.url.searchParams.get('sort'), league);
     return { board, metric };
+}
+
+/**
+ * 'coach-all-time' (ACC-2026-0450): `/coaches/<board>?view=seasons` lists single coach-seasons over every year. The read runs in
+ * the page's frontmatter, while the response headers are open: null is a failed read, never cached; undefined is every other view.
+ */
+export async function loadCoachAllSeasons(Astro: AstroGlobal, league: League, board: string): Promise<CoachRow[] | null | undefined> {
+    if (Astro.url.searchParams.get('view') !== COACH_VIEW_SEASONS || COACH_BOARDS[board].notAllTime || !isFeatureEnabled('coach-all-time', Astro.locals)) return undefined;
+    try {
+        const columns = [...new Set(coachBoardColumns(COACH_BOARDS[board], league, true).flatMap(coachColumnSources))];
+        return await retrieveCoachAllSeasons({ league, columns, minPlays: COACH_MIN_PLAYS.season });
+    } catch {
+        uncacheable(Astro);
+        return null; // requestTendencyTable logged it
+    }
 }
 
 /**

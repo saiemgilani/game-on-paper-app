@@ -732,4 +732,16 @@ export const football = {
     // Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS
     // (no table serves one) and no Elo (the schedule rows' Elo is not the stack's own). Off: the page byte for byte.
     'cfb-ratings-shelf': 'preview',
+    // ACC-2026-0450: the Team Leaders board, /leaders/teams and the /nfl twin: any stat the chart builder plots, ranked over
+    // every team-season (400 plays or more), one season (?season=) or programs averaged over their seasons (?view=programs),
+    // from one team_summaries read (utils/teamLeaders.ts). The Leaderboards menu and the sitemap list it only once the flag
+    // is public; in preview it is reached by URL. Off: both pages are the site's 404.
+    'team-leaders': 'preview',
+    // ACC-2026-0450: the Special Teams Leaders boards, /leaders/special-teams and the /nfl twin: kicking, punting, kick and
+    // punt returns (?view=), all-time or one season (?season=), from usage_st_* (utils/specialTeams.ts). Listed in the
+    // Leaderboards menu and the sitemap only once public. Off: both pages are the site's 404.
+    'special-teams-leaders': 'preview',
+    // ACC-2026-0450: the coach boards' All-Time view (/coaches/<board>?view=seasons, single coach-seasons over every year) and
+    // the Run/Pass Splits board (utils/coaches.ts). Off: no All-Time option, ?view= is ignored, and the splits board 404s.
+    'coach-all-time': 'preview',
 } as const satisfies Record<string, FeatureState>;
