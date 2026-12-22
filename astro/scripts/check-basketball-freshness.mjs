@@ -1,6 +1,6 @@
 // Read-only diagnosis for basketball E1 freshness warnings. Never changes a flag grade.
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { firstGame, postseason, regularSeason, rowsOf } from './lib/basketball-freshness.mjs';
+import { firstGame, postseason, producerRows, regularSeason, rowsOf } from './lib/basketball-freshness.mjs';
 
 const token = process.env.SDV_AUTH_TOKEN;
 if (!token?.trim()) {
@@ -30,7 +30,8 @@ for (const league of ['wbb', 'mbb', 'nba']) {
         async function read(table, select, filters = {}) {
             const params = new URLSearchParams({ season: String(season), select, limit: '10000', ...filters });
             const { body, http } = await get(`${league}/${table}?${params}`);
-            const rows = filters.limit === '1' ? firstGame(body, season) : rowsOf(body, season);
+            const page = filters.limit === '1' ? firstGame(body, season) : rowsOf(body, season);
+            const rows = ['ncaa_rapm', 'coach_seasons'].includes(table) ? producerRows(table, page) : page;
             const stamp = meta?.[`${league}.${table}`];
             const ingestedAt = typeof stamp === 'string' && Number.isFinite(Date.parse(stamp)) ? stamp : null;
             const source = table === 'schedule' ? `schedule_type_${filters.season_type}` : table;
@@ -48,7 +49,8 @@ for (const league of ['wbb', 'mbb', 'nba']) {
             const first = await read('schedule', scheduleColumns, {
                 season_type: '2', status_type_completed: 'true', limit: '1', order: 'game_date',
             });
-            regular = regularSeason(first, await read('ncaa_rapm', 'season'), await read('coach_seasons', 'season'), control);
+            regular = regularSeason(first, await read('ncaa_rapm', 'season,player_id,rapm_net,off_poss,def_poss'),
+                await read('coach_seasons', 'season,team_id,coach_id,coach,games'), control);
         }
         const games = await read(series + '_games', `season,game_id,completed,${key}` + (college ? ',tournament_kind' : ''),
             college ? { tournament_kind: 'ncaa' } : {});

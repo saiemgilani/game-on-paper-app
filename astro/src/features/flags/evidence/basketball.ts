@@ -1,3 +1,4 @@
+import { ledgerColumns } from '../../../utils/collegeLedger.mjs';
 import type { FlagName } from '../registry';
 import { BB, PRO, COLLEGE, stats, games, namespace, NBA_TEAM, MBB_TEAM, WNBA_TEAM, NBA_PLAYER, NBA_PLAYER_2026, WNBA_PLAYER, NBA_FINAL, NBA_FINAL_2, MBB_FINAL, NBA_PREGAME, MBB_PREGAME, BASKETBALL_SIGNOFF, CBB_INBOX_PR, type FlagEvidence } from './shared';
 
@@ -210,7 +211,11 @@ export const basketball = {
     'bball-schedule-effect': {
         leagues: COLLEGE, routes: ['/mbb/team/150?season=2025#schedule-effect', '/wbb/team/2579?season=2025#schedule-effect'],
         reads: stats(['team_adjustment_ledger'], COLLEGE), releases: ['mbb_team_adjustment_ledger', 'wbb_team_adjustment_ledger'], prs: [948],
-        todo: 'no section until sdv-db loads mbb and wbb team_adjustment_ledger (merging its catalog rows starts that, and needs the owner), so the reads and pages fail until then',
+        samples: [
+            { read: 'mbb/team_adjustment_ledger', season: 2025, filter: { team_id: 150 }, columns: ledgerColumns, metrics: ['adj_em'] },
+            { read: 'wbb/team_adjustment_ledger', season: 2025, filter: { team_id: 2579 }, columns: ledgerColumns, metrics: ['adj_em'] },
+        ],
+        todo: 'Verify both Data API ledgers after first load and compare the season splits with the preview release rows.',
     },
     'bball-two-for-one': {
         leagues: PRO, routes: ['/nba/team/1610612751?season=2026#two-for-one', '/nba/game/401810492#plays'], // the game: four marked plays

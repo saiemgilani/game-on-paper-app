@@ -34,8 +34,7 @@ export interface BbLedgerRow {
 }
 
 /** The columns `retrieveScheduleEffect` asks for. */
-export const BB_LEDGER_COLUMNS = ['game_id', 'date', 'opp_team_id', 'opponent', 'is_home', 'neutral_site', 'off_eff', 'def_eff',
-    'home_term', 'opp_adj_em', 'game_adj_em', 'games', 'adj_em', 'loo_influence'] as const satisfies readonly (keyof BbLedgerRow)[];
+export { ledgerColumns as BB_LEDGER_COLUMNS } from './collegeLedger.mjs';
 
 export interface BbLedgerGame {
     gameId: string;

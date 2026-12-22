@@ -19,8 +19,8 @@ export function routeOrder(entries, changed) {
 function sourceFollowUp({ read, status }) {
     if (read.startsWith('nfl/usage_players?')) return 'Verify the NFL season rebuild and ingestion against counted game credits before promoting the board or tiles.';
     if (status === 'fail') return 'Check the served endpoint, selected columns and sample rows.';
-    if (/^(mbb|wbb)\/ncaa_rapm$/.test(read)) return 'Check the NCAA RAPM release asset and its SDV ingestion.';
-    if (/^(mbb|wbb)\/coach_seasons$/.test(read)) return 'Check the NCAA coaching roster and the SDV coach season build.';
+    if (/^(mbb|wbb)\/ncaa_rapm$/.test(read)) return 'Check the NCAA RAPM release for the requested season before retrying its SDV ingestion. Within-team RAPM is a different model.';
+    if (/^(mbb|wbb)\/coach_seasons$/.test(read)) return 'Check NCAA coaching roster coverage and the manual SDV coach season build. The nightly job skips college seasons.';
     if (/^(nba|wnba)\/playoff_series_/.test(read) || /^(mbb|wbb)\/tournament_run_/.test(read)) {
         return 'Compare the first completed postseason game with the SDV series or tournament build before treating this as a late feed.';
     }

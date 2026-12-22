@@ -34,3 +34,15 @@ export function verifyFinal(game, plays, probabilities, baseline) {
     return { passed: after === 0, rows: plays.length, before, after,
         ...(after ? { reason: 'score decreases after ordering' } : {}) };
 }
+
+// A corrected play projection can go live before the season products rebuild.
+// Require the deltas to follow that order, joined by the original play key.
+export function orderedCurve(game, plays, probabilities) {
+    const wp = new Map(probabilities.map(row => [row.game_play_number, row]));
+    const rows = [...plays].sort((a, b) => a.order_index - b.order_index).map(row => wp.get(row.game_play_number));
+    if (!rows.length || game.home_score === game.away_score) return false;
+    if (rows.at(-1)?.home_win_prob !== Number(game.home_score > game.away_score)) return false;
+    return rows.every((row, i) => Number.isFinite(row?.home_win_prob) && (i === 0 ||
+        (Number.isFinite(row.wp_delta) &&
+         Math.abs(row.home_win_prob - rows[i - 1].home_win_prob - row.wp_delta) <= 1e-6)));
+}

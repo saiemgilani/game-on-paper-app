@@ -29,6 +29,17 @@ function calendar(rows, league, type) {
     };
 }
 
+// A season marker alone cannot establish that the player or coach panel can read its metrics.
+export function producerRows(table, rows) {
+    if (!rows) return null;
+    const id = value => /^[1-9]\d*$/.test(String(value));
+    const count = value => Number.isSafeInteger(value) && value >= 0;
+    const valid = table === 'ncaa_rapm'
+        ? row => id(row.player_id) && Number.isFinite(row.rapm_net) && count(row.off_poss) && count(row.def_poss)
+        : row => id(row.team_id) && id(row.coach_id) && typeof row.coach === 'string' && row.coach.trim() && count(row.games);
+    return rows.every(valid) ? rows : null;
+}
+
 export function regularSeason(schedule, rapm, coaches, control = false) {
     const dates = calendar(schedule, 'college', 2);
     const firstCompleted = dates?.firstCompleted ?? null;
