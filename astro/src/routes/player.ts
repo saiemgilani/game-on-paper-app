@@ -33,7 +33,7 @@ export function withDeadline<T>(read: Promise<T>, ms = PLAYER_READ_TIMEOUT_MS): 
 import { isFeatureEnabled } from '../utils/features';
 import { neighborSelfRow, PLAYER_NEIGHBOR_METRICS, playerKey, playerNeighborLists, type NeighborList } from '../utils/neighbors';
 import { passDirectionFirstSeason, type PassPlay } from '../utils/passDirection';
-import { retrieveNflPlayerWar, type NflPlayerWarRow } from '../resources/playerWar';
+import { retrieveCfbPlayerWar, retrieveNflPlayerWar, type CfbPlayerWarRow, type NflPlayerWarRow } from '../resources/playerWar';
 import { USAGE_FIRST_SEASON, type UsageRow } from '../utils/usageBoard';
 
 /** Every section's data, each the empty shape when its read failed. */
@@ -59,9 +59,9 @@ export interface PlayerSections {
     /** his pass attempts this season ('player-pass-direction'); null = no read (flag off, no passing row, an early
      *  season) or a failed one, and either way no panel */
     passPlays: PassPlay[] | null;
-    /** his nflWAR row(s) this season ('nfl-player-war'): undefined = no read (flag off, not the NFL, the career view) and
-     *  no block; null = a failed read; [] = no row */
-    war?: NflPlayerWarRow[] | null;
+    /** his WAR row(s) this season ('nfl-player-war', 'cfb-player-war'): undefined = no read (the league's flag off, the
+     *  career view) and no block; null = a failed read; [] = no row */
+    war?: NflPlayerWarRow[] | CfbPlayerWarRow[] | null;
     /** his usage_players rows this season, one per team ('player-profile-tiles'); [] with the flag off, before
      *  USAGE_FIRST_SEASON, in the career view, or on a failed read (`failed.usage`) */
     usage: UsageRow[];
@@ -292,9 +292,10 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
                     if (plays === null) throw new Error('the pass-plays read failed');
                     return plays;
                 }),
-        // 'nfl-player-war': his season row by his gsis id; a failed read rejects, so the page is degraded (not cached)
-        season === null || league !== 'nfl' || !isFeatureEnabled('nfl-player-war', locals) ? Promise.resolve(undefined)
-            : retrieveNflPlayerWar(season, player.gsis_id),
+        // 'nfl-player-war' / 'cfb-player-war': his season row by his gsis id or, in college, his ESPN id; a failed read
+        // rejects, so the page is degraded (not cached)
+        season === null || !(league === 'nfl' || league === 'cfb') || !isFeatureEnabled(`${league}-player-war`, locals) ? Promise.resolve(undefined)
+            : league === 'nfl' ? retrieveNflPlayerWar(season, player.gsis_id) : retrieveCfbPlayerWar(season, player.espn_id),
         // 'player-profile-tiles': his usage_players rows (target and share-of-team), from the table's first sound season
         season === null || !isFeatureEnabled('player-profile-tiles', locals) || season < USAGE_FIRST_SEASON ? Promise.resolve([])
             : retrievePlayerUsage(player.espn_id, season, league),

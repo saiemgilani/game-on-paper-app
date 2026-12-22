@@ -697,6 +697,7 @@ const DVP_FIRST_SEASON = 2014;
 export const CFB_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[] = [
     ['drive-efficiency', 'cfb-drive-efficiency'], ['deserved-wins', 'cfb-deserved-wins'], ['position-defense', 'cfb-defense-vs-position'],
     ['turnover-luck', 'cfb-turnover-luck'], ['situational', 'cfb-situational'], ['fourth-downs', 'cfb-fourth-downs'],
+    ['luck', 'cfb-luck'],
 ];
 // The NFL team boards behind their own flags (Plus boards, owner 2026-12-06), [category slug, flag]: published
 // nfl.team_summaries columns, read like the public NFL categories (retrieveTeamSummaries selects each with its `_rank`)
@@ -708,6 +709,10 @@ export const NFL_FLAGGED_TEAM_CATEGORIES: readonly (readonly [string, string])[]
 // nfl.paper_index_games (read 2026-12-10) scores every game from 2008 on and in 2006; 2002-04 and 2007 miss some games
 // (2003 week 1 has 4), and 2005 holds 17 games in all. The board starts at the first unbroken fully scored run
 export const NFL_DESERVED_WINS_FIRST_SEASON = 2008;
+// The college seasons whose play-by-play misses more of the lost fumbles, so the fumble columns of the Luck board
+// ('cfb-luck') read worse against the box scores: cfbfastR-cfb-data #205 matched 78-93% of them in 2004-2011 and 2013 and
+// 84-91% in 2021-2023 (DATASETS.md there), more in every other season
+export const CFB_THIN_FUMBLE_SEASONS: readonly number[] = [2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2013, 2021, 2022, 2023];
 /** A flagged team board's first season, when its producer starts later than the site's seasons (the route 404s before it). nfl.defense_vs_position starts in 1999, before the NFL site's 2002. */
 export const teamCategoryFirstSeason = (category: string, league: string = 'cfb'): number | undefined =>
     league === 'nfl' ? (category === 'deserved-wins' ? NFL_DESERVED_WINS_FIRST_SEASON : undefined)
@@ -715,9 +720,9 @@ export const teamCategoryFirstSeason = (category: string, league: string = 'cfb'
 // the opponent-adjusted drive rating (fei_*) is college only until an NFL producer publishes it
 const NFL_UNPUBLISHED_TEAM_COLUMNS = ['fei_net', 'fei_off', 'fei_def'];
 export const SDV_TEAM_METRIC_CATEGORIES: Record<string, Record<string, string>> = {
-    // NFL-only categories (rbsdm.com parity) -- columns the nfl-data producer
-    // adds to team_summaries; the college grid never has them (utils/league.ts
-    // decides which league offers which category)
+    // rbsdm.com parity: columns the nfl-data producer adds to team_summaries, public categories
+    // for the NFL only (utils/league.ts decides which league offers which category). The college
+    // table has the luck columns too, behind 'cfb-luck' (CFB_FLAGGED_TEAM_CATEGORIES above)
     "tendencies": {
         "pass_rate_off": "Pass Rate",
         "xpass_rate_off": "Expected Pass Rate",

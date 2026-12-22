@@ -182,6 +182,11 @@ export const football = {
     // the category menu does not offer them, as today.
     'cfb-situational': 'preview',
     'cfb-fourth-downs': 'preview',
+    // S10 (parity C2, NM-0300): the college Luck board, /year/<y>/teams/luck: the share of its own fumbles a team kept, the
+    // share of opponents' fumbles it took and its opponents' field-goal percentage, the public NFL Luck board's three columns
+    // from cfb.team_summaries, each with the producer's rank. A free board, as the NFL's is. Off: the route 404s and the
+    // category menu does not offer it, as today.
+    'cfb-luck': 'preview',
     // The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS
     // team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from
     // cfb.team_tendencies. Off: the college page asks for a team, as today.
@@ -247,6 +252,12 @@ export const football = {
     // retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no
     // sections.war key, and the page is today's.
     'nfl-player-war': 'preview',
+    // S15 (ACC-2026-0312): the college player page's Value block on a season view, the NFL block's twin (same component): his
+    // regular-season WAR, its passing or receiving part and its rushing part from sdv-db cfb.player_war
+    // (resources/playerWar.ts retrieveCfbPlayerWar, by his ESPN id), a receiver's split into air yards and yards after catch
+    // from 2026, with the spread over the release's drive resamples. QBs from 2004; RBs, WRs and TEs from 2014. Off: no read,
+    // no sections.war key, and the page is today's.
+    'cfb-player-war': 'preview',
     // TFD-13 (ACC-2026-0298): the player page's Player Profile panel, season view only (components/player/PlayerProfile.astro):
     // his rushing profile (line / second-level / open-field carry shares, stuff rate, EPA per carry within one score and
     // otherwise) off the season rushing row the page already reads, and his target and share-of-team rows off one
