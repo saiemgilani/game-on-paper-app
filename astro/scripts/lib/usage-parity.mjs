@@ -72,7 +72,7 @@ export function compareUsage(season, games, published) {
 }
 
 // A matching board can still be missing the same game as the credits. Check both franchises independently.
-function coverage(season, games, schedule) {
+function coverage(season, games, schedule, onGap) {
     if (!complete(schedule)) return { reason: 'empty or incomplete NFL schedule' };
     if (!complete(games)) return { reason: 'empty or incomplete game credits' };
     const seen = new Set(), finals = new Map();
@@ -101,7 +101,8 @@ function coverage(season, games, schedule) {
         }
     }
     let missingGames = 0, partialGames = 0;
-    for (const { credited } of finals.values()) {
+    for (const [game, { credited }] of finals) {
+        if (!credited || credited.size < 2) onGap?.(game);
         if (!credited) missingGames++;
         else if (credited.size < 2) partialGames++;
     }
@@ -110,7 +111,7 @@ function coverage(season, games, schedule) {
     return { ...counts, reason: `NFL schedule: ${missingGames} missing, ${partialGames} one-sided, ${unexpected.size} unexpected games` };
 }
 
-export async function checkUsage(api, season, getJson) {
+export async function checkUsage(api, season, getJson, onGap) {
     const columns = 'season,pos_team_id,player_id,player_name,touches,opportunities,team_touches,';
     const query = (table, rest) => getJson(`${api}nfl/${table}?season=${season}&select=${columns}${rest}&limit=${limit}`);
     const games = await query('adv_player_usage', 'game_id,season_type');
@@ -119,7 +120,7 @@ export async function checkUsage(api, season, getJson) {
     if (failed) return { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + failed.status };
     const schedule = await getJson(`${api}nfl/espn_schedule?season=${season}&select=season,game_id,season_type_id,completed,home_id,away_id&limit=${limit}`);
     const parity = compareUsage(season, games.body, board.body);
-    const { reason, ...counts } = schedule.status === 200 ? coverage(season, games.body, schedule.body)
+    const { reason, ...counts } = schedule.status === 200 ? coverage(season, games.body, schedule.body, onGap)
         : { reason: 'NFL schedule HTTP ' + schedule.status };
     const result = { ...parity, ...counts, parity: parity.status };
     return reason ? { ...result, status: 'fail', reason: reason + '; ' + parity.reason } : result;

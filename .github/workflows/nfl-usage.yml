@@ -1,0 +1,50 @@
+name: NFL usage parity
+on:
+  schedule:
+    # After the evening ingest window (last poll 04:30 UTC).
+    - cron: '19 7 * * *'
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'Season to verify (default rolls over September 15 UTC)'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Choose season
+        env:
+          INPUT_SEASON: ${{ inputs.season }}
+        run: |
+          season="$INPUT_SEASON"
+          if [[ -z "$season" ]]; then
+            season=$(date -u +%Y)
+            if [[ $(date -u +%m%d) < 0915 ]]; then season=$((season - 1)); fi
+          fi
+          [[ "$season" =~ ^[0-9]{4}$ && "$season" -ge 1999 ]] || exit 1
+          echo "SEASON=$season" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked --no-dev
+        working-directory: python
+      - name: Compare all eleven Parquets with served season rows
+        id: releases
+        working-directory: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
+        run: .venv/bin/python tools/nfl_usage.py "$SEASON"
+      - name: Reconcile game credits with finals and check raw gaps
+        if: ${{ !cancelled() && steps.releases.outcome != 'skipped' }}
+        env:
+          SDV_AUTH_TOKEN: ${{ secrets.SDV_AUTH_TOKEN }}
+        run: node astro/scripts/check-nfl-usage.mjs "$SEASON"

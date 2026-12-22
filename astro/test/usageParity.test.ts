@@ -18,11 +18,14 @@ test('NFL usage counts postseason and separates multiple missing IDs on one team
 
 test('the 2026 release has both a preseason-only player and a mixed season', async () => {
     const queries: string[] = [];
+    const gaps: string[] = [];
     const result = await checkUsage('https://example.org/', 2026, async (url: string) => {
         queries.push(url);
         if (url.includes('/espn_schedule?')) return { status: 200, body: table([final, missing]) };
         return { status: 200, body: table(url.includes('/adv_player_usage?') ? stale.adv_player_usage : stale.usage_players) };
-    });
+    }, (game: string) => gaps.push(game));
+    expect(gaps).toEqual([String(missing.game_id)]);
+    expect(JSON.stringify(result)).not.toContain(String(missing.game_id));
     expect(result).toMatchObject({ status: 'fail', extra: 1, missing: 0, changed: 1, excludedGames: 4 });
     expect(result).toMatchObject({ missingGames: 1, completedGames: 2, parity: 'fail' });
     expect(queries).toHaveLength(3);
