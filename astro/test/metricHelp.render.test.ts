@@ -148,7 +148,8 @@ describe('metric help above the title (flag metric-help-above)', () => {
 
     test('it moves help, never adds it: metric-help off, or the NFL twin with its own help off, still render none', async () => {
         const off = { flagOverrides: { 'metric-help': false, 'metric-help-above': true } };
-        for (const html of [await renderTeams(off), await renderPassing(off), await renderTeams(NFL_OFF, 'nfl'), await renderPassing(NFL_OFF, 'nfl')]) {
+        const nflOff = { flagOverrides: { 'nfl-metric-help': false, 'metric-help-above': true } };
+        for (const html of [await renderTeams(off), await renderPassing(off), await renderTeams(nflOff, 'nfl'), await renderPassing(nflOff, 'nfl')]) {
             expect(html).not.toContain('popover');
             expect(html).not.toContain('metric-help-above');
         }
@@ -183,6 +184,9 @@ describe("the NFL boards' own help (flag nfl-metric-help)", () => {
             expect(cfb.href, key).toBe(`/glossary/#${cfb.slug}`);
         }
         expect(metricHelp('yards_off', 'football', 'nfl')).toBeNull();
+    });
+    test('a term the net board shares with the one-sided boards says net is offense minus defense', () => {
+        for (const key of ['EPAplay_margin', 'success_margin', 'net_adj_epa']) expect(metricHelp(key, 'football', 'nfl')!.definition, key).toContain('On the net board it is offense minus defense');
     });
     for (const [board, render] of [['team', renderTeams], ['player', renderPassing]] as const) {
         test(`${board} board: the college twin's buttons, NFL definitions, no glossary link`, async () => {

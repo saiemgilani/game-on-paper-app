@@ -1,7 +1,7 @@
 // Metric help on tap (N6, flag 'metric-help'): a leaderboard column's glossary definition, shown in a
 // native popover (<button popovertarget> + <div popover>), so it opens on a tap where <abbr title> never
-// shows, with no script. The copy is the glossary's own entry and the link is its /glossary/ anchor, so
-// nothing here is new public text. Football columns map through METRIC_GLOSSARY_TERMS; the basketball boards'
+// shows, with no script. The copy is the glossary's own entry and the link is its /glossary/ anchor; the NFL
+// boards have copy of their own and no link (utils/nflMetricHelp.ts). Football columns map through METRIC_GLOSSARY_TERMS; the basketball boards'
 // through BASKETBALL_METRIC_GLOSSARY_TERMS below (flag 'bball-metric-help'), each to its own sport's entry, since a
 // name can be in both sports with its own definition ("Garbage time").
 import { generateGlossaryItems, type GlossaryEntry, type GlossarySport } from '../resources/glossary';
