@@ -35,8 +35,10 @@ const MUTED_CATEGORIES = ['offensive', 'defensive', 'differential'];
 const average = (m: string) => (v2 ? leagueAverageFor(v2.averages, 'team_summaries', m) : undefined);
 // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
 const columns = teamBoardColumns(category, Astro.locals.league) ?? {};
-// the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
-const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
+// the glossary's copy is the college one, so the NFL boards have their own ('nfl-metric-help', utils/nflMetricHelp.ts)
+const nfl = Astro.locals.league === 'nfl';
+const help = isFeatureEnabled('metric-help', Astro.locals) && (!nfl || isFeatureEnabled('nfl-metric-help', Astro.locals));
+const helpFor = ['football', nfl ? 'nfl' : undefined] as const;
 const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
 const arrowDirection = (shouldInvertSortForMetric(category, metric)) ? "up" : "down"
 
@@ -109,10 +111,10 @@ function generateMetricHead(key: string, title: string, visibility = ""): string
         title = `<abbr title="${abbr}">${title}</abbr>`
     }
     const arrow = `<i class="bi bi-arrow-${arrowDirection}" ${(key != metric ? 'hidden' : '')}></i>`;
-    const above = helpAbove ? metricHelpButton(key, true) : '';
+    const above = helpAbove ? metricHelpButton(key, true, ...helpFor) : '';
     const body = above
         ? `<span class="${HELP_ABOVE}"><span>${title} ${arrow}</span>${above}</span>`
-        : `${title}${help ? metricHelpButton(key) : ''} ${arrow}`;
+        : `${title}${help ? metricHelpButton(key, false, ...helpFor) : ''} ${arrow}`;
     return `
         <th class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">${body}</th>
     `
@@ -214,7 +216,7 @@ const allTeamIds = content.map((c) => c.team_id);
             </div>
             {filterName && content.length === 0 && (<p class="text-muted">No ranked teams in {filterName}.</p>)}
             {!filterName && category === "position-defense" && phoneSorted && (rows?.length ?? 0) > 0 && content.length === 0 && (<p class="text-muted">No defense has faced this position group in 3 games yet this season.</p>)}
-            {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns))} />}
+            {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns), ...helpFor)} />}
         </div>
     </div>
 </div>

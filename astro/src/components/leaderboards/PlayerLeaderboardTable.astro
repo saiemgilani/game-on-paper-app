@@ -67,8 +67,10 @@ if (props.allTime && props.limit !== undefined) content = content.slice(0, props
 
 // the all-time board drops what its league hides (NFL Catch %); the season boards show every column
 const columns = allTime ? allTimeMetrics(category, Astro.locals.league ?? 'cfb') : playerMetricsFor(category, consistency);
-// the glossary is the college one (FBS-only copy, links to the cfb boards), so the NFL twin gets no help yet
-const help = isFeatureEnabled('metric-help', Astro.locals) && Astro.locals.league !== 'nfl';
+// the glossary's copy is the college one, so the NFL boards have their own ('nfl-metric-help', utils/nflMetricHelp.ts)
+const nfl = Astro.locals.league === 'nfl';
+const help = isFeatureEnabled('metric-help', Astro.locals) && (!nfl || isFeatureEnabled('nfl-metric-help', Astro.locals));
+const helpFor = ['football', nfl ? 'nfl' : undefined] as const;
 // a filtered board's rank column: the FBS rank on college boards, the NFL rank on an AFC / NFC / division board
 const pool = LEAGUES[Astro.locals.league ?? 'cfb'].pool;
 const helpAbove = help && isFeatureEnabled('metric-help-above', Astro.locals);
@@ -168,17 +170,17 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
                     <thead>
                         <th class="text-right" colspan="1">{filterName && isMetricRanked ? <abbr title={`Rank among all ${pool} players, kept when the board is filtered`}>{pool} Rk</abbr> : "Rk"}</th>
                         <th class="text-left" colspan="1">Player</th>
-                        {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{helpAbove && metricHelpButton(metric, true)
-                            ? (<span class={HELP_ABOVE}><span>{columns[metric].title} <i class="bi bi-arrow-down"></i></span><Fragment set:html={metricHelpButton(metric, true)} /></span>)
-                            : (<Fragment>{columns[metric].title}{help && <Fragment set:html={metricHelpButton(metric)} />}{" "}<i class="bi bi-arrow-down"></i></Fragment>)}</th>)}
+                        {phoneSorted && (<th class={`text-center ${PHONE_ONLY}`} colspan="1">{helpAbove && metricHelpButton(metric, true, ...helpFor)
+                            ? (<span class={HELP_ABOVE}><span>{columns[metric].title} <i class="bi bi-arrow-down"></i></span><Fragment set:html={metricHelpButton(metric, true, ...helpFor)} /></span>)
+                            : (<Fragment>{columns[metric].title}{help && <Fragment set:html={metricHelpButton(metric, false, ...helpFor)} />}{" "}<i class="bi bi-arrow-down"></i></Fragment>)}</th>)}
                         {allTime && (<th class="text-center" colspan="1">Season</th>)}
                         <th class="text-left" colspan="1">Team</th>
                         <th class="text-center" colspan="1">Games</th>
                         {
                             Object.entries(columns).map(([k, v]) => (
-                                <th class={`text-center${phoneSorted && k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1">{helpAbove && metricHelpButton(k, true)
-                                    ? (<span class={HELP_ABOVE}><span>{v.title} <i class="bi bi-arrow-down" hidden={metric != k}></i></span><Fragment set:html={metricHelpButton(k, true)} /></span>)
-                                    : (<Fragment>{v.title}{help && <Fragment set:html={metricHelpButton(k)} />}{" "}<i class="bi bi-arrow-down" hidden={metric != k}></i></Fragment>)}</th>
+                                <th class={`text-center${phoneSorted && k == metric ? ` ${DESKTOP_ONLY}` : ""}`} colspan="1">{helpAbove && metricHelpButton(k, true, ...helpFor)
+                                    ? (<span class={HELP_ABOVE}><span>{v.title} <i class="bi bi-arrow-down" hidden={metric != k}></i></span><Fragment set:html={metricHelpButton(k, true, ...helpFor)} /></span>)
+                                    : (<Fragment>{v.title}{help && <Fragment set:html={metricHelpButton(k, false, ...helpFor)} />}{" "}<i class="bi bi-arrow-down" hidden={metric != k}></i></Fragment>)}</th>
                             ))
                         }
                     </thead>
@@ -242,7 +244,7 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
             </div>
             {unpublished && (<p class="text-muted" id="lb-metric-unpublished">No {season ? `${season} ` : ""}player has a published {columns[metric]?.title ?? metric}, so this board is empty. Sort by another column.</p>)}
             {!unpublished && filterName && content.length === 0 && (<p class="text-muted">No qualifying players in {filterName}.</p>)}
-            {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns))} />}
+            {help && <Fragment set:html={metricHelpPopovers(Object.keys(columns), ...helpFor)} />}
         </div>
     </div>
 </div>

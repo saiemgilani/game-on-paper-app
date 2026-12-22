@@ -1,4 +1,3 @@
-import { selectElement } from '../src/utils/selectElement';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -115,12 +114,23 @@ async function page(league: keyof typeof FIXTURES, flagOverrides: Record<string,
 }
 
 describe('the game page', () => {
-    test.each([['cfb', 'ncaa'], ['nfl', 'nfl']] as const)('%s: the View select and the hidden matrix beside the tables', async (league, logos) => {
+    test.each([['cfb', 'ncaa'], ['nfl', 'nfl']] as const)('%s: the button above the Binion box and the closed pop-out', async (league, logos) => {
         const { document } = (await page(league)).window;
-        const matrix = document.querySelector<HTMLElement>('#team-stats .panel-body > #period-matrix')!;
-        expect(matrix.hidden).toBe(true);
+        const matrix = document.querySelector<HTMLElement>('dialog#period-matrix')!;
+        expect(matrix.hasAttribute('open')).toBe(false);
         expect(matrix.dataset.flag).toBe('quarter-heat-matrix');
-        expect([...document.querySelectorAll('#team-stats-view option')].map((o) => o.textContent)).toEqual(['Tables', 'By period']);
+        // outside the panels and the phone tabs: a dialog inside a hidden box never shows
+        expect(matrix.closest('#team-stats, [data-ptab], [data-psec], .gp-phone')).toBeNull();
+        expect(document.getElementById(matrix.getAttribute('aria-labelledby')!)!.textContent).toBe('Team Stats by period');
+        const openers = document.querySelectorAll<HTMLElement>('[data-period-matrix-open]');
+        // one shows at a time: in the "Show only" row from md up, above the Binion box on a phone
+        expect([...openers].map((o) => [o.textContent, o.getAttribute('aria-controls')])).toEqual([['By period', 'period-matrix'], ['By period', 'period-matrix']]);
+        expect(openers[0].className).toContain('d-none d-md-inline-block');
+        expect(openers[0].parentElement!.querySelector('#span-stats')).not.toBeNull();
+        expect(openers[1].className).toContain('d-md-none');
+        // lifted with the Binion box by the phone layout, which orders the blocks without the class first
+        expect(openers[1].parentElement!.classList.contains('d-md-none')).toBe(false);
+        expect(openers[1].parentElement!.nextElementSibling!.textContent).toContain('EPA/Play');
         expect(matrix.querySelectorAll('thead th')).toHaveLength(8);
         expect(matrix.querySelectorAll('tbody tr')).toHaveLength(16);
         expect(matrix.querySelectorAll('td.numeral')).toHaveLength(16 * 7);
@@ -128,7 +138,8 @@ describe('the game page', () => {
         expect(matrix.querySelectorAll('tbody img:not(.img-fluid)[width="22"]')).toHaveLength(16);
         // the note sits outside the sideways scroller, so a phone shows all of it
         expect(matrix.querySelector('.table-responsive > table')!.getAttribute('aria-describedby')).toBe('period-matrix-note');
-        expect(matrix.querySelector(':scope > #period-matrix-note')).not.toBeNull();
+        expect(matrix.querySelector('.table-responsive #period-matrix-note')).toBeNull();
+        expect(matrix.querySelector('#period-matrix-note')).not.toBeNull();
         // each number's row names its team: the metric heads the pair, the logo's team the row
         const names = [...matrix.querySelectorAll('tbody th[scope="row"] img')].map((i) => i.getAttribute('alt'));
         expect(names).toEqual(Array.from({ length: 8 }, () => league === 'cfb' ? ['CMU', 'OKST'] : ['CLE', 'JAX']).flat());
@@ -140,90 +151,79 @@ describe('the game page', () => {
         expect(matrix.querySelector('img')!.getAttribute('src')).toContain(`teamlogos/${logos}/`);
     });
 
-    test('flag off, or no quarter windows: no select and no matrix', async () => {
+    test('flag off, or no quarter windows: no button and no matrix', async () => {
         for (const dom of [await page('cfb', { 'quarter-heat-matrix': false }), await page('cfb', {}, (g) => { g.advBoxScoreSpans = {}; })]) {
             const html = dom.serialize();
             // the heading is main's: no row, no empty control column (Astro.slots.has is true for a slot that renders nothing)
             const heading = dom.window.document.querySelector('#team-stats-panel .panel-heading')!;
             expect(heading.className).toBe('panel-heading');
             expect([...heading.children].map((e) => e.className)).toEqual(['panel-title']);
-            for (const gone of ['period-matrix', 'team-stats-view', 'quarter-heat-matrix']) expect(html).not.toContain(gone);
+            for (const gone of ['period-matrix', 'By period', 'quarter-heat-matrix']) expect(html).not.toContain(gone);
         }
     });
 });
 
-describe('the View select', () => {
+describe('the pop-out', () => {
+    // jsdom has no showModal/close: the open attribute and the close event are what the wiring reads
     const wired = async (hash = '') => {
-        const dom = await page('cfb', { 'decision-in-team-stats': true });
-        const { document } = dom.window;
+        const dom = await page('cfb');
+        const { document, HTMLDialogElement, Event, MouseEvent } = dom.window;
+        const calls = { open: 0, scrolled: 0 };
+        Object.assign(HTMLDialogElement.prototype, {
+            showModal(this: HTMLDialogElement) { if (this.open) throw new Error('already open'); this.open = true; calls.open++; },
+            close(this: HTMLDialogElement) { if (!this.open) return; this.open = false; this.dispatchEvent(new Event('close')); },
+        });
+        // the first is the hidden one (jsdom lays nothing out, so every element has no rects)
+        const opener = document.querySelectorAll<HTMLElement>('[data-period-matrix-open]')[1];
+        opener.getClientRects = () => [{}] as unknown as DOMRectList;
+        opener.scrollIntoView = () => { calls.scrolled++; };
         if (hash) dom.window.location.hash = hash;
         wirePeriodMatrixView(document, dom.window as any);
-        const select = selectElement(document, '#team-stats-view')!;
-        const matrix = document.getElementById('period-matrix')!;
-        const others = () => [...matrix.parentElement!.children].filter((e) => e !== matrix) as HTMLElement[];
-        const pick = (v: string) => { select.value = v; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); };
-        return { dom, document, select, matrix, others, pick };
+        const dialog = document.querySelector<HTMLDialogElement>('#period-matrix')!;
+        const fire = (el: Element, type: string) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+        const go = async (to: string) => { const done = new Promise((r) => dom.window.addEventListener('hashchange', r, { once: true })); dom.window.location.hash = to; await done; };
+        return { dom, document, dialog, opener, calls, fire, go };
     };
-    test('By period hides the rest of the panel; Tables puts back exactly what it hid', async () => {
-        const { document, matrix, others, pick } = await wired();
-        // one sibling hidden already, by something else: it stays hidden
-        const own = document.createElement('div'); own.hidden = true; matrix.parentElement!.appendChild(own);
-        const before = others().map((e) => e.hidden);
-        expect(before).toContain(false);
-        expect(before).toContain(true);
-        pick('matrix');
-        expect(matrix.hidden).toBe(false);
-        expect(others().every((e) => e.hidden)).toBe(true);
-        pick('tables');
-        expect(matrix.hidden).toBe(true);
-        expect(others().map((e) => e.hidden)).toEqual(before);
+    test('the button opens it over the page, the close button closes it', async () => {
+        const { dialog, opener, calls, fire } = await wired();
+        expect(dialog.open).toBe(false);
+        fire(opener, 'click');
+        expect(dialog.open).toBe(true);
+        fire(dialog.querySelector('[data-period-matrix-close]')!, 'click');
+        expect(dialog.open).toBe(false);
+        expect(calls).toEqual({ open: 1, scrolled: 0 });
     });
-    test('#period-matrix opens it', async () => {
-        const { matrix, select } = await wired('#period-matrix');
-        expect(matrix.hidden).toBe(false);
-        expect(select.value).toBe('matrix');
+    test('a press on the backdrop closes it; a press that starts on the table does not', async () => {
+        const { dialog, opener, fire } = await wired();
+        fire(opener, 'click');
+        fire(dialog.querySelector('td')!, 'pointerdown');
+        fire(dialog, 'click');
+        expect(dialog.open).toBe(true);
+        fire(dialog, 'pointerdown');
+        fire(dialog, 'click');
+        expect(dialog.open).toBe(false);
     });
-    test('a jump to a section it hides brings the tables back; any other jump does not', async () => {
-        const { dom, document, matrix, others, pick } = await wired();
-        const inside = others().flatMap((e) => [...e.querySelectorAll<HTMLElement>('[id]')]).find((e) => e.id === 'decision-summary-panel')!;
-        expect(inside).toBeDefined();
-        const jump = (href: string) => { const a = document.createElement('a'); a.href = href; document.body.appendChild(a); a.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true })); };
-        pick('matrix');
-        jump('#wp-section');
-        expect(matrix.hidden).toBe(false);
-        jump('#decision-summary-panel');
-        expect(matrix.hidden).toBe(true);
-        // a link to the matrix opens it, also when the address already has its hash (no hashchange then)
-        jump('#period-matrix');
-        expect(matrix.hidden).toBe(false);
-        // the phone section picker
-        pick('matrix');
-        const picker = document.createElement('select');
-        picker.id = 'game-section-picker';
-        document.getElementById('game-section-picker')?.remove();
-        document.body.appendChild(picker);
-        for (const [to, hidden] of [['#wp-section', false], ['#decision-summary-panel', true]] as const) {
-            picker.innerHTML = `<option value="${to}" selected></option>`;
-            picker.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-            expect(matrix.hidden).toBe(hidden);
+    test('#period-matrix opens it on arrival with the button in view, and closing clears the address', async () => {
+        const { dom, dialog, calls } = await wired('#period-matrix');
+        expect(dialog.open).toBe(true);
+        expect(calls).toEqual({ open: 1, scrolled: 1 });
+        dialog.close();
+        expect(dom.window.location.hash).toBe('');
+    });
+    test('a link to it opens it and puts it in the address, again after closing; a jump elsewhere closes it', async () => {
+        const { dom, document, dialog, go } = await wired();
+        const a = document.createElement('a'); a.href = '#period-matrix'; document.body.appendChild(a);
+        for (let i = 0; i < 2; i++) {
+            const moved = new Promise((r) => dom.window.addEventListener('hashchange', r, { once: true }));
+            a.click();
+            await moved;
+            expect(dialog.open).toBe(true);
+            expect(dom.window.location.hash).toBe('#period-matrix');
+            if (i === 0) dialog.close();
         }
-    });
-    test('a hash set without a click: into the tables and back to the matrix', async () => {
-        const { dom, document, matrix } = await wired('#period-matrix');
-        const scrolled: string[] = [];
-        for (const el of [matrix, document.getElementById('decision-summary-panel')!]) el.scrollIntoView = () => { scrolled.push(el.id); };
-        const go = async (hash: string) => { const done = new Promise((r) => dom.window.addEventListener('hashchange', r, { once: true })); dom.window.location.hash = hash; await done; };
-        await go('#decision-summary-panel');
-        expect(matrix.hidden).toBe(true);
+        await go('#wp-section');
+        expect(dialog.open).toBe(false);
         await go('#period-matrix');
-        expect(matrix.hidden).toBe(false);
-        expect(scrolled).toEqual(['decision-summary-panel', 'period-matrix']);
-    });
-    test('each switch tells the phone tabs, which are hidden with the tables', async () => {
-        const { document, pick } = await wired();
-        const seen: boolean[] = [];
-        document.addEventListener('gop:team-stats-view', () => seen.push(document.querySelector<HTMLElement>('.gp-tabs')!.hidden === true));
-        pick('matrix'); pick('tables');
-        expect(seen).toEqual([true, false]);
+        expect(dialog.open).toBe(true);
     });
 });

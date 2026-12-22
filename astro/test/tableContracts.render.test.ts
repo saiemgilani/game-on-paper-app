@@ -312,7 +312,7 @@ for (const league of Object.keys(FIXTURES) as Lg[]) {
                 expect(c[2], `${name} EPA/play`).toBe(roundNumber(p.EPA_per_Play, 2, 2));
                 expect(c[3], `${name} EPA`).toBe(roundNumber(p.EPA, 2, 2));
                 expect(c[4], `${name} SR`).toBe(`${roundNumber(p.SR * 100, 2, 0)}%`);
-                expect(c[5], `${name} WPA`).toBe(`${roundNumber(p.WPA * 100, 2, 1)}%`);
+                expect(c[5], `${name} WPA`).toBe(`${roundNumber(p.WPA * 100, 2, 0)}%`);
             });
         }, 30_000);
 

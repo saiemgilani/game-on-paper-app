@@ -4,12 +4,14 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { modifyMetricForCategory } from '../src/utils/misc';
+import { NFL_METRIC_HELP } from '../src/utils/nflMetricHelp';
+import { METRIC_GLOSSARY_TERMS } from '../src/utils/constants';
 import { metricHelp } from '../src/utils/metricHelp';
 import { METHOD_NOTES } from '../src/utils/methodNotes';
 import type { League } from '../src/utils/league';
 
 // N6 metric help on the season leaderboards. The rows are the nfl-data 2025 fixture (as nflLeaderboards.render.test.ts)
-// served as mock data; the help itself renders on the college boards only, since the glossary copy is the college one.
+// served as mock data. The glossary copy is the college one, so the NFL boards have their own ('nfl-metric-help').
 const fx = JSON.parse(readFileSync(new URL('./fixtures/nfl-summaries-2025.json', import.meta.url)).toString());
 
 // No read reaches the network: anything the resource mocks below leave to the real module
@@ -75,7 +77,7 @@ describe('metric help on the team leaderboard', () => {
         expect(html).toContain(`<abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <button`);
     }, 60_000);
 
-    test('the NFL twin gets no help: the glossary copy is FBS-only', async () => {
+    test('the NFL twin gets no help while nfl-metric-help is off: the glossary copy is FBS-only', async () => {
         expect(await renderTeams({}, 'nfl')).not.toContain('popover');
         expect(await renderPassing({}, 'nfl')).not.toContain('popover');
     }, 60_000);
@@ -156,4 +158,48 @@ describe('metric help above the title (flag metric-help-above)', () => {
         expect(off).not.toContain('metric-help-above');
         expect(off).toContain(`<abbr title="${ADJ_TITLE}">Adj EPA/Play</abbr> <button`);
     }, 60_000);
+});
+
+// ACC-2026-0421
+describe("the NFL boards' own help (flag nfl-metric-help)", () => {
+    const NFL_ON = { flagOverrides: { 'nfl-metric-help': true } };
+    test('no definition speaks of college, and every one is under a glossary term name', () => {
+        const names = new Set(METRIC_GLOSSARY_TERMS.map(([, name]) => name));
+        for (const [name, text] of Object.entries(NFL_METRIC_HELP)) {
+            expect(names.has(name), name).toBe(true);
+            expect(text, name).not.toMatch(/\bFBS\b|\bFCS\b|college|conference|href=/i);
+        }
+    });
+    test('an NFL key never falls back to the college copy; the college one is unchanged', () => {
+        for (const key of ['net_adj_epa', 'success_off', 'EPAplay', 'havoc_def']) {
+            const [nfl, cfb] = [metricHelp(key, 'football', 'nfl'), metricHelp(key)!];
+            expect(nfl, key).toMatchObject({ slug: cfb.slug, term: cfb.term, definition: NFL_METRIC_HELP[cfb.term], href: null });
+            expect(cfb.href, key).toBe(`/glossary/#${cfb.slug}`);
+        }
+        expect(metricHelp('yards_off', 'football', 'nfl')).toBeNull();
+    });
+    for (const [board, render] of [['team', renderTeams], ['player', renderPassing]] as const) {
+        test(`${board} board: the college twin's buttons, NFL definitions, no glossary link`, async () => {
+            const targets = (html: string) => [...new Set([...html.matchAll(/popovertarget="([^"]+)"/g)].map((m) => m[1]))].sort();
+            const html = await render(NFL_ON, 'nfl');
+            expect(targets(html).length).toBeGreaterThan(0);
+            const college = targets(await render({}));
+            for (const t of targets(html)) {
+                expect(college).toContain(t);
+                expect(count(html, `id="${t}" popover`)).toBe(1);
+            }
+            const pops = html.match(/<div id="help-[^"]+" popover[^]*?<\/div><\/div>/g)!;
+            expect(pops).toHaveLength(targets(html).length);
+            for (const p of pops) {
+                expect(p).not.toMatch(/FBS|college|\/glossary\//i);
+                const [, term, definition] = p.match(/<strong>(.+?)<\/strong><div>([^]+)<\/div><\/div>$/)!;
+                expect(definition, term).toBe(NFL_METRIC_HELP[term]);
+            }
+            expect(html).toContain('data-flag="nfl-metric-help"');
+            const off = await render({ flagOverrides: { 'nfl-metric-help': false } }, 'nfl');
+            expect(off).not.toMatch(/metric-help|popovertarget|nfl-metric-help/);
+            // the college board does not read the flag
+            expect(await render(NFL_ON)).toBe(await render({ flagOverrides: { 'nfl-metric-help': false } }));
+        }, 60_000);
+    }
 });

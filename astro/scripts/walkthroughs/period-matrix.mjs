@@ -1,22 +1,29 @@
-// Team Stats by period (G1): on a college final, switch the panel's View from Tables to By period (the tables and their
-// "Show only" select give way to one heat matrix), then back. The evidence build forces every 'preview' flag on.
+// Team Stats by period (G1, G30): on a college final, open the pop-out from the button above the Binion box, scroll its
+// table, close it, then arrive by its link. The evidence build forces every 'preview' flag on.
 export default async (page, base) => {
   await page.goto(base + '/game/401856682', { waitUntil: 'networkidle', timeout: 90_000 });
   await page.locator('astro-island:not([ssr]) #span-stats').waitFor({ state: 'attached', timeout: 30_000 });
-  const view = page.locator('#team-stats-view');
+  const open = page.locator('[data-period-matrix-open]:visible');
   const matrix = page.locator('#period-matrix');
-  const overall = page.locator('#team-stats astro-island').first();
-  await view.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  await page.mouse.wheel(0, -120);
+  await open.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await page.waitForTimeout(1500);
-  await view.selectOption('matrix');
-  if (!(await matrix.isVisible()) || (await page.locator('#span-stats').isVisible())) throw new Error('By period did not replace the tables');
+  await open.click();
+  if (!(await matrix.isVisible())) throw new Error('the button did not open the pop-out');
   const rows = await matrix.locator('tbody tr').count();
   if (rows < 12) throw new Error(`the matrix has ${rows} rows`);
   await page.waitForTimeout(2500);
   await matrix.locator('.table-responsive').evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }));
   await page.waitForTimeout(2000);
-  await view.selectOption('tables');
-  if ((await matrix.isVisible()) || !(await overall.evaluate((el) => !el.hidden))) throw new Error('Tables did not come back');
+  await matrix.locator('[data-period-matrix-close]').click();
+  if (await matrix.isVisible()) throw new Error('the pop-out did not close');
+  if (!(await open.isVisible())) throw new Error('the page behind the pop-out moved');
+  await page.waitForTimeout(1000);
+  await page.goto(base + '/game/401856682#period-matrix');
+  await page.reload({ waitUntil: 'networkidle', timeout: 90_000 });
+  if (!(await matrix.isVisible())) throw new Error('the link did not open the pop-out');
   await page.waitForTimeout(1500);
+  await page.keyboard.press('Escape');
+  // the dialog's close event, which clears the address, comes just after the key press
+  await page.waitForURL((u) => u.hash !== '#period-matrix', { timeout: 5_000 }).catch(() => { throw new Error('the address kept the closed pop-out'); });
+  await page.waitForTimeout(1000);
 };

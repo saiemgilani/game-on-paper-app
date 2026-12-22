@@ -72,7 +72,7 @@ describe('flag off: the boards are byte for byte main\'s', () => {
     test('the NFL board ignores the flag', async () => {
         // 'nfl-ngs' (a preview flag the preview cookie turns on) adds its own link to the NFL board, and the NFL's own
         // consistency, filter and week flags their own columns and selects; this snapshot is about the college flag
-        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false, 'usage-leaderboard': false, 'nfl-ngs': false, 'nfl-leaderboard-consistency': false, 'nfl-leaderboard-division-filter': false, 'nfl-weekly-leaders': false, 'football-count-grouping': false, 'print-export': false, 'leaderboards-v2': false } }, 'nfl', 2025);
+        const html = await render('passing', 'TEPA', { preview: true, flagOverrides: { ...ON, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'nfl-metric-help': false, 'game-finder': false, 'usage-leaderboard': false, 'nfl-ngs': false, 'nfl-leaderboard-consistency': false, 'nfl-leaderboard-division-filter': false, 'nfl-weekly-leaders': false, 'football-count-grouping': false, 'print-export': false, 'leaderboards-v2': false } }, 'nfl', 2025);
         await expect(normalize(html)).toMatchFileSnapshot('./__consistency_byte_identity__/nfl-passing-TEPA.html');
     });
 });

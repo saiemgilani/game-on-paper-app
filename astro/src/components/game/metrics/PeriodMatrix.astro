@@ -1,11 +1,11 @@
 ---
 /**
- * G1 ('quarter-heat-matrix'): the Team Stats panel's "By period" view. Every window at once: one row per team per
+ * G1 ('quarter-heat-matrix'): the "By period" pop-out over the game page (G30: opened from a button above Team Stats'
+ * Binion box, which it expands). Every window at once: one row per team per
  * metric (utils/constants.ts PERIOD_MATRIX_ROWS), one column per window (Q1-Q4, OT when played, both halves, the
  * game), each cell shaded green to purple by the team's margin over its opponent in that window (utils/periodMatrix.ts).
  *
- * Plain Astro, rendered hidden beside the Team Stats island and shown by the panel's View select
- * (utils/periodMatrixView.ts), so the island's markup and props are untouched. GamePage.astro renders it only with the
+ * Plain Astro in a native <dialog>, as the Feedback sheet is (utils/periodMatrixView.ts opens it). GamePage.astro renders it only with the
  * flag on and only when the payload has quarter windows; the server holds every window, lean HTML or not.
  */
 import { teamLogoUrl, leaguePath, type League } from '../../../utils/league';
@@ -25,12 +25,18 @@ const byId = new Map(teams.map((t) => [String(t.id), t]));
 const groups: (typeof matrix.rows)[] = [];
 for (let i = 0; i < matrix.rows.length; i += 2) groups.push(matrix.rows.slice(i, i + 2));
 ---
-<div id="period-matrix" data-flag="quarter-heat-matrix" hidden>
+<dialog id="period-matrix" class="p-0" data-flag="quarter-heat-matrix" aria-labelledby="period-matrix-title">
+    <div class="modal-content">
+    <div class="modal-header">
+        <h2 class="modal-title fs-5" id="period-matrix-title">Team Stats by period</h2>
+        <button type="button" class="btn-close" aria-label="Close" data-period-matrix-close></button>
+    </div>
+    <div class="modal-body">
     <div class="table-responsive">
-    <table class="table table-sm" aria-describedby="period-matrix-note">
+    <table class="table table-sm" aria-labelledby="period-matrix-title" aria-describedby="period-matrix-note">
         <thead>
             <tr>
-                <th class="box-heading" colspan="2">By Period</th>
+                <th class="box-heading" colspan="2">Metric</th>
                 {matrix.columns.map((c) => <th class="text-center text-nowrap" scope="col">{c.label}</th>)}
             </tr>
         </thead>
@@ -53,7 +59,24 @@ for (let i = 0; i < matrix.rows.length; i += 2) groups.push(matrix.rows.slice(i,
     </div>
     {/* outside the scroller: a caption is as wide as the table, so a phone would cut it off */}
     <p id="period-matrix-note" class="text-muted text-small">Each cell is shaded by the team's margin over its opponent in that period: green ahead, purple behind, darkest at the row's widest margin.</p>
-</div>
+    </div>
+    </div>
+</dialog>
+<style>
+    #period-matrix {
+        border: 0;
+        background: transparent;
+        color: inherit; /* a dialog defaults to CanvasText, black even in dark mode */
+        width: min(60rem, 100% - 1rem);
+        max-width: 100%;
+        max-height: calc(100% - 1rem);
+        outline: 0; /* a #period-matrix link focuses the dialog itself */
+    }
+    #period-matrix .modal-content { overflow-y: auto; max-height: calc(100dvh - 1rem); }
+    @media (max-width: 575.98px) {
+        #period-matrix .btn-close { min-width: 44px; min-height: 44px; }
+    }
+</style>
 <script>
     import { wirePeriodMatrixView } from '../../../utils/periodMatrixView';
 

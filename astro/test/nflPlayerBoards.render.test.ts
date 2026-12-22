@@ -88,7 +88,7 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
 }
 
 const NFL_FLAGS = ['nfl-weekly-leaders', 'nfl-leaderboard-consistency', 'nfl-leaderboard-division-filter', 'usage-leaderboard', 'pwa', 'football-count-grouping', 'print-export'];
-const off = (base: Record<string, unknown>) => ({ ...base, flagOverrides: { ...(base.flagOverrides as object), ...Object.fromEntries(NFL_FLAGS.map((f) => [f, false])), 'plus-gold-logo': false, 'leaderboards-v2': false } });
+const off = (base: Record<string, unknown>) => ({ ...base, flagOverrides: { ...(base.flagOverrides as object), ...Object.fromEntries(NFL_FLAGS.map((f) => [f, false])), 'plus-gold-logo': false, 'nfl-metric-help': false, 'leaderboards-v2': false } });
 /** a public viewer, and a preview viewer with the three flags overridden off */
 const OFF = { public: off({}), 'preview-off': off({ preview: true }) };
 

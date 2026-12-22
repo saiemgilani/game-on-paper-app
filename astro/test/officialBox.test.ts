@@ -158,6 +158,29 @@ describe('name matching', () => {
         const two = [...espn, { team_id: 1, category: 'kicking', athlete_id: '11', athlete: 'Josh Bates' }] as EspnPlayerRow[];
         expect(new EspnCategory(two, 1, 'kicking').find('J.Bates')).toBeUndefined();
     });
+    // 401858540 OSU@MICH (2026-11-28): the play text's "J.Daley" is ESPN's "John Henry Daley", listed twice
+    const daley = { team_id: 130, category: 'defensive', athlete_id: '1', athlete: 'John Henry Daley', totalTackles: 1, soloTackles: 1, sacks: 0, tacklesForLoss: 0, passesDefended: 0, hurries: 0 };
+    const line = (name: string) => ({ name, TOT: 1, SOLO: 1, AST: 0, TFL: 0, SACK: 0, INT: 0, PBU: 0, QBH: 0 });
+    test('an initial + surname matches past a middle name, so one defender is one line', () => {
+        const out = officialDefense([line('J.Daley')], [daley] as EspnPlayerRow[], 130, new Map(), 'cfb');
+        expect(out).toHaveLength(1);
+        expect(out[0]).toMatchObject({ TOT: 1, source: 'espn', espn_athlete_id: '1' });
+    });
+    test('an interceptor ESPN lists without a tackle is matched past a middle name too', () => {
+        const espn = [{ team_id: 130, category: 'defensive', athlete_id: '2', athlete: 'Someone Else', totalTackles: 3, soloTackles: 3 },
+            { team_id: 130, category: 'interceptions', athlete_id: '1', athlete: 'John Henry Daley', interceptions: 1 }] as EspnPlayerRow[];
+        const out = officialDefense([line('J.Daley')], espn, 130, new Map(), 'cfb');
+        expect(out.map((r) => [r.name, r.INT, r.source])).toEqual([['Someone Else', 0, 'espn'], ['J.Daley', 1, 'espn']]);
+    });
+    test('a middle name never settles an ambiguous initial, and a different surname never matches', () => {
+        const find = (name: string, ...athletes: string[]) =>
+            new EspnCategory(athletes.map((athlete, i) => ({ ...daley, athlete_id: String(i), athlete })) as EspnPlayerRow[], 130, 'defensive').find(name)?.athlete;
+        expect(find('J.Daley', 'John Henry Daley', 'James Daley')).toBe('James Daley');
+        expect(find('J.Daley', 'John Henry Daley', 'James Daley', 'Joe Daley')).toBeUndefined();
+        expect(find('J.Daley', 'John Henry Daley', 'Jack Lee Daley')).toBeUndefined();
+        expect(find('J.Henry', 'John Henry Daley')).toBeUndefined();
+        expect(find('James Daley', 'John Henry Daley')).toBeUndefined();
+    });
 });
 
 describe('defense', () => {

@@ -106,6 +106,12 @@ _SECRET_RULES: list[tuple[re.Pattern[str], str]] = [
         ),
         FILTERED,
     ),
+    # SDV account owner ids (gh:<login>, email:<address>, google:<id>, stripe:<customer>): in a log line, an
+    # owner-scoped path (the colon plain or URL-encoded) or a constraint error's detail
+    (
+        re.compile(r"(?<![\w])(?:gh|email|google|stripe)(?::|%3A)[^\s/?#&\"'<>,;)]+", re.I),
+        FILTERED,
+    ),
 ]
 
 
@@ -183,6 +189,8 @@ def sentry_options(dsn: str) -> dict[str, Any]:
         "before_send": scrub_event,
         "before_breadcrumb": scrub_breadcrumb,
         "traces_sample_rate": None,
+        # no per-release session counts either: errors only
+        "auto_session_tracking": False,
     }
 
 

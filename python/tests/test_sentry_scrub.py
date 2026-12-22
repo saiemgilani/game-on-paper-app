@@ -204,3 +204,26 @@ def test_origin_key_and_forwarded_visitor_ip_are_dropped():
     headers = {"X-GOP-Origin": "a" * 64, "X-GOP-Client-IP": "67.183.195.118", "X-GOP-Client-Net": "2001:db8:aa:bb::/64", "Accept": "*/*"}
     out = scrub_event({"request": {"headers": headers}})
     assert out["request"]["headers"] == {"X-GOP-Origin": FILTERED, "X-GOP-Client-IP": FILTERED, "X-GOP-Client-Net": FILTERED, "Accept": "*/*"}
+
+
+def test_owner_ids_are_filtered_in_a_log_line_a_path_and_a_constraint_error():
+    line = "could not fetch the account for gh:octocat (timeout)"
+    assert scrub_string(line) == f"could not fetch the account for {FILTERED} (timeout)"
+    assert scrub_string("Key (owner)=(stripe:evt1) already exists") == f"Key (owner)=({FILTERED}) already exists"
+    assert scrub_string("owner email:fan@example.com gone") == f"owner {FILTERED} gone"
+    url = "https://data.sportsdataverse.org/v1/admin/accounts/gh:octocat/tier"
+    assert scrub_event({"request": {"url": url}})["request"]["url"] == url.replace("gh:octocat", FILTERED)
+    assert scrub_string("GET /v1/admin/accounts/gh%3Aoctocat/tier") == f"GET /v1/admin/accounts/{FILTERED}/tier"
+    # a label followed by a space, and a scheme, are not owner ids
+    for kept in ("email: sent", "see https://example.org/x", "stage gh: done"):
+        assert scrub_string(kept) == kept
+
+
+def test_no_session_counts_are_sent():
+    """Errors only: the client the SDK builds from these options has session tracking off."""
+    sentry_sdk = pytest.importorskip("sentry_sdk")
+    client = sentry_sdk.Client(**sentry_scrub.sentry_options("https://k@o1.ingest.sentry.io/1"))
+    try:
+        assert client.options["auto_session_tracking"] is False
+    finally:
+        client.close()
