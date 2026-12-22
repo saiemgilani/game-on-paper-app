@@ -223,3 +223,31 @@ const bball = football ? null : (() => {
         </div>
     </nav>
 </header>
+
+<style is:global>
+    /* Between Bootstrap's sm and lg breakpoints the expanded menu is wider than
+       the container. Keep the brand and controls together and let links wrap below. */
+    @media (min-width: 576px) and (max-width: 991.98px) {
+        header .navbar > .container {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: .5rem;
+        }
+
+        /* Override Bootstrap's expanded flex row and its stacked-menu margins. */
+        #navOptions { display: contents !important; }
+        #navOptions > form { margin: 0 !important; }
+        #navOptions > ul {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            flex-wrap: wrap;
+            margin-bottom: 0 !important;
+        }
+
+        /* Tools is the last dropdown, even when the Admin link follows it. */
+        #navOptions > ul > .dropdown:nth-last-child(1 of .dropdown) > .dropdown-menu {
+            left: auto;
+            right: 0;
+        }
+    }
+</style>
