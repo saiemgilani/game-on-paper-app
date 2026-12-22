@@ -157,7 +157,7 @@ describe('team boards, flag on', () => {
         expect(teamReads[0].extraColumns).toEqual(['EPAplay_off_n']);
         expect(averageReads).toEqual([{ season: 2025, entity: 'team', category: 'team_summaries', league: 'nfl' }]);
         // every Plays cell is the row's own sample
-        for (const t of fx.nfl.team_summaries) expect(html).toContain(`<td class="text-center" colspan="1">${t.EPAplay_off_n}</td>`);
+        for (const t of fx.nfl.team_summaries) expect(html).toContain(`<td class="text-center" colspan="1">${t.EPAplay_off_n.toLocaleString('en-US')}</td>`);
         expectAligned(html);
     }, 60_000);
 

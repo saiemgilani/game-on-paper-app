@@ -4,6 +4,7 @@
 // this file imports nothing the change added, so it runs unchanged on both. The CFB board snapshots were rewritten by
 // #567, when 'leaderboard-consistency' went public: the diff is its five columns, menu entries and glossary help. The
 // board's 'weekly-leaders' Week select is absent here only because this file's fetch mock returns no week rows.
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -60,7 +61,7 @@ const normalize = (html: string) => html.replaceAll(ROOT, '<astro-root>').replac
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
 
-const BB = { 'bball-site-pages': false, 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'leaderboard-class-filter': false, 'bball-metric-help': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'bball-all-time': false, 'bball-college-coaches': false };
+const BB = { 'bball-site-pages': false, 'bball-leaderboards-v2': true, 'bball-war-boards': true, 'leaderboard-class-filter': false, 'bball-metric-help': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'bball-all-time': false, 'bball-college-coaches': false };
 async function mbb(query: string) {
     const A = { params: {}, url: new URL(`https://gameonpaper.com/mbb/leaderboards${query}`), locals: { preview: true, flagOverrides: BB }, cache: { set: vi.fn() }, response: { headers: new Headers() } } as any;
     const data = await prepareLeaderboards(A, 'mbb');
@@ -87,10 +88,10 @@ describe("flag off: the boards are byte for byte main's, ?class=fr included", ()
         test(`CFB 2026 passing ?sort=${metric}, anonymous viewer`, async () => {
             // 'metric-help-above' is public, so the public render turns it off by override (it moves every header's "?");
             // so is 'cfb-conference-ladder' (the college header's Conferences entry)
-            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { flagOverrides: { 'leaderboard-class-filter': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/cfb-2026-passing-${metric}.html`);
+            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { flagOverrides: { 'leaderboard-class-filter': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/cfb-2026-passing-${metric}.html`);
         });
         test(`CFB 2026 passing ?sort=${metric}, preview viewer with the flag overridden off`, async () => {
-            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { preview: true, flagOverrides: { 'print-export': false, 'leaderboards-v2': false, 'leaderboard-class-filter': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false, 'usage-leaderboard': false, 'football-count-grouping': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/preview-cfb-2026-passing-${metric}.html`);
+            await expect(normalize(await cfb(metric, `?sort=${metric}&class=fr`, { preview: true, flagOverrides: { 'print-export': false, 'leaderboards-v2': false, 'leaderboard-class-filter': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'usage-leaderboard': false, 'football-count-grouping': false } }))).toMatchFileSnapshot(`./__class_filter_byte_identity__/preview-cfb-2026-passing-${metric}.html`);
         });
     }
 });

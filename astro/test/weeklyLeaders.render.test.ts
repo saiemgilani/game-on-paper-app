@@ -4,6 +4,7 @@
  * weekly-leaders-cfb-2026-w13.json.gz). Off, the board and the scoreboard are the pre-flag pages byte for
  * byte (snapshots written by main's code, before this change) and no weekly read is made.
  */
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -88,7 +89,7 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
 // ('on'), so the anonymous viewer turns them off by override too. 'metric-help-above' is public and moves every header's "?",
 // so the public render turns it off by override as well. 'cfb-conference-ladder' is public and adds a Conferences entry to the
 // college header, so both renders turn it off by override.
-const OFF = { public: { flagOverrides: { 'print-export': false, 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false } }, 'preview-off': { preview: true, flagOverrides: { 'print-export': false, 'leaderboards-v2': false, 'usage-leaderboard': false, 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'slate-sorts': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false, 'football-count-grouping': false } } };
+const OFF = { public: { flagOverrides: { 'print-export': false, 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'metric-help-above': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false } }, 'preview-off': { preview: true, flagOverrides: { 'print-export': false, 'leaderboards-v2': false, 'usage-leaderboard': false, 'weekly-leaders': false, 'leaderboard-consistency': false, 'leaderboard-class-filter': false, 'slate-sorts': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false, 'football-count-grouping': false } } };
 
 describe("'weekly-leaders' off: today's pages, byte for byte, and no weekly read", () => {
     test('the passing board, even asked for ?week=13', async () => {

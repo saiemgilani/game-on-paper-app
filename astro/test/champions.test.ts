@@ -359,23 +359,27 @@ describe("the pages behind 'champions'", () => {
         await (onRequest as any)(ctx, async (to?: string) => { rewrittenTo = to; return new Response('ok'); });
         return rewrittenTo;
     }
-    test('ships as preview', () => { expect(FLAGS.champions).toBe('preview'); });
+    test('is public (owner 2026-12-22)', () => { expect(FLAGS.champions).toBe('on'); });
     test('isChampionsPath matches both leagues, segment-exact', () => {
         for (const p of ['/history/champions', '/history/champions/', '/nfl/history/champions']) expect(isChampionsPath(p), p).toBe(true);
         for (const p of ['/history', '/history/championsx', '/nba/history/champions', '/nfl/history', '/champions']) expect(isChampionsPath(p), p).toBe(false);
     });
-    test('the public gets the 404 at both paths; a preview viewer the page; an admin override turns it off', async () => {
-        expect(await run('/history/champions')).toBe('/404');
-        expect(await run('/nfl/history/champions')).toBe('/404');
+    test('the public gets both pages; at preview only a preview viewer does; an admin override turns it off', async () => {
+        expect(await run('/history/champions')).not.toBe('/404');
+        expect(await run('/nfl/history/champions')).not.toBe('/404');
         const preview = `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}`;
-        expect(await run('/history/champions', preview)).not.toBe('/404');
-        expect(await run('/nfl/history/champions', preview)).not.toBe('/404');
+        const was = FLAGS.champions;
+        FLAGS.champions = 'preview';
+        try {
+            for (const p of ['/history/champions', '/nfl/history/champions']) {
+                expect(await run(p), p).toBe('/404');
+                expect(await run(p, preview), p).not.toBe('/404');
+            }
+        } finally { FLAGS.champions = was; }
         const admin = `${ADMIN_COOKIE}=${await mintAdminCookie('test-secret')}`;
         expect(await run('/history/champions?admin_view=preview&flags=champions:off', admin)).toBe('/404');
     });
     test('the gate reads the path the router does: a trailing slash, the /preview surface, the flag off', async () => {
-        expect(await run('/history/champions/')).toBe('/404');
-        expect(await run('/nfl/history/champions/')).toBe('/404');
         const preview = `${PREVIEW_COOKIE}=${await mintPreviewCookie('test-secret')}`;
         expect(await run('/preview/history/champions', preview)).toBe('/history/champions');
         expect(await run('/preview/nfl/history/champions', preview)).toBe('/nfl/history/champions');
@@ -384,27 +388,27 @@ describe("the pages behind 'champions'", () => {
         FLAGS.champions = 'off';
         try {
             expect(await run('/history/champions', preview)).toBe('/404');
+            expect(await run('/history/champions/')).toBe('/404');
+            expect(await run('/nfl/history/champions/')).toBe('/404');
             expect(await run('/preview/nfl/history/champions', preview)).toBe('/404');
         } finally { FLAGS.champions = was; }
     });
-    test('the Seasons menu lists the page only once the flag is public (preview renders keep main\'s bytes)', async () => {
+    test('the Seasons menu lists the page while the flag is public, and not when it is off', async () => {
         for (const [lg, href] of [['cfb', '/history/champions'], ['nfl', '/nfl/history/champions']] as const) {
-            const preview = await container.renderToString(Header, { locals: { league: lg, preview: true } as App.Locals });
-            expect(preview).not.toContain('/history/champions');
-            expect(preview).not.toContain('>History</h6>');
-            const pub = await container.renderToString(Header, { locals: { league: lg, flagOverrides: { champions: true } } as any });
+            const off = await container.renderToString(Header, { locals: { league: lg, preview: true, flagOverrides: { champions: false } } as any });
+            expect(off).not.toContain('/history/champions');
+            expect(off).not.toContain('>History</h6>');
+            const pub = await container.renderToString(Header, { locals: { league: lg } as any });
             expect(pub).toContain(`href="${href}" id="nav-champions">Champions</a>`);
         }
     }, 60_000);
-    test('the sitemap carries both pages only once the flag is public', async () => {
+    test('the sitemap carries both pages while the flag is public', async () => {
         const xml = async () => ((sitemap as any)({} as any) as Response).text();
-        expect(await xml()).not.toContain('/history/champions');
+        const body = await xml();
+        expect(body).toContain('<loc>https://gameonpaper.com/history/champions</loc>');
+        expect(body).toContain('/nfl/history/champions</loc>');
         const was = FLAGS.champions;
-        FLAGS.champions = 'on';
-        try {
-            const body = await xml();
-            expect(body).toContain('<loc>https://gameonpaper.com/history/champions</loc>');
-            expect(body).toContain('/nfl/history/champions</loc>');
-        } finally { FLAGS.champions = was; }
+        FLAGS.champions = 'preview';
+        try { expect(await xml()).not.toContain('/history/champions'); } finally { FLAGS.champions = was; }
     });
 });

@@ -6,6 +6,7 @@
  * NFL board and scoreboard are the pre-flag pages byte for byte (snapshots written by main's code, before this change)
  * and no weekly read is made.
  */
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -88,7 +89,7 @@ async function scoreboard(locals: Record<string, unknown>, week = 13) {
 }
 
 const NFL_FLAGS = ['nfl-weekly-leaders', 'nfl-leaderboard-consistency', 'nfl-leaderboard-division-filter', 'usage-leaderboard', 'pwa', 'football-count-grouping', 'print-export'];
-const off = (base: Record<string, unknown>) => ({ ...base, flagOverrides: { ...(base.flagOverrides as object), ...Object.fromEntries(NFL_FLAGS.map((f) => [f, false])), 'plus-gold-logo': false, 'nfl-metric-help': false, 'leaderboards-v2': false } });
+const off = (base: Record<string, unknown>) => ({ ...base, flagOverrides: { ...(base.flagOverrides as object), ...Object.fromEntries(NFL_FLAGS.map((f) => [f, false])), 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'nfl-metric-help': false, 'leaderboards-v2': false } });
 /** a public viewer, and a preview viewer with the three flags overridden off */
 const OFF = { public: off({}), 'preview-off': off({ preview: true }) };
 

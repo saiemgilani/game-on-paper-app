@@ -25,9 +25,10 @@ vi.mock('../src/resources/sdv', async (orig) => ({
     retrievePlayerSummaries: async () => nfl.passing,
 }));
 
+// public since 2026-12-22 (owner), so `off` is an override and `on` is what every viewer gets
 const ON = { 'football-count-grouping': true };
 const on = (league: NonNullable<App.Locals['league']>) => renderLocals({ league, flagOverrides: ON });
-const off = (league: NonNullable<App.Locals['league']>) => renderLocals({ league });
+const off = (league: NonNullable<App.Locals['league']>) => renderLocals({ league, flagOverrides: { 'football-count-grouping': false } });
 
 let container: AstroContainer;
 beforeAll(async () => {

@@ -1,3 +1,4 @@
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { fileURLToPath } from 'node:url';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
@@ -101,8 +102,8 @@ describe('the Ratings panel on the season team page', () => {
     });
     // a public viewer (every preview flag off) and a preview viewer with only this flag off
     const offCases: [string, object][] = [
-        ['cfb-public', {}],
-        ['cfb-preview-flag-off', { preview: true, flagOverrides: { 'cfb-ratings-shelf': false, 'print-export': false } }],
+        ['cfb-public', { flagOverrides: FOOTBALL_DEC22_OFF }],
+        ['cfb-preview-flag-off', { preview: true, flagOverrides: { 'cfb-ratings-shelf': false, 'print-export': false, 'champions': false } }],
     ];
     for (const [name, locals] of offCases) {
         test(`flag off: byte for byte main's (${name})`, async () => {
