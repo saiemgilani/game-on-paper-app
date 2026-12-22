@@ -67,8 +67,11 @@ export const FG_LONG_MAX = 70;
 export interface SpecialRow { season: number; player_id: string | number | null; player_name: string; pos_team: string; pos_team_id: string | number; games: number; [stat: string]: string | number | null }
 export interface SpecialView { board: string; sort: string; /** null is every season */ season: number | null }
 
-/** The first season of the tables a league's boards start in: the site's, from which the player boards run too. */
-export const specialSeasons = (league: FootballLeague): number[] => LEAGUES[league].seasons.filter((s) => s >= (league === 'nfl' ? 2002 : 2004));
+/**
+ * A board's seasons. The tables start in 2004 (NFL 2002). Punting starts in 2005 in both: before it the NFL's 200 rows have
+ * no distances, and the college feed splits punters over names like "Sam Paulescu  b" (305 of 460 rows without a player).
+ */
+export const specialSeasons = (league: FootballLeague, board: string): number[] => LEAGUES[league].seasons.filter((s) => s >= (board === 'punting' ? 2005 : league === 'nfl' ? 2002 : 2004));
 
 /** What a URL asks for. The board and stat pick the table and the select, so anything the menus do not list falls back. */
 export function parseSpecial(params: URLSearchParams, league: FootballLeague): SpecialView {
@@ -77,7 +80,7 @@ export function parseSpecial(params: URLSearchParams, league: FootballLeague): S
     const { stats, defaultSort } = SPECIAL_BOARDS[board];
     const sort = params.get('sort');
     const raw = params.get('season') ?? '';
-    const season = /^\d{4}$/.test(raw) && specialSeasons(league).includes(Number(raw)) ? Number(raw) : null;
+    const season = /^\d{4}$/.test(raw) && specialSeasons(league, board).includes(Number(raw)) ? Number(raw) : null;
     return { board, sort: stats.some((s) => s.key === sort) ? sort! : defaultSort, season };
 }
 
@@ -90,11 +93,21 @@ export function specialPath(league: FootballLeague, { board, sort, season }: Spe
     return leaguePath(league, `/leaders/special-teams${search ? `?${search}` : ''}`);
 }
 
-/** The rows to list: ties go to the most tries, and a team credited with its own returns ("Tigers.", 135 college rows of 2004) is not a player. */
+/**
+ * The feed credits some kicks to no one: "Tigers.", "Tar Heels", "TEAM", "no", "(Punt". A player has an id, or a name of
+ * two parts ("Willie Reid", "G.Gano") that is not his team's nickname.
+ */
+export function isPlayer({ player_id, player_name, pos_team }: SpecialRow): boolean {
+    const name = (player_name ?? '').trim().replace(/[.,]$/, '');
+    if (!name || /^team$/i.test(name)) return false;
+    return player_id !== null || (/\s|^[A-Z][a-z]?\.\S/.test(name) && !(pos_team ?? '').endsWith(name));
+}
+
+/** The rows to list: players only, and a tie goes to the most tries. */
 export function listedSpecial(rows: SpecialRow[], { board, sort }: SpecialView): SpecialRow[] {
     const { count, stats } = SPECIAL_BOARDS[board];
     const tries = stats.find((s) => s.key === sort)?.min?.[0] ?? count;
-    return rows.filter((r) => r.player_name && (r.player_id !== null || !(r.player_name.endsWith('.') && r.pos_team?.endsWith(r.player_name.slice(0, -1)))))
+    return rows.filter(isPlayer)
         .sort((a, b) => Number(b[sort]) - Number(a[sort]) || Number(b[tries]) - Number(a[tries]))
         .slice(0, SPECIAL_LIMIT);
 }

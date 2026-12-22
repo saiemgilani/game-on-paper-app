@@ -36,17 +36,17 @@ describe('controls', () => {
         const menu = TEAM_LEADER_METRICS.flatMap((f) => f.metrics.map((m) => m.key));
         const builder = metricRail(undefined, true).flatMap((f) => f.metrics.map((m) => m.key));
         expect(builder.filter((k) => !menu.includes(k)).sort()).toEqual([
-            'line_yards_def_pass', 'line_yards_off_pass', 'opportunity_rate_def_pass', 'opportunity_rate_off_pass',
+            'line_yards_def_pass', 'line_yards_off_pass', 'opportunity_rate_def', 'opportunity_rate_def_pass', 'opportunity_rate_off', 'opportunity_rate_off_pass',
             'passrate_def_pass', 'passrate_off_pass', 'play_stuffed_def_pass', 'play_stuffed_off_pass', 'rushrate_def_rush', 'rushrate_off_rush']);
     });
 
     test('a total that is best low is ranked within a season only: over many, the shortest season would win', () => {
         expect(parseTeamLeaders(params('sort=yards_def&season=2025'), 'nfl').metric).toBe('yards_def');
-        for (const s of ['yards_def', 'TEPA_def_rush', 'turnovers_off', 'total_gained_yards_def']) {
+        for (const s of ['yards_def', 'TEPA_def_rush', 'total_gained_yards_def']) {
             expect(parseTeamLeaders(params(`sort=${s}`), 'nfl').metric).toBe('net_adj_epa');
             expect(parseTeamLeaders(params(`view=programs&sort=${s}`), 'cfb').metric).toBe('net_adj_epa');
         }
-        for (const s of ['yards_off', 'yardsgame_def', 'yardsplay_def', 'plays_def']) expect(parseTeamLeaders(params(`sort=${s}`), 'cfb').metric).toBe(s);
+        for (const s of ['yards_off', 'yardsgame_def', 'yardsplay_def', 'plays_def', 'turnovers_off']) expect(parseTeamLeaders(params(`sort=${s}`), 'cfb').metric).toBe(s);
     });
 });
 

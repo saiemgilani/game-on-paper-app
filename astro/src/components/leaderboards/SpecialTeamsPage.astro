@@ -21,7 +21,7 @@ const { view, stamp } = Astro.props;
 const league = Astro.locals.league === "nfl" ? "nfl" : "cfb";
 // college teams by school name, as the other college boards name them
 const rows = Astro.props.rows && league === "cfb" ? withSchoolNames(Astro.props.rows, new Map()) as SpecialRow[] : Astro.props.rows;
-const seasons = specialSeasons(league);
+const seasons = specialSeasons(league, view.board);
 const board = SPECIAL_BOARDS[view.board];
 const sorted = board.stats.find((s) => s.key === view.sort)!;
 const pageUrl = specialPath(league, view);
@@ -45,7 +45,7 @@ const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${
                 <p class="m-0 text-muted"><strong>Seasons covered:</strong> {span}. Regular season and postseason.</p>
                 {gaps && <p class="m-0 text-muted" id="special-teams-gaps">{gaps}</p>}
                 <PhoneFold>
-                <p class="m-0 mb-2 text-muted text-small">The top {SPECIAL_LIMIT} {allTime ? "player-seasons" : "players"} by {sorted.label}{minimum && `, with ${minimum}`}. Ties are listed by most tries. A player who changed teams mid-season has a row for each. Click a column heading to sort by it.</p>
+                <p class="m-0 mb-2 text-muted text-small">The top {SPECIAL_LIMIT} {allTime ? "player-seasons" : "players"} by {sorted.label}{minimum && `, with ${minimum}`}. {view.sort !== (sorted.min?.[0] ?? board.count) && "Ties are listed by most tries. "}A player who changed teams mid-season has a row for each. Click a column heading to sort by it.</p>
                 </PhoneFold>
                 <FreshnessStamp stamp={stamp} />
             </div>

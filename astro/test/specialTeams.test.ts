@@ -5,7 +5,8 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { specialTeamsQuery } from '../src/resources/specialTeams';
 import { loadCoachAllSeasons } from '../src/routes/leaderboards';
-import { formatSpecial, listedSpecial, parseSpecial, SPECIAL_BOARDS, specialGaps, specialPath, type SpecialRow } from '../src/utils/specialTeams';
+import { loadSpecialTeams, loadTeamLeaders } from '../src/routes/teamLeaders';
+import { formatSpecial, isPlayer, listedSpecial, parseSpecial, SPECIAL_BOARDS, specialGaps, specialPath, type SpecialRow } from '../src/utils/specialTeams';
 
 // 'special-teams-leaders' and 'coach-all-time' (ACC-2026-0450). Rows are the live Data API's (fixtures/leaders-more.json, 2026-12-22).
 const fx = JSON.parse(readFileSync(new URL('./fixtures/leaders-more.json', import.meta.url)).toString());
@@ -62,6 +63,39 @@ describe('special teams controls and read', () => {
         expect(top).toHaveLength(100);
         expect(top[0].xp_attempts).toBe(299);
         expect(specialTeamsQuery('cfb', parseSpecial(params('sort=xp_pct'), 'cfb')).get('select')).toContain('xp_attempts');
+    });
+
+    test('the feed credits teams and fragments, and none of them is a player', () => {
+        const is = (player_name: string, pos_team: string, player_id: string | null = null) => isPlayer({ player_name, pos_team, player_id } as SpecialRow);
+        for (const [name, team] of [['Tar Heels', 'North Carolina Tar Heels'], ['Golden Bears.', 'California Golden Bears'], ['Orangemen.', 'Syracuse Orange'], ['Panthers', 'Carolina Panthers'], ['no', 'X'], ['(Punt', 'X'], ['Team', 'X']]) expect(is(name, team), name).toBe(false);
+        expect(is('TEAM', 'X', '123')).toBe(false);
+        for (const name of ['G.Gano', 'Willie Reid', 'AJ Trapasso', 'Johnnie Lee Higgins (UTEP']) expect(is(name, 'UTEP Miners'), name).toBe(true);
+        expect(is('Taylor', 'X', '9')).toBe(true);
+    });
+
+    test('the read goes past the cut, so a tie at it can be broken', () => {
+        expect(Number(specialTeamsQuery('cfb', parseSpecial(params('sort=xp_pct'), 'cfb')).get('limit'))).toBeGreaterThan(1139);
+    });
+
+    test('punting starts in 2005, when the NFL has distances and the college names are whole', () => {
+        for (const league of ['cfb', 'nfl'] as const) {
+            expect(parseSpecial(params('view=punting&season=2004'), league).season).toBeNull();
+            expect(specialTeamsQuery(league, parseSpecial(params('view=punting'), league)).get('season__gte')).toBe('2005');
+            expect(parseSpecial(params('season=2004'), league).season).toBe(2004);
+        }
+    });
+
+    test('a failed read of either board is null and never cached', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        for (const load of [loadSpecialTeams, loadTeamLeaders]) {
+            const headers = new Headers(); const set = vi.fn();
+            const r = await load({ url: new URL('https://gameonpaper.com/leaders/x'), locals: {}, response: { headers }, cache: { set } } as any, 'cfb');
+            expect(r.rows).toBeNull();
+            expect(headers.get('Cache-Control')).toBe('no-store');
+            expect(set).toHaveBeenCalledWith(false);
+        }
+        vi.unstubAllGlobals();
     });
 
     test('each board says what its seasons miss', () => {

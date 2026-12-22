@@ -16,7 +16,7 @@ export function specialTeamsQuery(league: FootballLeague, { board, sort, season 
         [`${minColumn}__gte`]: String(min),
     });
     if (sort === 'fg_long') q.set('fg_long__lte', String(FG_LONG_MAX));
-    if (season === null) q.set('season__gte', String(specialSeasons(league)[0]));
+    if (season === null) q.set('season__gte', String(specialSeasons(league, board)[0]));
     else q.set('season', String(season));
     return q;
 }

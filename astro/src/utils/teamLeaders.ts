@@ -22,13 +22,14 @@ export const PROGRAM_MIN_SEASONS = 3;
 export const TEAM_LEADERS_COMPANIONS = ['net_adj_epa', 'adj_off_epa', 'adj_def_epa', 'EPAplay_off', 'EPAplay_def'];
 
 /** Run-blocking stats have no pass-play value: the tables carry these columns empty (every CFB row, all but 5 of 893 NFL rows, 2026-12-22).
- *  The pass rate on pass plays (and rush on rush) is 100% for everyone. */
-const NO_VALUE = /^(play_stuffed|line_yards|opportunity_rate)_(off|def)_pass$|^(pass|rush)rate_(off|def)_\3$/;
+ *  The pass rate on pass plays (and rush on rush) is 100% for everyone,
+ *  and the opportunity rate is the rush one under the same label. */
+const NO_VALUE = /^(play_stuffed|line_yards|opportunity_rate)_(off|def)_pass$|^(pass|rush)rate_(off|def)_\3$|^opportunity_rate_(off|def)$/;
 export const TEAM_LEADER_METRICS: RailFamily[] = metricRail(undefined, true)
     .map((f) => ({ ...f, metrics: f.metrics.filter((m) => !NO_VALUE.test(m.key)) }));
 
-/** A season's running total rather than a rate: it grows with the games played. */
-export const isTotal = (metric: string): boolean => /^((TEPA|yards|plays|drives|turnovers|total_(available|gained)_yards)_|turnover_margin$)/.test(metric);
+/** A season's running total rather than a rate: it grows with the games played. Turnovers are per game. */
+export const isTotal = (metric: string): boolean => /^(TEPA|yards|plays|drives|total_(available|gained)_yards)_/.test(metric);
 
 /** The menu of a view. Over many seasons the lowest total belongs to the shortest season (2020's, and the one being played), so those stats are ranked within one season only. */
 export const teamLeaderMetrics = (view: TeamLeadersView): RailFamily[] => (view.kind === 'season' ? TEAM_LEADER_METRICS
