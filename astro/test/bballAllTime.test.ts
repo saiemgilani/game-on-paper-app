@@ -19,6 +19,7 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 
 import { CAREER_SELECT, retrieveBballCareers } from '../src/resources/bballCareers';
 import { BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_LIMIT, bballAllTimeLeague, isBballRateCategory } from '../src/utils/bballAllTime';
+import { LEAGUES } from '../src/utils/league';
 import { isPlusGatedPage, plusTeaserPage, PLUS_TEASER_ROWS } from '../src/utils/plus';
 import { FLAGS } from '../src/utils/features';
 import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
@@ -183,7 +184,6 @@ describe('the page', () => {
     test('nba points: the careers in order with shared ranks for a tie, names, seasons, the last team\'s logo and the totals', async () => {
         const html = await render('nba', 'pts');
         expect(html).toContain('data-flag="bball-all-time"');
-        expect(html).toContain('All-Time Points Leaders');
         const rows = bodyRows(html);
         expect(rows).toHaveLength(NBA.length);
         expect(rows[0]).toContain('LeBron James');
@@ -202,6 +202,19 @@ describe('the page', () => {
         expect(html.match(/<option /g)).toHaveLength(Object.keys(BBALL_ALL_TIME_CATEGORIES).length);
         expect(html).not.toContain('id="plus-teaser"');
         expect(html).not.toContain('all-time-min-minutes');
+    }, 60_000);
+
+    // ACC-2026-0411: the seasons start in 2001-02 at the earliest, so a basketball board never claims "All-Time"
+    test.each([['nba', 'NBA', '2001-02'], ['wnba', 'WNBA', '2003'], ['mbb', LEAGUES.mbb.name, '2002-03'], ['wbb', LEAGUES.wbb.name, '2013-14']])('%s: "Career" in the heading, title, breadcrumb and structured data; the seasons stay in the text', async (lg, name, first) => {
+        const html = await render(lg, 'pts');
+        expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(html)![1]).toBe('Career Points Leaders');
+        expect(/<title>([^<]*)<\/title>/.exec(html)![1].replaceAll('&#39;', "'")).toBe(`Career ${name} Points Leaders | Game on Paper`);
+        expect(html).toMatch(/<li class="breadcrumb-item[^>]*>Career Leaders<\/li>/);
+        const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat();
+        const dataset = ld.find((o) => o['@type'] === 'Dataset');
+        expect(dataset.name).toBe(`Career ${name} Points Leaders`);
+        expect(html).toMatch(new RegExp(`<strong>Seasons covered:</strong>[^<]*${first}`));
+        expect(html).not.toMatch(/All-Time|all-time leaders/);
     }, 60_000);
 
     test('a rate board states the 500-minute bar and shows the per-game columns to one decimal (numbers sent as strings too)', async () => {

@@ -7,8 +7,8 @@ import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/containe
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_STYLE_COLUMNS, playerMetricsFor } from '../src/utils/constants';
 import { builderUrl, playerBuilderUrl } from '../src/utils/chartBuilder';
-import { indexLeagueAverages, isBelowAverage, leaderboardLevel, leagueAverageFor } from '../src/utils/leagueAverages';
-import { cleanField, roundNumber, shouldInvertSortForMetric } from '../src/utils/misc';
+import { indexLeagueAverages, leaderboardLevel, leagueAverageFor } from '../src/utils/leagueAverages';
+import { cleanField, roundNumber } from '../src/utils/misc';
 import { formatPlayerMetric, unqualifiedRows } from '../src/utils/players';
 
 // 'leaderboards-v2' (roadmap S5 + S5.7) rendered from real 2025 Data API rows (fixtures/README.md, leaderboards-v2-2025):
@@ -88,8 +88,10 @@ async function passing(query = '', flags: Record<string, boolean> = ON, category
 }
 
 const teamAvg = (league: 'cfb' | 'nfl') => indexLeagueAverages(fx[league].league_averages_team, leaderboardLevel(league));
-const muted = (html: string) => (html.match(/class="text-center text-muted/g) ?? []).length;
-const shadedAndMuted = /class="[^"]*text-muted[^"]*hulk-bg|class="[^"]*hulk-bg[^"]*text-muted/;
+// each body row's ramp levels in column order, keyed by its team page link (and its player's name): what a board shades
+const shades = (html: string) => Object.fromEntries(html.split('<tbody')[1].split('<tr').filter((r) => r.includes('/year/2025/team/'))
+    .map((r) => [`${/\/year\/2025\/team\/\d+/.exec(r)![0]} ${/<strong>([^<]+)<\/strong>/.exec(r)?.[1] ?? ''}`, [...r.matchAll(/hulk-bg-level-(\d+)/g)].map((m) => Number(m[1]))]));
+const levels = (html: string) => Object.values(shades(html)).flat();
 // a team's row, and the phone copy of the sorted column in it (the first cell that carries d-md-none)
 const rowOf = (html: string, id: number) => html.split('<tr').find((r) => r.includes(`/year/2025/team/${id}"`))!;
 const phoneCell = (row: string) => /<td class="([^"]*) d-md-none"/.exec(row)![1];
@@ -141,7 +143,7 @@ describe('the real rows behind v2', () => {
 });
 
 describe('team boards, flag on', () => {
-    test('NFL offense by EPA/play: the NFL Avg row, the Plays column, below-average cells muted and never shaded', async () => {
+    test('NFL offense by EPA/play: the NFL Avg row, the Plays column', async () => {
         const html = await teams('nfl', 'offensive', 'EPAplay_off');
         const avg = teamAvg('nfl');
         expect(html).toContain('leaderboard-average');
@@ -153,27 +155,20 @@ describe('team boards, flag on', () => {
         expect(averageReads).toEqual([{ season: 2025, entity: 'team', category: 'team_summaries', league: 'nfl' }]);
         // every Plays cell is the row's own sample
         for (const t of fx.nfl.team_summaries) expect(html).toContain(`<td class="text-center" colspan="1">${t.EPAplay_off_n}</td>`);
-        const below = (t: any, m: string) => !SDV_TEAM_STYLE_COLUMNS.includes(m) && isBelowAverage(t[m], leagueAverageFor(avg, 'team_summaries', m), shouldInvertSortForMetric('offensive', m));
-        // each team's muted columns, plus the phone copy of the sorted column when it is muted
-        const expected = fx.nfl.team_summaries.reduce((n: number, t: any) => n + Object.keys(SDV_TEAM_METRIC_CATEGORIES.offensive).filter((m) => below(t, m)).length + (below(t, 'EPAplay_off') ? 1 : 0), 0);
-        expect(expected).toBeGreaterThan(100);
-        expect(muted(html)).toBe(expected);
-        expect(html).not.toMatch(shadedAndMuted);
         expectAligned(html);
     }, 60_000);
 
-    test('a defense mutes the values ABOVE the mean (lower is better); the net board the ones below', async () => {
-        for (const [category, metric, worstFirst] of [['defensive', 'EPAplay_def', true], ['differential', 'EPAplay_margin', false]] as const) {
-            const html = await teams('nfl', category, metric);
-            const mean = leagueAverageFor(teamAvg('nfl'), 'team_summaries', metric)!.mean!;
-            const sorted = fx.nfl.team_summaries.toSorted((a: any, b: any) => (worstFirst ? b[metric] - a[metric] : a[metric] - b[metric]));
-            const [worst, best] = [sorted[0], sorted[sorted.length - 1]];
-            expect(worstFirst ? worst[metric] > mean : worst[metric] < mean).toBe(true);
-            expect(phoneCell(rowOf(html, worst.team_id))).toBe('text-center text-muted');
-            expect(phoneCell(rowOf(html, best.team_id))).toMatch(/^text-center hulk-bg-level-\d+$/);
-            expectAligned(html);
+    // ACC-2026-0409: below-average cells keep the ramp's purples, as on the public board
+    test('every cell is shaded as with the flag off, purple below average included, and none is grey', async () => {
+        for (const [league, category, metric] of [['nfl', 'offensive', 'EPAplay_off'], ['nfl', 'defensive', 'EPAplay_def'], ['nfl', 'differential', 'EPAplay_margin'], ['cfb', 'offensive', 'EPAplay_off'], ['cfb', 'defensive', 'EPAplay_def']] as const) {
+            const on = await teams(league, category, metric), off = await teams(league, category, metric, '', {});
+            expect(Object.keys(shades(on)), `${league} ${category}`).toHaveLength(fx[league].team_summaries.length);
+            expect(shades(on), `${league} ${category}`).toEqual(shades(off));
+            expect(levels(on).filter((l) => l <= 3).length, `${league} ${category} purple`).toBeGreaterThan(50);
+            expect(on, `${league} ${category}`).not.toContain('class="text-center text-muted');
+            expectAligned(on);
         }
-    }, 60_000);
+    }, 120_000);
 
     test('a sample the read cannot get: the board reads again without it and shows no Plays column', async () => {
         sampleMissing = true;
@@ -194,7 +189,6 @@ describe('team boards, flag on', () => {
     test('college: the FBS Avg row over 136 teams', async () => {
         const html = await teams('cfb', 'offensive', 'EPAplay_off');
         expect(html).toContain('<abbr title="The mean of the 136 FBS teams">FBS Avg</abbr>');
-        expect(html).not.toMatch(shadedAndMuted);
         // the college board keeps its own filter select, never the NFL's
         expect(html).not.toContain('id="lb-nfl-filter"');
     }, 60_000);
@@ -222,7 +216,7 @@ describe('team boards, flag on', () => {
 });
 
 describe('team boards, flag off', () => {
-    test('no average row, Plays column, muting, Chart This or NFL select; no `_n` or averages read', async () => {
+    test('no average row, Plays column, Chart This or NFL select; no `_n` or averages read', async () => {
         for (const league of ['nfl', 'cfb'] as const) {
             const html = await teams(league, 'offensive', 'EPAplay_off', '?conference=afc', {});
             expect(html).not.toContain('leaderboards-v2');
@@ -238,9 +232,8 @@ describe('team boards, flag off', () => {
 
 describe('player boards', () => {
     const avg = indexLeagueAverages(fx.nfl.league_averages_passing, 'nfl');
-    const rates = Object.entries(playerMetricsFor('passing')).filter(([, d]) => d.rate).map(([k]) => k);
 
-    test('Qualified (the default): the NFL Avg row, rate cells under the mean muted and unshaded, the select, no divider', async () => {
+    test('Qualified (the default): the NFL Avg row, the public board\'s shading, the select, no divider', async () => {
         const html = await passing('?sort=EPAplay');
         expect(html).toContain('<abbr title="The mean of the 34 qualified NFL players">NFL Avg</abbr>');
         // the row's EPA/DB cell is the producer's mean, as the board formats a value
@@ -250,13 +243,11 @@ describe('player boards', () => {
         expect(formatPlayerMetric('passing', 'EPAplay', mean, '-')).toMatch(/^-?\d+\.\d\d$/);
         expect(html).toContain('id="lb-qualified"');
         expect(html).not.toContain('leaderboard-partial-divider');
-        expect(rates).toEqual(['yardsdropback', 'EPAplay', 'success']);
-        const below = (r: any, m: string) => isBelowAverage(r[m], leagueAverageFor(avg, 'passing', m), false);
-        const expected = fx.nfl.passing_qualified.reduce((n: number, r: any) => n + rates.filter((m) => below(r, m)).length + (below(r, 'EPAplay') ? 1 : 0), 0);
-        expect(expected).toBeGreaterThan(20);
-        expect(muted(html)).toBe(expected);
-        expect(html).not.toMatch(shadedAndMuted);
+        expect(html).not.toContain('class="text-center text-muted');
         expect(playerReads).toHaveLength(1);
+        // ACC-2026-0409: purple below average, as with the flag off
+        expect(shades(html)).toEqual(shades(await passing('?sort=EPAplay', {})));
+        expect(levels(html).filter((l) => l <= 3).length).toBeGreaterThan(20);
     }, 60_000);
 
     test('All Players: the qualifiers, then a divider and the non-qualifiers by EPA/DB, unranked and unshaded', async () => {
@@ -302,7 +293,7 @@ describe('player boards', () => {
         expect(html).not.toContain('class="leaderboard-partial"');
     }, 60_000);
 
-    test('averages that did not read: no average row, no muting, and no All Players (its count is unknown)', async () => {
+    test('averages that did not read: no average row and no All Players (its count is unknown)', async () => {
         averagesFail = true;
         const html = await passing('?sort=EPAplay&qualified=all');
         expect(html).not.toContain('leaderboard-average');

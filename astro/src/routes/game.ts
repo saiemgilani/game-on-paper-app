@@ -123,7 +123,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         if (league === 'cfb' && PREGAME_STATUSES.includes(comp0.status?.type?.name ?? '') && isFeatureEnabled(PREGAME_MODELS_FLAG, Astro.locals)) {
             const { season, week } = espnGame.gamepackageJSON.header;
             const [home, away] = comp0.competitors.map((c) => ({ season: season.year, teamId: c.team.id }));
-            modelsRead = readPregameModels(home, away, Astro.locals, { kickoff: comp0.date, seasonType: season.type, week });
+            modelsRead = readPregameModels(home, away, { kickoff: comp0.date, seasonType: season.type, week });
         }
         let noPlaysYet = false;
         if (!game && processable(comp0)) {

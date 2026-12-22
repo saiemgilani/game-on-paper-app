@@ -3,7 +3,7 @@ import { retrieveTeamSummaries, type SDVTeamSummary } from '../../resources/sdv'
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { NFL_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_METRIC_FORMATTING_VALUES, SDV_TEAM_METRIC_HOVER_TEXT, SDV_TEAM_PERCENT_COLUMNS, SDV_TEAM_STYLE_COLUMNS, SESSION_FAVORITES_DEFAULT, teamBoardColumns } from '../../utils/constants';
 import { roundNumber, cleanField, retrieveValue, generateColorRampValue, shouldInvertSortForMetric, STANDARD_THEME_COLOR, isTeamFavorite, formatRank, tiedRanks, generateMarginalString, modifyMetricForCategory, numberOrNull, groupCount } from '../../utils/misc';
-import { isBelowAverage, leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
+import { leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
 import { siteRankedColumns } from '../../routes/leaderboards';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -24,14 +24,12 @@ interface Props {
     /** 'plus-teasers': only the board's first `limit` rows reach the page (sorted and shaded as on the full board) */
     limit?: number
     /** 'leaderboards-v2' (the page sets it on the boards it reads from team_summaries): the league's averages for the
-     *  average row and the muting, and `sample`, the producer's `<metric>_n` column the read carries for the Plays column */
+     *  average row, and `sample`, the producer's `<metric>_n` column the read carries for the Plays column */
     v2?: { averages: LeagueAverageIndex; sample?: string }
 }
 
 const { season, category, metric, rows, filter, filterName, limit, v2 } = Astro.props;
 const pool = LEAGUES[Astro.locals.league ?? 'cfb'].pool;
-// v2: muting compares a value with the league mean, which says better or worse only on the efficiency boards
-const MUTED_CATEGORIES = ['offensive', 'defensive', 'differential'];
 const average = (m: string) => (v2 ? leagueAverageFor(v2.averages, 'team_summaries', m) : undefined);
 // the league's own columns (constants.ts teamBoardColumns: a college board on an NFL slug, the NFL drive board without fei_*)
 const columns = teamBoardColumns(category, Astro.locals.league) ?? {};
@@ -129,11 +127,8 @@ function generateMetricCell(team: any, category: string, m: string, visibility =
     // publishes no paper_index_wins, so retrieveDeservedWins derives the NFL's as deserved_wins + luck_wins)
     if ((category == "position-defense" || category == "drive-efficiency" || category == "deserved-wins" || category == "fourth-downs") && retrieveValue(team, m) == null) return `<td class="text-center${visibility ? ` ${visibility}` : ''}" colspan="1">-</td>`;
     const valString = formatValue(m, retrieveValue(team, m), multiplier, power10, fixed);
-    // v2: a value on the worse side of the league mean is muted and left unshaded (Bootstrap's muted grey is unreadable
-    // on the ramp's purples); a column with no better side (SDV_TEAM_STYLE_COLUMNS) is never muted
-    const muted = MUTED_CATEGORIES.includes(category) && !SDV_TEAM_STYLE_COLUMNS.includes(m)
-        && isBelowAverage(retrieveValue(team, m), average(m), shouldInvertSortForMetric(category, m));
-    const shade = muted ? 'text-muted' : SDV_TEAM_STYLE_COLUMNS.includes(m) ? '' : generateColorRampValue(parseFloat(rank), rankPool, true);
+    // a column with no better side (SDV_TEAM_STYLE_COLUMNS) is never shaded
+    const shade = SDV_TEAM_STYLE_COLUMNS.includes(m) ? '' : generateColorRampValue(parseFloat(rank), rankPool, true);
     return `
     <td class="text-center ${shade}${visibility ? ` ${visibility}` : ''}" colspan="1">${valString}</td>
     `

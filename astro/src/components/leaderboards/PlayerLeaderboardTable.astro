@@ -3,7 +3,7 @@ import { formatStat, cleanField, retrieveValue, generateColorRampValue, isTeamFa
 import { teamLogoUrl, leaguePath, LEAGUES } from '../../utils/league';
 import { retrievePlayerSummaries, type SDVPlayerSummary, SummaryType }  from '../../resources/sdv';
 import { formatPlayerMetric, playerBoardSort } from '../../utils/players';
-import { isBelowAverage, leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
+import { leagueAverageFor, type LeagueAverageIndex } from '../../utils/leagueAverages';
 import { allTimeMetrics, playerMetricsFor, SESSION_FAVORITES_DEFAULT } from '../../utils/constants';
 import DarkModeLogos from '../DarkModeLogos.astro';
 import { isFeatureEnabled } from '../../utils/features';
@@ -21,7 +21,7 @@ type Props = { category: string; metric: string } & (
         filterName?: string
         /** TFD-5g ('leaderboard-consistency', set by the page): the consistency columns join */
         consistency?: boolean
-        /** 'leaderboards-v2' (set by the page): the league's averages for the average row and the muting, and the
+        /** 'leaderboards-v2' (set by the page): the league's averages for the average row, and the
          *  non-qualifiers All Players lists under the divider (empty for Qualified) */
         /** the unfiltered read `rows` was cut from, when the page has it: rank ties are read from it, not from `rows` */
         tiePool?: SDVPlayerSummary[];
@@ -100,10 +100,8 @@ function generateMetricCell(player: any, c: string, m: string, visibility = "", 
     // a row with a rank but no published percentile keeps the old rank-over-rows-shown ramp; a
     // filtered board shows fewer rows than its FBS ranks run over, so there it is left unshaded
     const rank = retrieveValue(player, m + '_rank');
-    // v2: a rate under the league mean is muted and left unshaded (muted grey is unreadable on the ramp's purples), as
-    // is every cell of a row All Players lists under the divider
-    const muted = unranked || (columns[m]?.rate === true && isBelowAverage(retrieveValue(player, m), average(m), false));
-    const shade = muted ? "text-muted"
+    // v2: every cell of a row All Players lists under the divider is grey and unshaded, since the row has no rank
+    const shade = unranked ? "text-muted"
         : pct !== null ? generateColorRampValue(pct, 100)
         : filterName ? null
         : generateColorRampValue(rank == "NA" ? null : parseFloat(rank), rampPool, true);
