@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { isFeatureEnabled } from '../../../../../utils/features';
-import { gameSource } from '../../../../../utils/sourceOverride';
+import { gameSourceRead } from '../../../../../utils/sourceOverride';
 import { claimExport, PLUS_EXPORTS_PER_DAY, refundExport } from '../../../../../resources/plus';
 import { retrieveProcessedGameAsPage } from '../../../../../routes/game';
 import { retrieveBasketballGameAsPage } from '../../../../../routes/basketball/game';
@@ -53,7 +53,8 @@ export const GET: APIRoute = async ({ params, locals }) => {
             csv = !game?.plays?.length ? null : file === 'plays.csv' ? bballPlaysCsv(game, id) : bballBoxCsv(game, id);
         } else {
             const sourceSwitch = isFeatureEnabled('source-switch', locals);
-            const game = await retrieveProcessedGameAsPage(id, league, await gameSource(league, id, sourceSwitch, null), sourceSwitch);
+            const pin = await gameSourceRead(league, id, sourceSwitch, null);
+            const game = await retrieveProcessedGameAsPage(id, league, pin.source, sourceSwitch, pin.unknown);
             csv = !game?.plays?.length ? null : file === 'plays.csv' ? playsCsv(game, id) : boxCsv(game, id);
         }
     } catch (e) {

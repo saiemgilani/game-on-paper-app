@@ -66,7 +66,7 @@ export function gameSpansRoute(league: League): APIRoute {
             if (read.unknown && pageSource !== null) return new Response('Unavailable', { status: 503, headers: noStore });
             if (!read.unknown && (read.source ?? null) !== pageSource) return stale();
             pinUnknown = read.unknown;
-            game = await retrieveProcessedGameAsPage(params.id, league, read.source, sourceSwitch);
+            game = await retrieveProcessedGameAsPage(params.id, league, read.source, sourceSwitch, read.unknown);
         } catch (e) {
             console.error(`game spans ${league}/${params.id}: ${e}`);
             return new Response('Unavailable', { status: 503, headers: noStore });

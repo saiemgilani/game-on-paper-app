@@ -22,7 +22,7 @@
 import type { APIContext, APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { retrieveGamePageGuarded } from '../resources/espn';
-import { APP_VERSION, cardPage, retrieveCardPage, retrieveShareCard, type ProcessedGame } from '../resources/python';
+import { APP_VERSION, cardPage, retrieveCardPage, retrieveSettledGame, retrieveShareCard, type ProcessedGame } from '../resources/python';
 import { isLiveGame } from '../resources/liveCopy';
 import { calculatePredictedPointMargin, calculatePredictedWinProb, retrieveTeamSummaries } from '../resources/sdv';
 import { getGameCacheConfig } from '../utils/config';
@@ -112,7 +112,12 @@ export function shareCardRoute(league: League): APIRoute {
         if (!/^\d+$/.test(id) || (asked != null && !CARD_STATES.includes(asked as CardState)) || !CARD_VARIANTS.includes(variant)) {
             return new Response('Bad request', { status: 400, headers: NO_STORE });
         }
-        const guarded = await retrieveGamePageGuarded(id, league);
+        // a settled final we keep is drawn from its copy, as its page is: neither ESPN nor the processor is asked
+        // (read beside the pin, and waited for only when it can be used; it never rejects)
+        const storedRead = retrieveSettledGame(league, id);
+        const pin = await gameSourceRead(league, id, isFeatureEnabled('source-switch', locals));
+        const settled = pin.source || pin.unknown ? null : await storedRead;
+        const guarded = settled ? { page: { gamepackageJSON: { header: settled.header } }, regressed: false } : await retrieveGamePageGuarded(id, league);
         const header = guarded.page?.gamepackageJSON?.header;
         if (!header?.competitions?.[0]) return new Response('Not found', { status: 404, headers: NO_STORE });
 
@@ -120,7 +125,7 @@ export function shareCardRoute(league: League): APIRoute {
         // the game's pinned source, as the page reads it (utils/sourceOverride.ts): it picks the kept
         // card and the processed game, so the card shows the feed the page shows
         // unknown: KV failed, so the source is a guess: the card is served but neither kept nor cached
-        const { source, unknown } = state === 'pre' ? { source: undefined, unknown: false } : await gameSourceRead(league, id, isFeatureEnabled('source-switch', locals));
+        const { source, unknown } = state === 'pre' ? { source: undefined, unknown: false } : pin;
         const key = state === 'pre' ? null : cardKey(league, id, state, variant, source);
         const kept = key ? await keptCard(key) : null;
         if (kept) return cardResponse(kept, state, !guarded.regressed && !unknown, cache);
@@ -131,7 +136,7 @@ export function shareCardRoute(league: League): APIRoute {
         // play-by-play run.
         const comp = header.competitions[0];
         // `true`: the card route reads no `?source=`, so any source here is a pin
-        const page = state === 'pre' ? null : await retrieveCardPage(id, league, getGameCacheConfig(comp.date, comp.status).maxAge || 30, source, true, isLiveGame(comp));
+        const page = state === 'pre' ? null : settled ? cardPage(settled) : await retrieveCardPage(id, league, getGameCacheConfig(comp.date, comp.status).maxAge || 30, source, true, isLiveGame(comp));
         const png = await retrieveShareCard(id, league, state, variant, state === 'pre' ? await projection(header, league) : undefined, logos, page);
         if (!png) return new Response('Card unavailable', { status: 502, headers: NO_STORE });
 
