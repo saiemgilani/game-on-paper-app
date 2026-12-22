@@ -23,6 +23,7 @@
 // reading only seeded sources is graded, and one reading any other KV or R2 source leaves E2 not measured.
 import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync, execSync, spawn } from 'node:child_process';
+import { flagHistory } from './lib/flag-history.mjs';
 import { liveGame, reviewQueue, reviewSummary, routeOrder } from './lib/evidence-review.mjs';
 import { dataReadPacer } from './lib/evidence-pacing.mjs';
 import { deploymentTracker } from './lib/evidence-deployment.mjs';
@@ -38,7 +39,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -750,17 +751,11 @@ function e4(flag) {
 }
 
 const shallow = execFileSync('git', ['-C', ASTRO, 'rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true';
-// PRs that changed a line naming the flag in one of the shapes a flag takes in source: its registry entry, an
-// isFeatureEnabled call, a `flag: 'x'` config field, a data-flag root. A bare 'nba' string (a JSON key, a league
-// id) is not the flag. Tests are left out (helpers list every flag), and so is the manifest, which names every flag.
-const Q = `["'\`]`;
+// One immutable history for both the pre-Lighthouse checkpoint and the final cards.
+const history = await flagHistory(ASTRO, flags);
 function e6(flag) {
-    const f = `${Q}${flag}${Q}`;
-    const shapes = `isFeatureEnabled\\(${f}|flag: *${f}|data-flag=["']${flag}["']|^\\s*${f}: *["'](on|off|preview)["']`;
-    const subjects = execFileSync('git', ['-C', ASTRO, 'log', '--format=%s', '-E', `-G(${shapes})`, 'HEAD', '--', 'src',
-        ':(exclude)src/utils/flagEvidence.ts', ':(exclude)src/features/flags/evidence/**'], { encoding: 'utf8' }).split('\n').filter(Boolean);
     const e = entries[flag];
-    const prs = [...new Set([...prsFromSubjects(subjects), ...e.prs, ...(e.evidence ?? [])])].sort((a, b) => a - b);
+    const prs = [...new Set([...history.get(flag), ...e.prs, ...(e.evidence ?? [])])].sort((a, b) => a - b);
     return { status: 'n/a', prs, ...(shallow ? { note: 'shallow clone: history search incomplete' } : {}) };
 }
 

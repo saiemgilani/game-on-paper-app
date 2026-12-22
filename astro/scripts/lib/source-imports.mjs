@@ -7,7 +7,7 @@ function isValueEdge(node) {
   if (ts.isImportDeclaration(node)) {
     const clause = node.importClause;
     if (!clause) return true; // side effects
-    if (clause.isTypeOnly) return false;
+    if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return false;
     if (clause.name || !clause.namedBindings || ts.isNamespaceImport(clause.namedBindings)) return true;
     const names = clause.namedBindings.elements;
     return !names.length || names.some(name => !name.isTypeOnly);
