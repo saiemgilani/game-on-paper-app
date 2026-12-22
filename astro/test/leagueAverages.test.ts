@@ -48,14 +48,16 @@ describe('retrieveLeagueAverages', () => {
         const { retrieveLeagueAverages } = await import('../src/resources/sdv');
         let outcome = 'pending';
         void retrieveLeagueAverages(2025, { entity: 'team' }, 'nfl').then(() => { outcome = 'read'; }, (e) => { outcome = String(e); });
-        // the cache key's hash is real async work, so let the read reach the stalled step before the clock moves
-        for (let i = 0; i < 200 && !seen.some((u) => u.includes(part)); i++) await new Promise((r) => setImmediate(r));
+        // the cache key's hash is real async work, so let the read reach the stalled step before the clock moves (Date is
+        // not faked: a busy machine gets ten real seconds, not a count of event-loop turns)
+        const giveUp = Date.now() + 10_000;
+        while (Date.now() < giveUp && !seen.some((u) => u.includes(part))) await new Promise((r) => setImmediate(r));
         expect(seen.some((u) => u.includes(part))).toBe(true);
         await vi.advanceTimersByTimeAsync(4_900);
         expect(outcome).toBe('pending');
         await vi.advanceTimersByTimeAsync(200);
         expect(outcome).toContain('timed out after 5000ms');
-    });
+    }, 30_000);
 
     test('a failed read throws; a season with no averages is an empty answer', async () => {
         const { retrieveLeagueAverages } = await import('../src/resources/sdv');
