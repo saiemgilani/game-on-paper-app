@@ -1,11 +1,10 @@
-"""The per-window boxes and situational stats are built from a frame without the columns that
-code never reads (``span_box_columns.UNREAD``), and come out identical.
+"""The per-window boxes and situational stats are built from a frame with only the columns
+that code can read (``span_box_columns.columns_read``), and come out identical.
 
 Runs the real processors on the two committed final games (CFB 400869270, 637 play
-columns; NFL 401872922, 583). Equality on two games cannot see a column that only
-another game's plays would use, so the last test reads the installed
-sportsdataverse's own code instead: a pin bump that starts reading a dropped
-column fails there, naming it.
+columns; NFL 401872922, 583). The columns come from the installed sportsdataverse's own
+code, so a newer version than ``uv.lock`` (what a deploy builds with) needs no change here;
+a column that is missed anyway falls back to the full frame.
 """
 
 import json
@@ -16,23 +15,23 @@ import pytest
 
 import football_pipeline
 import span_box
+import span_box_columns
 from sportsdataverse.cfb.cfb_opponent_adjust import flag_garbage_time
-from span_box_columns import UNREAD
 from tests.test_usage_box_route import GAMES, PROCESSORS
-from tools import span_box_columns as columns_tool
 
 LEAGUES = ("cfb", "nfl")
 
 
-class _Recorder:
-    """The processed game, recording the width of every frame a box is built from."""
+def _record_widths(game, monkeypatch):
+    """The width of every frame a box is built from."""
+    build, widths = game.create_box_score, []
 
-    def __init__(self, game):
-        self._game, self.plays_frame, self.widths = game, game.plays_frame, []
+    def recorded(plays, *args, **kwargs):
+        widths.append(plays.width)
+        return build(plays, *args, **kwargs)
 
-    def create_box_score(self, frame):
-        self.widths.append(frame.width)
-        return self._game.create_box_score(frame)
+    monkeypatch.setattr(game, "create_box_score", recorded)
+    return widths
 
 
 @pytest.fixture(scope="module")
@@ -49,6 +48,12 @@ def processed():
 
 def _text(box):
     return json.dumps(box, sort_keys=True, default=str)
+
+
+@pytest.fixture(scope="module")
+def league_boxes(processed):
+    """The CFB game's window boxes, as text."""
+    return {k: _text(v) for k, v in span_box.all_span_boxes(processed["cfb"]).items()}
 
 
 @pytest.mark.parametrize("league", LEAGUES)
@@ -82,11 +87,14 @@ def test_the_non_garbage_box_matches_the_full_width_build(processed, league):
 
 
 @pytest.mark.parametrize("league", LEAGUES)
-def test_windows_are_built_from_the_narrow_frame(processed, league):
-    game = _Recorder(processed[league])
+def test_windows_are_built_from_the_narrow_frame(processed, league, monkeypatch):
+    game = processed[league]
+    narrow = span_box.window_frame(game, game.plays_frame).width
+    widths = _record_widths(game, monkeypatch)
     span_box.all_span_boxes(game)
     span_box.spanned_box(game, "q1")
-    assert game.widths and max(game.widths) <= game.plays_frame.width / 2
+    assert narrow <= game.plays_frame.width * 0.6
+    assert widths and set(widths) == {narrow}
 
 
 @pytest.mark.parametrize("league", LEAGUES)
@@ -104,24 +112,50 @@ def test_window_situational_stats_match_from_the_narrow_frame(processed, league,
     football_pipeline.FootballGame(
         league, GAMES[league], game, payload, lambda stage: nullcontext()
     )._add_window_summaries()
+    assert set(widths) == {span_box.window_frame(game, frame).width}  # none fell back
     stats = payload["situationalStatsSpans"]
     assert len(stats) >= 6
     home, away = frame["homeTeamId"][0], frame["awayTeamId"][0]
     for key, block in stats.items():
         wide = build(frame, home, away, window_expr=span_box.parse_span(key)[1])
         assert _text(block) == _text(wide), key
-    assert max(widths) <= frame.width / 2
 
 
-@pytest.mark.parametrize("league", LEAGUES)
-def test_no_dropped_column_is_named_by_the_window_code(processed, league):
-    game = processed[league]
-    read = columns_tool.columns_read(type(game), game.plays_frame.columns)
-    assert not sorted(read & UNREAD), "run: uv run python -m tools.span_box_columns --write"
+@pytest.mark.parametrize("missed", ["EPA", "pass", "period"])
+def test_a_missed_column_costs_time_not_a_window(processed, league_boxes, missed, monkeypatch):
+    game, expected = processed["cfb"], league_boxes
+    read = span_box.columns_read
+    monkeypatch.setattr(span_box, "columns_read", lambda cls, cols: [c for c in read(cls, cols) if c != missed])
+    boxes = span_box.all_span_boxes(game)
+    assert {k: _text(v) for k, v in boxes.items()} == expected
+
+
+def test_unreadable_source_uses_the_full_frame(processed, monkeypatch):
+    def unreadable(cls, columns):
+        raise OSError("could not get source code")
+
+    monkeypatch.setattr(span_box, "columns_read", unreadable)
+    game = processed["cfb"]
+    assert span_box.window_frame(game, game.plays_frame) is game.plays_frame
+
+
+def test_a_failure_on_the_full_frame_is_raised():
+    frame = pl.DataFrame({"a": [1], "b": [2]})
+    calls = []
+
+    def broken(plays):
+        calls.append(plays.width)
+        raise ValueError("bad window")
+
+    with pytest.raises(ValueError, match="bad window"):
+        span_box.build_window(broken, frame.select("a"), frame)
+    with pytest.raises(ValueError, match="bad window"):
+        span_box.build_window(broken, frame, frame)
+    assert calls == [1, 2, 2]  # no second try when the frame was already full
 
 
 def test_a_class_the_window_code_uses_counts_with_all_its_methods():
-    """A call on another object can't be traced to its method, so none of its columns are dropped."""
+    """A call on another object can't be traced to its method, so every column its class names counts."""
 
     class Helper:
         def total(self, plays):
@@ -132,14 +166,7 @@ def test_a_class_the_window_code_uses_counts_with_all_its_methods():
             return "helper_label_column"
 
     Helper.__module__ = "sportsdataverse.helper"
-    methods = columns_tool._methods(Helper)
+    methods = span_box_columns._methods(Helper)
     assert Helper.total in methods and Helper.label.fget in methods
-    assert columns_tool._methods(Helper()) == methods
-    assert columns_tool._methods(pl.DataFrame) == []
-
-
-def test_the_generated_file_holds_any_column_name_as_data():
-    names = {'x"\nraise SystemExit("ran")\n"', "plain_column"}
-    scope = {}
-    exec(columns_tool.render(names), scope)
-    assert scope["UNREAD"] == names
+    assert span_box_columns._methods(Helper()) == methods
+    assert span_box_columns._methods(pl.DataFrame) == []
