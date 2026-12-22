@@ -5,7 +5,7 @@ import PrintExport from "../PrintExport.astro";
 import TeamTrendsChart from "../../components/charts/TeamTrendsChart.svelte";
 import { teamLogoUrl } from '../../utils/league';
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
-import { cleanLocation, retrieveValue, roundNumber, generateColorRampValue, cleanField, formatRank, teamColorHex, yearRange } from "../../utils/misc";
+import { cleanLocation, retrieveValue, roundNumber, generateColorRampValue, cleanField, formatRank, teamColorHex, teamTitleName, yearRange } from "../../utils/misc";
 import type { SDVTeamSummary } from "../../resources/sdv";
 import TeamRadarChart from "../../components/charts/TeamRadarChart.svelte";
 import DarkModeLogos from "../../components/DarkModeLogos.astro";
@@ -92,7 +92,7 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
 // Astro.response.headers.set('Cache-Control', `public, max-age=${24 * 60 * 60}`);
 ---
 
-<GenericPage title={`${cleanLocation(team)} | EPA per play & advanced stats, ${range} | Game on Paper`} subtitle={`Team level metric history`} description={`${cleanLocation(team)} ${league === 'nfl' ? 'NFL' : 'college football'} advanced stats by season: offensive and defensive EPA per play, success rate, explosiveness and win probability, ${range}.`} slug={leaguePath(league, `/team/${team.id}`)} breadcrumbs={breadcrumbs}>
+<GenericPage title={`${teamTitleName(team, league)} Advanced Stats by Season${teamData.length ? `, ${range}` : ''} | Game on Paper`} subtitle={`Team level metric history`} description={`${cleanLocation(team)} ${league === 'nfl' ? 'NFL' : 'college football'} advanced stats by season: offensive and defensive EPA per play, success rate, explosiveness and win probability, ${range}.`} slug={leaguePath(league, `/team/${team.id}`)} breadcrumbs={breadcrumbs}>
     <PrintExport />
     <DarkModeLogos teamIds={[team.id]} />
     <div class="container">

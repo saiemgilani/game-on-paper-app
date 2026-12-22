@@ -84,7 +84,7 @@ describe('flag off: the team-season page is byte for byte main\'s', () => {
             if (name === 'cfb-public') {
                 expect(splitReads).toEqual([]);
             }
-            expect(html).toContain('advanced stats');
+            expect(html).toContain('Advanced Stats');
             expect(html).not.toContain('id="projected-schedule"');
             await expect(normalize(html)).toMatchFileSnapshot(`./__projected_schedule_byte_identity__/${name}.html`);
         });

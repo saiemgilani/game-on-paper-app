@@ -28,13 +28,15 @@ const conferences = requested
 // The NFL groups by division inside two conferences; CFB by conference.
 const unit = league === 'nfl' ? "division" : "conference";
 const title = `${cfg.name} Standings`;
+// the season ESPN's table is for, which is last season's until the next one starts
+const season = allConferences.flatMap((c) => c.rows)[0]?.season;
 const subtitle = league === 'nfl'
     ? "Division standings across both conferences — records, points, and streaks."
     : "Conference standings for every FBS league — records, points, and streaks.";
 const teamIds = conferences.flatMap((c) => c.rows.map((r) => r.teamId));
 ---
 <GenericPage
-    title={title}
+    title={`${season ? `${season} ` : ''}${title} by ${league === 'nfl' ? 'Division' : 'Conference'} | Game on Paper`}
     subtitle={subtitle}
     slug={lp("/standings")}
     heading={title}

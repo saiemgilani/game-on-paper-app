@@ -79,7 +79,7 @@ const views = picker ? Object.keys(RANKINGS_VIEWS) as RankingsView[] : [];
 const viewHref = (view: RankingsView) => rankingsHref({ view, poll: shown });
 ---
 {r?.view === 'poll' ? <PollWeekPage {...r} /> : r ? <RankingsViewPage {...r} /> : <GenericPage
-    title={title}
+    title={`${title} | Game on Paper`}
     subtitle={subtitle}
     slug="/rankings"
     heading={title}

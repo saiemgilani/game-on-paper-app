@@ -1,8 +1,9 @@
 ---
 import SchedulePage from "../../../../components/schedule/SchedulePage.astro";
 import { loadWeek } from "../../../../routes/week";
+import { scheduleTitle } from "../../../../utils/seo";
 
 // week 1 of the regular season when [type]/[week] are absent (loadWeek defaults them)
 const { season, seasontype, week, group, games, paperIndex } = await loadWeek(Astro, 'cfb');
 ---
-<SchedulePage season={season} seasontype={seasontype} week={week} group={group} isScoreboard={false} games={games} paperIndex={paperIndex} />
+<SchedulePage title={scheduleTitle({ league: 'cfb', season, seasontype })} season={season} seasontype={seasontype} week={week} group={group} isScoreboard={false} games={games} paperIndex={paperIndex} />

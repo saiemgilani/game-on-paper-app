@@ -16,6 +16,10 @@ describe('the post-deploy smoke check', () => {
         // the 404 and error pages answer with the title "Not Found": a 200 without the string is not the page
         expect(gradeResponse(route, { ...ok, body: '<title>Not Found</title>' })).toBe('the page lacks "Alabama | EPA per play"');
         expect(gradeResponse(route, { ...ok, ms: SMOKE_MAX_MS + 1 })).toBe(`slow: ${SMOKE_MAX_MS + 1} ms, over the ${SMOKE_MAX_MS} ms limit`);
+        // a page cached before its title changed still carries the old one, and only that one string is let through
+        const renamed = { path: '/team/333', expect: 'Alabama Football', was: 'Alabama | EPA per play' };
+        expect(gradeResponse(renamed, ok)).toBeNull();
+        expect(gradeResponse(renamed, { ...ok, body: '<title>Not Found</title>' })).toBe('the page lacks "Alabama Football"');
         // a route's own limit replaces the default
         expect(gradeResponse({ ...route, maxMs: 60_000 }, { ...ok, ms: SMOKE_MAX_MS + 1 })).toBeNull();
     });

@@ -530,6 +530,15 @@ export function cleanLocation(team: any): string {
     return cleanField(team, "location")
 }
 
+/**
+ * A football team as a page <title> names it: "Georgia Football", and an NFL team by its full name ("New York Giants"),
+ * since two teams share New York and two share Los Angeles.
+ */
+export function teamTitleName(team: any, league: string): string {
+    if (league !== 'nfl') return `${cleanLocation(team)} Football`
+    return cleanField(team, "displayName") || `${cleanLocation(team)} ${cleanName(team)}`.trim()
+}
+
 export function cleanNickname(team: any): string {
     return cleanField(team, "nickname")
 }
