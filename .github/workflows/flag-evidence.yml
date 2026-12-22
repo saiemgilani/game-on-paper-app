@@ -69,8 +69,22 @@ jobs:
           else files="$(gh api "repos/$REPO/commits/$SHA" --jq '.files[].filename')"; fi
           n="$(printf '%s\n' "$files" | grep -c . || true)"
           # both endpoints list at most 300 files: a diff that large counts as a change
-          if [ "$n" -ge 300 ] || printf '%s\n' "$files" | grep -qxE 'astro/src/(utils/(features|flagEvidence)|features/flags/.+)\.ts|\.github/workflows/flag-evidence\.yml|astro/scripts/(lib/)?(flag-evidence|evidence-[^/]+|check-evidence-[^/]+|deployed-build|live-publication)\.mjs'; then run=true; else run=false; fi
-          echo "deploy of ${SHA:0:7} (since ${prev:0:7}, $n files): flag files changed = $run"
+          run=false
+          if [ "$n" -ge 300 ]; then run=true; fi
+          # Include the measurement code and shared data checks it imports.
+          while IFS= read -r file; do
+            case "$file" in
+              .github/workflows/flag-evidence.yml|astro/src/features/flags/*.ts|astro/src/utils/features.ts|astro/src/utils/flagEvidence.ts|\
+              astro/src/utils/collegeLedger.mjs|astro/src/resources/sdv/footballFields.mjs|\
+              astro/scripts/flag-evidence.mjs|astro/scripts/check-evidence-*.mjs|astro/scripts/deployed-build.mjs|astro/scripts/evidence-*.mjs|\
+              astro/scripts/lib/evidence-*.mjs|astro/scripts/lib/flag-*.mjs|astro/scripts/lib/basketball-*.mjs|\
+              astro/scripts/lib/browser.mjs|astro/scripts/lib/usage-parity.mjs|astro/scripts/lib/journey.mjs|\
+              astro/scripts/lib/live-publication.mjs|astro/scripts/lib/local-store-fixtures.mjs)
+                run=true
+                break
+                ;;
+            esac
+          done <<< "$files"
           # Comparing to an ancestor during a rollback can show no changed files.
           if [ "$ATTEMPT" -gt 1 ] || [ -z "$prev" ]; then run=true; fi
           # A slow run can see the new Worker before this gate starts. Include jobs

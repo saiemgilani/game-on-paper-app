@@ -80,16 +80,16 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
     node() { echo "$DEPLOYS"; }
     gh() {
         case "$2" in
-            */compare/*) echo astro/src/components/routes/GlossaryRoute.astro ;;
+            */compare/*) echo "$CHANGED_FILE" ;;
             */flag-evidence.yml/*) echo "$EVIDENCE" ;;
             */jobs) echo "$JOBS" ;;
             *) exit 1 ;;
         esac
     }
     `;
-    const check = (conclusion: string | null, latest = '51041116270', attempt = '1') => {
+    const check = (conclusion: string | null, latest = '51041116270', attempt = '1', file = 'astro/src/components/routes/GlossaryRoute.astro') => {
         const result = spawnSync('bash', ['-eo', 'pipefail', '-c', stub + gate.replaceAll('>> "$GITHUB_OUTPUT"', '')], { encoding: 'utf8', env: {
-            ...process.env, EVENT: 'workflow_run', SHA: 'aee691b47', REPO: 'saiemgilani/game-on-paper-app',
+            ...process.env, CHANGED_FILE: file, EVENT: 'workflow_run', SHA: 'aee691b47', REPO: 'saiemgilani/game-on-paper-app',
             GITHUB_STEP_SUMMARY: '/dev/null', ATTEMPT: attempt,
             GITHUB_RUN_ID: '51042251402', START: '2026-12-22T11:03:54Z', DEPLOY_ID: '51041116270',
             DEPLOYS: JSON.stringify([
@@ -109,6 +109,7 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
     expect(check(null)).toContain('run=true');
     expect(check('cancelled')).toContain('run=true');
     expect(check('skipped')).toContain('run=false');
+    expect(check('skipped', '51041116270', '1', 'astro/scripts/lib/basketball-season-report.mjs')).toContain('run=true');
     expect(check('skipped', '51041116270', '2')).toContain('run=true');
     expect(check(null, '51041116271')).toContain('run=false');
 }, 30_000);
