@@ -51,13 +51,13 @@ function oldest(index) {
 
 // Health is separate from certification. The release check also needs
 // matching manifests and an independently observed production app_version.
-export function publicationHealth(index, latest, now = Date.now()) {
+export function publicationHealth(index, latest, now = Date.now(), completed = 0) {
     const stamp = index.lastFullProduction;
     const measured = stamp ? stamp.generated_at : oldest(index);
     const then = Date.parse(measured);
     const age = now - then;
     const stale = !Number.isFinite(age) || age < 0 || age > maxAge;
-    const observed = stamp?.build === latest && completeProduction(index, latest);
+    const observed = stamp?.build === latest && then >= completed && completeProduction(index, latest);
     const status = stale ? 'stale' : observed ? 'matches latest deploy' : 'awaiting full production evidence';
     const timestamp = Number.isFinite(then) ? new Date(then).toISOString() : 'unknown';
     const build = buildId.test(stamp?.build ?? '') ? stamp.build : 'unverified';
