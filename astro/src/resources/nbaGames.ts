@@ -1,4 +1,5 @@
 // Data API reads for one NBA game (the ESPN-keyed `nba` schema) and the processor call.
+import { shareGameRead } from './shareGameRead';
 import { retrieveRowsFrom } from './sdv';
 import { requestProcessor, ProcessorError, PROCESSOR_VERSION } from './python';
 import { liveCopyOn, sharedLiveCopy } from './liveCopy';
@@ -39,8 +40,8 @@ const scheduleTTL = (content: any) => (isTrue(content?.data?.[0]?.status_type_co
 
 // retrieveNbaSchedule and retrieveNbaGameRows read the schedule through this one function: same query,
 // same cache key, same TTL rule, so neither can pin the other's entry at a different lifetime.
-const readSchedule = (id: string, league: BasketballLeague) =>
-    retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, 'schedule', { id, select: SEL.schedule, limit: '1' }, scheduleTTL, true, NBA_READ_TIMEOUT_MS);
+const readSchedule = shareGameRead((id: string, league: BasketballLeague) =>
+    retrieveRowsFrom<Row>(BASKETBALL[league].gamesSource, 'schedule', { id, select: SEL.schedule, limit: '1' }, scheduleTTL, true, NBA_READ_TIMEOUT_MS));
 
 export async function retrieveNbaSchedule(id: string, league: BasketballLeague): Promise<Row | null> {
     assertGameId(id, league);
