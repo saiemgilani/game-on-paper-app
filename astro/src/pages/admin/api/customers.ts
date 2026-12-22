@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getSecret } from 'astro:env/server';
 import { ownerPostBody } from '../../../utils/adminAuth';
 import { holdReason } from '../../../utils/billing';
-import { inChunks, listKeys as listKv, type ListedKey as Key } from '../../../utils/kvList';
+import { getMany, inChunks, listKeys as listKv, type ListedKey as Key } from '../../../utils/kvList';
 import { activeStoredEntitlement, customerKey, isEmail, normalizeEmail } from '../../../utils/pro';
 import { apiHeaders } from '../../../utils/telemetry';
 import { CUSTOMER_PAGE_SIZE, type CustomerDetail, type CustomerListing, type CustomerRow } from '../../../utils/adminCustomersTab';
@@ -24,7 +24,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: NO_STORE });
 const kv = (): KVNamespace => (env as any).SESSION;
 
-// ponytail: the counts read every entitlement row, one KV get each, and a Worker request gets 1,000 subrequests.
+// ponytail: the counts read every entitlement row, 100 to a KV read (getMany). A batch that fails is read again one row
+// at a time, so one bad row marks one customer; the cap keeps even that inside a request's 1,000 subrequests.
 // Past READ_CAP customers the listing covers the first READ_CAP by address and says so (`capped`). The upgrade is
 // tier and expiry as KV metadata on the row, which the key listing returns without a read.
 export const READ_CAP = 700;
@@ -60,7 +61,8 @@ async function listing(ask: Record<string, any>): Promise<Response> {
     const keys = await listKeys('pro:ent:', READ_CAP + 1);
     const emails = keys.slice(0, READ_CAP).map((k) => k.name.slice('pro:ent:'.length));
     // undefined: the read failed, which is not the same as a row that has expired
-    const raws = await inChunks(emails, (e) => kv().get(`pro:ent:${e}`, 'json').catch(() => undefined));
+    const batch = await getMany(kv(), emails.map((e) => `pro:ent:${e}`));
+    const raws = await inChunks(emails, async (e) => (batch.has(`pro:ent:${e}`) ? batch.get(`pro:ent:${e}`) : kv().get(`pro:ent:${e}`, 'json').catch(() => undefined)));
     const all = emails.map((email, i) => {
         const active = raws[i] === undefined ? null : activeStoredEntitlement(raws[i], now);
         // `access`: the live tier's own expiry (Plus can outlast the Pro part it came with), else the stored one

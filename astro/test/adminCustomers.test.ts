@@ -239,6 +239,17 @@ describe('one customer', () => {
         expect(body.rows.find((r) => r.email === 'ann@x.org')).toMatchObject({ tier: 'unreadable', entitlement: null });
         expect((await open('ann@x.org')).body).toMatchObject({ ok: true, tier: 'unreadable', entitlement: null });
     });
+
+    test('customers are read 100 to a KV read; a failed batch is read again a row at a time', async () => {
+        const real = SESSION.get.bind({ ...SESSION }) as any;  // a copy: the fake's bulk read calls its own get, which is not a read the route made
+        const reads: unknown[] = [];
+        const get = vi.spyOn(SESSION, 'get').mockImplementation(async (k: any, t: any) => { reads.push(k); return real(k, t); });
+        expect((await list()).body.counts).toMatchObject({ pro: 1, plus: 1, expired: 1 });
+        const ent = (k: unknown) => String(Array.isArray(k) ? k[0] : k).startsWith('pro:ent:');
+        expect(reads.filter(ent)).toEqual([['pro:ent:ann@x.org', 'pro:ent:bo@x.org', 'pro:ent:cy@y.org']]);
+        get.mockImplementation(async (k: any, t: any) => { if (Array.isArray(k) || k === 'pro:ent:ann@x.org') throw new Error('kv'); return real(k, t); });
+        expect((await list()).body.counts).toMatchObject({ unreadable: 1, plus: 1, expired: 1 });
+    });
 });
 
 describe('the tab\'s rows', () => {
