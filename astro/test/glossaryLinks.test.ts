@@ -18,6 +18,6 @@ test('only persistent missing targets fail the scheduled check', async () => {
     expect(await checkCitation('https://example.com', get)).toBe('ok');
     for (const status of [403, 404, 410, 429, 503]) {
         const request = async () => new Response(null, { status });
-        expect(await checkCitation('https://example.com', request)).toContain([404, 410].includes(status) ? 'broken' : 'unconfirmed');
+        expect(await checkCitation('https://example.com', request)).toBe(([404, 410].includes(status) ? 'broken' : 'unconfirmed') + ' HTTP ' + status);
     }
 });
