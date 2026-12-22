@@ -161,7 +161,7 @@ def reader_views(season: int, release: list[Row]) -> Row:
     # Sample the first player, both sides of the cutoff, and a multi-team
     # player when possible. Profile reads include non-qualifying stints.
     appearances = Counter(row["player_id"] for row in release if row["player_id"] is not None)
-    sample = [*ordered[:1], *ordered[BOARD_LIMIT - 1:BOARD_LIMIT + 1]]
+    sample = [*expected[:1], *expected[-1:], *ordered[BOARD_LIMIT:BOARD_LIMIT + 1]]
     multi = next((row for row in ordered if appearances[row["player_id"]] > 1), None)
     if multi is not None:
         sample.append(multi)
@@ -177,6 +177,17 @@ def reader_views(season: int, release: list[Row]) -> Row:
         "wrong_ranks": wrong_ranks, "profiles": len(ids), "wrong_profiles": wrong_profiles,
         "passed": not (wrong_ranks or wrong_rows or wrong_profiles),
     }
+
+
+def add_views(result: Row, season: int, release: list[Row]) -> None:
+    """Keep the board comparison and digest check even on a failed profile request."""
+    try:
+        views = reader_views(season, release)
+    except ContractError as error:
+        views = {"passed": False, "error": str(error)}
+    except (KeyError, TypeError, ValueError, requests.RequestException) as error:
+        views = {"passed": False, "error": type(error).__name__}
+    result.update(views=views, passed=result["passed"] and views["passed"])
 
 
 def timestamp(value: Any) -> bool:
@@ -233,8 +244,7 @@ def check(table: str, season: int) -> Row:
     served = api(f"nfl/{table}?season={season}&limit={LIMIT}")
     result = compare(table, season, release, served)
     if table == "usage_players" and season >= 2005:
-        views = reader_views(season, release)
-        result.update(views=views, passed=result["passed"] and views["passed"])
+        add_views(result, season, release)
     if metadata(tag, filename)["digest"] != asset["digest"]:
         raise ReleaseChanged("release changed during comparison")
     return {"published": asset["updated_at"], "digest": asset["digest"], **result}

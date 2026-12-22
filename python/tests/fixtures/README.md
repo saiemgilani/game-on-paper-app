@@ -158,3 +158,10 @@ games. Keep the union of plays at or below the unrounded WPA or EPA of
 (game_id, id). Deduplicate and sort on that pair. The resulting 45 rows
 preserve both ranks for this play only. They are not a full game history.
 See [football checks](../../../docs/football-contracts.md) for the full replay.
+
+## nfl_usage_stints.json
+
+Both team stints for Tank Bigsby in the public espn_nfl_usage_players
+usage_players_2025.parquet release, projected to the 15 leaderboard columns.
+SHA-256 29c9b5911a08d7f284590035d9ab951a778db05fb27a132244d36aedd1ecff13.
+Only the 66-opportunity stint qualifies. The profile must include both.
