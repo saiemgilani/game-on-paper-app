@@ -528,11 +528,12 @@ export async function retrieveTeam(teamId: string | number, league: League = 'cf
     return result
 }
 
-export async function retrieveTeamGames(payload: SDVTeamScheduleRequest): Promise<SDVGame[]> {
+/** `[]` on a failed read; with `strict`, it throws. */
+export async function retrieveTeamGames(payload: SDVTeamScheduleRequest, strict = false): Promise<SDVGame[]> {
     const { league = 'cfb', ...rest } = payload;
     if (!LEAGUES[league].sdvEnabled) return [];
     const params = new URLSearchParams(cleanUpParams({...rest, order: "-start_date"}))
-    const content = await requestTable<SDVGame>(LEAGUES[league].scheduleTable, { source: leagueSource(league), query: params, cacheTTL: 60 * 60 * 24 });
+    const content = await requestTable<SDVGame>(LEAGUES[league].scheduleTable, { source: leagueSource(league), query: params, cacheTTL: 60 * 60 * 24, strict });
     return content.data
 }
 
@@ -592,21 +593,14 @@ export async function retrieveFirstFinal(league: League, homePoints: number, awa
     }
 }
 
-export async function retrieveTeamSchedule(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<SDVGame[]> {
-    const schedulePromises: Promise<SDVGame[]>[] = [];
-    for (const k of ["home_id", "away_id"]) {
-        let params: any = { season, league }
-        params[k] = teamId
-        schedulePromises.push(retrieveTeamGames(params))
-    }
-    
-    let events: SDVGame[] = [];
-    const scheduleResults = await Promise.all(schedulePromises);
-    for (const sched of scheduleResults) {
-        events = events.concat(sched)
-    }
-
-    return events;
+/** The team's season as two reads, its home games and its away games. `failed`: one or both did not answer, so `events` is
+ *  half a season or none of it, which an empty list alone cannot say. */
+export async function retrieveTeamSchedule(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<{ events: SDVGame[]; failed: boolean }> {
+    const reads = await Promise.allSettled(["home_id", "away_id"].map((k) => retrieveTeamGames({ season, league, [k]: teamId } as any, true)));
+    return {
+        events: reads.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
+        failed: reads.some((r) => r.status === 'rejected'),
+    };
 }
 
 export interface SDVTeam {
@@ -629,13 +623,15 @@ export interface SDVTeam {
 export interface SDVTeamSeasonInformation {
     team: SDVTeam | null
     events: SDVGame[]
+    /** a schedule read failed: `events` and the records miss the home games, the away games or both */
+    scheduleFailed?: boolean
     record?: string
     confRecord?: string
 }
 
 export async function retrieveTeamSeasonInformation(season: string | number, teamId: string | number, league: League = 'cfb'): Promise<SDVTeamSeasonInformation> {
     const team = await retrieveTeam(teamId, league)
-    const schedule = await retrieveTeamSchedule(season, teamId, league);
+    const { events: schedule, failed } = await retrieveTeamSchedule(season, teamId, league);
     let wins = 0;
     let losses = 0;
     let ties = 0;
@@ -674,6 +670,7 @@ export async function retrieveTeamSeasonInformation(season: string | number, tea
     return {
         team,
         events: schedule,
+        ...(failed ? { scheduleFailed: true } : {}),
         record: formatRecord({ wins, losses, ties }),
         confRecord: (confLosses + confWins + confTies) > 0 ? formatRecord({ wins: confWins, losses: confLosses, ties: confTies }) : undefined
     }

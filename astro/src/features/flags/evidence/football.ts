@@ -149,10 +149,6 @@ export const football = {
         gates: ['owner-decision'], prs: [759],
         todo: "a Plus board without the opponent-adjusted drive rating until an NFL producer publishes fei_*; while 'gop-plus' is in preview the live check needs a Plus session",
     },
-    'nfl-pass-direction': {
-        leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2025/team/26', '/nfl/year/2006/team/12'], reads: ['nfl/espn_pbp?season={season}'],
-        gates: ['owner-decision'], prs: [801],
-    },
     'nfl-team-breakdowns': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
         gates: ['owner-decision'], prs: [906],
@@ -186,15 +182,6 @@ export const football = {
         // the rushing half reads the season rushing row the page already loads (players/<id>/seasons); this adds usage_players
         leagues: ['cfb', 'nfl'], routes: ['/players/5197065?season=2025', '/nfl/players/3117251?season=2025'],
         reads: ['cfb/usage_players', 'nfl/usage_players'], gates: ['owner-decision'], prs: [855],
-    },
-    'nfl-projected-schedule': {
-        // the remaining games render only while the season is on; a past season shows its finals
-        leagues: ['nfl'], routes: ['/nfl/year/2026/team/12', '/nfl/year/2026/team/26', '/nfl/year/2025/team/12'], reads: ['nfl/team_summaries'],
-        sources: ['ESPN schedule'], gates: ['owner-decision', 'live-game-check'], prs: [803],
-    },
-    'nfl-slate-sorts': {
-        leagues: ['nfl'], routes: ['/nfl', '/nfl?sort=quality', '/nfl?sort=wp'], reads: ['nfl/team_summaries'],
-        sources: ['ESPN scoreboard'], gates: ['live-game-check'], prs: [803],
     },
     'nfl-disagreed-results': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],

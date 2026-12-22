@@ -26,7 +26,7 @@ vi.mock('../src/utils/telemetry', async (orig) => ({
 vi.mock('../src/resources/sdv', async (orig) => ({
     ...(await orig<typeof import('../src/resources/sdv')>()),
     retrieveTeamSummaries: async (req: { team_id?: number }) => (req.team_id ? [row(61, 0.2, 3)] : state.seasonRows),
-    retrieveTeamSeasonInformation: async () => ({ team: null, events: state.events, record: '1-0', confRecord: '1-0' }),
+    retrieveTeamSeasonInformation: async () => ({ team: null, events: state.events, record: '1-0', confRecord: '1-0', ...(state.fail === 'schedule' ? { scheduleFailed: true } : {}) }),
     retrievePlayerSummaries: async () => [],
     retrieveTeamOpponentSplits: async () => null,
     retrieveSeasonOpponentSplits: async () => [
@@ -62,7 +62,7 @@ describe('the public team-season page with a projected game', () => {
 
     // Astro's cache.set({ maxAge }) after a set(false) turns the cache back on (and emits CDN-Cache-Control, which
     // Cloudflare honours over the no-store), so a failed read's render must end on set(false) with no maxAge after it
-    test.each(['ledger', 'pass plays', 'breakdowns', 'special teams', 'weekly ratings'])(
+    test.each(['schedule', 'ledger', 'pass plays', 'breakdowns', 'special teams', 'weekly ratings'])(
         'a failed %s read stays uncached, whatever the projection', async (name) => {
             for (const events of [[FINAL, upcoming(Date.now() + 48 * HOUR)], [FINAL, upcoming(Date.now() + 30 * 24 * HOUR)]]) {
                 for (const seasonRows of [RATED, [row(61, 0.2, 3, 2025)]]) {
