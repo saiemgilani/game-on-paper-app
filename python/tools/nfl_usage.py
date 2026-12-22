@@ -128,6 +128,9 @@ def download(url: str, asset: Row) -> bytes:
         raise ContractError("invalid release size")
     content = bytearray()
     with requests.get(url, timeout=45, stream=True) as response:
+        if response.status_code == 404:
+            # Metadata advertised this exact asset immediately before the GET.
+            raise ReleaseChanged("release disappeared during download")
         if response.status_code != 200:
             raise ContractError(f"download HTTP {response.status_code}")
         for chunk in response.iter_content(64 * 1024):

@@ -114,3 +114,12 @@ def test_changed_release_retry(monkeypatch, capsys):
     assert nfl_usage.main(2026) == 0
     assert len(attempts) == 2
     assert len(capsys.readouterr().out.splitlines()) == len(BOARDS)
+
+
+def test_disappearing_asset_is_retryable(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(nfl_usage.requests, "get", lambda *args, **kwargs: nullcontext(SimpleNamespace(status_code=404)))
+    with pytest.raises(nfl_usage.ReleaseChanged):
+        download("https://github.com/", {"size": 1})

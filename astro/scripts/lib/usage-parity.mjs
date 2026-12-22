@@ -12,8 +12,8 @@ function identity(row) {
     return id(row.pos_team_id) && player ? row.pos_team_id + '/' + player : null;
 }
 
-function complete(body) {
-    return Array.isArray(body?.data) && body.data.length > 0 && body.data.length < limit
+function complete(body, allowEmpty = false) {
+    return Array.isArray(body?.data) && (allowEmpty || body.data.length > 0) && body.data.length < limit
         && body.count === body.data.length && body.next === null;
 }
 
@@ -74,7 +74,9 @@ export function compareUsage(season, games, published) {
 // A matching board can still be missing the same game as the credits. Check both franchises independently.
 function coverage(season, games, schedule, onGap) {
     if (!complete(schedule)) return { reason: 'empty or incomplete NFL schedule' };
-    if (!complete(games)) return { reason: 'empty or incomplete game credits' };
+    // A complete empty response means every final lacks credits. Only a
+    // truncated response makes it unsafe to identify individual gaps.
+    if (!complete(games, true)) return { reason: 'incomplete game credits' };
     const seen = new Set(), finals = new Map();
     for (const row of schedule.data) {
         if (row?.season !== season || !id(row.game_id) || ![1, 2, 3].includes(row.season_type_id)
@@ -116,7 +118,12 @@ export async function checkUsage(api, season, getJson, onGap) {
     const query = (table, rest) => getJson(`${api}nfl/${table}?season=${season}&select=${columns}${rest}&limit=${limit}`);
     const games = await query('adv_player_usage', 'game_id,season_type');
     const board = await query('usage_players', 'games,touch_share');
-    if (games.status !== 200) return { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + games.status };
+    // Preserve flag evidence's fail-fast behavior. Only the operator monitor
+    // needs a schedule if the season board is unavailable.
+    const failed = [games, board].find(result => result.status !== 200);
+    if (failed && (!onGap || games.status !== 200)) {
+        return { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + failed.status };
+    }
     const schedule = await getJson(`${api}nfl/espn_schedule?season=${season}&select=season,game_id,season_type_id,completed,home_id,away_id&limit=${limit}`);
     const parity = board.status === 200 ? compareUsage(season, games.body, board.body)
         : { read: 'nfl/usage_players?season=' + season, status: 'fail', reason: 'NFL usage HTTP ' + board.status };

@@ -120,3 +120,26 @@ test('operator monitor retries a changing snapshot and fails closed on persisten
     expect(await check([earlier, later, earlier, later])).toMatchObject({ result: { status: 'fail', reason: 'ingest changed during comparison' } });
     expect(await check([])).toMatchObject({ result: { status: 'fail', metadata: 'unavailable' } });
 });
+
+test('complete empty credits expose all finals, incomplete pages expose none', async () => {
+    for (const credits of [table([]), { ...table([]), next: 'cursor' }]) {
+        const gaps: string[] = [];
+        const result = await checkUsage('https://example.org/', 2026, async (url: string) => {
+            if (url.includes('/espn_schedule?')) return { status: 200, body: table([final, missing, upcoming]) };
+            return { status: 200, body: url.includes('/adv_player_usage?') ? credits : table(stale.corrected) };
+        }, (game: string) => gaps.push(game));
+        expect(result.status).toBe('fail');
+        expect(gaps).toEqual(credits.next ? [] : [String(final.game_id), String(missing.game_id)]);
+    }
+});
+
+test('ordinary evidence stops after a failed board without spending a schedule read', async () => {
+    const queries: string[] = [];
+    const result = await checkUsage('https://example.org/', 2026, async (url: string) => {
+        queries.push(url);
+        if (url.includes('/adv_player_usage?')) return { status: 200, body: table(stale.adv_player_usage) };
+        return { status: 503, body: null };
+    });
+    expect(result).toMatchObject({ status: 'fail', reason: 'NFL usage HTTP 503' });
+    expect(queries).toHaveLength(2);
+});
