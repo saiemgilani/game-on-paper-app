@@ -122,7 +122,7 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
                                 const { r, pos } = e;
                                 const team = cleanTextForTeam(r.team, r.team_id);
                                 const delta = r[basis.delta];
-                                const logo = (alt: string) => <img class={`img-fluid team-logo-${r.team_id}${isTeam ? ' me-2' : ' me-md-2'}`} width="20" height="20" src={teamLogoUrl(league, r.team_id, false)} alt={alt} />;
+                                const logo = (alt: string) => <img class={`team-logo-${r.team_id}${isTeam ? ' me-2' : ' me-md-2'}`} width="20" height="20" src={teamLogoUrl(league, r.team_id, false)} alt={alt} />;
                                 return (
                                     <tr data-entity={r.entity_id}>
                                         <td class="text-right text-nowrap numeral">{formatRank(pos)}</td>

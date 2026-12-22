@@ -1,5 +1,5 @@
 /**
- * Team-logo CLS: the leaderboard tables write `<img class="img-fluid team-logo-<id>" width="20px">` with no height,
+ * Team-logo CLS: the leaderboard tables write `<img class="team-logo-<id>" width="20px">` with no height,
  * so before the PNG loads the row has no ratio to size the logo by and is drawn short, then grows when it lands
  * (Lighthouse mobile layout-shift sources: the board rows, after the heading fix of #558 / #561). One rule in the
  * global base.css reserves a square box for every team logo that states no height.
@@ -11,7 +11,7 @@
  * in Chromium for the PR (a 20px-wide logo is 20 x 0 without the rule, 20 x 20 with it).
  * Fixtures: real published rows, `cfb-summaries-2024.json` and `nfl-summaries-2025.json` (fixtures/README.md).
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
@@ -60,6 +60,9 @@ function logos(html: string) {
         .map((tag) => ({ tag, width: tag.match(/\swidth="([^"]*)"/)?.[1], height: tag.match(/\sheight="([^"]*)"/)?.[1] }));
 }
 
+/** img-fluid's max-width: 100% drops the logo from its column's minimum width, so on a phone the name ran into the next column. */
+const NOT_FLUID = 'an img-fluid logo lets the team name overflow its column';
+
 /** Whether SELECTOR matches the logo, and its width attribute as HTML's dimension parsing reads it ("20px" is 20). */
 const ruled = (l: { tag: string; width?: string; height?: string }) => ({
     selected: /\bclass="[^"]*team-logo-/.test(l.tag) && l.height === undefined,
@@ -93,6 +96,7 @@ describe('team logos reserve their box before the image loads', () => {
             expect(found.length, 'one logo per team row').toBe(c.rows().length);
             for (const l of found) {
                 expect(ruled(l), l.tag).toEqual({ selected: true, width: 20 });
+                expect(l.tag, NOT_FLUID).not.toContain('img-fluid');
             }
         }, 60_000);
     }
@@ -108,6 +112,17 @@ describe('team logos reserve their box before the image loads', () => {
         expect(found.length, 'one logo per passer row').toBe(nfl.passing.length);
         for (const l of found) {
             expect(ruled(l), l.tag).toEqual({ selected: true, width: 20 });
+            expect(l.tag, NOT_FLUID).not.toContain('img-fluid');
         }
     }, 60_000);
+
+    test('no one-line table cell in the source holds an img-fluid team logo', () => {
+        const dir = new URL('../src/', import.meta.url);
+        const files = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /\.(astro|svelte)$/.test(f));
+        const cells = files.flatMap((f) => [...readFileSync(new URL(f.replaceAll('\\', '/'), dir), 'utf8').matchAll(/<td\b[^>]*\btext-nowrap\b(?:(?!<\/td>)[\s\S])*/g)]
+            .filter((m) => m[0].includes('team-logo-')).map((m) => ({ f, cell: m[0] })));
+        expect(cells.map((c) => c.f)).toEqual(expect.arrayContaining(['UsageLeaderboardPage', 'WeeklyLeaderboardTable', 'CoachLeaderboardTable', 'NeighborRanks']
+            .map((name) => expect.stringContaining(name))));
+        expect(cells.filter((c) => c.cell.includes('img-fluid')).map((c) => c.f), NOT_FLUID).toEqual([]);
+    });
 });

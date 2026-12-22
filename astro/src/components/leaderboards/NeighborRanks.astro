@@ -66,11 +66,11 @@ const pickerId = `nb-metric-${kind}`;
                                 <td class="text-right numeral" colspan="1">{r.rank}</td>
                                 <td class="text-left text-nowrap" colspan="1" aria-current={!r.href && r.self ? 'page' : undefined}>
                                     {r.href ? (
-                                        <a href={r.href} aria-current={r.self ? 'page' : undefined}>{kind === 'team' && <img class={`img-fluid team-logo-${r.teamId} me-2`} width="20px" loading="lazy" decoding="async" src={logoSrc(r.teamId)} alt={`${r.label} logo`} />}<strong>{r.label}</strong></a>
+                                        <a href={r.href} aria-current={r.self ? 'page' : undefined}>{kind === 'team' && <img class={`team-logo-${r.teamId} me-2`} width="20px" loading="lazy" decoding="async" src={logoSrc(r.teamId)} alt={`${r.label} logo`} />}<strong>{r.label}</strong></a>
                                     ) : <strong>{r.label}</strong>}
                                 </td>
                                 {kind === 'player' && (
-                                    <td class="text-left" colspan="1">{r.team && <a href={r.team.href}><img class={`img-fluid team-logo-${r.teamId} me-2`} width="20px" loading="lazy" decoding="async" src={logoSrc(r.teamId)} alt={`ESPN team id ${r.teamId} ${r.team.label}`} title={r.team.label}/><span>{r.team.label}</span></a>}</td>
+                                    <td class="text-left" colspan="1">{r.team && <a href={r.team.href}><img class={`team-logo-${r.teamId} me-2`} width="20px" loading="lazy" decoding="async" src={logoSrc(r.teamId)} alt={`ESPN team id ${r.teamId} ${r.team.label}`} title={r.team.label}/><span>{r.team.label}</span></a>}</td>
                                 )}
                                 <td class:list={['text-center', 'numeral', r.shade]} colspan="1">{r.value}</td>
                             </tr>

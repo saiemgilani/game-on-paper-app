@@ -77,8 +77,8 @@ describe('player board sizer rows', () => {
 
     test('the logo stand-in has the row logos\' class and width', () => {
         const stand = trs()[0].match(/<img\b[^>]*>/)![0];
-        const real = html.match(/<img class="img-fluid team-logo-\d+ me-2" width="20px"[^>]*>/)![0];
-        expect(stand).toMatch(/class="img-fluid me-2"/);
+        const real = html.match(/<img class="team-logo-\d+ me-2" width="20px"[^>]*>/)![0];
+        expect(stand).toMatch(/class="me-2"/);
         expect(stand.match(/width="([^"]*)"/)![1]).toBe(real.match(/width="([^"]*)"/)![1]);
     });
 
