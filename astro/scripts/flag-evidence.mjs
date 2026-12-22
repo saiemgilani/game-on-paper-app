@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
+import { checkSample } from './lib/evidence-samples.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
@@ -147,7 +148,11 @@ const readResults = Object.fromEntries(await pool(reads, 2, async (read) => {
     const grade = gradeRead(schema, { status: r.status, rows: rows.length > 0, newest, season: asked }, now);
     return [read, { read, http: r.status, newest_season: newest ?? null, ingested_at: meta[`${schema}.${table}`] ?? null, ...grade }];
 }));
-say(`E1: ${reads.length} reads checked`);
+const samples = flags.flatMap(flag => (entries[flag].samples ?? []).map(sample => ({ flag, sample })));
+const sampleResults = await pool(samples, 2, async ({ flag, sample }) => ({
+    flag, result: await checkSample(API, sample, getJson),
+}));
+say(`E1: ${reads.length} reads and ${samples.length} route samples checked`);
 
 const gh = process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' } : {};
 const releaseTags = [...new Set(flags.flatMap((f) => entries[f].releases ?? []))];
@@ -161,6 +166,7 @@ function e1(flag) {
     const e = entries[flag];
     if (e.reads.includes(UNKNOWN)) return { status: 'fail', reason: `reads not traced yet: ${e.todo ?? 'see the manifest'}`, reads: [], releases: [] };
     const rs = e.reads.map((r) => readResults[r]);
+    rs.push(...sampleResults.filter(s => s.flag === flag).map(s => s.result));
     const rel = (e.releases ?? []).map((t) => releaseResults[t]);
     if (!rs.length && !rel.length) return { status: 'n/a', reason: `no Data API reads (${(e.sources ?? []).join('; ')})`, reads: [], releases: [] };
     const status = worst([...rs, ...rel].map((x) => x.status));

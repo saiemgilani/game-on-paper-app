@@ -1,4 +1,6 @@
 import type { FlagName } from '../registry';
+import { breakdownColumns } from '../../../utils/adjustedBreakdowns';
+import { SPECIAL_TEAMS_COLUMNS } from '../../../utils/specialTeamsColumns';
 import { LEAGUES } from '../../../utils/league';
 import { BB, games, FINDER_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
 
@@ -22,7 +24,10 @@ export const football = {
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],
-        todo: 'Confirm nfl/player_props serves game 401873094 and verify that the Pro test customer sees the lines. A 404 blocks promotion even when the rest of the game page loads.',
+        samples: [
+            { read: 'nfl/player_props', season: 2026, filter: { game_id: 401873094 }, metrics: ['line', 'athlete_id'] },
+        ],
+        todo: 'Check the Pro viewer sees the same game and lines. A missing table blocks promotion.',
     },
 
     // ---- football and shared ----
@@ -138,14 +143,22 @@ export const football = {
     'nfl-team-breakdowns': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
         gates: ['owner-decision'], prs: [906],
-        todo: 'sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; '
-            + 'until then the read 404s and the page has no panel',
+        samples: [
+            { read: 'nfl/adjusted_breakdowns', season: 2025, filter: { team_id: 12 }, columns: breakdownColumns('nfl'), metrics: ['epa_all_off_shrunk', 'epa_all_def_shrunk'] },
+            { read: 'nfl/adjusted_breakdowns', season: 2026, filter: { team_id: 26 }, columns: breakdownColumns('nfl'), metrics: ['epa_all_off_shrunk', 'epa_all_def_shrunk'] },
+            { read: 'nfl/adjusted_breakdowns', season: 1999, filter: { team_id: 12 }, columns: breakdownColumns('nfl'), metrics: ['epa_all_off_shrunk', 'epa_all_def_shrunk'] },
+        ],
+        todo: 'Verify the historical load, API schema and both sides of the breakdown before promotion.',
     },
     'nfl-special-teams-phase': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/special_teams_phase'],
         gates: ['owner-decision'], prs: [906],
-        todo: 'sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; '
-            + 'until then the read 404s and the page has no panel',
+        samples: [
+            { read: 'nfl/special_teams_phase', season: 2025, filter: { team_id: 12 }, columns: SPECIAL_TEAMS_COLUMNS, metrics: ['st_epa_per_game'] },
+            { read: 'nfl/special_teams_phase', season: 2026, filter: { team_id: 26 }, columns: SPECIAL_TEAMS_COLUMNS, metrics: ['st_epa_per_game'] },
+            { read: 'nfl/special_teams_phase', season: 1999, filter: { team_id: 12 }, columns: SPECIAL_TEAMS_COLUMNS, metrics: ['st_epa_per_game'] },
+        ],
+        todo: 'Verify the historical load, API schema and special teams phase panel before promotion.',
     },
     'defender-play-credits': {
         // the 2016 game has no ESPN defensive box: its Defense section is the play-by-play's
@@ -168,8 +181,11 @@ export const football = {
         // Jaron-Keawe Sagapolutele (QB, 2025) and Jeremiah Smith (WR, 2026: air yards and yards after catch apart)
         leagues: ['cfb'], routes: ['/players/5164313?season=2025', '/players/5079720?season=2026'],
         reads: ['cfb/player_war'], gates: ['owner-decision'], prs: [921],
-        todo: 'sdv-db does not have cfb.player_war yet: its catalog PR, the table load (the owner gives the go) and the '
-            + 'schema-snapshot PR that serves the route must land and deploy; until then the read 404s and the block says no WAR',
+        samples: [
+            { read: 'cfb/player_war', season: 2025, filter: { player_id: 5164313 }, metrics: ['pass_war'] },
+            { read: 'cfb/player_war', season: 2026, filter: { player_id: 5079720 }, metrics: ['pass_war'] },
+        ],
+        todo: 'Confirm the published QB and receiver rows and their rendered WAR values. Catalog registration alone is insufficient.',
     },
     'player-profile-tiles': {
         // the rushing half reads the season rushing row the page already loads (players/<id>/seasons); this adds usage_players
@@ -200,8 +216,11 @@ export const football = {
         // 2004 has six teams with no opponent fumble or field goal on record (their cells read "-")
         leagues: ['cfb'], routes: ['/year/2025/teams/luck', '/year/2004/teams/luck'], reads: ['cfb/team_summaries'],
         gates: ['owner-decision'], prs: [921],
-        todo: 'the Data API does not serve the luck columns of cfb.team_summaries yet: the sdv-db schema-snapshot PR that adds them '
-            + 'must land and deploy; until then the board read is a 400 and the page has its average row and no teams',
+        samples: [
+            { read: 'cfb/team_summaries', season: 2025, filter: { team_id: 333 }, metrics: ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck_opp_fg_pct_def'] },
+            { read: 'cfb/team_summaries', season: 2004, filter: { team_id: 333 }, metrics: ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck_opp_fg_pct_def'] },
+        ],
+        todo: 'Confirm the API accepts the luck columns in select, then compare both boards with their published rates. Preserve legitimate missing denominators on the 2004 board.',
     },
     'cfb-plus-fourth-downs': {
         // a /plus page: the evidence job loads it signed in as the test customer (scripts/lib/journey.mjs, the JOURNEY_KEY secret)
