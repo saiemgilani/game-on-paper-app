@@ -44,6 +44,17 @@ test('one lagging producer has one follow-up across dependent preview flags', ()
     const queue = reviewQueue(rows, {});
     expect(queue.sources).toEqual([{ ...rapm, flags, followUp: expect.stringContaining('RAPM release') }]);
     expect(queue.flags.map(row => row.data)).toEqual(['warn', 'warn', 'warn']);
+    const failed = { ...rapm, status: 'fail', ingested_at: '2026-12-22T13:00:00Z\n[link](https://example.invalid)' };
+    const broken = { ...rows[1], checks: { ...rows[1].checks, E1: { status: 'fail', reads: [failed] } } };
+    const index = { commit: '19e8bb7b7', method: 'production-preview', generated_at: '2026-12-22T13:15:39Z' };
+    expect(reviewSummary(index, queue)).toContain('2026-10-12T03:54:43.996Z');
+    for (const cards of [[rows[0], broken], [broken, rows[0]]]) {
+        const grouped = reviewQueue(cards, {});
+        expect(grouped.sources).toEqual([{ ...failed, flags: cards.map(c => c.flag), followUp: expect.stringContaining('endpoint') }]);
+        const summary = reviewSummary(index, grouped);
+        expect(summary).toContain('ingested unknown');
+        expect(summary).not.toContain('example.invalid');
+    }
     const card = rows[0];
     const data = [
         { ...rapm, read: 'nba/playoff_series_teams' },

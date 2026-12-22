@@ -13,6 +13,9 @@ test('a stable final requires both visits to agree with the ESPN home and away s
     expect(compareGame(final, final, [page, { ...page, home: 23 }])).toBe('score mismatch');
     expect(compareGame(final, final, [page])).toBe('unknown');
     expect(compareGame({ ...final, state: 'in' }, final, [page, page])).toBe('state changed');
+    const live = { ...final, state: 'in', period: 3, clock: '0:12' };
+    expect(compareGame(live, { ...live, period: 4 }, [page, page])).toBe('state changed');
+    expect(compareGame(live, { ...live, clock: '0:09' }, [page, page])).toBe('state changed');
     expect(compareGame(final, final, [page, { status: 200 }])).toBe('unmeasured');
     expect(compareGame(final, final, [page, pageSample({ status: 403,
         headers: { 'cf-mitigated': 'challenge' }, body: '' })])).toBe('challenged');
