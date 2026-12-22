@@ -12,6 +12,7 @@ import type { ImpactUpdate } from '../../src/resources/currentImpact';
 import { gamesBetween, movers, signed2 } from '../../src/utils/bballDaily';
 import { bballOnly } from '../helpers/flags';
 import { withoutRoot } from '../helpers/astroRoot';
+import NotFound from '../../src/pages/404.astro';
 
 const fetched: string[] = [];
 vi.stubGlobal('fetch', async (u: unknown) => { fetched.push(String(u)); throw new Error(`network: ${String(u)}`); });
@@ -31,15 +32,16 @@ vi.mock('../../src/resources/espn', async (orig) => ({ ...(await orig<typeof imp
 const rows = vi.fn();
 vi.mock('../../src/resources/sdv', async (orig) => ({ ...(await orig<typeof import('../../src/resources/sdv')>()), retrieveRowsFrom: (...a: unknown[]) => rows(...a) }));
 
-/** The Data API over the fixture: it answers by the query, so a wrong date or season gets no rows. */
+/** The Data API over the fixture: it answers by the query, so a wrong date, season, order or season type gets the wrong rows or none. */
 const api = (lg: Pro) => async (_src: unknown, table: string, q: Record<string, string>) => {
     const u = UPDATES[lg];
     if (table === 'game_lines') return LINES[lg].filter((r) => String(r.game_id) === q.game_id);
     if (q.season !== String(u.season)) return [];
-    if (table === 'player_impact') return u.players;
+    if (table === 'player_impact') return q.season_type === 'Regular Season' ? u.players : [];
     if (table !== 'current_impact') throw new Error(`unexpected read ${table}`);
     if (q.as_of) return q.as_of === u.asOf ? u.now : q.as_of === u.previous ? u.before : [];
-    return [u.asOf, u.previous].filter((d) => !q.as_of__lt || d < q.as_of__lt).slice(0, 1).map((as_of) => ({ as_of }));
+    const dates = [u.previous, u.asOf].filter((d) => !q.as_of__lt || d < q.as_of__lt);
+    return (q.order === '-as_of' ? dates.reverse() : dates).slice(0, Number(q.limit)).map((as_of) => ({ as_of }));
 };
 const ratingReads = () => rows.mock.calls.filter((c) => c[1] !== 'game_lines');
 
@@ -47,6 +49,7 @@ let container: AstroContainer;
 beforeAll(async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+    container.insertPageRoute('/404', NotFound);
 });
 afterAll(() => { vi.useRealTimers(); });
 beforeEach(() => { sb.mockReset(); rows.mockReset(); });
@@ -67,6 +70,7 @@ const section = (html: string, id: string) => { const s = html.slice(html.indexO
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 /** the page's own body: its inline scripts and the shell's say `undefined` */
 const body = (html: string) => { const s = html.slice(html.indexOf('id="daily"')); return s.slice(0, s.indexOf('<script')); };
+const card = (games: string, id: string) => text(games.split('class="col-xl-3 col-lg-6"').find((c) => c.includes(`/nba/game/${id}`)) ?? '');
 const tableRows = (html: string, id: string) => section(html, id).split('<tbody>')[1].split('</tr>').map(text).filter(Boolean);
 
 describe('movers', () => {
@@ -139,7 +143,14 @@ describe('the page', () => {
         expect(section(html, 'daily-down')).toContain('hulk-text-purple');
         const games = html.slice(html.indexOf('id="daily-games"'));
         for (const e of events('nba')) expect(games).toContain(`/nba/game/${e.id}`);
-        expect(games).toMatch(/Line: [A-Z]+ −?-?\d/);
+        // each card carries its own game's line, read off its fixture row
+        for (const e of events('nba')) {
+            const row = LINES.nba.find((r) => String(r.game_id) === e.id)!;
+            const home = e.competitions[0].competitors.find((c: any) => c.homeAway === 'home').team.abbreviation;
+            const away = e.competitions[0].competitors.find((c: any) => c.homeAway === 'away').team.abbreviation;
+            const spread = row.spread_home_close;
+            expect(card(games, e.id), e.id).toContain(`Line: ${spread < 0 ? home : away} -${Math.abs(spread)}, O/U ${row.total_close}`);
+        }
         expect(body(html)).not.toMatch(/NaN|undefined|\[object/);
         // two date reads, two dates and the names
         expect(ratingReads()).toHaveLength(5);
@@ -190,9 +201,11 @@ describe('the page', () => {
 describe('who sees it', () => {
     test("'bball-daily' off: the site's 404, no read", async () => {
         serve('nba');
-        const res = await page('nba', { flagOverrides: { 'bball-daily': false } }).catch((e) => e);
-        // the container cannot follow a rewrite: either way nothing of the page or its reads
-        if (!(res instanceof Error)) expect(res.html).not.toContain('id="daily"');
+        for (const lg of ['nba', 'wnba'] as const) {
+            const { html, res } = await page(lg, { flagOverrides: { 'bball-daily': false } });
+            expect(res.status, lg).toBe(404);
+            expect(html, lg).not.toContain('id="daily"');
+        }
         expect(rows).not.toHaveBeenCalled();
         expect(sb).not.toHaveBeenCalled();
     });
