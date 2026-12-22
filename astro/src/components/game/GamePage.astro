@@ -119,7 +119,7 @@ const gameStatus = game.header.competitions[0].status;
 // pair, and every chart paints the one for the theme in effect. Off, each chart
 // keeps its own legacy colours and the islands' props are exactly what they
 // were (no `colors` key at all).
-// 'nfl-team-colors' (preview): the NFL picks of ACC-2026-0378 (Denver orange, Philadelphia kelly, two darks further apart)
+// 'nfl-team-colors': the NFL picks of ACC-2026-0378 (Denver orange, Philadelphia kelly, two darks further apart)
 const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 'nfl' && isFeatureEnabled('nfl-team-colors', Astro.locals) ? pickNflGameColors : pickGameColors)(game.teamInfo.home, game.teamInfo.away) : undefined;
 const colorProps = gameColors ? { colors: gameColors } : {};
 
@@ -240,7 +240,7 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 // counts: a cookieless request is cache-keyed without it (utils/cacheKey.ts), so its render must not depend on it. Not on
 // a render from an older generation's copy either (a failed re-process, resources/python.ts): spans.json answers 409 there.
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
-// 'quarter-heat-matrix' (preview, G1): the "By period" pop-out, server-rendered from every window the payload carries
+// 'quarter-heat-matrix' (G1): the "By period" pop-out, server-rendered from every window the payload carries
 // plus the whole game, and the button above the Binion box that opens it (the island's `byPeriod`, sent only when on). Off, or a payload with no quarter window: neither.
 const matrix = isFeatureEnabled('quarter-heat-matrix', Astro.locals)
     ? periodMatrix({ ...(game.advBoxScoreSpans ?? {}), all: game.advBoxScore } as Record<string, any>, [game.teamInfo.away.id, game.teamInfo.home.id])

@@ -1,8 +1,7 @@
 // The NFL's Schedule panel and scoreboard sorts (ACC-2026-0361): Kansas City 2026's Schedule panel (the games still to
 // play, then one game's pregame page), then /nfl in its live-first order, each sort from the #slate-sort row and back to
-// live first. Behind 'nfl-projected-schedule' and 'nfl-slate-sorts' (both 'preview'): pass WALKTHROUGH_COOKIE (see
-// README.md) or run against a tree with the flags forced on. A panel or row the page does not draw is skipped, and the
-// flow says so.
+// live first. 'nfl-projected-schedule' and 'nfl-slate-sorts' are both 'on', so the clean URLs render them. A panel or row
+// the page does not draw is skipped, and the flow says so.
 const pre = process.env.WALKTHROUGH_COOKIE ? '/preview' : '';
 // One deadline for the whole flow (CLAUDE.md: a steps module runs under ~60 s): every navigation waits only for what
 // is left of it, so a slow route fails the flow instead of stretching it.

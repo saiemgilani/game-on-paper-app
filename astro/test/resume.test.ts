@@ -14,10 +14,12 @@ const eventsOf = (f: any) => [...f.home_id.data, ...f.away_id.data];
 // retrieveTeamSeasonInformation, unmocked, reads the same two bodies through the
 // fetch layer, so the Overall row is checked against the record the TeamCard prints
 const served: Record<string, any> = {};
+const failSide: { side: string | null } = { side: null };
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
         const side = /[?&](home_id|away_id)=/.exec(url)?.[1];
+        if (side && side === failSide.side) return new Response('unavailable', { status: 500 });
         const body = side ? served[side] : { data: [] };
         return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
     },
@@ -97,6 +99,25 @@ describe('resumeRows on the captured schedules', () => {
         const info = await retrieveTeamSeasonInformation(2025, 6, 'nfl');
         expect(info.record).toBe('7-9-1');
         expect(info.confRecord).toBe('4-2');
+    });
+
+    test('a failed home or away read is said, with no half season and no half record', async () => {
+        const { clearPayloadMemo, retrieveTeamSeasonInformation } = await import('../src/resources/sdv');
+        Object.assign(served, dal);
+        const full = await retrieveTeamSeasonInformation(2025, 6, 'nfl');
+        expect([full.scheduleFailed, full.events.length]).toEqual([undefined, 17]);
+        try {
+            for (const side of ['home_id', 'away_id']) {
+                clearPayloadMemo();
+                failSide.side = side;
+                const half = await retrieveTeamSeasonInformation(2025, 6, 'nfl');
+                expect(half.scheduleFailed).toBe(true);
+                expect([half.events, half.record, half.confRecord]).toEqual([[], undefined, undefined]);
+            }
+        } finally {
+            failSide.side = null;
+            clearPayloadMemo();
+        }
     });
 
     test('cfb: Conference, not Division', () => {

@@ -10,15 +10,16 @@
  */
 import type { AstroGlobal } from 'astro';
 import { GAME_PAGE_MANIFEST, evaluateManifest } from '../utils/manifest';
-import { ESPN_INVALID_GAME_STATUS_NAMES, retrieveGamePageGuarded, type ESPNPlayByPlayResponse } from '../resources/espn';
+import { retrieveGamePageGuarded, type ESPNPlayByPlayResponse, type GuardedGamePage } from '../resources/espn';
 import { gopStorage } from '../utils/telemetry';
-import { isStaleLiveCopy, NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, type ProcessedGame } from '../resources/python';
+import { isStaleLiveCopy, NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, retrieveSettledGame, type ProcessedGame } from '../resources/python';
 import { isLiveGame } from '../resources/liveCopy';
 import { getGameCacheConfig } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
 import { SOURCE_PARAM } from '../utils/adminView';
 import { gameSourceRead } from '../utils/sourceOverride';
+import { hasPlaceholderCompetitor, isSettledFinal, processable, type GameComp } from '../utils/settledGame';
 import { leaguePath, type League } from '../utils/league';
 import { warmShareCards } from './shareCard';
 import { retrieveFirstFinal } from '../resources/sdv';
@@ -27,6 +28,8 @@ import { retrieveGameExcitement } from '../resources/footballBestGames';
 import { rankSettlesAt } from '../utils/footballGei';
 import { PREGAME_MODELS_FLAG, type PregameModels } from '../utils/pregameModels';
 import { readPregameModels } from './pregameModels';
+
+export { isSettledFinal, processable };
 
 export interface GameRouteData {
     league: League;
@@ -80,10 +83,16 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
     let renderSource: string | undefined;
     let modelsRead: Promise<PregameModels> | undefined;
     try {
-        const guarded = await retrieveGamePageGuarded(id, league);
         // pinUnknown: KV failed, so the source is a guess and the render is never cached (below)
+        // the kept copy's read (it never rejects) runs beside the pin's, and is waited for only when it can be used
+        const keptRead = explicitSource ? null : retrieveSettledGame(league, id);
         const { source, unknown: pinUnknown } = await sourceRead;
         renderSource = source;
+        // a settled final we keep needs nothing from ESPN: its copy carries the header read below. A pin, or not knowing
+        // whether there is one, reads as before: the copy is ESPN's plays.
+        if (!source && !pinUnknown) game = await keptRead;
+        const guarded: GuardedGamePage = game ? { page: { gameId: Number(id), gamepackageJSON: { header: game.header } }, regressed: false, reason: null }
+            : await retrieveGamePageGuarded(id, league);
         espnGame = guarded.page;
         // fetchFailed: an outage, not ESPN saying the game does not exist. A made-up id stays
         // "Game Not Found" without a processor call.
@@ -270,8 +279,6 @@ function notFoundTtl(comp: GameComp): number {
     return isSettledFinal(comp) ? 10 * 60 : 1;
 }
 
-type GameComp = { date?: string; status?: { type?: { name?: string; completed?: boolean } } };
-
 /** The processor call the game page makes for a game ESPN's header describes: its cache TTL, its 404 TTL, and whether
  * it is a settled final (read from the kept copy). One place, so another reader of the same game asks the same way. */
 export function processorRead(comp: any): { ttl: number; notFoundTtl: number; settled: boolean; live: boolean } {
@@ -279,38 +286,23 @@ export function processorRead(comp: any): { ttl: number; notFoundTtl: number; se
 }
 
 /**
- * A game's processed payload asked for the way the game page asks (Plus's CSV export): ESPN's header (through the same
- * regression guard) sets the processor call. Null where the page would not process the game: an invalid status
- * (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES) or a TBD team (processable), or no header unless ESPN's fetch failed with 'source-switch'
+ * A game's processed payload asked for the way the game page asks (Plus's CSV export): the kept copy of a settled final
+ * first, else ESPN's header (through the same regression guard) sets the processor call. Null where the page would not
+ * process the game: an invalid status (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES) or a TBD team (processable), or no header unless ESPN's fetch failed with 'source-switch'
  * on (the page's no-header fallback is for an ESPN outage; ESPN's "no such game" is null). A scheduled game is processed, as the page does: ESPN's status can lag a
  * game that already has plays. `source` is the game's pin,
- * if any (utils/sourceOverride.ts gameSource), with the page's fall-back-on-retired behaviour.
+ * if any (utils/sourceOverride.ts gameSourceRead), with the page's fall-back-on-retired behaviour; `pinUnknown` says the
+ * pin could not be read, and ESPN is then asked first, as the page does.
  */
-export async function retrieveProcessedGameAsPage(id: string, league: League, source: string | undefined, sourceSwitch: boolean): Promise<ProcessedGame | null> {
+export async function retrieveProcessedGameAsPage(id: string, league: League, source: string | undefined, sourceSwitch: boolean, pinUnknown = false): Promise<ProcessedGame | null> {
+    if (!source && !pinUnknown) {
+        const kept = await retrieveSettledGame(league, id); // as the page: a settled final we keep is not asked of ESPN
+        if (kept) return kept;
+    }
     const guarded = await retrieveGamePageGuarded(id, league);
     const comp0 = guarded.page?.gamepackageJSON?.header?.competitions?.[0];
     if (!comp0) return sourceSwitch && guarded.fetchFailed === true ? retrieveProcessedGame(id, 30, league, source, true) : null;
     if (!processable(comp0)) return null;
     const read = processorRead(comp0);
     return retrieveProcessedGame(id, read.ttl, league, source, true, read.notFoundTtl, read.settled, read.live);
-}
-
-/**
- * Whether the processor can build this game: not an invalid status (postponed, abandoned; ESPN_INVALID_GAME_STATUS_NAMES),
- * and no placeholder competitor. ESPN lists a team not known yet (a bowl before its selections) with a negative id, "TBD"
- * and no logos; sportsdataverse-py has nothing to build from it (NoDataError), so the page renders the pregame preview
- * without the call (401874403, 2026-12-05: every TBD-vs-TBD bowl was a 503).
- */
-export function processable(comp: any): boolean {
-    return !ESPN_INVALID_GAME_STATUS_NAMES.includes(comp?.status?.type?.name ?? '') && !hasPlaceholderCompetitor(comp);
-}
-
-/** ESPN's stand-in for a team not known yet: a negative team id (sportsdataverse-py's own test for it). */
-function hasPlaceholderCompetitor(comp: any): boolean {
-    return (comp?.competitors ?? []).some((c: any) => String(c?.team?.id ?? '').trim().startsWith('-'));
-}
-
-/** A final that kicked off two days ago or more. Its processed payload is kept for good (resources/python.ts retrieveProcessedGame). */
-export function isSettledFinal(comp: GameComp): boolean {
-    return comp.status?.type?.completed === true && Date.now() - Date.parse(comp.date ?? '') >= 2 * 24 * 60 * 60 * 1000;
 }

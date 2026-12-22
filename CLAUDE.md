@@ -487,7 +487,8 @@ Logic and tests: `utils/adminCustomersTab.ts`, `test/adminCustomers.test.ts`, `t
   `smoke-api` runs `scripts/api-host/gop-api-smoke.sh` on the API host over SSH (nginx, both pools, one `/process`).
   The Cloudflare skip rule covers `gameonpaper.com` only, which is why the API is checked on the host. A red smoke
   step means the deploy is live and wrong: read the step summary; it rolls nothing back. The game checks use
-  settled finals (CFB and NFL) and still read ESPN on a cache miss, so an ESPN outage is a SKIP with a warning, not
+  settled finals (CFB and NFL), which render from their kept R2 copy without ESPN (`retrieveSettledGame`). One with no
+  copy at this `CACHE_GENERATION` still reads ESPN on a cache miss, so an ESPN outage is a SKIP with a warning, not
   a failure: a failing game page asks ESPN, and is skipped only when ESPN is down (a 403/429 refuses the runner, it
   is not an outage) and the page's answer is the 503 or "Game Not Found" page an outage causes (else one more try,
   then FAIL); `/process`'s "ESPN is unavailable" 503 is a SKIP only when ESPN fails the API host too. A SKIP is a

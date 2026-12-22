@@ -85,5 +85,7 @@ describe("retrieveTeamPassPlays('nfl')", () => {
         expect(urls.map((u) => u.origin + u.pathname)).toEqual(Array(2).fill('https://data.sportsdataverse.org/v1/nfl/espn_pbp'));
         expect(urls.map((u) => u.searchParams.get('pos_team_id') ?? `def ${u.searchParams.get('def_pos_team_id')}`).toSorted()).toEqual(['12', 'def 12']);
         expect(urls.every((u) => u.searchParams.get('pass_attempt') === 'true' && u.searchParams.get('select') === PASS_PLAY_COLUMNS.join(','))).toBe(true);
+        // espn_pbp holds the 2026 preseason (103 of Kansas City's 547 attempts on 2026-12-22); the panel says regular season and postseason
+        expect(urls.map((u) => u.searchParams.get('season_type__gte'))).toEqual(['2', '2']);
     });
 });

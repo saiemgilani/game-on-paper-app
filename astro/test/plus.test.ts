@@ -1204,6 +1204,8 @@ describe('pages', () => {
                 expect(u.searchParams.get('select')!.split(',')).toContain('fourth_down_recommendation');
             }
             expect(nfl.searchParams.get('pos_team_id')).toBe('12');
+            // no preseason decisions (nfl/espn_pbp carries them for the season under way)
+            expect([nfl, cfb].map((u) => u.searchParams.get('season_type__gte'))).toEqual(['2', null]);
             expect(await real.retrieveTeamFourthDowns(2025, 12, 'nba')).toBeNull();
         } finally { sdvStub.on = false; }
     }, 60_000);
