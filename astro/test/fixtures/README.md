@@ -2814,3 +2814,18 @@ edited. Per league (`nba`, `wnba`):
 rendered cells the test types by hand change with the rows.
 
 - `season-summary-leaders.json.gz` — SportsDataverse Data API, 2026-12-21. Ohio State (CFB 194) and Kansas City (NFL 12), season 2025. First team_summaries row and team_id, player_id, season and plays from the first passing, rushing and receiving row ordered by descending plays.
+
+### NFL usage release
+`nfl-season-usage.json` contains complete player-team slices of the Data API's
+`nfl/adv_player_usage` and `nfl/usage_players` projections on 2026-12-22. The 2025
+control includes postseason and two distinct unnamed-ID credits on team 9.
+The 2026 season table predates the fix. Keep it as a negative control alongside
+the actual game rows (preseason only, regular only, and mixed).
+The corrected rows are from the nfl-data 306f7dc5 rebuild of those published game credits.
+
+### basketball-order.json
+
+The first reversed score pair and final play of NBA 401909281, with matching
+play probabilities and schedule fields, projected from the captured game in
+#940 at 413f09e27a1986102919f50a4779d68d3b50d7a6 (nba/game_401909281_api.json).
+This exercises the corrected order independently of the production column rollout.

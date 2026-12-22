@@ -1,0 +1,34 @@
+// A final must agree with the schedule. Order by the repaired index while
+// joining win probabilities by the original play number, never by array position.
+export function verifyFinal(game, plays, probabilities, baseline) {
+    const validScore = n => Number.isInteger(n) && n >= 0;
+    const fail = reason => ({ passed: false, reason });
+    if (game?.status_type_completed !== true || !validScore(game.home_score) || !validScore(game.away_score)) return fail('not a scored final');
+    if (!plays.length || plays.length !== probabilities.length) return fail('incomplete play coverage');
+    if (baseline.length !== plays.length) return fail('baseline length changed');
+    const prior = new Map(baseline.map(r => [r.game_play_number, r]));
+    const wp = new Map(probabilities.map(r => [r.game_play_number, r.home_win_prob]));
+    const numbers = new Set(), order = new Set();
+    for (const row of plays) {
+        const n = row.game_play_number;
+        if (!validScore(n) || numbers.has(n) || !validScore(row.order_index) || order.has(row.order_index)) {
+            return fail('invalid or repeated play key');
+        }
+        if (!validScore(row.home_score) || !validScore(row.away_score)) return fail('missing score');
+        const original = prior.get(n);
+        if (!original || original.home_score !== row.home_score || original.away_score !== row.away_score) {
+            return fail('baseline play changed');
+        }
+        const p = wp.get(n);
+        if (!Number.isFinite(p) || p < 0 || p > 1) return fail('invalid or missing play probability');
+        numbers.add(n);
+        order.add(row.order_index);
+    }
+    const sorted = [...plays].sort((a, b) => a.order_index - b.order_index);
+    const last = sorted.at(-1);
+    if (game.home_score !== last.home_score || game.away_score !== last.away_score) return fail('final score mismatch');
+    // Real score corrections exist. Report decreases for review instead of rewriting them.
+    const decreases = rows => rows.filter((r, i) => i && (r.home_score < rows[i-1].home_score || r.away_score < rows[i-1].away_score)).length;
+    return { passed: true, rows: plays.length, before: decreases([...plays].sort((a, b) => a.game_play_number - b.game_play_number)),
+        after: decreases(sorted) };
+}
