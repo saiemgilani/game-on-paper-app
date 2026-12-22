@@ -5,6 +5,13 @@ export function rowsOf(body, season) {
         && rows.every(row => row?.season === season) ? rows : null;
 }
 
+// Only the earliest completed regular game is needed. Its count may include later matches.
+export function firstGame(body, season) {
+    if (Array.isArray(body?.data) && body.data.length === 1 && body.data[0]?.season === season
+        && Number.isSafeInteger(body.count) && body.count >= 1) return body.data;
+    return body?.data?.length === 0 ? rowsOf(body, season) : null;
+}
+
 function calendar(rows, league, type) {
     const ncaa = type === 3 && league !== 'nba';
     if (!rows || !rows.every(row => row.season_type === type && typeof row.status_type_completed === 'boolean'

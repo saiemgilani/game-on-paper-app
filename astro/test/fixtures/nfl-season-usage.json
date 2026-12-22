@@ -55,7 +55,8 @@
         "touches": 1,
         "opportunities": 1,
         "games": 1,
-        "touch_share": 0.023809523809523808
+        "touch_share": 0.023809523809523808,
+        "team_touches": 42
       },
       {
         "season": 2025,
@@ -65,7 +66,8 @@
         "touches": 0,
         "opportunities": 2,
         "games": 2,
-        "touch_share": 0
+        "touch_share": 0,
+        "team_touches": 107
       },
       {
         "season": 2025,
@@ -75,7 +77,8 @@
         "touches": 1,
         "opportunities": 1,
         "games": 1,
-        "touch_share": 0.020833333333333332
+        "touch_share": 0.020833333333333332,
+        "team_touches": 48
       }
     ]
   },
@@ -157,7 +160,8 @@
         "touches": 3,
         "opportunities": 3,
         "games": 2,
-        "touch_share": 0.0297029702970297
+        "touch_share": 0.0297029702970297,
+        "team_touches": 101
       },
       {
         "season": 2026,
@@ -167,7 +171,8 @@
         "touches": 1,
         "opportunities": 1,
         "games": 1,
-        "touch_share": 0.01818181818181818
+        "touch_share": 0.01818181818181818,
+        "team_touches": 55
       },
       {
         "season": 2026,
@@ -177,7 +182,8 @@
         "touches": 40,
         "opportunities": 41,
         "games": 3,
-        "touch_share": 0.28169014084507044
+        "touch_share": 0.28169014084507044,
+        "team_touches": 142
       }
     ],
     "corrected": [
@@ -189,7 +195,8 @@
         "touches": 1,
         "opportunities": 1,
         "games": 1,
-        "touch_share": 0.022222222222222223
+        "touch_share": 0.022222222222222223,
+        "team_touches": 45
       },
       {
         "season": 2026,
@@ -199,7 +206,8 @@
         "touches": 1,
         "opportunities": 1,
         "games": 1,
-        "touch_share": 0.01818181818181818
+        "touch_share": 0.01818181818181818,
+        "team_touches": 55
       }
     ]
   }

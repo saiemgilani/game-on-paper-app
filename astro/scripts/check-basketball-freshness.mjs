@@ -1,6 +1,6 @@
 // Read-only diagnosis for basketball E1 freshness warnings. Never changes a flag grade.
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { postseason, regularSeason, rowsOf } from './lib/basketball-freshness.mjs';
+import { firstGame, postseason, regularSeason, rowsOf } from './lib/basketball-freshness.mjs';
 
 const token = process.env.SDV_AUTH_TOKEN;
 if (!token?.trim()) {
@@ -30,7 +30,7 @@ for (const league of ['wbb', 'mbb', 'nba']) {
         async function read(table, select, filters = {}) {
             const params = new URLSearchParams({ season: String(season), select, limit: '10000', ...filters });
             const { body, http } = await get(`${league}/${table}?${params}`);
-            const rows = rowsOf(body, season);
+            const rows = filters.limit === '1' ? firstGame(body, season) : rowsOf(body, season);
             const stamp = meta?.[`${league}.${table}`];
             const ingestedAt = typeof stamp === 'string' && Number.isFinite(Date.parse(stamp)) ? stamp : null;
             const source = table === 'schedule' ? `schedule_type_${filters.season_type}` : table;

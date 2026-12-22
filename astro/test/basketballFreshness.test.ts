@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { postseason, regularSeason, rowsOf } from '../scripts/lib/basketball-freshness.mjs';
+import { firstGame, postseason, regularSeason, rowsOf } from '../scripts/lib/basketball-freshness.mjs';
 
 // SDV API field projections from the 2026-12-22 live checks. Negative cases drop rows or damage a field.
 const opener = { season: 2027, id: 401920983, game_date: '2026-11-01', status_type_completed: true, season_type: 2 };
@@ -19,6 +19,17 @@ describe('basketball producer diagnostics', () => {
         expect(postseason('nba', null, [], [], [])).toMatchObject({ state: 'unavailable', reason: 'schedule' });
         expect(postseason('nba', [], [], [], [])).toMatchObject({ state: 'waiting', scheduled: 0 });
         expect(postseason('nba', [], [], [], [], true)).toMatchObject({ state: 'unavailable' });
+    });
+
+    test('only the first completed game query can use a single row with more pages', () => {
+        const page = { data: [opener], count: 2, next: 'page2' };
+        expect(firstGame(page, 2027)).toEqual([opener]);
+        expect(rowsOf(page, 2027)).toBeNull();
+        expect(firstGame(page, 2026)).toBeNull();
+        expect(firstGame({ ...page, count: 0 }, 2027)).toBeNull();
+        expect(firstGame({ ...page, data: [] }, 2027)).toBeNull();
+        expect(firstGame({ ...page, data: [opener, opener] }, 2027)).toBeNull();
+        expect(firstGame({ data: [], count: 0, next: null }, 2027)).toEqual([]);
     });
 
     test('a completed WBB regular game establishes demand for each producer independently', () => {
