@@ -18,3 +18,5 @@ The server accepts only fixed page examples. Never add authentication, billing, 
 ## Automated review
 
 The PR comparison runner isolates the owner evidence route, `/admin/access?admin_view=preview`, with `scripts/walkthroughs/admin-access.mjs`. It generates a temporary local owner in the isolated preview manifests, authenticates through the login endpoint on loopback, and checks the Plus glossary snapshot. A production login redirect still requires a named owner to do the checks above. Snapshots keep scripts disabled and may use fallback fonts because the sandbox has an opaque origin.
+
+For `--mode e2e` or `--mode both`, the comparison runner uses Playwright to launch a fresh local browser for each owner measurement and connects Lighthouse to it. Install the same Playwright and Lighthouse tools as the evidence job. Only a successful navigation to the matrix counts. The temporary admin cookie stays in the local browser profile and is scoped to `/admin`. The profile is discarded after each measurement.
