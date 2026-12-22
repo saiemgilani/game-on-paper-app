@@ -53,17 +53,20 @@ const figures = data ? [
           </tr>
         </thead>
         <tbody>
-          {data.games.map((g) => (
-            <tr data-game={g.gameId}>
-              <td class="numeral text-nowrap">{fmtDate(g.date)}</td>
-              <td><a href={gameHref(league, g.gameId)}>{mark[g.venue]} {abbr(g) ? (<Fragment><span class="d-none d-md-inline">{g.opponent}</span><abbr class="d-md-none" title={g.opponent}>{abbr(g)}</abbr></Fragment>) : g.opponent}</a>{g.venue === 'neutral' && ' (N)'}</td>
-              <td class="numeral text-center">{fmtEm(g.raw)}</td>
-              <td class="numeral text-center">{fmtEm(g.schedule)}</td>
-              <td class="numeral text-center">{fmtEm(g.court)}</td>
-              <td class="numeral text-center">{fmtEm(g.adjusted)}</td>
-              <td class="numeral text-center">{fmtEm(g.moved)}</td>
-            </tr>
-          ))}
+          {data.games.map((g) => {
+            const short = abbr(g);
+            return (
+              <tr data-game={g.gameId} class="numeral text-center">
+                <td class="text-start text-nowrap">{fmtDate(g.date)}</td>
+                <td class="text-start"><a href={gameHref(league, g.gameId)}>{mark[g.venue]} {short ? (<Fragment><span class="d-none d-md-inline">{g.opponent}</span><abbr class="d-md-none" title={g.opponent}>{short}</abbr></Fragment>) : g.opponent}</a>{g.venue === 'neutral' && ' (N)'}</td>
+                <td>{fmtEm(g.raw)}</td>
+                <td>{fmtEm(g.schedule)}</td>
+                <td>{fmtEm(g.court)}</td>
+                <td>{fmtEm(g.adjusted)}</td>
+                <td>{fmtEm(g.moved)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

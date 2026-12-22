@@ -106,18 +106,19 @@ export async function loadSeasonTeam(Astro: AstroGlobal, league: League): Promis
     let teamSummaries: SDVTeamSummary[] = [];
     try {
         team = await retrieveTeamInformation(id, league);
-        teamSeason = await retrieveTeamSeasonInformation(year, id, league);
+        if (!team?.id) {
+            Astro.cache.set(false);
+            return { notFound: true };
+        }
+        // Once ESPN confirms the team, the season schedule and summary are independent.
         // flag off: no `columns`, so the request and its cache key are unchanged
         const columns = isFeatureEnabled('five-factors', Astro.locals) ? [...teamSummaryColumns(league), ...fiveFactorColumns(turnoverLuckGated(league, Number(year), Astro.locals))] : undefined;
-        teamSummaries = await summaryRows(retrieveTeamSummaries({ season: Number(year), team_id: Number(id), league, columns, strict: true }));
+        [teamSeason, teamSummaries] = await Promise.all([
+            retrieveTeamSeasonInformation(year, id, league),
+            summaryRows(retrieveTeamSummaries({ season: Number(year), team_id: Number(id), league, columns, strict: true })),
+        ]);
     } catch (e: any) {
         console.error(`ERROR while loading team information: ${e}, ${e.stack}`)
-        Astro.cache.set(false);
-        return { notFound: true };
-    }
-    // the ESPN client hands the body back as-is: a null payload or ESPN's 400 body
-    // ({"error": ...}, no id) for an unknown team is not-found too
-    if (!team?.id) {
         Astro.cache.set(false);
         return { notFound: true };
     }
