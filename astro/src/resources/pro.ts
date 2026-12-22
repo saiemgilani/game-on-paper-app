@@ -27,7 +27,7 @@ import { captureException } from '@sentry/cloudflare';
 import { CURRENT_YEAR } from '../utils/constants';
 import { readCapped } from '../utils/feedback';
 import { isFeatureEnabled } from '../utils/features';
-import { PLUS_NEXT_COOKIE, plusReturnPath, signInLanding } from '../utils/plus';
+import { PLUS_NEXT_COOKIE, plusNextCookie, plusReturnPath, signInLanding } from '../utils/plus';
 import { readCookie, sessionCookie } from '../utils/preview';
 import {
     activeEntitlement, activeStoredEntitlement, digestEntrants, digestText, hasPlus, mintProCookie, parseBoardFilters, proAllows, proCookieIssuedS, verifyProCookie, PRO_ANALYST_PDFS_PER_MONTH, PRO_COOKIE, PRO_COOKIE_TTL_S,
@@ -208,9 +208,11 @@ export async function updateEntitlement(email: string, merge: (current: unknown)
 }
 
 /** A fresh magic-link token for `email`, live for PRO_TOKEN_TTL_S. */
-export async function createLoginToken(email: string): Promise<string> {
+export async function createLoginToken(email: string, next?: string | null): Promise<string> {
     const token = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
-    await kv().put(`pro:tok:${token}`, email, { expirationTtl: PRO_TOKEN_TTL_S });
+    // KV refuses metadata past 1024 bytes: a longer page is left out (the sign-in lands on /plus), never a failed link
+    const metadata = next && new TextEncoder().encode(JSON.stringify({ next })).length <= 1024 ? { next } : undefined;
+    await kv().put(`pro:tok:${token}`, email, { expirationTtl: PRO_TOKEN_TTL_S, ...(metadata ? { metadata } : {}) });
     return token;
 }
 
@@ -308,9 +310,10 @@ export async function signInEntitlement(email: string, locals: App.Locals): Prom
  * 'gop-plus': a Plus-only subscriber lands on /plus (/pro would send them to /pricing), and so does
  * everyone while 'pro' is off (its pages are the 404). Off: /pro, as before.
  * 'gop-plus' also returns a reader the Plus gate sent to /pricing to the page they came for: `cookieHeader`'s
- * PLUS_NEXT_COOKIE (utils/plus.ts), checked again here. Without it, or off, the landing as before; cleared either way. */
+ * PLUS_NEXT_COOKIE (utils/plus.ts), else `linkNext`, the page the magic link itself carries (opened in another browser, it
+ * has no cookie). Both checked again here. Without either, or off, the landing as before; the cookie is cleared either way. */
 export async function proSignInResponse(email: string, secret: string, requestUrl: string, locals: App.Locals, issuedS?: number,
-                                        cookieHeader?: string | null): Promise<Response> {
+                                        cookieHeader?: string | null, linkNext?: string | null): Promise<Response> {
     const plusOn = isFeatureEnabled('gop-plus', locals);
     // with 'gop-plus' on the plan picks the landing, and a failed read fails the sign-in as it did before the count
     // (test/signinLog.test.ts: no row says they signed in). With it off the plan is read for the 'Sign In' count
@@ -323,13 +326,13 @@ export async function proSignInResponse(email: string, secret: string, requestUr
     const res = new Response(null, {
         status: 303,
         headers: {
-            Location: (plusOn ? plusReturnPath(nextRaw) : null) ?? landing,
+            Location: (plusOn ? plusReturnPath(nextRaw) ?? (linkNext ? plusReturnPath(encodeURIComponent(linkNext)) : null) : null) ?? landing,
             'Set-Cookie': sessionCookie(PRO_COOKIE, await mintProCookie(email, secret, issuedS), PRO_COOKIE_TTL_S, requestUrl),
             'Cache-Control': 'no-store',
         },
     });
     // spent either way: a stale or refused value is not tried again on the next sign-in
-    if (nextRaw !== null) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, '', 0, requestUrl));
+    if (nextRaw !== null) res.headers.append('Set-Cookie', plusNextCookie('', requestUrl, 0));
     // counted here: the sign-in is a redirect no page script sees. A POST retried inside PRO_AUTH_RETRY_S counts twice.
     featureEvent('Sign In', tier, new URL(requestUrl).pathname, new Headers(cookieHeader ? { cookie: cookieHeader } : {}));
     return res;
@@ -386,24 +389,26 @@ export async function redeemLoginToken(token: string | null | undefined, nonce: 
 }
 
 /** redeemLoginToken, with the time the session counts from: now for the first spend, the first spend's time for a
- * retry (so a "sign out everywhere" after that spend still refuses the cookie the retry mints, once KV agrees). */
+ * retry (so a "sign out everywhere" after that spend still refuses the cookie the retry mints, once KV agrees), and
+ * the page the link carries, if any (createLoginToken's `next`). */
 export async function redeemLoginSession(token: string | null | undefined, nonce: string | null | undefined,
-                                         now = Date.now()): Promise<{ email: string; issuedS: number } | null> {
+                                         now = Date.now()): Promise<{ email: string; issuedS: number; next?: string } | null> {
     if (!token || !/^[0-9a-f]{64}$/.test(token) || !nonce || !/^[0-9a-f]{64}$/.test(nonce)) return null;
-    const email = await kv().get(`pro:tok:${token}`);
+    const { value: email, metadata } = await kv().getWithMetadata<{ next?: unknown }>(`pro:tok:${token}`);
     if (!email) return null;
+    const next = typeof metadata?.next === 'string' ? { next: metadata.next } : {};
     const b = bucket();
-    if (!b) return LOCAL ? { email, issuedS: Math.floor(now / 1000) } : null;  // no bucket outside a Worker: no one-time check locally
+    if (!b) return LOCAL ? { email, issuedS: Math.floor(now / 1000), ...next } : null;  // no bucket outside a Worker: no one-time check locally
     const key = `auth/tok/${await sha256Hex(token)}.json`;
     const n = await sha256Hex(nonce);
-    if (await b.put(key, JSON.stringify({ n, at: now }), { onlyIf: { etagDoesNotMatch: '*' } })) return { email, issuedS: Math.floor(now / 1000) };
+    if (await b.put(key, JSON.stringify({ n, at: now }), { onlyIf: { etagDoesNotMatch: '*' } })) return { email, issuedS: Math.floor(now / 1000), ...next };
     // already spent: only the browser that spent it, and only inside the window
     const prior = (await (await b.get(key))?.json().catch(() => null)) as { n?: string; at?: number } | null;
     if (!(prior?.n === n && typeof prior.at === 'number' && now - prior.at <= PRO_AUTH_RETRY_S * 1000)) return null;
     // not past a "sign out everywhere" pressed after the link was spent (it would mint a cookie newer than it)
     const since = parseSince(await kv().get(sinceKey(email)));
     if (since === 'bad' || (since !== null && since > prior.at / 1000)) return null;
-    return { email, issuedS: Math.floor(prior.at / 1000) };
+    return { email, issuedS: Math.floor(prior.at / 1000), ...next };
 }
 
 /** Delete sign-in markers older than a day: spent magic links (their tokens died after 15 minutes)

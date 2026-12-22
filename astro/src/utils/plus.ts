@@ -9,7 +9,7 @@
 //   /plus/fourth-downs                    the searchable fourth-down decision history (CFB; the NFL with 'nfl-fourth-down')
 //   /games/find, /<league>/games/find     the game finder, every league ('game-finder'; a public path Plus gates)
 
-import { BASKETBALL_LEAGUES, type League } from './league';
+import { BASKETBALL_LEAGUES, leaguePath, type League } from './league';
 import type { ProcessedGame, ProcessedPlay } from '../resources/python';
 import type { NbaGame } from '../resources/nbaGame';
 import type { StoredEntitlement } from './pro';
@@ -19,6 +19,7 @@ import { CFB_FLAGGED_TEAM_CATEGORIES, METRIC_YEAR, NFL_FLAGGED_TEAM_CATEGORIES, 
 import { isPlusBuilderMetric } from './chartBuilder';
 import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './features';
 import { isAllTimePath } from './players';
+import { PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S } from './plusNext';
 import { isStatSearchPath } from './statSearch';
 import { BBALL_SEASON_SEARCH_FLAG, bballSeasonSearchLeague } from './bballSeasonSearch';
 import { BBALL_ALL_TIME_FLAG, bballAllTimeBoardLeague } from './bballAllTime';
@@ -361,27 +362,41 @@ export function isPlusApiPath(path: string): boolean {
  * The page a reader without Plus was sent away from: the middleware sets it on the gate's redirect to the Plus card,
  * and the sign-in that follows (proSignInResponse, magic link or Google) lands there instead of /plus, then clears it.
  * A cookie, not a ?next= on /pricing, so the pricing URL (and its cache key) never varies and no link can name a target.
- * Host-only, HttpOnly, SameSite=Lax: a magic link opened in another browser simply lands on /plus as before.
+ * Host-only, SameSite=Lax. A magic link opened in another browser (a mail app's own, on a phone) has no cookie, so the link
+ * carries the page too (resources/pro.ts createLoginToken). Not HttpOnly: a cached free page sets it from the browser
+ * (utils/plusReturn.ts), and a browser drops a script's write over an HttpOnly cookie, so the reader would land on an
+ * older page. It holds a path on this site and nothing else, and is checked before every use (plusReturnPath).
  */
-export const PLUS_NEXT_COOKIE = 'gop_plus_next';
-/** Long enough to read the pricing card, ask for a link and open it (a link is good for 15 minutes). */
-export const PLUS_NEXT_TTL_S = 30 * 60;
+export { PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S };
 const NEXT_MAX = 1024;
 const NEXT_BASE = 'https://return.invalid';
 
-/** Where a sign-in may return to: never back into sign-in, billing, the APIs or a download. */
+/** Where a sign-in may return to: never back into sign-in, billing, the APIs or a download. /account itself is fine (a GET
+ * that changes nothing); the pages under it (an emailed address change or deletion) are not. */
 function returnable(path: string): boolean {
     const p = path.replace(/^\/preview(?=\/|$)/, '') || '/';
-    return !/^\/(pro|billing|account|admin|api|plus\/api|plus\/export)(\/|$)/.test(p);
+    return /^\/account\/?$/.test(p) || !/^\/(pro|billing|account|admin|api|plus\/api|plus\/export)(\/|$)/.test(p);
+}
+
+/** The game page a CSV export link sits on (plusExportHref), or null for any other path. */
+function exportGamePage(path: string): string | null {
+    const m = /^(\/preview)?\/plus\/export\/([a-z]+)\/(\d{1,12})\/[^/]+\/?$/.exec(path);
+    return m && isExportLeague(m[2]) ? `${m[1] ?? ''}${leaguePath(m[2], `/game/${m[3]}`)}` : null;
 }
 
 /**
- * The cookie's value for a gated page's path and query, or null when it is not a page to come back to. Encoded, so the
- * value has no ';' ',' or space.
+ * The cookie's value for a gated page's path and query, or null when it is not a page to come back to. A CSV export is
+ * remembered as its game page, where the reader clicked it. Encoded, so the value has no ';' ',' or space.
  */
 export function plusNextValue(pathAndQuery: string): string | null {
-    const path = plusReturnPath(encodeURIComponent(pathAndQuery));
+    const path = plusReturnPath(encodeURIComponent(exportGamePage(pathAndQuery.split('?')[0]) ?? pathAndQuery));
     return path ? encodeURIComponent(path) : null;
+}
+
+/** The Set-Cookie for PLUS_NEXT_COOKIE: a plusNextValue, or '' with 0 seconds to clear it. */
+export function plusNextCookie(value: string, requestUrl: string | URL, maxAgeS = PLUS_NEXT_TTL_S): string {
+    const secure = new URL(requestUrl).protocol === 'https:' ? ' Secure;' : '';
+    return `${PLUS_NEXT_COOKIE}=${value}; Path=/; Max-Age=${maxAgeS};${secure} SameSite=Lax`;
 }
 
 /**

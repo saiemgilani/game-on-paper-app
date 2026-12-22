@@ -11,6 +11,7 @@ import GenericPage from '../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../utils/features';
 import { activeStoredEntitlement, hasPlus, isProTier, PRO_ANALYST_PDFS_PER_MONTH, PRO_FILES_PER_DAY } from '../utils/pro';
 import { PLUS_HINT_CLEAR, plusGoldServer, plusHintSync } from '../utils/plusLogo';
+import { plusNextCookie, plusNextValue } from '../utils/plus';
 import { entitlementParts } from '../utils/entitlements';
 import { proSessionEmail, readDownloadUsage } from '../resources/pro';
 import { PLUS_EXPORTS_PER_DAY, readExportUsage } from '../resources/plus';
@@ -23,7 +24,10 @@ export const prerender = false;
 
 if (!isFeatureEnabled('gop-plus', Astro.locals) && !isFeatureEnabled('pro', Astro.locals)) return Astro.rewrite('/404');
 const email = await proSessionEmail(Astro.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
-if (!email) return Astro.redirect('/pro/login', 302);
+if (!email) {
+    // back here after the sign-in (utils/plus.ts PLUS_NEXT_COOKIE), not to /plus
+    return new Response(null, { status: 302, headers: { Location: '/pro/login', 'Set-Cookie': plusNextCookie(plusNextValue('/account')!, Astro.url) } });
+}
 Astro.response.headers.set('Cache-Control', 'no-store');
 const goldLogo = plusGoldServer(Astro.locals);
 

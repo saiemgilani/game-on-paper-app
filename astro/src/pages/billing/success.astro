@@ -12,6 +12,8 @@ import GenericPage from '../../layouts/GenericPage.astro';
 import { isFeatureEnabled } from '../../utils/features';
 import { activeStoredEntitlement, normalizeEmail } from '../../utils/pro';
 import { proSessionEmail } from '../../resources/pro';
+import { PLUS_NEXT_COOKIE, plusReturnPath } from '../../utils/plus';
+import { readCookie } from '../../utils/preview';
 import { planByKey, type Plan } from '../../utils/billing';
 import { TIER_LABEL } from '../../utils/account';
 import { billingConfigured, stripe, StripeError } from '../../resources/billing';
@@ -47,6 +49,8 @@ const ent = mine ? activeStoredEntitlement(await (env as any).SESSION.get(`pro:e
 // switched on once the row holds the tier bought or a higher one (every tier includes Plus)
 const RANK: Record<string, number> = { plus: 0, analyst: 1, pro: 2, program: 3, agency: 3 };
 const on = !!ent && !!plan && (RANK[ent.tier] ?? -1) >= RANK[plan.tier];
+// the page a gated link sent them away from, if this browser still remembers it (utils/plus.ts PLUS_NEXT_COOKIE)
+const back = isFeatureEnabled('gop-plus', Astro.locals) ? plusReturnPath(readCookie(Astro.request.headers.get('cookie'), PLUS_NEXT_COOKIE)) : null;
 // where the tier held starts, if its flag is on here
 const home = !ent ? null : ent.tier !== 'plus' && isFeatureEnabled('pro', Astro.locals) ? '/pro' : isFeatureEnabled('gop-plus', Astro.locals) ? '/plus' : null;
 ---
@@ -59,7 +63,7 @@ const home = !ent ? null : ent.tier !== 'plus' && isFeatureEnabled('pro', Astro.
                 <p id="billing-success-plan">You bought <strong>{plan.label}</strong>. Your receipt comes from Stripe by email.</p>
                 {on ? (
                     <p id="billing-success-on">Your account now has <strong>{TIER_LABEL[ent!.tier] ?? ent!.tier}</strong>.
-                        {home ? <Fragment><a href={home}>Start here</a>, or see <a href="/account">your account</a>.</Fragment> : <Fragment>See <a href="/account">your account</a>.</Fragment>}</p>
+                        {home ? <Fragment><a href={home}>Start here</a>{back && <Fragment>, go back to <a href={back} id="billing-success-back">the page you came from</a></Fragment>}, or see <a href="/account">your account</a>.</Fragment> : <Fragment>See <a href="/account">your account</a>.</Fragment>}</p>
                 ) : mine ? (
                     <p id="billing-success-wait">We're switching it on; this can take up to a minute. <a href={`/billing/success?session_id=${encodeURIComponent(id)}`}>Refresh</a>.</p>
                 ) : signedIn ? (

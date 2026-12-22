@@ -57,6 +57,8 @@ if (week !== undefined) metric = weekMetric(weekCategory, metric);
 // A stamped render reads its rows here, pinned to the stamp; any read that cannot confirm
 // that stamp clears the pin and the render shows none (the rows still render).
 // 'nfl-ngs': the matching NFL Next Gen Stats board, for a season NGS covers (utils/ngs.ts)
+// '' until Plus launches: the prop is left out then, so the page is the same bytes
+const allTimeMark = plusMark(leaguePath(league, `/all-time/players/${category}`), Astro.locals);
 const ngsHref = league === 'nfl' && ngsLive((f) => isFeatureEnabled(f, Astro.locals)) && ngsBoardPath(`/nfl/year/${season}/ngs/${category}`) ? `/nfl/year/${season}/ngs/${category}` : null;
 const pin = week === undefined ? sdvPin(await sdvIngestStamp(league, category)) : undefined;
 // TFD-5g: the consistency columns on the season boards (a week board has one game per row); the NFL's behind its own
@@ -216,7 +218,7 @@ const statMinimum = (week !== undefined ? weeklyMinimumLabel(weekCategory, leagu
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} />
+                <PlayerMetricDropdown client:idle season={season} category={category} metric={metric} league={league} {...(isFeatureEnabled('all-time-leaderboards', Astro.locals) ? { allTime: true } : {})} {...(allTimeMark ? { allTimeMark } : {})} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(week !== undefined ? { weekly: { week, metrics: WEEKLY_METRICS[weekCategory] } } : {})} {...(consistency ? { consistency: true } : {})} {...(playerClass ? { classSearch: `&class=${playerClass}` } : {})} {...(nflSearch || showAll ? { classSearch: `${nflSearch}${showAll ? "&qualified=all" : ""}` } : {})} />
                 {classOn && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-xs-start justify-content-md-end" data-flag="leaderboard-class-filter">
                         <div class="row">

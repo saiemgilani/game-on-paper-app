@@ -46,7 +46,10 @@ describe('GET /billing/portal', () => {
 
     test('flags off: not found; signed out: to sign-in; no Checkout customer: back to /account with why', async () => {
         expect((await open('a@example.com', false)).status).toBe(404);
-        expect((await open(null)).headers.get('location')).toBe('/pro/login');
+        const out = await open(null);
+        expect(out.headers.get('location')).toBe('/pro/login');
+        // the sign-in then lands on /account, where the Portal link is
+        expect(out.headers.get('set-cookie')).toMatch(/^gop_plus_next=%2Faccount; Path=\/; Max-Age=1800;/);
         expect((await open('a@example.com')).headers.get('location')).toBe('/account?billing=none');
         expect(calls).toEqual([]);
     });
@@ -347,11 +350,11 @@ describe('/account subscription status', () => {
 
 describe('/billing/success', () => {
     let session: any = null;
-    const render = async (email: string | null, id = 'cs_test_abc123', preview = true) => {
+    const render = async (email: string | null, id = 'cs_test_abc123', preview = true, next = '') => {
         const { default: Page } = await import('../src/pages/billing/success.astro');
         const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
         return (await container.renderToResponse(Page, {
-            request: new Request(`https://gameonpaper.com/billing/success?session_id=${id}`, { headers: email ? { cookie: await cookie(email) } : {} }),
+            request: new Request(`https://gameonpaper.com/billing/success?session_id=${id}`, { headers: email ? { cookie: [await cookie(email), next && `gop_plus_next=${next}`].filter(Boolean).join('; ') } : {} }),
             locals: { preview } as any,
         })).text();
     };
@@ -376,6 +379,13 @@ describe('/billing/success', () => {
         html = await render('buyer@example.com');
         expect(html).toContain('Your account now has <strong>Analyst</strong>');
         expect(html).toContain('href="/account"');
+    });
+
+    test('switched on, a buyer a gated page sent here gets a link back to it; no page remembered or a refused one, no link', async () => {
+        await kv.put('pro:ent:buyer@example.com', JSON.stringify({ tier: 'analyst', expires: future(30), sub: 'sub_1' }));
+        const at = (next: string) => render('buyer@example.com', undefined, true, next);
+        expect(await at(encodeURIComponent('/search/seasons?a=1&b=2'))).toMatch(/<a href="\/search\/seasons\?a=1&(amp;|#38;)?b=2" id="billing-success-back">the page you came from<\/a>/);
+        for (const none of ['', encodeURIComponent('//evil.example/')]) expect(await at(none), none).not.toContain('billing-success-back');
     });
 
     test('anyone else sees the plan name only, never the address; a signed-out buyer is sent to sign in', async () => {

@@ -8,11 +8,11 @@ import {
 import { checkBasicAuth } from './resources/admin';
 import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
-  readCookie, sessionCookie, verifyPreviewCookie, verifyPreviewLink,
+  readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
 import { customerKey, hasProPanels, isOpenProPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isFootballPlayerPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
+import { isBasketballPath, isFootballPlayerPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
@@ -369,7 +369,7 @@ const handleRequest = (async (context, next) => {
           const to = target ? (context.locals.adminAuthed === true ? carryAdminParams(target, url.search) : target) : card;
           const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface(to, url.pathname) } });
           // to the default view: its teaser remembers itself (withPlusTeaserNext), which would overwrite this anyway
-          if (next && !teaserHome) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
+          if (next && !teaserHome) res.headers.append('Set-Cookie', plusNextCookie(next, url));
           return res;
         }
       }
@@ -535,7 +535,7 @@ const handleRequest = (async (context, next) => {
 
 /** A teaser render (middleware's Plus gate, 'plus-teasers') remembers its page like the redirect it replaces. */
 function withPlusTeaserNext(response: Response, next: string | null, url: URL): Response {
-  if (next) response.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
+  if (next) response.headers.append('Set-Cookie', plusNextCookie(next, url));
   return response;
 }
 

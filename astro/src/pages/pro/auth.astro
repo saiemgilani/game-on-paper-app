@@ -42,7 +42,7 @@ if (Astro.request.method === 'POST') {
     }
     await recordSignIn(email, 'email');
     // the session first: if building it fails, the log must not say they signed in
-    const res = await proSignInResponse(email, secret, Astro.request.url, Astro.locals, session.issuedS, Astro.request.headers.get('cookie'));
+    const res = await proSignInResponse(email, secret, Astro.request.url, Astro.locals, session.issuedS, Astro.request.headers.get('cookie'), session.next);
     await logSignIn(Astro.request.headers, { email, step: 'signin', method: 'email', ok: true });
     return res;
 }

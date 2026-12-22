@@ -13,6 +13,7 @@ import { basketball, seasonLabelFor } from '../../basketball/config';
 import { dashboardScope, isNcaaDashboards } from '../../basketball/dashboards';
 import { LEAGUES, leaguePath } from '../../utils/league';
 import { isFeatureEnabled } from '../../utils/features';
+import { plusMark } from '../../utils/plus';
 
 interface Props { data: NbaTeamsParams; landing?: boolean }
 const { data, landing = false } = Astro.props;
@@ -39,7 +40,7 @@ const breadcrumbs: PageBreadcrumb[] = landing
         {data.unlocated && <p class="small text-muted">{placeholderNote(data.unlocated.count, data.unlocated.total, 'season')}</p>}
         <p class="text-muted">{subtitle}</p>{coverage && (<p class="small text-muted" id="nba-coverage">{coverage}</p>)}
         <NbaSeasonSelect seasons={seasons} season={season} current={current} basePath={here} />{isFeatureEnabled('bball-league-shots', Astro.locals) && (
-          <p class="small mt-2" id="teams-shots-link" data-flag="bball-league-shots"><a href={withParams(lp('/shots'), { season: String(season) }, { season: String(current) })}>Every team's shot chart on one page &rarr;</a></p>)}
+          <p class="small mt-2" id="teams-shots-link" data-flag="bball-league-shots"><a href={withParams(lp('/shots'), { season: String(season) }, { season: String(current) })}>Every team's shot chart on one page{plusMark(lp('/shots'), Astro.locals)} &rarr;</a></p>)}
         {landing && (
           <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
             <a href={lp('/scoreboard')}>Scoreboard &rarr;</a>
