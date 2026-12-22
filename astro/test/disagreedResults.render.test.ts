@@ -4,6 +4,7 @@
  * cfb-disagreed-2026-w13.json.gz). Off, the week page is the pre-flag page byte for byte (snapshots written by this
  * file run on origin/main af0b1854a, before the flag existed) and no Paper Index read is made.
  */
+import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -63,7 +64,7 @@ const OTHERS = { 'weekly-leaders': false, 'scoreboard-compact': false, 'gop-plus
 /** a public viewer, and a preview viewer with every flag on this page overridden off */
 // 'weekly-leaders' is public ('on'), so the public render turns it off by override, as the preview one does; so is
 // 'cfb-conference-ladder' (the college header's Conferences entry), off in both; and 'disagreed-results' itself, now on
-const OFF = { public: { flagOverrides: { 'weekly-leaders': false, 'cfb-conference-ladder': false, 'disagreed-results': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false } }, 'preview-off': { preview: true, flagOverrides: { ...OTHERS, 'disagreed-results': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, 'game-finder': false } } };
+const OFF = { public: { flagOverrides: { 'weekly-leaders': false, 'cfb-conference-ladder': false, 'disagreed-results': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false } }, 'preview-off': { preview: true, flagOverrides: { ...OTHERS, 'disagreed-results': false, 'cfb-conference-ladder': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF, 'game-finder': false } } };
 const ON = { flagOverrides: { ...OTHERS, 'disagreed-results': true } };
 
 const section = (html: string) => html.match(/<section aria-labelledby="disagreed-results-heading"[\s\S]*?<\/section>/)?.[0] ?? '';

@@ -8,7 +8,10 @@ import { FLAG_EVIDENCE } from "../../../utils/flagEvidence";
 import { adminAuthConfig } from "../../../utils/adminAuth";
 import { evidenceRevision, evidenceQueue, EVIDENCE_WORKFLOW, adminStore, cardFromIndex, gateStamps, gateStates, noteStamp, loadIndex, readAll, tabDigest, tally, type FlagStore, type Tally } from "../../../utils/flagVotes";
 
+import { getSecret } from 'astro:env/server';
+
 export const prerender = false;
+const deployed = getSecret('APP_VERSION');
 
 const flags = Object.keys(FLAGS).filter((f) => FLAGS[f] === "preview").sort();
 const kv = adminStore();
@@ -36,7 +39,7 @@ const rows: Row[] = await Promise.all(flags.map(async (flag) => {
   const t = tally({ card, digest, gates, note: s.note, votes: s.votes, overrides: s.overrides, owner, now });
   const h = hours(entry?.generated_at);
   return { flag, leagues: FLAG_EVIDENCE[flag]?.leagues ?? [], statuses: entry?.statuses ?? {}, gatesCleared: Object.values(gates).filter(Boolean).length,
-    revision: await evidenceRevision(entry, FLAG_EVIDENCE[flag], index?.commit),
+    revision: await evidenceRevision(entry, FLAG_EVIDENCE[flag], index?.commit, deployed),
     commit: typeof entry?.commit === "string" ? entry.commit.slice(0, 8) : "",
     gatesTotal: gateNames.length, t, age: h === null ? "no card" : `${h} h` };
 }));
@@ -75,7 +78,7 @@ const voteLine = (t: Tally) => {
   </p>
   <p class="small text-body-secondary mb-2">
     <a href={EVIDENCE_WORKFLOW}>Evidence workflow</a> · {queue} · {rows.filter(r => r.revision === "Missing").length} missing cards.
-    Revisions compare each card with the latest published index. Unverified cards predate input tracking.
+    Production cards compare the served build with this deployment. Unverified cards lack input or build evidence.
   </p>
   {!index && <div class="alert alert-warning py-2 small" role="status">The evidence index could not be read, so every flag shows as incomplete. Run the <code>flag-evidence</code> workflow, or try again in a few minutes.</div>}
   {!kv && <div class="alert alert-warning py-2 small" role="status">Votes aren't set up yet: the GOP_ADMIN KV namespace is not bound.</div>}

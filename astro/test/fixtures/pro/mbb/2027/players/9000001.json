@@ -1,0 +1,95 @@
+{
+ "schema": 1,
+ "league": "mbb",
+ "season": 2027,
+ "snapshot": "20270401T120000Z",
+ "rendered": "2027-04-01",
+ "player": {
+  "espn_id": 9000001,
+  "name": "Synthetic Guardone",
+  "team": "Kansas Jayhawks",
+  "team_id": 2305,
+  "position": "G",
+  "jersey": "1",
+  "class": "Junior",
+  "height": "6' 5\"",
+  "headshot": null
+ },
+ "portal": {
+  "status": "Committed",
+  "from_team": "Kansas",
+  "from_team_id": 2305,
+  "to_team": "Louisville",
+  "to_team_id": 97,
+  "entered": "2027-03-24",
+  "stars": 5,
+  "rank": 1,
+  "rank_on3": 2
+ },
+ "minutes": 1100.0,
+ "tier": "Star",
+ "metrics": [
+  {
+   "key": "war",
+   "label": "Wins above replacement",
+   "value": 5.25,
+   "lo": 4.5,
+   "hi": 6.0,
+   "pct": 99.9
+  },
+  {
+   "key": "vorp",
+   "label": "Value over replacement",
+   "value": 8.1,
+   "pct": 99.5
+  },
+  {
+   "key": "bpm",
+   "label": "Box plus-minus",
+   "value": 9.44,
+   "pct": 99.1,
+   "offense": 6.0,
+   "defense": 3.44
+  },
+  {
+   "key": "rapm",
+   "label": "RAPM (net, per 100)",
+   "value": 8.2,
+   "pct": 98.0,
+   "offense": 5.0,
+   "defense": 3.2,
+   "poss": 3700
+  }
+ ],
+ "projection": {
+  "bpm": 7.3,
+  "pre_bpm": 9.44,
+  "holdout_mae": 2.19
+ },
+ "history": [
+  {
+   "team_id": 2305,
+   "min": 555.0,
+   "war": 2.35,
+   "war_lo": 1.9,
+   "war_hi": 2.8,
+   "war_pct": 90.0,
+   "bpm": 6.87,
+   "season": 2026
+  },
+  {
+   "team_id": 2305,
+   "min": 1100.0,
+   "war": 5.25,
+   "war_lo": 4.5,
+   "war_hi": 6.0,
+   "war_pct": 90.0,
+   "bpm": 9.44,
+   "season": 2027
+  }
+ ],
+ "notes": [],
+ "limits": [
+  "WAR is the season just played, with an 80% interval; percentiles are among D-I players."
+ ]
+}

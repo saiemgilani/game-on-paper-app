@@ -1,3 +1,4 @@
+import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
@@ -32,11 +33,11 @@ beforeAll(async () => {
     container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
 });
 
-async function render(season = 2025, metric?: string, locals: Record<string, unknown> = {}) {
+async function render(season = 2025, metric?: string, locals: Record<string, unknown> = {}, search = '') {
     const { default: Page } = await import('../src/components/leaderboards/TeamLeaderboardPage.astro');
     return container.renderToString(Page, {
         props: { season, category: 'luck', metric: metric ?? modifyMetricForCategory('luck', 'net_adj_epa', 'cfb') },
-        request: new Request(`https://gameonpaper.com/year/${season}/teams/luck`),
+        request: new Request(`https://gameonpaper.com/year/${season}/teams/luck${search}`),
         locals: { league: 'cfb', flagOverrides: { 'cfb-luck': true }, ...locals } as any,
     });
 }
@@ -49,6 +50,32 @@ const cells = (html: string, id: number, season = 2025) => {
 const pct = (v: number) => `${(Math.round(v * 1000) / 10).toFixed(1)}%`;
 
 describe("'cfb-luck': the college Luck board", () => {
+    test('only authenticated overrides follow a change of metric or conference', async () => {
+        const search = '?admin_view=preview&flags=cfb-luck:on&other=1';
+        const props = async (adminAuthed: boolean) => {
+            const html = await render(2025, undefined, { adminAuthed }, search);
+            const dropdown = new JSDOM(html).window.document.querySelector('astro-island[component-url$="TeamMetricDropdown.svelte"]');
+            expect(dropdown).toBeTruthy();
+            return dropdown!.getAttribute('props');
+        };
+        const admin = await props(true);
+        expect(admin).toContain('&admin_view=preview&flags=cfb-luck%3Aon');
+        expect(admin).not.toContain('other=1');
+        expect(await props(false)).not.toContain('admin_view=preview');
+    });
+
+    test.each([false, true])('the team links keep a single label and a fixed logo box, v2 %s', async (v2) => {
+        const html = await render(2025, undefined, { flagOverrides: { 'cfb-luck': true, 'leaderboards-v2': v2 } });
+        expect(html).toContain('class="table-responsive position-relative"');
+        expect(html).toContain('aria-label="Team rankings" tabindex="0"');
+        const marks = html.match(/<img class="team-logo-\d+ me-2"[^>]*>/g) ?? [];
+        expect(marks).toHaveLength(136);
+        for (const mark of marks) {
+            expect(mark).toContain('width="20" height="20"');
+            expect(mark).toContain('alt="" loading="lazy"');
+        }
+    });
+
     test('the three columns, college copy, every FBS team, best luck first on each sort', async () => {
         const html = await render();
         for (const h of Object.values(SDV_TEAM_METRIC_CATEGORIES.luck)) expect(html).toContain(h);

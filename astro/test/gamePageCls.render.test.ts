@@ -113,6 +113,12 @@ describe('game page: the client:only islands reserve their final height', () => 
         // and the canvas is 2:1 from the moment the island mounts: waitForElement sleeps a tick before Chart.js sizes it,
         // and a bare canvas painted at its default 150px in between (a 39px drop and rise under it on a phone)
         const canvas = (id: string) => new RegExp(`<div class="w-100" {2}width="900" height="380" id="${id}_container"><canvas id="${id}Chart" style="display: block; box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 2 / 1;"></canvas></div>`);
+        for (const [id, source] of [['wp', WP_SRC], ['ep', EP_SRC]]) {
+            expect(source).toContain("toBase64Image('image/png')");
+            expect(source).toContain('download={`game-' + id + '-${id}.png`}');
+            expect(source).toContain(`href="#${id}Chart" inert>Download Chart`);
+            expect(source).toMatch(/download\.onclick =[\s\S]+download\.removeAttribute\('inert'\)/);
+        }
         expect(WP_SRC).toMatch(canvas('wp'));
         expect(EP_SRC).toMatch(canvas('ep'));
         for (const words of ["Game Excitement Index:</a> <span class={`${geiPctl.ramp_class ?? ''} px-1`}", 'Odds: {printSpread()}, O/U', 'Download Chart</a>', 'Current: {currentHomeWp']) expect(WP_SRC).toContain(words);

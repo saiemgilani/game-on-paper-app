@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -63,7 +62,6 @@ beforeAll(async () => {
 
 const head = (html: string) => html.match(/<head>[\s\S]*?<\/head>/)![0];
 const meta = (html: string, key: string) => head(html).match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1]?.replace(/&amp;/g, '&');
-const sha = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 function live(g: any) {
     const out = structuredClone(g);

@@ -76,7 +76,7 @@ export interface Card {
 }
 /** an index.json entry: the same facts without the per-check detail */
 export interface IndexEntry {
-    commit?: string; manifestDigest?: string;
+    commit?: string; manifestDigest?: string; servedVersions?: Record<string, string[]>;
     generated_at?: string; method?: string; summary?: string | null; routes?: string[];
     automated_state?: string; statuses?: Record<string, string | null>; verdict_digest?: string;
 }
@@ -90,10 +90,20 @@ async function sha256(s: string): Promise<string> {
 }
 
 // Informational only. Keep the voting digest and approval rules independent of job timing.
-export async function evidenceRevision(entry: IndexEntry | undefined, manifest: unknown, latest?: string): Promise<string> {
+export async function evidenceRevision(entry: IndexEntry | undefined, manifest: unknown, latest?: string, deployed?: string): Promise<string> {
     if (!entry || typeof entry.verdict_digest !== 'string') return 'Missing';
     if (entry.manifestDigest && entry.manifestDigest !== await sha256(JSON.stringify(manifest ?? null))) return 'Inputs changed';
     if (!entry.manifestDigest || !entry.commit || typeof entry.commit !== 'string') return 'Unverified';
+    if (entry.method === 'production-preview') {
+        const observed = entry.servedVersions;
+        if (!observed || !Array.isArray(entry.routes) || !entry.routes.length || entry.routes.some(r =>
+            typeof r !== 'string' || !Array.isArray(observed[r]) || !observed[r].length ||
+            observed[r].some(v => typeof v !== 'string' || !/^[a-f0-9]{40}-[0-9]+$/.test(v)))) return 'Unverified';
+        const versions = new Set(entry.routes.flatMap(r => observed[r]));
+        if (versions.size !== 1) return 'Mixed deployment';
+        if (deployed && !versions.has(deployed)) return 'Earlier deployment';
+        if (![...versions][0].startsWith(entry.commit + '-')) return 'Different revision';
+    }
     return latest && entry.commit !== latest ? 'Different revision' : '';
 }
 
@@ -107,13 +117,13 @@ export async function evidenceQueue(): Promise<string> {
             headers: { 'User-Agent': 'GameOnPaper' }, signal: AbortSignal.timeout(1500),
             cf: { cacheEverything: true, cacheTtl: 60 },
         } as RequestInit);
-        if (!response.ok) return 'Queue unavailable';
+        if (!response.ok) return `Queue unknown (GitHub HTTP ${response.status})`;
         const body = await response.json() as { workflow_runs?: { status: string }[] };
-        if (!Array.isArray(body.workflow_runs)) return 'Queue unavailable';
+        if (!Array.isArray(body.workflow_runs)) return 'Queue unknown (invalid response)';
         const active = body.workflow_runs.some(r => r.status === 'in_progress');
         const pending = body.workflow_runs.some(r => ['pending', 'waiting', 'queued', 'requested'].includes(r.status));
         return active && pending ? 'Running and queued' : pending ? 'Queued' : active ? 'Running' : 'No active run reported';
-    } catch { return 'Queue unavailable'; }
+    } catch { return 'Queue unknown (request failed)'; }
 }
 
 /** the card's gates (manifest order) with whether each is cleared */

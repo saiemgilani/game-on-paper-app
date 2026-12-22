@@ -1,6 +1,15 @@
 import { loadGzJson } from '../helpers/tables';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
+// Keep cache keys and fetch routing independent of .env and deploy variables.
+// The module reads these once at import. Use only fixture credentials here.
+vi.mock('astro:env/server', () => ({
+    getSecret: (key: string) => ({
+        PYTHON_HTTP_URL: 'http://python:5000', PYTHON_HTTP_TOKEN: 'test', SDV_AUTH_TOKEN: 'test',
+        GOP_INGEST_KEY: 'test', APP_VERSION: 'dev', PROCESSOR_VERSION: 'dev',
+    } as Record<string, string>)[key],
+}));
+
 const urls: string[] = [];
 const inits: Record<string, any> = {};
 const puts: string[] = [];

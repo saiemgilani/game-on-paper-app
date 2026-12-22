@@ -135,7 +135,7 @@ describe('preparePlayerCategory', () => {
     test('the sitemap lists the boards only once the flag is on, from 2005', async () => {
         const { FLAGS } = await import('../src/utils/features');
         const { GET } = await import('../src/pages/sitemap.xml');
-        const xml = async () => (await ((GET as any)({} as any) as Response)).text();
+        const xml = async () => (await GET({} as Parameters<typeof GET>[0])).text();
         expect(await xml()).not.toContain('/players/usage');
         const was = FLAGS['usage-leaderboard'];
         (FLAGS as any)['usage-leaderboard'] = 'on';

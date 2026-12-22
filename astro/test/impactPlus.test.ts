@@ -96,7 +96,7 @@ describe("launched: the pros' impact board", () => {
         expect(keys(data)).toEqual(BPM_ONLY);
         expect(data.controls.sort).toBe('bpm');
         // the NBA's copy of /pricing in preview (bball-site-pages, ACC-2026-0390)
-        expect(html).toContain('<span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href="/nba/pricing#plus">GoP Plus</a>.</span>');
+        expect(html).toContain('<span id="lb-plus-note"> RAPM, SPM, WAR and the rest of the impact family come with <a href="/nba/pricing#plus" data-plus-return>GoP Plus</a>.</span>');
         expect(html).not.toMatch(/>RAPM<|>SPM<|>BOBAN<|>WAR</);
         expect(html).toContain('>BPM<');
     });

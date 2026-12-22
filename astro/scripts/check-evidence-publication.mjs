@@ -1,0 +1,48 @@
+// Read-only. Use a checkout of the deployed revision to validate its registry.
+// A partial refresh may legitimately fail this whole-publication check.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { publicationProblems } from './lib/evidence-deployment.mjs';
+import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
+
+import { publicationHealth } from './lib/evidence-health.mjs';
+import { livePublication, requireServedBuild } from './lib/live-publication.mjs';
+
+// Keep the verifier current on rollback, but use the serving checkout's
+// registry, test stubs and git history.
+const root = resolve(process.env.FLAG_EVIDENCE_ASTRO_ROOT || fileURLToPath(new URL('../', import.meta.url)));
+const [file, requestedBuild, completedAt] = process.argv.slice(2);
+const live = file === '--live' ? livePublication(root) : null;
+const build = live?.build ?? requestedBuild;
+const completed = live?.completed ?? Number(completedAt);
+if (!file || !Number.isSafeInteger(completed) || completed <= 0 || !/^[a-f0-9]{40}-\d+$/.test(build ?? '')) {
+    console.error('Usage: node scripts/check-evidence-publication.mjs (--live <app_version> | <index.json> <app_version> <deploy-web-completed-ms>)');
+    process.exit(2);
+}
+const { FLAGS, FLAG_EVIDENCE } = await evidenceRegistry(root);
+const expected = Object.fromEntries(Object.keys(FLAGS).filter(name => FLAGS[name] === 'preview').map(name => {
+    const manifest = FLAG_EVIDENCE[name];
+    return [name, { routes: manifest.routes, manifestDigest: manifestDigest(manifest) }];
+}));
+const index = live?.index ?? JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+const issues = publicationProblems(index, build, expected);
+const health = publicationHealth(index, build, Date.now(), completed);
+if (health.status !== 'matches latest deploy') issues.push(health.status);
+if (live) {
+    live.verify();
+    console.log(`Published index at ${index.commit} with ${Object.keys(index.flags ?? {}).length} cards`);
+    if (!issues.length) {
+        requireServedBuild(build, requestedBuild);
+        const cards = Object.values(index.flags);
+        for (const key of ['automated_state', 'E1', 'E2', 'E3', 'E4']) {
+            const groups = Object.groupBy(cards, c => (key === 'automated_state' ? c[key] : c.statuses?.[key]) ?? 'unknown');
+            console.log(key, Object.fromEntries(Object.entries(groups).map(([k, values]) => [k, values.length])));
+        }
+    }
+}
+console.log(`Production evidence for ${build}: ${Object.keys(expected).length} expected cards, ${issues.length} mismatches.`);
+if (issues.length) {
+    for (const message of issues) console.error(message);
+    process.exitCode = 1;
+}

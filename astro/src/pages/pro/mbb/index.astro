@@ -1,0 +1,79 @@
+---
+/**
+ * Men's college basketball in Pro ('pro-mbb'): find a player profile. /pro's search over
+ * `pro/mbb/<season>/players/index.json` (every D-I player with WAR, in the portal or not), through a plain GET form (?q=).
+ */
+import GenericPage from '../../../layouts/GenericPage.astro';
+import ProNav from '../../../components/pro/ProNav.astro';
+import { cleanTextForTeam } from '../../../utils/misc';
+import { mbbPageGate, mbbSeasonLabel, type MbbPlayersIndex } from '../../../utils/proMbb';
+import { PRO_MBB_SEASON, proMbbObject } from '../../../resources/pro';
+import { isFeatureEnabled } from '../../../utils/features';
+
+const gate = mbbPageGate(Astro.locals, '/pro/mbb');
+if (gate) return gate === '404' ? Astro.rewrite('/404') : Astro.redirect('/pricing', 302);
+if (isFeatureEnabled('mbb', Astro.locals)) Astro.locals.league = 'mbb'; // the basketball header, once its links open
+const index = await proMbbObject<MbbPlayersIndex>('players/index.json');
+const season = mbbSeasonLabel(index?.season ?? PRO_MBB_SEASON);
+const q = (Astro.url.searchParams.get('q') ?? '').trim();
+const needle = q.toLowerCase();
+const LIMIT = 50;
+const text = (r: MbbPlayersIndex['players'][number]) => ` ${r.name ?? ''} ${r.team ?? ''}`.toLowerCase();
+// a match at the start of a word goes first, so "kansas" doesn't spend the limit on Arkansas
+const hits = !index || needle.length < 2 ? [] : index.players
+    .filter((r) => text(r).includes(needle))
+    .toSorted((a, b) => Number(text(b).includes(` ${needle}`)) - Number(text(a).includes(` ${needle}`)))
+    .slice(0, LIMIT);
+---
+<GenericPage title="Men's College Basketball | Game on Paper Pro" subtitle={`${season} player profiles, portal board and roster reports`} slug="/pro/mbb"
+    breadcrumbs={[{ title: 'Pro', url: '/pro', active: false }, { title: "Men's college basketball", active: true }]} heading="Men's college basketball player profiles">
+    <ProNav league="mbb" active="players" />
+    <div class="container" data-flag="pro-mbb">
+        <div class="row mb-3">
+            <div class="col-lg-8 col-12">
+                <h1 class="fs-3">Player profiles</h1>
+                {!index
+                    ? <p class="text-muted" id="pro-index-unavailable">Profiles are unavailable right now.</p>
+                    : (
+                    <Fragment>
+                        <form method="get" action="/pro/mbb" class="d-flex gap-2 mb-3" role="search">
+                            <label class="visually-hidden" for="pro-q">Player or team</label>
+                            <input class="form-control" type="search" id="pro-q" name="q" value={q} placeholder="Player or team" minlength="2" />
+                            <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button>
+                        </form>
+                        {needle.length >= 2 && (
+                            hits.length === 0
+                                ? <p class="text-muted" id="pro-no-hits">No {season} profile matches "{q}".</p>
+                                : (
+                                <div class="table-responsive">
+                                    <table class="table table-sm" id="pro-hits">
+                                        <thead>
+                                            <tr>
+                                                <th class="text-left" colspan="1">Player</th>
+                                                <th class="text-center" colspan="1">Pos</th>
+                                                <th class="text-left" colspan="1">Team</th>
+                                                <th class="text-center" colspan="1">Portal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {hits.map((r) => (
+                                                <tr>
+                                                    <td class="text-left" colspan="1"><a href={`/pro/mbb/players/${r.espn_id}`}><strong>{cleanTextForTeam(r.name, r.team_id)}</strong></a></td>
+                                                    <td class="text-center" colspan="1">{r.position}</td>
+                                                    <td class="text-left" colspan="1">{cleanTextForTeam(r.team, r.team_id)}</td>
+                                                    <td class="text-center" colspan="1">{r.portal ? 'Yes' : ''}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                    {hits.length === LIMIT && <p class="text-muted text-small">The first {LIMIT} matches. Narrow the search for more.</p>}
+                                </div>
+                                )
+                        )}
+                        <p class="text-muted text-small">{index.players.length} profiles, {season}. Data {index.snapshot}, rendered {index.rendered}.</p>
+                    </Fragment>
+                    )}
+            </div>
+        </div>
+    </div>
+</GenericPage>

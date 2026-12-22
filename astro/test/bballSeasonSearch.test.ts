@@ -86,18 +86,27 @@ describe('the reads', () => {
         expect(st.calls.filter((c) => c.table === 'player_season_stats')).toHaveLength(6);
     });
 
-    test('a timer that fires 1 ms ahead of the clock does not start a seventh read', async () => {
-        // Node's 30 ms timer fires with Date.now() still 1 ms short about once in 70 runs (measured 2026-12-22)
-        st.rows = Array.from({ length: 30 }, (_, i) => ({ season: 2020, athlete_id: i + 1, team_id: 1000 + i, games: 1, minutes: 1, pts: 100 - i, reb: 0, ast: 0 }));
-        st.delayMs = 40;
-        const start = Date.now();
-        let asked = 0;
-        const clock = vi.spyOn(Date, 'now').mockImplementation(() => (asked++ < 7 ? start : start + 29));  // the deadline and the first six reads
+    test('an expired timer closes the shared queue even when the wall clock still has a millisecond left', async () => {
+        // Reproduce an early timer wake-up without relying on CI clock precision.
+        vi.useFakeTimers();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000);
         try {
-            const res = (await retrieveBballSeasonSearch('mbb', { pts: 1 }, 30))!;
-            expect(res.degraded).toBe(true);
-            expect(st.calls.filter((c) => c.table === 'player_season_stats')).toHaveLength(6);
-        } finally { clock.mockRestore(); }
+            st.league = 'wbb';
+            st.delayMs = 40;
+            const search = retrieveBballSeasonSearch('wbb', { pts: 780 }, 30);
+            await vi.advanceTimersByTimeAsync(29);
+            clock.mockReturnValue(1_029);
+            await vi.advanceTimersByTimeAsync(1);
+            const reads = () => st.calls.filter(c => c.table === 'player_season_stats');
+            expect(reads()).toHaveLength(6);
+            await vi.advanceTimersByTimeAsync(10);
+            expect((await search)?.degraded).toBe(true);
+            expect(reads()).toHaveLength(6);
+            expect(st.maxInFlight).toBe(6);
+        } finally {
+            clock.mockRestore();
+            vi.useRealTimers();
+        }
     });
 
     test('the budget covers a whole read, not just its fetch: a read still running at the deadline is dropped, degraded', async () => {

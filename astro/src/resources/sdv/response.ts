@@ -1,3 +1,4 @@
+import { isRecord } from '../../utils/record';
 import { isEspnAthleteId } from '../../utils/players';
 
 export class SDVRequestError extends Error {
@@ -19,9 +20,7 @@ export type TableBody<T> = { data: T[]; count?: number; next?: unknown };
 type RawTable = Row & { data: Row[] };
 export type TableCheck = (table: RawTable) => boolean;
 
-export function isRecord(value: unknown): value is Row {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
+export { isRecord };
 
 function hasDataArray(value: unknown): value is Row & { data: unknown[] } {
     return isRecord(value) && Array.isArray(value.data);

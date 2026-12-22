@@ -151,7 +151,9 @@ describe('player season board cells equal the column they are headed by', () => 
         expect(body.length).toBe(nfl.passing.length);
         const cell = (key: string, p: any) => {
             const [multiplier, power10, fixed] = SDV_PLAYER_METRIC_FORMATTING_VALUES[category][key] || [1, 2, 2];
-            return roundNumber(parseFloat(retrieveValue(p, key)) * multiplier, power10, fixed)
+            const text = String(roundNumber(parseFloat(retrieveValue(p, key)) * multiplier, power10, fixed));
+            // whole counts are grouped by thousands ('football-count-grouping', public since 2026-12-22)
+            return (/^-?\d{4,}$/.test(text) ? Number(text).toLocaleString('en-US') : text)
                 + (SDV_PLAYER_PERCENT_COLUMNS.includes(key) ? '%' : '');
         };
         for (const cells of body) {

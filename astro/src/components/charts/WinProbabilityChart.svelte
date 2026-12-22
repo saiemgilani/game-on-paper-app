@@ -14,11 +14,11 @@ import { geiRamp } from '../../utils/geiRamp'
 // staticHead: 'static-wp-line' (components/game/WinProbabilityHead.astro) -- the page has rendered the heading, the
 // no-odds note and the GEI/odds/Download line already, so the chart leaves them out; absent, the chart renders them
 const { id, homeComp, awayComp, gameStatus, homeTeamSpread, overUnder, plays, percentiles, gei, showGei = false, geiExtras = null, spanShade = null, colors = null, showOdds = true, allPeriodMarkers = false, regulationPeriods = 4, periodKind = 'quarter', season = null, exportMeta = null, lenses = null, moments = null, staticHead = false } = $props()
-const homeTeam = homeComp.team;
-const awayTeam = awayComp.team;
+const homeTeam = $derived(homeComp.team);
+const awayTeam = $derived(awayComp.team);
 
 // BB-G45: the lens shown (our model first), and the pinned play / dragged stretch the readout describes (chart x indices)
-let lens = $state(lenses?.[0]?.key ?? 'model');
+let lens = $derived(lenses?.[0]?.key ?? 'model');
 let readout = $state('');
 let pinned = null, stretch = null, dragFrom = null, dragTo = null;
 const lensValues = (key) => (lenses?.find((l) => l.key === key) ?? lenses?.[0])?.values ?? [];
@@ -178,14 +178,14 @@ function printSpread() {
         return "PUSH"
     }
 }
-const lastPlay = plays[plays.length - 1]
+const lastPlay = $derived(plays[plays.length - 1])
 // the "Current" readout's home WP: the lens shown when there are lenses, else the last play's WP flipped to the home side
 const currentHomeWp = $derived(lenses ? lensValues(lens).at(-1) : lastPlay == null ? null : (lastPlay.pos_team == homeTeam.id) ? lastPlay.winProbability.before : 1.0 - lastPlay.winProbability.before);
-const gameInProgress = !(gameStatus.type.completed == true) && ((gameStatus.type.name.includes("STATUS_IN_PROGRESS") || gameStatus.type.name.includes("STATUS_END_PERIOD") || gameStatus.type.name.includes("STATUS_HALFTIME")) && plays.length > 0);
+const gameInProgress = $derived(!(gameStatus.type.completed == true) && ((gameStatus.type.name.includes("STATUS_IN_PROGRESS") || gameStatus.type.name.includes("STATUS_END_PERIOD") || gameStatus.type.name.includes("STATUS_HALFTIME")) && plays.length > 0));
 
-const geiVal = (Math.round((gei || 0) * 100) / 100) 
-const geiPctl = geiGenerateColorRampValue(geiVal)
-const geiTitle = geiPctl.pctl == null ? "%ile: unavailable" : `%ile: ${getNumberWithOrdinal(geiPctl.pctl)}\nMost Boring: ${geiPctl.min}\nMedian: ${geiPctl.mid}\nMost Exciting: ${geiPctl.max}`;
+const geiVal = $derived((Math.round((gei || 0) * 100) / 100))
+const geiPctl = $derived(geiGenerateColorRampValue(geiVal))
+const geiTitle = $derived(geiPctl.pctl == null ? "%ile: unavailable" : `%ile: ${getNumberWithOrdinal(geiPctl.pctl)}\nMost Boring: ${geiPctl.min}\nMedian: ${geiPctl.mid}\nMost Exciting: ${geiPctl.max}`);
 
 // The shareable image: title band, the chart on the page background, URL footer.
 // Colours and font are the page's, read when the chart drew (see generateChart), so the
@@ -464,9 +464,9 @@ async function generateChart() {
     // a property, not a listener: a theme redraw must replace the handler bound to the old chart
     const download = document.getElementById("wp-download");
     download.onclick = function() {
-        var a =  document.getElementById("wp-download");
-        a.href = exportMeta ? composeExport(wpChart.canvas, exportMeta, exportStyle) : wpChart.toBase64Image('image/png');
+        download.href = exportMeta ? composeExport(wpChart.canvas, exportMeta, exportStyle) : wpChart.toBase64Image('image/png');
     };
+    download.removeAttribute('inert');
     // 'static-wp-line': the page's own copy of the link ships inert (WinProbabilityHead.astro) until a chart is here to save
     if (download.hasAttribute('aria-disabled')) {
         download.removeAttribute('aria-disabled');
@@ -535,7 +535,7 @@ if (document.readyState !== 'loading') {
             {#if gameInProgress && Number.isFinite(currentHomeWp)}
                 {showOdds ? '| ' : ''}Current: {currentHomeWp >= 0.5 ? cleanAbbreviation(homeTeam) : cleanAbbreviation(awayTeam)} {((Math.round(Math.max(currentHomeWp, 1.0 - currentHomeWp) * 1000) / 1000) * 100).toFixed(1)}%
             {/if}
-            {(showOdds || gameInProgress || showGei) ? '| ' : ''}<a id="wp-download" download={`game-wp-${id}.png`} href="#">Download Chart</a>
+            {(showOdds || gameInProgress || showGei) ? '| ' : ''}<a id="wp-download" download={`game-wp-${id}.png`} href="#wpChart" inert>Download Chart</a>
         </p>
         {/if}
         {#if lenses}

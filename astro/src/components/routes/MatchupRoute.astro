@@ -7,8 +7,7 @@ import GenericPage from "../../layouts/GenericPage.astro";
 import { calculatePredictedPointMargin, retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, calculatePredictedWinProb, calculatePredictedTotal, type SDVGame } from "../../resources/sdv";
 import { retrieveAllTeams } from "../../utils/teams";
 import DarkModeLogos from "../../components/DarkModeLogos.astro";
-import { isTeamFavorite, roundNumber } from "../../utils/misc";
-import { SESSION_FAVORITES_DEFAULT } from "../../utils/constants";
+import { cleanField, roundNumber } from "../../utils/misc";
 import { leaguePath, meetingLabel } from "../../utils/league";
 import { isFeatureEnabled } from "../../utils/features";
 import type { MatchupParams } from "../../routes/matchup";
@@ -70,7 +69,9 @@ const ratingsFailed = v2 && ratings === null
 const total: ReturnType<typeof calculatePredictedTotal> = v2 && ratings && homeTeamSummary && awayTeamSummary && predMargin != null
     ? calculatePredictedTotal({ teamId: homeTeamId, season: Number(homeSeason) }, { teamId: awayTeamId, season: Number(awaySeason) }, ratings)
     : null
-const homeName = `${homeSeason} ${homeTeamSummary?.pos_team}`, awayName = `${awaySeason} ${awayTeamSummary?.pos_team}`
+// cleanField: the same spelling as the projected winner and the team menus (Georgia's is lowercase)
+const homeSchool = cleanField(homeTeamSummary, 'pos_team'), awaySchool = cleanField(awayTeamSummary, 'pos_team')
+const homeName = `${homeSeason} ${homeSchool}`, awayName = `${awaySeason} ${awaySchool}`
 const siteLabel = site === 'home' ? `at ${homeName}` : site === 'away' ? `at ${awayName}` : 'at a neutral site'
 const siteHref = (s: string) => leaguePath(league, `/game/matchup?${new URLSearchParams({ awaySeason, awayTeamId, homeSeason, homeTeamId, ...(s === 'neutral' ? {} : { site: s }) })}`)
 const sample = total && { away: awayName, awayGames: total.awayGames, home: homeName, homeGames: total.homeGames }
@@ -106,7 +107,7 @@ const canDisplayMatchupView = (awaySeason && homeSeason && awayTeamId && homeTea
                 <div class="row mb-3">
                     <div class="col-12 text-center">
                         <div class="btn-group btn-group-sm mb-2 flex-wrap" role="group" aria-label="Site">
-                            {([['neutral', 'Neutral site'], ['home', `At ${homeTeamSummary?.pos_team ?? 'home'}`], ['away', `At ${awayTeamSummary?.pos_team ?? 'away'}`]] as const).map(([s, label]) => (
+                            {([['neutral', 'Neutral site'], ['home', `At ${homeSchool || 'home'}`], ['away', `At ${awaySchool || 'away'}`]] as const).map(([s, label]) => (
                                 <a href={siteHref(s)} class:list={['btn', 'btn-outline-secondary', { active: site === s }]} aria-current={site === s ? 'true' : undefined}>{label}</a>
                             ))}
                         </div>

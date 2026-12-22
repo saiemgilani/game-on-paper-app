@@ -6,6 +6,9 @@ test('only static runtime imports and re-exports affect cycle detection', () => 
     const source = `
         import './register';
         import { type Row } from './types';
+        import type Header from './header';
+        import type * as Model from './model';
+        import type { Shared } from './shared';
         export type { Result } from './result';
         export { type Input, parse } from './parser';
         export * from './values';

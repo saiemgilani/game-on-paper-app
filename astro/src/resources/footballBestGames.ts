@@ -7,6 +7,7 @@
  * shape, so utils/bestGames.ts joins, filters and orders them unchanged. Reads are strict: an outage is never an empty season.
  */
 import { retrieveRowsFrom } from './sdv';
+import { readDeadline } from '../utils/readDeadline';
 import { LEAGUES, leagueSource } from '../utils/league';
 import type { BestGameScheduleRow, GameExcitementRow } from './bestGames';
 
@@ -30,9 +31,7 @@ const BOARD_DEADLINE_MS = 10_000;
 const GAME_DEADLINE_MS = 4000;
 
 export function withDeadline<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const expired = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} took over ${ms} ms`)), ms); });
-    return Promise.race([p, expired]).finally(() => clearTimeout(timer));
+    return readDeadline(p, ms, () => new Error(`${what} took over ${ms} ms`));
 }
 
 const GEI_COLUMNS = 'game_id,season,gei,lead_changes,max_swing_pts,completed,gei_rank,gei_pct,gei_n';

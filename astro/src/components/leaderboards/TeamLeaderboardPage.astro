@@ -1,11 +1,11 @@
 ---
 import PrintExport from "../PrintExport.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
-import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveTeamSummaries, sdvIngestStamp, sdvPin } from "../../resources/sdv";
+import { retrieveCfbFourthDowns, retrieveDefenseVsPosition, retrieveDeservedWins, retrieveDriveEfficiency, retrieveLeagueAverages, retrieveTeamSummaries, sdvIngestStamp, sdvPin, type SDVLeagueAverage } from "../../resources/sdv";
 import { indexLeagueAverages, leaderboardLevel } from "../../utils/leagueAverages";
 import { boardChartAxes, builderUrl } from "../../utils/chartBuilder";
 import { keepPreviewSurface } from "../../utils/preview";
-import { SELECT_NAV } from "../../utils/adminView";
+import { adminParams, SELECT_NAV } from "../../utils/adminView";
 import { DEFENSE_VS_POSITION, DESERVED_WINS, DRIVE_EFFICIENCY, FOURTH_DOWNS, LUCK, SITUATIONAL, TURNOVER_LUCK, flaggedTeamCategories, siteRankedColumns, type TeamBoardRead } from "../../routes/leaderboards";
 import { paperIndexSpanNote } from "../../utils/paperIndexSpan";
 import { CFB_THIN_FUMBLE_SEASONS, teamBoardColumns, teamCategoryFirstSeason } from "../../utils/constants";
@@ -15,6 +15,7 @@ import { LEAGUES, leaguePath } from "../../utils/league";
 import { toTitleCase } from "../../utils/misc";
 import { LEADERBOARD_COPY, datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import TeamLeaderboardTable from "./TeamLeaderboardTable.astro";
+import BoardTools from "./BoardTools.astro";
 import PhoneFold from "./PhoneFold.astro";
 import TeamMetricDropdown from "../dropdowns/TeamMetricDropdown.svelte";
 import PlusTeaser from "../plus/PlusTeaser.astro";
@@ -29,9 +30,11 @@ interface Props {
     metric?: string
     /** the page's own read of a drive, deserved-wins or position-defense board (routes/leaderboards.ts prepareTeamBoardRead) */
     board?: TeamBoardRead
+    /** 'leaderboards-v2': the page's averages read (routes/leaderboards.ts prepareAveragesRead); absent, the board reads them */
+    averageRows?: SDVLeagueAverage[]
 }
 
-let { season, category, metric, board } = Astro.props;
+let { season, category, metric, board, averageRows } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const cfg = LEAGUES[league];
 const AVAILABLE_SEASONS = cfg.seasons;
@@ -87,8 +90,8 @@ const firstRows = board ? (board.rows ?? []) : dvpBoard ? await retrieveDefenseV
 const sampleLost = sample !== undefined && firstRows?.length === 0;
 if (sampleLost && pin) pin.held = true;
 const rows = sampleLost ? await retrieveTeamSummaries({ season, category, maxLookback: season, league, ...(pin ? { pin } : {}) }) : firstRows;
-// a failed read (or a thrown one) is no averages: the board renders without its average row
-const averages = v2 ? indexLeagueAverages(await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
+// a failed read is no averages: the board renders without its average row (the page has marked itself uncacheable)
+const averages = v2 ? indexLeagueAverages(averageRows ?? await retrieveLeagueAverages(season, { entity: 'team', category: 'team_summaries' }, league).catch(() => []), leaderboardLevel(league)) : undefined;
 const chartAxes = v2 ? boardChartAxes(category, metric, league) : null;
 const chartPath = chartAxes ? builderUrl(league, { season, x: chartAxes[0], y: chartAxes[1] }) : null;
 // flag off: no prop, so the table's markup is today's
@@ -108,9 +111,10 @@ const filter: BoardFilter = filterOn ? parseBoardFilter(Astro.url.searchParams, 
 // "No ranked teams in the AFC East." on the NFL
 const filterName = nflFilterOn ? (filter.conference ? `the ${filter.conference.name}` : undefined)
     : filter.conference?.name ?? (filter.tier ? tierLabel(filter.tier, season) : undefined);
-// the NFL select's links: this board, its sort kept, under another filter (the metric dropdown keeps `&conference=` through keepSearch)
+// The separate NFL select replaces the filter. Only season, category and metric changes retain the active division.
 const nflFilterUrl = (slug?: string) => leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterSearch(slug)}`);
-const nflSearch = nflFilterOn ? filterSearch(filter.conference?.slug) : "";
+const overrides = Astro.locals.adminAuthed === true ? new URLSearchParams(adminParams(Astro.url.search)).toString() : "";
+const nflConference = nflFilterOn ? filter.conference?.slug : undefined;
 const dropdownFilter = filterOn ? {
     conferences,
     conference: filter.conference?.slug ?? '',
@@ -198,7 +202,9 @@ const breadcrumbs: PageBreadcrumb[] = [
                 <FreshnessStamp stamp={stamp} />
             </div>
             <div class="ms-auto col-lg-6 col-xs-12">
-                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})} {...(nflSearch ? { keepSearch: nflSearch } : {})} />
+                <TeamMetricDropdown client:idle season={season} category={category} metric={metric} onChangeValue={null} league={league} {...(dropdownFilter ? { filter: dropdownFilter } : {})} {...(flagged.length ? { flaggedCategories: flagged } : {})} {...(plusCategories.length ? { plusCategories } : {})} {...(siteRanked.length ? { siteRanked } : {})}
+                    {...(nflConference ? { nflConference } : {})} {...(overrides ? { keepSearch: "&" + overrides } : {})} {...(v2 ? { compact: true } : {})} />
+                <BoardTools on={v2}>
                 {nflFilterOn && (
                     <form class="mb-0 mb-sm-3 d-flex justify-content-start justify-content-md-end" data-flag="leaderboards-v2">
                         <div class="row">
@@ -220,6 +226,7 @@ const breadcrumbs: PageBreadcrumb[] = [
                         <a class="btn btn-sm btn-outline-secondary" id="lb-chart-this" href={keepPreviewSurface(chartPath, Astro.originPathname ?? Astro.url.pathname)}>Chart This{plusMark(chartPath, Astro.locals)}</a>
                     </div>
                 )}
+                </BoardTools>
             </div>
         </div>
     </div>

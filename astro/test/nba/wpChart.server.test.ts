@@ -3,7 +3,6 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, test } from 'vitest';
 
@@ -44,7 +43,7 @@ describe('WinProbabilityChart server markup', () => {
     test('showOdds=false: no odds, GEI, default-odds text, NaN or h2; just the download link', () => {
         const h = renderChart(props({ completed: true, extra: { showOdds: false, overUnder: null, gei: null, homeTeamSpread: 0 } }));
         for (const bad of ['Odds:', 'Game Excitement', '-2.5', 'O/U', 'NaN', 'PUSH', '<h2']) expect(h).not.toContain(bad);
-        expect(h).toContain('<a id="wp-download"');
+        expect(h).toMatch(/<a id="wp-download"[^>]*href="#wpChart" inert/);
         expect(h).not.toMatch(/\| <a id="wp-download"/);
     });
     test("basketball GEI (Nov 17, #391): lead changes and the biggest WP swing beside it on a final, never live", () => {

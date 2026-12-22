@@ -8,9 +8,9 @@ import { stampExportStyle } from '../../utils/chartExport';
 
 // league comes from the page; leagueFromLocation() is the client:only fallback
 const { team, teamData, showSeasonPicker, league = leagueFromLocation() } = $props();
-const maxSeason = Math.max(...(teamData.map((t: any) => t.season)))
-let season = $state(maxSeason)
-const availableTeamSeasons = [...new Set(teamData.map((t: any) => t.season))]
+const maxSeason = $derived(Math.max(...(teamData.map((t: { season: number }) => t.season))))
+let season = $derived(maxSeason)
+const availableTeamSeasons = $derived([...new Set(teamData.map((t: { season: number }) => t.season))])
 
 let offRadarChart: Chart | null = null;
 let defRadarChart: Chart | null = null;

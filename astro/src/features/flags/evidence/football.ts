@@ -1,8 +1,22 @@
 import type { FlagName } from '../registry';
+import { NFL_PROP_COLUMNS } from '../../../resources/sdv/footballChecks';
+import { breakdownColumns } from '../../../utils/adjustedBreakdowns';
+import { SPECIAL_TEAMS_COLUMNS } from '../../../utils/specialTeamsColumns';
 import { LEAGUES } from '../../../utils/league';
 import { BB, games, FINDER_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
 
+// The season board asks for the rank beside each rate. A partial projection cannot certify it.
+const luckMetrics = ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck_opp_fg_pct_def'];
+const luckColumns = ['pos_team', 'team_id', 'season', 'conference', 'division', 'fbs_class', ...luckMetrics, ...luckMetrics.map(k => k + '_rank')];
+
 export const football = {
+    'team-epa-timeline': {
+        leagues: ['cfb', 'nfl'],
+        routes: ['/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31', '/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28'],
+        reads: ['cfb/schedule', 'cfb/adv_team', 'nfl/espn_schedule', 'nfl/adv_team'],
+        selector: '[data-flag="team-epa-timeline"] tbody tr', gates: ['owner-decision'], prs: [931],
+        todo: 'Compare game and running totals on a full season, a postseason week and a range crossing two seasons.',
+    },
     // every league's finder ('bball-game-finder' until ACC-2026-0355); a Plus page while 'gop-plus' is on, so on /preview the
     // job lands on the Plus card unless it holds an entitlement (scripts/lib/flag-evidence-checks.mjs entitlementGated)
     'game-finder': {
@@ -14,7 +28,8 @@ export const football = {
     // ---- basketball game page ----
     'game-story-partial': {
         // no read of its own: 'game-story' reads the game_story_* tables; this only lets a partial story through
-        leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024'], reads: [], requires: ['game-story'],
+        leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], reads: [], requires: ['game-story'],
+        selectors: { '/game/401628333': 'body:not(:has([data-story-partial])) [data-flag="game-story"]' },
         sources: ['sdv-db cfb.game_story_summary.pbp_partial (else the football fallback in utils/gameStory storyView)'],
         selector: '[data-story-partial]', prs: [858],
         todo: 'no partial story is in sdv-db until the CFB game-story rebuild of 2007-13 and 2024 (42 games), which rides the CFB reprocess; then re-capture the Data API snapshot so pbp_partial is served',
@@ -22,7 +37,10 @@ export const football = {
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],
-        todo: 'Confirm nfl/player_props serves game 401873094 and verify that the Pro test customer sees the lines. A 404 blocks promotion even when the rest of the game page loads.',
+        samples: [
+            { read: 'nfl/player_props', season: 2026, filter: { game_id: 401873094 }, columns: NFL_PROP_COLUMNS, metrics: ['line', 'athlete_id'] },
+        ],
+        todo: 'Check the Pro viewer sees the same game and lines. A missing table blocks promotion.',
     },
 
     // ---- football and shared ----
@@ -32,6 +50,7 @@ export const football = {
         // the college board also needs the season's FBS list (team_summaries): no list, no board
         reads: ['cfb/usage_players', 'cfb/team_summaries', 'nfl/usage_players'],
         gates: ['owner-decision'], prs: [813],
+        todo: 'Require NFL usage parity with regular-season and postseason game credits after the producer rebuild and ingestion (NM-0572). Check both the board and player tiles.',
     },
     'slate-sorts': {
         leagues: ['cfb'], routes: ['/', '/?sort=quality', '/?sort=wp'], reads: ['cfb/team_summaries'],
@@ -57,20 +76,6 @@ export const football = {
         routes: ['/nfl/year/2025/players/passing?sort=EPAplay_sd', '/nfl/year/2025/players/receiving?sort=boom_rate', '/nfl/year/2008/players/rushing?sort=EPAplay_p10'],
         reads: ['nfl/passing', 'nfl/rushing', 'nfl/receiving'],
         gates: ['owner-decision'], prs: [760],
-    },
-    'nfl-leaderboard-division-filter': {
-        leagues: ['nfl'],
-        routes: ['/nfl/year/2025/players/passing?conference=afc-east', '/nfl/year/2025/players/receiving?conference=nfc', '/nfl/year/2002/players/rushing?conference=nfc-south'],
-        reads: ['nfl/team_summaries', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
-        gates: ['owner-decision'], prs: [760],
-    },
-    'leaderboards-v2': {
-        leagues: ['cfb', 'nfl'],
-        routes: ['/year/2025/teams/offensive', '/nfl/year/2025/teams/offensive?conference=afc', '/nfl/year/2025/players/passing?sort=EPAplay&qualified=all', '/year/2025/players/receiving?sort=EPAplay'],
-        // the averages, the Plays column's `<metric>_n` and the All Players read of the unranked rows
-        reads: ['cfb/league_averages', 'nfl/league_averages', 'cfb/team_summaries', 'nfl/team_summaries', 'cfb/passing', 'cfb/rushing', 'cfb/receiving', 'nfl/passing', 'nfl/rushing', 'nfl/receiving'],
-        gates: ['owner-decision'], prs: [859],
-        todo: 'sdv-db publishes no `<metric>_n` for the opponent-adjusted ratings or the margins, so the Plays column shows only on the other offensive and defensive sorts',
     },
     'nfl-ngs': {
         // the season board is free; a week's board is a Plus page while 'gop-plus' is on
@@ -101,10 +106,6 @@ export const football = {
         // viewer without Plus (the job) gets the teasers
         leagues: ['cfb', 'nfl'], routes: ['/rankings?poll=ap&season=2025&week=final', '/rankings?view=movement&poll=ap&season=2026', '/rankings?view=gop&poll=cfp&season=2026', '/nfl/rankings'],
         reads: ['cfb/poll_analytics', 'cfb/poll_week_summary', 'cfb/ratings_weekly', 'nfl/ratings_weekly'], gates: ['owner-decision'], prs: [870],
-    },
-    'champions': {
-        leagues: ['cfb', 'nfl'], routes: ['/history/champions', '/nfl/history/champions'],
-        reads: ['cfb/schedule', 'nfl/schedule', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [860],
     },
     'pregame-talent': {
         leagues: ['cfb'], routes: ['/game/401874396', '/game/401874432'], reads: ['cfb/team_talent'], gates: ['owner-decision'], prs: [863],
@@ -138,14 +139,22 @@ export const football = {
     'nfl-team-breakdowns': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/adjusted_breakdowns'],
         gates: ['owner-decision'], prs: [906],
-        todo: 'sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; '
-            + 'until then the read 404s and the page has no panel',
+        samples: [
+            { read: 'nfl/adjusted_breakdowns', season: 2025, filter: { team_id: 12 }, columns: breakdownColumns('nfl'), metrics: ['epa_all_off_shrunk', 'epa_all_def_shrunk'] },
+            { read: 'nfl/adjusted_breakdowns', season: 2026, filter: { team_id: 26 }, columns: breakdownColumns('nfl'), metrics: ['epa_all_off_shrunk', 'epa_all_def_shrunk'] },
+            { read: 'nfl/adjusted_breakdowns', season: 1999, filter: { team_id: 12 }, columns: breakdownColumns('nfl'), metrics: ['epa_all_off_shrunk', 'epa_all_def_shrunk'] },
+        ],
+        todo: 'Verify the historical load, API schema and both sides of the breakdown before promotion.',
     },
     'nfl-special-teams-phase': {
         leagues: ['nfl'], routes: ['/nfl/year/2025/team/12', '/nfl/year/2026/team/26', '/nfl/year/1999/team/12'], reads: ['nfl/special_teams_phase'],
         gates: ['owner-decision'], prs: [906],
-        todo: 'sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; '
-            + 'until then the read 404s and the page has no panel',
+        samples: [
+            { read: 'nfl/special_teams_phase', season: 2025, filter: { team_id: 12 }, columns: SPECIAL_TEAMS_COLUMNS, metrics: ['st_epa_per_game'] },
+            { read: 'nfl/special_teams_phase', season: 2026, filter: { team_id: 26 }, columns: SPECIAL_TEAMS_COLUMNS, metrics: ['st_epa_per_game'] },
+            { read: 'nfl/special_teams_phase', season: 1999, filter: { team_id: 12 }, columns: SPECIAL_TEAMS_COLUMNS, metrics: ['st_epa_per_game'] },
+        ],
+        todo: 'Verify the historical load, API schema and special teams phase panel before promotion.',
     },
     'defender-play-credits': {
         // the 2016 game has no ESPN defensive box: its Defense section is the play-by-play's
@@ -168,16 +177,25 @@ export const football = {
         // Jaron-Keawe Sagapolutele (QB, 2025) and Jeremiah Smith (WR, 2026: air yards and yards after catch apart)
         leagues: ['cfb'], routes: ['/players/5164313?season=2025', '/players/5079720?season=2026'],
         reads: ['cfb/player_war'], gates: ['owner-decision'], prs: [921],
-        todo: 'sdv-db does not have cfb.player_war yet: its catalog PR, the table load (the owner gives the go) and the '
-            + 'schema-snapshot PR that serves the route must land and deploy; until then the read 404s and the block says no WAR',
+        samples: [
+            { read: 'cfb/player_war', season: 2025, filter: { player_id: 5164313 }, metrics: ['pass_war', 'war'] },
+            { read: 'cfb/player_war', season: 2026, filter: { player_id: 5079720 }, metrics: ['pass_war', 'war'] },
+        ],
+        todo: 'Confirm the published QB and receiver rows and their rendered WAR values. Catalog registration alone is insufficient.',
     },
     'player-profile-tiles': {
         // the rushing half reads the season rushing row the page already loads (players/<id>/seasons); this adds usage_players
         leagues: ['cfb', 'nfl'], routes: ['/players/5197065?season=2025', '/nfl/players/3117251?season=2025'],
         reads: ['cfb/usage_players', 'nfl/usage_players'], gates: ['owner-decision'], prs: [855],
+        todo: 'Require NFL usage parity with regular-season and postseason game credits after the producer rebuild and ingestion (NM-0572). Check both the board and player tiles.',
     },
     'nfl-disagreed-results': {
-        leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
+        leagues: ['nfl'], routes: ['/nfl/year/2025/type/2/week/10', '/nfl/year/2024/type/3/week/3', '/nfl/year/2024/type/3/week/1'], reads: ['nfl/paper_index_games'],
+        // In week 3 Buffalo lost with 62.91%. In week 1 every loser was below 60%.
+        selectors: {
+            '/nfl/year/2024/type/3/week/3': '[data-flag="nfl-disagreed-results"] [data-disagreed-game="401671887"]',
+            '/nfl/year/2024/type/3/week/1': 'body:not(:has([data-flag="nfl-disagreed-results"])) a[href$="/nfl/game/401671878"]',
+        },
         gates: ['owner-decision'], prs: [759],
     },
     'cfb-turnover-luck': {
@@ -192,22 +210,20 @@ export const football = {
         gates: ['owner-decision'], prs: [758],
         todo: "while 'gop-plus' is in preview a preview viewer without Plus is sent to the Plus card, so the live check needs a Plus session",
     },
-    'cfb-fourth-downs': {
-        leagues: ['cfb'], routes: ['/year/2025/teams/fourth-downs', '/year/2012/teams/fourth-downs'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
-        gates: ['owner-decision'], prs: [758],
-    },
     'cfb-luck': {
         // 2004 has six teams with no opponent fumble or field goal on record (their cells read "-")
         leagues: ['cfb'], routes: ['/year/2025/teams/luck', '/year/2004/teams/luck'], reads: ['cfb/team_summaries'],
         gates: ['owner-decision'], prs: [921],
-        todo: 'the Data API does not serve the luck columns of cfb.team_summaries yet: the sdv-db schema-snapshot PR that adds them '
-            + 'must land and deploy; until then the board read is a 400 and the page has its average row and no teams',
+        samples: [
+            { read: 'cfb/team_summaries', season: 2025, filter: { team_id: 333 }, columns: luckColumns, metrics: luckMetrics },
+            { read: 'cfb/team_summaries', season: 2004, filter: { team_id: 333 }, columns: luckColumns, metrics: luckMetrics },
+        ],
+        todo: 'Confirm the API accepts the luck columns in select, then compare both boards with their published rates. Preserve legitimate missing denominators on the 2004 board.',
     },
     'cfb-plus-fourth-downs': {
         // a /plus page: the evidence job loads it signed in as the test customer (scripts/lib/journey.mjs, the JOURNEY_KEY secret)
         leagues: ['cfb'], routes: ['/plus/fourth-downs?season=2025'], reads: ['cfb/team_tendencies', 'cfb/team_summaries'],
-        // its caption points at the free college Fourth Downs board, so that board goes first
-        requires: ['gop-plus', 'cfb-fourth-downs'], gates: ['owner-decision'], prs: [758],
+        requires: ['gop-plus'], gates: ['owner-decision'], prs: [758],
         todo: "a /plus page: not measured until the JOURNEY_KEY secret gives the evidence job the test customer's Plus session; promoting it opens nothing until 'gop-plus' is on",
     },
     'prediction-tracker': {
@@ -246,10 +262,6 @@ export const football = {
         reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
         prs: [GOP_INBOX_PR],
     },
-    'game-drive-summary': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary)'],
-        gates: ['owner-decision'], prs: [812, 836, 840],
-    },
     'chart-builder-players': {
         // back to preview 2026-12-13 until Plus launches; promoting it with 'gop-plus' on puts player charts behind the Plus card
         leagues: ['cfb', 'nfl'], routes: ['/charts/builder?entity=player&category=passing&season=2026', '/nfl/charts/builder?entity=player&category=passing'],
@@ -261,36 +273,15 @@ export const football = {
         sources: ["the game page's own payload (its drives and plays)"],
         prs: [GOP_INBOX_PR],
     },
-    'penalty-breakdown': {
-        leagues: ['cfb', 'nfl'], routes: ['/game/401729745', '/nfl/game/401872922'], reads: [],
-        sources: ["ESPN team box and the game's penalty flags"],
-        prs: [885],
-    },
     'decision-in-team-stats': {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
         prs: [GOP_INBOX_PR],
     },
-    'football-count-grouping': {
-        // a player board (the all-time boards share its table), a team page's player tables, a career page's Career row
-        leagues: ['cfb', 'nfl'],
-        routes: ['/year/2025/players/passing', '/nfl/year/2025/players/rushing', '/nfl/year/2025/team/12', '/nfl/players/3139477'],
-        reads: [], sources: ["each surface's own rows (no new read)"],
-        prs: [842],
-    },
     'static-wp-line': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
         sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],
         prs: [688],
-    },
-    'cfb-matchup-builder-v2': {
-        // neutral (the default), Ohio State hosting Texas, and Georgia hosting Alabama from the away side
-        leagues: ['cfb'],
-        routes: ['/game/matchup?awaySeason=2025&awayTeamId=87&homeSeason=2025&homeTeamId=2390',
-            '/game/matchup?awaySeason=2025&awayTeamId=251&homeSeason=2025&homeTeamId=194&site=home',
-            '/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away'],
-        reads: ['cfb/ratings'],
-        prs: [855],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read

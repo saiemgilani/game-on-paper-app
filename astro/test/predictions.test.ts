@@ -39,7 +39,7 @@ import { FLAGS } from '../src/utils/features';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
 import { calculatePredictedPointMargin, calculatePredictedWinProb } from '../src/resources/sdv';
 import {
-    buildPrediction, epaProjector, isLeakFree, isPredictionTrackerPath, predictionKey, predictionTrackerPath, pregameShown, priorProjector,
+    buildPrediction, epaProjector, isLeakFree, isPredictionTrackerPath, predictionKey, predictionTrackerPath, pregameShown,
     scorePredictions, shouldSnapshot, summaryYearFor, trackedSeasons, type PredictionRecord,
 } from '../src/utils/predictions';
 import { listPredictions, runPredictionSnapshot } from '../src/resources/predictions';

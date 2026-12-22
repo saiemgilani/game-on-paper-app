@@ -158,7 +158,7 @@ describe('the changelog notes what became Plus', () => {
     test('on: the note and its link', async () => {
         const html = await changelog({ 'gop-plus': true });
         expect(html).toContain('data-changelog-plus');
-        expect(html).toContain('Since this update, X has become part of Plus. They come with <a href="/pricing#plus">GoP Plus</a>.');
+        expect(html).toContain('Since this update, X has become part of Plus. They come with <a href="/pricing#plus" data-plus-return>GoP Plus</a>.');
     });
 
     test('off: no note', async () => {
@@ -186,22 +186,22 @@ describe('the changelog notes what became Plus', () => {
     const ALL_PARTS = parts(PART_FLAGS);
     test('basketball, launched, every league and part live: the full note', async () => {
         expect(note(await bball({ flagOverrides: { 'gop-plus': true, ...LEAGUES_ON, ...ALL_PARTS } }))).toBe(
-            'In the NBA, the WNBA, men’s college basketball and women’s college basketball, <a href="/pricing#plus">GoP Plus</a> includes lineups, on/off, WAR, impact beyond BPM, play types, the shot finder and tournament odds.');
+            'In the NBA, the WNBA, men’s college basketball and women’s college basketball, <a href="/pricing#plus" data-plus-return>GoP Plus</a> includes lineups, on/off, WAR, impact beyond BPM, play types, the shot finder and tournament odds.');
     });
     test('basketball, launched, one league and some parts live: only those', async () => {
         const on = { 'gop-plus': true, nba: true, wnba: false, mbb: false, wbb: false, ...parts(['bball-lineups', 'bball-war', 'bball-league-shots']) };
-        expect(note(await bball({ flagOverrides: on }))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes lineups, WAR and the shot finder.');
+        expect(note(await bball({ flagOverrides: on }))).toBe('In the NBA, <a href="/pricing#plus" data-plus-return>GoP Plus</a> includes lineups, WAR and the shot finder.');
     });
     test('basketball, launched, WAR and impact each from their own flags', async () => {
         const at = (on: string[]) => bball({ flagOverrides: { 'gop-plus': true, nba: true, wnba: false, mbb: false, wbb: false, ...parts(on) } });
-        expect(note(await at(['bball-impact']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes impact beyond BPM.');
-        expect(note(await at(['bball-war-boards', 'bball-leaderboards-v2', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes lineups, WAR and impact beyond BPM.');
+        expect(note(await at(['bball-impact']))).toBe('In the NBA, <a href="/pricing#plus" data-plus-return>GoP Plus</a> includes impact beyond BPM.');
+        expect(note(await at(['bball-war-boards', 'bball-leaderboards-v2', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus" data-plus-return>GoP Plus</a> includes lineups, WAR and impact beyond BPM.');
         // the WAR boards render only inside 'bball-leaderboards-v2': without it they name nothing
-        expect(note(await at(['bball-war-boards', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus">GoP Plus</a> includes impact beyond BPM.');
+        expect(note(await at(['bball-war-boards', 'bball-poe']))).toBe('In the NBA, <a href="/pricing#plus" data-plus-return>GoP Plus</a> includes impact beyond BPM.');
     });
     test('basketball, launched, one part live: one item', async () => {
         const on = { 'gop-plus': true, nba: false, wnba: true, mbb: false, wbb: true, ...parts(['bball-shot-filters']) };
-        expect(note(await bball({ flagOverrides: on }))).toBe('In the WNBA and women’s college basketball, <a href="/pricing#plus">GoP Plus</a> includes the shot finder.');
+        expect(note(await bball({ flagOverrides: on }))).toBe('In the WNBA and women’s college basketball, <a href="/pricing#plus" data-plus-return>GoP Plus</a> includes the shot finder.');
     });
     test('basketball, launched, no basketball league live: no note', async () => {
         expect(note(await bball({ flagOverrides: { 'gop-plus': true, nba: false, wnba: false, mbb: false, wbb: false, ...ALL_PARTS } }))).toBeNull();
@@ -220,5 +220,37 @@ describe('the changelog notes what became Plus', () => {
     test('the 2026-12-04 entry carries the basketball note', () => {
         const md = readFileSync(new URL('../src/pages/changelog/2026-12-04.md', import.meta.url)).toString();
         expect(md.split('---')[1]).toMatch(/\nplusBasketball: true\r?\n/);
+    });
+});
+
+// The links ACC-2026-0181 found unmarked after the four places above: each names a Plus page only once Plus launched.
+describe('the links outside the header', () => {
+    test("the player boards' category select: All-Time says Plus once launched", async () => {
+        const { default: Page } = await import('../src/components/leaderboards/PlayerLeaderboardPage.astro');
+        const at = (on: boolean) => container.renderToString(Page, {
+            props: { season: 2025, category: 'passing', metric: 'TEPA' },
+            request: new Request('https://gameonpaper.com/year/2025/players/passing'),
+            locals: { league: 'cfb', flagOverrides: { 'all-time-leaderboards': true, 'gop-plus': on } } as unknown as App.Locals,
+        });
+        expect(await at(true)).toMatch(/<option value="all-time"[^>]*>All-Time \(Plus\)<\/option>/);
+        const off = await at(false);
+        expect(off).toMatch(/<option value="all-time"[^>]*>All-Time<\/option>/);
+        // the island's props too: a new key would change every board's bytes
+        expect(off).not.toContain('allTimeMark');
+    }, 60_000);
+    test('/for/agents: Season search says Plus, and "every page is free" gives way, once launched', async () => {
+        const { default: Page } = await import('../src/pages/for/agents.astro');
+        const at = (on: boolean) => container.renderToString(Page, {
+            request: new Request('https://gameonpaper.com/for/agents'),
+            locals: { league: 'cfb', flagOverrides: { 'agent-demo': true, 'stat-search': true, 'gop-plus': on } } as unknown as App.Locals,
+        });
+        const on = await at(true);
+        expect(on).toMatch(/href="\/search\/seasons"[^>]*>\s*Season search \(Plus\)/);
+        expect(on).toContain('most pages are free to open and share.');
+        expect(on).not.toContain('every page');
+        const off = await at(false);
+        expect(off).toMatch(/href="\/search\/seasons"[^>]*>\s*Season search\s*</);
+        expect(off).toContain('every page is free to open and share.');
+        expect(off).toContain('every page free to share.');
     });
 });

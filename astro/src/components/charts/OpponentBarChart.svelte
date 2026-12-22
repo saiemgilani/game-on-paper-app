@@ -10,7 +10,7 @@
     type Metric = { key: string, format: MetricFormat, bars: OpponentBar[], avg: Average };
     const { metrics, colors }: { metrics: Metric[], colors: Colors } = $props();
 
-    let metric = $state(metrics[0].key);
+    let metric = $derived(metrics[0].key);
     let view: 'raw' | 'margin' = $state('raw');
     const selected = $derived(metrics.find((m) => m.key === metric) ?? metrics[0]);
     const title = $derived(generateTeamMetricTitle(`${metric}_${view === 'raw' ? 'off' : 'margin'}`));

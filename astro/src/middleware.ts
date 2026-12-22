@@ -1,3 +1,4 @@
+import type { APIContext, MiddlewareHandler } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { getSecret } from 'astro:env/server';
 import { captureException } from '@sentry/cloudflare';
@@ -7,16 +8,16 @@ import {
 import { checkBasicAuth } from './resources/admin';
 import {
   PREVIEW_COOKIE, PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX, isPrerenderedPath, keepPreviewSurface, previewSetCookie,
-  readCookie, sessionCookie, verifyPreviewCookie, verifyPreviewLink,
+  readCookie, verifyPreviewCookie, verifyPreviewLink,
 } from './utils/preview';
-import { customerKey, hasProPanels, isOpenProPath, isProPath, proAllows } from './utils/pro';
+import { customerKey, hasProPanels, isOpenProPath, isProMbbPath, isProPath, proAllows } from './utils/pro';
 import { plusViewer, proOddsViewer, proSessionEmail, readEntitlement } from './resources/pro';
-import { isBasketballPath, isFootballPlayerPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, PLUS_NEXT_COOKIE, PLUS_NEXT_TTL_S, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
+import { isBasketballPath, isFootballPlayerPath, isPlusApiPath, isPlusGatedPage, isPlusPath, isSharedSignInPath, plusNextCookie, plusNextValue, plusTeaserPage, usageTeaserDefault } from './utils/plus';
 import { ADMIN_COOKIE } from './utils/adminSession';
 import { failBuckets, firstThrottleInWindow, loginIp, loginLocked, recordLoginFailure, resolveAdminCookie, serviceUser } from './utils/adminAuth';
 import { applyAdminView, carryAdminParams, readAdminView } from './utils/adminView';
 import { legacyCfbTarget, staleRedirectTarget } from './utils/legacyCfb';
-import { FLAGS, hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
+import { hasPlusView, isFeatureEnabled, isFlagLive, isPlusLaunched } from './utils/features';
 import { LEAGUES, PREFIXED_LEAGUES } from './utils/league';
 import { sitePageCopy, sitePageEnabled, sitePagePath } from './utils/sitePages';
 import { isCoachBoardPath } from './utils/coaches';
@@ -32,15 +33,21 @@ import { PREGAME_FLAG, predictionTrackerLeague } from './utils/predictions';
 import { isConferenceLadderPath } from './utils/conferenceLadder';
 import { isConferenceHubPath } from './utils/conferenceHub';
 import { isNbaTeamCapPath } from './utils/nbaCap';
-import { PAGE_CACHE_TAG } from './utils/pageCacheTag';
-import { markOfflineFinal } from './utils/pwa';
+import { finalizePage } from './utils/responsePolicy';
+export { isPerViewerRender, withFontPreload, withPageCacheTag, withPreviewCacheGuard, FONT_PRELOAD_LINK } from './utils/responsePolicy';
 
 const GAME_ID_RE = /\/game\/(\d+)/;
 
 /** The Plus gates' entitlement check, every request (resources/pro.ts plusViewer: its KV rows held briefly per isolate).
  *  A KV failure is reported and reads as no entitlement. */
-function readPlusViewer(cookieHeader: string | null) {
-  return plusViewer(cookieHeader, getSecret('PRO_COOKIE_SECRET')).catch((err) => { captureException(err); return null; });
+async function readPlusViewer(cookieHeader: string | null) {
+  const secret = getSecret('PRO_COOKIE_SECRET');
+  try {
+    return await plusViewer(cookieHeader, secret);
+  } catch (err) {
+    captureException(err);
+    return null;
+  }
 }
 
 /**
@@ -72,7 +79,24 @@ export function canonicalPath(pathname: string): string | null {
   return u.pathname;
 }
 
+// Include early exits (the owner login bounce, entitlement redirects and
+// error responses) without treating them as successful page renders.
 export const onRequest = defineMiddleware(async (context, next) => {
+  const path = new URL(context.request.url).pathname;
+  const response = await handleRequest(context, next);
+  if (response && (path === PREVIEW_PATH_PREFIX || path.startsWith(PREVIEW_PATH_PREFIX + '/'))) {
+    const version = getSecret('APP_VERSION');
+    if (version && /^[a-f0-9]{40}-[0-9]+$/.test(version)) {
+      const headers = new Headers(response.headers);
+      headers.set('X-GOP-Preview-Version', version);
+      headers.set('Cache-Control', 'no-store');
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
+  }
+  return response;
+});
+
+const handleRequest = (async (context, next) => {
   const url = new URL(context.request.url);
 
   // Gates below compare url.pathname; make it the router's view first (see canonicalPath).
@@ -114,7 +138,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (valid && secret) {
       headers.append('Set-Cookie', await previewSetCookie(secret, url));
     }
-    try { (context as any).cache?.set(false); } catch { /* cache provider absent in dev */ }
+    try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
     return new Response(null, { status: 302, headers });
   }
 
@@ -297,6 +321,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const plusShared = plusOn && (isPricing || isSharedSignInPath(effectivePath));
   if ((proPath || isPricing) && !isFeatureEnabled('pro', context.locals) && !plusShared) {
     previewRewrite = '/404';
+  } else if (isProMbbPath(effectivePath) && !isFeatureEnabled('pro-mbb', context.locals)) {
+    // men's college basketball inside Pro (pages and files): its own flag, asked before the entitlement
+    previewRewrite = '/404';
   } else if (proPath) {
     const email = await proSessionEmail(context.request.headers.get('cookie'), getSecret('PRO_COOKIE_SECRET'));
     const ent = email ? await readEntitlement(email) : null;
@@ -351,7 +378,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
           const to = target ? (context.locals.adminAuthed === true ? carryAdminParams(target, url.search) : target) : card;
           const res = new Response(null, { status: 302, headers: { ...headers, Location: keepPreviewSurface(to, url.pathname) } });
           // to the default view: its teaser remembers itself (withPlusTeaserNext), which would overwrite this anyway
-          if (next && !teaserHome) res.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
+          if (next && !teaserHome) res.headers.append('Set-Cookie', plusNextCookie(next, url));
           return res;
         }
       }
@@ -469,21 +496,28 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
+  // Only the fixed admin URL accepts a comparison request. Authenticate it above,
+  // then render an isolated GET, never the operator’s own session or query string.
+  if (url.pathname === '/admin/access' && url.searchParams.has('frame')) {
+    const { renderSample } = await import('./admin/accessFrame');
+    return gopStorage.run(collector, () => renderSample(context, next));
+  }
+
   // the two browser report sinks log themselves: a request_log row per report would double the ingest
   if (!enabled || url.pathname.startsWith('/api/client-log') || url.pathname.startsWith('/api/csp-report')) {
     let plain: Response;
     try {
-      plain = await gopStorage.run(collector, () => next(previewRewrite as any));
+      plain = await gopStorage.run(collector, () => next(previewRewrite));
     } catch (err) {
       captureException(err); // Sentry (utils/sentry.ts); a no-op until SENTRY_DSN is set
       throw err;
     }
-    return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, markOfflineFinal(context, plain, isPerViewerRender(context, url))))), plusTeaserNext, url);
+    return finalizePage(context, plain, url, plusTeaserNext);
   }
 
   let response: Response;
   try {
-    response = await gopStorage.run(collector, () => next(previewRewrite as any));
+    response = await gopStorage.run(collector, () => next(previewRewrite));
   } catch (err) {
     captureException(err); // Sentry (utils/sentry.ts); a no-op until SENTRY_DSN is set
     collector.render_outcome = 'failed';
@@ -505,61 +539,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     gopStorage.run(collector, () => featureEvent('Flag Preview Opened', viewer?.tier, url.pathname, context.request.headers));
   }
   emit(context, collector, url, response, response.status, t0, key);
-  return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, withPreviewCacheGuard(context, markOfflineFinal(context, response, isPerViewerRender(context, url))))), plusTeaserNext, url);
-});
+  return finalizePage(context, response, url, plusTeaserNext);
+}) satisfies MiddlewareHandler;
 
-/** A teaser render (middleware's Plus gate, 'plus-teasers') remembers its page like the redirect it replaces. */
-function withPlusTeaserNext(response: Response, next: string | null, url: URL): Response {
-  if (next) response.headers.append('Set-Cookie', sessionCookie(PLUS_NEXT_COOKIE, next, PLUS_NEXT_TTL_S, url));
-  return response;
-}
-
-/**
- * Tag a cacheable HTML response with PAGE_CACHE_TAG (utils/pageCacheTag.ts), so one purge reaches every cached
- * Header. Only one the page already made cacheable (a maxAge from its own cache.set or a route rule): a tag on its
- * own makes Astro emit cache headers, which would cache a page that chose not to be. Runs after
- * withPreviewCacheGuard, whose set(false) clears the options, so a preview or admin render stays uncached. Astro
- * applies the cache headers after the middleware returns, so the tag lands with them.
- * Rendering streams, so this sees a cache.set made in the page's frontmatter, an endpoint or a route rule, but
- * not one a child component makes after awaiting I/O: that set lands after the headers are built, and the page is
- * not cached at all, so keep a page's reads and its cache policy in its frontmatter (routes/standings.ts,
- * routes/leaderboards.ts prepareWeekRead, routes/scoreboard.ts prepareSlate). An uncached page holds no stale Header.
- */
-export function withPageCacheTag(context: any, response: Response): Response {
-  if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return response;
-  try {
-    const cache = context.cache;
-    if (cache?.options?.maxAge !== undefined) cache.set({ tags: [PAGE_CACHE_TAG] });
-  } catch {
-    /* cache provider absent in dev and tests */
-  }
-  return response;
-}
-
-// Chivo (headings and tables) arrives after first paint on a phone unless it is fetched alongside the
-// stylesheets; text laid out before it lands re-wraps when it does, and a heading or row on the edge of
-// a line moves everything below it (phone CLS 0.02-0.15 on the boards). A preload sent as a Link header
-// starts both faces with the HTML and leaves every page's markup as it was. It rides on what this Worker
-// renders: prerendered pages (the changelog) never pass through here, and a page already in
-// Workers Caching gets it once that copy expires or is purged. crossorigin: fonts are fetched in CORS mode,
-// so the preload must be too or the browser fetches each face twice. Bold is preloaded too: every board's
-// table headers and names are set in it.
-export const FONT_PRELOAD_LINK = [
-  '</assets/fonts/chivo/Chivo-Regular.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
-  '</assets/fonts/chivo/Chivo-Bold.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
-].join(', ');
-
-export function withFontPreload(response: Response): Response {
-  if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return response;
-  try {
-    response.headers.append('Link', FONT_PRELOAD_LINK);
-  } catch {
-    /* an immutable response (a redirect, a passthrough fetch) keeps its headers */
-  }
-  return response;
-}
-
-function emit(context: any, c: GopCollector, url: URL, res: Response | null, status: number, t0: number, key: string) {
+function emit(context: APIContext, c: GopCollector, url: URL, res: Response | null, status: number, t0: number, key: string) {
   try {
     // skip static asset noise; page/API/upstream signal only
     if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/_astro/')) return;
@@ -568,7 +551,7 @@ function emit(context: any, c: GopCollector, url: URL, res: Response | null, sta
       service: 'astro',
       method: context.request.method,
       path: url.pathname.slice(0, 300),
-      route_pattern: (context.routePattern as string | undefined) ?? url.pathname.slice(0, 300),
+      route_pattern: (context.routePattern) ?? url.pathname.slice(0, 300),
       status,
       duration_ms: Date.now() - t0,
       ip: clientIp(h, safeClientAddress(context)),
@@ -589,7 +572,7 @@ function emit(context: any, c: GopCollector, url: URL, res: Response | null, sta
     // Workers: keep the isolate alive for the POST; node dev: fire-and-forget.
     // NOTE: locals.runtime.ctx THROWS in @astrojs/cloudflare v14 (removed API);
     // the execution context now lives at locals.cfContext.
-    (context.locals as any)?.cfContext?.waitUntil?.(p);
+    context.locals?.cfContext?.waitUntil?.(p);
   } catch {
     /* fail-open */
   }
@@ -600,52 +583,9 @@ function parseIntOrNull(v: string | null | undefined): number | null {
   return v != null && Number.isFinite(n) ? n : null;
 }
 
-function safeClientAddress(context: any): string | null {
+function safeClientAddress(context: APIContext): string | null {
   try { return context.clientAddress ?? null; } catch { return null; }
 }
 
 // isPlusGatedPage lives in utils/plus.ts (worker.ts's cache-key layer reads it too); re-exported for the tests.
 export { isPlusGatedPage };
-
-// A previewing admin's render must never enter Workers Caching. set(false)
-// alone emits no header (heuristic 2h cache -- see 311d80e); no-store is the
-// explicit opt-out, and cache.set(false) after render wins over any options
-// the page itself accumulated.
-
-/**
- * A render for one viewer, or of a path that is always per viewer: never shared from Workers Caching, never kept by the
- * 'pwa' service worker (utils/pwa.ts markOfflineFinal). The preview state is withPreviewCacheGuard's own test, not this.
- */
-export function isPerViewerRender(context: any, url: URL): boolean {
-  // An authenticated admin's render carries the admin tools and may have had
-  // its flag state overridden per request (?admin_view=live renders the public page
-  // while locals.preview is false), so the preview test alone does not cover
-  // it. A cached copy would reach the wrong viewer.
-  // A ?preview_key= URL must never produce a cacheable response under any
-  // path: the redeem intercepts these before render, but if that ever
-  // regresses, this keeps a keyed URL out of Workers Caching entirely.
-  // Pro and Plus pages, /account and the billing routes are per subscriber, and a HIT would skip the entitlement check.
-  return context.locals?.adminAuthed === true || url.pathname.startsWith('/admin')
-      || url.searchParams.has(PREVIEW_LINK_PARAM) || isProPath(url.pathname) || isPlusPath(url.pathname)
-      || (isPlusGatedPage(url.pathname, context.locals, url.searchParams) && isFeatureEnabled('gop-plus', context.locals))
-      // a page rendered for a Plus viewer may carry the basketball depth sections (BBALL_PLUS_FLAGS), and one rendered for
-      // a Pro viewer the Pro game-page panels (BBALL_PRO_FLAGS, NFL_PRO_FLAGS): never shared
-      || !!context.locals?.plus || !!context.locals?.pro
-      || /^\/(account(\/|$)|billing\/)/.test(url.pathname);
-}
-
-export function withPreviewCacheGuard(context: any, response: Response): Response {
-  const url = new URL(context.request.url);
-  // Scoped to the preview state: once the flag is 'on' the span means the same
-  // thing to everyone and these URLs become cacheable again.
-  // Preview renders are per-viewer; /admin responses are authenticated. Either
-  // way a cached copy would be served to the wrong audience on a HIT -- and a
-  // HIT never runs the Worker, so the auth check would be skipped entirely.
-  const isPreviewPath = url.pathname === PREVIEW_PATH_PREFIX || url.pathname.startsWith(PREVIEW_PATH_PREFIX + '/');
-  if (context.locals?.preview === true || isPreviewPath || isPerViewerRender(context, url)) {
-    try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
-    response.headers.set('Cache-Control', 'no-store');
-    if (isPreviewPath) response.headers.set('X-Robots-Tag', 'noindex');
-  }
-  return response;
-}

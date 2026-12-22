@@ -18,6 +18,12 @@ export const subscriptions = {
     // the consensus and the best price per side, read from gop-pro odds.py's pro/odds/odds.json. Inside 'pro' (and its
     // entitlement); off, the page is the site's 404 and ProNav has no Odds link. Promote once reviewed.
     'pro-odds': 'preview',
+    // Men's college basketball in Game on Paper Pro (/pro/mbb/**, ACC-2026-0369): the transfer portal board, player
+    // profiles and roster reports, on wins above replacement with no dollar figures, plus their PDF and CSV downloads.
+    // The files are gop-pro's pro/mbb/<season>/ in the private bucket. Inside 'pro' and its entitlement: the board is the
+    // Portal add-on, roster reports are Pro and Program, profiles are every tier's (utils/pro.ts). Off: those paths are
+    // the site's 404, and ProNav and /pro/methodology are as before. Promote after the owner's first publish (NM-0390).
+    'pro-mbb': 'preview',
     // Game on Paper Plus, the consumer tier (utils/plus.ts, resources/plus.ts): /plus/** (the subscriber page, the
     // game page's CSV exports, the saved-teams API and the fourth-down decision history), the Plus card on /pricing,
     // the game header's "Download CSV" line, and "My teams" on the CFB and NFL scoreboards (localStorage, synced to KV

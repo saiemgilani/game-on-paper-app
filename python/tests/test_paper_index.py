@@ -495,6 +495,35 @@ def test_score_shipped_refuses_when_a_gate_fails(monkeypatch, tmp_path, capsys):
     assert "GATE FAILED: EPA-only not beaten at 2 se" in out
 
 
+@pytest.mark.parametrize(
+    "league, types, kept",
+    [("nfl", [1, 2, None], [2, 3]), ("cfb", ["regular", "postseason", None], [1, 2, 3])],
+)
+def test_the_trainer_reads_no_preseason_plays(monkeypatch, tmp_path, league, types, kept):
+    """espn_nfl_pbp holds the preseason from 2026 (season_type 1): no fitted or scored row comes
+    from it, and the reader hands back only the columns it was asked for."""
+    import tools.fit_paper_index as fpi
+
+    monkeypatch.setattr(fpi, "LEAGUE", league)
+    monkeypatch.setattr(fpi, "PBP_URL", str(tmp_path / "play_by_play_{season}.parquet"))
+    pl.DataFrame({"game_id": [1, 2, 3], "pos_team_id": [12, 7, 26], "season_type": types}).write_parquet(
+        tmp_path / "play_by_play_2026.parquet"
+    )
+    got = fpi._read_pbp(2026, ["game_id", "pos_team_id"])
+    assert got["game_id"].to_list() == kept
+    assert got.columns == ["game_id", "pos_team_id"]
+
+
+@pytest.mark.parametrize("kind", ["games", "ext"])
+def test_a_change_to_the_reader_drops_the_cached_rows(monkeypatch, kind):
+    """Rows cached before the reader left the preseason out can't serve a refit."""
+    import tools.fit_paper_index as fpi
+
+    before = fpi._feature_spec(kind)
+    monkeypatch.setattr(fpi, "_read_pbp", lambda season, columns: None)
+    assert fpi._feature_spec(kind) != before
+
+
 def test_parity_fixture_is_the_ported_copy():
     canonical = json.dumps(PARITY, sort_keys=True, separators=(",", ":")).encode()
     assert hashlib.sha256(canonical).hexdigest() == PARITY_SHA256, (

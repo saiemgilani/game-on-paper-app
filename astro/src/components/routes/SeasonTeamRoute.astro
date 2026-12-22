@@ -12,7 +12,7 @@ import GenericPage from "../../layouts/GenericPage.astro";
 import GenericPanel from "../../layouts/panel/GenericPanel.astro";
 import type { SDVPassingSummary, SDVReceivingSummary, SDVRushingSummary } from "../../resources/sdv";
 import type { SeasonTeamData } from "../../routes/seasonTeam";
-import { cleanLocation, formatStat, groupCount, numberOrNull, statLine } from "../../utils/misc";
+import { cleanLocation, formatStat, groupCount, numberOrNull, statLine, teamTitleName } from "../../utils/misc";
 import TeamCard from "../../components/team/TeamCard.astro";
 import FiveFactorsTable from "../../components/team/FiveFactorsTable.astro";
 import TeamSplitsTable from "../../components/team/TeamSplitsTable.astro";
@@ -118,7 +118,7 @@ const breadcrumbs: PageBreadcrumb[] = [
 ]
 ---
 
-<GenericPage title={`${cleanLocation(team)} | ${year} advanced stats | Game on Paper`} subtitle={`${year} season information for ${cleanLocation(team)}`} description={`${cleanLocation(team)} ${year} ${league === 'nfl' ? 'NFL' : 'college football'} EPA per play, success rate, explosiveness, passing/rushing EPA leaders and win probability.`} heading={`${cleanLocation(team)} ${year} advanced stats`} slug={leaguePath(league, `/year/${year}/team/${id}`)} breadcrumbs={breadcrumbs}>
+<GenericPage title={`${teamTitleName(team, league)} ${year} Advanced Stats & EPA per Play | Game on Paper`} subtitle={`${year} season information for ${cleanLocation(team)}`} description={`${cleanLocation(team)} ${year} ${league === 'nfl' ? 'NFL' : 'college football'} EPA per play, success rate, explosiveness, passing/rushing EPA leaders and win probability.`} heading={`${cleanLocation(team)} ${year} advanced stats`} slug={leaguePath(league, `/year/${year}/team/${id}`)} breadcrumbs={breadcrumbs}>
     <PrintExport />
     <DarkModeLogos teamIds={[team.id]} />
     <div class="container">

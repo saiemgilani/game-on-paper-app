@@ -111,7 +111,7 @@ import { METRIC_YEAR, SDV_TEAM_METRIC_CATEGORIES, SDV_TEAM_SUMMARY_AVAILABLE_COL
 import { BOX_CSV_COLUMNS, passDirectionLocked, boxCsv, isPlusTeamBoardPath, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS, parseSavedTeams, PLAYS_CSV_COLUMNS, playsCsv, plusCardItems, plusGatedPageNames, plusNextValue, plusPlans, plusReturnPath, PLUS_NEXT_COOKIE, SAVED_TEAMS_MAX, signInLanding } from '../src/utils/plus';
 import { flaggedTeamCategories } from '../src/routes/leaderboards';
 import { shouldInvertSortForMetric } from '../src/utils/misc';
-import { clearPlusViewerMemo, proSignInResponse } from '../src/resources/pro';
+import { clearPlusViewerMemo, createLoginToken, proSignInResponse, redeemLoginSession } from '../src/resources/pro';
 import { claimExport, exportQuotaKey, PLUS_EXPORTS_PER_DAY, readSavedState, readSavedTeams, refundExport, writeSavedTeams } from '../src/resources/plus';
 import { processorRead } from '../src/routes/game';
 import { retrieveProcessedGame } from '../src/resources/python';
@@ -1082,6 +1082,22 @@ describe('pages', () => {
         expect(await render('../src/pages/plus/fourth-downs.astro', '/plus/fourth-downs?season=2024&team=333', { preview: true, plus })).toContain('could not be loaded');
     }, 60_000);
 
+    test('fourth-down GET filters and team links retain preview and only authorized overrides', async () => {
+        const plus = { email: 'fan@example.com', ...plusRow() };
+        const route = '/preview/plus/fourth-downs?league=nfl&season=2025&admin_view=preview&flags=nfl-fourth-down%3Aon&source=espn';
+        for (const adminAuthed of [false, true]) {
+            const html = await render('../src/pages/plus/fourth-downs.astro', route, { preview: true, plus, adminAuthed });
+            const form = html.split('<form method="get" action="/preview/plus/fourth-downs"')[1].split('</form>')[0];
+            expect(form.includes('name="admin_view" value="preview"')).toBe(adminAuthed);
+            expect(form.includes('name="flags" value="nfl-fourth-down:on"')).toBe(adminAuthed);
+            expect(form).not.toContain('name="source"');
+            const extra = adminAuthed ? '&amp;admin_view=preview&amp;flags=nfl-fourth-down%3Aon' : '';
+            expect(html).toContain(`href="/preview/plus/fourth-downs?league=nfl&amp;season=2025&amp;team=12${extra}"`);
+            const home = await render('../src/pages/plus/index.astro', route.replace('/fourth-downs', ''), { preview: true, plus, adminAuthed });
+            expect(home).toContain(`href="/preview/plus/fourth-downs?league=nfl${extra}"`);
+        }
+    });
+
     test("'nfl-fourth-down': the NFL season board, an NFL team's decisions; off, ?league=nfl is the college page", async () => {
         const plus = { email: 'fan@example.com', ...plusRow() };
         const page = (url: string, locals: Record<string, unknown> = {}) => render('../src/pages/plus/fourth-downs.astro', url, { preview: true, plus, ...locals });
@@ -1405,31 +1421,54 @@ describe('return-to after sign-in', () => {
     test('the cookie value: a same-origin page and its query; never sign-in, billing, an API, a download or another origin', () => {
         expect(plusReturnPath(plusNextValue('/year/2025/teams/drive-efficiency?sort=fei_net'))).toBe('/year/2025/teams/drive-efficiency?sort=fei_net');
         expect(plusReturnPath(plusNextValue('/preview/search/seasons?pass_yards=3000'))).toBe('/preview/search/seasons?pass_yards=3000');
-        for (const p of ['/pro/login', '/pro/auth', '/preview/pro/google', '/billing/checkout', '/account', '/admin', '/api/search',
-            '/plus/api/teams', `/plus/export/cfb/${GAME_ID}/plays.csv`]) {
+        for (const p of ['/pro/login', '/pro/auth', '/preview/pro/google', '/billing/checkout', '/account/email', '/admin', '/api/search',
+            '/plus/api/teams', '/plus/export/cfb/x/plays.csv', '/plus/export/xfl/401/plays.csv']) {
             expect(plusNextValue(p), p).toBeNull();
+        }
+        // the account page itself: signed out, it sends to the sign-in and gets its reader back
+        expect(plusReturnPath(plusNextValue('/account'))).toBe('/account');
+        // a CSV download is never a landing: its game page, which carries the download link, stands in for it
+        for (const [from, to] of [[`/plus/export/cfb/${GAME_ID}/plays.csv`, `/game/${GAME_ID}`], ['/plus/export/nfl/401772510/drives.csv', '/nfl/game/401772510'],
+            [`/preview/plus/export/cfb/${GAME_ID}/plays.csv`, `/preview/game/${GAME_ID}`]]) {
+            expect(plusReturnPath(plusNextValue(from)), from).toBe(to);
         }
         for (const raw of ['//evil.example/x', '/\\evil.example', 'https://evil.example/', 'evil', '/a\nb', '%2F%2Fevil.example', '%ZZ', '',
             encodeURIComponent('/' + 'a'.repeat(1100))]) {
             expect(plusReturnPath(raw), raw).toBeNull();
         }
+        for (const v of ['/x/..//evil.example/p', '/.//evil.example', '/%2e%2e//evil.example']) expect(plusReturnPath(encodeURIComponent(v)), v).toBeNull();
         // dot segments resolve inside the site, and land on the page they name
         expect(plusReturnPath(encodeURIComponent('/a/../pro/login'))).toBeNull();
         expect(plusReturnPath(encodeURIComponent('/x/../search/seasons'))).toBe('/search/seasons');
     });
 
-    test('the gate sets it on a gated page, never on a download or the API, and only while gop-plus is on', async () => {
+    test('the gate sets it on a gated page, the game page for a download, never on the API, and only while gop-plus is on', async () => {
         const page = (await run('/year/2025/teams/drive-efficiency?sort=fei_net', { preview: true })).res;
         expect(page.headers.get('Location')).toBe('/pricing#plus');
         const c = nextCookie(page)!;
-        expect(c).toMatch(/; Path=\/; Max-Age=1800; HttpOnly; Secure; SameSite=Lax$/);
+        expect(c).toMatch(/; Path=\/; Max-Age=1800; Secure; SameSite=Lax$/);
         expect(plusReturnPath(c.split(';')[0].split('=')[1])).toBe('/year/2025/teams/drive-efficiency?sort=fei_net');
-        expect(nextCookie((await run(`/plus/export/cfb/${GAME_ID}/plays.csv`, { preview: true })).res)).toBeNull();
+        expect(plusReturnPath(nextCookie((await run(`/plus/export/cfb/${GAME_ID}/plays.csv`, { preview: true })).res)!.split(';')[0].split('=')[1])).toBe(`/game/${GAME_ID}`);
         expect(nextCookie((await run('/plus/api/teams', { preview: true })).res)).toBeNull();
         // a subscriber passes the gate, so nothing is set
         expect(nextCookie((await run('/year/2025/teams/drive-efficiency', { preview: true, email: 'fan@example.com' })).res)).toBeNull();
         // off for the viewer: the page is today's, with no cookie
         expect(nextCookie((await run('/year/2025/teams/drive-efficiency')).res)).toBeNull();
+    });
+
+    test('a fourth-down link opens in a fresh browser, supersedes an unrelated return and cannot be replayed elsewhere', async () => {
+        const target = '/preview/plus/fourth-downs?league=nfl&season=2025';
+        const other = plusNextValue('/preview/plus/fourth-downs?season=2025');
+        for (const cookie of [undefined, `${PLUS_NEXT_COOKIE}=${other}`]) {
+            const token = await createLoginToken('fan@example.com', target);
+            const login = await redeemLoginSession(token, 'a'.repeat(64));
+            expect(login?.next).toBe(target);
+            const response = await proSignInResponse(login!.email, 'pro-secret', 'https://gameonpaper.com/pro/auth',
+                { preview: true } as App.Locals, undefined, cookie, login!.next);
+            expect(response.headers.get('Location')).toBe(target);
+            expect(nextCookie(response)?.includes('Max-Age=0') ?? false).toBe(!!cookie);
+            expect(await redeemLoginSession(token, 'b'.repeat(64))).toBeNull();
+        }
     });
 
     test('a sign-in lands on the remembered page and clears it; a refused value and gop-plus off land as before', async () => {
@@ -1441,7 +1480,7 @@ describe('return-to after sign-in', () => {
         expect(back.headers.get('Location')).toBe('/year/2025/teams/deserved-wins?sort=luck_wins');
         const set = back.headers.getSetCookie();
         expect(set.some((c) => c.startsWith(`${PRO_COOKIE}=`))).toBe(true);
-        expect(set).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        expect(set).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
         // no cookie: the landing, and nothing cleared
         const plain = await proSignInResponse('fan@example.com', 'pro-secret', url, plus);
         expect(plain.headers.get('Location')).toBe('/plus');
@@ -1449,12 +1488,21 @@ describe('return-to after sign-in', () => {
         // a value naming another origin: the landing, and the cookie is spent
         const evil = await proSignInResponse('fan@example.com', 'pro-secret', url, plus, undefined, `${PLUS_NEXT_COOKIE}=${encodeURIComponent('//evil.example/')}`);
         expect(evil.headers.get('Location')).toBe('/plus');
-        expect(evil.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        expect(evil.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
         // gop-plus off for the viewer: the landing is /pro as before, and a value left from a time it was on is cleared,
         // so a sign-in after it comes back does not follow it
         const off = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals, undefined, `${PLUS_NEXT_COOKIE}=${value}`);
         expect(off.headers.get('Location')).toBe('/pro');
-        expect(off.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        expect(off.headers.getSetCookie()).toContain(`${PLUS_NEXT_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax`);
+        // the emailed link's own page (opened in another browser, there is no cookie, or an unrelated one): followed first,
+        // checked again like the cookie, which a refused one falls back to, and ignored with gop-plus off
+        const at = async (cookie: string | undefined, linkNext: string, locals = plus) =>
+            (await proSignInResponse('fan@example.com', 'pro-secret', url, locals, undefined, cookie, linkNext)).headers.get('Location');
+        expect(await at(undefined, '/search/seasons?pass_yards=3000')).toBe('/search/seasons?pass_yards=3000');
+        expect(await at(`${PLUS_NEXT_COOKIE}=${value}`, '/search/seasons')).toBe('/search/seasons');
+        expect(await at(`${PLUS_NEXT_COOKIE}=${value}`, '//evil.example/')).toBe('/year/2025/teams/deserved-wins?sort=luck_wins');
+        for (const bad of ['//evil.example/', 'https://evil.example/', '/pro/login']) expect(await at(undefined, bad), bad).toBe('/plus');
+        expect(await at(undefined, '/search/seasons', {} as App.Locals)).not.toBe('/search/seasons');
         const offPlain = await proSignInResponse('coach@example.edu', 'pro-secret', url, {} as App.Locals);
         expect(offPlain.headers.getSetCookie().some((c) => c.startsWith(`${PLUS_NEXT_COOKIE}=`))).toBe(false);
     });

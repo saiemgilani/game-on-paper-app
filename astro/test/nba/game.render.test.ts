@@ -295,9 +295,9 @@ describe('/nba/game/[id] render', () => {
         expect(on).toContain('"gei":[0,2.9206783403607113]');
         expect(on).toContain('"showGei":[0,true]');
         expect(on).toMatch(/"geiExtras":\[0,\{"leadChanges":\[0,7\],"maxSwingPts":\[0,10\.351753234863281\]\}\]/);
-        // client:only renders nothing on the server: the fallback carries the flag's root, so flag-evidence's DOM check
-        // finds it whether or not the island has hydrated
-        expect(html).toContain('<span data-flag="bball-gei">Game Excitement Index:</span> <span class="px-1">2.92</span>');
+        // The server owns the GEI root before and after chart hydration.
+        expect(html).toMatch(/<a data-flag="bball-gei"[^>]*>Game Excitement Index:<\/a> <span class="px-1">2\.92<\/span>/);
+        expect(on).toContain('"staticHead":[0,true]');
         prep.mockResolvedValueOnce({ game });
         const off = await render({ 'bball-gei': false });
         expect(wpProps(off)).not.toContain('showGei');

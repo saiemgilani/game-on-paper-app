@@ -39,6 +39,17 @@ export const subscriptions = {
         leagues: ['site'], routes: ['/pro/odds'], reads: [], sources: ['R2: pro/odds/odds.json (gop-pro odds.py)'],
         requires: ['pro'], prs: [516], todo: 'needs a Pro entitlement to render: measured when the evidence job\'s test customer (the JOURNEY_KEY secret) holds a Pro tier; otherwise the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
+    'pro-mbb': {
+        leagues: ['site'], routes: ['/pro/mbb', '/pro/mbb/portal', '/pro/mbb/rosters', '/pro/methodology'], reads: [],
+        sources: [
+            'R2: pro/mbb/<season>/portal/board.json and .csv (gop-pro mbb/export.py)',
+            'R2: pro/mbb/<season>/{players,rosters}/{index,<id>}.json and their PDFs',
+            'KV: pro:ent and pro:board-mbb',
+        ],
+        requires: ['pro'], gates: ['owner-decision'], prs: [943],
+        todo: 'before promotion: the first publish of pro/mbb/ (NM-0390) and the owner\'s walkthrough with a Pro entitlement holding the '
+            + 'Portal add-on; the preview cookie alone is redirected to /pricing, which the job leaves not measured',
+    },
     'gop-plus': {
         // Promoting this takes the routes after /pricing from free readers (#720): they go to the Plus card without Plus.
         // (one board stands for the three college and two NFL boards; a card names at most 4 routes)

@@ -131,6 +131,7 @@ async function onboardJack(owner: any) {
 describe('helpers', () => {
     test('generated passwords: 20 characters from the unambiguous alphabet, never the same twice', () => {
         const a = generatePassword(), b = generatePassword();
+        expect(a).not.toBe(b);
         expect(a).toHaveLength(GENERATED_LEN);
         expect(a).toMatch(/^[A-HJ-NP-Za-km-z2-9]+$/);
     });

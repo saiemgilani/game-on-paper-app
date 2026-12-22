@@ -25,7 +25,6 @@ vi.mock('../src/resources/sdv', async (orig) => ({
 
 import { onRequest } from '../src/middleware';
 import { mintPreviewCookie, PREVIEW_COOKIE } from '../src/utils/preview';
-import { FLAGS, isFeatureEnabled } from '../src/utils/features';
 import { isPlayerPath } from '../src/utils/players';
 
 async function run(path: string, cookie: string | null) {

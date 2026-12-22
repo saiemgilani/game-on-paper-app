@@ -19,6 +19,8 @@ export interface FlagEvidence {
      * is read as `?season={season}` instead: one season's rows, any of them.
      */
     reads: string[];
+    /** Additional bounded checks for the exact route inputs. Keep the table freshness read too. */
+    samples?: { read: string; season: number; filter: { team_id: number } | { player_id: number } | { game_id: number }; metrics: string[]; columns?: string[] }[];
     /** inputs that are not Data API tables: the processor, ESPN, static files, KV, R2 */
     sources?: string[];
     /** sportsdataverse-data release tags the reads depend on, where the code names one */
@@ -32,6 +34,8 @@ export interface FlagEvidence {
     requires?: string[];
     /** the rendered root the live check looks for; default [data-flag="<flag>"]; null when no preview viewer can see one */
     selector?: string | null;
+    /** Page-specific roots, including negative controls anchored on a populated page. */
+    selectors?: Record<string, string>;
     /** the PR that added the flag */
     prs: number[];
     /** PRs that carry evidence for it (screenshots, checks, draft promotions) */

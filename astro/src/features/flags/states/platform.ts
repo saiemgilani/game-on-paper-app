@@ -1,15 +1,16 @@
 import type { FeatureState } from '../types';
 
 export const platform = {
+    // Owner-only plan comparison and sandboxed page previews from Admin → Route access.
+    'admin-access': 'preview',
     // The About page (/about): who builds the site, with each person's bio. All three bios are in;
     // promote to 'on' (the owner's call) to publish the URL and the footer link.
     'about-page': 'preview',
     // The header search box (components/search/SiteSearch.svelte) and the
     // GET /api/search proxy it calls, which 404s for every other viewer. Hits
     // into a gated namespace are dropped per viewer: players while
-    // 'player-pages' is off, NFL rows while 'nfl' is off. Prerendered pages
-    // (glossary, changelog) resolve the flag at build time, so
-    // they show no box while this is 'preview'.
+    // 'player-pages' is off, NFL rows while 'nfl' is off. The glossary renders per request,
+    // with separate cache handling for authenticated viewers.
     'site-search': 'on',
     // The data-status table in /data-sources' Freshness section: when each season surface
     // last refreshed (its table's /v1/meta stamp, the one that stamps and keys the surface

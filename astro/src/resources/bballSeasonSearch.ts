@@ -6,6 +6,7 @@
  * `{lg}.player_season_stats` (each team's athletes across every season, ~400 rows; the same read for every search).
  */
 import { retrieveRowsFrom } from './sdv';
+import { readDeadline } from '../utils/readDeadline';
 import { NBA_READ_TIMEOUT_MS } from './nbaGames';
 import { BASKETBALL } from '../basketball/config';
 import type { BasketballLeague } from '../utils/league';
@@ -39,11 +40,11 @@ export const NAME_BUDGET_MS = 4000;
 /** The searched columns as read, before naming (the index signature above would make an `Omit` lose them). */
 type RawSeasonRow = Pick<BballSeasonRow, 'season' | 'athlete_id' | 'team_id' | 'games' | 'minutes' | 'pts' | 'reb' | 'ast'>;
 
+class NameBudgetExpired extends Error {}
+
 /** `p`, or a rejection once `ms` pass: the budget covers the whole read (meta, KV, fetch), not just its fetch. */
 function within<T>(p: Promise<T>, ms: number): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`past the ${ms} ms name budget`)), ms); });
-    return Promise.race([p, late]).finally(() => clearTimeout(timer));
+    return readDeadline(p, ms, () => new NameBudgetExpired(`past the ${ms} ms name budget`));
 }
 
 export interface BballSeasonSearch {
@@ -69,17 +70,21 @@ export async function retrieveBballSeasonSearch(league: BasketballLeague, filter
     const deadline = Date.now() + budgetMs;
     let next = 0;
     let skipped = 0;
+    // Timers and Date.now() can disagree by a tick. A timer that has already
+    // expired must close the whole queue, even while its underlying read drains.
+    let expired = false;
     const work = async () => {
         while (next < teams.length) {
             const team = teams[next++];
             const left = deadline - Date.now();
-            if (left <= 1) { skipped++; continue; }  // 1 ms: a timer can fire that far ahead of Date.now()
+            if (expired || left <= 0) { skipped++; continue; }
             try {
                 const got = await within(retrieveRowsFrom<{ athlete_id: number | string; athlete_display_name: string | null }>(source, 'player_season_stats',
                     { team_id: String(team), category: 'averages', stat_name: 'gamesPlayed', select: 'athlete_id,athlete_display_name', limit: TEAM_LIMIT }, TTL, true, Math.min(NBA_READ_TIMEOUT_MS, left)), left);
                 if (got.length >= Number(TEAM_LIMIT)) throw new Error(`team ${team} reached the ${TEAM_LIMIT}-row cap`);
                 for (const g of got) if (g.athlete_display_name) names.set(String(g.athlete_id), g.athlete_display_name);
             } catch (err) {
+                if (err instanceof NameBudgetExpired) expired = true;
                 // a missing name is shown as the ESPN id; the search itself stands
                 degraded = true;
                 console.error(`ERROR while naming ${league} team ${team} for Season Search: ${err}`);

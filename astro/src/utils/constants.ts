@@ -202,9 +202,9 @@ export const METRIC_KEY_TITLE_MAPPING: Record<string, string> = {
     "plays_per_drive" : "Plays/Drive",
     "avg_field_position": "Avg Starting Field Position",
     "avg_start_ep": "&emsp;&emsp;Expected Points",
-    "rushing_highlight_yards": "<a href=\"https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary\">Highlight Yards</a>",
+    "rushing_highlight_yards": "Highlight Yards",
     "rushing_highlight_yards_per_opp": "&emsp;&emsp;Per Rush Opportunity",
-    "line_yards": "<a href=\"https://www.footballstudyhall.com/2018/2/2/16963820/college-football-advanced-stats-glossary\">OL Line Yards</a>",
+    "line_yards": "OL Line Yards",
     "line_yards_per_carry": "&emsp;&emsp;Per Carry",
     "yards_per_rush": "&emsp;&emsp;Yards/Play",
     "yards_per_pass": "&emsp;&emsp;Yards/Play",
@@ -1469,7 +1469,6 @@ export const SDV_BASE_METRIC_TITLES: Record<string, string> = {
     "turnover": "Turnover Margin",
 }
 
-export const SESSION_FAVORITES_DEFAULT = { teams: [], games: [] };
 export const EVENT_KEY_TRENDS_METRIC_CHANGED = 'TrendsMetricChanged';
 
 /**

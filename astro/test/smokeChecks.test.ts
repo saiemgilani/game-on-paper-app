@@ -16,8 +16,23 @@ describe('the post-deploy smoke check', () => {
         // the 404 and error pages answer with the title "Not Found": a 200 without the string is not the page
         expect(gradeResponse(route, { ...ok, body: '<title>Not Found</title>' })).toBe('the page lacks "Alabama | EPA per play"');
         expect(gradeResponse(route, { ...ok, ms: SMOKE_MAX_MS + 1 })).toBe(`slow: ${SMOKE_MAX_MS + 1} ms, over the ${SMOKE_MAX_MS} ms limit`);
+        // a page cached before its title changed still carries the old one, and only that one string is let through
+        const renamed = { path: '/team/333', expect: 'Alabama Football', was: 'Alabama | EPA per play' };
+        expect(gradeResponse(renamed, ok)).toBeNull();
+        expect(gradeResponse(renamed, { ...ok, body: '<title>Not Found</title>' })).toBe('the page lacks "Alabama Football"');
+        // a page rendered now must carry the new one: only a copy the edge held is excused
+        expect(gradeResponse(renamed, { ...ok, headers: { 'cf-cache-status': 'HIT' } })).toBeNull();
+        expect(gradeResponse(renamed, { ...ok, headers: { 'cf-cache-status': 'MISS' } })).toBe('the page lacks "Alabama Football"');
         // a route's own limit replaces the default
         expect(gradeResponse({ ...route, maxMs: 60_000 }, { ...ok, ms: SMOKE_MAX_MS + 1 })).toBeNull();
+    });
+
+    test('a cached copy with its old title passes and says so', async () => {
+        const deps = { site: async () => ({ ...ok, headers: { 'cf-cache-status': 'HIT' } }), espnDown: async () => null, wait: async () => {} };
+        const old = await checkRoute({ path: '/team/333', expect: 'Alabama Football', was: 'Alabama | EPA per play' }, deps);
+        expect(old).toMatchObject({ problem: null, oldTitle: true });
+        expect(smokeSummary('https://x', [old])).toContain('cached copy with its old title');
+        expect(await checkRoute(route, deps)).toMatchObject({ problem: null, oldTitle: false });
     });
 
     test('a Cloudflare challenge is named as one, whatever else the answer holds', () => {
@@ -65,14 +80,14 @@ describe('a game page when ESPN is down (checkRoute)', () => {
     const crashed = { status: 500, ms: 300, body: 'Internal Server Error', headers: {} };
 
     /** `answers`: the site's answer per try (the last repeats); `espn`: what espnDown says. Counts every call. */
-    function run(answers: any[], espn: string | null, route: any = game) {
+    async function run(answers: any[], espn: string | null, route: any = game) {
         const calls = { site: 0, espn: 0, waits: [] as number[] };
         const deps = {
             site: async () => answers[Math.min(calls.site++, answers.length - 1)],
             espnDown: async () => { calls.espn++; return espn; },
             wait: async (ms: number) => { calls.waits.push(ms); },
         };
-        return checkRoute(route, deps).then((r: any) => ({ r, calls }));
+        return { r: await checkRoute(route, deps), calls };
     }
 
     test('the game routes are settled finals per football league, each with the ESPN read and its scored title', () => {

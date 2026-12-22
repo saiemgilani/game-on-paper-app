@@ -10,7 +10,7 @@
  */
 
 import type { PageBreadcrumb } from "../layouts/GenericPage.astro";
-import { leaguePath, type League } from "./league";
+import { LEAGUES, leaguePath, weekLabel, type League } from "./league";
 
 export const ORIGIN = 'https://gameonpaper.com';
 
@@ -503,12 +503,27 @@ export interface PlayerPageSpec {
     league?: League;
 }
 
+/**
+ * A football schedule page's title. One week: "College Football Week 5 Schedule & Scores, 2026", or the round of an NFL
+ * postseason ("NFL Wild Card Schedule & Scores, 2025"). Without `week` (/year/2026/type/2) the part of the season, and
+ * without `seasontype` too (/year/2026) the season alone. College postseason weeks have no names (weekLabel), so they
+ * all read "Postseason".
+ */
+export function scheduleTitle(p: { league: League; season: number; seasontype?: number; week?: number }): string {
+    const phase = p.seasontype === 1 ? 'Preseason' : p.seasontype === 3 ? 'Postseason' : 'Regular Season';
+    const when = p.seasontype === undefined ? ''
+        : p.week === undefined ? phase
+            : p.seasontype === 1 ? `Preseason Week ${p.week}`
+                : weekLabel(p.league, p.week, p.seasontype === 3 ? 'postseason' : 'regular', p.season);
+    return `${[LEAGUES[p.league].name, when].filter(Boolean).join(' ')} Schedule & Scores, ${p.season} | Game on Paper`;
+}
+
 export function playerTitle(p: PlayerPageSpec): string {
     const who = [p.position, p.name].filter(Boolean).join(' ');
     if (p.season === null) {
-        return `${who} career advanced stats: EPA per play, success rate, and season log | Game on Paper`;
+        return `${who} Career Stats: EPA per Play & Season Log | Game on Paper`;
     }
-    return `${who} ${p.season} advanced stats: EPA per play, success rate, and game log | Game on Paper`;
+    return `${who} ${p.season} Stats: EPA per Play & Game Log | Game on Paper`;
 }
 
 export function playerDescription(p: PlayerPageSpec): string {

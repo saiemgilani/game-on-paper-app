@@ -1,4 +1,4 @@
-import {LineController, type UpdateMode, Chart, type Plugin} from "chart.js";
+import {LineController, type UpdateMode} from "chart.js";
 import { color } from "chart.js/helpers";
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from "../utils/constants";
 import { teamLogoUrl, type League } from "../utils/league";
@@ -9,11 +9,16 @@ import { teamLogoUrl, type League } from "../utils/league";
  * out the right-click "Copy image" and "Save image as" on it.
  */
 export function chartTeamLogo(league: League, teamId: string | number, dark: boolean, size: number): HTMLImageElement {
-    const key = String(teamId);
     const img = new Image(size, size);
     img.crossOrigin = 'anonymous'; // before src: a late set does not apply to the load
-    img.src = (dark ? SPECIAL_IMAGES_DARK[key] : undefined) ?? SPECIAL_IMAGES[key] ?? teamLogoUrl(league, key, dark);
+    img.src = chartTeamLogoUrl(league, teamId, dark);
     return img;
+}
+
+/** A table mark and its chart point share the same URL and anonymous CORS request. */
+export function chartTeamLogoUrl(league: League, teamId: string | number, dark: boolean): string {
+    const key = String(teamId);
+    return (dark ? SPECIAL_IMAGES_DARK[key] : undefined) ?? SPECIAL_IMAGES[key] ?? teamLogoUrl(league, key, dark);
 }
 
 // The grid-line colour every Chart.js axis on the site shares: the theme's text colour (`ink`, the

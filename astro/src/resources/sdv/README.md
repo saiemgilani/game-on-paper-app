@@ -38,3 +38,5 @@ Run the focused tests from `astro/` with `npm test -- sdv cfbParityBoards nflPar
 The season team route uses strict queries for its team, league and three leader tables. Only a valid empty table represents an empty result. When a request fails or the returned identity or season is wrong, the page retains its other panels and disables response caching. Leader queries use the options form after the team ID. Legacy leaderboard calls retain their positional arguments and empty-array fallback. Neither reader substitutes an earlier season. The legacy lookback parameter is accepted for call compatibility.
 
 Run `npm test -- seasonSummaryIntegrity leagueResources projectedScheduleCache playerStatNulls` from `astro/` to exercise transport, route caching and rendering together.
+
+Player leaderboards and search reads live in `playerBoards.ts`. Football team game panels and the shared player pass-play lookup live in `teamPanels.ts`. Both use the same transport, cache stamps and strict read paths. Continue importing the named readers from `resources/sdv.ts` in routes.

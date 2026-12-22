@@ -283,7 +283,7 @@ describe('the panel', () => {
         expect(free).toContain('id="impact-bpm"');
         for (const id of ['rapm', 'adj_rapm', 'spm', 'boban_filtered_skill', 'war']) expect(free).not.toContain(`id="impact-${id}"`);
         expect(free).not.toContain('id="impact-projection"');
-        expect(free).toContain('come with <a href="/pricing#plus">GoP Plus</a>.');
+        expect(free).toContain('come with <a href="/pricing#plus" data-plus-return>GoP Plus</a>.');
         expect(withoutRoot(html)).not.toMatch(/undefined|NaN|darko/i);
     });
     test("with producer ranks: a Rank column per side, the cell shaded by the producer's percentile", async () => {
@@ -336,7 +336,7 @@ describe('the panel', () => {
     // NM-0290: #748's "more with Plus" caption, checked for the two leagues its tests left out, on their real captures
     // (A'ja Wilson 2025; South Carolina's most-minutes player, 2025-26)
     test('WNBA and WBB: without Plus, BPM alone and the caption links Plus; the full panel has no such caption', async () => {
-        const note = 'come with <a href="/pricing#plus">GoP Plus</a>.';
+        const note = 'come with <a href="/pricing#plus" data-plus-return>GoP Plus</a>.';
         const cases = [
             { league: 'wnba', rows: PI.wnba, season: 2025, bpm: 'impact-bpm', gone: ['rapm', 'adj_rapm', 'spm', 'boban_filtered_skill', 'war'] },
             { league: 'wbb', rows: [top(PI.wbbTeam)], season: 2026, bpm: 'impact-box_bpm', gone: ['rapm_net'] },
@@ -383,7 +383,7 @@ describe('the page', () => {
         const free = (await render(false)).match(/<section id="impact"[\s\S]*?<\/section>/)![0];
         expect(free).toContain('id="impact-bpm"');
         for (const id of ['rapm', 'spm', 'war', 'projection']) expect(free).not.toContain(`id="impact-${id}"`);
-        expect(free).toContain('come with <a href="/pricing#plus">GoP Plus</a>.');
+        expect(free).toContain('come with <a href="/pricing#plus" data-plus-return>GoP Plus</a>.');
         const full = (await render(true)).match(/<section id="impact"[\s\S]*?<\/section>/)![0];
         for (const id of ['rapm', 'bpm', 'projection']) expect(full).toContain(`id="impact-${id}"`);
     });

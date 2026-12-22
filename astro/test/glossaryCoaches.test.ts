@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { generateGlossaryItems, withoutCoachBoards } from '../src/resources/glossary';
-import { FLAGS } from '../src/utils/features';
+import { generateGlossaryItems } from '../src/resources/glossary';
 
 // The glossary prerenders, so it follows the 'coaches' flag's build-time state:
 // while the boards are gated (a public 404) the copy must not link to them. The

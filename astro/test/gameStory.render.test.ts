@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import GameStory from '../src/components/GameStory.astro';
-import { storyView, type GameStory as Story } from '../src/utils/gameStory';
+import { isFeatureEnabled } from '../src/utils/features';
+import { storyView, visibleStory, type GameStory as Story } from '../src/utils/gameStory';
 
 // The panel as a reader sees it, on the real college overtime game the unit tests use (401628333)
 const cfb: Story = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'game-story-cfb-401628333.json'), 'utf8'));
@@ -33,6 +34,12 @@ describe('GameStory panel', () => {
 
     it('notes a partial play-by-play (UAB 31, Florida Atlantic 32, 2010: the plays stop in Q3), and nothing on a whole game', async () => {
         const partial: Story = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'game-story-cfb-partial-302450005.json'), 'utf8'));
+        const viewer = (story: Story, preview: boolean) =>
+            visibleStory(storyView(story, true), isFeatureEnabled('game-story-partial', preview ? { preview: true } : {}));
+        expect(viewer(partial, false)).toBeNull();
+        expect(viewer(partial, true)?.partial).toBe(true);
+        expect(viewer(cfb, false)?.partial).toBe(false);
+        expect(viewer(cfb, true)).toEqual(viewer(cfb, false));
         const html = await render(partial);
         expect(html).toContain('data-story-partial');
         expect(html).toContain(

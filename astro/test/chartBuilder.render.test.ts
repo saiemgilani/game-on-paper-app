@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -6,6 +5,8 @@ import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
 import { render as renderSvelte } from 'svelte/server';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { renderLocals } from './helpers/renderLocals';
+import { draftAxes, plotUrl } from '../src/utils/chartDraft';
 import { filterPlayers, metricRail, PLAYER_AXES, plottedMedians } from '../src/utils/chartBuilder';
 import { LEAGUES } from '../src/utils/league';
 // /charts/builder and its /nfl twin, rendered from real Data API rows: the cfb
@@ -64,7 +65,6 @@ const island = (html: string): Record<string, any> => {
 // island uids are random per render and component urls carry the checkout's absolute path
 const ASTRO_DIR = new URL('..', import.meta.url).pathname;
 const normalise = (html: string) => html.replace(/\suid="[^"]*"/g, ' uid=""').split(ASTRO_DIR).join('');
-const sha = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -74,7 +74,7 @@ beforeEach(() => { feed.calls = []; feed.ranked = []; feed.colors = 0; feed.colo
 
 /** What pages/{,nfl/}charts/builder.astro do: the loader (with a stub Astro, since the container has
  *  no Workers Caching), then the route component with its result spread in. */
-async function render(league: 'cfb' | 'nfl', query: string, locals = {} as App.Locals, cacheSets: unknown[] = []) {
+async function render(league: 'cfb' | 'nfl', query: string, locals = renderLocals(), cacheSets: unknown[] = []) {
     const url = `https://gameonpaper.com${league === 'nfl' ? '/nfl' : ''}/charts/builder?${query}`;
     const { loadChartBuilder } = await import('../src/routes/charts');
     const data = await loadChartBuilder({ url: new URL(url), locals, cache: { set: (v: unknown) => { cacheSets.push(v); } } } as any, league);
@@ -128,12 +128,31 @@ describe('chart-builder-v2 on: the public builder is what main renders', () => {
         // the season list and the "Available Seasons" copy come from the league's own seasons
         const seasons = LEAGUES[league].seasons;
         expect([...bar.matchAll(/<option value="(\d{4})"/g)].map((m) => Number(m[1]))).toEqual(seasons);
-        expect(html).toContain(`<strong>Available Seasons:</strong> ${seasons[0]} to ${seasons[seasons.length - 1]}`);
+        const page = await render(league, QUERY[league]);
+        const islandStart = page.search(/<astro-island\b[^>]*\/ChartBuilder\.svelte"/);
+        expect(islandStart).toBeGreaterThan(0);
+        expect(page.slice(0, islandStart)).toContain('Adj EPA/Play accounts for home-field advantage');
+        // Use the same CORS mode for table images and the exportable canvas.
+        const logos = html.match(/<img [^>]*team-logo-[^>]*>/g) ?? [];
+        expect(logos.length).toBeGreaterThan(0);
+        for (const logo of logos) {
+            expect(logo).toContain('loading="lazy"');
+            expect(logo).toContain('crossorigin="anonymous"');
+        }
+        expect(html).not.toContain('Adj EPA/Play accounts for home-field advantage');
+        expect(page).toContain(`<strong>Available Seasons:</strong> ${seasons[0]} to ${seasons[seasons.length - 1]}`);
         // the canvas is described by a visually hidden summary (filled in when the chart draws)
-        expect(html).toMatch(/<canvas id="metric_chart_canvas"[^>]*role="img"[^>]*aria-describedby="chart-summary"/);
+        expect(html).toMatch(/<div role="img"[^>]*aria-describedby="chart-summary">\s*<canvas id="metric_chart_canvas"/);
         expect(html).toContain('<p class="visually-hidden" id="chart-summary">');
         // the FBS group/conference filters stay below the chart, client-side
-        expect(html.indexOf('Focus on:')).toBeGreaterThan(html.indexOf('id="chart_container"'));
+        if (league === 'cfb') {
+            expect(html.indexOf('Focus on:')).toBeGreaterThan(html.indexOf('id="chart_container"'));
+            expect(html).toContain('aria-label="FBS group"');
+            expect(html).toContain('aria-label="FBS conference"');
+        } else {
+            expect(html).not.toContain('Focus on:');
+            expect(html).not.toContain('FBS');
+        }
     });
 
     test('an unknown mode falls back to logos, and the highlight is capped at 60 characters', async () => {
@@ -196,6 +215,26 @@ describe("'metric-registry' (F13): the island gets it only when the flag admits 
         const off = await islandMarkup('cfb', Q, OFF);
         expect(off).toMatch(/<option value="plays_off_rush"[^>]*>Off Total Rushs<\/option>/);
     });
+});
+
+test.each(['cfb', 'nfl'] as const)('%s draft switches entities without leaking player filters or replacing the plotted axes', async league => {
+    const flags = renderLocals({ flagOverrides: { 'chart-builder-players': true } });
+    const team = island(await render(league, QUERY[league]));
+    const path = league === 'cfb' ? '/preview/charts/builder' : '/preview/nfl/charts/builder';
+    const { season, x, y } = team;
+    const draft = { season, x, y, category: 'receiving' } as const;
+    const [px, py] = draftAxes(draft, Object.keys(PLAYER_AXES.receiving));
+    const target = plotUrl(league, path, { ...draft, x: px, y: py }, { pos: 'all', min: 0, mode: 'logos', hl: '' });
+    expect(target).toBe(path + `?entity=player&category=receiving&season=${season}&x=EPAplay&y=success`);
+    const player = island(await render(league, target.split('?')[1] + '&pos=WR&min=40&mode=logos', flags));
+    expect(player.points.length).toBeGreaterThan(0);
+    const loaded = { ...player.player, mode: player.mode, hl: player.highlight };
+    const next = { season, x: px, y: py, category: 'receiving' } as const;
+    expect(plotUrl(league, path, next, loaded)).toBe(target + '&pos=WR&min=40&mode=logos');
+    expect(plotUrl(league, path, { ...next, category: 'passing' }, loaded)).toBe(target.replace('receiving', 'passing') + '&mode=logos');
+    expect(draftAxes({ season, x: px, y: py }, [x, y])).toEqual(['adj_off_epa', 'adj_def_epa']);
+    expect(draftAxes({ season, x, y }, [x, y])).toEqual([x, y]);
+    expect(plotUrl(league, path, { season, x, y }, loaded)).toBe(path + '?' + QUERY[league]);
 });
 
 describe("'chart-builder-players' off (override): the builder is the team builder, whatever the URL says", () => {
@@ -282,7 +321,7 @@ describe("'chart-builder-players' on: player mode on the real cfb 2026 rows", ()
         const top = PLAYERS.passing.find((r: any) => r.EPAplay_rank === 1);
         expect(rows).toContain(`<a href="/players/${top.player_id}?season=2026"`);
         // the canvas is named for the players
-        expect(html).toMatch(/<canvas[^>]*aria-label="Pass SR% vs EPA\/DB: Passing \(2026\)"/);
+        expect(html).toMatch(/<div role="img"[^>]*aria-label="Pass SR% vs EPA\/DB: Passing \(2026\)"/);
     });
 
     test('a ?pos= nobody plays this season reads as All Positions, not an empty chart', async () => {
@@ -299,7 +338,7 @@ describe("'chart-builder-players' on: player mode on the real cfb 2026 rows", ()
         const rows = html.slice(html.indexOf('<tbody>'), html.indexOf('</tbody>'));
         expect(rows.match(/<tr>/g)).toHaveLength(kept);
         expect(html).toContain(`${kept} of 729 qualified receivers (the season leaderboards' minimum), at least 60 targets.`);
-        expect(html).toMatch(/<canvas[^>]*aria-label="[^"]*\(Filtered\)"/);
+        expect(html).toMatch(/<div role="img"[^>]*aria-label="[^"]*\(Filtered\)"/);
     });
 });
 
@@ -346,7 +385,7 @@ describe("'chart-builder-players' on: player mode on the real nfl 2025 rows", ()
         expect(rows.match(/<a href="\/nfl\/players\/00-\d{7}\?season=2025"/g)).toHaveLength(196);
         const top = NFL.receiving.find((r: any) => r.EPAplay_rank === 1);
         expect(rows).toContain(`<a href="/nfl/players/${top.player_id}?season=2025"`);
-        expect(html).toMatch(/<canvas[^>]*aria-label="[^"]*: Receiving \(2025\)"/);
+        expect(html).toMatch(/<div role="img"[^>]*aria-label="[^"]*: Receiving \(2025\)"/);
     });
 
     test('?pos and ?min filter the nfl table on load', async () => {

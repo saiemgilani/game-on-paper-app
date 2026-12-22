@@ -92,7 +92,7 @@ can read it.
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploy | Worker deploy |
 | `API_HOST`, `API_USERNAME`, `PORT`, `SSH_PRIVATE_KEY` | deploy, packs-backfill, purge-game-cache | SSH to the API droplet |
 | `GH_USERNAME` (+ the built-in `GITHUB_TOKEN`) | deploy | GHCR login |
-| `SDV_AUTH_TOKEN` | test, pr-evidence, flag-evidence | CI's Data API key; never deployed |
+| `SDV_AUTH_TOKEN` | test, pr-evidence, flag-evidence, nfl-usage | CI's Data API key; never deployed |
 | `CF_EVIDENCE_BYPASS` | deploy, flag-evidence, journey | the `gop_evidence` cookie that skips bot checks for CI page loads |
 | `JOURNEY_KEY` | journey, flag-evidence | must match the Worker's `JOURNEY_KEY` |
 | `DISCORD_ALERT_WEBHOOK_URL` | journey | journey failure alerts |

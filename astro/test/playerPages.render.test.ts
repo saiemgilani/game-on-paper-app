@@ -144,7 +144,7 @@ describe('CFB player page', () => {
     test('identity, season pills and SEO', async () => {
         const html = await renderPage('cfb', '4433971', 2024);
         expect(html).toContain('Kyle McCord');
-        expect(html).toContain('<title>QB Kyle McCord 2024 advanced stats: EPA per play, success rate, and game log | Game on Paper</title>');
+        expect(html).toContain('<title>QB Kyle McCord 2024 Stats: EPA per Play &amp; Game Log | Game on Paper</title>');
         expect(html).toContain('"@type":"Dataset"');
         expect(html).toContain('"temporalCoverage":"2024"');
         // canonical, og:url and the Dataset all name the season the page SHOWS:
@@ -369,7 +369,7 @@ describe('CFB player page', () => {
             const html = await renderPage('cfb', '4433971', 2024);
             expect(html).toContain('<h2 class="mb-0" data-astro-cid-kzafhnxi>kyle mccord</h2>');
             // ... but the <title> and the schema.org name keep the real spelling
-            expect(html).toContain('<title>QB Kyle McCord 2024 advanced stats');
+            expect(html).toContain('<title>QB Kyle McCord 2024 Stats');
         } finally {
             spy.mockRestore();
         }
@@ -632,7 +632,7 @@ describe('NFL player page', () => {
     test('a traded player gets one season row per team, and the NFL surfaces throughout', async () => {
         const html = await renderPage('nfl', '16800', 2024);
         expect(html).toContain('Davante Adams');
-        expect(html).toContain('<title>WR Davante Adams 2024 advanced stats');
+        expect(html).toContain('<title>WR Davante Adams 2024 Stats');
         expect(html).toContain('gameonpaper.com/nfl/players/16800');
         const rows = bodyRows(html, 'player-season-receiving');
         expectFixedTeamLogo(rows[0]);
@@ -932,7 +932,7 @@ describe('the career view is what `?season=` is absent means', () => {
         // canonical and the Dataset describe a career, so neither names a year
         expect(html).toContain('<link rel="canonical" href="https://gameonpaper.com/players/4433971">');
         expect(html).not.toContain('"temporalCoverage"');
-        expect(html).toContain('career advanced stats');
+        expect(html).toContain('Career Stats: EPA per Play &amp; Season Log');
         // and the dropdown's Career option is the selected one
         expect(html.split('id="player-season"')[1].split('</select>')[0])
             .toContain('<option value="/players/4433971" selected');
@@ -980,7 +980,7 @@ describe('round-4 review (PR #267)', () => {
         // passes its own description, so the string never reaches the document; what
         // the reader sees is the h1, which already says it
         expect(html).not.toContain('Every season, summarised');
-        expect(html).toContain('career advanced stats');
+        expect(html).toContain('Career Stats: EPA per Play &amp; Season Log');
     }, 60_000);
 
     test('an NFL bio labels the college, and the meme list reaches it', async () => {
@@ -1030,7 +1030,6 @@ describe('round-4 review (PR #267)', () => {
         expect(html).toMatch(/data-shade-mode="league"[^>]*Percentile among every QB game of 5\+ plays in the nation that season[^>]*>2024 Percentiles<\/option>/);
         expect(feed.pctlCalls[0]).toEqual([2024, 'cfb', 'QB', GAME_PERCENTILE_MIN_PLAYS]);
         const rows = logRows(html);
-        const g = cfb.games.data[0];
         const metrics = [...rows[0].matchAll(/<td[^>]*data-shade-player[^>]*>[\s\S]*?<\/td>/g)].map((m) => m[0]);
         expect(metrics).toHaveLength(3);
         // every metric cell carries BOTH shadings, and the league percentile it would

@@ -5,6 +5,7 @@ import { isFlagLive, isPlusLaunched } from '../utils/features';
 import { bballPlusItems, listPhrase } from '../utils/plus';
 import { leaguePath } from '../utils/league';
 import { sitePagePath } from '../utils/sitePages';
+import PlusReturn from '../components/plus/PlusReturn.astro';
 
 type Props = MarkdownLayoutProps<{
   title: string;
@@ -44,8 +45,9 @@ const breadcrumbs: PageBreadcrumb[] = [
 <GenericPage title={`${frontmatter.title} | Changelog | Game on Paper`} subtitle={frontmatter.subtitle} slug={frontmatter.title} breadcrumbs={breadcrumbs} canonicalPath={copy ? url : undefined}>
   <div class="container mb-3">
     <h1 class="mb-0">{frontmatter.subtitle}</h1>
-    {plusNote && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus>{plusNote} They come with <a href={pricingPlus}>GoP Plus</a>.</p>}
-    {bballParts.length > 0 && bballLeagues.length > 0 && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus-basketball>In {listPhrase(bballLeagues)}, <a href={pricingPlus}>GoP Plus</a> includes {listPhrase(bballParts)}.</p>}
+    {plusNote && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus>{plusNote} They come with <a href={pricingPlus} data-plus-return>GoP Plus</a>.</p>}
+    {bballParts.length > 0 && bballLeagues.length > 0 && <p class="text-muted text-small mb-0 mt-1" data-changelog-plus-basketball>In {listPhrase(bballLeagues)}, <a href={pricingPlus} data-plus-return>GoP Plus</a> includes {listPhrase(bballParts)}.</p>}
+    {(plusNote || (bballParts.length > 0 && bballLeagues.length > 0)) && <PlusReturn />}
   </div>
   <div class="container">
   <div class="row mb-3">

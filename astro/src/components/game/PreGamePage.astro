@@ -1,5 +1,4 @@
 ---
-import { DateTime } from 'luxon';
 import { retrieveGameSummary, type ESPNPlayByPlayResponse } from '../../resources/espn';
 import type { SDVTeamSeasonInformation, SDVTeamSummary } from '../../resources/sdv';
 import { retrieveTeamSummaries, retrieveTeamSeasonInformation, retrieveMatchupHistory, retrieveTeamTalent } from '../../resources/sdv';
@@ -7,10 +6,8 @@ import { LEAGUES, leaguePath, type League } from '../../utils/league';
 import { CURRENT_YEAR, METRIC_YEAR } from '../../utils/constants';
 import { cleanLocation, isChampionshipEvent, pickGameColors, pickNflGameColors } from '../../utils/misc';
 import DarkModeLogos from '../DarkModeLogos.astro';
-import LocalDate from '../LocalDate.svelte';
 import TeamCard from '../team/TeamCard.astro';
 import MatchupView from './MatchupView.astro';
-import WatchButton from './WatchButton.astro';
 import Footer from '../Footer.astro';
 import SiteIcons from '../SiteIcons.astro';
 import "../../styles/bootstrap-icons-subset.css";
@@ -176,7 +173,7 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 
 ---
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -189,7 +186,6 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 
 
         <meta http-equiv="content-type" content="text/html; charset=UTF-8">
         <meta http-equiv="x-ua-compatible" content="IE=edge,chrome=1">
-        <meta name="viewport" content="initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <meta name="referrer" content="origin-when-cross-origin">
         <link rel="canonical" href={canonicalUrl}>
         <title>{headTitle}</title>

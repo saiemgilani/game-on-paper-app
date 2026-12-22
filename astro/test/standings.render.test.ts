@@ -4,10 +4,13 @@
  * team's mobile abbreviation is lowercased like its name.
  */
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
+import { loadRenderers } from 'astro:container';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, test, vi } from 'vitest';
 import StandingsTable from '../src/components/StandingsTable.astro';
+import StandingsRoute from '../src/components/routes/StandingsRoute.astro';
 import { loadStandings } from '../src/utils/standings';
 
 const capture = (g: string) =>
@@ -15,6 +18,25 @@ const capture = (g: string) =>
 vi.mock('../src/resources/espn', () => ({
     retrieveConferenceStandings: async (g: string) => (['8', '37'].includes(String(g)) ? capture(String(g)) : null),
 }));
+
+describe('StandingsRoute title', () => {
+    const render = async (conferences: unknown[], league = 'cfb') => (await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) })).renderToString(StandingsRoute, {
+        props: { league, conferences }, request: new Request('https://gameonpaper.com/standings'), locals: { league } as any,
+    });
+    test("names the season of ESPN's table and the grouping, and leaves the heading alone", async () => {
+        const html = await render(await loadStandings('cfb'));
+        expect(html).toContain('<title>2026 College Football Standings by Conference | Game on Paper</title>');
+        expect(html).toContain('<h1 class="fs-3 m-0">College Football Standings</h1>');
+    });
+    test('conferences on two seasons (a rollover caught halfway): no year', async () => {
+        const [sec, belt] = await loadStandings('cfb');
+        const moved = { ...belt, rows: belt.rows.map((r) => ({ ...r, season: 2027 })) };
+        expect(await render([sec, moved])).toContain('<title>College Football Standings by Conference | Game on Paper</title>');
+    });
+    test('no table, no year', async () => {
+        expect(await render([], 'nfl')).toContain('<title>NFL Standings by Division | Game on Paper</title>');
+    });
+});
 
 describe('StandingsTable', () => {
     test('the Sun Belt is one table: a heading row per division, the "Team" header visually hidden', async () => {

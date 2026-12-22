@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
@@ -42,9 +41,6 @@ function islands(html: string, component: string): any[] {
 }
 // island uids are random per render and component urls carry the checkout's
 // absolute path; nothing else in the document varies between runs
-const ASTRO_DIR = new URL('..', import.meta.url).pathname;
-const normalise = (html: string) => html.replace(/\suid="[^"]*"/g, ' uid=""').split(ASTRO_DIR).join('');
-const sha = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 let container: AstroContainer;
 let game: any;

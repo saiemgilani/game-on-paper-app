@@ -99,6 +99,12 @@ export const basketball = {
     // `{lg}.game_excitement` by season, day range and team. Its own flag, so promoting the game pages' GEI line does not
     // ship the board. Off: the board is the site's 404 and the Header is today's.
     'bball-best-games': 'preview',
+    // The Daily (ACC-2026-0426): /nba/daily and /wnba/daily and their Header entry, inside each league's flag. The biggest
+    // rating moves in the latest update, split into box score and on-court results (the last two dates of
+    // `{lg}.current_impact`), then today's games with their market lines. The ratings half also needs 'bball-current-impact'
+    // ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is
+    // free. Off: the page is the site's 404 and the Header is today's.
+    'bball-daily': 'preview',
     // College bracketology (BB-G22): /mbb/bracketology and /wbb/bracketology and their Header entry, inside each league's
     // flag. sdv-db's daily college snapshots (season_sims, bracketology, team_resume): the projected field on the CFP
     // page's bracket component, the bubble, conference standings with projections and the team sheets. Off: the pages
@@ -236,6 +242,12 @@ export const basketball = {
     // median players per team in each tier (roster_tier_shape). No tier, no rung; a season with no ladder yet has no section.
     // Off: no read, no section.
     'bball-depth-ladder': 'preview',
+    // B1.3 (ACC-2026-0331): a Schedule effect section on /mbb and /wbb /team/[id], the football team page's panel for college
+    // basketball: how much of the season's Adj. EM is the team's own margin, its opponents and home court, with every game's
+    // line (and how much it moved the rating) in an expandable table. Read from sdv-db's team_adjustment_ledger, the producer's
+    // per-game split (sdv-py mbb_adjustment_ledger / wbb_adjustment_ledger); until that table is served there is no section.
+    // Off: no read, no section.
+    'bball-schedule-effect': 'preview',
     // BB-G62 (ACC-2026-0354): 2-for-1s, NBA and WNBA. On /<league>/team/[id], a card beside the league average: how often the
     // team shoots early to get the ball back when it gets it with 33 to 46 seconds left in a period, how often it does get it
     // back, and the net points gap between going and holding at the same second on the clock. On /<league>/game/[id] for a

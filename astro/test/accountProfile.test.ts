@@ -123,6 +123,7 @@ const seedOld = async () => {
     await kv.put('bill:subs:old@example.com', JSON.stringify({}));
     await kv.put('pro:acct:old@example.com', JSON.stringify({ name: 'Ada' }));
     await kv.put('pro:board:old@example.com', '["x"]');
+    await kv.put('pro:board-mbb:old@example.com', '["y"]');
     await kv.put('plus:teams:old@example.com:cfb', '["333"]');
     await memEnv.PRO_BUCKET.put(`quota/dl/${await sha256Hex('old@example.com')}.json`, '{"day":"2026-12-06","n":40}');
 };
@@ -207,7 +208,7 @@ describe('/account profile: email change', () => {
         expect(JSON.parse(calls.find((c) => c.path === '/gop/forget')!.body)).toMatchObject({ who: 'old@example.com', to: 'new@example.com' });
         expect(calls.find((c) => c.path === '/v1/subscriptions/sub_p')!.body).toContain('metadata%5Bgop_email%5D=new%40example.com');
         expect(calls.find((c) => c.path === '/v1/customers/cus_old')!.body).toContain('email=new%40example.com');
-        for (const k of ['pro:ent', 'pro:cust', 'bill:subs', 'pro:acct', 'pro:board']) {
+        for (const k of ['pro:ent', 'pro:cust', 'bill:subs', 'pro:acct', 'pro:board', 'pro:board-mbb']) {
             expect(await kv.get(`${k}:new@example.com`)).not.toBeNull();
             expect(await kv.get(`${k}:old@example.com`)).toBeNull();
         }
@@ -342,6 +343,108 @@ describe('/account profile: email change', () => {
         expect(new Set(Object.values(SUBS).filter((s) => s.status !== 'canceled').map((s) => s.metadata.gop_email))).toEqual(new Set([`${gotIt}@example.com`]));
     });
 
+    test('a failed subscription preflight releases its locks and rechecks a newly occupied destination', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        SUBS.sub_l.status = 'unknown';
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
+        expect(calls).toEqual([]);
+        for (const email of ['old@example.com', 'new@example.com']) {
+            expect(memEnv.PRO_BUCKET.m.has(`chg/lock/${await sha256Hex(email)}.json`)).toBe(false);
+        }
+        SUBS.sub_l.status = 'active';
+        await kv.put('pro:cust:new@example.com', 'cus_other');
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-taken');
+        expect(calls).toEqual([]);
+        expect(await kv.get('pro:cust:new@example.com')).toBe('cus_other');
+    });
+
+    test.each([false, true])('revalidates a destination held by another token (started=%s)', async started => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const other = await startEmailChange('b@example.com', 'new@example.com');
+        if (started) await kv.put(`pro:chg:${t}`, JSON.stringify({ from: 'old@example.com', to: 'new@example.com', started }));
+        const source = `chg/lock/${await sha256Hex('old@example.com')}.json`;
+        const destination = `chg/lock/${await sha256Hex('new@example.com')}.json`;
+        await memEnv.PRO_BUCKET.put(source, t);
+        await memEnv.PRO_BUCKET.put(destination, other);
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-busy');
+        expect(calls).toEqual([]);
+        expect(memEnv.PRO_BUCKET.m.get(destination)?.v).toBe(other);
+        expect(await kv.get('pro:ent:new@example.com')).toBeNull();
+    });
+
+    test('a duplicate click cannot treat an unfinished preflight as an approved move', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        for (const email of ['old@example.com', 'new@example.com']) {
+            await memEnv.PRO_BUCKET.put(`chg/lock/${await sha256Hex(email)}.json`, t);
+        }
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-busy');
+        expect(calls).toEqual([]);
+    });
+
+    test('a failed cleanup can be retried once without admitting a concurrent confirmation', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const destination = `chg/lock/${await sha256Hex('new@example.com')}.json`;
+        const bucket = memEnv.PRO_BUCKET;
+        const put = bucket.put.bind(bucket);
+        const unavailable = vi.spyOn(bucket, 'put').mockImplementation(async (key, ...rest) => {
+            if (key === destination) throw new Error('unavailable');
+            return put(key, ...rest);
+        });
+        const cleanup = vi.spyOn(bucket, 'delete').mockRejectedValue(new Error('unavailable'));
+        try {
+            expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
+        } finally {
+            unavailable.mockRestore();
+            cleanup.mockRestore();
+        }
+        expect(calls).toEqual([]);
+        const results = await Promise.all([confirm(t, 'old@example.com'), confirm(t, 'old@example.com')]);
+        expect(results.map(note).sort()).toEqual(['email-busy', 'email-done']);
+        expect(calls.filter(c => c.path === '/v1/subscriptions/sub_l')).toHaveLength(1);
+    });
+
+    test('a committed change with its KV token still present only prompts a fresh sign-in', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        const del = kv.delete.bind(kv);
+        const spy = vi.spyOn(kv, 'delete').mockImplementation(async key => {
+            if (key === `pro:chg:${t}`) throw new Error('unavailable');
+            return del(key);
+        });
+        try { expect(note(await confirm(t, 'old@example.com'))).toBe('email-done'); }
+        finally { spy.mockRestore(); }
+        expect(await kv.get(`pro:chg:${t}`, 'json')).toMatchObject({ started: true });
+        calls = [];
+        const before = await kv.get('pro:ent:new@example.com');
+        for (const who of [null, 'old@example.com']) {
+            const response = await confirm(t, who);
+            expect(response.headers.get('set-cookie')).toBeNull();
+            expect(response.headers.get('cache-control')).toBe('no-store');
+            expect(response.status).toBe(200);
+            const html = await response.text();
+            expect(html).toContain('Sign in with your new address');
+            expect(html).not.toContain('id="account-email-confirm"');
+        }
+        expect(calls).toEqual([]);
+        expect(await kv.get('pro:ent:new@example.com')).toBe(before);
+        expect(await kv.get('pro:ent:old@example.com')).toBeNull();
+        const { default: Page } = await import('../src/pages/account/email.astro');
+        const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
+        const render = (query: string) => container.renderToString(Page, {
+            request: new Request('https://gameonpaper.com/account/email?' + query), locals: { preview: true } as any,
+        });
+        const body = await render('t=' + t);
+        expect(body).toContain('Sign in with your new address');
+        expect(body).toContain('href="/pro/login"');
+        expect(body).not.toContain('id="account-email-confirm"');
+        expect(body).not.toContain('new@example.com');
+        expect(await render('moved=1')).not.toContain('Sign in with your new address');
+    });
+
     test('a change half-done holds the address until its own link finishes it', async () => {
         await seedOld();
         const t1 = await startEmailChange('old@example.com', 'new@example.com');
@@ -356,6 +459,16 @@ describe('/account profile: email change', () => {
         await kv.put(`pro:chg:${t1}`, JSON.stringify({ from: 'old@example.com', to: 'new@example.com' }));
         await kv.put('pro:ent:new@example.com', JSON.stringify({ tier: 'pro', expires: future(62), sub: 'sub_p' }));
         expect(note(await confirm(t1, 'old@example.com'))).toBe('email-done');
+        expect(SUBS.sub_l.metadata.gop_email).toBe('new@example.com');
+    });
+
+    test('a change started before the replication marker was added can still finish', async () => {
+        await seedOld();
+        const t = await startEmailChange('old@example.com', 'new@example.com');
+        failOnce = { path: '/v1/subscriptions/sub_l', status: 500 };
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-retry');
+        await memEnv.PRO_BUCKET.delete(`auth/chg/${await sha256Hex(t)}.json`);
+        expect(note(await confirm(t, 'old@example.com'))).toBe('email-done');
         expect(SUBS.sub_l.metadata.gop_email).toBe('new@example.com');
     });
 

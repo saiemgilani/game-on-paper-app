@@ -16,6 +16,8 @@
     "check:deps": "knip --include unlisted,binaries,unresolved",
     "audit:unused": "knip",
     "deps:why": "node scripts/module-graph.mjs --why",
+    "rollout:report": "node scripts/rollout-report.mjs",
+    "deps:report": "node scripts/module-graph.mjs --all",
     "check:cycles": "node scripts/module-graph.mjs",
     "check:types": "astro check",
     "verify": "npm run lint && npm run check:deps && npm run check:cycles && npm run check:types && npm test && npm run build",
@@ -77,6 +79,10 @@
     "esbuild": true
   },
   "overrides": {
-    "ws": "^8.23.1"
+    "ws": "^8.23.1",
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
   }
 }
