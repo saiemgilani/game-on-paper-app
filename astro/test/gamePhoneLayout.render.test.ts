@@ -215,8 +215,9 @@ describe('game-phone-layout', () => {
             if (paper) expect(paper.closest('.container-fluid > .row')?.parentElement).toBe(container);
             const phoneBox = block.querySelector('#team-stats .d-md-none[data-ptab="box"]')!;
             const lifted = [...phoneBox.parentElement!.querySelectorAll(':scope > [data-ptab="box"]:not(.d-md-none)')];
-            expect(lifted).toHaveLength(1);
-            expect(lifted[0].querySelector('a[href*="robert_binion"]')).not.toBeNull();
+            // a game with quarter windows has the phone's "By period" button above it ('quarter-heat-matrix')
+            expect(lifted.map((el) => el.querySelector('[data-period-matrix-open]') !== null)).toEqual(spans ? [true, false] : [false]);
+            expect(lifted.at(-1)!.querySelector('a[href*="robert_binion"]')).not.toBeNull();
         });
     }
 

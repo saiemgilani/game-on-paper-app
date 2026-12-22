@@ -509,7 +509,7 @@ export const football = {
     // ACC-2026-0421: the same "?" on the NFL's season boards, with NFL definitions of their own (utils/nflMetricHelp.ts):
     // the glossary's copy is about FBS games and links to the college boards. A column with no NFL definition gets no
     // "?". Off: the NFL boards have no help, as today.
-    'nfl-metric-help': 'preview',
+    'nfl-metric-help': 'on',
     // Metric help above the title: the leaderboard "?" moves to its own centred line above the column
     // title (both team and player boards), so the titles share one baseline in the bottom-aligned header.
     // Off: the "?" sits after the title, as today.
@@ -536,7 +536,7 @@ export const football = {
     // table of every window at once (Q1-Q4, OT when played, both halves, the game) for eight team metrics, each cell
     // shaded by the team's margin over its opponent in that window, never by a season percentile (utils/periodMatrix.ts).
     // Final and live games; a payload with no quarter window gets neither. Off: the panel is as today.
-    'quarter-heat-matrix': 'preview',
+    'quarter-heat-matrix': 'on',
     // G17: a "Fourth Down Decisions" panel under Team Stats, one row per team: the fourth downs the play rows'
     // Fourth Down Bot cards grade, how many agreed with the bot and the win probability lost on the rest
     // (components/game/metrics/DecisionSummary.astro, utils/fourthDown.ts). Off: no panel, no nav entry.
@@ -708,7 +708,7 @@ export const football = {
     // ACC-2026-0410: the Matchup Builder's notes (games counted, data source, sample, method) move from above the
     // projection to under the matchup tables, both leagues; before two team-seasons are picked they sit under the
     // prompt. Off: the notes are where they are today.
-    'matchup-notes-below': 'preview',
+    'matchup-notes-below': 'on',
     // ACC-2026-0301 (TFD-12): a Ratings panel on the CFB season team page (/year/<y>/team/<id>), one row per rating
     // the stack publishes for the team-season, each with its value, rank and a one-line basis (utils/ratingsShelf.ts).
     // Today one row, Net Adj EPA/Play, from the summary row the TeamCard already reads: no request changes. No SRS

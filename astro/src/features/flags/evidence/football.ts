@@ -57,14 +57,6 @@ export const football = {
         routes: ['/nfl/year/2025/players/passing?sort=EPAplay_sd', '/nfl/year/2025/players/receiving?sort=boom_rate', '/nfl/year/2008/players/rushing?sort=EPAplay_p10'],
         reads: ['nfl/passing', 'nfl/rushing', 'nfl/receiving'],
         gates: ['owner-decision'], prs: [760],
-        todo: "the columns' definitions are behind 'nfl-metric-help': promote that one with it or before it",
-    },
-    'nfl-metric-help': {
-        leagues: ['nfl'],
-        routes: ['/nfl/year/2025/teams/offensive', '/nfl/year/2025/players/passing', '/nfl/year/2025/teams/drive-efficiency'],
-        reads: ['nfl/team_summaries', 'nfl/passing'], sources: ['utils/nflMetricHelp.ts (definitions, no new read)'],
-        selector: '[data-flag="nfl-metric-help"]', gates: ['owner-decision'], prs: [901],
-        todo: "the havoc definition lists examples, not the exact rule: check nfl-data's team summaries before naming it in full",
     },
     'nfl-leaderboard-division-filter': {
         leagues: ['nfl'],
@@ -240,10 +232,6 @@ export const football = {
         reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
         prs: [GOP_INBOX_PR],
     },
-    'quarter-heat-matrix': {
-        leagues: ['cfb', 'nfl'], routes: [`${CFB_FINAL}#period-matrix`, '/nfl/game/401772944#period-matrix'], reads: [],
-        sources: ['processor: GET /{league}/{id}/process (advBoxScoreSpans, advBoxScore)'], gates: ['owner-decision'], prs: [864, 901],
-    },
     'game-drive-summary': {
         leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [], sources: ['processor: GET /{league}/{id}/process (driveSummary)'],
         gates: ['owner-decision'], prs: [812, 836, 840],
@@ -289,12 +277,6 @@ export const football = {
             '/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333&site=away'],
         reads: ['cfb/ratings'],
         prs: [855],
-    },
-    'matchup-notes-below': {
-        leagues: ['cfb', 'nfl'],
-        routes: ['/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333', '/nfl/game/matchup?awaySeason=2025&awayTeamId=12&homeSeason=2025&homeTeamId=2', '/game/matchup'],
-        reads: [], sources: ["the page's own notes, moved (no read changes)"],
-        gates: ['owner-decision'], prs: [901],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read

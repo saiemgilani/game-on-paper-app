@@ -240,7 +240,7 @@ const phoneProps = phoneLayout ? { phoneTabs: true } : {};
 // counts: a cookieless request is cache-keyed without it (utils/cacheKey.ts), so its render must not depend on it. Not on
 // a render from an older generation's copy either (a failed re-process, resources/python.ts): spans.json answers 409 there.
 const teamStatsSpans = withoutUsageSections(game.advBoxScoreSpans);
-// 'quarter-heat-matrix' (preview, G1): the "By period" pop-out, server-rendered from every window the payload carries
+// 'quarter-heat-matrix' (G1): the "By period" pop-out, server-rendered from every window the payload carries
 // plus the whole game, and the button above the Binion box that opens it (the island's `byPeriod`, sent only when on). Off, or a payload with no quarter window: neither.
 const matrix = isFeatureEnabled('quarter-heat-matrix', Astro.locals)
     ? periodMatrix({ ...(game.advBoxScoreSpans ?? {}), all: game.advBoxScore } as Record<string, any>, [game.teamInfo.away.id, game.teamInfo.home.id])
