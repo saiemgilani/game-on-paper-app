@@ -3,6 +3,22 @@
  * and that player's pairs, turned to read from his side. Nothing here aggregates: every number is the producer's row.
  */
 import type { OnOffRow, Rating, WowyRow } from '../resources/onOff';
+import { PRO_LEAGUES, type BasketballLeague } from './league';
+
+/**
+ * What the On − off half of the caption says about its rank (ACC-2026-0408): which of its ratings the producer ever ranks. From
+ * sdv-py _common/rate_gates.py ON_OFF_MIN_N, whose On − off gate counts the thinner of the on and off samples: every rating for
+ * the NBA (the net one needs 7,300 possessions each way), offense alone for the WNBA, none for college.
+ */
+const DIFF_RANKED: Record<BasketballLeague, string> = {
+    nba: 'On − off needs a large sample both with and without the player, so few players are ranked on it, and only late in the season',
+    wnba: 'On − off is ranked for ORtg only, late in the season; a WNBA season is too short to rank it for DRtg or Net',
+    mbb: 'On − off is never ranked: a college season is too short',
+    wbb: 'On − off is never ranked: a college season is too short',
+};
+/** The On/Off table's caption, the team page's and the player page's: `who` is ranked ("the player", or his name). */
+export const onOffCaption = (league: BasketballLeague, who: string, anySpan = false): string =>
+    `Per 100 possessions. A shaded rating is one ${who} is ranked on in the league, by percentile; a plain one has too few possessions to rank or is near the middle. ${DIFF_RANKED[league]}${anySpan && PRO_LEAGUES.includes(league) ? "; a † player's, over his time with the team, is never ranked" : ''}.`;
 
 /** One split of a pair: the team's minutes and net rating in it. */
 interface WowySide {

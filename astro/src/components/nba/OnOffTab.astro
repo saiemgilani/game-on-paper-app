@@ -7,7 +7,7 @@
 // neither. Every number is the producer's (sdv-db player_on_off / player_wowy).
 import { SELECT_NAV } from '../../utils/adminView';
 import { RATINGS, type OnOffRow, type Rating } from '../../resources/onOff';
-import { isShortTenure, ON_OFF_MIN_MINUTES, shownLines, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, type OnOffTab } from '../../utils/onOff';
+import { isShortTenure, ON_OFF_MIN_MINUTES, onOffCaption, shownLines, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, type OnOffTab } from '../../utils/onOff';
 import { fmtDate, fmtInt } from '../../nba/format';
 import { withParams } from '../../nba/links';
 import { generateColorRampValue, generateMarginalString } from '../../utils/misc';
@@ -61,7 +61,7 @@ const proSource = isNcaaDashboards(cfg.league) ? null : cfg.statsSourceLabel;
       {rows.length === 0 ? (<p class="text-muted" id="on-off-few">No {teamName} player has {ON_OFF_MIN_MINUTES} minutes on the floor in {label} yet. <a href={allHref}>Show all</a></p>) : (
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0" id="on-off-table">
-          <caption class="small text-muted">Per 100 possessions. Shading by league percentile where the player is ranked (on and on − off); a plain cell is below the rank gate{anySpan ? ", or a † player's on − off over his time with the team" : ''}.</caption>
+          <caption class="small text-muted">{onOffCaption(cfg.league, "the player", anySpan)}</caption>
           <thead>
             <tr>
               <td colspan="4"></td>

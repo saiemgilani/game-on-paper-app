@@ -55,7 +55,7 @@ import { FLAGS } from '../src/utils/features';
 import { bballOnly } from './helpers/flags';
 import { playerNames } from '../src/utils/lineups';
 import { generateColorRampValue } from '../src/utils/misc';
-import { isShortTenure, ON_OFF_MIN_MINUTES, parseWowy, shownLines, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, wowyLines, type OnOffTab as Tab } from '../src/utils/onOff';
+import { isShortTenure, ON_OFF_MIN_MINUTES, onOffCaption, parseWowy, shownLines, shownPlayers, sideValue, usesSpan, WOWY_MIN_MINUTES, wowyLines, type OnOffTab as Tab } from '../src/utils/onOff';
 import { fmtInt as fmtIntT } from '../src/nba/format';
 import { withoutRoot } from './helpers/astroRoot';
 
@@ -227,6 +227,22 @@ const render = (league: 'nba' | 'mbb', data: Tab) =>
     container.renderToString(OnOffTab, { props: { data, season: 2025, current: 2026, basePath: BASE, teamName: 'Team' }, locals: { league } as App.Locals });
 const rowsOf = (html: string, id: string) => html.split(`id="${id}"`)[1].split('<tbody>')[1].split('</tbody>')[0].match(/<tr/g)?.length ?? 0;
 const NBA_TAB = (all = false) => tabOf(NBA, playerNames(NBA_NAMES, []), null, all);
+
+describe('the caption (ACC-2026-0408)', () => {
+    test("each league's says which On − off ratings are ever ranked", () => {
+        expect(onOffCaption('nba', 'the player')).toContain('few players are ranked on it, and only late in the season.');
+        expect(onOffCaption('wnba', 'the player')).toContain('On − off is ranked for ORtg only');
+        for (const lg of ['mbb', 'wbb'] as const) {
+            expect(onOffCaption(lg, 'the player')).toContain('On − off is never ranked');
+            expect(onOffCaption(lg, 'the player', true)).toBe(onOffCaption(lg, 'the player')); // nothing left for the † clause to say
+        }
+        expect(onOffCaption('nba', 'the player', true)).toMatch(/; a † player's, over his time with the team, is never ranked\.$/);
+    });
+    test('the section shows it', async () => {
+        expect(await render('nba', NBA_TAB())).toContain(`<caption class="small text-muted">${onOffCaption('nba', 'the player')}</caption>`);
+        expect(await render('mbb', tabOf(MBB, playerNames([], MBB_NAMES), null, true))).toContain('On − off is never ranked: a college season is too short.');
+    });
+});
 
 describe('OnOffTab', () => {
     test("Minnesota: one row per player, the producer's ratings, shaded only where ranked, the whole-season note", async () => {

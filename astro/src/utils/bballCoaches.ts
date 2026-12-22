@@ -40,6 +40,34 @@ export const BBALL_COACH_UNCREDITED: Record<BballCoachLeague, string> = {
     wbb: 'about 1%',
 };
 
+/**
+ * The seasons on the boards whose teams played fewer games than a normal year's (or different numbers of them), said under the
+ * heading so a short G column reads as the season's, not the coach's (ACC-2026-0405). Keyed by the season's end year.
+ */
+const COLLEGE_SHORT_SEASONS: Record<number, string> = {
+    2020: 'The 2019-20 season was cut short in March 2020: the NCAA tournament was not played.',
+    2021: 'The 2020-21 season started late and many games were cancelled, so teams played very different numbers of games.',
+};
+const BBALL_SHORT_SEASONS: Record<BballCoachLeague, Record<number, string>> = {
+    nba: {
+        1999: 'The 1998-99 season was shortened to 50 games a team by the lockout.',
+        2012: 'The 2011-12 season was shortened to 66 games a team by the lockout.',
+        2020: 'The 2019-20 season was suspended in March 2020 and shortened, so teams played different numbers of games.',
+        2021: 'The 2020-21 season was shortened to 72 games a team.',
+    },
+    wnba: { 2020: 'The 2020 season was shortened to 22 games a team.' },
+    mbb: COLLEGE_SHORT_SEASONS,
+    wbb: COLLEGE_SHORT_SEASONS,
+};
+export const bballShortSeason = (league: BballCoachLeague, season: number | null): string | null =>
+    (season === null ? null : BBALL_SHORT_SEASONS[league][season] ?? null);
+
+/** The G cell: a season's games coached out of the team's (`70 of 72`), a career's games alone. */
+export function bballCoachGames(row: CoachRow): string {
+    const games = numericValue(row, 'games'), team = numericValue(row, 'team_games');
+    return games === null ? '—' : team === null ? String(games) : `${games} of ${team}`;
+}
+
 /** Who names the head coach and what a coach-season covers: the staff files per game for the pros, the NCAA card for college. */
 export function bballCoachSourcing(league: BballCoachLeague): { scope: string; source: string; college: boolean; empty: string } {
     return COLLEGE_COACH_LEAGUES.includes(league)

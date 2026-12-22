@@ -21,8 +21,8 @@ afterAll(() => { vi.unstubAllGlobals(); expect(fetched).toEqual([]); });
 
 const gz = (name: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}.json.gz`, import.meta.url))).toString());
 const PC = gz('player-compare') as Record<'nbaImpact' | 'nbaWar' | 'nbaSeasonPlayers' | 'nbaMultiTeam' | 'mbbSeasonPlayers', any[]>;
-const PI = gz('player-impact') as Record<'mbbTeam', any[]>;
-const PW = gz('player-war') as Record<'mbbTeam', any[]>;
+const PI = gz('player-impact') as Record<'wnba' | 'mbbTeam' | 'wbbTeam', any[]>;
+const PW = gz('player-war') as Record<'wnba' | 'mbbTeam' | 'wbbTeam', any[]>;
 const fx = (path: string) => JSON.parse(readFileSync(new URL(`./fixtures/${path}.json`, import.meta.url)).toString());
 
 const MPJ = 1629008;
@@ -309,6 +309,30 @@ describe('the page', () => {
         expect(cells(card(mbb, SWAIN), 'impact').map(([label]) => label)).toEqual(['BPM', 'BPM off', 'BPM def']);
         expect(card(mbb, SWAIN)).toMatch(note);
     });
+    // NM-0290: the same two viewers in the women's leagues, on their own impact and WAR rows (A'ja Wilson; South Carolina's
+    // Edwards and Johnson). No women's season rows are captured with these players, so the season read is empty but for one
+    // stand-in row each, which only names the card.
+    for (const [lg, season, ids, impact, war] of [['wnba', 2025, [1628932], PI.wnba, PW.wnba], ['wbb', 2026, [5239100, 4433797], PI.wbbTeam, PW.wbbTeam]] as const) {
+        test(`${lg}: the Plus note shows on every card without Plus, and on none with it`, async () => {
+            feed.seasonRows = () => ids.map((id) => ({ ...(lg === 'wbb' ? PC.mbbSeasonPlayers : PC.nbaSeasonPlayers)[0], person_id: id }));
+            reads.impact.mockImplementation(async (_l: string, _s: number, id: number) => byId(impact, id));
+            reads.war.mockImplementation(async (_l: string, _s: number, id: number) => byId(war, id));
+            const note = /data-compare-plus>RAPM, WAR and the rest of the impact family come with <a href="\/pricing#plus">GoP Plus<\/a>\.<\/p>/;
+            try {
+                const free = await render(lg, `?ids=${ids.join(',')}&season=${season}`, on({ 'gop-plus': true }));
+                for (const id of ids) {
+                    expect(card(free, id).split(note), String(id)).toHaveLength(2);
+                    expect(cells(card(free, id), 'impact').map(([label]) => label)).toEqual(['BPM', 'BPM off', 'BPM def']);
+                    expect(cells(card(free, id), 'value')).toEqual([]);
+                }
+                const plus = await render(lg, `?ids=${ids.join(',')}&season=${season}`, { ...on({ 'gop-plus': true }), plus: true });
+                expect(plus).not.toContain('data-compare-plus');
+                for (const id of ids) expect(cells(card(plus, id), 'value')[0][2]).toContain(byId(war, id)[0].war.toFixed(1));
+            } finally {
+                feed.seasonRows = (league: string) => (league === 'mbb' ? PC.mbbSeasonPlayers : PC.nbaSeasonPlayers);
+            }
+        });
+    }
     test("MBB, no ?season=: each player's latest season; Texas cards, player_value BPM and player_war WAR (#48 for Swain)", async () => {
         const page = await render('mbb', `?ids=${SWAIN},${MARK}`);
         expect(page).toMatch(/<option value="\/mbb\/players\/compare\?ids=4848625,4432243" selected[^>]*>Latest<\/option>/);

@@ -270,6 +270,8 @@ describe('the section', () => {
         expect(shaded.sort()).toEqual((want as string[]).sort());
         expect(html).toContain('stats.nba.com counts the off side only while the player was on the roster');
         expect(html).toContain("So on plus off is always the team's whole season.");
+        expect(html).toContain('A shaded rating is one Anthony Edwards is ranked on in the league, by percentile;');
+        expect(html).toContain('so few players are ranked on it, and only late in the season.</caption>');
         expect(html).not.toMatch(/undefined|NaN/);
     });
     test('top partners: five rows, named and linked from the season rows; an id with no name reads as #<id>', async () => {
