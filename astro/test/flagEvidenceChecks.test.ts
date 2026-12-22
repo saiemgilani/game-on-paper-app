@@ -346,11 +346,11 @@ describe('beaconErrors', () => {
     });
 });
 
-test('the recorded admin login bounce needs owner evidence, and errors stay blocking', () => {
-    const route = '/admin/login';
-    const load = { final: route, status: 200, errors: [] };
+test.each(['/admin/login', '/admin/access?admin_view=preview'])('the %s bounce needs owner evidence, and errors stay blocking', route => {
+    const load = { final: '/admin/login', status: 200, errors: [] };
     expect(ownerLoginRedirect(route, load)).toBe(true);
     for (const problem of [{ status: 403 }, { status: 500 }, { final: '/preview/admin/login' }, { final: 'another origin' },
+        { final: '/pricing' }, { final: '/admin/access' }, { final: '/preview/admin/access' },
         { error: 'timeout' }, { errors: ['uncaught'] }, { blocked: true }]) {
         expect(ownerLoginRedirect(route, { ...load, ...problem })).toBe(false);
     }

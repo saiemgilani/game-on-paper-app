@@ -1,3 +1,5 @@
+import { ownerRoute } from './flag-evidence-checks.mjs';
+
 // The preview is never cached. The public half of a comparison can legitimately
 // serve a previous build, so only preview document responses identify the run.
 export function deploymentTracker(commit, base, onConflict) {
@@ -10,6 +12,7 @@ export function deploymentTracker(commit, base, onConflict) {
         onConflict({ commit, route, versions: [...seen] });
     }
     return {
+        get conflicted() { return conflict; },
         observe(route, response) {
             if (!response || !response.request().isNavigationRequest()) return;
             const url = new URL(response.url());
@@ -17,7 +20,7 @@ export function deploymentTracker(commit, base, onConflict) {
             if (!sameOrigin || !/^\/preview(?:\/|$)/.test(url.pathname)) {
                 // Only the admin guard intentionally leaves preview. Never
                 // count a rejected preview cookie's public page as evidence.
-                if (response.status() === 200 && !(sameOrigin && route === '/admin/login' && url.pathname === route)) {
+                if (response.status() === 200 && !(sameOrigin && ownerRoute(route) && url.pathname === '/admin/login')) {
                     superseded(route);
                 }
                 return;

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { breakdownColumns } from '../src/utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS } from '../src/utils/specialTeamsPhase';
@@ -28,8 +29,9 @@ test('route samples only augment declared table reads and always bound the query
 
 test('wrong rows and bad metrics cannot certify a sample, and values stay private', async () => {
     const sample = FLAG_EVIDENCE['cfb-luck'].samples![0];
-    const row = { season: 2025, team_id: 333, luck_fumble_rec_pct_off: 0.38461538461538464,
-        luck_fumble_rec_pct_def: 0.5625, luck_opp_fg_pct_def: 0.7894736842105263 };
+    const season: Record<string, unknown>[] = JSON.parse(readFileSync(new URL('./fixtures/cfb-luck.json', import.meta.url), 'utf8')).data[2025];
+    const row = season.find(r => r.team_id === 333)!;
+    expect(sample.columns).toEqual(expect.arrayContaining(['luck_fumble_rec_pct_off_rank', 'luck_opp_fg_pct_def_rank']));
     const check = (data: unknown[]) => checkSample(api, sample, async () => ({ status: 200, body: { data } }));
     const rejected = await checkSample(api, sample, async () => ({
         status: 400, body: { detail: "unknown select column(s) ['luck_fumble_rec_pct_off', 'luck_fumble_rec_pct_def', 'luck_opp_fg_pct_def']" },
@@ -41,7 +43,7 @@ test('wrong rows and bad metrics cannot certify a sample, and values stay privat
     expect(good.status).toBe('pass');
     expect(JSON.stringify(good)).not.toContain('0.384615');
     for (const data of [[], [{ ...row, season: 2024 }], [{ ...row, team_id: 1 }],
-        [{ ...row, luck_opp_fg_pct_def: null }], [{ ...row, luck_fumble_rec_pct_off: 'NaN' }]]) {
+        [{ ...row, luck_opp_fg_pct_def: 79 }], [{ ...row, luck_opp_fg_pct_def: null }], [{ ...row, luck_fumble_rec_pct_off: 'NaN' }]]) {
         expect((await check(data)).status).toBe('fail');
     }
 });

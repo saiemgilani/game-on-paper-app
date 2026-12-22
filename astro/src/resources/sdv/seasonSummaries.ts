@@ -3,7 +3,8 @@ import { SDV_RADAR_COLUMNS, SDV_TEAM_CARD_COLUMNS, SDV_TEAM_METRIC_CATEGORIES } 
 import { LEAGUES, type League, leagueSource, teamCategoriesFor } from '../../utils/league';
 import type { SDVPlayerSummary, SDVTeamSummary } from './summaries';
 import { isEspnAthleteId, isGsisId } from '../../utils/players';
-import { requestTable, type SdvPin } from './transport';
+import { SDVRequestError } from './response';
+import { readTable, requestTable, type SdvPin } from './transport';
 
 const SDV_MAX_LOOKBACK_YEAR = 2004;
 
@@ -85,6 +86,51 @@ export async function retrieveTeamSummaries({ season, week, fbs_class, category,
     ];
     payload.select = selected.join(',');
     payload.limit = '150';
+
+    // Until sdv-db #442 deploys, only the full season row contains the Luck columns.
+    // Keep strict reads, other boards and arbitrary column lists on the projected API.
+    if (league === 'cfb' && category === 'luck' && season && !week && !team_id && !fbs_class && !columns && !strict
+        && !withGames && extraColumns.every(k => metrics.some(m => k === m + '_n'))) {
+        const source = leagueSource('cfb');
+        const started = Date.now();
+        const result = await readTable<SDVTeamSummary>(endpoint, {
+            source, query: new URLSearchParams(payload), cacheTTL: 60 * 60 * 24 * 3, timeoutMs, pin,
+        });
+        if (result.kind === 'rows' || result.kind === 'empty') return result.body.data;
+        const { error } = result;
+        if (!(error instanceof SDVRequestError && error.status === 400 && /unknown select column.*luck_/i.test(error.message))) {
+            console.error('CFB Luck projection failed', error);
+            return [];
+        }
+        const budget = () => (timeoutMs ?? 5000) - (Date.now() - started);
+        const remaining = budget();
+        if (remaining <= 0) return [];
+        // An unprojected page may truncate even when count matches the returned rows.
+        // Require the same complete roster as the cheap, independently projected season.
+        const roster = await requestTable<{ team_id: number | string }>(endpoint, {
+            source, query: new URLSearchParams({ season: String(season), limit: '150', select: 'team_id,season' }),
+            cacheTTL: 60 * 60, timeoutMs: remaining, pin,
+            checkTable: ({ data, count, next }) => next === null && count === data.length && data.length < 150 &&
+                data.every(row => row.season === season && Number.isSafeInteger(Number(row.team_id)) && Number(row.team_id) > 0),
+        });
+        const teams = new Set(roster.data.map(row => String(row.team_id)));
+        const timeLeft = budget();
+        if (!teams.size || teams.size !== roster.data.length || timeLeft <= 0) return [];
+        // One bounded season only. Preserve the broken pin, and project before anything reaches the view.
+        const full = await requestTable<SDVTeamSummary & Record<string, unknown>>(endpoint, {
+            source, query: new URLSearchParams({ season: String(season), limit: '150' }),
+            cacheTTL: 60 * 60, timeoutMs: timeLeft, pin,
+            checkTable: ({ data, count, next }) => next === null && count === data.length && data.length === teams.size &&
+                new Set(data.map(row => String(row.team_id))).size === teams.size &&
+                data.every(row => teams.has(String(row.team_id)) && row.season === season &&
+                selected.every(k => Object.hasOwn(row, k)) && metrics.every(k => row[k] === null ||
+                    (typeof row[k] === 'number' && row[k] >= 0 && row[k] <= 1))),
+        });
+        return full.data.map(row => ({
+            pos_team: row.pos_team, team_id: row.team_id, season: row.season, conference: row.conference, division: row.division,
+            fbs_class: row.fbs_class, ...Object.fromEntries([...rankedColumns, ...extraColumns].map(k => [k, row[k]])),
+        }));
+    }
 
     const content = await requestTable<SDVTeamSummary>(endpoint, {
         source: leagueSource(league), query: new URLSearchParams(payload),

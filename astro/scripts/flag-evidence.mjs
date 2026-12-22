@@ -24,6 +24,7 @@ import { createHash } from 'node:crypto';
 // reading only seeded sources is graded, and one reading any other KV or R2 source leaves E2 not measured.
 import { flagSource } from './lib/flag-sources.mjs';
 import { execFileSync, execSync, spawn } from 'node:child_process';
+import { liveGame, reviewQueue, reviewSummary, routeOrder } from './lib/evidence-review.mjs';
 import { deploymentTracker } from './lib/evidence-deployment.mjs';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { freemem, tmpdir } from 'node:os';
@@ -37,7 +38,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -68,10 +69,10 @@ const vite = await createServer({
     root: ASTRO, configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false },
     resolve: { alias: { 'cloudflare:workers': join(ASTRO, 'test/stubs/cloudflare-workers.ts') } },
 });
-let FLAG_EVIDENCE, FLAGS, UNKNOWN, API;
+let FLAG_EVIDENCE, FLAGS, UNKNOWN, API, flagGroups;
 try {
     ({ FLAG_EVIDENCE, UNKNOWN } = await vite.ssrLoadModule('/src/utils/flagEvidence.ts'));
-    ({ FLAGS } = await vite.ssrLoadModule('/src/utils/features.ts'));
+    ({ FLAGS, flagGroups } = await vite.ssrLoadModule('/src/features/flags/registry.ts'));
     API = new URL('.', (await vite.ssrLoadModule('/src/utils/league.ts')).LEAGUES.cfb.sdvApiBase).toString();
 } finally { await vite.close(); }
 
@@ -86,7 +87,25 @@ if (opt.flags && !flags.length) { console.error('No preview flags selected'); pr
 // none left in preview (all promoted): an empty index, so the published set empties too
 if (!flags.length) say('no preview flag to check');
 const entries = Object.fromEntries(flags.map((f) => [f, FLAG_EVIDENCE[f]]));
-const routes = [...new Set(flags.flatMap((f) => entries[f].routes))];
+let liveRoute = null;
+if (entries['bball-latest-strip'] && !opt['no-browser']) {
+    // This endpoint is public. Do not use getJson, whose default is the Data API credential.
+    try {
+        const score = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard', { signal: AbortSignal.timeout(5000) });
+        if (score.ok) liveRoute = liveGame(await score.json());
+    } catch { say('No live schedule available for the latest strip'); }
+    const strip = entries['bball-latest-strip'];
+    if (strip.routes.includes(liveRoute)) liveRoute = null;
+    if (liveRoute) entries['bball-latest-strip'] = { ...strip, routes: [liveRoute, ...strip.routes] };
+}
+const digest = (f) => createHash('sha256').update(JSON.stringify(FLAG_EVIDENCE[f])).digest('hex');
+// Order work only. Never reuse measurements from another deployment.
+const previous = process.env.FLAG_EVIDENCE_PREVIOUS;
+const last = previous && existsSync(previous) ? JSON.parse(readFileSync(previous, 'utf8')).flags : {};
+const changed = flags.filter(f => last?.[f]?.manifestDigest !== digest(f));
+const routes = routeOrder(entries, changed);
+// The scheduled game may finish before a long page pass reaches it.
+if (liveRoute) routes.unshift(...routes.splice(routes.indexOf(liveRoute), 1));
 const stem = slugger(routes);
 say(`${flags.length} flags, ${routes.length} unique routes, base ${BASE}`);
 rmSync(OUT, { recursive: true, force: true });
@@ -176,7 +195,7 @@ function e1(flag) {
 
 // ---------------------------------------------------------------- E2, E3, E5: the pages
 const DEVICES = [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 800 }];
-const selectorOf = (flag) => (entries[flag].selector === undefined ? `[data-flag="${flag}"]` : entries[flag].selector);
+const selectorOf = (flag, route) => entries[flag].selectors?.[route] ?? (entries[flag].selector === undefined ? `[data-flag="${flag}"]` : entries[flag].selector);
 const flagsOn = Object.fromEntries(routes.map((r) => [r, flags.filter((f) => entries[f].routes.includes(r))]));
 const panels = new Map();
 const pages = {};   // route -> { preview: {device: load}, public: {device: load} }
@@ -295,7 +314,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         result.roots = {};
         for (const f of flagsOn[route]) {
             if (panelPath && !panelTier(f, route)) continue;
-            const sel = (panelPath || SEEDED) && panelTier(f, route) ? panelSelector(f) : selectorOf(f);
+            const sel = (panelPath || SEEDED) && panelTier(f, route) ? panelSelector(f) : selectorOf(f, route);
             result.roots[f] = sel === null ? null : await page.evaluate((s) => {
                 const root = document.querySelector(s);
                 if (!root) return { present: false };
@@ -308,7 +327,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         if (result.blocked) return result;
         // nor the pricing page a gated route was sent to: it would be published as the flag's page (E5 then reads incomplete)
         if (unentitled(route, result.final)) { result.shot_error = 'not taken: redirected to /pricing, needs an entitlement the job does not hold'; return result; }
-        if (route === '/admin/login') {
+        if (ownerRoute(route)) {
             result.shot_error = 'not taken: owner verification required';
             return result;
         }
@@ -441,6 +460,7 @@ async function runBrowser() {
             if (probe.blocked) { fallbackReason = whyFallBack({ loads: [probe], bypass: !!BYPASS }); return; }
         }
         await pool(routes, POOL, async (route, k) => {
+            if (deployment?.conflicted) return;
             pages[route] = { preview: {}, public: {} };
             for (const surface of ['preview', 'public']) {
                 for (const d of DEVICES) pages[route][surface][d.name] = await loadWithRetry(browser, route, d, surface);
@@ -459,6 +479,7 @@ async function runBrowser() {
         });
     } finally { await browser.close(); }
 
+    if (deployment?.conflicted) return;
     const previewLoads = routes.flatMap((r) => Object.values(pages[r].preview));
     // public loads too: their screenshots are E5's other half
     const allLoads = routes.flatMap((r) => [...Object.values(pages[r].preview), ...Object.values(pages[r].public)]);
@@ -466,12 +487,13 @@ async function runBrowser() {
     if (!LOCAL && (fallbackReason = whyFallBack({ loads: allLoads, bypass: !!BYPASS }))) return;
     // a challenge page keeps its /preview URL, so a blocked load never counts as reaching the surface
     const previewOk = previewLoads.filter((l) => !l.blocked && onPreview(l.final));
-    if (previewLoads.length && !previewOk.length && routes.some(r => r !== '/admin/login')) {
+    if (previewLoads.length && !previewOk.length && routes.some(r => !ownerRoute(r))) {
         console.error(LOCAL ? 'the local build refused every preview load: does ADMIN_PASS match its .dev.vars?' : 'production refused every preview load: is ADMIN_PASS the deployed one?');
         process.exit(1);
     }
 
     writeCards(); // E1, E2, E4-E6 survive whatever happens to the Lighthouse phase
+    if (deployment?.conflicted) return;
 
     const cli = findLighthouse();
     const tmp = mkdtempSync(join(tmpdir(), 'flag-evidence-'));
@@ -518,6 +540,7 @@ async function runBrowser() {
     try {
         if (!cli) throw new Error('lighthouse not installed');
         for (const [k, path] of paths.entries()) {
+            if (deployment?.conflicted) return;
             if (Date.now() > DEADLINE) { measured[path] = { error: 'not measured: the run reached its deadline', runs: 0, outOfTime: true }; continue; }
             // Lighthouse sees a status, never a body: a 403 the page phase already read as the site's own is the page's
             // answer, not Cloudflare's
@@ -529,7 +552,7 @@ async function runBrowser() {
                 measured[path] = { error: 'not measured: needs an entitlement the job does not hold (redirected to /pricing)', runs: 0, entitlement: true };
                 continue;
             }
-            if (path === '/admin/login') {
+            if (ownerRoute(path)) {
                 measured[path] = { error: 'not measured: admin login requires owner verification', runs: 0, unmeasured: true };
                 continue;
             }
@@ -554,6 +577,7 @@ async function runBrowser() {
                 }
                 runs.push(run);
             }
+            if (deployment?.conflicted) return;
             const ok = runs.filter((r) => !r.error);
             measured[path] = ok.length
                 ? { cls: median(ok.map((r) => r.cls)), lcp: median(ok.map((r) => r.lcp)), runs: ok.length }
@@ -601,7 +625,7 @@ function noticeNote(loads) {
 
 function e2(flag) {
     if (opt['no-browser']) return { status: undefined, reason: 'not run (--no-browser)', loads: [] };
-    const sel = selectorOf(flag);
+    const sel = selectorOf(flag, null);
     const loads = entries[flag].routes.flatMap((r) => DEVICES.map((d) => {
         const tier = panelTier(flag, r);
         const paid = tier && panels.get(r + ':' + d.name);
@@ -611,23 +635,23 @@ function e2(flag) {
         if (tier && !paid && !SEEDED) problems.push(`needs a verified ${tier} test session`);
         if (l.blocked) return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: Cloudflare answered HTTP ${l.status}`], errors: [] };
         // a Pro or Plus page without the entitlement is the pricing page: nothing on it speaks for the flag
-        if (!l.error && !l.errors?.length && l.status === 200 && unentitled(r, l.final)) {
+        if (!ownerRoute(r) && !l.error && !l.errors?.length && l.status === 200 && unentitled(r, l.final)) {
             return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: needs an entitlement the job does not hold (redirected to ${l.final})`], errors: [] };
         }
-        if (flag === 'admin-accounts' && ownerLoginRedirect(r, l)) {
+        if (ownerLoginRedirect(r, l)) {
             return { route: r, device: d.name, http: l.status, ok: null,
                 problems: ['not measured: preview redirects to admin login by design; owner verification required'], errors: [] };
         }
         if (l.error) problems.push(`navigation failed: ${l.error}`);
         else {
             if (l.status !== 200) problems.push(`HTTP ${l.status}`);
-            if (flag === 'admin-accounts') problems.push('expected the owner login redirect to /admin/login');
+            if (ownerRoute(r)) problems.push('expected the owner login redirect to /admin/login');
             else if (!onPreview(l.final)) problems.push(`left the preview surface for ${l.final}`);
             if (flag === 'nba-team-cap-sheet' && l.status === 404) {
                 problems.push('verify NBA_CAP_DATA_TOKEN access, the current release and the requested team');
             }
             if (l.errors?.length) problems.push(`${l.errors.length} console errors: ${l.errors[0]}`);
-            if (sel !== null && !root?.present) problems.push(`no ${(paid || SEEDED) && tier ? panelSelector(flag) : sel}`);
+            if (sel !== null && !root?.present) problems.push(`no ${(paid || SEEDED) && tier ? panelSelector(flag) : selectorOf(flag, r)}`);
             if (tier && root?.present && !root.tables) problems.push('panel rendered without its data table');
             if (root?.tables && !root.rows) problems.push('a table with no rows');
         }
@@ -638,13 +662,16 @@ function e2(flag) {
             ...(l.shot_error ? { shot_error: l.shot_error } : {}),
             ...(l.root_retry?.missing.includes(flag) ? { root_retry: l.root_retry } : {}) };
     }));
+    if (flag === 'bball-latest-strip' && !liveRoute && !loads.some(l => l.ok === false)) {
+        return { status: undefined, reason: 'not measured: no live NBA game on the schedule, only the final control was checked', loads };
+    }
     const bad = loads.filter((x) => x.ok === false);
     const blocked = loads.filter((x) => x.ok === null);
     const describe = (xs) => xs.map((x) => `${x.route} @ ${x.device}: ${x.problems.join(', ')}`).join('; ');
     // a local build's KV and R2 hold only the fixtures: a page reading any other source fails only on a broken request,
     // else it is not measured
     const stores = LOCAL ? localStores(entries[flag], SEEDED ? SEEDED_SOURCES : []) : [];
-    if (stores.length && flag !== 'admin-accounts') return { ...gradeLocalStoreLoads(loads, stores), loads };
+    if (stores.length && !entries[flag].routes.some(ownerRoute)) return { ...gradeLocalStoreLoads(loads, stores), loads };
     // a pass that read the fixtures says so, so it never reads as a pass on real store data
     const onFixtures = SEEDED && (entries[flag].sources ?? []).some((x) => SEEDED_SOURCES.includes(x)) ? ' (against synthetic store fixtures)' : '';
     return {
@@ -741,6 +768,7 @@ const deployment = LOCAL || opt['no-browser'] ? null : deploymentTracker(commit,
     say('Production deployment changed or could not be verified. Retaining the previously published evidence.');
 });
 let index;
+const cards = new Map();
 function writeCards() {
 // the top level describes this run only: a partial run's publish merges its flags into an index other runs wrote,
 // so each flags[] entry carries its own method, note and reason
@@ -757,18 +785,22 @@ for (const flag of flags) {
         // the admin Flags tab recomputes this with the gates' and notes' real state (verdictDigest)
         verdict_digest: verdictDigest(checks, checks.E6.prs, null, gates, METHOD),
     };
+    cards.set(flag, card);
     mkdirSync(join(OUT, flag), { recursive: true });
     writeFileSync(join(OUT, flag, 'evidence.json'), JSON.stringify(card, null, 1) + '\n');
     // per flag, so a partial run's merged index never makes an untouched flag look fresh
     // method, note and reason per flag: a partial run merges these entries into an index other runs wrote
-    const manifestDigest = createHash('sha256').update(JSON.stringify(entries[flag])).digest('hex');
+    const manifestDigest = digest(flag);
     index.flags[flag] = { ...served, generated_at, commit, manifestDigest, method: METHOD, ...methodNote, summary: card.summary, routes: entries[flag].routes, automated_state: card.automated_state, statuses: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v.status ?? null])), verdict_digest: card.verdict_digest };
 }
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 1) + '\n');
+const queue = reviewQueue(cards.values(), flagGroups);
+writeFileSync(join(OUT, 'review.json'), JSON.stringify({ generated_at, commit, method: METHOD, ...queue }, null, 1));
+return queue;
 }
 if (opt['no-browser']) lighthouseDone = true; // E3 then says 'not run (--no-browser)'
 else await runBrowser();
-if (fallbackReason && existsSync(join(OUT, 'superseded.json'))) {
+if (existsSync(join(OUT, 'superseded.json'))) {
     // Never clear a production conflict or replace prior cards via a local rerun.
     process.exit(0);
 }
@@ -779,8 +811,8 @@ if (fallbackReason) {
     rmSync(OUT, { recursive: true, force: true });
     process.exit(FALLBACK_EXIT);
 }
-writeCards();
-
+const queue = writeCards();
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, reviewSummary(index, queue));
 const counts = Object.values(index.flags).reduce((c, f) => ({ ...c, [f.automated_state]: (c[f.automated_state] ?? 0) + 1 }), {});
 say(`wrote ${flags.length} cards to ${relative(process.cwd(), OUT) || '.'}: ${JSON.stringify(counts)}`);
 if (process.env.GITHUB_STEP_SUMMARY) {

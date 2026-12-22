@@ -11,7 +11,11 @@ export const basketball = {
     },
     'wnba': {
         // the player page and the board's Season vs Current view carry 'wnba-current-impact' ('on' since NM-0434)
-        leagues: ['wnba'], routes: ['/wnba', '/wnba/teams', WNBA_PLAYER, '/wnba/leaderboards?season=2026&impact=current'], reads: namespace('wnba'),
+        leagues: ['wnba'], routes: ['/wnba', '/wnba/teams', WNBA_PLAYER, '/wnba/leaderboards?season=2026&board=impact&impact=current'], reads: namespace('wnba'),
+        selectors: {
+            [WNBA_PLAYER]: '#impact-table:has(tr[data-flag="wnba-current-impact"] td:not(:empty))',
+            '/wnba/leaderboards?season=2026&board=impact&impact=current': 'body:has(#lb-impact option[data-flag="wnba-current-impact"]:checked) #lb-table[data-board="impact"]',
+        },
         sources: ['processor: GET /wnba/<id>/process'],
         gates: [BASKETBALL_SIGNOFF], prs: [332], evidence: [595],
     },
@@ -399,6 +403,7 @@ export const basketball = {
     },
     'bball-latest-strip': {
         leagues: BB, routes: [NBA_FINAL], reads: [], sources: ['the page\'s own plays; refetches the page every 30 s while live'], prs: [470],
-        gates: ['live-game-check'], todo: 'renders only on a live game: the sample page is a final, so P3 needs a live game id',
+        selectors: { [NBA_FINAL]: 'body:not(:has([data-flag="bball-latest-strip"])) #players-panel' },
+        gates: ['live-game-check'], todo: 'Verify the live strip and refresh cadence during a live NBA game. A final checks absence only.',
     },
 } satisfies Partial<Record<FlagName, FlagEvidence>>;
