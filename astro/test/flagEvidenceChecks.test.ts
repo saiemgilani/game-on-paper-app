@@ -3,7 +3,7 @@ import { PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/utils/plus';
 import { USAGE_FIRST_SEASON } from '../src/utils/usageBoard';
 import {
     automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, panelResult, panelSessionPath, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, panelCookie, panelResult, panelSelector, panelSessionPath, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -32,6 +32,19 @@ describe('flag evidence checks', () => {
         }
         expect(panelSessionPath(base, 'other', 'pro', game)).toBeNull();
         expect(panelSessionPath(base + '.invalid', 'nfl-props', 'pro', game)).toBeNull();
+    });
+
+    test('paid checks target the data and keep the cookie host-only and path-bound', () => {
+        expect(panelSelector('bball-lines')).toBe('#lines-body');
+        expect(panelSelector('bball-props')).toBe('#player-props');
+        expect(panelSelector('nfl-props')).toBe('#player-props');
+        expect(panelSelector('nba-team-cap-sheet')).toBe('#nba-cap-grid');
+        const path = '/preview/nba/game/401909088';
+        const cookie = panelCookie(path, 'test');
+        expect(cookie).toMatchObject({ url: 'https://gameonpaper.com' + path, path, secure: true, httpOnly: true });
+        expect(cookie).not.toHaveProperty('domain');
+        const load = panelResult({ blocked: true, status: 403 }, '/nba/game/401909088');
+        expect(fallbackReason({ loads: [load] })).toContain(path);
     });
 
     test('the paid probe keeps counts and failures without publishing page or console content', () => {

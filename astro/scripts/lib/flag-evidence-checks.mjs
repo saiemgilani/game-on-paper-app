@@ -325,6 +325,20 @@ export function panelSessionPath(base, flag, opens, route) {
     return '/preview' + route;
 }
 
+export function panelSelector(flag) {
+    if (flag === 'nba-team-cap-sheet') return '#nba-cap-grid';
+    if (flag === 'bball-lines') return '#lines-body';
+    if (flag === 'bball-props' || flag === 'nfl-props') return '#player-props';
+    return null;
+}
+
+// Chromium accepts a host-only URL together with an exact cookie path.
+// Playwright's addCookies(url) alone would infer the parent directory.
+export function panelCookie(path, value) {
+    return { name: 'gop_pro', value, url: 'https://gameonpaper.com' + path, path,
+        secure: true, httpOnly: true, sameSite: 'Lax' };
+}
+
 export function onPreview(path) {
     return path === '/preview' || !!path?.startsWith('/preview/');
 }
@@ -332,7 +346,9 @@ export function onPreview(path) {
 // Only counts and fixed diagnostics can leave the private browser context.
 export function panelResult(load, route) {
     return {
+        url: 'https://gameonpaper.com/preview' + route, // requested path for the challenge diagnostic
         status: load.status, blocked: load.blocked, roots: load.roots,
+        ...(load.root_retry ? { root_retry: { missing: load.root_retry.missing } } : {}),
         final: load.final === '/preview' + route ? load.final : 'unexpected destination',
         error: load.error ? 'paid page did not load' : undefined,
         errors: (load.errors ?? []).map(() => 'paid page console error'),
