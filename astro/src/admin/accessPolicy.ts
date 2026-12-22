@@ -1,0 +1,122 @@
+import { isFeatureEnabled, isFlagLive, isPlusLaunched } from '../utils/features';
+import {
+    PRO_ADDONS, PRO_TIERS, isProTier, type ProAddon, type ProViewer,
+    hasProPanels, isOpenProPath, isProPath, proAllows,
+} from '../utils/pro';
+import {
+    isBasketballPath, isFootballPlayerPath, isPlusGatedPage, isPlusPath, plusTeamBoard, plusTeaserPage, teamBoardLive, usageTeaserDefault,
+    PLUS_TEAM_BOARDS, PLUS_NFL_TEAM_BOARDS, type PlusViewer,
+} from '../utils/plus';
+import { BASKETBALL_LEAGUES } from '../utils/league';
+
+export const audiences = ['guest', 'plus', ...PRO_TIERS] as const;
+export type Audience = typeof audiences[number];
+export const surfaces = ['public', 'preview', 'launch'] as const;
+export type Surface = typeof surfaces[number];
+export interface Selection { tier: Audience; surface: Surface; addons: ProAddon[] }
+
+// Only these reviewed, fixed GET pages may be rendered. File/API examples are policy checks only.
+// Never pass user-supplied paths, query strings, credentials or customer identifiers into a render.
+interface Sample { name: string; path: string; flags: string[]; matrixOnly?: boolean }
+const page = (name: string, path: string, ...flags: string[]): Sample => ({ name, path, flags });
+const policy = (name: string, path: string, ...flags: string[]): Sample => ({ name, path, flags, matrixOnly: true });
+
+export const samples: Sample[] = [
+    page('College glossary', '/glossary/'),
+    page('NFL glossary', '/nfl/glossary', 'nfl'),
+    page('College scoreboard', '/'),
+    page('NFL scoreboard', '/nfl', 'nfl'),
+    page('College game', '/game/401729745'),
+    page('NFL game', '/nfl/game/401873094', 'nfl'),
+    page('Pricing', '/pricing'),
+    page('Plus home', '/plus'),
+    page('Fourth downs', '/plus/fourth-downs'),
+    policy('Saved teams API', '/plus/api/teams'),
+    policy('Play export', '/plus/export/cfb/401729745/plays.csv'),
+    policy('Box score export', '/plus/export/nfl/401872922/box.csv', 'nfl'),
+    ...['', '/nfl'].flatMap(prefix => {
+        const flags = prefix ? ['nfl'] : [];
+        return [
+            page('Game finder', prefix + '/games/find', ...flags, 'game-finder'),
+            page('Season search', prefix + '/search/seasons', ...flags, 'stat-search'),
+            page('Career passing', prefix + '/all-time/players/passing', ...flags, 'all-time-leaderboards'),
+            page('Usage', prefix + '/year/2026/players/usage', ...flags, 'usage-leaderboard'),
+            page('Player chart', prefix + '/charts/builder?entity=player&category=passing', ...flags, 'chart-builder-v2', 'chart-builder-players'),
+            ...(prefix ? PLUS_NFL_TEAM_BOARDS : PLUS_TEAM_BOARDS).map(slug =>
+                page('Team board', prefix + '/year/2025/teams/' + slug, ...flags)),
+        ];
+    }),
+    page('NBA game', '/nba/game/401909088', 'nba'),
+    page('Nets cap sheet', '/nba/team/1610612751/cap', 'nba', 'nba-team-cap-sheet'),
+    ...BASKETBALL_LEAGUES.flatMap(lg => [
+        page('Game finder', '/' + lg + '/games/find', lg, 'game-finder'),
+        page('Season search', '/' + lg + '/search/seasons', lg, 'bball-season-search'),
+        page('League shots', '/' + lg + '/shots', lg, 'bball-league-shots'),
+        ...['value', 'poe', 'lineups', 'impact'].map(board =>
+            page('Leaderboard', '/' + lg + '/leaderboards?board=' + board, lg, 'bball-leaderboards-v2',
+                ...(['value', 'poe'].includes(board) ? ['bball-war-boards'] : []))),
+    ]),
+    page('Pro home', '/pro'),
+    page('Methodology', '/pro/methodology'),
+    page('Player comparison', '/pro/compare'),
+    page('Teams', '/pro/teams'),
+    page('Rosters', '/pro/rosters'),
+    page('Position groups', '/pro/positions'),
+    page('Market', '/pro/market'),
+    page('Role reports', '/pro/roles'),
+    page('Odds', '/pro/odds', 'pro-odds'),
+    policy('Portal board', '/pro/portal'),
+    policy('Saved board', '/pro/board'),
+    policy('Player export', '/pro/export'),
+    policy('Program report', '/pro/roles/team/333'),
+    policy('Player report', '/pro/roles/player/4433971'),
+    policy('PFF download', '/pro/file/pro/2025/players/4433971.pff.pdf'),
+    policy('Coach dossier', '/pro/file/pro/coaches/report.pdf'),
+];
+
+export function selection(query: URLSearchParams): Selection | undefined {
+    const tier = audiences.find(t => t === (query.get('tier') ?? 'guest'));
+    const surface = surfaces.find(s => s === (query.get('surface') ?? 'preview'));
+    if (!tier || !surface) return;
+    return { tier, surface, addons: PRO_ADDONS.filter(a => query.getAll('addon').includes(a)) };
+}
+
+export type Access = 'Open' | 'Teaser' | 'Plus' | 'Restricted' | 'Off';
+export function inspect(sample: Sample, { tier, surface, addons }: Selection) {
+    const url = new URL(sample.path, 'https://gameonpaper.com');
+    const { pathname: path, searchParams: query } = url;
+    const flags = { preview: surface !== 'public', flagOverrides: surface === 'launch' ? { 'gop-plus': true } : undefined };
+    const live = (flag: string) => isFlagLive(flag, flags);
+    const identity = { email: 'viewer@example.invalid', expires: '2099-01-01' };
+    const plus: PlusViewer | null = tier === 'guest' ? null : { ...identity, tier };
+    const pro: ProViewer | null = isProTier(tier) ? { ...identity, tier, addons } : null;
+    const locals: Partial<App.Locals> = { ...flags, adminAuthed: false, adminPlus: false, plus: null, pro: null };
+    const result = (access: Access, reason: string) => ({ access, reason, locals });
+    const missing = sample.flags.find(f => !live(f));
+    if (missing) return result('Off', missing);
+    const board = plusTeamBoard(path);
+    if (board && !teamBoardLive(board.slug, board.year, live, board.league)) return result('Off', 'Team board unavailable');
+    const plusOn = isFeatureEnabled('gop-plus', flags);
+    if (path === '/pricing' && !live('pro') && !plusOn) return result('Off', 'Pricing unavailable');
+    if (isProPath(path)) {
+        if (!live('pro')) return result('Off', 'pro');
+        if (!isOpenProPath(path) && (!pro || !proAllows(pro, path))) return result('Restricted', 'Plan or add-on required');
+        locals.pro = pro;
+    }
+    if (isPlusPath(path) && !plusOn) return result('Off', 'gop-plus');
+    const gated = plusOn && isPlusGatedPage(path, flags, query);
+    if (gated || isPlusPath(path)) {
+        if (!plus) {
+            if (!gated || !plusTeaserPage(path, flags, query) || usageTeaserDefault(path, query)) return result('Plus', 'Plus required');
+            locals.plusTeaser = true;
+            return result('Teaser', 'Limited rows');
+        }
+        locals.plus = plus;
+    }
+    if (path.endsWith('/cap') || (isPlusLaunched(flags) && (isBasketballPath(path) || (isFootballPlayerPath(path) && live('player-pass-direction'))))) locals.plus = plus;
+    if (hasProPanels(path, live)) {
+        locals.pro = pro && proAllows(pro, '/pro/odds') ? pro : null;
+        return result('Open', locals.pro ? 'Pro panels included when populated' : 'Without Pro panels');
+    }
+    return result('Open', 'Route allowed');
+}

@@ -2,6 +2,11 @@ import type { FlagName } from '../registry';
 import { CFB_FINAL, type FlagEvidence } from './shared';
 
 export const platform = {
+    'admin-access': {
+        leagues: ['site'], routes: ['/admin/login'], reads: [], sources: ['Named owner session and the site entitlement rules'],
+        selector: null, gates: ['owner-decision'], prs: [933],
+        todo: 'A login screen cannot prove ownership. As a named owner check /admin/access?admin_view=preview for all tiers and both add-ons. Verify a reviewer cannot open a snapshot.',
+    },
     'about-page': {
         leagues: ['site'], routes: ['/about'], reads: [], sources: ["the page's own copy"], gates: ['owner-decision'], prs: [376],
     },

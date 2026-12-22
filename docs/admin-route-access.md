@@ -1,0 +1,16 @@
+# Compare route access
+
+Sign in with a named owner account. Open [Admin with preview flags](/admin?admin_view=preview) and choose **Route access**. The preview flag is `admin-access`. Reviewers, shared logins, service credentials and ordinary preview sessions do not qualify.
+
+Choose a plan and any Portal or Dossier add-ons, then apply. Search by route or product. The selected plan appears beside the route. Open a read-only preview and switch plans to compare the same page. Live uses deployed public flags. Preview includes the site's preview flags. Preview + Plus launched also applies the launch rule for basketball depth.
+
+The comparison shows representative inputs to the site’s subscription gates. A plan can pass the gate and still get no page when data is missing. An open game may include paid panels. Hover a column for the decision, or select a plan and see its explanation beside the preview. A missing release, a download limit, a saved board or an entitlement’s expiry cannot be established from this view.
+
+The server accepts only fixed page examples. Never add authentication, billing, mutations, account-specific actions or downloads to the render list. Use policy-only entries for those cases. The response is private and sandboxed with scripts and form submissions disabled. Charts that require hydration need a separate test-customer check. No customer identity is selected, no cookie is minted for a tier and the choice lasts only for the current URL.
+
+## Release check
+
+1. Open the public glossary and a Plus-only page as Guest. Compare Game Finder as Guest and Plus in preview.
+2. Compare Agency with Program on teams and PFF reports. Check Portal and Dossier grants independently.
+3. Confirm the selected page does not inherit the owner's toolbar, saved account, custom flags or Plus access.
+4. Verify a reviewer cannot open either the matrix or a previously copied preview URL. A screenshot of the login page cannot satisfy this check.

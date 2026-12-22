@@ -487,6 +487,13 @@ const handleRequest = (async (context, next) => {
     }
   }
 
+  // Only the fixed admin URL accepts a comparison request. Authenticate it above,
+  // then render an isolated GET, never the operator’s own session or query string.
+  if (url.pathname === '/admin/access' && url.searchParams.has('frame')) {
+    const { renderSample } = await import('./admin/accessFrame');
+    return gopStorage.run(collector, () => renderSample(context, next));
+  }
+
   // the two browser report sinks log themselves: a request_log row per report would double the ingest
   if (!enabled || url.pathname.startsWith('/api/client-log') || url.pathname.startsWith('/api/csp-report')) {
     let plain: Response;
