@@ -28,8 +28,10 @@ const conferences = requested
 // The NFL groups by division inside two conferences; CFB by conference.
 const unit = league === 'nfl' ? "division" : "conference";
 const title = `${cfg.name} Standings`;
-// the season ESPN's table is for, which is last season's until the next one starts
-const season = allConferences.flatMap((c) => c.rows)[0]?.season;
+// the season ESPN's table is for, which is last season's until the next one starts; the conferences are separate
+// reads, so none is named while they disagree
+const seasons = new Set(allConferences.flatMap((c) => c.rows.map((r) => r.season)));
+const season = seasons.size === 1 ? [...seasons][0] : undefined;
 const subtitle = league === 'nfl'
     ? "Division standings across both conferences — records, points, and streaks."
     : "Conference standings for every FBS league — records, points, and streaks.";

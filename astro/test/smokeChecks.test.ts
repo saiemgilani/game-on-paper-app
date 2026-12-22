@@ -20,8 +20,19 @@ describe('the post-deploy smoke check', () => {
         const renamed = { path: '/team/333', expect: 'Alabama Football', was: 'Alabama | EPA per play' };
         expect(gradeResponse(renamed, ok)).toBeNull();
         expect(gradeResponse(renamed, { ...ok, body: '<title>Not Found</title>' })).toBe('the page lacks "Alabama Football"');
+        // a page rendered now must carry the new one: only a copy the edge held is excused
+        expect(gradeResponse(renamed, { ...ok, headers: { 'cf-cache-status': 'HIT' } })).toBeNull();
+        expect(gradeResponse(renamed, { ...ok, headers: { 'cf-cache-status': 'MISS' } })).toBe('the page lacks "Alabama Football"');
         // a route's own limit replaces the default
         expect(gradeResponse({ ...route, maxMs: 60_000 }, { ...ok, ms: SMOKE_MAX_MS + 1 })).toBeNull();
+    });
+
+    test('a cached copy with its old title passes and says so', async () => {
+        const deps = { site: async () => ({ ...ok, headers: { 'cf-cache-status': 'HIT' } }), espnDown: async () => null, wait: async () => {} };
+        const old = await checkRoute({ path: '/team/333', expect: 'Alabama Football', was: 'Alabama | EPA per play' }, deps);
+        expect(old).toMatchObject({ problem: null, oldTitle: true });
+        expect(smokeSummary('https://x', [old])).toContain('cached copy with its old title');
+        expect(await checkRoute(route, deps)).toMatchObject({ problem: null, oldTitle: false });
     });
 
     test('a Cloudflare challenge is named as one, whatever else the answer holds', () => {

@@ -13,8 +13,9 @@ const espnPbp = (espnPath, id) => `https://cdn.espn.com/core/${espnPath}/playbyp
 // ponytail: a page Workers Caching already holds proves the edge serves, not that the new build renders it; the
 // uncached ones (/health, the scoreboards) and the API checks on the host cover the new code. A cache-busting
 // preview load per route if a broken render ever ships behind a cached copy.
-// `was`: the string a route's page carried before its title changed (ACC-2026-0243). It passes too, because a page cached
-// before that deploy keeps its old title until it expires or is purged. Drop it on the next change to the route.
+// `was`: the string a route's page carried before its title changed (ACC-2026-0243). A page cached before that deploy
+// keeps it until it expires or is purged (purge-game-cache, tags=league-flip), so it passes, with a warning on the run;
+// a page this deploy rendered fresh must carry the new one. Drop it on the next change to the route.
 export const SMOKE_ROUTES = [
     { path: '/health', expect: '"status":"ok"' },
     { path: '/', expect: '<title>College Football Scores, Win Probability &amp; EPA per Play | Game on Paper</title>', was: '<title>College Football | Game on Paper</title>' },
@@ -41,6 +42,12 @@ export const SMOKE_ROUTES = [
     { path: '/rankings', expect: 'College Football Rankings | Game on Paper</title>', was: 'College Football Rankings</title>' },
 ];
 
+/** Cloudflare's answers for a page it rendered now, not one it held. */
+const FRESH = new Set(['MISS', 'BYPASS', 'DYNAMIC', 'EXPIRED']);
+/** A page that carries only its old title and may be a copy cached before the deploy. */
+const heldOldTitle = (route, { body = '', headers = {} }) =>
+    !!route.was && !body.includes(route.expect) && body.includes(route.was) && !FRESH.has(headers['cf-cache-status']);
+
 /**
  * One answer graded: null when it passes, else what is wrong with it. `headers` has lower-cased names.
  * A Cloudflare challenge is named as one, since it says nothing about the deploy.
@@ -49,7 +56,7 @@ export function gradeResponse(route, { status, ms, body = '', headers = {} }) {
     if (isChallenge({ status, headers, body })) return `Cloudflare challenged it (HTTP ${status}): is the CF_EVIDENCE_BYPASS secret still the skip rule's key?`;
     const want = route.status ?? 200;
     if (status !== want) return `HTTP ${status}, expected ${want}`;
-    if (!body.includes(route.expect) && !(route.was && body.includes(route.was))) return `the page lacks ${JSON.stringify(route.expect)}`;
+    if (!body.includes(route.expect) && !heldOldTitle(route, { body, headers })) return `the page lacks ${JSON.stringify(route.expect)}`;
     const max = route.maxMs ?? SMOKE_MAX_MS;
     if (ms > max) return `slow: ${ms} ms, over the ${max} ms limit`;
     return null;
@@ -96,7 +103,7 @@ export const ESPN_RETRY_PAUSE_MS = 5_000;
  * still fails asks ESPN: down, and the failure is one ESPN explains, the route is skipped (named, not failed);
  * answering, the page gets one more try and its failure stands.
  * deps: `site(route)` -> { status, ms, body, headers } (throws on no answer), `espnDown(url)`, `wait(ms)`.
- * Returns { path, attempts, status, ms, problem, skipped, title, cache }.
+ * Returns { path, attempts, status, ms, problem, skipped, oldTitle, title, cache }.
  */
 export async function checkRoute(route, { site, espnDown: down, wait, attempts = 3, pauseMs = 10_000 }) {
     const r = { path: route.path, attempts: 0 };
@@ -104,9 +111,9 @@ export async function checkRoute(route, { site, espnDown: down, wait, attempts =
         r.attempts++;
         try {
             const got = await site(route);
-            Object.assign(r, { status: got.status, ms: got.ms, problem: gradeResponse(route, got), title: /<title>([^<]{0,120})/.exec(got.body)?.[1], cache: got.headers?.['cf-cache-status'] });
+            Object.assign(r, { status: got.status, ms: got.ms, problem: gradeResponse(route, got), oldTitle: heldOldTitle(route, got), title: /<title>([^<]{0,120})/.exec(got.body)?.[1], cache: got.headers?.['cf-cache-status'] });
         } catch (e) {
-            Object.assign(r, { status: null, ms: null, title: undefined, cache: undefined, problem: `no answer: ${e?.name ?? 'error'} ${String(e?.message ?? e).slice(0, 120)}` });
+            Object.assign(r, { status: null, ms: null, oldTitle: false, title: undefined, cache: undefined, problem: `no answer: ${e?.name ?? 'error'} ${String(e?.message ?? e).slice(0, 120)}` });
         }
     };
     for (let i = 0; i < attempts; i++) {
@@ -131,7 +138,7 @@ export function smokeSummary(base, results) {
     const failed = results.filter((r) => r.problem);
     const skipped = results.filter((r) => r.skipped);
     const cell = (s) => s.replace(/\|/g, '\\|');
-    const rows = results.map((r) => `| \`${r.path}\` | ${r.status ?? 'no answer'} | ${r.ms ?? ''} | ${r.attempts} | ${r.problem ? `FAIL: ${cell(r.problem)}` : r.skipped ? `SKIP: ${cell(r.skipped)}` : 'ok'} |`);
+    const rows = results.map((r) => `| \`${r.path}\` | ${r.status ?? 'no answer'} | ${r.ms ?? ''} | ${r.attempts} | ${r.problem ? `FAIL: ${cell(r.problem)}` : r.skipped ? `SKIP: ${cell(r.skipped)}` : r.oldTitle ? 'ok, but a cached copy with its old title' : 'ok'} |`);
     const head = failed.length ? `${failed.length} of ${results.length} routes failed` : `all ${results.length - skipped.length} routes checked ok`;
     return [
         `### Smoke check of ${base}: ${head}${skipped.length ? `, ${skipped.length} skipped (ESPN unavailable)` : ''}`,

@@ -28,6 +28,11 @@ describe('StandingsRoute title', () => {
         expect(html).toContain('<title>2026 College Football Standings by Conference | Game on Paper</title>');
         expect(html).toContain('<h1 class="fs-3 m-0">College Football Standings</h1>');
     });
+    test('conferences on two seasons (a rollover caught halfway): no year', async () => {
+        const [sec, belt] = await loadStandings('cfb');
+        const moved = { ...belt, rows: belt.rows.map((r) => ({ ...r, season: 2027 })) };
+        expect(await render([sec, moved])).toContain('<title>College Football Standings by Conference | Game on Paper</title>');
+    });
     test('no table, no year', async () => {
         expect(await render([], 'nfl')).toContain('<title>NFL Standings by Division | Game on Paper</title>');
     });

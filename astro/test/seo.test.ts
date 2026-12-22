@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { teamTitleName } from '../src/utils/misc';
 import {
@@ -177,11 +176,7 @@ describe('page titles name the page (ACC-2026-0243)', () => {
         expect(scheduleTitle({ league: 'cfb', season: 2026 })).toBe('College Football Schedule & Scores, 2026 | Game on Paper');
         expect(scheduleTitle({ league: 'nfl', season: 2026, seasontype: 2 })).toBe('NFL Regular Season Schedule & Scores, 2026 | Game on Paper');
         expect(scheduleTitle({ league: 'nfl', season: 2026, seasontype: 3 })).toBe('NFL Postseason Schedule & Scores, 2026 | Game on Paper');
-        // the four pages without a week in their address pass that title, since loadWeek hands them a week anyway
-        for (const lg of ['cfb', 'nfl']) for (const [page, args] of [['[year]', ''], ['[year]/type/[type]', ', seasontype']]) {
-            const src = readFileSync(new URL(`../src/pages/${lg === 'nfl' ? 'nfl/' : ''}year/${page}.astro`, import.meta.url), 'utf8');
-            expect(src).toContain(`title={scheduleTitle({ league: '${lg}', season${args} })}`);
-        }
+        // the pages themselves: scheduleTitle.render.test.ts
     });
 
     test('NFL teams that share a city do not share a name; college teams say Football', () => {
