@@ -42,14 +42,25 @@ interface StripeEvent {
     created: unknown;
     livemode: boolean;
     object: StripeObject | null;
+    subscriptionToSync: string | null;
 }
 
 function parseEvent(value: unknown): StripeEvent | null {
     const event = recordOrNull(value);
-    if (typeof event?.id !== 'string' || typeof event.type !== 'string') return null;
+    if (typeof event?.id !== 'string' || !event.id.trim() || typeof event.type !== 'string' || !event.type.trim()) return null;
+    const object = recordOrNull(recordOrNull(event.data)?.object);
+    // A missing ID must never turn into a Stripe 404 that marks the event as handled.
+    let subscriptionToSync: string | null = null;
+    switch (event.type) {
+        case 'customer.subscription.created':
+        case 'customer.subscription.updated':
+        case 'customer.subscription.deleted':
+            if (typeof object?.id !== 'string' || !object.id.trim()) return null;
+            subscriptionToSync = object.id;
+    }
     return {
         id: event.id, type: event.type, created: event.created, livemode: event.livemode === true,
-        object: recordOrNull(recordOrNull(event.data)?.object),
+        object, subscriptionToSync,
     };
 }
 
@@ -164,6 +175,7 @@ async function withAlert(event: StripeEvent, title: string, lines: (access: stri
 }
 
 async function handle(event: StripeEvent): Promise<string> {
+    if (event.subscriptionToSync !== null) return (await syncSubscription(event.subscriptionToSync)).detail;
     const obj = event.object ?? {};
     const live = event.livemode === true;
     switch (event.type) {
@@ -193,10 +205,6 @@ async function handle(event: StripeEvent): Promise<string> {
             }
             return detail;
         }
-        case 'customer.subscription.created':
-        case 'customer.subscription.updated':
-        case 'customer.subscription.deleted':
-            return (await syncSubscription(String(obj.id))).detail;
         case 'invoice.paid': {
             // a renewal paid after a refund lifts its hold inside the sync (from the subscription's latest invoice)
             const id = invoiceSubscription(obj);
