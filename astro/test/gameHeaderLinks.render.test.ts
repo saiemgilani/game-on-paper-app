@@ -44,7 +44,8 @@ describe('game-links: the header text links into the site', () => {
             for (const anchor of back) expect(anchor).toContain(`href="${prefix || '/'}"`);
             const desktop = back.find(anchor => anchor.endsWith('</i></a>'));
             expect(desktop).toContain('aria-label="Back to Scoreboard"');
-            expect(back.some(anchor => anchor.endsWith('</i> Back to Scoreboard</a>'))).toBe(true);
+            const phone = back.find(anchor => anchor.endsWith('</i> Scoreboard</a>'));
+            expect(phone).toContain('aria-label="Back to Scoreboard"');
         });
         // ESPN marks an unset bowl/playoff slot with a negative id ("-1", "-2") and "TBD";
         // the second case has no "TBD", so it fails if only the abbreviation half guards

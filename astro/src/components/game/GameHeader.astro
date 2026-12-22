@@ -47,7 +47,7 @@ const scheduled = statusDescription.includes("Schedule");
 const backHref = leaguePath(league, '/');
 const backLabel = 'Back to Scoreboard';
 // 'share-card' (preview): a Share button beside Watch, in every game state. The phone row
-// gets a gap: with Share in it, long labels ("Back to Scoreboard", "Replay (Prime Video)") met.
+// keeps a short visible label so Back, Share and Replay fit together.
 const share = isFeatureEnabled('share-card', Astro.locals);
 const shareUrl = new URL(leaguePath(league, `/game/${espnHeader?.id ?? espnComp.id}`), "https://gameonpaper.com").href;
 const shareProps = { url: shareUrl, spoilerFreeUrl: `${shareUrl}?spoilers=off` };
@@ -125,7 +125,7 @@ const plusExport = isFeatureEnabled('gop-plus', Astro.locals) && !!game?.plays?.
         </div>
         <div class={share ? "d-flex justify-content-between align-items-center gap-2" : "d-flex justify-content-between align-items-center"}>
             <div>
-                <a class="btn btn-sm btn-outline-primary align-middle p-2" href={backHref}><i class="bi-arrow-left"></i> {backLabel}</a>
+                <a class="btn btn-sm btn-outline-primary align-middle p-2" href={backHref} aria-label={backLabel}><i class="bi-arrow-left"></i> Scoreboard</a>
             </div>
             <div class={share ? "d-flex align-items-center gap-2" : undefined}>
                 {share && <ShareButton client:load label {...shareProps} />}<PushFollow game={espnComp} gameId={exportId} /><WatchButton game={espnComp} />
