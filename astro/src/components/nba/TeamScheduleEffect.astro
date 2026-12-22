@@ -3,7 +3,7 @@
 // B1.3 (ACC-2026-0331), behind 'bball-schedule-effect', college only: how much of the season's Adj. EM is the team's own margin
 // and how much its schedule, as the football team page's Schedule Effect panel (components/team/ScheduleEffect.astro). Every
 // number is the producer's ledger, averaged (utils/bballScheduleEffect.ts). `data` null: a failed read.
-import { effectSentence, fmtEm, publishedMismatch, shownSchedule, type BbLedgerGame, type BbScheduleEffect } from '../../utils/bballScheduleEffect';
+import { effectSentence, fmtEm, publishedMismatch, type BbLedgerGame, type BbScheduleEffect } from '../../utils/bballScheduleEffect';
 import { fmtDate } from '../../nba/format';
 import { gameHref } from '../../nba/links';
 import { metricHelpButton, metricHelpPopovers } from '../../utils/metricHelp';
@@ -20,7 +20,7 @@ const abbr = (g: BbLedgerGame) => cfg.teams.inSeason(Number(g.oppId), season)?.t
 const mismatch = data && publishedMismatch(data, published);
 const figures = data ? [
     { key: 'raw', label: 'Raw', value: data.raw },
-    { key: 'schedule', label: 'Schedule', value: shownSchedule(data) },
+    { key: 'schedule', label: 'Schedule', value: data.schedule },
     { key: 'court', label: 'Home court', value: data.court },
     { key: 'adjusted', label: 'Adj. EM', value: data.adjusted },
 ] : [];
@@ -35,7 +35,7 @@ const figures = data ? [
       <tbody><tr>{figures.map((f) => (<td class:list={['numeral', 'text-center', f.key === 'adjusted' && 'fw-bold']} data-figure={f.key}>{fmtEm(f.value)}</td>))}</tr></tbody>
     </table>
   </div>
-  <p class="small text-muted mb-2" id="schedule-effect-note">Points per 100 possessions, averaged over {data.games.length} rated {data.games.length === 1 ? 'game' : 'games'}. Raw, Schedule and Home court add up to Adj. EM.</p>
+  <p class="small text-muted mb-2" id="schedule-effect-note">Points per 100 possessions, averaged over {data.games.length} rated {data.games.length === 1 ? 'game' : 'games'}. Raw, Schedule and Home court add up to Adj. EM, to within rounding.</p>
   {mismatch != null && (<p class="small text-muted mb-2" id="schedule-effect-mismatch">The published Adj. EM is {fmtEm(mismatch)}. It comes from the ratings file and this split from the game rows, and the two can differ.</p>)}
   <details>
     <summary class="small">Every game</summary>
@@ -68,6 +68,6 @@ const figures = data ? [
       </table>
     </div>
   </details>
-  <Fragment set:html={metricHelpPopovers(['schedule_effect'], 'basketball', league)} />
   </Fragment>)}
+  <Fragment set:html={metricHelpPopovers(['schedule_effect'], 'basketball', league)} />
 </section>

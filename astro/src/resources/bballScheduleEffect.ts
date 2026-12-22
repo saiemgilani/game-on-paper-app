@@ -15,9 +15,9 @@ const GAME_LIMIT = '60';
 /**
  * - `BbScheduleEffect`: the split;
  * - `'none'`: no rated game (a season the producer does not cover): nothing to show, cacheable;
- * - `'pending'`: the table is not served yet (404 or 5xx), or its rows do not add up to their own rating (a reload under way):
+ * - `'pending'`: the table is not loaded yet (the API answers 404), or its rows do not add up to their own rating (a reload under way):
  *   no section, and the page is not cached so it shows up once loaded.
- * Any other failure throws (the section's "unavailable").
+ * Any other failure, a timeout or a 5xx included, throws (the section's "unavailable").
  */
 export async function retrieveScheduleEffect(league: BasketballLeague, season: number, espnTeamId: number): Promise<BbScheduleEffect | 'none' | 'pending'> {
     let rows: BbLedgerRow[];
@@ -25,7 +25,7 @@ export async function retrieveScheduleEffect(league: BasketballLeague, season: n
         rows = await retrieveRowsFrom<BbLedgerRow>(leagueSource(league), 'team_adjustment_ledger',
             { season: String(season), team_id: String(espnTeamId), select: BB_LEDGER_COLUMNS.join(','), order: 'date', limit: GAME_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
     } catch (e: any) {
-        if (e?.status === 404 || (typeof e?.status === 'number' && e.status >= 500)) return 'pending';
+        if (e?.status === 404) return 'pending';
         throw e;
     }
     if (rows.length === 0) return 'none';

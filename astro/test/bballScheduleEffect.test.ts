@@ -18,7 +18,7 @@ const SC = 2579;
 const of = (lg: 'mbb' | 'wbb', id: number, season = 2025) => FIX[lg].filter((r) => r.team_id === String(id) && r.season === season);
 
 const calls: [string, string, Record<string, string>][] = [];
-const api = vi.hoisted(() => ({ mode: 'ok' as 'ok' | 'down' | 'not-served' | 'cut', strength: null as null | Record<string, number> }));
+const api = vi.hoisted(() => ({ mode: 'ok' as 'ok' | 'down' | 'busy' | 'not-served' | 'cut', strength: null as null | Record<string, number> }));
 vi.mock('../src/resources/sdv', async (orig) => {
     const real = await orig<typeof import('../src/resources/sdv')>();
     return {
@@ -27,6 +27,7 @@ vi.mock('../src/resources/sdv', async (orig) => {
             if (table !== 'team_adjustment_ledger') throw new Error(`unmocked read ${table}`);
             calls.push([source.schema, table, q]);
             if (api.mode === 'down') throw new Error('fetch failed');
+            if (api.mode === 'busy') throw new real.SDVRequestError(504, table, 'Timed out');
             if (api.mode === 'not-served') throw new real.SDVRequestError(404, table, 'Not Found');
             const rows = FIX[source.schema].filter((r) => String(r.season) === q.season && r.team_id === q.team_id);
             return api.mode === 'cut' ? rows.slice(0, 20) : rows;
@@ -50,7 +51,7 @@ vi.mock('../src/resources/nbaShots', async (orig) => ({
 import TeamScheduleEffect from '../src/components/nba/TeamScheduleEffect.astro';
 import { retrieveScheduleEffect } from '../src/resources/bballScheduleEffect';
 import { prepareBasketballTeam } from '../src/routes/basketball/team';
-import { BB_LEDGER_COLUMNS, bballScheduleEffect, effectSentence, fmtEm, publishedMismatch, shownSchedule, type BbScheduleEffect } from '../src/utils/bballScheduleEffect';
+import { BB_LEDGER_COLUMNS, bballScheduleEffect, effectSentence, fmtEm, publishedMismatch, type BbScheduleEffect } from '../src/utils/bballScheduleEffect';
 import { FLAGS } from '../src/utils/features';
 
 const ON = { 'bball-schedule-effect': true, 'bball-team-season': false };
@@ -68,19 +69,18 @@ beforeEach(() => { api.mode = 'ok'; api.strength = null; calls.length = 0; });
 
 describe('the split', () => {
     test.each([
-        ['mbb', DUKE, 39, '+30.9', 16.3, '-0.5', '+46.7'],
-        ['mbb', SC, 32, '-2.3', 18.4, '-0.6', '+15.5'],
-        ['wbb', SC, 39, '+29.2', 33.4, '-0.5', '+62.1'],
-        ['wbb', DUKE, 37, '+22.4', 28.0, '-0.1', '+50.3'],
-    ] as const)("%s %i: raw, schedule and home court add up to the ledger's Adj. EM, exactly and as printed", (lg, id, n, raw, schedule, court, adjusted) => {
+        ['mbb', DUKE, 39, '+30.9', '+16.2', '-0.5', '+46.7'],
+        ['mbb', SC, 32, '-2.3', '+18.4', '-0.6', '+15.5'],
+        ['wbb', SC, 39, '+29.2', '+33.4', '-0.5', '+62.1'],
+        ['wbb', DUKE, 37, '+22.4', '+28.1', '-0.1', '+50.3'],
+    ] as const)("%s %i: raw, schedule and home court add up to the ledger's Adj. EM, exactly, and as printed to within rounding", (lg, id, n, raw, schedule, court, adjusted) => {
         const e = effect(lg, id);
         expect(e.games).toHaveLength(n);
         expect(e.adjusted).toBe(of(lg, id)[0].adj_em);
         expect(Math.abs(e.raw + e.schedule + e.court - e.adjusted)).toBeLessThan(1e-9);
-        expect([fmtEm(e.raw), shownSchedule(e), fmtEm(e.court), fmtEm(e.adjusted)]).toEqual([raw, schedule, court, adjusted]);
-        // the printed schedule figure is the exact one to within the rounding of the other three
-        expect(Math.abs(shownSchedule(e) - e.schedule)).toBeLessThan(0.2);
-        expect(Number(raw) + schedule + Number(court)).toBeCloseTo(Number(adjusted), 6);
+        expect([fmtEm(e.raw), fmtEm(e.schedule), fmtEm(e.court), fmtEm(e.adjusted)]).toEqual([raw, schedule, court, adjusted]);
+        // four figures rounded on their own: "to within rounding", as the note says
+        expect(Math.abs(Number(raw) + Number(schedule) + Number(court) - Number(adjusted))).toBeLessThan(0.2);
     });
     test('each game: neutral before home, the court term taken out, in date order', () => {
         const e = effect('mbb', DUKE);
@@ -102,9 +102,9 @@ describe('the split', () => {
         expect(bballScheduleEffect([{ ...rows[0], opp_adj_em: null as any }, ...rows.slice(1)])).toBeNull();
     });
     test('the copy: better, worse, average; never "-0.0"', () => {
-        expect(effectSentence('Duke Blue Devils', effect('mbb', DUKE))).toBe('Duke Blue Devils opponents were 16.3 points per 100 possessions better than an average team, so the schedule adds that much.');
-        expect(effectSentence('A', { raw: 5, court: 0, adjusted: 2 })).toBe('A opponents were 3.0 points per 100 possessions worse than an average team, so the schedule takes off that much.');
-        expect(effectSentence('A', { raw: 5, court: 0, adjusted: 5.01 })).toContain('were average overall');
+        expect(effectSentence('Duke Blue Devils', effect('mbb', DUKE))).toBe('Duke Blue Devils opponents were 16.2 points per 100 possessions better than average, so the schedule adds that much.');
+        expect(effectSentence('A', { schedule: -3.04 })).toBe('A opponents were 3.0 points per 100 possessions worse than average, so the schedule takes off that much.');
+        expect(effectSentence('A', { schedule: -0.04 })).toContain('were average overall');
         expect([fmtEm(-0.04), fmtEm(0), fmtEm(-0.06), fmtEm(null)]).toEqual(['+0.0', '+0.0', '-0.1', '—']);
     });
     test('a published Adj. EM is mentioned only when it differs by more than rounding', () => {
@@ -132,6 +132,9 @@ describe('the read', () => {
         expect(await retrieveScheduleEffect('mbb', 2024, DUKE)).toBe('none');
         api.mode = 'down';
         await expect(retrieveScheduleEffect('mbb', 2025, DUKE)).rejects.toThrow('fetch failed');
+        // an outage or a timeout is a failure the section names, never "not loaded yet"
+        api.mode = 'busy';
+        await expect(retrieveScheduleEffect('mbb', 2025, DUKE)).rejects.toThrow();
     });
 });
 
@@ -201,5 +204,8 @@ describe('rendered', () => {
     });
     test('a failed read says so', async () => {
         expect(await section({ data: null }, 'wbb')).toContain('The 2024-25 schedule effect is temporarily unavailable.');
+        // the "?" still has its definition to open
+        const html = await section({ data: null }, 'wbb');
+        expect(html).toContain(`id="${/popovertarget="([^"]+)"/.exec(html)![1]}"`);
     });
 });

@@ -104,19 +104,11 @@ export const fmtEm = (v: number | null | undefined): string => {
     return `${t < 0 ? '-' : '+'}${Math.abs(t).toFixed(1)}`;
 };
 
-type Figures = Pick<BbScheduleEffect, 'raw' | 'court' | 'adjusted'>;
-
-/**
- * The schedule figure as shown: what is left of the shown adjusted figure after the shown raw and home-court ones, so the
- * four printed numbers add up. Rounding the exact part on its own can miss by 0.1, which reads as an arithmetic error.
- */
-export const shownSchedule = (e: Figures): number => tenth(tenth(e.adjusted) - tenth(e.raw) - tenth(e.court));
-
-/** "Duke Blue Devils opponents were 16.3 points per 100 possessions better than an average team, so the schedule adds that much." */
-export function effectSentence(team: string, e: Figures): string {
-    const s = shownSchedule(e);
+/** "Duke Blue Devils opponents were 16.2 points per 100 possessions better than average, so the schedule adds that much." */
+export function effectSentence(team: string, e: Pick<BbScheduleEffect, 'schedule'>): string {
+    const s = tenth(e.schedule);
     if (s === 0) return `${team} opponents were average overall, so the schedule leaves the raw margin where it was.`;
-    return `${team} opponents were ${Math.abs(s).toFixed(1)} points per 100 possessions ${s > 0 ? 'better' : 'worse'} than an average team, so the schedule ${s > 0 ? 'adds' : 'takes off'} that much.`;
+    return `${team} opponents were ${Math.abs(s).toFixed(1)} points per 100 possessions ${s > 0 ? 'better' : 'worse'} than average, so the schedule ${s > 0 ? 'adds' : 'takes off'} that much.`;
 }
 
 /** The season block's published Adj. EM when it does not match this panel's (by more than rounding), else null. */
