@@ -398,6 +398,8 @@ describe('the page', { timeout: 60_000 }, () => {
         expect(rows[0]).toContain('href="/nfl/year/2025/team/4"');
         expect(rows[0]).toContain('href="/nfl/players/3915511');
         expect(html).toContain('teamlogos/nfl/500/cin.png');
+        expect(rows[0]).toContain('aria-label="CIN"');
+        expect(rows[0]).toMatch(/<img class="team-logo-4 [^>]+alt=""/);
         expect(html).toContain('img.team-logo-4 {'); // DarkModeLogos' dark-mode rule
         expect(html).not.toContain('teamlogos/ncaa/');
         expect(html.match(/<select/g)).toHaveLength(6);

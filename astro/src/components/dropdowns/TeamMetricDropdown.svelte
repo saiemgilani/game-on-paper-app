@@ -3,6 +3,7 @@
     import { toTitleCase, modifyMetricForCategory } from "../../utils/misc";
     import { LEAGUES, leaguePath, teamCategoriesFor } from "../../utils/league";
     import { filterChoice, filterChoiceSearch, filterSearch } from "../../utils/conferenceFilter";
+    import { keepPreviewSurface } from "../../utils/preview";
     import { track } from "../../utils/track";
 
     // `league` is passed by the SSR page (Astro.locals.league); cfb default
@@ -15,9 +16,8 @@
     // when non-empty, like flaggedCategories
     // `plusCategories`: the flagged categories Plus gates for this viewer (utils/plus.ts plusMark), marked ' (Plus)' like the chart
     // builder's Plus options; the page passes it only when non-empty
-    // `keepSearch` ('leaderboards-v2', the NFL division select): query parameters a change keeps (`&conference=afc`); passed
-    // only when non-empty
-    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [], keepSearch = '' } = $props()
+    // Only authenticated admin overrides persist when the user replaces or clears a filter.
+    const { season, category, metric, onChangeValue, league = 'cfb', filter = null, flaggedCategories = [], siteRanked = [], plusCategories = [], nflConference = '', keepSearch = '' } = $props()
     // a flagged board starts at its producer's floor (college position defense, NFL deserved wins); an earlier year is its 404
     const firstSeason = (c) => teamCategoryFirstSeason(c, league) ?? 0;
     const seasons = $derived(LEAGUES[league].seasons.filter((s) => s >= firstSeason(category)));
@@ -36,14 +36,18 @@
         onChangeValueWrapper(season, category, e.target.value)
     }
 
+    function navigate(s, c, m, filters) {
+        const href = leaguePath(league, `/year/${s}/teams/${c}?sort=${m}${filters}${keepSearch}`);
+        window.location.href = keepPreviewSurface(href, window.location.pathname);
+    }
+
     function onChangeValueWrapper(s, c, m) {
         m = modifyMetricForCategory(c, m, league)
 
 		if (onChangeValue) {
             onChangeValue(s, c, m)
         } else {
-            const keep = filter ? filterSearch(filter.conference, filter.tier) : keepSearch;
-            window.location = leaguePath(league, `/year/${s}/teams/${c}?sort=${m}${keep}`);
+            navigate(s, c, m, filter ? filterSearch(filter.conference, filter.tier) : filterSearch(nflConference));
         }
     }
 
@@ -52,7 +56,7 @@
     const choice = $derived(filter ? filterChoice(filter.conference, filter.tier) : '');
     function onChangeFilter(e) {
         track('Leaderboard Filter');
-        window.location = leaguePath(league, `/year/${season}/teams/${category}?sort=${metric}${filterChoiceSearch(e.target.value)}`);
+        navigate(season, category, metric, filterChoiceSearch(e.target.value));
     }
 
     const optGroupMap = $derived.by(() => {

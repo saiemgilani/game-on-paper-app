@@ -63,6 +63,11 @@ test('admin-access is owner only even with the flag on', async () => {
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     const doc = new JSDOM(await response.text()).window.document;
     expect(doc.querySelectorAll('tr[data-route]')).toHaveLength(samples.length);
+    expect(doc.querySelectorAll('h1')).toHaveLength(1);
+    expect(doc.querySelector('h1')?.textContent).toBe('Route access');
+    expect(doc.querySelector('#route-filter')?.getAttribute('aria-controls')).toBe('route-table');
+    expect(doc.querySelector('#route-count[role="status"]')?.textContent).toBe(`${samples.length} routes`);
+    expect(doc.querySelector('#snapshot[tabindex="-1"]')?.getAttribute('aria-labelledby')).toBe('snapshot-title');
     expect(doc.querySelector('iframe')?.getAttribute('sandbox')).toBe('');
     expect(doc.querySelector('iframe')?.getAttribute('src')).toContain('tier=agency');
 });
@@ -121,6 +126,19 @@ test('each paid plan includes Plus and the basketball launch gate uses live feat
         }
     }
     expect(inspect(sample('/nba/shots'), guest).access).toBe('Open');
+});
+
+test.each([
+    ['/pro/odds', 'pro/odds/odds.json'],
+    ['/nba/team/1610612751/cap', 'gop_team_cap.json'],
+])('missing %s gives the owner a source check without disclosing the response', async (path, source) => {
+    const result = await renderSample(request(path, 'pro'), async () => new Response('private detail', { status: 404 }));
+    expect(result.status).toBe(502);
+    expect(result.headers.get('cache-control')).toBe('private, no-store');
+    const message = await result.text();
+    expect(message).toContain('HTTP 404');
+    expect(message).toContain(source);
+    expect(message).not.toContain('private detail');
 });
 
 test('a thrown render error is private and does not leak its details', async () => {
