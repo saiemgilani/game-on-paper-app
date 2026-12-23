@@ -256,26 +256,6 @@ export const football = {
         gates: ['alternate-adapter-check'], prs: [312],
         todo: 'admin-only control: a preview viewer sees nothing, so the live check has no root to find',
     },
-    'lean-game-html': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
-        sources: ["the game page's own processor read (the settled-final copy), again from /game/<id>/spans.json"],
-        // the Team Stats island whose props name spans.json
-        selector: 'astro-island[props*="spansUrl"]', prs: [687],
-        // the three promotion todos, closed in #787 (test/leanGameHtml.test.ts):
-        // (1) bound to its render: spansUrl carries the page's CACHE_GENERATION, source and a digest of the spans it left
-        //     out (routes/gameSpans.ts spansBinding); another generation, another pin, an older generation's fallback copy
-        //     or a body with another digest (a copy rewritten in place) is a 409, never stored
-        // (2) Worker CPU: a 200 is cached as the page is (a year for a final, tags game-completed and html), so a game's
-        //     spans.json reaches the Worker once per colo and binding, not on every pick. Local workerd (astro preview, 10
-        //     loads each of 3 finals, 235-254 KB): a miss is a 141-207 ms median wall before, 124-162 ms after, and the
-        //     200 now carries Cloudflare-CDN-Cache-Control max-age=31449600 and Cache-Tag game-completed,html. Miniflare
-        //     has no Workers Caching, so a hit is not measurable locally; production cpuTimeMs needs /preview traffic,
-        //     which it has not had
-        // (3) demoting the flag, or removing the route: purge-game-cache with tags=game-completed once the deploy is out
-        //     (CLAUDE.md, Feature flags; features.ts says so beside the flag). purge-game's ids and a source pin change
-        //     clear each game's spans.json with its page
-        evidence: [787],
-    },
     'deserved-wins-sort': {
         leagues: ['cfb'], routes: ['/year/2025/teams/deserved-wins?sort=deserved_wins', '/year/2025/teams/deserved-wins?sort=paper_index_wins'],
         reads: [], sources: ["the board's own cfb/team_summaries rows (no new read)"],
@@ -296,11 +276,6 @@ export const football = {
         leagues: ['cfb', 'nfl'], routes: ['/game/401869546', '/nfl/game/401873108'], reads: [],
         sources: ["the game page's own payload (the plays' Fourth Down Bot cards)"],
         prs: [GOP_INBOX_PR],
-    },
-    'static-wp-line': {
-        leagues: ['cfb', 'nfl'], routes: [CFB_FINAL, '/nfl/game/401772944'], reads: [],
-        sources: ["the game page's own payload (GEI, odds, the WP plays) and the season's GEI ladder it already reads"],
-        prs: [688],
     },
     'cfb-ratings-shelf': {
         // the TeamCard's own team_summaries row: the flag adds no read

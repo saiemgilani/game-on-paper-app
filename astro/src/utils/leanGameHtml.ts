@@ -1,4 +1,4 @@
-// 'lean-game-html' (preview): a settled final's game page sends the Team Stats island only what its first render shows.
+// 'lean-game-html' (on since 2026-12-23): a settled final's game page sends the Team Stats island only what its first render shows.
 // The island's props held every span's box score (the Game box plus each quarter, half and overtime) and every
 // column of the season's percentile ladder, 647 KB of the page's 2.08 MB on /game/401856682. With the flag on, the
 // island gets the Game box, the span keys for its select, and the ladder columns the Overall box ranks against.

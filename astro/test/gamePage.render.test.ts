@@ -208,7 +208,12 @@ describe('GamePage renders a finished game end to end', () => {
     test('every nav link points at an anchor that exists', () => {
         // #wpChart, #epChart and #most-imp-plays were all dead: the nav offered
         // them and nothing on the page carried the id.
-        const hrefs = [...html.matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
+        // Not a nav link: the Download Chart line ('static-wp-line') names #wpChart, the client:only chart's canvas, and
+        // is inert until that chart draws.
+        const download = html.match(/<a id="wp-download"[^>]*>/)![0];
+        expect(download).toContain('aria-disabled="true"');
+        expect(download).toContain('onclick="return false"');
+        const hrefs = [...html.replace(download, '').matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
         expect(hrefs.length).toBeGreaterThan(5);
         for (const anchor of new Set(hrefs)) {
             expect(html, `nav points at #${anchor} but no element has that id`).toContain(`id="${anchor}"`);
