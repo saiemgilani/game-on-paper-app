@@ -11,7 +11,7 @@ export const platform = {
         // a response header, not markup: a page that loads whole under it is the evidence
         leagues: ['site', 'nfl'], routes: ['/', CFB_FINAL, '/nfl/players/3139477', '/pricing'], reads: [], selector: null,
         sources: ['utils/securityHeaders.ts CSP_DIRECTIVES', 'Workers logs: csp-report lines'], gates: ['owner-decision'],
-        prs: [988],
+        prs: [989],
         todo: 'before promotion: a week of csp-report lines in the Workers logs (seven days are kept) naming nothing our own '
             + 'pages load, a checkout reaching Stripe from /preview/pricing, and /admin/access showing a page sample; the promoting PR '
             + 'also renames the header in public/_headers. After it is live, open /changelog and /changelog/latest: they are '
