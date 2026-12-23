@@ -3,7 +3,7 @@ import { isPlusGatedPage, PLUS_NFL_TEAM_BOARDS, PLUS_TEAM_BOARDS } from '../src/
 import { USAGE_FIRST_SEASON } from '../src/utils/usageBoard';
 import {
     automatedState, beaconErrors, entitlementRedirect, expectedSeason, fallbackReason, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    lighthouseChallenged, localStores, median, missingRoots, onPreview, ownerLoginRedirect, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, previewLoad, pricingDiagnostics, prsFromSubjects, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from '../scripts/lib/flag-evidence-checks.mjs';
 
 // The nightly flag evidence job's verdict rules (scripts/flag-evidence.mjs); thresholds are the owner's Q3 answers.
@@ -384,4 +384,67 @@ test('failed resources and page exceptions omit credentials, queries, fragments 
     expect(splitThrottled([error, failed]).errors).toEqual([
         'Uncaught [example.org/widget.js:15]', 'Failed to load resource: HTTP 500 https://example.org/assets/widget.js',
     ]);
+});
+
+describe('production preview E2 context', () => {
+    const pricing = { status: 200, final: '/preview/pricing' };
+    const probes = ['%c%d font-size:0;color:transparent NaN', '%c%o font-size:0;color:transparent {}']
+        .map(text => ({ text, url: 'https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/g/' }));
+    test('only the observed Turnstile console diagnostics on a mounted pricing page become counted notices', () => {
+        const real = [
+            { ...probes[0], src: 'pageerror' },
+            { ...probes[1], text: 'Failed to load resource: the server responded with a status of 404' },
+            { ...probes[1], text: 'TurnstileError' },
+            { ...probes[0], url: 'https://gameonpaper.com/pricing' },
+            { ...probes[0], url: 'https://challenges.cloudflare.com.example/cdn-cgi/challenge-platform/' },
+            { ...probes[0], url: 'https://challenges.cloudflare.com/turnstile/v0/api.js' },
+            { ...probes[0], url: '' },
+        ];
+        const errors = [...probes, ...real];
+        expect(pricingDiagnostics(pricing, errors, true)).toMatchObject({ errors: real, notices: [{ count: 2 }] });
+        expect(pricingDiagnostics(pricing, errors, false).errors).toEqual(errors);
+        for (const load of [{ ...pricing, status: 403 }, { ...pricing, blocked: true }, { ...pricing, final: '/preview/game/1' }]) {
+            expect(pricingDiagnostics(load, errors, true).errors).toEqual(errors);
+        }
+    });
+    test('pricing is measured directly, never substituted for a gated page', () => {
+        const notices = [{ text: 'Cloudflare Turnstile console probe', count: 4 }];
+        const load = { ...pricing, pricingRedirect: true, notices, roots: { 'gop-plus': { present: true } } };
+        const check = (route: string, data: object, entitled = false) =>
+            previewLoad('gop-plus', route, 'desktop', data, '[data-flag="gop-plus"]', entitled, false);
+        expect(check('/pricing', load).ok).toBe(true);
+        expect(check('/search/seasons', load)).toMatchObject({ ok: null, notices });
+        expect(check('/search/seasons', load, true).ok).toBe(false);
+        expect(check('/about', load).ok).toBe(false);
+        expect(check('/search/seasons', { ...load, pricingRedirect: false }).ok).toBe(false);
+        expect(previewLoad('gop-plus', '/all-time/players/passing', 'desktop', load, 'table.table-responsive', false, false).ok).toBe(false);
+        for (const change of [{ errors: ['client crash'] }, { status: 500 }, { final: '/pricing' }, { final: '/preview/nfl/pricing' }]) {
+            expect(check('/search/seasons', { ...load, ...change }).ok).toBe(false);
+        }
+        expect(check('/pricing', { ...load, errors: ['client crash'] }).ok).toBe(false);
+        expect(check('/pricing', pricing).ok).toBe(false);
+    });
+    test('a guest teaser proves five actual board rows and both links, a paid board must render more', () => {
+        const route = '/all-time/players/passing';
+        const root = { board: true, present: true, teaser: true, links: true, rows: 5 };
+        const check = (changes: object, paid = false) => previewLoad('gop-plus', route, 'mobile',
+            { status: 200, final: '/preview' + route, roots: { 'gop-plus': { ...root, ...changes } } },
+            'table.table-responsive', paid, false).ok;
+        expect(check({})).toBe(true);
+        for (const rejected of [{ rows: 0 }, { rows: 6 }, { teaser: false }, { links: false }]) expect(check(rejected)).toBe(false);
+        expect(check({}, true)).toBe(false);
+        expect(check({ rows: 100, teaser: false }, true)).toBe(true);
+    });
+    test('a missing Pro session is unmeasured, never evidence for a missing or exposed paid panel', () => {
+        const route = '/nba/game/401909088';
+        const guest = { status: 200, final: '/preview' + route, roots: { 'bball-lines': { present: false } } };
+        const check = (changes: object, paid = false) => previewLoad('bball-lines', route, 'mobile',
+            { ...guest, ...changes }, '#lines-body', false, paid).ok;
+        const populated = { roots: { 'bball-lines': { present: true, tables: 1, rows: 3 } } };
+        expect(check({})).toBeNull();
+        for (const rejected of [populated, { errors: ['exception'] }, { status: 404 }, { final: '/preview' }]) expect(check(rejected)).toBe(false);
+        expect(check({}, true)).toBe(false);
+        expect(check({ roots: { 'bball-lines': { present: true, tables: 1, rows: 0 } } }, true)).toBe(false);
+        expect(check(populated, true)).toBe(true);
+    });
 });

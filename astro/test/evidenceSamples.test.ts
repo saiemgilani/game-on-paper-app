@@ -140,3 +140,22 @@ test('the Luck preflight compares all fifteen new columns and the independent re
         expect((await check(fixture[0])).matched).toBe(false);
     }
 });
+
+test('CFB story markers must match the historical replay, including the overtime control', async () => {
+    // summary rows from the 50-game Dec 22 replay of archived CFB play-by-play
+    const replay = [
+        { season: 2010, game_id: 302450005, n_periods: 3, periods_agree: false, pbp_partial: true },
+        { season: 2007, game_id: 272580024, n_periods: 2, periods_agree: false, pbp_partial: true },
+        { season: 2024, game_id: 401628333, n_periods: 5, periods_agree: true, pbp_partial: false },
+    ];
+    const { samples, routes } = FLAG_EVIDENCE['game-story-partial'];
+    expect(routes).toEqual(replay.map(r => '/game/' + r.game_id));
+    for (const [i, row] of replay.entries()) {
+        const check = (data: unknown[]) => checkSample(api, samples![i], async () => ({ status: 200, body: { data } }));
+        expect((await check([row])).status).toBe('pass');
+        expect((await check([])).status).toBe('fail');
+        expect((await check([{ ...row, pbp_partial: !row.pbp_partial }])).status).toBe('fail');
+        expect((await check([{ ...row, periods_agree: !row.periods_agree }])).status).toBe('fail');
+        expect((await check([{ ...row, n_periods: row.n_periods + 1 }])).status).toBe('fail');
+    }
+});

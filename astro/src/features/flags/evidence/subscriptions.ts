@@ -51,9 +51,10 @@ export const subscriptions = {
             + 'Portal add-on; the preview cookie alone is redirected to /pricing, which the job leaves not measured',
     },
     'gop-plus': {
-        // Promoting this takes the routes after /pricing from free readers (#720): they go to the Plus card without Plus.
+        // Check the leaderboard itself on both boards. Guests see five rows with a teaser, subscribers see the full table.
         // (one board stands for the three college and two NFL boards; a card names at most 4 routes)
         leagues: ['cfb', 'nfl'], routes: ['/pricing', '/year/2025/teams/deserved-wins', '/search/seasons', '/all-time/players/passing'],
+        selectors: { '/year/2025/teams/deserved-wins': 'table.table-responsive', '/all-time/players/passing': 'table.table-responsive' },
         reads: [], sources: ['KV: saved teams', 'the game page\'s payload (CSV export)'],
         gates: ['owner-decision'], prs: [541, 720, 721],
         todo: "promoting this also opens the NFL fourth-down view ('nfl-fourth-down', on since #742), which no card checks: look at /plus/fourth-downs?league=nfl&season=2025 with a Plus session first (the nightly journey's test customer has one)",

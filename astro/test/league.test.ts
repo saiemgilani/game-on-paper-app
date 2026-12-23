@@ -60,6 +60,13 @@ describe('teamLogoUrl', () => {
     expect(teamLogoUrl('nfl', 999, true)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/999.png');
     expect(teamLogoUrl('nfl', 999, false)).toBe('https://a.espncdn.com/i/teamlogos/nfl/500/999.png');
   });
+  test('Central Baptist has no MBB logo in either theme; other leagues keep their own mappings', () => {
+    const fallback = 'https://a.espncdn.com/i/teamlogos/default-team-logo-500.png';
+    expect(teamLogoUrl('mbb', '3079', false)).toBe(fallback);
+    expect(teamLogoUrl('mbb', 3079, true)).toBe(fallback);
+    expect(teamLogoUrl('cfb', 3079, false)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500/3079.png');
+    expect(teamLogoUrl('mbb', 150, true)).toBe('https://a.espncdn.com/i/teamlogos/ncaa/500-dark/150.png');
+  });
   test('CFB keeps numeric ids in both modes', () => {
     // Captured from ESPN /mens-college-basketball/teams/130183 on 2026-12-22.
     const lions = 'https://a.espncdn.com/guid/593f7eb2-a40e-34c5-9f07-a4e8d4da61b7/logos/default';

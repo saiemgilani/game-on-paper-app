@@ -143,6 +143,32 @@ export function entitlementRedirect(route, final) {
     return (landed === '/pricing' || (!!league && landed === `/${league}/pricing`)) && entitlementGated(route);
 }
 
+// A loaded Turnstile widget emits two invisible console probes. Attribute only those
+// exact console messages on pricing. A challenge response, exception, failed resource
+// or similarly worded first-party message is never a widget notice.
+const PREVIEW_PRICING = /^\/preview(?:\/(?:nfl|nba|wnba|mbb|wbb))?\/pricing$/;
+const TURNSTILE_PROBES = new Set(['%c%d font-size:0;color:transparent NaN', '%c%o font-size:0;color:transparent {}']);
+
+export function pricingDiagnostics(load, errors, widgetMounted) {
+    if (!widgetMounted || load.blocked || load.status !== 200 || !PREVIEW_PRICING.test(load.final)) return { errors, notices: [] };
+    const kept = errors.filter(e => {
+        if (e.src || !TURNSTILE_PROBES.has(e.text)) return true;
+        try {
+            const url = new URL(e.url);
+            return url.origin !== 'https://challenges.cloudflare.com' || !url.pathname.startsWith('/cdn-cgi/challenge-platform/');
+        } catch { return true; }
+    });
+    const count = errors.length - kept.length;
+    return { errors: kept, notices: count ? [{ text: 'Cloudflare Turnstile console probe', count }] : [] };
+}
+
+// Guest and seeded Plus loads of the same board must prove opposite things. The
+// first table is the board (a glossary can contain its own table below it).
+function plusBoardProblem(root, entitled) {
+    if (entitled) return root.teaser || !(root.rows > 5) ? 'expected a full Plus board without a teaser' : null;
+    return root.rows === 5 && root.teaser && root.links ? null : 'expected five guest rows and Plus plans and login links';
+}
+
 /**
  * The flags whose root a load looked for and did not find (`roots` from loadPage: flag -> {present} or null when the
  * flag has no root to find).
@@ -401,4 +427,48 @@ export function ownerRoute(route) {
 export function ownerLoginRedirect(route, load) {
     return ownerRoute(route) && load.final === '/admin/login' && load.status === 200
         && !load.error && !load.blocked && !load.errors?.length;
+}
+
+// E2 only. Do not use the destination's root as evidence for a gated page.
+// An unavailable tier is unmeasured only if the guest response is healthy.
+export function previewLoad(flag, route, device, load, selector, entitled, paidPanel) {
+    const tier = panelTier(flag, route);
+    const root = load.roots?.[flag];
+    const result = { route, device, http: load.status ?? 0, errors: load.errors ?? [],
+        ...(load.throttled?.length ? { throttled: load.throttled } : {}),
+        ...(load.notices?.length ? { notices: load.notices } : {}),
+        ...(load.shot_error ? { shot_error: load.shot_error } : {}),
+        ...(load.root_retry?.missing.includes(flag) ? { root_retry: load.root_retry } : {}) };
+    const unknown = reason => ({ ...result, ok: null, problems: [`not measured: ${reason}`] });
+    if (load.blocked) return unknown(`Cloudflare answered HTTP ${load.status}`);
+    if (ownerLoginRedirect(route, load)) return unknown('preview redirects to admin login by design; owner verification required');
+
+    const problems = [];
+    if (load.error) problems.push(`navigation failed: ${load.error}`);
+    else {
+        if (load.status !== 200) problems.push(`HTTP ${load.status}`);
+        if (ownerRoute(route)) problems.push('expected the owner login redirect to /admin/login');
+        else if (!onPreview(load.final)) problems.push(`left the preview surface for ${load.final}`);
+        if (flag === 'nba-team-cap-sheet' && load.status === 404) {
+            problems.push('verify NBA_CAP_DATA_TOKEN access, the current release and the requested team');
+        }
+        if (result.errors.length) problems.push(`${result.errors.length} console errors: ${result.errors[0]}`);
+        if (PREVIEW_PRICING.test(load.final) && load.final !== '/preview' + route.split(/[?#]/)[0]) {
+            const expectsBoard = flag === 'plus-teasers' || (flag === 'gop-plus' && selector === 'table.table-responsive');
+            if (load.pricingRedirect && !entitled && !expectsBoard && entitlementRedirect(route, load.final)) {
+                if (!problems.length) return unknown(`needs an entitlement the job does not hold (redirected to ${load.final})`);
+            } else problems.push(`unexpected redirect to ${load.final}`);
+        } else if (tier && !paidPanel) {
+            if (load.final !== '/preview' + route) problems.push('unexpected guest panel destination');
+            if (!root) problems.push('guest panel was not checked');
+            else if (root.present) problems.push(`${tier} panel exposed to a guest`);
+            if (!problems.length) return unknown(`needs a verified ${tier} test session`);
+        } else if (selector !== null && !root?.present) problems.push(`no ${selector}`);
+        else if (root?.board) {
+            const problem = plusBoardProblem(root, entitled);
+            if (problem) problems.push(problem);
+        } else if (tier && root?.present && !root.tables) problems.push('panel rendered without its data table');
+        else if (root?.tables && !root.rows) problems.push('a table with no rows');
+    }
+    return { ...result, ok: !problems.length, problems };
 }
