@@ -123,11 +123,11 @@ test('values print in the stat\'s own format', () => {
 describe('render', () => {
     let container: AstroContainer;
     beforeAll(async () => { container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) }); });
-    async function render(lg: 'cfb' | 'nfl', props: Record<string, unknown>) {
+    async function render(lg: 'cfb' | 'nfl', props: Record<string, unknown>, locals: Record<string, unknown> = {}) {
         const { default: Page } = await import('../src/components/leaderboards/TeamLeadersPage.astro');
         return container.renderToString(Page, {
             props: { metric: 'net_adj_epa', view: { kind: 'all-time' }, stamp: null, ...props },
-            request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/leaders/teams`), locals: { league: lg, preview: true } as App.Locals,
+            request: new Request(`https://gameonpaper.com${lg === 'nfl' ? '/nfl' : ''}/leaders/teams`), locals: { league: lg, preview: true, ...locals } as App.Locals,
         });
     }
     const body = (html: string) => html.match(/<table[^>]*id="team-leaders"[\s\S]*?<\/table>/)?.[0].split('<tbody>')[1].split('<tr').slice(1) ?? [];
@@ -157,6 +157,33 @@ describe('render', () => {
         const html = await render('cfb', { rows: fx.cfb_programs, metric: 'EPAplay_def', view: { kind: 'programs' } });
         expect(body(html)[0]).toContain('href="/team/333"');
         expect(await render('nfl', { rows: [], view: { kind: 'programs' } })).toContain('Franchise Leaders');
+    }, 60_000);
+
+    test('a reader without Plus gets five rows of an all-time view and the Plus card, and a board no longer than that whole', async () => {
+        const locals = { plusTeaser: true, flagOverrides: { 'gop-plus': true, 'team-leaders': true } };
+        const many = Array.from({ length: 20 }, (_, i) => ({ ...fx.cfb_all_time[0], team_id: 9000 + i, net_adj_epa: 1 - i / 100 }));
+        const html = await render('cfb', { rows: many }, locals);
+        expect(body(html)).toHaveLength(5);
+        expect(html).toContain('id="plus-teaser"');
+        expect(html).toContain('the rest of the top 100');
+        expect(html).toContain('"isAccessibleForFree":false');
+        // nothing of a row past the cut, its logo rule included
+        expect(html).toContain('9004');
+        expect(html).not.toContain('9005');
+        // once Plus launched the menu marks the views it holds, and no season
+        expect(html).toMatch(/>All-Time \(Plus\)</);
+        expect(html).toMatch(/>Programs \(Plus\)</);
+        expect(html).toMatch(/>2025</);
+        const short = await render('cfb', { rows: fx.cfb_all_time }, locals);
+        expect(body(short)).toHaveLength(5);
+        expect(short).not.toContain('id="plus-teaser"');
+        const whole = await render('cfb', { rows: many });
+        expect(body(whole)).toHaveLength(20);
+        expect(whole).not.toContain('(Plus)');
+        const programs = Array.from({ length: 24 }, (_, i) => ({ ...fx.cfb_all_time[0], team_id: 9000 + Math.floor(i / 3), season: 2020 + (i % 3), EPAplay_def: i / 100, plays_def: 800 }));
+        const averaged = await render('cfb', { rows: programs, metric: 'EPAplay_def', view: { kind: 'programs' } }, locals);
+        expect(body(averaged)).toHaveLength(5);
+        expect(averaged).toContain('See every program with Game on Paper Plus');
     }, 60_000);
 
     test('a failed read says so, and an empty one is not a failure', async () => {

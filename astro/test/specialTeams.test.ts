@@ -138,11 +138,11 @@ describe('special teams controls and read', () => {
 });
 
 describe('special teams render', () => {
-    async function render(props: Record<string, unknown>, league: 'cfb' | 'nfl' = 'cfb') {
+    async function render(props: Record<string, unknown>, league: 'cfb' | 'nfl' = 'cfb', locals: Record<string, unknown> = {}) {
         const { default: Page } = await import('../src/components/leaderboards/SpecialTeamsPage.astro');
         return container.renderToString(Page, {
             props: { view: { board: 'kicking', sort: 'fg_made', season: null }, stamp: null, ...props },
-            request: new Request('https://gameonpaper.com/leaders/special-teams'), locals: { league, preview: true } as App.Locals,
+            request: new Request('https://gameonpaper.com/leaders/special-teams'), locals: { league, preview: true, ...locals } as App.Locals,
         });
     }
 
@@ -157,6 +157,17 @@ describe('special teams render', () => {
         expect(rows[0]).toContain('/year/2026/team/228');
         cellsMatchHead(html, rows[0]);
         expect(html).toContain('data-flag="special-teams-leaders"');
+    }, 60_000);
+
+    test('a reader without Plus gets five rows of the all-time board and the Plus card', async () => {
+        const rows = Array.from({ length: 20 }, (_, i) => ({ ...fx.cfb_kicking[0], player_name: `Kicker ${i}`, fg_made: 30 - i }));
+        const html = await render({ rows }, 'cfb', { plusTeaser: true, flagOverrides: { 'gop-plus': true, 'special-teams-leaders': true } });
+        expect(body(html)).toHaveLength(5);
+        expect(html).not.toContain('Kicker 5');
+        expect(html).toContain('id="plus-teaser"');
+        expect(html).toContain('"isAccessibleForFree":false');
+        expect(html).toMatch(/>All-Time \(Plus\)</);
+        expect(body(await render({ rows }))).toHaveLength(20);
     }, 60_000);
 
     test('a kicker without an id is listed without a link', async () => {
@@ -225,6 +236,21 @@ describe('all-time coach seasons', () => {
         expect(await page({ board: 'pace', metric: '' })).toContain('data-flag="coach-all-time"');
         expect(await page({ board: 'situations', metric: '' })).not.toContain('view=seasons');
         expect(await page({ board: 'pace', metric: '' }, {})).not.toContain('view=seasons');
+    }, 60_000);
+
+    test('a reader without Plus gets five seasons and the Plus card; careers stay whole', async () => {
+        const { default: Page } = await import('../src/components/leaderboards/CoachLeaderboardPage.astro');
+        vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: [], count: 0, next: null })));
+        const rows = Array.from({ length: 20 }, (_, i) => ({ season: 2020, coach: `Coach ${i}`, pos_team: 'X', pos_team_id: 5, games: 10, plays: 400, epa_per_pass: 1 - i / 100, passes: 300, rushes: 300 }));
+        const page = (props: Record<string, unknown>) => container.renderToString(Page, { props: { board: 'splits', metric: 'epa_per_pass', ...props }, request: new Request('https://gameonpaper.com/coaches/splits?view=seasons'),
+            locals: { league: 'cfb', plusTeaser: true, flagOverrides: { 'gop-plus': true, 'coach-all-time': true } } as unknown as App.Locals });
+        const html = await page({ allSeasons: rows });
+        expect(body(html)).toHaveLength(5);
+        expect(html).not.toContain('Coach 5');
+        expect(html).toContain('id="plus-teaser"');
+        expect(html).toContain('"isAccessibleForFree":false');
+        expect(html).toMatch(/>All-Time \(Plus\)</);
+        expect(await page({})).not.toContain('id="plus-teaser"');
     }, 60_000);
 
     test('without the view the board keeps its divider and has no Season column', async () => {

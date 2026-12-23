@@ -17,9 +17,11 @@ interface Props {
     seasonView?: string
     /** every coach's every season: a Season column, the top COACH_ALL_TIME_LIMIT rows, none below the floors */
     allTime?: boolean
+    /** the all-time view cut shorter, for its Plus teaser */
+    limit?: number
 }
 
-const { season, board, metric, rows, seasonView, allTime = false } = Astro.props;
+const { season, board, metric, rows, seasonView, allTime = false, limit = COACH_ALL_TIME_LIMIT } = Astro.props;
 const league = Astro.locals.league ?? 'cfb';
 const careers = season === undefined && !allTime;
 const def = { ...COACH_BOARDS[board], columns: coachBoardColumns(COACH_BOARDS[board], league, allTime) };
@@ -37,7 +39,7 @@ const split = splitByMinPlays(sortCoachRows(ordered, sortColumn), minPlays, minG
 const { qualified } = split;
 const partial = allTime ? [] : split.partial;
 // ranked and shaded over every season that qualifies, then cut to the page's length
-const listed = allTime ? qualified.filter((r) => numericValue(r, sortKey) !== null).slice(0, COACH_ALL_TIME_LIMIT) : qualified;
+const listed = allTime ? qualified.filter((r) => numericValue(r, sortKey) !== null).slice(0, limit) : qualified;
 const ranks = rankCoachRows(qualified, sortKey);
 // every quality cell is shaded by its own column's rank, as the team grid does;
 // a style column (pace, pass rate, go rate) has no good end, so it stays plain

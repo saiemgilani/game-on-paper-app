@@ -6,6 +6,7 @@
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import DarkModeLogos from "../DarkModeLogos.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
+import PlusTeaser from "../plus/PlusTeaser.astro";
 import PhoneFold from "./PhoneFold.astro";
 import { hasRank } from "../../resources/teamLeaders";
 import { allTimeRanks } from "../../routes/allTime";
@@ -14,7 +15,8 @@ import { SELECT_NAV } from "../../utils/adminView";
 import { metricTitle } from "../../utils/chartBuilder";
 import { LEAGUES, leaguePath, teamLogoUrl } from "../../utils/league";
 import { cleanField, formatRank, generateColorRampValue, metricHasBetterSide } from "../../utils/misc";
-import { datasetJsonLd } from "../../utils/seo";
+import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import {
     formatTeamStat, lowLeads, PROGRAM_MIN_SEASONS, rankPrograms, TEAM_LEADERS_COMPANIONS, TEAM_LEADERS_LIMIT,
     TEAM_LEADERS_MIN_PLAYS, isPerSeason, isTotal, teamLeaderMetrics, teamLeadersPath, type TeamLeadersView,
@@ -58,11 +60,15 @@ const shade = (m: string, rank: unknown, size = rampSize) =>
 // the producer ranks a stat with no better side lowest first on defense, which would contradict the page's highest first
 const seasonRank = allTime && hasRank(metric) && metricHasBetterSide(metric);
 const arrow = `bi bi-arrow-${lowLeads(metric) ? "up" : "down"}`;
-const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
+// 'plus-teasers': a reader without Plus gets an all-time view's first rows and the Plus card (utils/plus.ts isAllTimeLeadersView)
+const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(ranks.length);
+const shown = teaser ? PLUS_TEASER_ROWS : undefined;
+const logoIds = [...new Set((programs ?? teams ?? []).slice(0, shown).map((r) => r.team_id))];
+const dataset = datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageUrl, season: view.kind === "season" ? String(view.season) : `${first}/${last}`, league, variables: [title] });
 ---
 
 <GenericPage title={`${h1}: ${title} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs}
-    jsonLd={[datasetJsonLd({ name: `${h1}: ${title}`, description, url: pageUrl, season: view.kind === "season" ? String(view.season) : `${first}/${last}`, league, variables: [title] })]}>
+    jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
     <div class="container" data-flag="team-leaders">
         <div class="row mb-3">
             <div class="col-lg-6 col-12 mb-3 mb-lg-0">
@@ -80,7 +86,7 @@ const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
                 <div class="row justify-content-lg-end">
                     <div class="col-auto mb-3 mb-sm-0">
                         <select class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV}>
-                            {views.map(([label, v]) => <option value={teamLeadersPath(league, metric, v)} selected={same(v)}>{label}</option>)}
+                            {views.map(([label, v]) => <option value={teamLeadersPath(league, metric, v)} selected={same(v)}>{label}{plusMark(teamLeadersPath(league, metric, v), Astro.locals)}</option>)}
                         </select>
                     </div>
                     <div class="col-auto mb-3 mb-sm-0">
@@ -115,7 +121,7 @@ const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
                         </tr>
                     </thead>
                     <tbody>
-                        {programs?.map((p, i) => (
+                        {programs?.slice(0, shown).map((p, i) => (
                             <tr>
                                 <td class="text-right numeral text-nowrap">{ranks[i]}</td>
                                 <td class="text-left text-nowrap"><a href={leaguePath(league, `/team/${p.team_id}`)}><img class={`team-logo-${p.team_id} me-2`} width="20" height="20" src={teamLogoUrl(league, p.team_id, false)} alt="" loading="lazy" /><strong>{cleanField(p, "pos_team")}</strong></a></td>
@@ -126,7 +132,7 @@ const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
                                 <td class="text-left text-nowrap">{p.conference ?? "-"}</td>
                             </tr>
                         ))}
-                        {teams?.map((t, i) => (
+                        {teams?.slice(0, shown).map((t, i) => (
                             <tr>
                                 <td class="text-right numeral text-nowrap">{ranks[i]}</td>
                                 {allTime && <td class="text-center numeral">{t.season}</td>}
@@ -142,4 +148,5 @@ const logoIds = [...new Set((programs ?? teams ?? []).map((r) => r.team_id))];
             </Fragment>
         )}
     </div>
+    {teaser && <PlusTeaser rest={programs ? `every ${programNoun.toLowerCase()}` : `the rest of the top ${TEAM_LEADERS_LIMIT}`} />}
 </GenericPage>

@@ -3,6 +3,7 @@
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import DarkModeLogos from "../DarkModeLogos.astro";
 import FreshnessStamp from "../FreshnessStamp.astro";
+import PlusTeaser from "../plus/PlusTeaser.astro";
 import PlayerLink from "../player/PlayerLink.astro";
 import PhoneFold from "./PhoneFold.astro";
 import { allTimeRanks } from "../../routes/allTime";
@@ -11,7 +12,8 @@ import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
 import { withSchoolNames } from "../../utils/coaches";
 import { leaguePath, teamLogoUrl } from "../../utils/league";
 import { cleanField } from "../../utils/misc";
-import { datasetJsonLd } from "../../utils/seo";
+import { plusMark, PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 import { formatSpecial, SPECIAL_BOARDS, SPECIAL_LIMIT, specialGaps, specialPath, specialSeasons, type SpecialRow, type SpecialView } from "../../utils/specialTeams";
 import "../../styles/bootstrap-icons-subset.css";
 
@@ -32,12 +34,16 @@ const description = `${league === "nfl" ? "NFL" : "College football"} ${(board.n
 const breadcrumbs: PageBreadcrumb[] = [{ title: "Special Teams Leaders", active: false }, { title: h1, url: pageUrl, active: true }];
 const gaps = specialGaps(league, view);
 const ranks = allTimeRanks((rows ?? []).map((r) => Number(r[view.sort])));
+// 'plus-teasers': a reader without Plus gets the all-time board's first rows and the Plus card (utils/plus.ts isAllTimeLeadersView)
+const teaser = Astro.locals.plusTeaser === true && teaserCutsBoard(ranks.length);
+const listed = teaser ? rows!.slice(0, PLUS_TEASER_ROWS) : rows;
+const dataset = datasetJsonLd({ name: h1, description, url: pageUrl, season: allTime ? `${seasons[0]}/${seasons.at(-1)}` : String(view.season), league, variables: board.stats.map((s) => s.hover) });
 const to = (change: Partial<SpecialView>) => specialPath(league, { ...view, ...change });
 const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${{ fg_attempts: "field goal attempts", xp_attempts: "extra point attempts", punts: "punts", kick_returns: "returns", punt_returns: "returns" }[sorted.min[0]]}`;
 ---
 
 <GenericPage title={`${h1}: ${sorted.label} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} canonicalPath={pageUrl} breadcrumbs={breadcrumbs}
-    jsonLd={[datasetJsonLd({ name: h1, description, url: pageUrl, season: allTime ? `${seasons[0]}/${seasons.at(-1)}` : String(view.season), league, variables: board.stats.map((s) => s.hover) })]}>
+    jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]}>
     <div class="container" data-flag="special-teams-leaders">
         <div class="row mb-3">
             <div class="col-lg-6 col-12 mb-3 mb-lg-0">
@@ -53,7 +59,7 @@ const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${
                 <div class="row justify-content-lg-end">
                     <div class="col-auto mb-3 mb-sm-0">
                         <select class="form-select form-select-md" aria-label="Season" onchange={SELECT_NAV}>
-                            <option value={to({ season: null })} selected={allTime}>All-Time</option>
+                            <option value={to({ season: null })} selected={allTime}>All-Time{plusMark(to({ season: null }), Astro.locals)}</option>
                             {seasons.toReversed().map((s) => <option value={to({ season: s })} selected={s === view.season}>{s}</option>)}
                         </select>
                     </div>
@@ -65,11 +71,11 @@ const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${
                 </div>
             </div>
         </div>
-        {rows === null && <p class="m-0 mb-3 text-muted text-small" id="special-teams-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p>}
-        {rows !== null && rows.length === 0 && <p class="m-0 mb-3 text-muted text-small" id="special-teams-empty">No players on this board yet.</p>}
-        {rows !== null && rows.length > 0 && (
+        {listed === null && <p class="m-0 mb-3 text-muted text-small" id="special-teams-unavailable">This leaderboard is unavailable right now. Try again in a few minutes.</p>}
+        {listed !== null && listed.length === 0 && <p class="m-0 mb-3 text-muted text-small" id="special-teams-empty">No players on this board yet.</p>}
+        {listed !== null && listed.length > 0 && (
             <Fragment>
-            <DarkModeLogos teamIds={[...new Set(rows.map((r) => r.pos_team_id))]} league={league} />
+            <DarkModeLogos teamIds={[...new Set(listed.map((r) => r.pos_team_id))]} league={league} />
             <div class="table-responsive position-relative mb-3" role="region" aria-label="Special teams leaders" tabindex="0">
                 <table class="table table-sm table-responsive" id="special-teams-leaders">
                     <thead>
@@ -87,7 +93,7 @@ const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${
                         </tr>
                     </thead>
                     <tbody>
-                        {rows.map((r, i) => (
+                        {listed.map((r, i) => (
                             <tr>
                                 <td class="text-right numeral text-nowrap">{ranks[i]}</td>
                                 {allTime && <td class="text-center numeral">{r.season}</td>}
@@ -103,4 +109,5 @@ const minimum = sorted.min && sorted.min[1] > 1 && `at least ${sorted.min[1]} ${
             </Fragment>
         )}
     </div>
+    {teaser && <PlusTeaser rest={`the rest of the top ${SPECIAL_LIMIT}`} />}
 </GenericPage>
