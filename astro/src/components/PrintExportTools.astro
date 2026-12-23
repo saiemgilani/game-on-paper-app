@@ -1,8 +1,10 @@
 ---
 // Rendered only by PrintExport.astro, with 'print-export' on. The stylesheet is is:inline so it rides with this
 // markup: a bundled <style> would land in the page CSS with the flag off too.
+interface Props { game?: boolean }
+const { game = false } = Astro.props;
 ---
-<div class="container print-export-control text-end mt-2" data-flag="print-export">
+<div class={`${game ? '' : 'container '}print-export-control text-end mt-2`} data-flag="print-export">
     <button type="button" class="btn btn-sm btn-outline-secondary" data-print-page>Print</button>
 </div>
 <style is:inline>
@@ -37,10 +39,58 @@
     canvas { filter: invert(1) hue-rotate(180deg); }
 }
 </style>
+{game && <style is:inline data-print-game>
+@media print {
+    /* the score is in a <header> on these pages; its phone copy has no button column, so that one prints */
+    header.blog-header.d-lg-none { display: block !important; }
+    .game-nav-sticky, #plus-export, .badge[title^="Admin preview"],
+    a[download], [data-player-span-bar], [data-gp-explain], #back-to-top, .spinner-border { display: none !important; }
+    /* a closed section prints open: its heading alone says nothing. All Plays is pages long, so it prints only when
+       the reader opened it, and a play's or drive's own detail row stays as they left it */
+    .panel > .collapse { display: block !important; height: auto !important; }
+    .panel-group:has(> .panel > #all-plays:not(.show)) { display: none !important; }
+    h2, h3, h4, h5 { break-after: avoid; }
+    /* break-after does not hold a heading to a table or a row of columns: ask for room below it instead */
+    .panel-heading { break-inside: avoid; }
+    .panel-heading::after { content: ""; display: block; height: 1.75in; margin-bottom: -1.75in; }
+    .panel:has(> #shots) > .panel-heading::after { height: 3.5in; margin-bottom: -3.5in; }
+    /* a flex row moves whole to the next page, leaving its heading behind; a block splits between table rows */
+    .panel-body > .row:has(> .table-responsive) { display: block; }
+    tr:has(+ .stat-line-row), tr:has(> .gt_group_heading) { break-after: avoid; }
+    .panel-group { break-inside: auto; }
+    /* paper is as wide as a small tablet: that layout, not the phone's tabs with one team and one tab showing */
+    .d-md-none:not(header) { display: none !important; }
+    .d-none.d-md-block, .gp-phone [data-ptab]:not(.d-md-none, details), .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
+    .d-xl-table-cell { display: table-cell !important; }
+    #team-stats .col-md-4 { flex: 0 0 auto; width: 33.3333%; }
+    .col-lg-6:has(.nba-chart) { flex: 0 0 auto; width: 50%; break-inside: avoid; }
+    /* two charts and their headings to a page */
+    canvas, .nba-chart { max-height: 3in !important; }
+    /* browsers leave row shading off paper by default, so its key explains nothing; the Result column says the same */
+    caption:has(> ul > li > .text-danger) { display: none !important; }
+    .target-tree svg { max-height: 2.75in; }
+    .target-tree, .card { break-inside: avoid; }
+    /* a shot chart draws once scrolled to: the Print button waits for it, the browser's own menu can't */
+    astro-island[ssr][client="visible"] .nba-chart { display: none !important; }
+}
+</style>}
 <script>
     import { chartExportTitle, composeChartPng, exportStyleOf, pngFileName } from '../utils/chartExport';
 
-    document.querySelector('[data-print-page]')?.addEventListener('click', () => window.print());
+    document.querySelector('[data-print-page]')?.addEventListener('click', async () => {
+        // charts that load once scrolled to (a basketball game's shot charts): bring each into view, then print
+        const waiting = [...document.querySelectorAll('astro-island[ssr][client="visible"]')];
+        if (waiting.length > 0) {
+            const y = window.scrollY;
+            const until = Date.now() + 3000;
+            for (const el of waiting) {
+                (el.firstElementChild ?? el).scrollIntoView({ behavior: 'instant', block: 'center' });
+                while (el.hasAttribute('ssr') && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+            }
+            window.scrollTo({ top: y, behavior: 'instant' });
+        }
+        window.print();
+    });
 
     // One link per chart panel: the island that holds the canvases (a radar has two), placed after it so Svelte's
     // own DOM is never touched. Most charts are client:only, so their canvases arrive after this runs.
@@ -50,6 +100,8 @@
     const used = new Map<string, number>();
     function addLinks() {
         for (const canvas of document.querySelectorAll('canvas')) {
+            // these have their own download link, or sit in a pop-out or a drive's detail row
+            if (canvas.matches('#wpChart, #epChart, dialog canvas, .accordion-body canvas')) continue;
             const panel = canvas.closest('astro-island') ?? canvas.parentElement;
             if (!panel || done.has(panel)) continue;
             done.add(panel);

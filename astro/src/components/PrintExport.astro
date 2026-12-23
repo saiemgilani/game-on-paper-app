@@ -1,8 +1,11 @@
 ---
 // 'print-export' (ACC-2026-0297): the print stylesheet, a Print button and a Download PNG link under each chart panel,
-// on the leaderboards, team pages and the Matchup Builder. The gate lives here, around the tools, because the tools'
-// processed <script> is emitted whenever their component renders: off, this renders nothing, not a byte.
+// on the leaderboards, team pages, the Matchup Builder and the game pages (`game`: what only they need). The gate lives
+// here, around the tools, because the tools' processed <script> is emitted whenever their component renders: off, this
+// renders nothing, not a byte.
 import { isFeatureEnabled } from '../utils/features';
 import PrintExportTools from './PrintExportTools.astro';
+interface Props { game?: boolean }
+const { game = false } = Astro.props;
 ---
-{isFeatureEnabled('print-export', Astro.locals) && <PrintExportTools />}
+{isFeatureEnabled('print-export', Astro.locals) && <PrintExportTools game={game} />}

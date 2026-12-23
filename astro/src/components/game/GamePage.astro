@@ -41,6 +41,7 @@ import { gameDescription, gameTitle, jsonLdScript, sportsEventJsonLd } from '../
 import { cardState, shareTags } from '../../utils/shareTags';
 import { latestDriveSubtitle } from '../../utils/latestDrive';
 import GameHeader from './GameHeader.astro';
+import PrintExport from '../PrintExport.astro';
 import GameUpdatedStamp from './GameUpdatedStamp.astro';
 import { LEAGUES, leaguePath, leagueSource, type League } from '../../utils/league';
 import SituationalSection from './metrics/SituationalSection.svelte';
@@ -416,7 +417,7 @@ if (wpGeiExtras?.boardHref) wpGeiExtras.boardHref = carryAdminParams(wpGeiExtras
     <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
         <PlayMarkSprite />
         <div class="container-fluid">
-            <GameHeader game={game} />
+            <GameHeader game={game} /><PrintExport game />
         </div>
         {/* Outside the header container on purpose: position sticky only works
             while the PARENT is in view; inside the small header container the

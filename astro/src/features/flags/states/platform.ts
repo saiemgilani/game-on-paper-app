@@ -67,6 +67,9 @@ export const platform = {
     // controls; tables unclipped with their header repeated; a page break between panels; black on white when the
     // viewer's theme is dark), a Print button, and a Download PNG link under each chart panel that draws the panel's
     // canvases with a title and the page URL (utils/chartExport.ts composeChartPng, the WP chart download's helper).
+    // Game pages too (football finals, live and pregame; the basketball leagues' live and final pages): the score prints,
+    // closed sections print open (All Plays only when opened), and paper gets the desktop layout with both teams.
+    // Promoting it: a final game page is cached for a year, so run purge-game-cache with tags=game-completed after.
     // Off: components/PrintExport.astro renders nothing and every surface is byte-for-byte today's.
     'print-export': 'preview',
     // ACC-2026-0141: admin accounts managed in /admin instead of the owner's script (the spec is in the PR that

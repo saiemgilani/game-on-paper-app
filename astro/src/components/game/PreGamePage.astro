@@ -14,6 +14,7 @@ import "../../styles/bootstrap-icons-subset.css";
 import { gameDescription, gameTitle, jsonLdScript, sportsEventJsonLd } from '../../utils/seo';
 import { cardState, shareTags } from '../../utils/shareTags';
 import GameHeader from './GameHeader.astro';
+import PrintExport from '../PrintExport.astro';
 import GameEssentials from './GameEssentials.astro';
 import PlayersToWatch from './PlayersToWatch.astro';
 import RecentForm from './RecentForm.astro';
@@ -218,7 +219,7 @@ const gameColors = isFeatureEnabled('game-colours', Astro.locals) ? (league === 
     </head>
     <body class={goldAA ? 'gold-aa' : undefined} data-flag={goldAA ? 'championship-gold-contrast' : undefined}>
         <div class="container-fluid border-bottom">
-            <GameHeader espnGame={espnGame} />
+            <GameHeader espnGame={espnGame} /><PrintExport game />
         </div>
         <div class="container-fluid">
             <div class="row my-3">
