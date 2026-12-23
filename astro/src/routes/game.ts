@@ -14,7 +14,7 @@ import { retrieveGamePageGuarded, type ESPNPlayByPlayResponse, type GuardedGameP
 import { gopStorage } from '../utils/telemetry';
 import { fallbackContext, isStaleLiveCopy, NoPlaysError, olderCopyMaxAge, ProcessorError, retrieveProcessedGame, retrieveSettledGame, type ProcessedGame } from '../resources/python';
 import { isLiveGame } from '../resources/liveCopy';
-import { getGameCacheConfig } from '../utils/config';
+import { getGameCacheConfig, type GameCacheStatus } from '../utils/config';
 import { isFeatureEnabled } from '../utils/features';
 import { isArchiveGame, setNoindex } from '../utils/seo';
 import { SOURCE_PARAM } from '../utils/adminView';
@@ -158,7 +158,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         // ?source= or a pin): the row is ESPN's plays, so its numbers would not describe that chart. A row whose season rank
         // is not settled yet (utils/footballGei.ts rankSettlesAt) holds the page until it is, so the rank then appears.
         // GamePage reads Astro.locals.gameExcitement.
-        const comp = espnGame.gamepackageJSON.header.competitions[0] as any;
+        const comp = espnGame.gamepackageJSON.header.competitions[0];
         const excitementRead = (league === 'cfb' || league === 'nfl') && comp.status?.type?.completed === true
             && !(guarded.regressed || headerFallback || pinUnknown) && !source && isFeatureEnabled('football-best-games', Astro.locals)
             ? retrieveGameExcitement(league, id).then((row) => ({ row, failed: false }), (e) => {
@@ -174,7 +174,7 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
         let firstFinalFailed = false;
         let firstFinalPending = false;
         if (isFeatureEnabled('final-score-first', Astro.locals) && comp.status?.type?.completed === true) {
-            const [a, b] = (comp.competitors ?? []).map((c: any) => (c?.score == null ? NaN : Number(c.score)));
+            const [a, b] = (comp.competitors ?? []).map((c) => (c?.score == null ? NaN : Number(c.score)));
             if (Number.isInteger(a) && Number.isInteger(b)) {
                 const rows = await retrieveFirstFinal(league, a, b);
                 firstFinalFailed = rows === null;
@@ -236,11 +236,11 @@ export async function loadGameRoute(Astro: AstroGlobal, league: League): Promise
             // just processed, after the page is sent (routes/shareCard.ts); never from an older copy, which a kept
             // card would outlive
             if (game && !olderCopy && isFeatureEnabled('share-card', Astro.locals)) {
-                (Astro.locals as any).cfContext?.waitUntil?.(warmShareCards(id, league, espnGame.gamepackageJSON.header, game, source));
+                Astro.locals.cfContext?.waitUntil?.(warmShareCards(id, league, espnGame.gamepackageJSON.header, game, source));
             }
         }
-    } catch (e: any) {
-        console.error(`ERROR while retrieving game data: ${e}, ${e.stack}`);
+    } catch (e) {
+        console.error(`ERROR while retrieving game data: ${e instanceof Error ? e.stack : String(e)}`);
         Astro.cache.set(false);
         Astro.response.headers.set("Cache-Control", "no-store");
         // a processor outage (a busy worker after its retries, a 5xx) is a 503, as basketball's, never a 200 error page
@@ -285,7 +285,7 @@ function notFoundTtl(comp: GameComp): number {
 
 /** The processor call the game page makes for a game ESPN's header describes: its cache TTL, its 404 TTL, and whether
  * it is a settled final (read from the kept copy). One place, so another reader of the same game asks the same way. */
-export function processorRead(comp: any): { ttl: number; notFoundTtl: number; settled: boolean; live: boolean } {
+export function processorRead(comp: { date: string; status: GameCacheStatus }): { ttl: number; notFoundTtl: number; settled: boolean; live: boolean } {
     return { ttl: getGameCacheConfig(comp.date, comp.status).maxAge || 30, notFoundTtl: notFoundTtl(comp), settled: isSettledFinal(comp), live: isLiveGame(comp) };
 }
 

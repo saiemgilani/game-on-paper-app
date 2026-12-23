@@ -84,6 +84,20 @@ describe('the processed-game cache key', () => {
         expect(switched.init.cf.cacheKey).not.toBe(plain.init.cf.cacheKey);
     });
 
+    test('an owner round trip through two adapters and explicit ESPN preserves the guest key', async () => {
+        const { retrieveProcessedGame } = await import('../src/resources/python');
+        // The requested adapters may serve the same fallback. Reusing that key
+        // would also replay the first request's source and fallback label.
+        for (const source of [undefined, 'shield', 'cbs', 'espn', 'shield', undefined]) {
+            await retrieveProcessedGame(401772944, 30, 'nfl', source);
+        }
+        const keys = calls.map(({ init }) => init.cf.cacheKey);
+        expect(keys).toHaveLength(6);
+        expect(new Set(keys.slice(0, 4)).size).toBe(4);
+        expect(keys[4]).toBe(keys[1]);
+        expect(keys[5]).toBe(keys[0]);
+    });
+
     test('a source is url-encoded, never interpolated raw', async () => {
         const { retrieveProcessedGame } = await import('../src/resources/python');
         await retrieveProcessedGame(401772944, 30, 'cfb', 'a&v=x');

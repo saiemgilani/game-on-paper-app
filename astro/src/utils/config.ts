@@ -31,7 +31,11 @@ export const CACHE_TTL_MULTIPLIER = 2;
 // and must not slow it down (it flips off-season for football, which is the NBA playoffs).
 export const NBA_SCOREBOARD_REFRESH = 60;
 
-export function getGameCacheConfig(date: string, status: ESPNStatus): CacheOptions {
+// A processor read only requires the status fields used for cache lifetime
+// and the optional live state. Header clocks and period labels may be absent.
+export type GameCacheStatus = { type: Pick<ESPNStatus['type'], 'completed' | 'name'> & { state?: string } };
+
+export function getGameCacheConfig(date: string, status: GameCacheStatus): CacheOptions {
     // the unit is required: a unitless luxon diff is milliseconds only, so `.days` read 0 and every scheduled game got the hour
     const hoursToKickoff = DateTime.fromISO(date).diff(DateTime.now(), 'hours').hours;
     const isGameWithinOneDay = hoursToKickoff < 24;

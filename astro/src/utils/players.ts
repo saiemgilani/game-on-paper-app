@@ -363,8 +363,11 @@ export function categoryColumns(category: string): [string, string][] {
  * best RB read 93.7 against 99.5 among RBs). A leaderboard reads `_pct`: its rows
  * are ranked across positions, and its shading follows the rank beside it.
  */
-export function percentileOf(row: Record<string, unknown>, metric: string, withinPosition = false): number | null {
-    const v = (withinPosition ? numberOrNull(row[`${metric}_pos_pct`]) : null) ?? numberOrNull(row[`${metric}_pct`]);
+export function percentileOf(row: object, metric: string, withinPosition = false): number | null {
+    // A typed season row need not have a string index signature. Only read
+    // published percentile columns, treating their raw values as untrusted.
+    const column = (key: string): unknown => Object.hasOwn(row, key) ? Reflect.get(row, key) : null;
+    const v = (withinPosition ? numberOrNull(column(`${metric}_pos_pct`)) : null) ?? numberOrNull(column(`${metric}_pct`));
     return v === null ? null : Math.min(Math.max(v, 0), 100);
 }
 

@@ -3,6 +3,8 @@ import pathlib
 import sys
 import time
 
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from telemetry import _TABLES, Telemetry, _build_sql, stage, stage_json
@@ -142,7 +144,19 @@ def test_concurrent_flush_failure_counts_all_drops():
     assert tel.stats()["dropped"] == 2
 
 
-def test_host_reporter_is_exclusive_and_sane():
+def test_host_reporter_stays_off_without_fcntl(monkeypatch):
+    """Local Windows runs cannot elect a reporter. A missing lock never elects every worker."""
+    monkeypatch.delenv("GOP_POOL", raising=False)
+    monkeypatch.setitem(sys.modules, "fcntl", None)
+    tel = Telemetry.__new__(Telemetry)
+    tel._host_lock = None
+    assert tel._is_host_reporter() is False
+    assert tel._host_lock is False
+    assert tel._is_host_reporter() is False
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the deployed host election requires POSIX flock and /tmp")
+def test_host_reporter_is_exclusive_and_sane(monkeypatch):
     """Exactly one worker emits python-host rows, and the values are plausible.
 
     Guards the election: an earlier pid-based version elected nobody under
@@ -150,6 +164,7 @@ def test_host_reporter_is_exclusive_and_sane():
     """
     import telemetry as tmod
 
+    monkeypatch.delenv("GOP_POOL", raising=False)
     rows = []
     tel = tmod.Telemetry.__new__(tmod.Telemetry)
     tel._host_lock = None

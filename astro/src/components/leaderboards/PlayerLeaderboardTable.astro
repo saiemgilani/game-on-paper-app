@@ -53,7 +53,7 @@ const partial = v2 && content.length > 0 && content.length < v2.boardRows ? v2.p
 
 // every row read has no value for the sorted metric (a rate the producer withholds for the whole season, or a
 // consistency column under 3 games), so the board would be an empty table: it says why instead
-const unpublished = content.length === 0 && read.length > 0 && read.every((p: any) => formatStat(retrieveValue(p, metric), 2, 2) === "");
+const unpublished = content.length === 0 && read.length > 0 && read.every((p) => formatStat(retrieveValue(p, metric), 2, 2) === "");
 
 content = content.toSorted((a, b) => {
     const compVal = parseFloat(retrieveValue(a, metric)) - parseFloat(retrieveValue(b, metric))
@@ -85,7 +85,7 @@ const phoneSorted = Object.hasOwn(columns, metric); // own keys only: ?sort=cons
 const PHONE_ONLY = "d-md-none";
 const DESKTOP_ONLY = "d-none d-md-table-cell";
 
-function generateMetricCell(player: any, c: string, m: string, visibility = "", unranked = false): string {
+function generateMetricCell(player: SDVPlayerSummary, c: string, m: string, visibility = "", unranked = false): string {
     const valString = formatPlayerMetric(c, m, retrieveValue(player, m), "", group);
     // a value the producer did not publish is a blank, unshaded cell, never NaN: a consistency column is null under 3
     // games (early in a season, every row), as its glossary entry says, and some seasons' receiving rows carry no
@@ -110,7 +110,7 @@ function generateMetricCell(player: any, c: string, m: string, visibility = "", 
     `
 }
 
-function generateMetricRow(player: any, unranked = false): string {
+function generateMetricRow(player: SDVPlayerSummary, unranked = false): string {
     return Object.entries(columns).map(([k, _]) => generateMetricCell(player, category, k, phoneSorted && k == metric ? DESKTOP_ONLY : "", unranked)).join("")
 }
 
@@ -142,9 +142,9 @@ if (category == "passing") {
 // ponytail: longest by characters approximates widest; the top 3 per column cover wide letters and digits.
 // the producer's rank ties over every row read (a class board's before the class filter). A conference board reads only
 // its own rows and every board stops at its cap: a tie those rows cannot prove (tiedRanks) reads as a plain rank
-const metricTies = !allTime && isMetricRanked ? tiedRanks((tiePool ?? read).map((p: any) => retrieveValue(p, metric + `_rank`)), Astro.locals.league) : undefined;
-const rankText = (p: any, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`)), metricTies) : (i + 1));
-const metricText = (p: any, m: string) => formatPlayerMetric(category, m, retrieveValue(p, m), "", group);
+const metricTies = !allTime && isMetricRanked ? tiedRanks((tiePool ?? read).map((p) => retrieveValue(p, metric + `_rank`)), Astro.locals.league) : undefined;
+const rankText = (p: SDVPlayerSummary, i: number) => String(allTime ? allTimeRk[i] : isMetricRanked ? formatRank(parseFloat(retrieveValue(p, metric + `_rank`)), metricTies) : (i + 1));
+const metricText = (p: SDVPlayerSummary, m: string) => formatPlayerMetric(category, m, retrieveValue(p, m), "", group);
 // v2: the rows All Players adds count toward the widths too
 const sized = [...content, ...partial];
 const longest = (texts: string[], n = 1) => [...new Set(texts)].toSorted((a, b) => b.length - a.length).slice(0, n);

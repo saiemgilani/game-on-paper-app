@@ -100,7 +100,7 @@ export const PLAYER_CACHE = { maxAge: 60 * 60, swr: 60 * 60 * 6, tags: ['player'
  * is absent in dev and under the Container API.
  */
 export function setCache(Astro: AstroGlobal, config: typeof PLAYER_CACHE | false): void {
-    try { (Astro as any).cache?.set(config); } catch { /* cache provider absent in dev */ }
+    try { Astro.cache?.set(config); } catch { /* cache provider absent in dev */ }
 }
 
 /**
@@ -151,8 +151,8 @@ export async function preparePlayer(Astro: AstroGlobal, league: League): Promise
         let espnId: string | null;
         try {
             espnId = await resolveEspnAthleteId(id);
-        } catch (e: any) {
-            console.error(`ERROR while resolving gsis ${id}: ${e}, ${e?.stack}`);
+        } catch (e) {
+            console.error(`ERROR while resolving gsis ${id}: ${e instanceof Error ? e.stack : String(e)}`);
             uncacheable(Astro);
             return { unavailable: true };
         }
@@ -178,8 +178,8 @@ export async function preparePlayer(Astro: AstroGlobal, league: League): Promise
     let player: SDVPlayer | null = null;
     try {
         player = page === undefined ? await retrievePlayer(id, league) : page?.player ?? null;
-    } catch (e: any) {
-        console.error(`ERROR while loading player ${id}: ${e}, ${e?.stack}`);
+    } catch (e) {
+        console.error(`ERROR while loading player ${id}: ${e instanceof Error ? e.stack : String(e)}`);
         uncacheable(Astro);
         return { unavailable: true };
     }
@@ -268,23 +268,23 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
     locals: { preview?: boolean; flagOverrides?: Record<string, boolean> } = {}, page?: SDVPlayerPage):
     Promise<{ sections: PlayerSections, degraded: boolean }> {
     const seasons: Promise<SeasonRow[]> = page ? Promise.resolve(page.seasons) : retrievePlayerSeasons(player.espn_id, league);
-    const reads = await Promise.allSettled(([
-        seasons,
-        season === null ? Promise.resolve([]) : page ? Promise.resolve(page.games) : retrievePlayerGames(player.espn_id, season, league),
-        season === null ? Promise.resolve([]) : page ? Promise.resolve(page.splits) : retrievePlayerSplits(player.espn_id, season, league),
-        season !== null && league === 'nfl' ? retrieveNflEspnGameIds(season) : Promise.resolve({}),
+    const reads = await Promise.allSettled([
+        withDeadline(seasons),
+        withDeadline(season === null ? Promise.resolve([]) : page ? Promise.resolve(page.games) : retrievePlayerGames(player.espn_id, season, league)),
+        withDeadline(season === null ? Promise.resolve([]) : page ? Promise.resolve(page.splits) : retrievePlayerSplits(player.espn_id, season, league)),
+        withDeadline(season !== null && league === 'nfl' ? retrieveNflEspnGameIds(season) : Promise.resolve({})),
         // a not-yet-deployed percentiles route is a 404 -> {}, not a failure
         // the ladder's cohort is that season's roster group, so it waits on the seasons read
         // (a failed one falls back to the identity's position; the section marks itself failed)
-        season === null ? Promise.resolve(null) : seasons.catch((): SeasonRow[] => [])
-            .then((rows) => loadGameLadder(season, league, seasonGamePercentileGroup(rows, season, player.position))),
+        withDeadline(season === null ? Promise.resolve(null) : seasons.catch((): SeasonRow[] => [])
+            .then((rows) => loadGameLadder(season, league, seasonGamePercentileGroup(rows, season, player.position)))),
         // one cached call for the whole season, filtered to his team(s) by the page
-        season === null ? Promise.resolve([]) : retrieveTeamSummaries({ season, league, columns: TEAM_CONTEXT_METRICS }),
+        withDeadline(season === null ? Promise.resolve([]) : retrieveTeamSummaries({ season, league, columns: TEAM_CONTEXT_METRICS })),
         // the splits table's cohort is the same roster group, so it waits on the seasons read too
-        season === null ? Promise.resolve(null) : seasons.catch((): SeasonRow[] => [])
-            .then((rows) => loadSplitBreaks(season, league, seasonGamePercentileGroup(rows, season, player.position))),
+        withDeadline(season === null ? Promise.resolve(null) : seasons.catch((): SeasonRow[] => [])
+            .then((rows) => loadSplitBreaks(season, league, seasonGamePercentileGroup(rows, season, player.position)))),
         // 'player-pass-direction': only a season he has a passing row in, from the first season ESPN's text charts
-        season === null || !isFeatureEnabled('player-pass-direction', locals) || season < passDirectionFirstSeason(league) ? Promise.resolve(null)
+        withDeadline(season === null || !isFeatureEnabled('player-pass-direction', locals) || season < passDirectionFirstSeason(league) ? Promise.resolve(null)
             : seasons.catch((): SeasonRow[] => [])
                 .then(async (rows) => {
                     if (!rows.some((r) => r.category === 'passing' && Number(r.season) === season)) return null;
@@ -292,24 +292,24 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
                     const plays = await retrievePlayerPassPlays(season, player.espn_id, league);
                     if (plays === null) throw new Error('the pass-plays read failed');
                     return plays;
-                }),
+                })),
         // 'nfl-player-war' / 'cfb-player-war': his season row by his gsis id or, in college, his ESPN id; a failed read
         // rejects, so the page is degraded (not cached)
-        season === null || !(league === 'nfl' || league === 'cfb') || !isFeatureEnabled(`${league}-player-war`, locals) ? Promise.resolve(undefined)
-            : league === 'nfl' ? retrieveNflPlayerWar(season, player.gsis_id) : retrieveCfbPlayerWar(season, player.espn_id),
+        withDeadline<PlayerSections['war']>(season === null || !(league === 'nfl' || league === 'cfb') || !isFeatureEnabled(`${league}-player-war`, locals) ? Promise.resolve(undefined)
+            : league === 'nfl' ? retrieveNflPlayerWar(season, player.gsis_id) : retrieveCfbPlayerWar(season, player.espn_id)),
         // 'player-profile-tiles': his usage_players rows (target and share-of-team), from the table's first sound season
-        season === null || !isFeatureEnabled('player-profile-tiles', locals) || season < USAGE_FIRST_SEASON ? Promise.resolve([])
-            : retrievePlayerUsage(player.espn_id, season, league),
-    ] as Promise<unknown>[]).map((read) => withDeadline(read)));
-    const value = (i: number, empty: any): any => {
-        const r = reads[i];
+        withDeadline(season === null || !isFeatureEnabled('player-profile-tiles', locals) || season < USAGE_FIRST_SEASON ? Promise.resolve([])
+            : retrievePlayerUsage(player.espn_id, season, league)),
+    ]);
+    const [history, games, splits, ids, percentiles, teams, splitStats, passing, war, usage] = reads;
+    function value<T, F>(r: PromiseSettledResult<T>, empty: F): T | F {
         if (r.status === 'fulfilled') return r.value;
         console.error(`player page: a section read failed: ${r.reason}`);
         return empty;
-    };
+    }
     // Nearby ranks ('rank-neighbors'): one category read, the one neighborSelfRow
     // picks (his busiest ranked category this season); no ranked row, no lists.
-    const seasonRows = value(0, []) as SeasonRow[];
+    const seasonRows = value(history, []);
     let neighborLists: NeighborList[] = [];
     let neighborsFailed = false;
     const own = season === null || !isFeatureEnabled('rank-neighbors', locals) ? undefined
@@ -325,21 +325,21 @@ export async function loadPlayerSections(player: SDVPlayer, season: number | nul
             neighborsFailed = true;
         }
     }
-    const ladder: { breaks: Record<string, number[]>, cohort: GameLadderCohort } | null = value(4, null);
-    const splitLadder: Awaited<ReturnType<typeof loadSplitBreaks>> | null = value(6, null);
+    const ladder = value(percentiles, null);
+    const splitLadder = value(splitStats, null);
     return {
         sections: {
-            seasonRows, games: value(1, []), splits: value(2, []),
-            espnGameIds: value(3, {}), leagueBreaks: ladder?.breaks ?? {},
-            leagueCohort: ladder?.cohort ?? NO_COHORT, teamRows: value(5, []),
+            seasonRows, games: value(games, []), splits: value(splits, []),
+            espnGameIds: value(ids, {}), leagueBreaks: ladder?.breaks ?? {},
+            leagueCohort: ladder?.cohort ?? NO_COHORT, teamRows: value(teams, []),
             splitBreaks: splitLadder?.breaks ?? {}, splitCohorts: splitLadder?.cohorts ?? {},
-            neighborLists, passPlays: value(7, null), usage: value(9, []),
+            neighborLists, passPlays: value(passing, null), usage: value(usage, []),
             // spread only when read, so the flag-off sections are the same object as before
-            ...(reads[8].status === 'fulfilled' && reads[8].value === undefined ? {} : { war: value(8, null) }),
+            ...(war.status === 'fulfilled' && war.value === undefined ? {} : { war: value(war, null) }),
             failed: {
-                seasons: reads[0].status === 'rejected', games: reads[1].status === 'rejected',
-                splits: reads[2].status === 'rejected', neighbors: neighborsFailed,
-                usage: reads[9].status === 'rejected',
+                seasons: history.status === 'rejected', games: games.status === 'rejected',
+                splits: splits.status === 'rejected', neighbors: neighborsFailed,
+                usage: usage.status === 'rejected',
             },
         },
         degraded: reads.some((r) => r.status === 'rejected') || neighborsFailed,

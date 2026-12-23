@@ -27,4 +27,6 @@ As a named owner, open the preview matrix and select **Check report sources**. T
 
 Exercise Guest, Plus, Analyst, Pro, Program and Agency on live, preview and launch settings. Check both add-ons separately and together. Verify that the account and reviewer boundaries survive a switch back to Guest. Keep all changes to accounts, invites and entitlements outside the preview. Test reviewer creation, first password change, reset, session revocation, removal and audit history only on a disposable local store unless an authorized test account is explicitly designated.
 
+See [Recover reviewer access](reviewer-recovery.md) for expired invites, lost credentials, revocation and interrupted account changes.
+
 Before a paid rollout, record the product and licensing decisions separately from source status. Check teaser content and indexing, prices, file permissions and rollback on the chosen cache tags. Do not infer NGS licensing from a successful request. For offline and push checks, use consenting test devices on iOS and Android, confirm only public finals are cached and test expiration, duplicates and unsubscribe. Keep delivery disabled until a real final and the follow-list capacity limit have been verified.
