@@ -492,6 +492,16 @@ export const football = {
     // threshold from sdv-db's player_seasons_wide. Gated in middleware (utils/statSearch.ts isStatSearchPath);
     // the header's Tools entry reads the same flag. Not in the sitemap.
     'stat-search': 'on',
+    // Season Finder (ACC-2026-0373): a new page for football's /search/seasons and the /nfl twin that finds every player season
+    // matching up to six stats, each at least or at most a value, by season range, team, conference and position, sorted by any
+    // stat, with a CSV download for subscribers. A Plus page while 'gop-plus' is on, as Season Search is. Off: Season Search at
+    // the same address. Rows from sdv-db's GraphQL API (features/seasonFinder/data.ts); 'stat-search' still gates the path.
+    'season-finder-v2': 'preview',
+    // Team Season Finder (ACC-2026-0373): /search/team-seasons and the /nfl twin find every college or NFL team season matching
+    // up to six efficiency stats, each at least or at most a value, by season range, team and conference, sorted by any stat,
+    // with a CSV download for subscribers. A Plus page while 'gop-plus' is on (utils/plus.ts isTeamSeasonFinderPage). Off: the
+    // route is the site's 404 and the Tools menu leaves it out.
+    'team-season-finder': 'preview',
     // IF-6: on a final game, GameHeader shows "First <W>-<L> final (<span>)" when no earlier
     // completed game in the Data API schedule table ended with that score (CFB: FBS vs FBS
     // since 2001; NFL: since 1999). utils/finalScore.ts. Off: no read, the header is unchanged.

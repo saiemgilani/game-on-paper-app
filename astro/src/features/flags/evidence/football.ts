@@ -27,6 +27,20 @@ export const football = {
         prs: [507, 746], evidence: [746],
     },
 
+    // both are Plus pages while 'gop-plus' is on (see 'game-finder' above). The rows come through POST /v1/graphql, which the job
+    // cannot grade; the tables behind it can be
+    'season-finder-v2': {
+        leagues: ['cfb', 'nfl'], requires: ['stat-search'],
+        routes: ['/search/seasons?stat1=pass_yards&val1=4000&stat2=pass_int&op2=max&val2=8', '/nfl/search/seasons?stat1=rec_yards&val1=1000&pos=TE'],
+        reads: ['cfb/player_seasons_wide', 'nfl/player_seasons_wide'], sources: ['Data API GraphQL playerSeasons (POST /v1/graphql)'],
+        prs: [993], todo: 'the owner decides when it replaces Season Search',
+    },
+    'team-season-finder': {
+        leagues: ['cfb', 'nfl'],
+        routes: ['/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0', '/nfl/search/team-seasons?stat1=off_success&val1=48'],
+        reads: ['cfb/team_summaries', 'nfl/team_summaries'], sources: ['Data API GraphQL teamSeasons (POST /v1/graphql)'],
+        prs: [993], todo: 'the owner decides when it goes public',
+    },
     'game-story-partial': {
         leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], requires: ['game-story'],
         reads: ['cfb/game_story_summary'],
