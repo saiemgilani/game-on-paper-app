@@ -1,5 +1,3 @@
-import { JSDOM } from 'jsdom';
-
 // The recorded UI stays on the matrix. Check the response separately so the
 // walkthrough never publishes a paid board or the local owner credential.
 async function checkBoard(page, base, tier) {
@@ -10,13 +8,19 @@ async function checkBoard(page, base, tier) {
         headers['x-gop-offline'] || headers['set-cookie'] || !headers['content-security-policy']?.includes('sandbox')) {
         throw new Error('Expected a private, read-only program board for ' + tier);
     }
-    const fragment = JSDOM.fragment(await response.text());
-    const rows = Array.from(fragment.querySelectorAll('#team-leaders tbody tr'), row => row.outerHTML);
-    const guest = tier === 'guest';
-    if (guest ? rows.length !== 5 : rows.length <= 5) throw new Error('Unexpected program row count for ' + tier);
-    if (Boolean(fragment.querySelector('#plus-teaser')) !== guest) throw new Error('Unexpected program teaser for ' + tier);
-    if (fragment.querySelector('script, a[href], form:not([inert])')) throw new Error('Program snapshot is interactive');
-    return rows;
+    // The runner installs the browser outside the app worktrees. Use an inert
+    // template in that browser and never attach paid rows to the recorded page.
+    return page.evaluate(({ html, tier }) => {
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        const fragment = template.content;
+        const rows = Array.from(fragment.querySelectorAll('#team-leaders tbody tr'), row => row.outerHTML);
+        const guest = tier === 'guest';
+        if (guest ? rows.length !== 5 : rows.length <= 5) throw new Error('Unexpected program row count for ' + tier);
+        if (Boolean(fragment.querySelector('#plus-teaser')) !== guest) throw new Error('Unexpected program teaser for ' + tier);
+        if (fragment.querySelector('script, a[href], form:not([inert])')) throw new Error('Program snapshot is interactive');
+        return rows;
+    }, { html: await response.text(), tier });
 }
 
 // The CI runner signs in a temporary named owner locally before recording.
@@ -27,6 +31,8 @@ export default async function routeAccess(page, base) {
     // Keep all account actions and downloads out of the walkthrough.
     const check = async (path, guest, member) => {
         const row = page.locator('tr[data-route]').filter({ has: page.getByText(path, { exact: true }) });
+        const label = await row.locator('td[data-access]').evaluate(cell => getComputedStyle(cell, '::before').content);
+        if (page.viewportSize().width < 992 && label !== JSON.stringify(guest)) throw new Error('Missing chosen plan label for ' + path);
         const cells = (await row.locator('td').allTextContents()).slice(1);
         if (cells.length !== 6 || cells[0] !== guest || cells.slice(1).some(cell => cell !== member)) {
             throw new Error('Unexpected leaderboard access for ' + path);

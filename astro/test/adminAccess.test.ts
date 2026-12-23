@@ -165,6 +165,9 @@ test('admin-access is owner only even with the flag on', async () => {
     expect(check.searchParams.get('page')).toBe('/pro/market');
     expect(doc.querySelector('#sources dl')).toBeNull();
     expect(doc.querySelectorAll('tr[data-route]')).toHaveLength(samples.length);
+    for (const row of doc.querySelectorAll('tr[data-route]')) {
+        expect(row.querySelector('td[data-access]')?.getAttribute('data-access')).toBe(row.querySelector('td.chosen')?.textContent);
+    }
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
     expect(doc.querySelector('h1')?.textContent).toBe('Route access');
     expect(doc.querySelector('#route-filter')?.getAttribute('aria-controls')).toBe('route-table');
