@@ -1,19 +1,19 @@
 {
  "servedVersions": {
   "/game/401874396": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
   ],
   "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
   ],
   "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
   ]
  },
  "flag": "pregame-models",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-23T16:58:34.040Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
  "method": "production-preview",
  "summary": "Model ratings in the college matchup view (S18, owner 2026-12-15): a game's pregame page and the Matchup Builder add each team's ESPN FPI with its rank and the day it is from: the Data API's cfb.fpi_weekly, one read per team-season (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). FPI is ESPN's number and free to everyone (owner 2026-12-16), so the page is the same for every reader and cached as today. Our preseason projected wins were removed before promotion (owner 2026-12-21, ACC-2026-0423). The NFL is unchanged. Off: no table and no read.",
  "manifest": {
@@ -108,12 +108,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401874396: CLS 0.000, LCP 2577 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 3027 ms; /game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194: CLS 0.000, LCP 2887 ms",
+   "reason": "/game/401874396: CLS 0.000, LCP 2580 ms; /game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333: CLS 0.000, LCP 2753 ms",
    "routes": [
     {
      "route": "/game/401874396",
      "cls": 0,
-     "lcp_ms": 2576.549,
+     "lcp_ms": 2579.8717999999994,
      "runs": 3,
      "cls_observed": 0.0012940954398356522,
      "status": "warn"
@@ -121,7 +121,7 @@
     {
      "route": "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3026.995635498047,
+     "lcp_ms": 2752.852899999999,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -129,10 +129,10 @@
     {
      "route": "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2886.6517999999996,
+     "lcp_ms": 2463.009,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "warn"
+     "status": "pass"
     }
    ]
   },
@@ -151,8 +151,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "5a5e4961e581b547425d49cc12763bf68b853625",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51378263711"
    }
   },
   "E6": {
@@ -163,7 +163,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-23T16:58:34.040Z"
   },
   "E5": {
    "status": "n/a",

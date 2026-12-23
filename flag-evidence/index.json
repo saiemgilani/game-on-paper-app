@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T16:19:35.738Z",
+ "generated_at": "2026-12-23T16:58:34.040Z",
  "base": "https://gameonpaper.com",
  "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
  "previewFlags": [
@@ -581,20 +581,20 @@
   "league-multiples": {
    "servedVersions": {
     "/charts/league?season=2025&conference=sec": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ],
     "/charts/league?metric=margin&conference=big-ten": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ],
     "/nfl/charts/league?season=2025&conference=nfc-south": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ],
     "/nfl/charts/league?metric=def": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ]
    },
-   "generated_at": "2026-12-23T10:27:20.883Z",
-   "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+   "generated_at": "2026-12-23T16:58:34.040Z",
+   "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
    "manifestDigest": "781810a8ca5f6ad43b1c6a227d3747f5c4405057a402646015534e3641fa72e7",
    "method": "production-preview",
    "summary": "League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges one, on offense and defense against the median of the conference's teams. Every value is the producer's (team_opponent_splits, the defense being the opponent's row of the same game; utils/multiples.ts). Gated in middleware (isMultiplesPath). The Charts menu lists the page and the sitemap carries it only once the flag is public, so preview renders keep main's bytes. Off: both paths are the site's 404. On promotion: purge both paths, whose public 404s are cached.",
@@ -657,14 +657,14 @@
   "pregame-talent": {
    "servedVersions": {
     "/game/401874396": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ],
     "/game/401874432": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ]
    },
-   "generated_at": "2026-12-23T10:27:20.883Z",
-   "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+   "generated_at": "2026-12-23T16:58:34.040Z",
+   "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
    "manifestDigest": "073a3c889508ac1992561b225b268b70bc901e14456e1c421c1f99fc93c300a0",
    "method": "production-preview",
    "summary": "Talent in pregame (S16, owner 2026-12-15): a college game's pregame page adds a Roster Talent table to the matchup view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season). A team with no row shows a dash; no row for either team, or a failed read, renders no table. The NFL pregame and the matchup builder are unchanged. Off: no table and no read.",
@@ -687,17 +687,17 @@
   "pregame-models": {
    "servedVersions": {
     "/game/401874396": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ],
     "/game/matchup?awaySeason=2025&awayTeamId=61&homeSeason=2025&homeTeamId=333": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ],
     "/game/matchup?awaySeason=2019&awayTeamId=99&homeSeason=2026&homeTeamId=194": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ]
    },
-   "generated_at": "2026-12-23T10:27:20.883Z",
-   "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+   "generated_at": "2026-12-23T16:58:34.040Z",
+   "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
    "manifestDigest": "08582429875b16b5d52c0d9c7e86666a122d81ee763458be54ba13471413a9fb",
    "method": "production-preview",
    "summary": "Model ratings in the college matchup view (S18, owner 2026-12-15): a game's pregame page and the Matchup Builder add each team's ESPN FPI with its rank and the day it is from: the Data API's cfb.fpi_weekly, one read per team-season (routes/pregameModels.ts). A pregame page shows the newest FPI from before its kickoff; the builder, which compares whole seasons, each season's newest (utils/pregameModels.ts pickSnapshot). FPI is ESPN's number and free to everyone (owner 2026-12-16), so the page is the same for every reader and cached as today. Our preseason projected wins were removed before promotion (owner 2026-12-21, ACC-2026-0423). The NFL is unchanged. Off: no table and no read.",

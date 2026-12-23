@@ -1,16 +1,16 @@
 {
  "servedVersions": {
   "/game/401874396": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
   ],
   "/game/401874432": [
-   "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+   "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
   ]
  },
  "flag": "pregame-talent",
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-23T16:58:34.040Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
  "method": "production-preview",
  "summary": "Talent in pregame (S16, owner 2026-12-15): a college game's pregame page adds a Roster Talent table to the matchup view, each team's talent composite and blue-chip ratio for the game's season with their ranks, from the Data API's cfb.team_talent (resources/sdv.ts retrieveTeamTalent: one read per season, shared by every game that season). A team with no row shows a dash; no row for either team, or a failed read, renders no table. The NFL pregame and the matchup builder are unchanged. Off: no table and no read.",
  "manifest": {
@@ -41,7 +41,7 @@
      "read": "cfb/team_talent",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T15:03:36.450330+00:00",
+     "ingested_at": "2026-12-23T15:03:18.261116+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -88,12 +88,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/401874396: CLS 0.000, LCP 2577 ms; /game/401874432: CLS 0.000, LCP 2573 ms",
+   "reason": "/game/401874396: CLS 0.000, LCP 2580 ms; /game/401874432: CLS 0.000, LCP 2593 ms",
    "routes": [
     {
      "route": "/game/401874396",
      "cls": 0,
-     "lcp_ms": 2576.549,
+     "lcp_ms": 2579.8717999999994,
      "runs": 3,
      "cls_observed": 0.0012940954398356522,
      "status": "warn"
@@ -101,7 +101,7 @@
     {
      "route": "/game/401874432",
      "cls": 0,
-     "lcp_ms": 2572.6506,
+     "lcp_ms": 2593.350900000001,
      "runs": 3,
      "cls_observed": 0.0012997107674338642,
      "status": "warn"
@@ -119,8 +119,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51307167835"
+    "sha": "5a5e4961e581b547425d49cc12763bf68b853625",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51378263711"
    }
   },
   "E6": {
@@ -131,7 +131,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-23T10:27:20.883Z"
+   "generated_at": "2026-12-23T16:58:34.040Z"
   },
   "E5": {
    "status": "n/a",
