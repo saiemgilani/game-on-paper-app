@@ -42,7 +42,7 @@ export const platform = {
         leagues: ['cfb', 'nfl', 'nba', 'wnba', 'mbb', 'wbb'],
         routes: ['/year/2025/teams', '/nfl/year/2025/team/12', CFB_FINAL, MBB_FINAL],
         reads: [], sources: ["each surface's own rendered tables and charts (no new read)"],
-        prs: [854, 906],
+        prs: [854, 906, 984],
         todo: 'after promotion: run purge-game-cache with tags=game-completed, or cached finals keep a page without the button',
     },
     'admin-accounts': {
