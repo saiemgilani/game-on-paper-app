@@ -107,6 +107,11 @@ describe('season boards', () => {
         expect(await order('comppct_n')).toEqual(['comppct_n', false]);
         expect(await order('passing_td')).toEqual(['passing_td_rank', true]);
         expect(await order('yards_per_att')).toEqual(['TEPA_rank', true]);
+        // the page follows the request: EPA is the menu's choice and the rows are there, as on the default board
+        const fallback = await season('cfb', 'passing', 2025, 'yards_per_att');
+        expect(fallback).toMatch(/<option value="TEPA" selected/);
+        expect(board(fallback).column('EPA')).toEqual(board(await season('cfb', 'passing', 2025, 'TEPA')).column('EPA'));
+        expect(board(fallback).column('EPA').length).toBeGreaterThanOrEqual(8);
         // a sort carried over from another category's board
         for (const m of ['sacked', 'yards_per_att', 'yards_per_catch', 'dropbacks']) {
             calls.length = 0;
@@ -166,7 +171,7 @@ test('the rendered sort menus offer the new columns with the flag, never without
 test('the consistency sorts stay sorts with both flags on', async () => {
     const order = async (m: string) => { calls.length = 0; await season('cfb', 'passing', 2025, m, true, [], { 'leaderboard-consistency': true }); return calls[0].slice(3, 5); };
     expect(await order('boom_rate')).toEqual(['boom_rate_rank', true]);
-    expect((await order('EPAplay_sd'))[0]).toContain('EPAplay_sd');
+    expect(await order('EPAplay_sd')).toEqual(['EPAplay_sd', false]);
 });
 
 test('the rows All Players adds under the divider: worked-out rates filled, 2013 sacks blank', async () => {
