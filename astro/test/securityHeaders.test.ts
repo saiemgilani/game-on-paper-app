@@ -79,10 +79,10 @@ describe('withSecurityHeaders', () => {
 });
 
 describe("'csp-enforce'", () => {
-    test('the public gets the enforced header only when it is on: off, preview and a missing flag report only', () => {
+    test('the public gets the enforced header only when it is on: preview and off report only', () => {
         expect(cspHeader('on')).toBe('Content-Security-Policy');
-        for (const state of ['preview', 'off', undefined]) if (state !== undefined || FLAGS['csp-enforce'] !== 'on')
-            expect(cspHeader(state)).toBe('Content-Security-Policy-Report-Only');
+        for (const state of ['preview', 'off']) expect(cspHeader(state)).toBe('Content-Security-Policy-Report-Only');
+        expect(cspHeader()).toBe(PUBLIC_CSP); // the flag's own state
     });
     test.skipIf(FLAGS['csp-enforce'] !== 'preview')("in preview, a preview viewer's page enforces it and leaves the Worker with that header alone", () => {
         const res = withSecurityHeaders(withPreviewCsp({ preview: true }, html()));

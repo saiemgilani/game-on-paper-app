@@ -55,7 +55,7 @@ const isHtml = (res: Response) => (res.headers.get('content-type') ?? '').starts
 export const cspHeader = (state: string | undefined = FLAGS['csp-enforce']): string => (state === 'on' ? ENFORCE : REPORT_ONLY);
 
 /**
- * The policy enforced on one preview viewer's or admin's page, while 'csp-enforce' is 'preview' (middleware's finalizePage).
+ * The policy enforced on one page of a viewer the 'csp-enforce' preview is on for (middleware's finalizePage).
  * Only their renders, which are no-store: a header set here would otherwise be kept with the cached page, and turning
  * enforcement off would need a purge. The public's header is withSecurityHeaders', set after the cache.
  */

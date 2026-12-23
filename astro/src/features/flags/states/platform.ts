@@ -5,10 +5,13 @@ export const platform = {
     'admin-access': 'preview',
     // The content security policy, enforced: the browser refuses scripts, images, frames and form posts from anywhere the
     // policy does not name (utils/securityHeaders.ts), where Report-Only just reports them to /api/csp-report. In preview,
-    // only preview viewers' and admins' pages enforce it, so the live site can be walked through with it on.
+    // only a preview viewer's pages enforce it (an admin's too, with the preview cookie, ?admin_view=preview or
+    // ?flags=csp-enforce:on), so the site can be walked through with it on. Not the prerendered pages (/changelog,
+    // /changelog/latest): public/_headers is the same for everyone.
     // To enforce it for everyone (the owner's yes, after a clean week of reports): 'on' here and the header renamed to
     // Content-Security-Policy in public/_headers, which a test holds to this state. The header is added after the page
-    // cache, so neither way needs a purge. To turn it back off: revert that commit and deploy; faster, roll the whole
+    // cache, so neither way needs a purge (a final game a browser kept for offline, with 'pwa', keeps the header it was
+    // stored with). To turn it back off: revert that commit and deploy; faster, roll the whole
     // Worker back to its previous version in the Cloudflare dashboard (Deployments) or with `wrangler rollback`, which
     // takes seconds and holds until the next deploy.
     'csp-enforce': 'preview',
