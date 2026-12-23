@@ -353,7 +353,7 @@ describe('the menus share lines, so the table starts where the public board\'s d
             [await passing('', { ...ON, ...chart }), ['lb-nfl-filter', 'lb-qualified', 'lb-chart-this']],
             [await teams('nfl', 'offensive', 'EPAplay_off', '', { ...ON, ...chart }), ['lb-nfl-filter', 'lb-chart-this']],
         ] as const) {
-            const tools = html.slice(html.indexOf('<div class="d-flex flex-wrap gap-2'), html.indexOf('<thead>'));
+            const tools = html.slice(html.indexOf('<div class="d-flex flex-wrap gap-2'), html.indexOf('<thead'));
             for (const id of ids) expect(tools, id).toContain(`id="${id}"`);
             expect(html).not.toContain('Choose Season...');
             expect(html).toMatch(/<div class="col-auto mb-3">\s*<select[^>]*aria-label="Season"/);
