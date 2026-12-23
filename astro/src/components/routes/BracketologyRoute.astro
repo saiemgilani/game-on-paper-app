@@ -168,7 +168,7 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
                       <tbody>
                         {g.rows.map((r) => (
                           <tr>
-                            <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                            <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                             <td class="text-center text-muted text-nowrap">{record(r.wins, r.losses)}</td>
                             <td class="text-center numeral">{rk(r.net_estimate_rank)}</td>
                             <td class="text-center numeral">{rk(r.rpi_rank)}</td>
@@ -201,7 +201,7 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
             <tbody>
               {contenders.map((r) => (
                 <tr>
-                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                   <td class:list={['text-center', 'numeral', 'fw-bold', probShade(r.bid_prob)]}>{prob(r.bid_prob)}</td>
                   <td class="text-center numeral">{r.seed_mean == null ? '—' : roundNumber(r.seed_mean, 1, 1)}</td>
                   {seedCells(r).map(({ probability, span }) => (
@@ -228,7 +228,7 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
                 <tbody>
                   {tourney.map((r) => (
                     <tr>
-                      <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                      <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                       <td class:list={['text-center', 'numeral', probShade(r.bid_prob)]}>{prob(r.bid_prob)}</td>
                       {ROUNDS.map(([k]) => (<td class:list={['text-center', 'numeral', k === 'champion_prob' && 'fw-bold', probShade(r[k] ?? null)]}>{prob(r[k] ?? null)}</td>))}
                     </tr>
@@ -264,7 +264,7 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
             <tbody>
               {c.rows.map((r) => (
                 <tr>
-                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                  <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                   <td class="text-center text-nowrap">{record(r.conf_wins, r.conf_losses)}</td>
                   <td class="text-center text-nowrap">{record(r.wins, r.losses)}</td>
                   <td class="text-center text-muted text-nowrap">{roundNumber(r.proj_conf_wins, 1, 1)}-{roundNumber(r.proj_conf_losses, 1, 1)}</td>
@@ -303,7 +303,7 @@ const fieldIds = (data?.bracket ?? []).filter(r => r.bid).map(r => r.team_id);
           <tbody>
             {sheets.map((r) => (
               <tr>
-                <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
+                <td class="text-left text-nowrap"><a href={href(r.team_id)}><TeamLogoPicture league={league} id={r.team_id} class="me-1" size={18} lazy small /><span class="d-md-none">{abbrs[r.team_id]}</span><span class="d-none d-md-inline">{r.team}</span></a></td>
                 {!conference && (<td class="text-left text-muted small">{r.conference ?? '—'}</td>)}
                 <td class="text-center text-nowrap">{record(r.wins, r.losses)}</td>
                 <td class:list={['text-center', 'numeral', shade(r.net_estimate_pct)]}>{rk(r.net_estimate_rank)}</td>

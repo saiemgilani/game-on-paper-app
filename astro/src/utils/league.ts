@@ -277,8 +277,8 @@ export function headshotSrc(league: League | undefined, athleteId: string | numb
  * A team's light logo for a header or table row (50px and under), at one size so a page asks for each logo once: ~5 KB
  * against ~40 KB for the 500px original. A site-hosted logo is served as it is.
  */
-export function smallTeamLogo(league: League | undefined, teamId: string | number): string {
-    const url = teamLogoUrl(league, teamId, false);
+export function smallTeamLogo(league: League | undefined, teamId: string | number, season?: number | null): string {
+    const url = teamLogoUrl(league, teamId, false, season);
     return url.startsWith('https://') ? espnCombiner(new URL(url).pathname, 100, 100) : url;
 }
 

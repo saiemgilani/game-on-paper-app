@@ -146,6 +146,12 @@ describe('BracketologyRoute', () => {
         expect(early).toContain('Bracketology, 2025-26 latest projection</h1>');
         expect(early).not.toContain('final projection');
         const [graphic] = html.split('bracket-table');
+        const slots = graphic.match(/<img [^>]*class="team-logo-[^>]+>/g) ?? [];
+        expect(slots.length).toBeGreaterThan(0);
+        for (const img of slots) {
+            expect(img).toContain('loading="lazy"');
+            expect(img).toMatch(/src="(?:\/assets\/|https:\/\/a\.espncdn\.com\/combiner\/i\?img=.+?w=120&amp;h=120")/);
+        }
         expect([...graphic.matchAll(/bracket-round-name[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual(['First Four', 'Region 1', 'Region 2', 'Region 3', 'Region 4']);
         expect(graphic.match(/table-bordered/g)).toHaveLength(4 + 32);
         expect(graphic).toContain('--bracket-rounds: 5');
