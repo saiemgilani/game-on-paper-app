@@ -3,7 +3,10 @@
 // were written by main's code (af0b1854a, this branch's base), before the flag existed, from the real slates below
 // (fixtures/README.md); this file imports nothing from src/ that the change added, so with its test helper
 // (helpers/liveSlate.ts) it runs unchanged on both. nfl.html was refreshed once, for the border legend's NFL rows
-// (Gray and Green only; test/scoreboardLegend.render.test.ts), the only byte difference.
+// (Gray and Green only; test/scoreboardLegend.render.test.ts), the only byte difference. cfb-live.html was refreshed
+// once, when the phone rows of a page without a sort control began listing its games in progress first under one
+// "Live now" header (test/scoreboardLivePhone.render.test.ts): its two live games moved there, and the 4:00 PM header,
+// whose only game was one of them, went; every row and everything outside the phone list is byte for byte the same.
 import { FOOTBALL_DEC22_OFF } from './helpers/footballOff';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -55,7 +58,7 @@ async function scoreboard(league: 'cfb' | 'nfl', games: any[], path: string, loc
 // (on) marks the title games' gold, and 'image-fallback' (on) adds the Footer's script, so main's page turns all three off
 // by override
 const MAIN = { flagOverrides: { 'cfb-conference-ladder': false, 'championship-gold-contrast': false, 'image-fallback': false, 'pwa': false, 'plus-gold-logo': false, ...FOOTBALL_DEC22_OFF } };
-describe('slate-sorts off: the scoreboards are main\'s, byte for byte', () => {
+describe('slate-sorts off: ?sort= is never read and the scoreboards are main\'s, byte for byte, apart from the refreshes noted above', () => {
     test('[cfb] pregame slate, no parameter', async () => {
         await expect(await scoreboard('cfb', CFB, '/', MAIN)).toMatchFileSnapshot('./__slate_sort_byte_identity__/cfb-pre.html');
     });

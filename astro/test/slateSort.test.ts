@@ -215,6 +215,9 @@ describe('slate-sorts on, the CFB scoreboard', () => {
             expect(order(html, GRID)[0]).toBe('401869545');
             expect(order(html, PHONE)).toEqual(order(html, GRID));
             expect(html).toContain('class="gb-slot');
+            // a page with the sort control keeps each live game under its kickoff header: no "Live now" slot, which
+            // would list it twice (`order` dedupes, so this is the check; test/scoreboardLivePhone.render.test.ts)
+            expect(html.slice(html.indexOf(PHONE), html.indexOf(GRID))).not.toContain('Live now');
         }
     });
     test('?sort=quality: both lists in quality order, one phone list without kickoff headers, the 2026 ratings read once', async () => {
