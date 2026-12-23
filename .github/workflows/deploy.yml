@@ -25,6 +25,11 @@ on:
         type: choice
         options: [auto, bluegreen, legacy]
         default: auto
+      sportsdataverse_py_sha:
+        # The way past a sportsdataverse-py main that fails the image's tests: deploy on the last good commit.
+        description: sportsdataverse-py commit, full 40 characters (blank = newest main)
+        type: string
+        default: ''
   workflow_call:
 
 jobs:
@@ -168,11 +173,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: saiemgilani/game-on-paper-app
-      - name: Resolve sportsdataverse-py main
+      - name: Resolve sportsdataverse-py
         id: sdvpy
-        # Use the dispatched revision or take one snapshot of main.
+        # Use the revision asked for (a manual run's input or the dispatch) or take one snapshot of main.
         env:
-          DISPATCH_SHA: ${{ github.event.client_payload.sportsdataverse_py_sha }}
+          DISPATCH_SHA: ${{ inputs.sportsdataverse_py_sha || github.event.client_payload.sportsdataverse_py_sha }}
         run: |
           sha="$DISPATCH_SHA"
           if [ -z "$sha" ]; then
@@ -181,9 +186,12 @@ jobs:
           # [[ =~ ]] matches the whole value: a grep would pass a sha line followed by an injected one
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a sportsdataverse-py sha: '$sha'"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "sportsdataverse-py main @ $sha"
+          echo "sportsdataverse-py @ $sha"
+      # The whole pytest suite runs in the image. A failure stops the deploy here: nothing is published, the host is not
+      # touched and deploy-web never starts, so the site stays on what it has.
       - name: Build and test the processor candidate
         id: candidate
+        timeout-minutes: 20 # about 5 normally; a hung test must not hold the deploy queue for the 6 hour default
         env:
           REVISION: ${{ steps.sdvpy.outputs.sha }}
         run: bash scripts/test-processor-image.sh "$REVISION"

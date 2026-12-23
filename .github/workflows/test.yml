@@ -48,7 +48,11 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: bash scripts/ci-check.sh bash scripts/test-processor-image.sh
+      # The deploy's own check (deploy.yml, "Build and test the processor candidate"): the whole pytest suite in the image,
+      # built on sportsdataverse-py main as a deploy builds it. The pytest job below stays on python/uv.lock, so red here
+      # with pytest green points at the newest sportsdataverse-py (or a file the image lacks), and the next deploy would
+      # stop on it too. Before this ran, the lock was 486 commits behind the deployed version and hid two failures (#995).
+      - run: bash scripts/ci-check.sh bash scripts/test-processor-image.sh main
   pytest:
     # The Flask processor. This job did not exist when #224's merge commit
     # landed with unresolved conflict markers in python/app.py: vitest was green,

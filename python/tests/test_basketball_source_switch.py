@@ -8,10 +8,10 @@ liveData adapter also needs its optional transport in the deployed image.
 """
 
 import pytest
+# Not importorskip: app.py falls back to ESPN only without it, so a skip here would let a deploy lose the source switch.
+from sportsdataverse.basketball.sources import dispatch
 
 from tests.test_basketball_route import AUTH, _app, _summary
-
-dispatch = pytest.importorskip("sportsdataverse.basketball.sources.dispatch")
 
 GAME = "/nba/401585607"
 

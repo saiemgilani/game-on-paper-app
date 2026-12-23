@@ -183,7 +183,8 @@ def test_any_other_dispatch_error_is_still_a_500(client, app_mod, monkeypatch):
 # --- the registry is the contract's, not ours -------------------------------
 
 def test_allowed_sources_come_from_the_contract_registry(app_mod):
-    dispatch = pytest.importorskip("sportsdataverse.football.sources.dispatch")
+    from sportsdataverse.football.sources import dispatch  # not importorskip: app.py drops the switch without it
+
     assert app_mod._SOURCE_ORDER is dispatch.SOURCE_ORDER
     # nothing in app.py enumerates these; when the shield adapter lands in the
     # pinned sportsdataverse-py, ?source=shield is accepted with no GOP change

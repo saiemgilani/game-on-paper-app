@@ -15,16 +15,16 @@ import pytest
 import game_story
 
 FIX = Path(__file__).parent / "fixtures" / "game_story"
-def _needs(fn: object) -> pytest.MarkDecorator:
-    return pytest.mark.skipif(fn is None, reason="installed sportsdataverse-py has no such game story")
+
+
+# The app leaves the story out when sportsdataverse-py lacks it, so these fail, not skip: this is what stops a deploy.
+def test_the_installed_sportsdataverse_has_every_game_story() -> None:
+    assert None not in (game_story.cfb_game_story, game_story.nfl_game_story, game_story.nba_game_story)
 
 
 @pytest.mark.parametrize(
     ("league", "name"),
-    [
-        pytest.param("cfb", "espn_cfb_pbp_games.parquet", marks=_needs(game_story.cfb_game_story)),
-        pytest.param("nfl", "espn_nfl_pbp_games.parquet", marks=_needs(game_story.nfl_game_story)),
-    ],
+    [("cfb", "espn_cfb_pbp_games.parquet"), ("nfl", "espn_nfl_pbp_games.parquet")],
 )
 def test_football_payload_on_real_games(league: str, name: str) -> None:
     frame = pl.read_parquet(FIX / name)
@@ -44,7 +44,6 @@ def test_football_payload_on_real_games(league: str, name: str) -> None:
         assert len(story["performers"]) == 2
 
 
-@_needs(game_story.nba_game_story)
 def test_basketball_payload_on_a_real_game() -> None:
     frames = {
         "pbp": pl.read_parquet(FIX / "nba_401810169_pbp.parquet"),
