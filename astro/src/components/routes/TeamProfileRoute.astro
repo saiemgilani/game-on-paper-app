@@ -1,4 +1,5 @@
 ---
+import { assetUrl } from '../../utils/assetUrl';
 import PrintExport from "../PrintExport.astro";
 // export const prerender = true;
 
@@ -114,6 +115,9 @@ const spans = hub && league === 'cfb' ? conferenceSpans(teamData) : [];
         </div>
     </div>
     {/* the client:only charts render nothing on the server: each slot holds its island's final height (<style> below) */}
+    {/* A metric switch can require LOESS even when the initial selection has percentile bands.
+        Load before the client-only team chart hydrates. National Trends has no team series. */}
+    {teamData.length > 0 && <script is:inline src={assetUrl('/assets/js/d3-regression.min.js')}></script>}
     <div class="team-chart-cq"><div class="team-chart-slot team-trends-slot">
         <TeamTrendsChart client:only title={cleanLocation(team)} teamColor={teamColorHex(team.color)} teamData={teamData} percentiles={allPctls} {...bandProps}>
             <FallbackSpinner slot="fallback" />

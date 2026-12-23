@@ -59,6 +59,10 @@ describe('team profile chart slots', () => {
     test('each client:only chart island is wrapped in a flow-root slot; the radar slot carries the league', async () => {
         for (const [league, id] of [['cfb', '245'], ['nfl', '12']] as const) {
             const html = await render(league, id);
+            // The team chart can switch to a net metric without percentile bands.
+            const regression = 'src="/assets/js/d3-regression.min.js"';
+            expect(html.split(regression)).toHaveLength(2);
+            expect(html.indexOf(regression)).toBeLessThan(html.indexOf('team-trends-slot'));
             const trends = slotAround(html, 'TeamTrendsChart');
             const radar = slotAround(html, 'TeamRadarChart');
             expect(trends?.[1]).toBe('team-chart-slot team-trends-slot');
