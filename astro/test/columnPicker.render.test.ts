@@ -6,8 +6,8 @@ import { gunzipSync } from 'node:zlib';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { loadRenderers } from 'astro:container';
 import { getContainerRenderer as svelteRenderer } from '@astrojs/svelte/container-renderer';
-import { JSDOM, VirtualConsole } from 'jsdom';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { checkEveryColumn, openPicker } from './helpers/columnPicker';
 import { renderLocals } from './helpers/renderLocals';
 import { loadJson, locals } from './helpers/tables';
 import { seasonPlayerRows } from './nba/rows';
@@ -70,35 +70,8 @@ const leaders = async () => {
 };
 
 const URL_ = 'https://gameonpaper.com/nfl/year/2025/players/passing';
-/** the page after it loaded, with what this browser remembered before */
-async function open(page: string, { url = URL_, stored = {} as Record<string, unknown> } = {}) {
-    // the islands' own scripts would import their built modules, which a test has none of
-    const html = page.replace(/<script(?![^>]*>\(function \(doc, root\))[^>]*>[\s\S]*?<\/script>/g, '');
-    const dom = new JSDOM(`<!DOCTYPE html><html><head></head><body>${html}</body></html>`, {
-        url, runScripts: 'dangerously', virtualConsole: new VirtualConsole(),
-        beforeParse: (w) => { for (const [k, v] of Object.entries(stored)) w.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); },
-    });
-    const doc = dom.window.document;
-    if (doc.readyState !== 'complete') await new Promise((r) => dom.window.addEventListener('load', r));
-    const $ = <T extends Element = HTMLElement>(sel: string) => doc.querySelector<T>(sel)!;
-    const root = $('[data-flag="hide-columns"]');
-    const shown = (el: Element) => dom.window.getComputedStyle(el).display !== 'none';
-    const label = (el: Element) => { const c = el.cloneNode(true) as Element; c.querySelectorAll('button, i, [aria-hidden="true"]').forEach((n) => n.remove()); return c.textContent!.replace(/\s+/g, ' ').trim(); };
-    const board = () => [...doc.querySelectorAll('table')].find((t) => root.compareDocumentPosition(t) & 4)!;
-    const boxes = () => [...root.querySelectorAll<HTMLInputElement>('input')];
-    const box = (name: string) => boxes().find((b) => b.nextElementSibling!.textContent!.replace(' (sorted)', '') === name)!;
-    return {
-        dom, doc, root, board, boxes, box,
-        button: () => $('[data-columns-button]').textContent,
-        heads: (row = -1) => [...[...board().tHead!.rows].at(row)!.cells].filter(shown).map(label),
-        /** cells shown in each body row that has one cell per column */
-        widths: () => new Set([...board().tBodies].flatMap((b) => [...b.rows]).filter((r) => r.cells.length > 1).map((r) => [...r.cells].filter(shown).length)),
-        toggle: (name: string) => { const b = box(name); b.checked = !b.checked; b.dispatchEvent(new dom.window.Event('change', { bubbles: true })); },
-        press: (which: 'all' | 'none') => $(`[data-columns-${which}]`).click(),
-        stored: () => Object.fromEntries(Object.keys(dom.window.localStorage).map((k) => [k, JSON.parse(dom.window.localStorage.getItem(k)!)])),
-        hide: () => new URL(dom.window.location.href).searchParams.get('hide'),
-    };
-}
+const KEY = 'gop-hidden-columns:nfl/players/passing';
+const open = (page: string, opts: Parameters<typeof openPicker>[1] = {}) => openPicker(page, { url: URL_, ...opts });
 
 describe('the gate', () => {
     test('off (public, or an admin override): not a byte on the board', async () => {
@@ -168,15 +141,73 @@ describe('a player board', () => {
     });
 
     test('a shared link wins over the browser\'s choice and does not replace it until the reader changes something', async () => {
-        const key = 'gop-hidden-columns:nfl/players/passing';
-        const p = await open(html, { url: `${URL_}?hide=team`, stored: { [key]: ['games', 'gone-column'] } });
+        const p = await open(html, { url: `${URL_}?hide=team`, stored: { [KEY]: ['games', 'gone-column'] } });
         expect(p.heads()).toContain('Games');
         expect(p.heads()).not.toContain('Team');
-        expect(p.stored()).toEqual({ [key]: ['games', 'gone-column'] });
+        expect(p.stored()).toEqual({ [KEY]: ['games', 'gone-column'] });
         p.toggle('Games');
         // a column this season's board does not have stays remembered
-        expect(p.stored()[key].toSorted()).toEqual(['games', 'gone-column', 'team']);
-        expect(p.hide()).toBe('team.games');
+        expect(p.stored()[KEY].toSorted()).toEqual(['games', 'gone-column', 'team']);
+        expect(p.hide()).toBe('team.games.gone-column');
+        // Show all means all of them, a column of another season's board too
+        p.press('all');
+        expect([p.hide(), p.stored()]).toEqual([null, {}]);
+    });
+
+    test('a shared link\'s columns stay hidden through the board\'s own menus, whose addresses drop ?hide=, until the reader changes something', async () => {
+        const first = await open(html, { url: `${URL_}?hide=team.games`, stored: { [KEY]: ['wpa'] } });
+        const second = await open(html, { url: `${URL_}?sort=EPAplay`, ...first.next() });
+        expect(second.heads()).not.toContain('Team');
+        expect(second.heads()).not.toContain('Games');
+        expect(second.hide()).toBe('team.games');
+        second.press('all');
+        expect([second.stored(), second.stored('sessionStorage')]).toEqual([{}, {}]);
+        expect((await open(html, second.next())).heads()).toContain('Team');
+        // another link in the same visit replaces the first one's columns
+        const other = await open(html, { url: `${URL_}?hide=games`, ...first.next() });
+        expect(other.heads()).toContain('Team');
+        expect(other.heads()).not.toContain('Games');
+    });
+
+    test('Back shows today\'s choice, not the one its address was left with', async () => {
+        const before = await open(html, { url: URL_, stored: { [KEY]: ['team'] } });
+        expect(before.hide()).toBe('team');
+        const state = before.dom.window.history.state;
+        const after = await open(html, { url: `${URL_}?sort=EPAplay`, ...before.next() });
+        after.toggle('Team');
+        // the page loads again under its old address, with its history entry's state
+        const back = await open(html, { url: before.dom.window.location.href, state, ...after.next() });
+        expect(back.heads()).toContain('Team');
+        expect(back.hide()).toBeNull();
+        // or the browser kept the page whole and shows it again
+        before.dom.window.localStorage.clear();
+        before.dom.window.dispatchEvent(Object.assign(new before.dom.window.Event('pageshow'), { persisted: true }));
+        expect(before.heads()).toContain('Team');
+        expect([before.hide(), before.button()]).toEqual([null, 'Hide columns']);
+    });
+
+    test('with storage blocked, the link is always followed and other history state is kept', async () => {
+        const p = await open(html, { url: `${URL_}?hide=team`, state: { other: 1 }, blocked: true });
+        expect(p.heads()).not.toContain('Team');
+        expect(p.dom.window.history.state).toEqual({ other: 1 });
+        const kept = await open(html, { url: `${URL_}?hide=team`, state: { other: 1 } });
+        expect(kept.dom.window.history.state).toMatchObject({ other: 1 });
+        expect(Object.keys(kept.dom.window.history.state)).toHaveLength(2);
+    });
+
+    test('a phone: a column left out at that width is not offered, and Hide all turns off once the rest are hidden', async () => {
+        const p = await open(html);
+        // what d-none d-md-table-cell does below md
+        const css = p.doc.head.appendChild(p.doc.createElement('style'));
+        const at = p.heads().indexOf('Games') + 1;
+        css.textContent = `th:nth-child(${at}), td:nth-child(${at}) { display: none }`;
+        p.root.dispatchEvent(new p.dom.window.Event('show.bs.dropdown', { bubbles: true }));
+        expect(p.box('Games').closest('.d-none')).not.toBeNull();
+        const none = p.root.querySelector<HTMLButtonElement>('[data-columns-none]')!;
+        expect(none.disabled).toBe(false);
+        p.press('none');
+        expect(none.disabled).toBe(true);
+        expect(p.stored()[KEY]).not.toContain('games');
     });
 
     test('hiding the sorted column by link is ignored while it is sorted, and applies once another is', async () => {
@@ -215,8 +246,11 @@ test('a basketball board: columns sit under their group, and a group heading nar
     const all = p.heads();
     expect(groups.length).toBeGreaterThan(1);
     expect(p.boxes().length).toBe(all.length);
-    expect([...p.root.querySelectorAll('[data-columns-list] > .small')].map((n) => n.textContent)).toEqual(groups.map((g) => g[0]).filter(Boolean));
+    expect([...p.root.querySelectorAll('[data-columns-list] .small')].map((n) => n.textContent)).toEqual(groups.map((g) => g[0]).filter(Boolean));
     expect(p.boxes().some((b) => /[▲▼]/.test(b.nextElementSibling!.textContent!))).toBe(false);
+    // a screen reader hears each group's name; a column outside any group is never inside one
+    const sections = [...p.root.querySelectorAll('[data-columns-list] > div')];
+    expect(sections.map((s) => [s.getAttribute('role') ? p.doc.getElementById(s.getAttribute('aria-labelledby')!)!.textContent : '', s.querySelectorAll('input').length])).toEqual(groups);
     const sorted = all.findIndex((h) => p.box(h).disabled);
     const at = groups.findIndex((_, i) => { const from = groups.slice(0, i).reduce((n, g) => n + g[1], 0); return sorted < from || sorted >= from + groups[i][1]; });
     const from = groups.slice(0, at).reduce((n, g) => n + g[1], 0);
@@ -247,3 +281,18 @@ test('the NBA leaders: follows the island when it redraws its columns, and the r
     expect(p.heads()).not.toContain('Season eFG%');
     expect(p.hide()).toBe('team.season-efg-pct');
 });
+
+test('the NBA leaders: a link keeps a column only another change board has', async () => {
+    const url = 'https://gameonpaper.com/nba/leaders?season=2026&hide=season-efg-pct.team';
+    const p = await openPicker(await leaders(), { url });
+    expect(p.heads()).not.toContain('Team');
+    expect(p.hide()).toBe('team.season-efg-pct');
+});
+
+test('no table to hide columns from: the menu leaves no gap', async () => {
+    const page = await leaders();
+    const p = await openPicker(page.replace(/<table[\s\S]*?<\/table>/g, ''), { url: 'https://gameonpaper.com/nba/leaders' });
+    expect(p.root.classList.contains('d-none')).toBe(true);
+});
+
+test('football players: each column hides by itself', async () => { await checkEveryColumn(await passing(), URL_, { locked: ['EPA/DB'] }); });

@@ -8,7 +8,9 @@
 // a screenshot and a table an island redraws all follow it.
 //
 // The choice is kept per board in this browser and written to ?hide=, so a copied link shows the same columns. A link's
-// ?hide= wins over the browser's own choice and is not remembered until the reader changes something.
+// ?hide= wins over the browser's own choice for the rest of the visit (sessionStorage: the board's own menus drop it from
+// the address), and becomes the browser's own only once the reader changes something. A page of the history the picker has
+// already handled is marked in history.state: its ?hide= is what was hidden then, so Back shows today's choice instead.
 (function (doc, root) {
     var win = doc.defaultView;
     var PARAM = 'hide';
@@ -28,14 +30,33 @@
     function read(raw) {
         return Array.isArray(raw) ? raw.filter(function (k) { return typeof k === 'string' && /^[\w-]+$/.test(k); }) : [];
     }
-    function stored() {
-        try { return read(JSON.parse(win.localStorage.getItem(STORE))); } catch { return []; }
+    // the lasting choice (localStorage) or this visit's (sessionStorage); null when there is none
+    function recall(where) {
+        try {
+            var raw = win[where].getItem(STORE);
+            return raw === null ? null : read(JSON.parse(raw));
+        } catch { return null; }
     }
+    // false when the browser blocks storage: the link is then the only record, so it is always followed
+    function remember(where, keys) {
+        try {
+            if (keys) win[where].setItem(STORE, JSON.stringify(keys));
+            else win[where].removeItem(STORE);
+            return true;
+        } catch { return false; }
+    }
+    function handled() { return !!win.history.state && win.history.state[STORE] === true; }
     function linked() {
         var v = new win.URL(win.location.href).searchParams.get(PARAM);
         return v === null ? null : read(v.split('.'));
     }
-    var hidden = new Set(linked() || stored());
+    var kept = remember('sessionStorage', recall('sessionStorage')) && remember('localStorage', recall('localStorage'));
+    function choice() {
+        var sent = handled() ? null : linked();
+        if (sent) remember('sessionStorage', sent);
+        return new Set(sent || recall('sessionStorage') || recall('localStorage') || []);
+    }
+    var hidden = choice();
 
     function table() {
         if (selector) return doc.querySelector(selector);
@@ -112,7 +133,7 @@
 
     function apply() {
         var t = table();
-        if (!t) return;
+        if (!t) { root.classList.add('d-none'); return; }
         var at = grid(t);
         items = columns(at);
         var gone = new Set();
@@ -150,14 +171,25 @@
         if (now !== signature) {
             signature = now;
             menu.textContent = '';
-            var group = '';
+            var group = null;
+            var section = null;
             items.forEach(function (it, n) {
-                if (it.group !== group && (group = it.group)) {
-                    var head = menu.appendChild(doc.createElement('div'));
-                    head.className = 'small text-muted mt-2';
-                    head.textContent = group;
+                if (it.group !== group) {
+                    // a column outside any group, after one: a line, so it doesn't read as part of the group above
+                    if (!it.group && section) menu.appendChild(doc.createElement('hr')).className = 'dropdown-divider';
+                    group = it.group;
+                    section = menu.appendChild(doc.createElement('div'));
+                    if (group) {
+                        // two groups can name their columns alike (offense and defense), so a screen reader hears the group
+                        section.setAttribute('role', 'group');
+                        section.setAttribute('aria-labelledby', 'hide-columns-group-' + n);
+                        var head = section.appendChild(doc.createElement('div'));
+                        head.id = 'hide-columns-group-' + n;
+                        head.className = 'small text-muted mt-2';
+                        head.textContent = group;
+                    }
                 }
-                var row = menu.appendChild(doc.createElement('div'));
+                var row = section.appendChild(doc.createElement('div'));
                 row.className = 'form-check';
                 var box = row.appendChild(doc.createElement('input'));
                 box.type = 'checkbox';
@@ -179,25 +211,32 @@
         });
         button.textContent = count ? count + (count === 1 ? ' column hidden' : ' columns hidden') : 'Hide columns';
         showAll.disabled = count === 0;
-        hideAll.disabled = count === usable.length;
+        // only what this width offers counts: a phone can't untick a column it doesn't list
+        hideAll.disabled = menu.querySelector('.form-check:not(.d-none) input:not(:disabled):checked') === null;
     }
 
-    // ?hide= holds this board's hidden columns; the browser also keeps the ones this season or view does not have
+    // ?hide= holds every hidden column, the ones here in the board's order: one this season or view does not have may be
+    // on the board the link's next reader picks
     function link() {
         var url = new win.URL(win.location.href);
-        var here = items.filter(function (it) { return hidden.has(it.key); }).map(function (it) { return it.key; });
-        if (here.length) url.searchParams.set(PARAM, here.join('.'));
+        var here = items.map(function (it) { return it.key; });
+        var keys = here.filter(function (k) { return hidden.has(k); }).concat(Array.from(hidden).filter(function (k) { return !here.includes(k); }));
+        if (keys.length) url.searchParams.set(PARAM, keys.join('.'));
         else url.searchParams.delete(PARAM);
-        if (url.href !== win.location.href) win.history.replaceState(win.history.state, '', url.href);
+        if (url.href === win.location.href && (handled() || !kept)) return;
+        var state = Object.assign({}, win.history.state);
+        if (kept) state[STORE] = true;
+        win.history.replaceState(state, '', url.href);
     }
+    // the reader changed something: what is hidden now is the browser's own choice, with any it kept that this board lacks
     function save() {
-        var present = new Set(items.map(function (it) { return it.key; }));
-        var keep = stored().filter(function (k) { return !present.has(k); });
-        hidden.forEach(function (k) { if (!keep.includes(k)) keep.push(k); });
-        try {
-            if (keep.length) win.localStorage.setItem(STORE, JSON.stringify(keep));
-            else win.localStorage.removeItem(STORE);
-        } catch { /* storage is blocked: the link still carries the choice */ }
+        var here = new Set(items.map(function (it) { return it.key; }));
+        (recall('localStorage') || []).forEach(function (k) { if (!here.has(k)) hidden.add(k); });
+        store();
+    }
+    function store() {
+        remember('sessionStorage', null);
+        remember('localStorage', hidden.size ? Array.from(hidden) : null);
         apply();
         link();
     }
@@ -209,8 +248,8 @@
     });
     // a clicked button that turns disabled would drop the keyboard's place, so focus goes to its opposite
     showAll.addEventListener('click', function () {
-        items.forEach(function (it) { hidden.delete(it.key); });
-        save();
+        hidden.clear();
+        store();
         hideAll.focus();
     });
     hideAll.addEventListener('click', function () {
@@ -226,9 +265,17 @@
             menu.querySelectorAll('.form-check')[n].classList.toggle('d-none', !shown);
         });
         if (style) style.disabled = false;
+        menu.querySelectorAll('[role="group"]').forEach(function (g) { g.classList.toggle('d-none', g.querySelector('.form-check:not(.d-none)') === null); });
+        draw();
     });
 
     function start() { apply(); link(); }
+    // Back can bring the page itself back, as it was left
+    win.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        hidden = choice();
+        start();
+    });
     function ready() { var t = table(); return t !== null && t.tBodies.length > 0; }
     var began = false;
     var early = new win.MutationObserver(function () {
