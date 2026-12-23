@@ -77,6 +77,12 @@ describe('phone rows without a sort control: games in progress first', () => {
         expect(rows).not.toContain('data-gb-fmt="');
     });
 
+    test('the rest share one date but the live game is on another: their headers keep the date', async () => {
+        const rows = phoneList(await render(true, {}, EVENTS.filter((e) => ['401874403', LIVE].includes(e.id))));
+        expect(slotLabels(rows)).toEqual(['Live now', 'Tue, 12/15 - 5:30 PM ET']);
+        expect(rows).toContain('data-gb-fmt="datetime"');
+    });
+
     test('the card grid keeps its live-first order', async () => {
         const html = await render(true);
         expect(rowIds(html.slice(html.indexOf('class="row mb-3')))[0]).toBe(LIVE);

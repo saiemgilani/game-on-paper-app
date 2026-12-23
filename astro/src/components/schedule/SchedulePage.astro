@@ -183,19 +183,21 @@ if (compactRows && slateSort !== 'live') {
     const underWay = (g: ESPNScheduleEvent) => /IN_PROGRESS|END_OF|END_PERIOD|STATUS_HALFTIME/.test(g.status?.type?.name ?? '');
     const liveGames = slateOn ? [] : games.filter(underWay);
     const slotGames = slateOn ? games : games.filter((g) => !underWay(g)).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    const etDay = (d: string) => etFmt(d, { weekday: 'short', month: 'numeric', day: 'numeric' });
     for (const g of slotGames) {
         // no announced kickoff: the date is a placeholder midnight, so a time
         // label (and client-side localization) would be a lie
         const tbd = (g.competitions?.[0] as any)?.timeValid === false;
-        const day = etFmt(g.date, { weekday: 'short', month: 'numeric', day: 'numeric' });
+        const day = etDay(g.date);
         const time = tbd ? 'Time TBD' : (etFmt(g.date, { hour: 'numeric', minute: '2-digit' }) || 'TBD') + ' ET';
         const key = `${day}|${time}`;
         const last = compactSlots[compactSlots.length - 1];
         if (last && last.key === key) last.games.push(g);
         else compactSlots.push({ key, day, time, tbd, games: [g] });
     }
-    compactMultiDate = new Set(compactSlots.map((s) => s.day)).size > 1;
-    // after the date check: the live slot names no day, and its header is a label, not a kickoff to localize
+    // the live games' days count too: the kickoff headers carry the date whenever the page's games span more than one
+    compactMultiDate = new Set([...compactSlots.map((s) => s.day), ...liveGames.map((g) => etDay(g.date))]).size > 1;
+    // the live slot names no day, and its header is a label, not a kickoff to localize
     if (liveGames.length) compactSlots.unshift({ key: 'live', day: '', time: 'Live now', tbd: true, games: liveGames });
 }
 ---
