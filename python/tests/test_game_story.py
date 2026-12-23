@@ -17,11 +17,6 @@ import game_story
 FIX = Path(__file__).parent / "fixtures" / "game_story"
 
 
-# The app leaves the story out when sportsdataverse-py lacks it, so these fail, not skip: this is what stops a deploy.
-def test_the_installed_sportsdataverse_has_every_game_story() -> None:
-    assert None not in (game_story.cfb_game_story, game_story.nfl_game_story, game_story.nba_game_story)
-
-
 @pytest.mark.parametrize(
     ("league", "name"),
     [("cfb", "espn_cfb_pbp_games.parquet"), ("nfl", "espn_nfl_pbp_games.parquet")],

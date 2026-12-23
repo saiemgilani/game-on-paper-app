@@ -78,10 +78,11 @@ The Worker cache version includes the verified library revision.
 A failing test stops the deploy before anything is published. When the cause is
 the newest sportsdataverse-py, fix it there, or update this repository in a PR
 when the new behavior is right. To deploy in the meantime, run the deploy
-workflow by hand with `sportsdataverse_py_sha` set to the last good commit. The
-"Resolve sportsdataverse-py" step of the last green deploy prints it. A newer
-push or dispatch replaces a manual run still waiting in the queue, so check that
-yours started.
+workflow by hand with `sportsdataverse_py_sha` set to the last good commit. Read
+it from the last green deploy's `sdv-py-sha` artifact
+(`gh run download <run-id> -n sdv-py-sha`), since GitHub masks parts of it in
+the log. A newer push or dispatch replaces a manual run still waiting in the
+queue, so check that yours started.
 
 You can make sure the API is live by sending a HTTP GET to http://localhost:8080/healthcheck via Postman.
 
