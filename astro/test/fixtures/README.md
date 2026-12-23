@@ -2240,6 +2240,19 @@ written as the warehouse's true/false.
 `find_games` with each case's `query` (less `unit`, `limit` and `counts_limit`, passed as arguments), or capture
 `/v1/<league>/game_finder?<query>` from the live route (then the counts cover every season the warehouse holds).
 
+## `game-finder-college-coach.json.gz`
+The game finder's college coach reads (ACC-2026-0355), as `{<case>: {league, query, body}}` like the football file above. Each body is
+sdv-db's own `/v1/<league>/game_finder` answer (`python/src/sdv_db/api/game_finder_routes.py`) on 2026-12-23 over its warehouse
+fixtures (`tests/fixtures/game_finder`: real ESPN team boxes joined to `sportsdataverse/coaching-staffs-data`'s
+`team_game_head_coach`), the route's SQL on SQLite. Three searches: CFB 40-point coaches (`cfb_coach_pts40`, 2024 week 1 and the
+postseason), and 80-point coaches of two teams that changed coach in season, Ohio State's 2023-24 men (`mbb_coach_pts80`: Holtmann, then
+Diebler) and Utah's 2024-25 women (`wbb_coach_pts80`: Roberts, then Petersen). Nothing is edited.
+
+**Used by:** `test/gameFinder.test.ts`.
+
+**To regenerate:** as the football file: call the route over that fixture with each case's `query`, or capture
+`/v1/<league>/game_finder?<query>` from the live route once the college coach tables are loaded.
+
 ## `game-set-playoffs-wnba-2025.json.gz`
 BB-G14's Playoffs set: the playoff `team_game_possessions` rows (split `all`, `season_type` `playoffs`) of the 2025 WNBA team with
 the most playoff games (stats id 1611661319, 12 games) and its `team_season_rates` playoffs `all` row, the oracle. Both are

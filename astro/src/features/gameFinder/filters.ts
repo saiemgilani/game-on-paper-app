@@ -10,10 +10,7 @@ import { isBasketball, type League } from '../../utils/league';
 
 export type FinderUnit = 'player' | 'team' | 'coach';
 
-/** The leagues whose route has a head coach of record per game (sdv-db COACH_LEAGUES); the rest answer 400 to unit=coach. */
-const COACH_LEAGUES: readonly League[] = ['nba', 'wnba', 'nfl'];
-
-export const finderUnits = (league: League): FinderUnit[] => (COACH_LEAGUES.includes(league) ? ['player', 'team', 'coach'] : ['player', 'team']);
+export const FINDER_UNITS: readonly FinderUnit[] = ['player', 'team', 'coach'];
 
 export interface FinderStat { label: string; title: string; units?: readonly FinderUnit[]; group?: string; nflOnly?: boolean }
 
@@ -112,11 +109,11 @@ const pick = <T extends string>(raw: string | null, allowed: readonly T[]): T | 
 
 /**
  * The filter a URL asks for. Seasons outside the league's list fall back to the current one, and a reversed range is put in
- * order; a unit the league lacks (a coach outside COACH_LEAGUES) is the player unit; a threshold the unit lacks, a non-integer
+ * order; an unknown unit is the player unit; a threshold the unit lacks, a non-integer
  * or an unknown key is dropped. A team or opponent id outside `teamIds` (the league's team list) is any team.
  */
 export function parseFinder(q: URLSearchParams, seasons: readonly number[], current: number, league: League, teamIds: readonly number[] = []): FinderFilter {
-    const unit = pick(q.get('unit'), finderUnits(league)) ?? 'player';
+    const unit = pick(q.get('unit'), FINDER_UNITS) ?? 'player';
     const stats: Record<string, number> = {};
     for (const [key] of finderStats(league, unit)) {
         const raw = q.get(key)?.trim();
