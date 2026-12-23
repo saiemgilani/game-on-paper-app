@@ -102,6 +102,15 @@ export function plusViewerRoutes(entries) {
     return new Set([...wanted.keys()].filter((p) => wanted.get(p)));
 }
 
+// Session assignment can fall back to guest on a shared route. A single
+// Plus manifest is enough to withhold both screenshot surfaces, even for
+// a seeded local build or another flag with a different fragment.
+export function privateShotRoutes(entries) {
+    return new Set(Object.values(entries)
+        .filter(entry => entry.viewer === 'plus')
+        .flatMap(entry => entry.routes.map(route => route.split('#')[0])));
+}
+
 /**
  * The pages the journey opens once signed in, each with the string only the signed-in, entitled render carries.
  * /account shows the plan table to a customer with one (#account-none otherwise); /plus is behind the Plus gate
