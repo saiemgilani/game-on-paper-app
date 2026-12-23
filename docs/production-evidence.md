@@ -123,3 +123,28 @@ voting, even within the 48-hour window.
 The `rounds` array preserves dependency order. Record the human decision and
 reason on a separate copy. Neither a recommendation nor editing that file
 changes flags, clears gates or grants access.
+
+## Diagnose mobile paint on paired routes
+
+Each successful Lighthouse navigation logs a `sample` line with the manifest
+path and run number. Match it to the same run's LCP and CLS before comparing
+with the route median. Server, last CSS/font, observed paint, first contentful
+paint, DOM ready, load and element render delay describe the recorded load.
+Lighthouse's simulated LCP and estimated blocking savings are different
+measurements. Longest task, total blocking time and the longest request chain
+help separate script work and network dependencies. They do not by themselves
+establish the cause of a delay.
+
+Resource totals cover finished HTTP(S) requests in five categories. Bytes
+mean transferred bytes, high means High or VeryHigh priority and cached counts
+disk, memory and prefetch hits. Missing metrics stay null or n/a. Only a small
+set of element tags is logged. Never attach raw reports, URLs from the network
+log, DOM snippets, selectors, cookies or private traces to an evidence card.
+
+Pair CFB form with NFL form, NBA player comparison with team comparison,
+MBB with WBB bracketology and NBA with WNBA standings. Compare filtered views
+with their defaults. Freeze the inputs and alternate five cold and warm runs
+per variant on the same runner before changing scripts, fonts or caching.
+Inspect both themes, layout shift, data, keyboard navigation and no-script
+fallbacks. Use the production run for grading. Neither one local win nor a
+faster server response changes a flag's grade.

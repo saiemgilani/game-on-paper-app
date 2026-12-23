@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { observedTimings, timingSummary } from '../scripts/lib/evidence-lighthouse.mjs';
+import { observedTimings, paintSample, timingSummary } from '../scripts/lib/evidence-lighthouse.mjs';
 
 test('summarizes observed network times separately from simulated LCP, without report content', () => {
     // Local Worker replay of /year/2026/form. Rounded request times, shortened URLs.
@@ -17,4 +17,43 @@ test('summarizes observed network times separately from simulated LCP, without r
     const summary = timingSummary([{ ...observed, lcp: 2256.56745, cls: 0.0013671544 }]);
     expect(summary).toBe('server=2ms cssEnd=28ms fontEnd=71ms paint=204ms lcp=2257ms cls=0.0014');
     expect(timingSummary([observedTimings({})])).toBe('server=n/a cssEnd=n/a fontEnd=n/a paint=n/a lcp=n/a cls=n/a');
+});
+
+test('keeps per-run diagnostics without copying private report text or request URLs', () => {
+    // Local Worker Lighthouse capture, projected to the relevant fields and URL redacted.
+    const sample = paintSample({
+        'lcp-breakdown-insight': { details: { items: [
+            { type: 'table', items: [{ subpart: 'elementRenderDelay', duration: 187.856 }] },
+            { type: 'node', path: '1,HTML,1,BODY,4,DIV,0,DIV,0,DIV,1,P', snippet: 'private snippet' },
+        ] } },
+        'network-dependency-tree-insight': { details: { items: [
+            { value: { type: 'network-tree', longestChain: { duration: 290 } } },
+        ] } },
+        'render-blocking-insight': { metricSavings: { LCP: 300 } },
+        'total-blocking-time': { numericValue: 0 },
+        'long-tasks': { details: { items: [{ duration: 210.9999999999999, url: 'private task' }] } },
+        'network-requests': { details: { items: [
+            { url: 'http://localhost/private', finished: true, cache: 'none', priority: 'VeryHigh',
+                resourceType: 'Document', transferSize: 19620 },
+            { url: 'data:font/woff2;base64,private', finished: true, resourceType: 'Font' },
+        ] } },
+    });
+    expect(sample).toMatchObject({
+        element: 'P', renderDelayMs: 188, longestChainMs: 290, blockingSavingsMs: 300,
+        blockingTimeMs: 0, longestTaskMs: 211,
+        resources: { html: { bytes: 19620, high: 1, count: 1, cached: 0 }, fonts: { count: 0 } },
+    });
+    expect(JSON.stringify(sample)).not.toContain('private');
+});
+
+test('missing or malformed optional audits neither leak private labels nor report zero timings', () => {
+    expect(paintSample({
+        'lcp-breakdown-insight': { details: { items: [{ type: 'node', path: 'private element' }] } },
+        'long-tasks': { details: { items: [null, { duration: NaN }] } },
+        'total-blocking-time': { numericValue: -1 },
+    })).toEqual({
+        firstContentfulPaintMs: null, domContentLoadedMs: null, loadMs: null,
+        element: 'other', renderDelayMs: null, longestChainMs: null, blockingSavingsMs: null,
+        blockingTimeMs: null, longestTaskMs: null, resources: null,
+    });
 });
