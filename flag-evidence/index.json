@@ -1,10 +1,11 @@
 {
- "generated_at": "2026-12-23T10:27:20.883Z",
+ "generated_at": "2026-12-23T16:19:35.738Z",
  "base": "https://gameonpaper.com",
- "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+ "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
  "previewFlags": [
   "team-epa-timeline",
   "game-story-partial",
+  "game-story-box-line",
   "game-finder",
   "nfl-turnover-luck",
   "nfl-situational",
@@ -2106,14 +2107,14 @@
   "bball-daily": {
    "servedVersions": {
     "/nba/daily": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ],
     "/wnba/daily": [
-     "1ff8d7acd4229083a0fe68eba27a16d5da39344d-51307167738"
+     "5a5e4961e581b547425d49cc12763bf68b853625-51378263409"
     ]
    },
-   "generated_at": "2026-12-23T10:27:20.883Z",
-   "commit": "1ff8d7acd4229083a0fe68eba27a16d5da39344d",
+   "generated_at": "2026-12-23T16:19:35.738Z",
+   "commit": "5a5e4961e581b547425d49cc12763bf68b853625",
    "manifestDigest": "4d2e6a490a76dcf6472eca1d5ec38b8ea69f6109047e7437753e67adad2fd1b7",
    "method": "production-preview",
    "summary": "The Daily (ACC-2026-0426): /nba/daily and /wnba/daily and their Header entry, inside each league's flag. The biggest rating moves in the latest update, split into box score and on-court results (the last two dates of `{lg}.current_impact`), then today's games with their market lines. The ratings half also needs 'bball-current-impact' ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is free. Off: the page is the site's 404 and the Header is today's.",
