@@ -38,18 +38,26 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run: ${{ steps.changed.outputs.run }}
+      shard: ${{ steps.changed.outputs.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'workflow_run'
         with:
           persist-credentials: false
           sparse-checkout: astro/scripts
+      - id: access
+        if: github.event_name == 'workflow_run'
+        env:
+          ACCESS_KEY: ${{ secrets.CF_EVIDENCE_BYPASS }}
+        run: >-
+          node -e 'console.log("enabled=" + !!process.env.ACCESS_KEY.trim())' >> "$GITHUB_OUTPUT"
       - id: changed
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
+          PRODUCTION_ENABLED: ${{ steps.access.outputs.enabled }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           START: ${{ github.event.workflow_run.run_started_at }}
           DEPLOY_ID: ${{ github.event.workflow_run.id }}
@@ -64,6 +72,8 @@ jobs:
             echo "Skipped superseded event for $SHA-$DEPLOY_ID attempt $ATTEMPT. Latest rollout $latest attempt $attempt." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          # A rollback may check out an older runner. Keep the original serial path for it.
+          if [ "$PRODUCTION_ENABLED" = true ] && [ "$SHA" = "$GITHUB_SHA" ]; then echo "shard=true" >> "$GITHUB_OUTPUT"; fi
           prev="$(jq -r '.[1] | select(.success) | .build | split("-")[0]' <<< "$deploys" | tr -d '\r')"
           if [ -n "$prev" ]; then files="$(gh api "repos/$REPO/compare/$prev...$SHA" --jq '.files[]?.filename')"
           else files="$(gh api "repos/$REPO/commits/$SHA" --jq '.files[].filename')"; fi
@@ -100,7 +110,7 @@ jobs:
                   (.id == $auto.id and (.conclusion == "failure" or .conclusion == "cancelled"))) | .id')"
             for id in $candidates; do
               overlap="$(gh api "repos/$REPO/actions/runs/$id/jobs" |
-                jq -r --arg start "$START" 'any(.jobs[]; .name == "evidence" and .conclusion != "skipped" and
+                jq -r --arg start "$START" 'any(.jobs[]; (.name == "evidence" or (.name | startswith("lighthouse-"))) and .conclusion != "skipped" and
                   (.completed_at == null or .completed_at >= $start or .conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out"))')"
               if [ "$overlap" = true ]; then
                 echo "Replacing interrupted evidence run $id for deploy $DEPLOY_ID" >> "$GITHUB_STEP_SUMMARY"
@@ -116,8 +126,11 @@ jobs:
           echo "Deploy $SHA-$DEPLOY_ID. Latest successful deploy $latest. Queue measurement = $run." >> "$GITHUB_STEP_SUMMARY"
 
   evidence:
-    needs: gate
-    if: needs.gate.outputs.run == 'true'
+    needs: [gate, lighthouse]
+    if: >-
+      !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.run == 'true' &&
+      ((needs.gate.outputs.shard == 'true' && needs.lighthouse.result == 'success') ||
+       (needs.gate.outputs.shard != 'true' && needs.lighthouse.result == 'skipped'))
     # GitHub keeps the active job and replaces an older pending job with the latest pending one.
     concurrency:
       # A partial dispatch must never displace a queued full replacement.
@@ -165,6 +178,13 @@ jobs:
             echo "FLAG_EVIDENCE_PREVIOUS=$previous" >> "$GITHUB_ENV"
           fi
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.gate.outputs.shard == 'true'
+        with:
+          pattern: lighthouse-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+
       - name: Build the evidence on production
         id: production
         working-directory: astro
@@ -180,6 +200,8 @@ jobs:
           JOURNEY_KEY: ${{ secrets.JOURNEY_KEY }}
           FLAG_EVIDENCE_STEP_MINUTES: '200'
           FLAG_EVIDENCE_DEPLOY_ID: ${{ github.event.workflow_run.id }}
+          FLAG_EVIDENCE_DEPLOY_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SHARDED: ${{ needs.gate.outputs.shard }}
           GH_TOKEN: ${{ github.token }}
           FLAGS_INPUT: ${{ inputs.flags }}
           RUNS_INPUT: ${{ inputs.runs }}
@@ -201,6 +223,7 @@ jobs:
             echo "fallback_reason=local build by design: secret CF_EVIDENCE_BYPASS is unset, so production is not tried (Cloudflare challenges GitHub runners without the WAF skip rule's cookie)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          if [ "$SHARDED" = true ]; then export FLAG_EVIDENCE_SHARDS="$RUNNER_TEMP/shards"; fi
           set +e
           node scripts/flag-evidence.mjs "${args[@]}"
           code=$?
@@ -309,8 +332,8 @@ jobs:
       - name: Publish to pr-previews
         id: publish
         # a partial run (a flag list) replaces only those flags' folders; a full run replaces the whole folder.
-        # Also after a failed build step: the script writes the cards before its Lighthouse phase.
-        if: ${{ !cancelled() }}
+        # The pre-Lighthouse checkpoint belongs in diagnostics only if the build fails.
+        if: success()
         env:
           FLAG_EVIDENCE_ASTRO_ROOT: ${{ github.workspace }}/astro
           PUSH_TOKEN: ${{ github.token }}
@@ -443,3 +466,54 @@ jobs:
           PUBLICATION_RESULT: ${{ steps.publish.outputs.result || steps.publish.outcome }}
           JOB_RESULT: ${{ job.status }}
         run: node astro/.evidence-verifier/evidence-health.mjs
+
+  lighthouse:
+    name: lighthouse-${{ matrix.index }}
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && needs.gate.outputs.shard == 'true'
+    strategy:
+      matrix:
+        index: [0, 1, 2, 3]
+      max-parallel: 4
+    # At most four isolated browsers across deployments. Each stops measuring
+    # on a version change. Publication still requires all four reports.
+    concurrency:
+      group: flag-evidence-lighthouse-${{ matrix.index }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          check-latest: true
+      - name: Install
+        working-directory: astro
+        run: |
+          npm ci --no-audit --no-fund
+          npm i -g --no-audit --no-fund lighthouse@12 playwright-core@1
+      - name: Measure preview paths
+        working-directory: astro
+        env:
+          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+          FLAG_EVIDENCE_BYPASS: ${{ secrets.CF_EVIDENCE_BYPASS }}
+          FLAG_EVIDENCE_DEPLOY_ID: ${{ github.event.workflow_run.id }}
+          FLAG_EVIDENCE_DEPLOY_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          VISUAL_CHECK_EXECUTABLE: /usr/bin/google-chrome
+          VISUAL_CHECK_NO_SANDBOX: '1'
+          INDEX: ${{ matrix.index }}
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          node scripts/evidence-lighthouse-shard.mjs "$INDEX" "$RUNNER_TEMP/shard-$INDEX.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-${{ github.run_attempt }}-${{ matrix.index }}
+          path: ${{ runner.temp }}/shard-${{ matrix.index }}.json
+          if-no-files-found: error
+          retention-days: 1

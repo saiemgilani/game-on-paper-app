@@ -1,0 +1,127 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test, vi } from 'vitest';
+import { combineShards, coordinatePaths, identity, sample, shardPlan } from '../scripts/lib/evidence-shards.mjs';
+import { gradeVitals } from '../scripts/lib/flag-evidence-checks.mjs';
+import { FLAG_EVIDENCE } from '../src/utils/flagEvidence';
+import { FLAGS } from '../src/features/flags/registry';
+
+// Production card bball-schedule-effect on pr-previews, build c3f733312-51197673772.
+// Both team pages share the rendered route with other panels. The fragment
+// identifies a panel on the card but never affects a Lighthouse request.
+const duke = '/mbb/team/150?season=2025';
+const carolina = '/wbb/team/2579?season=2025';
+const key = identity('c3f7333123594b95c508f4b6ce10b8e3050898c6', {
+    FLAG_EVIDENCE_DEPLOY_ID: '51197673772', FLAG_EVIDENCE_DEPLOY_ATTEMPT: '1',
+    GITHUB_RUN_ID: '51199641528', GITHUB_RUN_ATTEMPT: '1',
+});
+const captured: Record<string, { runs: number, cls: number, lcp: number }> = {
+    [duke]: { runs: 3, cls: 0, lcp: 2628.762 },
+    [carolina]: { runs: 3, cls: 0, lcp: 3189.811 },
+};
+
+const plan = shardPlan({ 'bball-schedule-effect': { routes: [duke, duke + '#schedule-effect', carolina + '#schedule-effect'] } });
+const parts = () => plan.map((paths: string[], index: number) => ({
+    index, ...key, started: index + 1, samples: paths.map(path => sample(path, captured[path], 32000)),
+}));
+
+test('production medians and their grades survive the split and the oldest measurement starts the clock', () => {
+    const result = combineShards(plan, key, parts(), 10);
+    expect(result.started).toBe(1);
+    expect(result.measured.size).toBe(2);
+    for (const path of [duke, carolina]) {
+        const v = result.measured.get(path);
+        expect(v).toMatchObject(captured[path]);
+        expect(gradeVitals(v.cls, v.lcp, { local: false })).toBe('warn');
+    }
+});
+
+test('the live registry splits evenly, preserving season queries, independent of manifest order', () => {
+    const entries = Object.entries(FLAG_EVIDENCE).filter(([f]) => FLAGS[f as keyof typeof FLAGS] === 'preview');
+    const groups = shardPlan(Object.fromEntries(entries));
+    expect(groups).toEqual(shardPlan(Object.fromEntries(entries.reverse())));
+    expect(groups.length).toBe(4);
+    const lengths = groups.map((group: string[]) => group.length);
+    expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThanOrEqual(1);
+    const paths = groups.flat();
+    expect(paths.length).toBeGreaterThan(0);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths.some((path: string) => /^\/(admin|plus|pro)([/?]|$)/.test(path))).toBe(false);
+    const seasons = [duke, duke.replace('2025', '2027')];
+    const routes = shardPlan({ x: { routes: seasons }, y: { routes: [duke], gates: ['live-game-check'] } });
+    expect(routes.flat()).toEqual([seasons[1]]);
+});
+
+test('an unmeasured path explicitly returns to the serial pass, never borrowing a partial median', async () => {
+    const reports = parts();
+    reports[0].samples[0] = sample(duke, { ...captured[duke], runs: 2 }, 23000);
+    const batch = combineShards(plan, key, reports, 10);
+    const serial = vi.fn(async () => ({ [duke]: captured[duke] }));
+    const record = vi.fn();
+    const result = await coordinatePaths([duke, carolina], batch, new Set(), serial, record);
+    expect(serial).toHaveBeenCalledWith([duke]);
+    expect(result).toEqual(captured);
+    expect(record).toHaveBeenCalledExactlyOnceWith({ phase: 'lighthouse', route: carolina, ms: 32000, runs: 3 });
+    expect(sample(duke, { error: 'internal details' }, 0)).toEqual({ path: duke, retry: true });
+});
+
+test('a build change in any worker prevents publication', () => {
+    const reports = parts();
+    const conflict = { path: duke, reason: 'unexpected-build' };
+    Object.assign(reports[0], { conflict });
+    expect(combineShards(plan, key, reports, 10).conflict).toEqual({
+        route: duke, reason: conflict.reason, phase: 'lighthouse',
+    });
+});
+
+test('reject missing, reordered, cross-attempt, wrong-route or damaged measurements', () => {
+    expect(() => combineShards(plan, key, parts().slice(1), 10)).toThrow();
+    expect(() => combineShards(plan, key, parts().reverse(), 10)).toThrow();
+    for (const field of Object.keys(key)) {
+        const reports = parts();
+        Object.assign(reports[0], { [field]: 'other' });
+        expect(() => combineShards(plan, key, reports, 10)).toThrow();
+    }
+    for (const update of [{ path: carolina }, { lcp: null }, { runs: 0 }, { cls: -1 }, { ms: NaN }]) {
+        const reports = parts();
+        Object.assign(reports[0].samples[0], update);
+        expect(() => combineShards(plan, key, reports, 10)).toThrow();
+    }
+    const incomplete = parts();
+    incomplete[0].samples.pop();
+    expect(() => combineShards(plan, key, incomplete, 10)).toThrow();
+});
+
+test('the real coordinator stops before writing any cards after a worker loses the deployment', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'evidence-conflict-'));
+    const out = join(dir, 'cards');
+    try {
+        const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+        const env = {
+            FLAG_EVIDENCE_DEPLOY_ID: '51197673772', FLAG_EVIDENCE_DEPLOY_ATTEMPT: '1',
+            GITHUB_RUN_ID: '51199641528', GITHUB_RUN_ATTEMPT: '1',
+        };
+        const entries = Object.entries(FLAG_EVIDENCE).filter(([f]) => FLAGS[f as keyof typeof FLAGS] === 'preview');
+        const paths = shardPlan(Object.fromEntries(entries));
+        paths.forEach((group: string[], index: number) => {
+            const payload = index === 0 ? { conflict: { path: group[0], reason: 'unexpected-build' } }
+                : { samples: group.map(path => ({ path, retry: true })) };
+            writeFileSync(join(dir, 'shard-' + index + '.json'), JSON.stringify({
+                ...identity(commit, env), index, started: Date.now(), ...payload,
+            }));
+        });
+        const blockNetwork = 'data:text/javascript,' + encodeURIComponent("globalThis.fetch = () => { throw Error('unexpected network'); };");
+        execFileSync(process.execPath, ['--import', blockNetwork, 'scripts/flag-evidence.mjs', '--out', out], {
+            env: { ...process.env, ...env, FLAG_EVIDENCE_SHARDS: dir, FLAG_EVIDENCE_BYPASS: 'test', ADMIN_PASS: '' },
+            timeout: 45_000, stdio: 'pipe',
+        });
+        expect(JSON.parse(readFileSync(join(out, 'superseded.json'), 'utf8'))).toEqual({
+            commit, reason: 'unexpected-build', route: paths[0][0], phase: 'lighthouse',
+        });
+        expect(existsSync(join(out, 'index.json'))).toBe(false);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}, 60_000);

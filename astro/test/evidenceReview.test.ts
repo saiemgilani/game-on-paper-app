@@ -90,7 +90,7 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
     }
     `;
     const run = promisify(execFile);
-    const check = async (conclusion: string | null, latest = '51041116270', attempt = '1', file = 'astro/src/components/routes/GlossaryRoute.astro') => {
+    const check = async (conclusion: string | null, latest = '51041116270', attempt = '1', file = 'astro/src/components/routes/GlossaryRoute.astro', job = 'evidence') => {
         const result = await run(workflowBash, ['-eo', 'pipefail', '-c', stub + gate.replaceAll('>> "$GITHUB_OUTPUT"', '')], { encoding: 'utf8', env: {
             ...process.env, CHANGED_FILE: file, EVENT: 'workflow_run', SHA: 'aee691b47', REPO: 'saiemgilani/game-on-paper-app',
             GITHUB_STEP_SUMMARY: '/dev/null', ATTEMPT: attempt,
@@ -103,7 +103,7 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
                 id: 51031248506, event: 'workflow_run', status: conclusion === 'cancelled' ? 'completed' : 'in_progress',
                 updated_at: '2026-12-22T10:55:00Z', conclusion,
             }] }),
-            JOBS: JSON.stringify({ jobs: [{ name: 'evidence', conclusion,
+            JOBS: JSON.stringify({ jobs: [{ name: job, conclusion,
                 completed_at: conclusion === 'cancelled' ? '2026-12-22T10:55:00Z' : null }] }),
         } });
         return result.stdout;
@@ -112,6 +112,7 @@ test.skipIf(!tools && !process.env.CI)('an unrelated deploy overtaking a long me
     // invocations together so Git Bash startup doesn't consume six timeouts.
     await Promise.all([
         expect(check(null)).resolves.toContain('run=true'),
+        expect(check(null, undefined, undefined, undefined, 'lighthouse-2')).resolves.toContain('run=true'),
         expect(check('cancelled')).resolves.toContain('run=true'),
         expect(check('skipped')).resolves.toContain('run=false'),
         expect(check('skipped', '51041116270', '1', 'astro/scripts/lib/basketball-season-report.mjs')).resolves.toContain('run=true'),

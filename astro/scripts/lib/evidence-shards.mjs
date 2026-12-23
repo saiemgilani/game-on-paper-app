@@ -1,0 +1,94 @@
+import { entitlementRedirect, ownerRoute, panelTier } from './flag-evidence-checks.mjs';
+import { sessionHolds } from './journey.mjs';
+
+export const SHARDS = 4;
+export const BASE = 'https://gameonpaper.com';
+export const RUNS = 3;
+
+// Deduplicate fragments, preserve query strings. If one flag on a path
+// requires special handling, keep that whole path on the session runner.
+export function shardPlan(entries) {
+    const paths = new Map();
+    for (const [flag, manifest] of Object.entries(entries)) {
+        for (const route of manifest.routes) {
+            const path = route.split('#')[0];
+            const eligible = !ownerRoute(path) && !/^\/admin(?:[/?]|$)/.test(path) && !sessionHolds('pro', path) &&
+                !entitlementRedirect(path, '/pricing') && !panelTier(flag, route) &&
+                !manifest.gates?.includes('live-game-check');
+            paths.set(path, eligible && paths.get(path) !== false);
+        }
+    }
+    const shards = Array.from({ length: SHARDS }, () => []);
+    const eligible = [...paths.keys()].filter(p => paths.get(p)).sort();
+    eligible.forEach((path, i) => shards[i % SHARDS].push(path));
+    return shards;
+}
+
+/** @param {string} commit
+ * @param {Record<string, string | undefined>} [env] */
+export function identity(commit, env = process.env) {
+    const { FLAG_EVIDENCE_DEPLOY_ID: deploy, FLAG_EVIDENCE_DEPLOY_ATTEMPT: attempt,
+        GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: retry } = env;
+    if (!/^[a-f0-9]{40}$/.test(commit) ||
+        ![deploy, attempt, run, retry].every(id => /^[1-9]\d*$/.test(id ?? ''))) throw new Error('Missing rollout identity');
+    return { build: commit + '-' + deploy, attempt, run, retry, base: BASE, runs: RUNS };
+}
+
+const metric = x => Number.isFinite(x) && x >= 0;
+
+// Send only complete medians. Never export browser logs, raw reports, cookies or error strings.
+export function sample(path, value, ms) {
+    if (value?.runs !== RUNS || !metric(value.cls) || !metric(value.lcp)) return { path, retry: true };
+    return { path, cls: value.cls, lcp: value.lcp, runs: RUNS, ms };
+}
+
+// Check every route against the complete plan and both run attempts before using any measurements.
+export function combineShards(plan, expected, parts, now) {
+    if (parts.length !== SHARDS || plan.length !== SHARDS) throw new Error('Incomplete Lighthouse matrix');
+    const measured = new Map();
+    let started = now;
+    let conflict = null;
+    for (const [index, paths] of plan.entries()) {
+        const part = parts[index];
+        if (part?.index !== index || Object.keys(expected).some(key => part[key] !== expected[key]) ||
+            !Number.isSafeInteger(part.started) || part.started <= 0 || part.started > now) {
+            throw new Error('Lighthouse shard identity mismatch at ' + index);
+        }
+        started = Math.min(started, part.started);
+        if (part.conflict) {
+            if (!paths.includes(part.conflict.path) ||
+                !['unexpected-build', 'left-preview', 'unverified-version', 'no-preview-response'].includes(part.conflict.reason)) {
+                throw new Error('Unknown Lighthouse conflict');
+            }
+            conflict = { reason: part.conflict.reason, route: part.conflict.path, phase: 'lighthouse' };
+            continue;
+        }
+        if (!Array.isArray(part.samples) || part.samples.length !== paths.length) throw new Error('Incomplete Lighthouse shard');
+        for (const [i, path] of paths.entries()) {
+            const row = part.samples[i];
+            if (row?.path !== path) throw new Error('Unexpected Lighthouse route in shard ' + index);
+            if (row.retry === true) continue;
+            if (row.runs !== RUNS || !metric(row.cls) || !metric(row.lcp) || !Number.isSafeInteger(row.ms) || row.ms < 0) {
+                throw new Error('Invalid Lighthouse sample');
+            }
+            measured.set(path, { cls: row.cls, lcp: row.lcp, runs: RUNS, ms: row.ms });
+        }
+    }
+    return { measured, started, conflict };
+}
+
+// Run the original serial check for every explicit retry and any route with
+// a site-specific 403. Callers already filtered owner and entitlement redirects.
+export async function coordinatePaths(paths, matrix, site403, serial, record) {
+    const measured = {};
+    const pending = [];
+    for (const path of paths) {
+        const sample = matrix?.measured.get(path);
+        if (sample && !site403.has(path)) {
+            const { ms, ...value } = sample;
+            measured[path] = value;
+            record({ phase: 'lighthouse', route: path, ms, runs: value.runs });
+        } else pending.push(path);
+    }
+    return Object.assign(measured, await serial(pending));
+}
