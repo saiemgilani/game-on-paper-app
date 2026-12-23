@@ -8,12 +8,9 @@ async function checkBoard(page, base, tier) {
         headers['x-gop-offline'] || headers['set-cookie'] || !headers['content-security-policy']?.includes('sandbox')) {
         throw new Error('Expected a private, read-only program board for ' + tier);
     }
-    // The runner installs the browser outside the app worktrees. Use an inert
-    // template in that browser and never attach paid rows to the recorded page.
+    // Parse in a separate document. Never insert paid rows in the recorded page.
     return page.evaluate(({ html, tier }) => {
-        const template = document.createElement('template');
-        template.innerHTML = html;
-        const fragment = template.content;
+        const fragment = new DOMParser().parseFromString(html, 'text/html');
         const rows = Array.from(fragment.querySelectorAll('#team-leaders tbody tr'), row => row.outerHTML);
         const guest = tier === 'guest';
         if (guest ? rows.length !== 5 : rows.length <= 5) throw new Error('Unexpected program row count for ' + tier);
