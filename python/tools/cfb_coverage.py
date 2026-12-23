@@ -10,6 +10,10 @@ import math
 from collections.abc import Callable
 from typing import Any
 
+import polars as pl
+
+from tools.cfb_shootouts import COLUMNS, shootout
+from tools.cfb_shootouts import CONTROLS as SHOOTOUTS
 from tools.nfl_usage import ContractError, Row, api, timestamp
 
 LIMIT = 10_000
@@ -106,6 +110,16 @@ def stories(season: int, read: Callable = rows) -> Row:
             "passed": controls_ok and gaps == 0}
 
 
+def live_shootout(game: int) -> Row:
+    cols = ",".join("period.number" if name == "period" else name for name in COLUMNS)
+    plays = rows(f"pbp?season=2026&game_id={game}&select={cols}")
+    # The serving API serializes play IDs as strings. Validate before conversion.
+    for identity, play in index(plays, "id").items():
+        play["id"] = identity
+        play["period"] = play.pop("period.number")
+    return shootout(game, pl.DataFrame(plays, infer_schema_length=None))
+
+
 def revisions() -> dict[str, str]:
     datasets = api("meta")["datasets"]
     stamps = {name: datasets[name] for name in ("cfb.pbp", "cfb.schedule", "cfb.game_story_summary")}
@@ -119,6 +133,7 @@ def probe() -> list[Row]:
     # stayed stable across all seasons. Never print mixed-revision ranks.
     before = revisions()
     result = [ranking(2026, 401874295, 401874295199), *(stories(year) for year in SEASONS)]
+    result.extend(live_shootout(game) for game in SHOOTOUTS)
     if revisions() != before:
         raise ContractError("feed changed during coverage check")
     return [dict(row, revisions=before) for row in result]
@@ -127,7 +142,7 @@ def probe() -> list[Row]:
 def main() -> int:
     try:
         reports = probe()
-    except (ValueError, KeyError, TypeError, OSError) as error:
+    except (ValueError, KeyError, TypeError, OSError, pl.exceptions.PolarsError) as error:
         print(json.dumps({"error": str(error) if isinstance(error, ContractError) else type(error).__name__,
                           "passed": False}))
         return 1
