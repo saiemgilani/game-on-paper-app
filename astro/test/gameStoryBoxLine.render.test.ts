@@ -113,8 +113,8 @@ describe('the football game page', () => {
     test.each([
         ['nfl', 401671789, NFL, 'Isaiah Likely', ['20/28, 291 yds, 1 TD, 1 INT', '9 rec, 111 yds, 1 TD']],
         ['cfb', 401752696, CFB, 'Ty Simpson', ['24/29, 382 yds, 4 TD, 0 INT', '2 rec, 30 yds, 0 TD']],
-    ] as const)('[%s] a preview viewer reads each top performer\'s line under the name and EPA', async (league, id, top, name, lines) => {
-        const { table } = await panel(league, id, top);
+    ] as const)('[%s] everyone reads each top performer\'s line under the name and EPA', async (league, id, top, name, lines) => {
+        const { table } = await panel(league, id, top, { preview: false });
         for (const l of lines) expect(table).toMatch(line(l));
         expect(table).toContain(name);
         expect(table.match(/ EPA</g)).toHaveLength(2);
@@ -123,7 +123,7 @@ describe('the football game page', () => {
     test('off, or with no ESPN box, the panel prints the name and EPA alone', async () => {
         // astro numbers its islands at random
         const plain = (h: string) => h.replace(/ uid="[^"]*"/g, '');
-        const anon = await panel('nfl', 401671789, NFL, { preview: false });
+        const anon = await panel('nfl', 401671789, NFL, { preview: false, flags: { 'game-story-box-line': false } });
         expect(anon.html).not.toContain('game-story-box-line');
         expect(anon.table).toMatch(/Patrick Mahomes\s*<span class="text-muted"[^>]*>12\.1 EPA<\/span><\/td>/);
         // no ESPN box: the flag on renders the same bytes as the flag off

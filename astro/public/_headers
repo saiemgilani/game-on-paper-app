@@ -14,10 +14,11 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 # Security headers for everything Workers Static Assets serves without running the Worker (these files and the
 # prerendered pages). The Worker sets the same ones on its own responses: src/utils/securityHeaders.ts, which
-# test/securityHeaders.test.ts keeps equal to this block. No Cache-Control here (see the top of this file).
+# test/securityHeaders.test.ts keeps equal to this block, the policy's header name
+# included ('csp-enforce' on: Content-Security-Policy, else -Report-Only). No Cache-Control here (see the top of this file).
 /*
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://plausible.io https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com https://s.espncdn.com https://raw.githubusercontent.com; font-src 'self' data:; connect-src 'self' https://plausible.io; frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri /api/csp-report
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://plausible.io https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com https://s.espncdn.com https://static.www.nfl.com https://raw.githubusercontent.com; font-src 'self' data:; connect-src 'self' https://plausible.io; frame-src 'self' https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'self'; report-uri /api/csp-report
