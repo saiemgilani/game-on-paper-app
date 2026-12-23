@@ -3,6 +3,15 @@ import type { FeatureState } from '../types';
 export const platform = {
     // Owner-only plan comparison and sandboxed page previews from Admin → Route access.
     'admin-access': 'preview',
+    // The content security policy, enforced: the browser refuses scripts, images, frames and form posts from anywhere the
+    // policy does not name (utils/securityHeaders.ts), where Report-Only just reports them to /api/csp-report. In preview,
+    // only preview viewers' and admins' pages enforce it, so the live site can be walked through with it on.
+    // To enforce it for everyone (the owner's yes, after a clean week of reports): 'on' here and the header renamed to
+    // Content-Security-Policy in public/_headers, which a test holds to this state. The header is added after the page
+    // cache, so neither way needs a purge. To turn it back off: revert that commit and deploy; faster, roll the whole
+    // Worker back to its previous version in the Cloudflare dashboard (Deployments) or with `wrangler rollback`, which
+    // takes seconds and holds until the next deploy.
+    'csp-enforce': 'preview',
     // The About page (/about): who builds the site, with each person's bio. All three bios are in;
     // promote to 'on' (the owner's call) to publish the URL and the footer link.
     'about-page': 'preview',

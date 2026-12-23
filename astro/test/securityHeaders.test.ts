@@ -1,43 +1,61 @@
 import { describe, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CSP_REPORT_ONLY, SECURITY_HEADERS, withSecurityHeaders } from '../src/utils/securityHeaders';
+import { FLAGS } from '../src/utils/features';
+import { playerPhotoSrc } from '../src/utils/league';
+import { CSP_POLICY, cspHeader, SECURITY_HEADERS, withPreviewCsp, withSecurityHeaders } from '../src/utils/securityHeaders';
 import { POST as cspReport } from '../src/pages/api/csp-report';
 
 // Lane G12 (ACC-2026-0183): every Worker response carries the security headers, cache HITs included, and the
 // static files get the same ones from public/_headers.
 const html = (headers: Record<string, string> = {}) =>
     new Response('<p>hi</p>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', ...headers } });
+// the header the public gets the policy in, and the one it must not get, as 'csp-enforce' stands
+const PUBLIC_CSP = FLAGS['csp-enforce'] === 'on' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only';
+const OTHER_CSP = FLAGS['csp-enforce'] === 'on' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
 
 describe('withSecurityHeaders', () => {
-    test('adds HSTS, nosniff, frame and referrer headers, and the Report-Only policy on HTML', () => {
+    test('adds HSTS, nosniff, frame and referrer headers, and the policy on HTML', () => {
         const res = withSecurityHeaders(html());
         expect(res.headers.get('Strict-Transport-Security')).toBe('max-age=31536000');
         expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
         expect(res.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
         expect(res.headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
-        expect(res.headers.get('Content-Security-Policy-Report-Only')).toBe(CSP_REPORT_ONLY);
-        expect(res.headers.has('Content-Security-Policy')).toBe(false); // not enforcing yet
+        expect(res.headers.get(PUBLIC_CSP)).toBe(CSP_POLICY);
+        expect(res.headers.has(OTHER_CSP)).toBe(false); // one or the other, never both
     });
     test('the policy covers what the pages load, each origin in the directive that needs it', () => {
-        const policy = Object.fromEntries(CSP_REPORT_ONLY.split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k, v]; }));
+        const policy = Object.fromEntries(CSP_POLICY.split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k, v]; }));
         const need: Record<string, string[]> = {
-            'script-src': ["'self'", 'https://plausible.io', 'https://challenges.cloudflare.com'],
+            'script-src': ["'self'", 'https://plausible.io', 'https://challenges.cloudflare.com', 'https://static.cloudflareinsights.com'],
             'connect-src': ["'self'", 'https://plausible.io'],
-            'img-src': ['https://a.espncdn.com', 'https://s.espncdn.com', 'https://raw.githubusercontent.com', 'data:'],
-            'frame-src': ['https://www.youtube-nocookie.com', 'https://challenges.cloudflare.com'],
+            'img-src': ['https://a.espncdn.com', 'https://s.espncdn.com', 'https://static.www.nfl.com', 'https://raw.githubusercontent.com', 'data:'],
+            'form-action': ["'self'", 'https://checkout.stripe.com'], // /billing/checkout redirects its form post there
+            'frame-src': ["'self'", 'https://www.youtube-nocookie.com', 'https://challenges.cloudflare.com'],
             'frame-ancestors': ["'self'"],
             'object-src': ["'none'"],
             'report-uri': ['/api/csp-report'],
         };
         for (const [directive, sources] of Object.entries(need)) expect(policy[directive], directive).toEqual(expect.arrayContaining(sources));
-        expect(CSP_REPORT_ONLY).not.toContain('api.gameonpaper.com'); // called by the Worker only, never a browser
+        expect(CSP_POLICY).not.toContain('api.gameonpaper.com'); // called by the Worker only, never a browser
     });
     test("keeps a header the route set, and puts no policy on JSON", () => {
         const res = withSecurityHeaders(html({ 'Referrer-Policy': 'no-referrer' }));
         expect(res.headers.get('Referrer-Policy')).toBe('no-referrer');
         const json = withSecurityHeaders(Response.json({ ok: true }));
         expect(json.headers.get('X-Content-Type-Options')).toBe('nosniff');
-        expect(json.headers.has('Content-Security-Policy-Report-Only')).toBe(false);
+        expect(json.headers.has(PUBLIC_CSP)).toBe(false);
+    });
+    test("keeps a route's own policy: /admin/access's sandboxed page sample is stricter than the site's", () => {
+        const res = withSecurityHeaders(html({ 'Content-Security-Policy': "sandbox; default-src 'none'" }));
+        expect(res.headers.get('Content-Security-Policy')).toBe("sandbox; default-src 'none'");
+        expect(res.headers.has('Content-Security-Policy-Report-Only')).toBe(false);
+    });
+    test('a player photo comes from a host img-src allows: NFL.com from the roster, ESPN without one', () => {
+        const allowed = CSP_POLICY.split('; ').find((d) => d.startsWith('img-src '))!.split(' ');
+        // a real headshot URL, as the roster data holds it
+        const nfl = playerPhotoSrc('nfl', 3139477, 'https://static.www.nfl.com/image/private/f_auto,q_auto/league/a014sgzctarbvhwb35lw');
+        expect(new URL(nfl).origin).toBe('https://static.www.nfl.com');
+        for (const src of [nfl, playerPhotoSrc('nfl', 3139477, null)]) expect(allowed).toContain(new URL(src).origin);
     });
     test('copies an immutable response and keeps its status, body and headers', async () => {
         const redirect = Response.redirect('https://gameonpaper.com/nba', 301); // immutable headers
@@ -60,6 +78,40 @@ describe('withSecurityHeaders', () => {
     });
 });
 
+describe("'csp-enforce'", () => {
+    test('the public gets the enforced header only when it is on: off, preview and a missing flag report only', () => {
+        expect(cspHeader('on')).toBe('Content-Security-Policy');
+        for (const state of ['preview', 'off', undefined]) if (state !== undefined || FLAGS['csp-enforce'] !== 'on')
+            expect(cspHeader(state)).toBe('Content-Security-Policy-Report-Only');
+    });
+    test.skipIf(FLAGS['csp-enforce'] !== 'preview')("in preview, a preview viewer's page enforces it and leaves the Worker with that header alone", () => {
+        const res = withSecurityHeaders(withPreviewCsp({ preview: true }, html()));
+        expect(res.headers.get('Content-Security-Policy')).toBe(CSP_POLICY);
+        expect(res.headers.has('Content-Security-Policy-Report-Only')).toBe(false);
+    });
+    test('nobody else does: this render is cached, and a header kept with it would outlive a rollback', () => {
+        for (const locals of [undefined, {}, { preview: false }, { preview: false, flagOverrides: { 'csp-enforce': true } }])
+            expect(withPreviewCsp(locals as any, html()).headers.has('Content-Security-Policy')).toBe(false);
+        // an admin looking at the public page (?admin_view=live) sees what the public gets; ?flags=csp-enforce:off does too
+        expect(withPreviewCsp({ preview: false, adminAuthed: true } as any, html()).headers.has('Content-Security-Policy')).toBe(FLAGS['csp-enforce'] === 'on');
+        expect(withPreviewCsp({ preview: true, adminAuthed: true, flagOverrides: { 'csp-enforce': false } } as any, html()).headers.has('Content-Security-Policy')).toBe(false);
+    });
+    test("a route's own policy is kept, and JSON gets none", () => {
+        expect(withPreviewCsp({ preview: true }, html({ 'Content-Security-Policy': "default-src 'none'" })).headers.get('Content-Security-Policy')).toBe("default-src 'none'");
+        expect(withPreviewCsp({ preview: true }, Response.json({})).headers.has('Content-Security-Policy')).toBe(false);
+    });
+    test('the middleware sets it on the render it also marks no-store', async () => {
+        const { finalizePage } = await import('../src/utils/responsePolicy');
+        const url = new URL('https://gameonpaper.com/preview/pricing');
+        const ctx = (locals: object) => ({ request: new Request(url), url, locals, cache: { set: vi.fn(), options: null } }) as any;
+        const res = finalizePage(ctx({ preview: true }), html(), url, null);
+        expect(res.headers.has('Content-Security-Policy')).toBe(FLAGS['csp-enforce'] !== 'off');
+        expect(res.headers.get('Cache-Control')).toBe('no-store');
+        const live = new URL('https://gameonpaper.com/pricing');
+        expect(finalizePage({ ...ctx({ preview: false }), request: new Request(live), url: live }, html(), live, null).headers.has('Content-Security-Policy')).toBe(false);
+    });
+});
+
 describe('worker.ts', () => {
     test('a cached (Site) response and an uncached admin render both leave with the headers', async () => {
         vi.resetModules();
@@ -74,17 +126,18 @@ describe('worker.ts', () => {
         expect(handle).toHaveBeenCalledOnce();
         for (const res of [cached, admin]) {
             expect(res.headers.get('Strict-Transport-Security')).toBe('max-age=31536000');
-            expect(res.headers.get('Content-Security-Policy-Report-Only')).toBe(CSP_REPORT_ONLY);
+            expect(res.headers.get(PUBLIC_CSP)).toBe(CSP_POLICY);
         }
     });
 });
 
 describe('public/_headers', () => {
-    test('the static files get the same headers as the Worker sets', () => {
+    test("the static files get the same headers as the Worker sets, the policy's header name following 'csp-enforce'", () => {
         const file = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
         const block = file.slice(file.indexOf('\n/*\n'));
-        for (const [k, v] of Object.entries({ ...SECURITY_HEADERS, 'Content-Security-Policy-Report-Only': CSP_REPORT_ONLY }))
+        for (const [k, v] of Object.entries({ ...SECURITY_HEADERS, [PUBLIC_CSP]: CSP_POLICY }))
             expect(block).toContain(`\n  ${k}: ${v}\n`);
+        expect(block).not.toContain(`\n  ${OTHER_CSP}: `);
         expect(block).not.toMatch(/Cache-Control/); // the adapter's /_astro/* rule owns Cache-Control
     });
 });
@@ -116,6 +169,8 @@ describe('POST /api/csp-report', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         await post(report({ 'blocked-uri': 'chrome-extension://abc/inject.js' }), '192.0.2.2');
         await post(report({ 'source-file': 'moz-extension://abc/x.js', 'blocked-uri': 'inline' }), '192.0.2.2');
+        for (const scheme of ['chrome-extension', 'ms-browser-extension', 'safari-extension:', 'safari-web-extension://abc/x.js'])
+            await post(report({ 'blocked-uri': scheme }), '192.0.2.2'); // as reported: the scheme alone, colon or not
         expect(warn).not.toHaveBeenCalled();
         await post(report({ 'blocked-uri': 'blob:https://gameonpaper.com/1234-uuid' }), '192.0.2.2');
         await post(report({ 'blocked-uri': 'data:image/png;base64,AAAA' }), '192.0.2.2');

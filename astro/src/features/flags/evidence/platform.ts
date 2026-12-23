@@ -7,6 +7,15 @@ export const platform = {
         selector: null, gates: ['owner-decision'], prs: [933],
         todo: 'A login screen cannot prove ownership. As a named owner check /admin/access?admin_view=preview for all tiers and both add-ons. Verify a reviewer cannot open a snapshot.',
     },
+    'csp-enforce': {
+        // a response header, not markup: a page that loads whole under it is the evidence
+        leagues: ['site', 'nfl'], routes: ['/', CFB_FINAL, '/nfl/players/3139477', '/pricing'], reads: [], selector: null,
+        sources: ['utils/securityHeaders.ts CSP_DIRECTIVES', 'Workers logs: csp-report lines'], gates: ['owner-decision'],
+        prs: [0],
+        todo: 'before promotion: a week of csp-report lines in the Workers logs (seven days are kept) naming nothing our own '
+            + 'pages load, a checkout reaching Stripe from /preview/pricing, and /admin/access showing a page sample; the promoting PR '
+            + 'also renames the header in public/_headers',
+    },
     'about-page': {
         leagues: ['site'], routes: ['/about'], reads: [], sources: ["the page's own copy"], gates: ['owner-decision'], prs: [376],
     },
