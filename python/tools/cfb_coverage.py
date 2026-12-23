@@ -122,10 +122,16 @@ def stories(season: int, read: Callable = rows) -> Row:
     team_conflicts = sorted(k for k in data if k not in finals or any(
         data[k][side + "_team_id"] != finals[k][side + "_id"] for side in ("home", "away")
     ))
-    conflicts = sorted(k for k in data.keys() - set(team_conflicts) if any(
-        not finite(data[k][side + "_score"]) or data[k][side + "_score"] != finals[k][side + "_points"]
-        for side in ("home", "away")
-    ))
+    conflicts = []
+    for k in sorted(data.keys() & finals.keys()):
+        final, story = finals[k], data[k]
+        reversed_sides = (story["home_team_id"], story["away_team_id"]) == (final["away_id"], final["home_id"])
+        expected = [final["home_points"], final["away_points"]]
+        if reversed_sides:
+            expected.reverse()
+        scores = [story["home_score"], story["away_score"]]
+        if not all(map(finite, scores)) or scores != expected:
+            conflicts.append(k)
     failures = [k for k in CONTROLS if k in schedule and not matches_control(k, data.get(k, {}))]
     gaps = len(finals.keys() - data.keys())
     controls_ok = projected and not team_conflicts and not conflicts and not failures

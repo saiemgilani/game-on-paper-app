@@ -52,10 +52,12 @@ def test_partial_and_full_story_controls_match_the_schedule():
         story_controls(schedule, [*summary, summary[0]], periods)
     for row in summary:
         row["pbp_partial"] = not row["pbp_partial"]
-    assert len(story_controls(schedule, summary, periods)["failed_controls"]) == 50
+    result = story_controls(schedule, summary, periods)
+    assert not result["passed"] and len(result["failed_controls"]) == 50
     summary = capture()["summary"]
     summary[0]["home_score"] += 1
-    assert story_controls(schedule, summary, periods)["failed_controls"] == [summary[0]["game_id"]]
+    result = story_controls(schedule, summary, periods)
+    assert not result["passed"] and result["failed_controls"] == [summary[0]["game_id"]]
 
 
 def test_matching_markers_cannot_hide_incorrect_stories_or_periods():
@@ -64,7 +66,8 @@ def test_matching_markers_cannot_hide_incorrect_stories_or_periods():
     for key in ("n_periods", "margin", "winner_team_id", "loser_team_id", "decided", "overtime", "periods_agree"):
         summary = capture()["summary"]
         summary[0][key] = None
-        assert story_controls(schedule, summary, periods)["failed_controls"] == [summary[0]["game_id"]]
+        result = story_controls(schedule, summary, periods)
+        assert not result["passed"] and result["failed_controls"] == [summary[0]["game_id"]]
     assert story_controls(schedule, rows["summary"], periods[::-1])["passed"]
     for changed in (periods[:-1], [*periods, periods[0]], [{**periods[0], "away_cum": 1}, *periods[1:]]):
         assert not story_controls(schedule, rows["summary"], changed)["passed"]
@@ -81,9 +84,12 @@ def test_whole_game_also_needs_final_score_and_correct_periods():
 
     assert stories(2024, read)["passed"]
     story["n_periods"] = 4
-    assert stories(2024, read)["failed_controls"] == [game]
+    result = stories(2024, read)
+    assert not result["passed"] and result["failed_controls"] == [game]
+    story["n_periods"] = 5
     story["home_score"] = 27
-    assert stories(2024, read)["score_conflicts"] == [game]
+    result = stories(2024, read)
+    assert not result["passed"] and result["score_conflicts"] == [game]
 
 
 def test_reversed_2024_bowl_teams_are_distinct_from_score_errors():
@@ -96,9 +102,13 @@ def test_reversed_2024_bowl_teams_are_distinct_from_score_errors():
     def read(path):
         return [final] if path.startswith("schedule?") else [story]
 
+    story["pbp_partial"] = False
     report = stories(2024, read)
-    assert report["team_conflicts"] == [game]
+    assert not report["passed"] and report["team_conflicts"] == [game]
     assert report["score_conflicts"] == []
+    story["away_score"] = 43
+    report = stories(2024, read)
+    assert not report["passed"] and report["score_conflicts"] == report["team_conflicts"] == [game]
 
 
 def test_offline_gate_checks_both_games_and_the_historical_stories(tmp_path):

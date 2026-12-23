@@ -6,7 +6,8 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from tools.check_paper_index_refit import check, play_blockers
+from tools import check_paper_index_refit as refit, fit_paper_index as trainer
+from tools.check_paper_index_refit import check, play_blockers, play_inventory
 from tools.fit_paper_index import SPLITS
 
 
@@ -62,14 +63,54 @@ def test_matching_capture_and_release_required(monkeypatch):
     name = "play_by_play_2025.parquet"
     metadata = {**ASSETS[name], "size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest()}
     identity = f"{name}:{len(data)}:{metadata['updated_at']}:{metadata['digest']}"
-    assert check(2025, [CHAMPIONSHIP], {name: metadata}, identity, CAPTURE)["ready_for_review"]
-    assert not check(2025, [CHAMPIONSHIP], {name: metadata}, None, CAPTURE)["ready_for_review"]
-    for digest in (None, "sha256:" + "0" * 64):
-        assert not check(2025, [CHAMPIONSHIP], {name: {**metadata, "digest": digest}}, identity,
-                         CAPTURE)["ready_for_review"]
-    assert not check(2025, [CHAMPIONSHIP], {name: metadata}, CONFIRMED, CAPTURE)["ready_for_review"]
+    plays = pl.read_parquet(CAPTURE)
+    inventory = play_inventory(plays.reverse())
+    args = (2025, [CHAMPIONSHIP], {name: metadata})
+    assert check(*args, identity, CAPTURE, inventory)["ready_for_review"]
+    assert not check(*args, None, CAPTURE, inventory)["ready_for_review"]
+    assert not check(*args, CONFIRMED, CAPTURE, inventory)["ready_for_review"]
+    assert not check(*args, identity, CAPTURE)["ready_for_review"]
+    changed = play_inventory(plays.filter(pl.col("id") != plays["id"][42]))
+    assert check(*args, identity, CAPTURE, changed)["blockers"] == ["Missing or mismatched independent play inventory"]
+    digest = "sha256:" + "0" * 64
+    altered = f"{name}:{len(data)}:{metadata['updated_at']}:{digest}"
+    report = check(2025, [CHAMPIONSHIP], {name: {**metadata, "digest": digest}}, altered, CAPTURE, inventory)
+    assert report["blockers"] == ["Local Parquet does not match the release size and SHA-256"]
+    missing = check(2025, [CHAMPIONSHIP], {name: {**metadata, "digest": None}}, None, CAPTURE, inventory)
+    assert "Missing release SHA-256" in missing["blockers"]
+    reads = iter([[CHAMPIONSHIP], [{**CHAMPIONSHIP, "completed": False}]])
+    monkeypatch.setattr(refit, "schedule", lambda season: next(reads))
+    monkeypatch.setattr(refit, "_release_assets", lambda league: {name: metadata})
+    rechecked = refit.preflight(2025, identity, CAPTURE, inventory)
+    assert not rechecked["ready_for_review"] and rechecked["blockers"] == ["Schedule changed during preflight"]
     monkeypatch.setitem(SPLITS, "cfb", (range(2016, 2025), (2024, 2025)))
-    assert not check(2025, [CHAMPIONSHIP], {name: metadata}, identity, CAPTURE)["ready_for_review"]
+    assert not check(*args, identity, CAPTURE, inventory)["ready_for_review"]
+
+
+def test_trainer_checks_the_same_local_bytes_and_keys_the_remote_cache_by_digest(monkeypatch, tmp_path):
+    local = tmp_path / "play_by_play_2025.parquet"
+    local.write_bytes(CAPTURE.read_bytes())
+    monkeypatch.setattr(trainer, "LEAGUE", "cfb")
+    monkeypatch.setattr(trainer, "HOLDOUT_SEASONS", (2024, 2025))
+    monkeypatch.setattr(trainer, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(trainer, "PBP_URL", str(tmp_path / "play_by_play_{season}.parquet"))
+    monkeypatch.setattr(trainer, "_INPUTS", {})
+    reviewed = "sha256:" + hashlib.sha256(local.read_bytes()).hexdigest()
+    trainer.verify_refit_input(reviewed)
+    assert trainer._read_pbp(2025, ["game_id"]).height == 171
+    local.write_bytes(CAPTURE.with_name("cfb_2026_stanford.parquet").read_bytes())
+    with pytest.raises(SystemExit, match="bytes changed"):
+        trainer._read_pbp(2025, ["game_id"])
+    monkeypatch.setattr(trainer, "PBP_URL", trainer._RELEASE.format(league="cfb"))
+    asset = ASSETS[local.name].copy()
+    monkeypatch.setattr(trainer, "_release_assets", lambda league: {local.name: asset})
+    trainer._INPUTS.clear()
+    before = trainer._cache_path("games", 2025)
+    with pytest.raises(SystemExit, match="reviewed"):
+        trainer.verify_refit_input(reviewed)
+    asset["digest"] = reviewed
+    trainer._INPUTS.clear()
+    assert trainer._cache_path("games", 2025) != before
 
 
 def test_capture_needs_priced_plays_and_every_scheduled_fbs_final():

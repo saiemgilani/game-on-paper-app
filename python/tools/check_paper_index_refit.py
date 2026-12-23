@@ -3,7 +3,8 @@
 uv run --locked python -m tools.check_paper_index_refit --season 2026
 
 Exit 1 means wait, exit 2 means unavailable evidence. Once the producer confirms
-the final republish, repeat with --confirmed-release <the reviewed identity> --release-file <local parquet>.
+the final republish, repeat with --confirmed-release <the reviewed identity> --release-file <local parquet>
+--expected-inventory <independent play inventory SHA-256>.
 This tool does not run the trainer, download play-by-play or move any pins.
 """
 
@@ -17,7 +18,7 @@ from pathlib import Path
 import polars as pl
 import requests
 
-from tools.cfb_coverage import index, rows
+from tools.cfb_coverage import index, read_digest, rows
 from tools.cfb_shootouts import COLUMNS, CONTROLS, shootout
 from tools.fit_paper_index import SPLITS, _release_assets
 from tools.football_extremes import validate
@@ -26,6 +27,13 @@ from tools.football_extremes import validate
 def schedule(season: int) -> list[dict]:
     return rows(f"schedule?season={season}&select=season,game_id,notes,completed,start_date,"
                 "season_type_id,status,home_id,away_id,home_points,away_points,fbs_participant")
+
+
+def play_inventory(plays: pl.DataFrame) -> str:
+    """Order-independent digest of the producer's retained plays. Numbers can legitimately skip."""
+    keys = ["game_id", "game_play_number", "id"]
+    inventory = plays.select(keys).sort(keys).write_csv(include_header=False, line_terminator="\n")
+    return hashlib.sha256(inventory.encode()).hexdigest()
 
 
 def play_blockers(season: int, games: list[dict], championship: int | None, plays: pl.DataFrame) -> list[str]:
@@ -69,7 +77,7 @@ def play_blockers(season: int, games: list[dict], championship: int | None, play
 
 
 def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: str | None,
-          release_file: Path | None = None) -> dict:
+          release_file: Path | None = None, expected_inventory: str | None = None) -> dict:
     """A tag or a new timestamp alone cannot prove the last batch was published."""
     if not games or any(game["season"] != season for game in games):
         raise ValueError("Missing or mixed-season schedule")
@@ -108,6 +116,8 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
                 blockers.append("Local Parquet does not match the release size and SHA-256")
             else:
                 plays = pl.read_parquet(io.BytesIO(data), columns=COLUMNS)
+                if expected_inventory != play_inventory(plays):
+                    blockers.append("Missing or mismatched independent play inventory")
                 blockers.extend(play_blockers(season, games, final.get("game_id"), plays))
     train, holdout = SPLITS["cfb"]
     if not train or season not in holdout or max(train) >= min(holdout):
@@ -119,15 +129,24 @@ def check(season: int, games: list[dict], assets: dict[str, dict], confirmed: st
     }
 
 
+def preflight(season: int, confirmed: str | None, release_file: Path | None, inventory: str | None) -> dict:
+    games = schedule(season)
+    result = check(season, games, _release_assets("cfb"), confirmed, release_file, inventory)
+    if result["ready_for_review"] and read_digest(games) != read_digest(schedule(season)):
+        result["ready_for_review"] = False
+        result["blockers"].append("Schedule changed during preflight")
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--season", type=int, required=True)
     parser.add_argument("--confirmed-release")
     parser.add_argument("--release-file", type=Path)
+    parser.add_argument("--expected-inventory", help="SHA-256 from the independent full-season replay")
     args = parser.parse_args()
     try:
-        result = check(args.season, schedule(args.season), _release_assets("cfb"), args.confirmed_release,
-                       args.release_file)
+        result = preflight(args.season, args.confirmed_release, args.release_file, args.expected_inventory)
     except (KeyError, TypeError, ValueError, OSError, requests.RequestException, pl.exceptions.PolarsError) as exc:
         parser.exit(2, f"Refit evidence unavailable ({type(exc).__name__}). Check SDV_AUTH_TOKEN and the release.\n")
     print(json.dumps(result, indent=2))

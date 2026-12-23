@@ -41,13 +41,24 @@ and an unmodified local copy of the corresponding `espn_cfb_pbp` asset.
 
 ```sh
 uv run --locked python -m tools.check_paper_index_refit --season 2026 \
-  --confirmed-release "$REVIEWED_IDENTITY" --release-file /path/to/play_by_play_2026.parquet
+  --confirmed-release "$REVIEWED_IDENTITY" --release-file /path/to/play_by_play_2026.parquet \
+  --expected-inventory "$REPLAY_INVENTORY"
 ```
+
+Compute `REPLAY_INVENTORY` from the independently processed season with
+`tools.check_paper_index_refit.play_inventory` on a Polars frame containing
+`game_id`, `game_play_number` and `id`. Use the entire retained play set.
+Play numbers may legitimately skip. The 2025 title game has 171 plays through number 174.
 
 The check compares the bytes with GitHub's SHA-256, verifies WPA and EPA, checks
 the two 2026 shootouts and reconciles each released game's final teams and score
 with the schedule. It requires all completed games with an FBS participant and the
 championship. Reconcile any missing games and repeat after schedule ingestion.
+The preflight rechecks the schedule before reporting success. For an approved
+CFB fit or shipped-weight check, pass the preflight's `digest` (including
+`sha256:`) to the trainer via `--reviewed-sha256`. The trainer requires this
+for holdouts ending in 2026 or later. It verifies CFB input bytes on cache misses
+and keys cached rows by digest, including when using `--pbp-dir`.
 Keep the independent full-season comparison in the [rebuild procedure](cfb-rebuild-controls.md).
 
 The two test Parquets in `python/tests/fixtures` project `tools.cfb_shootouts.COLUMNS`
