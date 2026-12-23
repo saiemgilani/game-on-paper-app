@@ -144,7 +144,7 @@ export async function pollPicker(Astro: AstroGlobal): Promise<null | { seasons: 
     if (!isFeatureEnabled(RANKINGS_FLAG, Astro.locals)) return null;
     const seasons = seasonsOf('cfb');
     const read = retrievePolls(METRIC_YEAR);
-    (Astro.locals as any).cfContext?.waitUntil?.(read.catch(() => {}));
+    Astro.locals.cfContext?.waitUntil?.(read.catch(() => {}));
     try {
         return { seasons, weeks: weeksByPoll(await withDeadline(read, 3000, 'the poll weeks')) };
     } catch (e) {

@@ -106,16 +106,35 @@ jobs:
           # section, e.g. #lineups) only of [A-Za-z0-9_-]: no space, quote, $, backtick, ; or glob
           # character. The browser steps navigate to the fragment; the server never sees it.
           route_re='^/[A-Za-z0-9/_.-]*(\?[A-Za-z0-9_.=&-]*)?(#[A-Za-z0-9_-]*)?$'
-          tokens="$(printf '%s\n' "${line:-$DEFAULT_ROUTES}" | tr ' ,' '\n\n' | sed -E 's/^`+|`+$//g' | grep -v '^$' || true)"
-          routes="$(printf '%s\n' "$tokens" | grep -E "$route_re" | awk '!seen[$0]++' || true)"
-          # quoted back in a code span (no backtick can close it) with `%` blanked (the ::error
-          # annotation decodes %0A), cut short: the PR author's text renders as text, nothing else
-          bad="$(printf '%s\n' "$tokens" | grep -vE "$route_re" | tr '\n' ' ' | tr '`%' '__' | cut -c1-200 || true)"
-          count="$(printf '%s' "$routes" | grep -c . || true)"
+          # Keep the parser in this trusted step. Running a filter pipeline per case
+          # also makes the actual workflow shell prohibitively slow under Git Bash.
+          IFS=' ,' read -r -a tokens <<< "${line:-$DEFAULT_ROUTES}"
+          routes=""
+          bad=""
+          count=0
+          for token in "${tokens[@]}"; do
+            # Strip Markdown delimiters from the ends only. Embedded ones are invalid.
+            token="${token#"${token%%[!\`]*}"}"
+            token="${token%"${token##*[!\`]}"}"
+            [ -n "$token" ] || continue
+            if [[ "$token" =~ $route_re ]]; then
+              # Quotes keep query strings literal, including '?'.
+              if [[ " $routes" != *" $token "* ]]; then
+                routes+="$token "
+                count=$((count + 1))
+              fi
+            else
+              bad+="$token "
+            fi
+          done
+          # Inert in Markdown and workflow annotations, even with encoded newlines.
+          bad="${bad//\`/_}"
+          bad="${bad//%/_}"
+          bad="${bad:0:200}"
           # a token that is not a route, or a fifth route, fails the job instead of being dropped:
           # a silently skipped page reads as "checked" in the evidence comment
           reason=""
-          if [ -n "$line" ] && [ -z "$tokens" ]; then
+          if [ -n "$line" ] && [ -z "$routes$bad" ]; then
             reason="Evidence routes: the line lists no route (an empty line uses the default)."
           elif [ -n "${bad// /}" ]; then
             reason="Evidence routes: not a route (paths start with /; a query may use letters, digits and _.=&-, a #fragment letters, digits and _-): \`${bad% }\`."
@@ -123,11 +142,11 @@ jobs:
             reason="Evidence routes: $count routes listed; the job shoots at most 4."
           fi
           if [ -n "$reason" ]; then
-            printf '%s Fix the `Evidence routes:` line in the PR description, then re-run the job.\n' "$reason" > "$RUNNER_TEMP/route-check.txt"
-            echo "::error title=Evidence routes::$(cat "$RUNNER_TEMP/route-check.txt")"
+            reason+=' Fix the `Evidence routes:` line in the PR description, then re-run the job.'
+            printf '%s\n' "$reason" > "$RUNNER_TEMP/route-check.txt"
+            printf '::error title=Evidence routes::%s\n' "$reason"
             exit 1
           fi
-          routes="$(printf '%s\n' "$routes" | tr '\n' ' ')"
           echo "routes=${routes:-$DEFAULT_ROUTES}" >> "$GITHUB_OUTPUT"
           echo "routes: ${routes:-$DEFAULT_ROUTES}"
           # optional scripted flows: only committed files under scripts/walkthroughs/ (at most 4)

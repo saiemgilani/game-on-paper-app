@@ -49,7 +49,7 @@ const poolMetric = siteRanked ? modifyMetricForCategory(category, "net_adj_epa",
 let content: SDVTeamSummary[] = rows ?? await retrieveTeamSummaries({ season, category, maxLookback: season, league: Astro.locals.league });
 // a site-ranked column has no producer rank: it pools on the default metric's ranked teams. Not rankedTeamRows(poolMetric),
 // which keeps every row for an adjusted metric
-const has = (p: any, k: string) => retrieveValue(p, k) != null && retrieveValue(p, k) != "NA";
+const has = (p: SDVTeamSummary, k: string) => retrieveValue(p, k) != null && retrieveValue(p, k) != "NA";
 content = siteRanked ? content.filter((p) => has(p, poolMetric) && has(p, `${poolMetric}_rank`)) : rankedTeamRows(content, metric);
 // over the whole pool, before a conference filter, like the producer's FBS rank. A tie shares the best place plus .5,
 // which formatRank prints as T-n. Not an average rank (rankCfbFourthDowns'), which puts an odd-sized tie on its middle
@@ -119,7 +119,7 @@ function generateMetricHead(key: string, title: string, visibility = ""): string
     `
 }
 
-function generateMetricCell(team: any, category: string, m: string, visibility = ""): string {
+function generateMetricCell(team: SDVTeamSummary, category: string, m: string, visibility = ""): string {
     const [multiplier, power10, fixed] = SDV_TEAM_METRIC_FORMATTING_VALUES[category][m] || [1, 2, 2];
     const rank = retrieveValue(team, m + '_rank');
     // Luck: a team that has forced no fumble or faced no field goal has no share (six 2004 college teams), never 0.0%.
@@ -163,7 +163,7 @@ function generateAverageRow(): string {
 const averageRow = v2 !== undefined && Object.keys(columns).some((m) => numberOrNull(average(m)?.mean) !== null);
 const group = isFeatureEnabled('football-count-grouping', Astro.locals);
 
-function generateMetricRow(team: any): string {
+function generateMetricRow(team: SDVTeamSummary): string {
     const colContent = Object.entries(columns).map(([k, _]) => generateMetricCell(team, category, k, phoneSorted && k == metric ? DESKTOP_ONLY : "")).join("")
     let rankStr = formatRank(siteRanked ? siteRanks.get(team.team_id) : parseFloat(retrieveValue(team, metric + '_rank')), metricTies)
     if ((rankStr == "N/A" && metric == 'net_adj_epa') || (metric == "net_adj_epa" && retrieveValue(team, metric) == "N/A")) {

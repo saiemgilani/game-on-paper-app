@@ -4,12 +4,10 @@ const tables = {
     'cfb-war': 'cfb.player_war',
     'nfl-breakdowns': 'nfl.adjusted_breakdowns',
     'nfl-phases': 'nfl.special_teams_phase',
-    'mbb-ledger': 'mbb.team_adjustment_ledger',
-    'wbb-ledger': 'wbb.team_adjustment_ledger',
 } as const;
 
 /**
- * A short bridge for five public season products awaiting their first SDV table.
+ * A short bridge for three public season products awaiting their first SDV table.
  * The existing preview guard still owns the read. A missing row, bad projection,
  * rejected request or outage must retain the original reader's semantics.
  */

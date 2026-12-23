@@ -1,0 +1,145 @@
+"""Read-only release checks for CFB play rankings and historical story coverage.
+
+From python/ with SDV_AUTH_TOKEN, run python -m tools.cfb_coverage.
+The live slice is independent of a replay. Never infer a complete season
+from three matching plays or zero missing values from an unavailable query.
+"""
+
+import json
+import math
+from collections.abc import Callable
+from typing import Any
+
+from tools.nfl_usage import ContractError, Row, api, timestamp
+
+LIMIT = 10_000
+SEASONS = (*range(2007, 2014), 2024)
+# Replayed 5,408 real plays from 49 games that stopped before the fourth
+# quarter with cfb_game_story (4baa610a9cb). Seven reached the final.
+# Recheck changed captures before removing a control after a feed repair.
+PARTIAL = {
+    272440038, 272442572, 272580009, 272580012, 272580024, 272580265, 272580276,
+    272650167, 272722393, 272860127, 272862117, 273142655, 273202117, 273210059,
+    273210164, 273210166, 273212229, 273352440, 282432572, 282852229, 283060098,
+    283270195, 292480062, 292482572, 292620070, 292900218, 293040278, 302450005,
+    302540202, 302680062, 302750235, 302890021, 303240005, 303242572, 312530189,
+    312532567, 313160238, 322660326, 323012711, 323292638, 333332117, 401634301,
+}
+WHOLE = {
+    282432305, 283272509, 312460130, 312600239, 322520052, 322870008, 401628324,
+    401628333,  # full-length preview control
+}
+CONTROLS = dict.fromkeys(PARTIAL, True) | dict.fromkeys(WHOLE, False)
+
+
+def rows(path: str) -> list[Row]:
+    page = api(f"cfb/{path}&limit={LIMIT}")
+    data = page["data"]
+    if not isinstance(data, list) or len(data) >= LIMIT or page["next"] is not None or page["count"] != len(data):
+        raise ContractError("unbounded or incomplete response")
+    return data
+
+
+def index(data: list[Row], key: str) -> dict[int, Row]:
+    result = {}
+    for row in data:
+        value = row[key]
+        if not str(value).isdecimal() or int(value) <= 0 or int(value) in result:
+            raise ContractError("invalid or repeated identity")
+        result[int(value)] = row
+    return result
+
+
+def finite(value: Any) -> bool:
+    return type(value) in (float, int) and math.isfinite(value)
+
+
+def ranking(season: int, game: int, play: int, read: Callable = rows) -> Row:
+    path = f"pbp?season={season}&select=season,game_id,id,wpa,EPA,wp_before,wp_after"
+    (target,) = read(f"{path}&game_id={game}&id={play}")
+    if int(target["id"]) != play or target["game_id"] != game or target["season"] != season:
+        raise ContractError("target mismatch")
+    before, after = target["wp_before"], target["wp_after"]
+    if not all(finite(target[k]) for k in ("wp_before", "wp_after", "wpa", "EPA")) or not (
+        0 <= before <= 1 and 0 <= after <= 1 and abs(after - before - target["wpa"]) <= 1e-6
+    ):
+        raise ContractError("invalid target")
+    report: Row = {"season": season, "game": game, "play": play, "passed": True}
+    for metric in ("wpa", "EPA"):
+        value = target[metric]
+        lower = index(read(f"{path}&{metric}__lt={value}"), "id")
+        missing = index(read(f"{path}&{metric}__isnull=true"), "id")
+        if any(r["season"] != season or not finite(r[metric]) or r[metric] >= value for r in lower.values()):
+            raise ContractError("invalid comparison row")
+        if any(r["season"] != season or r[metric] is not None for r in missing.values()):
+            raise ContractError("invalid missing-value response")
+        if play in lower or play in missing or lower.keys() & missing.keys():
+            raise ContractError("inconsistent reads")
+        report[metric] = {
+            "value": value, "rank_among_scored": len(lower) + 1,
+            "lowest_play": min(lower, key=lambda k: (lower[k][metric], k), default=play),
+            "missing": len(missing), "affected_games": sorted({r["game_id"] for r in missing.values()}),
+        }
+        if missing:
+            report["passed"] = False
+    return report
+
+
+def stories(season: int, read: Callable = rows) -> Row:
+    schedule = index(read(f"schedule?season={season}&select=game_id,completed,home_points,away_points"), "game_id")
+    finals = {k: v for k, v in schedule.items() if v["completed"] is True}
+    data = index(read(f"game_story_summary?season={season}"), "game_id")
+    if not finals or not data:
+        raise ContractError("empty season")
+    projected = all(type(r.get("pbp_partial")) is bool for r in data.values())
+    partial = [k for k, v in data.items() if v.get("pbp_partial") is True]
+    conflicts = [k for k in partial if k not in finals or any(
+        not finite(data[k][side + "_score"]) or data[k][side + "_score"] != finals[k][side + "_points"]
+        for side in ("home", "away")
+    )]
+    failures = [k for k, expected in CONTROLS.items() if k in schedule and data.get(k, {}).get("pbp_partial") is not expected]
+    gaps = len(finals.keys() - data.keys())
+    controls_ok = projected and not conflicts and not failures
+    return {"season": season, "finals": len(finals), "without_story": gaps,
+            "partial": len(partial) if projected else None, "score_conflicts": conflicts, "failed_controls": failures,
+            "controls": sorted(CONTROLS.keys() & schedule.keys()), "controls_passed": controls_ok,
+            "passed": controls_ok and gaps == 0}
+
+
+def revisions() -> dict[str, str]:
+    datasets = api("meta")["datasets"]
+    stamps = {name: datasets[name] for name in ("cfb.pbp", "cfb.schedule", "cfb.game_story_summary")}
+    if not all(timestamp(value) for value in stamps.values()):
+        raise ContractError("missing publication time")
+    return stamps
+
+
+def probe() -> list[Row]:
+    # Buffer every result until a second metadata read confirms the cuts
+    # stayed stable across all seasons. Never print mixed-revision ranks.
+    before = revisions()
+    result = [ranking(2026, 401874295, 401874295199), *(stories(year) for year in SEASONS)]
+    if revisions() != before:
+        raise ContractError("feed changed during coverage check")
+    return [dict(row, revisions=before) for row in result]
+
+
+def main() -> int:
+    try:
+        reports = probe()
+    except (ValueError, KeyError, TypeError, OSError) as error:
+        print(json.dumps({"error": str(error) if isinstance(error, ContractError) else type(error).__name__,
+                          "passed": False}))
+        return 1
+    controls: set[int] = set()
+    for result in reports:
+        controls.update(result.get("controls", []))
+        print(json.dumps(result))
+    if controls != CONTROLS.keys():
+        print(json.dumps({"missing_controls": sorted(CONTROLS.keys() - controls)}))
+        return 1
+    return int(not all(row["passed"] is True for row in reports))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

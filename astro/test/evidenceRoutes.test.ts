@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { workflowBash } from './helpers/workflowBash';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,24 +32,28 @@ describe('Evidence routes filter (pr-evidence.yml)', () => {
 
 // the Resolve routes step's shell, run as the workflow runs it (bash -eo pipefail), on a stated line
 const resolveShell = workflow.replace(/\r/g, '').match(/\n( +)route_re=[\s\S]*?echo "routes: \$\{routes:-\$DEFAULT_ROUTES\}"\n/)?.[0] ?? '';
-const bash = spawnSync('bash', ['-c', 'echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
+const bash = spawnSync(workflowBash, ['-c', 'echo ok'], { encoding: 'utf8' }).stdout?.trim() === 'ok';
 function resolve(line: string) {
   const dir = mkdtempSync(join(tmpdir(), 'gop-routes-'));
   const out = join(dir, 'out');
-  writeFileSync(out, '');
-  const run = spawnSync('bash', ['-eo', 'pipefail', '-c', resolveShell], {
-    encoding: 'utf8',
-    env: { ...process.env, line, DEFAULT_ROUTES: '/game/401856682', RUNNER_TEMP: dir, GITHUB_OUTPUT: out },
-  });
-  const check = join(dir, 'route-check.txt');
-  return {
-    status: run.status,
-    routes: readFileSync(out, 'utf8').match(/^routes=(.*)$/m)?.[1]?.trim(),
-    reason: existsSync(check) ? readFileSync(check, 'utf8') : undefined,
-  };
+  try {
+    writeFileSync(out, '');
+    const run = spawnSync(workflowBash, ['-eo', 'pipefail', '-c', resolveShell], {
+      encoding: 'utf8',
+      env: { ...process.env, line, DEFAULT_ROUTES: '/game/401856682', RUNNER_TEMP: dir, GITHUB_OUTPUT: out },
+    });
+    const check = join(dir, 'route-check.txt');
+    return {
+      status: run.status,
+      routes: readFileSync(out, 'utf8').match(/^routes=(.*)$/m)?.[1]?.trim(),
+      reason: existsSync(check) ? readFileSync(check, 'utf8') : undefined,
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
-describe.runIf(bash)('Resolve routes step (pr-evidence.yml)', () => {
+describe.runIf(bash || !!process.env.CI)('Resolve routes step (pr-evidence.yml)', () => {
   test('the workflow still has the shell this test runs', () => {
     expect(resolveShell).toMatch(/exit 1/);
   });
@@ -59,13 +64,14 @@ describe.runIf(bash)('Resolve routes step (pr-evidence.yml)', () => {
   test('backticks and commas around routes are fine; duplicates collapse', () => {
     expect(resolve('`/nba`, `/mbb` /nba').routes).toBe('/nba /mbb');
   });
+  test('deduplication reads question marks literally', () => {
+    expect(resolve('/abx /a?x ``/a?x``').routes).toBe('/abx /a?x');
+  });
   test('no line falls back to the default route', () => {
     expect(resolve('')).toMatchObject({ status: 0, routes: '/game/401856682' });
   });
-  test('a line of only separators fails instead of falling back to the default', () => {
-    for (const line of [',,,', '``']) {
-      expect(resolve(line)).toMatchObject({ status: 1, routes: undefined, reason: expect.stringMatching(/lists no route/) });
-    }
+  test.each([',,,', '``'])('only separators (%s) fail instead of falling back to the default', (line) => {
+    expect(resolve(line)).toMatchObject({ status: 1, routes: undefined, reason: expect.stringMatching(/lists no route/) });
   });
   test('a token that is not a route fails the job, naming it', () => {
     const r = resolve('/nba /a?x=$(id) players/1');
