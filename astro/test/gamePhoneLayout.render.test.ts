@@ -106,6 +106,14 @@ function withoutPhone(html: string): string {
     return out.replace(PHONE_PROP, '').replace(PHONE_SCRIPT, '');
 }
 
+// Parse the actual phone breakpoint so a CSS comment or a different media query cannot satisfy the checks.
+function phoneRules(style: HTMLStyleElement) {
+    const { CSSMediaRule } = style.ownerDocument.defaultView!;
+    const phone = [...style.sheet!.cssRules].find((rule): rule is CSSMediaRule =>
+        rule instanceof CSSMediaRule && rule.media.mediaText === '(max-width: 767.98px)');
+    return [...phone!.cssRules].map(rule => rule.cssText);
+}
+
 describe('game-phone-layout', () => {
     test('is on', () => {
         expect(FLAGS['game-phone-layout']).toBe('on');
@@ -196,23 +204,22 @@ describe('game-phone-layout', () => {
                 expect(caption?.tagName).toBe('CAPTION');
                 // right after the table, which the folding rule reads (table:has(+ toggle) > caption)
                 expect(explain!.previousElementSibling).toBe(caption!.parentElement);
+                // With scripts disabled the button is hidden, so the caption must undo the closed state.
+                const fallback = phoneRules(wrap.querySelector<HTMLStyleElement>(':scope > noscript > style')!);
+                expect(fallback).toContain('#decision-summary-explainer { display: table-caption; position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }');
+                expect(fallback).toContain('.gp-phone [data-gp-explain] { display: none !important; }');
             }
             expect(html).toMatch(PHONE_SCRIPT);
         });
 
         test(`[${league}] on: the phone order is CSS only -- EPA chart, Team Stats (Overall box, then Box Score), then Deserved Win %`, async () => {
             const html = await render(league, true);
-            const { window } = new JSDOM(html);
-            const doc = window.document;
+            const doc = new JSDOM(html).window.document;
             // Only the response prefix through the chart can have arrived when it first paints.
             const prefix = html.slice(0, html.indexOf('id="ep-section"'));
             expect(prefix).toContain('<div class="container-fluid" data-gp-layout="true">');
             expect(prefix).not.toContain('data-gp-phone');
-            // Use the parsed media rules so a comment or another breakpoint cannot supply the gap.
-            const style = doc.head.querySelector<HTMLStyleElement>('style[data-gp-styles]')!;
-            const phone = [...style.sheet!.cssRules].find((rule): rule is CSSMediaRule =>
-                rule instanceof window.CSSMediaRule && rule.media.mediaText === '(max-width: 767.98px)');
-            const css = [...phone!.cssRules].map(rule => rule.cssText);
+            const css = phoneRules(doc.head.querySelector<HTMLStyleElement>('style[data-gp-styles]')!);
             expect(css).toContain('#ep-section { margin-top: 1.5rem; }');
             expect(html.match(/#ep-section\s*\{/g)).toHaveLength(1);
             // the HTML keeps today's order (the byte-for-byte test above); the reorder is these rules, phone-only

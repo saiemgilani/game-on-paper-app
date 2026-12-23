@@ -20,7 +20,10 @@ const bar = spans.length > 0;
             .gp-phone [data-ptab], .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
             .gp-has-bar label[for="span-stats"], .gp-has-bar #span-stats, .gp-has-bar [data-player-span-bar], .gp-has-bar #team-stats div:has(> #span-stats) { display: flex !important; }
             /* and the fourth-down explainer stays open, with no toggle to work it */
-            .gp-phone table:has(+ [data-gp-explain]) > caption { display: table-caption !important; }
+            #decision-summary-explainer {
+                display: table-caption; position: static; width: auto; height: auto;
+                overflow: visible; clip-path: none; white-space: normal;
+            }
             .gp-phone [data-gp-explain] { display: none !important; }
         }
     </style></noscript>
