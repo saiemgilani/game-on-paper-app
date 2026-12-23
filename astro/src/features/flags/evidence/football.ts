@@ -50,13 +50,6 @@ export const football = {
         selector: '[data-story-partial]', prs: [858],
         todo: 'no partial story is in sdv-db until the CFB game-story rebuild of 2007-13 and 2024 (42 games), which rides the CFB reprocess; then re-capture the Data API snapshot so pbp_partial is served',
     },
-    // two parts, one part and the longest line on record (71 characters)
-    'game-story-box-line': {
-        leagues: ['cfb', 'nfl'], routes: ['/game/401767514', '/nfl/game/401772933', '/game/400547798'], requires: ['game-story'],
-        reads: [], sources: ["the game page's own payload (advBoxScore.espn_players), for the top performers 'game-story' already reads"],
-        gates: ['owner-decision'], prs: [985],
-        todo: 'after promotion deploys, run purge-game-cache with tags=game-completed: a cached final keeps the panel it was rendered with',
-    },
     // ACC-2026-0367: the NFL game page's props panel, Pro's like the basketball market panels above (features.ts NFL_PRO_FLAGS)
     'nfl-props': {
         leagues: ['nfl'], routes: ['/nfl/game/401873094'], reads: ['nfl/player_props'], prs: [822],

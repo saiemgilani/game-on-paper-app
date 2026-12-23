@@ -5,6 +5,7 @@ import { isPlusGatedPage, isPlusPath, plusNextCookie } from './plus';
 import { PREVIEW_LINK_PARAM, PREVIEW_PATH_PREFIX } from './preview';
 import { PAGE_CACHE_TAG } from './pageCacheTag';
 import { markOfflineFinal } from './pwa';
+import { withPreviewCsp } from './securityHeaders';
 
 // Only presence matters here. Policy decisions never require a full customer or execution context.
 type ViewerContext = {
@@ -18,7 +19,7 @@ type CacheContext = ViewerContext & {
 // Disable per-viewer caching before tagging cacheable HTML. Run this on both telemetry paths.
 export function finalizePage(context: APIContext, response: Response, url: URL, next: string | null): Response {
   const offline = markOfflineFinal(context, response, isPerViewerRender(context, url));
-  const guarded = withPreviewCacheGuard(context, offline);
+  const guarded = withPreviewCsp(context.locals, withPreviewCacheGuard(context, offline));
   return withPlusTeaserNext(withFontPreload(withPageCacheTag(context, guarded)), next, url);
 }
 

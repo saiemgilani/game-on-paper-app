@@ -15,7 +15,7 @@ interface Props {
     /** the home and away team ids: a tie's columns read home, then away */
     homeId: number;
     awayId: number;
-    /** 'game-story-box-line' (preview): team id -> its top performer's box score line (utils/gameStory storyBoxLines) */
+    /** 'game-story-box-line': team id -> its top performer's box score line (utils/gameStory storyBoxLines) */
     lines?: Record<string, string>;
 }
 const { view, abbr, homeId, awayId, lines } = Astro.props;
