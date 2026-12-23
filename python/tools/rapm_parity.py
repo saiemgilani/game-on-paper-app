@@ -29,7 +29,7 @@ def players(rows: list[Row], season: int, columns: set[str]) -> dict[str, Row]:
                 raise ContractError("invalid possession count")
         for name in {"orapm", "drapm", "rapm_net"} | (columns & ERRORS):
             value = row[name]
-            if name in ERRORS and value is None:
+            if season < 2027 and name in ERRORS and value is None:
                 continue
             if type(value) not in (float, int) or not math.isfinite(value) or (name in ERRORS and value < 0):
                 raise ContractError("invalid RAPM or standard error")
@@ -38,6 +38,8 @@ def players(rows: list[Row], season: int, columns: set[str]) -> dict[str, Row]:
 
 
 def compare(release: list[Row], page: Row, season: int) -> Row:
+    if not isinstance(page, dict):
+        raise ContractError("invalid RAPM response")
     data = page.get("data")
     if not isinstance(data, list) or page.get("next", True) is not None:
         raise ContractError("incomplete RAPM response")
@@ -78,7 +80,7 @@ def check(league: str, season: int) -> Row:
     asset = metadata(tag, name)
     payload = download(f"https://github.com/{REPO}/releases/download/{tag}/{name}", asset)
     rows = pl.read_parquet(payload, n_rows=LIMIT).to_dicts()
-    result = compare(rows, api(f"{league}/ncaa_rapm?season={season}&limit={LIMIT}"), season)
+    result = compare(rows, api(f"{league}/ncaa_rapm?season={season}&estimand=league&limit={LIMIT}"), season)
     if metadata(tag, name)["digest"] != asset["digest"] or stamps().get(table) != before:
         raise ReleaseChanged("release or ingestion changed during comparison")
     return {**result, "table": table, "digest": asset["digest"], "ingested_at": before}

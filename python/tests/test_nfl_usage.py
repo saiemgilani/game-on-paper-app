@@ -199,3 +199,18 @@ def test_reader_failure_preserves_aggregate_diagnostics(monkeypatch):
     result = compare("usage_players", 2026, CORRECTED, page(CORRECTED))
     nfl_usage.add_views(result, 2026, CORRECTED)
     assert not result["passed"]
+
+
+def test_download_deadline_closes_slow_stream(monkeypatch):
+    from unittest.mock import MagicMock
+
+    response = MagicMock(status_code=200)
+    response.__enter__.return_value = response
+    response.raw.read1.return_value = b"x"
+    clock = iter([0, 1, 2, 3, nfl_usage.DOWNLOAD_DEADLINE_S])
+    monkeypatch.setattr(nfl_usage, "time", MagicMock(monotonic=lambda: next(clock)))
+    monkeypatch.setattr(nfl_usage.requests, "get", lambda *args, **kwargs: response)
+    with pytest.raises(ContractError, match="deadline"):
+        download("unused", {"size": 200})
+    assert response.raw.read1.call_count == 2
+    response.__exit__.assert_called_once()

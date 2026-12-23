@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import time
 from collections import Counter
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
@@ -19,6 +20,7 @@ import requests
 
 REPO = "sportsdataverse/sportsdataverse-data"
 LIMIT = 10_000
+DOWNLOAD_DEADLINE_S = 120
 MAX_BYTES = 16 * 1024 * 1024
 # Explicit dimensions make a missing key column a hard failure. A player's
 # position group can change and is a value, not part of the player key.
@@ -202,13 +204,23 @@ def download(url: str, asset: Row) -> bytes:
     if type(size) is not int or not 0 < size <= MAX_BYTES:
         raise ContractError("invalid release size")
     content = bytearray()
-    with requests.get(url, timeout=45, stream=True) as response:
+    deadline = time.monotonic() + DOWNLOAD_DEADLINE_S
+    with requests.get(url, headers={"Accept-Encoding": "identity"}, timeout=45, stream=True) as response:
         if response.status_code == 404:
             # Metadata advertised this exact asset immediately before the GET.
             raise ReleaseChanged("release disappeared during download")
         if response.status_code != 200:
             raise ContractError(f"download HTTP {response.status_code}")
-        for chunk in response.iter_content(64 * 1024):
+        # read1 returns after a single underlying read. Waiting for a full
+        # iter_content buffer can hide a trickle below the inactivity timeout.
+        while True:
+            if time.monotonic() >= deadline:
+                raise ContractError("release download deadline exceeded")
+            chunk = response.raw.read1(64 * 1024, decode_content=True)
+            if time.monotonic() >= deadline:
+                raise ContractError("release download deadline exceeded")
+            if not chunk:
+                break
             if len(content) + len(chunk) > size:
                 raise ReleaseChanged("oversized download")
             content.extend(chunk)

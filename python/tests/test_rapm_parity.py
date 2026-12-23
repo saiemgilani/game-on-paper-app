@@ -26,7 +26,7 @@ def test_full_league_product():
 
 @pytest.mark.parametrize("change", [
     {"season": 2026}, {"estimand": "within_team"}, {"off_poss": False},
-    {"player_id": ROWS[1]["player_id"]}, {"rapm_net_se": -0.1}, {"rapm_net": float("nan")},
+    {"player_id": ROWS[1]["player_id"]}, {"orapm_se": None}, {"rapm_net_se": -0.1}, {"rapm_net": float("nan")},
 ])
 def test_bad_rows(change):
     with pytest.raises(ContractError):
@@ -52,3 +52,9 @@ def test_older_control_accepts_only_null_padded_errors():
     padded = dict(row, orapm_se=None, drapm_se=None, rapm_net_se=None)
     assert compare([row], page([padded]), 2026)["passed"]
     assert not compare([row], page([dict(padded, orapm_se=0)]), 2026)["passed"]
+
+
+def test_malformed_api_body():
+    for body in json.loads('[null, [], "error"]'):
+        with pytest.raises(ContractError, match="invalid RAPM response"):
+            compare(ROWS, body, 2027)
