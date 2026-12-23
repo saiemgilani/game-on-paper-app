@@ -2316,6 +2316,19 @@ gzipped body of `/v1/nfl/espn_pbp?season=2025&<side>=12&pass_attempt=true&select
 
 **Used by:** `test/nflTeamPanels.test.ts`, `test/nflTeamPanels.reads.test.ts`.
 
+## `pass-plays-nfl-2025-12-ids-{off,def}.json.gz`, `target-air-yards-nfl-2025-KC-{off,def}.json.gz`
+The NFL panel's aDOT ('nfl-target-depth', ACC-2026-0361), Kansas City 2025. Both are cut from the public release files the
+Data API's tables are loaded from, downloaded 2026-12-23, in the shape of its bodies (`count`, `next`, `data`):
+- `ids`: `play_by_play_2025.parquet` of `espn_nfl_pbp`, the same attempts as the pair above (`season_type` 2 or more;
+  584 and 509 rows, matched to it row for row on game, completion, depth, direction and EPA) with `PASS_PLAY_ID_COLUMNS`
+  (`id`, `nflverse_game_id`) after `PASS_PLAY_COLUMNS`.
+- `target-air-yards`: nflverse's own `play_by_play_2025.parquet` (what `nfl.pbp` loads), `pass_attempt` 1 with `posteam`
+  or `defteam` KC, `game_id,play_id,air_yards`: 634 and 545 rows, sacks included.
+
+The test's expected means were computed from the parquet files in Python (polars), apart from this code. Nothing is edited.
+
+**Used by:** `test/nflTeamPanels.test.ts`, `test/nflTeamPanels.reads.test.ts`.
+
 ## `ratings-weekly-nfl-2025-KC.json`
 Kansas City's 2025 rows of the Data API's `nfl.ratings_weekly` (nfl-data's weekly ratings, keyed by the nflverse
 abbreviation), the body of `/v1/nfl/ratings_weekly?season=2025&team_id=KC&select=as_of_week,games,adj_net,adj_off_epa,adj_def_epa,net_rank,off_rank,def_rank&limit=100`

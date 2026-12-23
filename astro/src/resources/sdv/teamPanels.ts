@@ -1,13 +1,14 @@
 import { URLSearchParams } from 'node:url';
 import { LEAGUES, type League, leagueSource } from '../../utils/league';
 import { LEDGER_COLUMNS, type LedgerRow } from '../../utils/scheduleEffect';
-import { PASS_PLAY_COLUMNS, type PassPlay } from '../../utils/passDirection';
+import { PASS_PLAY_COLUMNS, PASS_PLAY_ID_COLUMNS, withTargetAirYards, type PassPlay, type TargetAirYards, type TeamPassPlays } from '../../utils/passDirection';
 import { FOURTH_DOWN_COLUMNS, type FourthDownRow } from '../../utils/fourthDownHistory';
 import { breakdownColumns, type BreakdownRow } from '../../utils/adjustedBreakdowns';
 import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../../utils/specialTeamsPhase';
 import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../../utils/ratingTrajectory';
 import { nflverseTeamAbbr } from '../../utils/teams';
 import { seasonRow } from './footballChecks';
+import { SDVRequestError } from './response';
 import { requestTable } from './transport';
 
 /**
@@ -118,12 +119,29 @@ export const TEAM_PASS_PLAYS_LIMIT = 3000;
  * pbp ingest stamp, so a re-ingest is read fresh. 'nfl-pass-direction': the NFL reads espn_pbp, the ESPN-shaped table
  * built like the college pbp (ESPN team ids, the same columns), as retrieveTeamFourthDowns does; nfl/pbp is the
  * nflverse mirror, with no pos_team_id.
+ *
+ * 'nfl-target-depth' (`targetDepth`, NFL only): espn_pbp has air yards on completions only, so a second read a side
+ * takes every target's from nfl/pbp and `withTargetAirYards` puts them on the same plays, with `targetAir` true. That
+ * read failing, or returning rows that match no attempt on a side, returns the plays as they are without it, so the
+ * panel loses its aDOT column and nothing else.
  */
-export async function retrieveTeamPassPlays(season: number, teamId: string | number, league: League = 'cfb'): Promise<{ off: PassPlay[], def: PassPlay[] } | null> {
+export async function retrieveTeamPassPlays(season: number, teamId: string | number, league: League = 'cfb', targetDepth = false): Promise<TeamPassPlays | null> {
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
+    const team = targetDepth && league === 'nfl' ? nflverseTeamAbbr(teamId) : null;
+    const airRead = team === null ? null : Promise.all([readTargetAirYards(season, 'posteam', team), readTargetAirYards(season, 'defteam', team)]).catch((e) => {
+        // the status, not the error itself: its message is the API's response body
+        console.error(`ERROR while loading target air yards (${season} ${team}): ${e instanceof SDVRequestError ? `status ${e.status}` : e}`);
+        return null;
+    });
     try {
-        const [off, def] = await Promise.all([readPassPlays(season, 'pos_team_id', teamId, league), readPassPlays(season, 'def_pos_team_id', teamId, league)]);
-        return { off, def };
+        const [off, def, air] = await Promise.all([readPassPlays(season, 'pos_team_id', teamId, league, team !== null), readPassPlays(season, 'def_pos_team_id', teamId, league, team !== null), airRead]);
+        if (!air) return { off, def };
+        const joined = { off: withTargetAirYards(off, air[0]), def: withTargetAirYards(def, air[1]) };
+        if (joined.off === null || joined.def === null) {
+            console.error(`ERROR: no play of ${season} ${team} matched its target air yards`);
+            return { off, def };
+        }
+        return { off: joined.off, def: joined.def, targetAir: true };
     } catch (e) {
         console.error(`ERROR while loading pass plays (${season} ${teamId}): ${e}`);
         return null;
@@ -152,14 +170,26 @@ export async function retrievePlayerPassPlays(season: number, espnId: string | n
 export const NFL_NO_PRESEASON = { season_type__gte: '2' };
 
 /** one page of pass attempts keyed on `key`; throws on a failure or a truncated page */
-async function readPassPlays(season: number, key: 'pos_team_id' | 'def_pos_team_id' | 'passer_player_id', id: string | number, league: 'cfb' | 'nfl'): Promise<PassPlay[]> {
-    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', ...(league === 'nfl' ? NFL_NO_PRESEASON : {}), select: PASS_PLAY_COLUMNS.join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
+async function readPassPlays(season: number, key: 'pos_team_id' | 'def_pos_team_id' | 'passer_player_id', id: string | number, league: 'cfb' | 'nfl', withIds = false): Promise<PassPlay[]> {
+    const query = new URLSearchParams({ season: String(season), [key]: String(id), pass_attempt: 'true', ...(league === 'nfl' ? NFL_NO_PRESEASON : {}), select: (withIds ? [...PASS_PLAY_COLUMNS, ...PASS_PLAY_ID_COLUMNS] : PASS_PLAY_COLUMNS).join(','), limit: String(TEAM_PASS_PLAYS_LIMIT) });
     const content = await requestTable<PassPlay>(league === 'nfl' ? 'espn_pbp' : 'pbp', {
         source: leagueSource(league), query,
         cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_PASS_PLAYS_TIMEOUT_MS,
     });
     // a continuation page, or a full page (the API leaves `next` null on a page cut short by `limit`), is truncated
     if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${id}`);
+    return content.data;
+}
+
+/** one side's nflverse air yards (nfl/pbp, no preseason in it), under readPassPlays' rules; `team` is the nflverse key, one per franchise in every season */
+async function readTargetAirYards(season: number, key: 'posteam' | 'defteam', team: string): Promise<TargetAirYards[]> {
+    // pass_attempt is a number in this table, not espn_pbp's boolean
+    const query = new URLSearchParams({ season: String(season), [key]: team, pass_attempt: '1', select: 'game_id,play_id,air_yards', limit: String(TEAM_PASS_PLAYS_LIMIT) });
+    const content = await requestTable<TargetAirYards>('pbp', {
+        source: leagueSource('nfl'), query,
+        cacheTTL: 60 * 60 * 24, strict: true, timeoutMs: TEAM_PASS_PLAYS_TIMEOUT_MS,
+    });
+    if (content.next || content.data.length >= TEAM_PASS_PLAYS_LIMIT) throw new Error(`more rows than one ${TEAM_PASS_PLAYS_LIMIT}-row page for ${key}=${team}`);
     return content.data;
 }
 
