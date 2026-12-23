@@ -59,10 +59,12 @@ export async function seasonFinderExport({ params, locals, url, request }: Pick<
         return result.stale ? say('Search is busy right now. Try again in a minute.', 503, 60)
             : say(result.checked === null ? 'No season matches that search.' : `None of the first ${result.checked.toLocaleString('en-US')} seasons match. Set a stat or narrow the seasons to reach the rest.`, 404);
     }
+    // a file cut at the read limit says so in its name; the page's link does too
+    const part = result.checked !== null ? `-first-${result.checked}-checked` : result.total !== null && result.total > result.rows.length ? `-first-${result.rows.length}` : '';
     return new Response(seasonFinderCsv(result.rows, kind, league), {
         headers: {
             ...FILE_HEADERS,
-            'Content-Disposition': `attachment; filename="gop-${league}-${kind}-seasons${result.checked === null ? '' : `-first-${result.checked}-checked`}.csv"`,
+            'Content-Disposition': `attachment; filename="gop-${league}-${kind}-seasons${part}.csv"`,
         },
     });
 }

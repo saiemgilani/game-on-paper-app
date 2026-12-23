@@ -78,7 +78,7 @@ export const TEAM_STATS: Record<string, FinderStat> = {
     epa_margin: { label: 'EPA/Play Margin', title: 'EPA per play, offense minus defense', group: 'Overall', field: 'epaPerPlayMargin', digits: 3 },
     success_margin: { label: 'SR% Margin', title: 'Success rate, offense minus defense, in percentage points', group: 'Overall', field: 'successRateMargin', digits: 1, ...PCT },
     deserved_wins: { label: 'Deserved Wins', title: "Games the team's play earned, by the model", group: 'Overall', field: 'deservedWins', digits: 1 },
-    turnover_luck: { label: 'TO Luck (pts/G)', title: 'Turnover luck: points per game from turnovers above what was expected', group: 'Overall', field: 'turnoverLuck', digits: 1 },
+    turnover_luck: { label: 'Turnover Luck (pts/G)', title: 'Turnover luck: points per game from turnovers above what was expected', group: 'Overall', field: 'turnoverLuck', digits: 2 },
     epa_margin_rank: { label: 'Margin Rank', title: 'Rank in EPA per play margin that season', group: 'Overall', field: 'epaPerPlayMarginRank', digits: 0, low: true },
     off_epa_rank: { label: 'Off EPA Rank', title: 'Rank in offensive EPA per play that season', group: 'Overall', field: 'offenseEpaPerPlayRank', digits: 0, low: true },
     def_epa_rank: { label: 'Def EPA Rank', title: 'Rank in defensive EPA per play that season', group: 'Overall', field: 'defenseEpaPerPlayRank', digits: 0, low: true },
@@ -103,7 +103,7 @@ export const TEAM_STATS: Record<string, FinderStat> = {
     ...sides('stuffed', 'StuffedRate', 'Stuffed%', 'Rushes stopped at or behind the line', 1, 'offense', PCT, { title: 'Opponent rushes stopped at or behind the line' }),
     ...sides('havoc', 'HavocRate', 'Havoc%', 'Havoc rate', 1, 'offense', PCT, { title: 'Havoc rate the defense created' }),
     ...sides('start_position', 'StartPosition', 'Start Pos', 'Average drive start, in yards from the end zone', 1, 'offense', {}, { title: "Opponents' average drive start, in yards from the end zone" }),
-    ...sides('turnovers', 'Turnovers', 'TO/Game', 'Turnovers per game', 2, 'offense', {}, { label: 'Takeaways/Game', title: 'Takeaways per game' }),
+    ...sides('turnovers', 'Turnovers', 'Giveaways/G', 'Giveaways per game', 2, 'offense', {}, { label: 'Takeaways/G', title: 'Takeaways per game' }),
 };
 
 export const finderStats = (kind: FinderKind, league: FinderLeague): Record<string, FinderStat> =>
@@ -163,7 +163,7 @@ export interface SeasonFinderFilter {
 }
 
 /** What a number input can send, exponent included. Past a billion either way no stat reaches it, and the API's whole numbers end soon after. */
-const NUMBER_RE = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d{1,3})?$/i;
+const NUMBER_RE = /^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
 const LIMIT = 1_000_000_000;
 const number = (raw: string | null): number | null => {
     const v = raw?.trim() ?? '';
@@ -269,5 +269,5 @@ export function finderVariables(f: SeasonFinderFilter, kind: FinderKind, league:
 /** A condition in words: "Pass Yds at least 3,000". */
 export function conditionText({ stat, op, value }: FinderCondition, stats: Record<string, FinderStat>): string {
     const s = stats[stat];
-    return `${s.label} at ${op === 'min' ? 'least' : 'most'} ${value.toLocaleString('en-US', { maximumFractionDigits: 10 })}${s.pct ? '%' : ''}`;
+    return `${s.label} at ${op === 'min' ? 'least' : 'most'} ${value.toLocaleString('en-US', { maximumFractionDigits: 20 })}${s.pct ? '%' : ''}`;
 }

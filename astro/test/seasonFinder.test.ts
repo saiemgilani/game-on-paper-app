@@ -25,6 +25,7 @@ const CFB_RB = 'from=2024&to=2024&conference=big-ten&pos=RB&stat1=rush_yards&val
 const BIG12 = 'from=2010&to=2013&conference=big-12&stat1=pass_yards&val1=3600';
 const NFL_TE = 'stat1=rec_yards&val1=1350&from=2018&to=2020&pos=TE';
 const CFB_TEAMS = 'from=2019&to=2019&stat1=off_success&val1=50&stat2=def_epa_play&op2=max&val2=0';
+const CFB_GAMES = 'from=2019&to=2019&stat1=games&val1=14';
 const NFL_NORTH = 'from=2024&to=2024&conference=nfc-north';
 
 describe('the URL', () => {
@@ -41,9 +42,13 @@ describe('the URL', () => {
     });
 
     test('every number a form can send is kept: a 0, an exponent, many digits', () => {
-        for (const [raw, value] of [['0', 0], ['-0', 0], ['0.12345', 0.12345], ['1e3', 1000], ['12345678', 12345678], ['.5', 0.5], ['1e300', 1e9], ['-99999999999', -1e9]] as const) {
+        for (const [raw, value] of [['0', 0], ['-0', 0], ['0.12345', 0.12345], ['1e3', 1000], ['12345678', 12345678], ['.5', 0.5], ['1e300', 1e9], ['1e0005', 1e5], ['5.', 5], ['-99999999999', -1e9]] as const) {
             expect(parse(`stat1=pass_epa&val1=${raw}`).conditions, raw).toEqual([{ stat: 'pass_epa', op: 'min', value }]);
         }
+        // a long digit run is read in one pass, not retried from every split
+        const start = performance.now();
+        expect(parse(`stat1=pass_epa&val1=${'1'.repeat(200_000)}x`).conditions).toEqual([]);
+        expect(performance.now() - start).toBeLessThan(1000);
         expect(parse('pass_yards=3000&rush_yards=0').conditions[1]).toEqual({ stat: 'rush_yards', op: 'min', value: 0 });
     });
 
@@ -171,7 +176,7 @@ describe('the pages', () => {
 
     test('what was searched comes right after the name, and every cell is under its heading', async () => {
         const text = (cell: string) => cell.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-        for (const [which, query, first] of [['player/cfb', CFB_PASS, ['Player', 'Season', 'Team', 'Pass Yds', 'Pos', 'Games']], ['team/nfl', NFL_NORTH, ['Team', 'Season', 'Division', 'Games']]] as const) {
+        for (const [which, query, first] of [['player/cfb', CFB_PASS, ['Player', 'Season', 'Team', 'Pass Yds', 'Pos', 'Games']], ['team/nfl', NFL_NORTH, ['Team', 'Season', 'Division', 'Games']], ['team/cfb', CFB_GAMES, ['Team', 'Season', 'Games', 'Conference']]] as const) {
             const { html } = await page(which, query);
             const table = html.slice(html.indexOf('id="season-finder-table"'));
             const heads = [...table.slice(0, table.indexOf('</thead>')).matchAll(/<th[ >].*?<\/th>/gs)].map((m) => text(m[0].slice(m[0].indexOf('>') + 1)));
@@ -183,13 +188,16 @@ describe('the pages', () => {
                 expect(cells[at('Season')]).toMatch(/^20\d\d$/);
                 expect(cells[at('Games')]).toMatch(/^\d{1,2}$/);
                 if (which === 'player/cfb') { expect(cells[at('Pass Yds')]).toMatch(/^5,\d{3}$/); expect(cells[at('Pos')]).toMatch(/^(QB|—)$/); expect(at('Pass Yds')).toBe(3); }
-                else expect(cells[at('Division')]).toBe('NFC North');
+                else if (which === 'team/nfl') expect(cells[at('Division')]).toBe('NFC North');
+                else { expect(Number(cells[at('Games')])).toBeGreaterThanOrEqual(14); expect(cells[at('Conference')]).not.toMatch(/^\d/); }
             }
         }
     }, 60_000);
 
     test('percentages print as percentages; teams link to their season', async () => {
         const { html } = await page('team/cfb', CFB_TEAMS);
+        // a phone gets the abbreviation
+        expect(rowsOf(html)[0]).toMatch(/d-none d-sm-inline"[^>]*>[^<]+<\/span><span class="d-sm-none"[^>]*>[A-Z&]{2,5}</);
         expect(rowsOf(html)[0]).toMatch(/fw-bold[^>]*>5\d\.\d%</);
         expect(html).toMatch(/href="\/year\/2019\/team\/\d+"/);
         const nfl = await page('team/nfl', NFL_NORTH);
@@ -328,13 +336,17 @@ describe('the download', () => {
         expect(h.refunds).toBe(1);
         api.stale = false;
         vi.resetModules();
+        let cut: object = { total: null, checked: 5000 };
         // the real reads, cut short: a recorded answer of 5,000 seasons is too big to keep
         vi.doMock('../src/features/seasonFinder/data', async (orig) => {
             const real = await orig<typeof import('../src/features/seasonFinder/data')>();
-            return { ...real, runSeasonFinder: async (...a: Parameters<typeof real.runSeasonFinder>) => ({ ...await real.runSeasonFinder(...a), total: null, checked: 5000 }) };
+            return { ...real, runSeasonFinder: async (...a: Parameters<typeof real.runSeasonFinder>) => ({ ...await real.runSeasonFinder(...a), ...cut }) };
         });
         try {
             expect((await get('team', 'cfb', CFB_TEAMS)).headers.get('content-disposition')).toBe('attachment; filename="gop-cfb-team-seasons-first-5000-checked.csv"');
+            cut = { total: 6000 };
+            expect((await get('team', 'cfb', CFB_TEAMS)).headers.get('content-disposition')).toMatch(/^attachment; filename="gop-cfb-team-seasons-first-\d+\.csv"$/);
+            cut = { total: null, checked: 5000 };
             const none = await get('player', 'cfb', 'stat1=pass_yards&val1=9000');
             expect([none.status, none.text]).toEqual([404, 'None of the first 5,000 seasons match. Set a stat or narrow the seasons to reach the rest.']);
             expect(h.refunds).toBe(2);

@@ -49,13 +49,14 @@ const cell = (key: string, v: number | null) => {
     return s.int ? groupCount(roundNumber(v, 0, 0), true) : roundNumber(v, s.digits, s.digits);
 };
 const sortable = [{ key: 'season', label: 'Season', title: 'Season' }, { key: 'games', label: 'Games', title: 'Games played' }, ...columns.map((key) => ({ key, label: stats[key].label, title: stats[key].title }))]
-    // team seasons can't be asked for or ordered by games
-    .map((c) => ({ ...c, href: c.key === 'season' || c.key in stats ? link(seasonFinderSearch(sortedBy(filter, c.key, options), options)) : null }));
-const [seasonHead, gamesHead, ...statHeads] = sortable;
+    .map((c) => ({ ...c, href: link(seasonFinderSearch(sortedBy(filter, c.key, options), options)) }));
+const seasonHead = sortable[0];
 // what was asked for comes before position (or conference) and games, so a phone shows it without scrolling the table
 const lead = columns.filter((key) => asked.has(key) || key === filter.sort);
 const rest = columns.filter((key) => !lead.includes(key));
-const heads = (keys: string[]) => statHeads.filter((h) => keys.includes(h.key));
+const gamesLead = asked.has('games') || filter.sort === 'games';
+/** the columns after the names, in order; 'place' is position (or conference) */
+const middle = [...lead, ...(gamesLead ? ['games', 'place'] : ['place', 'games']), ...rest];
 const ariaSort = (key: string) => (key === filter.sort ? (filter.dir === 'desc' ? 'descending' : 'ascending') : undefined);
 
 const teamName = (id: number | null) => teams.find((t) => t.id === id)?.name;
@@ -205,8 +206,8 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
               <th>{player ? 'Player' : 'Team'}</th>
               {[seasonHead].map((h) => (<th class="text-center text-nowrap" aria-sort={ariaSort(h.key)}><a href={h.href} rel="nofollow">{h.label}</a>{h.key === filter.sort && (<Fragment> <i class={`bi bi-arrow-${filter.dir === 'desc' ? 'down' : 'up'}`}></i></Fragment>)}</th>))}
               {player && (<th>Team</th>)}
-              {[...heads(lead), null, gamesHead, ...heads(rest)].map((h) => (h === null ? (<th class="text-center">{player ? 'Pos' : nfl ? 'Division' : 'Conference'}</th>) : (
-                <th class="text-center text-nowrap" aria-sort={ariaSort(h.key)}>{h.href ? (<a href={h.href} rel="nofollow"><abbr title={h.title}>{h.label}</abbr></a>) : (<abbr title={h.title}>{h.label}</abbr>)}{h.key === filter.sort && (<Fragment> <i class={`bi bi-arrow-${filter.dir === 'desc' ? 'down' : 'up'}`}></i></Fragment>)}</th>
+              {middle.map((key) => sortable.find((h) => h.key === key)).map((h) => (h === undefined ? (<th class="text-center">{player ? 'Pos' : nfl ? 'Division' : 'Conference'}</th>) : (
+                <th class="text-center text-nowrap" aria-sort={ariaSort(h.key)}><a href={h.href} rel="nofollow"><abbr title={h.title}>{h.label}</abbr></a>{h.key === filter.sort && (<Fragment> <i class={`bi bi-arrow-${filter.dir === 'desc' ? 'down' : 'up'}`}></i></Fragment>)}</th>
               )))}
             </tr>
           </thead>
@@ -214,17 +215,16 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
             {rows.map((r) => {
               const logo = r.teamId !== null && (<img class={`team-logo-${r.teamId} me-2`} width="20" height="20" src={teamLogoUrl(league, r.teamId, false)} alt="" />);
               const teamHref = r.teamId !== null ? leaguePath(league, `/year/${r.season}/team/${r.teamId}`) : null;
-              const label = cleanTextForTeam((player ? r.teamAbbr : r.name) ?? '—', r.teamId ?? 0);
-              const team = teamHref ? (<a href={teamHref}>{logo}<span>{label}</span></a>) : label;
+              const label = (name: string | null) => cleanTextForTeam(name ?? '—', r.teamId ?? 0);
+              const named = player ? (<span>{label(r.teamAbbr)}</span>) : (<Fragment><span class="d-none d-sm-inline">{label(r.name)}</span><span class="d-sm-none">{label(r.teamAbbr ?? r.name)}</span></Fragment>);
+              const team = teamHref ? (<a href={teamHref}>{logo}{named}</a>) : named;
               return (
                 <tr>
                   <td class="text-start text-nowrap">{player ? (<PlayerLink id={r.playerId} season={r.season}>{r.name}</PlayerLink>) : team}</td>
                   <td class="text-center numeral">{r.season}</td>
                   {player && (<td class="text-nowrap">{team}</td>)}
-                  {lead.map((key) => (<td class:list={['text-center', 'numeral', asked.has(key) && 'fw-bold']}>{cell(key, r.values[key])}</td>))}
-                  <td class="text-center text-nowrap">{(player ? r.position : r.conference) ?? '—'}</td>
-                  <td class:list={['text-center', 'numeral', asked.has('games') && 'fw-bold']}>{r.games ?? '—'}</td>
-                  {rest.map((key) => (<td class:list={['text-center', 'numeral', asked.has(key) && 'fw-bold']}>{cell(key, r.values[key])}</td>))}
+                  {middle.map((key) => (key === 'place' ? (<td class="text-center text-nowrap">{(player ? r.position : r.conference) ?? '—'}</td>)
+                    : (<td class:list={['text-center', 'numeral', asked.has(key) && 'fw-bold']}>{key === 'games' ? r.games ?? '—' : cell(key, r.values[key])}</td>)))}
                 </tr>
               );
             })}
@@ -239,7 +239,7 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
         ? (nfl ? ' Totals are from regular season games.' : ' Totals are from all games, postseason included.')
         : (nfl ? ' Numbers are from regular season games.' : ' Numbers are from FBS vs FBS games, postseason included.')}
       {player
-        ? ' Conference is the team\'s that season. Position is from the player\'s latest roster, so a player who switched is under the later one, and a player with none listed is left out of a search by position.'
+        ? ' Conference is the team\'s that season. Position is from the player\'s latest roster, so a player who switched is under the later one, and a player with none listed is left out of a search by position.' + (nfl ? ' A traded player is under the team they played the most games for.' : '')
         : ' A rate is a percentage, so 45 means 45%. EPA and success rates are not adjusted for opponent, except where the stat says adjusted.'}
       {' '}The list shows up to {FINDER_PAGE_ROWS} seasons. Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>.
     </p>
