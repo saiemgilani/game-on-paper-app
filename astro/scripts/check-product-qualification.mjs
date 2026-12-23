@@ -2,17 +2,24 @@
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
 import { collegeRegularReport } from './lib/basketball-season-report.mjs';
 import { expectedSeason } from './lib/flag-evidence-checks.mjs';
-import { coachReport, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
+import { assetState, coachReport, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
 
 const run = promisify(execFile);
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 const now = new Date();
+// The deployed Worker's football season changes at build time, not request time.
+const { values } = parseArgs({ options: { 'built-at': { type: 'string' } } });
+const builtAt = new Date(values['built-at'] ?? NaN);
+if (!Number.isFinite(builtAt.getTime()) || builtAt > now) {
+    console.error('Pass --built-at with the deployed build timestamp in UTC.');
+    process.exit(2);
+}
 const token = process.env.SDV_AUTH_TOKEN;
-const out = { asOf: now.toISOString(), predictions: [], college: [], timeline: [], assets: [] };
+const out = { asOf: now.toISOString(), builtAt: builtAt.toISOString(), predictions: [], college: [], timeline: [], assets: [] };
 let code = 0;
 function record(state) {
     if (state === 'unavailable') code = 2;
@@ -23,9 +30,11 @@ async function predictions() {
     const env = { ...process.env, CI: 'true', WRANGLER_SEND_METRICS: 'false' };
     delete env.SDV_AUTH_TOKEN;
     for (const league of PREDICTION_LEAGUES) {
-        const season = trackedSeason(league, now);
+        const season = trackedSeason(league, now, builtAt);
         let stage = 'wrangler';
         try {
+            // Wrangler's listKVNamespaceKeys uses fetchListResultBase, following
+            // result_info.cursor to exhaustion. A failed or oversized read throws.
             const { stdout } = await run(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'kv', 'key', 'list',
                 '--remote', '--binding', 'SESSION', '--prefix', predictionPrefix(league, season)],
             { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
@@ -94,10 +103,8 @@ async function assets() {
         try {
             const res = await fetch('https://gameonpaper.com' + path, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
             http = res.status;
-            if (http === 200) {
-                const source = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
-                state = source.replaceAll('\r\n', '\n') === (await res.text()).replaceAll('\r\n', '\n') ? 'match' : 'mismatch';
-            }
+            const source = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
+            state = assetState(http, source, http === 200 ? await res.text() : null);
         } catch { /* Keep blocked reads distinct from mismatched content. */ }
         out.assets.push({ path, state, http });
         record(state);

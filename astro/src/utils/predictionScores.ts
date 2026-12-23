@@ -34,6 +34,20 @@ export interface PredictionRecord {
 /** Each league's first season with records: the tracker starts from its deploy, never earlier. A season is ESPN's
  * season year: basketball's END year (2027 is 2026-27), a WNBA season its own year (2026's ended before the deploy). */
 export const FIRST_TRACKED_SEASON: Record<PredictionLeague, number> = { cfb: 2026, nfl: 2026, nba: 2027, wnba: 2027, mbb: 2027, wbb: 2027 };
+
+/** Basketball's season by the calendar: a WNBA season is its year; the others' END year turns over in September
+ * (opening nights are in October and November), so a new season is offered before the config's last known one moves. */
+function basketballSeasonOn(league: Exclude<PredictionLeague, FootballTracker>, now: number): number {
+    const d = new Date(now);
+    return league === 'wnba' || d.getUTCMonth() < 8 ? d.getUTCFullYear() : d.getUTCFullYear() + 1;
+}
+
+/** Football uses the build's season. Basketball may advance ahead of its latest published season. */
+export function latestPredictionSeason(league: PredictionLeague, now: number, latest: number): number {
+    const calendar = isFootballTracker(league) ? latest : basketballSeasonOn(league, now);
+    return Math.max(FIRST_TRACKED_SEASON[league], latest, calendar);
+}
+
 /** `pred:v1:<league>:<season>:<game id>` in the SESSION KV, the record in the key's metadata (one list reads a season). */
 export const predictionPrefix = (league: string, season: number) => `pred:v1:${league}:${season}:`;
 export const predictionKey = (league: string, season: number, gameId: string) => `${predictionPrefix(league, season)}${gameId}`;

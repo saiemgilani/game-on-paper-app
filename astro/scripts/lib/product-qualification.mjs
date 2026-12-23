@@ -1,11 +1,18 @@
 import {
-    FIRST_TRACKED_SEASON, predictionKey, scorePredictions,
+    isFootballTracker, latestPredictionSeason, predictionKey, scorePredictions,
 } from '../../src/utils/predictionScores.ts';
-import { expectedSeason } from './flag-evidence-checks.mjs';
+import { footballSeason } from '../../src/utils/season.ts';
+import {
+    LAST_KNOWN_SEASON, MBB_LAST_KNOWN_SEASON, WBB_LAST_KNOWN_SEASON, WNBA_LAST_KNOWN_SEASON,
+} from '../../src/nba/seasonRange.ts';
 
-// The WNBA tracker starts in 2027 even though the latest season with games may still be 2026.
-export function trackedSeason(league, now) {
-    return Math.max(FIRST_TRACKED_SEASON[league], expectedSeason(league, now));
+const basketball = {
+    nba: LAST_KNOWN_SEASON, wnba: WNBA_LAST_KNOWN_SEASON, mbb: MBB_LAST_KNOWN_SEASON, wbb: WBB_LAST_KNOWN_SEASON,
+};
+
+export function trackedSeason(league, now, builtAt) {
+    const latest = isFootballTracker(league) ? footballSeason(builtAt) : basketball[league];
+    return latestPredictionSeason(league, now.getTime(), latest);
 }
 
 // Only consume metadata from this exact prediction prefix. A malformed page is
@@ -17,7 +24,7 @@ function validate(keys, league, season) {
     const points = value => Number.isSafeInteger(value) && value >= 0;
     return keys.map(key => {
         const r = key?.metadata;
-        if (r?.v !== 1 || r.league !== league || r.season !== season || ![2, 3].includes(r.seasonType)
+        if (r?.v !== 1 || r.league !== league || r.season !== season || ![1, 2, 3].includes(r.seasonType)
             || typeof r.gameId !== 'string' || !/^[1-9]\d*$/.test(r.gameId)
             || key.name !== predictionKey(league, season, r.gameId) || seen.has(r.gameId)
             || typeof r.kickoff !== 'string' || !Number.isFinite(Date.parse(r.kickoff)) || !timestamp(r.at)
@@ -32,11 +39,11 @@ function validate(keys, league, season) {
 }
 
 export function predictionReport(keys, league, season) {
-    const records = validate(keys, league, season);
+    const records = validate(keys, league, season).filter(r => r.seasonType !== 1);
     const { byWeek: _weeks, ...scores } = scorePredictions(records);
     const postseason = scorePredictions(records.filter(r => r.seasonType === 3));
     return {
-        league, season, records: records.length, ...scores,
+        league, season, records: keys.length, preseason: keys.length - records.length, ...scores,
         postseason: { scored: postseason.scored, pending: postseason.pending, excluded: postseason.excluded, brier: postseason.brier },
     };
 }
@@ -49,4 +56,10 @@ export function coachReport({ league, season, regular, control, sources, incompl
     const state = incomplete || states.includes('unavailable') ? 'unavailable'
         : states.includes('missing') ? 'missing' : states.includes('waiting') ? 'waiting' : 'present';
     return { league, season, control, state, regular, coaches: coach_seasons, rapm: ncaa_rapm };
+}
+
+export function assetState(http, expected, actual) {
+    if (http === 404 || http === 410) return 'missing';
+    if (http !== 200) return 'unavailable';
+    return expected.replaceAll('\r\n', '\n') === actual.replaceAll('\r\n', '\n') ? 'match' : 'mismatch';
 }

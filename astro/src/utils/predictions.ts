@@ -17,7 +17,7 @@ import type { FeatureState } from './features';
 import { LEAGUES, leaguePath } from './league';
 import { cleanAbbreviation } from './misc';
 import {
-    FIRST_TRACKED_SEASON, PREDICTION_LEAGUES, isFootballTracker,
+    FIRST_TRACKED_SEASON, PREDICTION_LEAGUES, isFootballTracker, latestPredictionSeason,
     type FootballTracker, type PredictionLeague, type PredictionRecord,
 } from './predictionScores';
 
@@ -36,17 +36,10 @@ export function pregameShown(league: PredictionLeague, flags: Record<string, Fea
 /** Every 30 minutes: a game's projection is kept fresh up to kickoff and its final is picked up within half an hour. */
 const SNAPSHOT_EVERY_MIN = 30;
 
-/** Basketball's season by the calendar: a WNBA season is its year; the others' END year turns over in September
- * (opening nights are in October and November), so a new season is offered before the config's last known one moves. */
-function basketballSeasonOn(league: Exclude<PredictionLeague, FootballTracker>, now: number): number {
-    const d = new Date(now);
-    return league === 'wnba' || d.getUTCMonth() < 8 ? d.getUTCFullYear() : d.getUTCFullYear() + 1;
-}
 /** The seasons a league's page offers, newest first: its first tracked season through the league's current one. */
 export function trackedSeasons(league: PredictionLeague = 'cfb', now: number = Date.now()): number[] {
     const first = FIRST_TRACKED_SEASON[league];
-    const last = isFootballTracker(league) ? Math.max(first, CURRENT_YEAR)
-        : Math.max(first, LEAGUES[league].seasons.at(-1)!, basketballSeasonOn(league, now));
+    const last = latestPredictionSeason(league, now, isFootballTracker(league) ? CURRENT_YEAR : LEAGUES[league].seasons.at(-1)!);
     return Array.from({ length: last - first + 1 }, (_, i) => last - i);
 }
 

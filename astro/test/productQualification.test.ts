@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { collegeRegularReport } from '../scripts/lib/basketball-season-report.mjs';
-import { coachReport, predictionReport, trackedSeason } from '../scripts/lib/product-qualification.mjs';
+import { assetState, coachReport, predictionReport, trackedSeason } from '../scripts/lib/product-qualification.mjs';
 import { predictionKey } from '../src/utils/predictionScores';
 
 // Inputs from fixtures/pregame-projection.json.gz, mbb.2027.401909524.
@@ -14,9 +14,17 @@ const key = { name: predictionKey(row.league, row.season, row.gameId), metadata:
 const report = (keys: unknown) => predictionReport(keys, row.league, row.season);
 
 describe('read-only qualification', () => {
+    test('the deployment controls the football season and basketball follows the tracker calendar', () => {
+        const build = new Date('2027-08-19');
+        const now = new Date('2027-09-01');
+        expect(trackedSeason('nfl', now, build)).toBe(2026);
+        expect(trackedSeason('cfb', now, new Date('2027-08-20'))).toBe(2027);
+        expect(trackedSeason('wnba', new Date('2026-12-23'), build)).toBe(2027);
+        expect(trackedSeason('wnba', new Date('2028-01-01'), build)).toBe(2028);
+        for (const league of ['nba', 'mbb', 'wbb']) expect(trackedSeason(league, now, build)).toBe(2028);
+    });
+
     test('an empty first season is distinct from missing or malformed metadata', () => {
-        expect(trackedSeason('wnba', new Date('2026-12-23'))).toBe(2027);
-        expect(trackedSeason('nfl', new Date('2027-01-15'))).toBe(2026);
         expect(report([])).toMatchObject({ scored: 0, brier: null });
         for (const bad of [null, [{}], [key, key], [{ ...key, name: 'other' }]]) {
             expect(() => report(bad)).toThrow();
@@ -39,6 +47,23 @@ describe('read-only qualification', () => {
         expect(report([{ ...key, metadata: late }])).toMatchObject({ excluded: 1, scored: 0, postseason: { excluded: 1, scored: 0 } });
     });
 
+    test('the postseason subset excludes the regular season and no metric scores preseason games', () => {
+        const rows = [1, 2, 3].map(seasonType => {
+            const gameId = String(401909524 + seasonType);
+            const final = { home: seasonType === 3 ? 1 : 0, away: 0, at: Date.parse(row.kickoff) + 1 };
+            return { name: predictionKey(row.league, row.season, gameId), metadata: { ...row, gameId, seasonType, final } };
+        });
+        expect(report(rows)).toMatchObject({ records: 3, preseason: 1, scored: 2, decided: 1,
+            postseason: { scored: 1, brier: (1 - row.pHome) ** 2 } });
+    });
+
+    test('absent shell assets are distinct from blocked reads and line endings', () => {
+        expect(assetState(404, 'a', null)).toBe('missing');
+        expect(assetState(403, 'a', null)).toBe('unavailable');
+        expect(assetState(200, 'a', 'b')).toBe('mismatch');
+        expect(assetState(200, 'a\r\n', 'a\n')).toBe('match');
+    });
+
     test('a college-only check requests all three controls and blocks missing provenance', async () => {
         const tables: string[] = [];
         const check = await collegeRegularReport('wbb', 2027, 2027, {}, async (path: string) => {
@@ -46,6 +71,8 @@ describe('read-only qualification', () => {
             return { status: 200, body: { data: [], next: null, count: 0 } };
         });
         expect(tables).toEqual(['wbb/schedule', 'wbb/ncaa_rapm', 'wbb/coach_seasons']);
+        expect(check.sources).toMatchObject({ schedule_type_2: { rows: 0 }, ncaa_rapm: { rows: 0 }, coach_seasons: { rows: 0 } });
+        expect(check.regular).toMatchObject({ coach_seasons: 'waiting', ncaa_rapm: 'waiting' });
         expect(check.incomplete).toBe(true);
         expect(coachReport(check).state).toBe('unavailable');
     });
