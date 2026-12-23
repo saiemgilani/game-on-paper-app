@@ -43,7 +43,7 @@ import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-
 import { journeySignIn, mintPreviewCookie, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
-    localStores, missingRoots, onPreview, ownerLoginRedirect, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
+    localStores, missingRoots, onPreview, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, previewLoad, pricingDiagnostics, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
 } from './lib/flag-evidence-checks.mjs';
 
 const ASTRO = fileURLToPath(new URL('..', import.meta.url));
@@ -252,6 +252,7 @@ const DEVICES = [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop',
 const selectorOf = (flag, route) => entries[flag].selectors?.[route] ?? (entries[flag].selector === undefined ? `[data-flag="${flag}"]` : entries[flag].selector);
 const flagsOn = Object.fromEntries(routes.map((r) => [r, flags.filter((f) => entries[f].routes.includes(r))]));
 const panels = new Map();
+const plusBoard = (flag, route) => flag === 'gop-plus' && !!entries[flag].selectors?.[route];
 const pages = {};   // route -> { preview: {device: load}, public: {device: load} }
 const vitals = {};  // route -> { cls, lcp, runs, error? }
 let cookie = null;
@@ -321,6 +322,7 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
     });
     await page.addInitScript(CLS_OBSERVER);
     await page.addInitScript(CLIENT_LOG_KEEPER);
+    let widgetMounted = false;
     const errors = [];
     // with where each came from: a failed resource's message carries the resource's URL (splitThrottled)
     page.on('console', (m) => { if (m.type() === 'error') errors.push({ text: m.text().slice(0, 200), url: m.location()?.url ?? '', line: m.location()?.lineNumber }); });
@@ -342,18 +344,37 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
         const destination = new URL(page.url());
         result.final = destination.origin === new URL(BASE).origin ? destination.pathname : 'another origin';
         result.cls_observed = await page.evaluate(() => window.__cls ?? null);
+        const from = res?.request().redirectedFrom();
+        result.redirected = !!from || destination.href.split('#')[0] !== url.split('#')[0];
+        if (result.final.endsWith('/pricing')) {
+            result.pricingRedirect = !!from && from.url() === url.split('#')[0] && (await from.response())?.status() === 302;
+            widgetMounted = await page.locator('.cf-turnstile input[name="cf-turnstile-response"]').count() > 0;
+        }
         result.roots = {};
         for (const f of flagsOn[route]) {
             if (panelPath && !panelTier(f, route)) continue;
-            const sel = (panelPath || SEEDED) && panelTier(f, route) ? panelSelector(f) : selectorOf(f, route);
-            result.roots[f] = sel === null ? null : await page.evaluate((s) => {
-                const root = document.querySelector(s);
+            const tier = panelTier(f, route);
+            const sel = tier ? panelSelector(f) : selectorOf(f, route);
+            const board = plusBoard(f, route);
+            result.roots[f] = sel === null ? null : await page.evaluate(({ sel, board }) => {
+                const root = document.querySelector(sel);
                 if (!root) return { present: false };
+                if (board) {
+                    const teaser = document.querySelector('[data-flag="plus-teasers"] #plus-teaser');
+                    const links = !!teaser?.querySelector('a[data-plus-return][href="/preview/pricing#plus"]')
+                        && !!teaser.querySelector('a[data-plus-return][href="/preview/pro/login"]');
+                    const rows = root.querySelectorAll('tbody tr:not(.lb-sizer,.leaderboard-average,.leaderboard-partial-divider)').length;
+                    return { present: true, rows, teaser: !!teaser, links };
+                }
                 const tables = root.tagName === 'TABLE' ? [root] : [...root.querySelectorAll('table')];
                 return { present: true, tables: tables.length, rows: tables.reduce((n, t) => n + t.querySelectorAll('tbody tr').length, 0) };
-            }, sel);
+            }, { sel, board });
         }
         if (panelPath) return result; // no screenshots of paid content
+        if (!SEEDED && flagsOn[route].some(f => panelTier(f, route) && result.roots[f]?.present)) {
+            result.shot_error = 'not taken: paid panel visible to a guest';
+            return result;
+        }
         // a blocked load's screenshot is Cloudflare's page: never let it replace the published one (E5 then reads incomplete)
         if (result.blocked) return result;
         // nor the pricing page a gated route was sent to: it would be published as the flag's page (E5 then reads incomplete)
@@ -391,9 +412,10 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
             .catch(() => []);
         const kept = await Promise.race([read, new Promise((r) => setTimeout(() => r([]), 5_000))]);
         const beacon = beaconErrors(kept, errors);
-        errors.push(...beacon.errors);
-        if (beacon.notices.length) result.notices = beacon.notices;
-        Object.assign(result, splitThrottled(errors));
+        const pricing = pricingDiagnostics(result, errors, widgetMounted);
+        const notices = [...beacon.notices, ...pricing.notices];
+        if (notices.length) result.notices = notices;
+        Object.assign(result, splitThrottled([...pricing.errors, ...beacon.errors]));
         await ctx.close();
     }
     return result;
@@ -565,42 +587,11 @@ function noticeNote(loads) {
 function e2(flag) {
     if (opt['no-browser']) return { status: undefined, reason: 'not run (--no-browser)', loads: [] };
     const sel = selectorOf(flag, null);
-    const loads = entries[flag].routes.flatMap((r) => DEVICES.map((d) => {
-        const tier = panelTier(flag, r);
-        const paid = tier && panels.get(r + ':' + d.name);
-        const l = paid || pages[r]?.preview?.[d.name] || { error: 'not loaded' };
-        const root = l.roots?.[flag];
-        const problems = [];
-        if (tier && !paid && !SEEDED) problems.push(`needs a verified ${tier} test session`);
-        if (l.blocked) return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: Cloudflare answered HTTP ${l.status}`], errors: [] };
-        // a Pro or Plus page without the entitlement is the pricing page: nothing on it speaks for the flag
-        if (!ownerRoute(r) && !l.error && !l.errors?.length && l.status === 200 && unentitled(r, l.final)) {
-            return { route: r, device: d.name, http: l.status ?? 0, ok: null, problems: [`not measured: needs an entitlement the job does not hold (redirected to ${l.final})`], errors: [] };
-        }
-        if (ownerLoginRedirect(r, l)) {
-            return { route: r, device: d.name, http: l.status, ok: null,
-                problems: ['not measured: preview redirects to admin login by design; owner verification required'], errors: [] };
-        }
-        if (l.error) problems.push(`navigation failed: ${l.error}`);
-        else {
-            if (l.status !== 200) problems.push(`HTTP ${l.status}`);
-            if (ownerRoute(r)) problems.push('expected the owner login redirect to /admin/login');
-            else if (!onPreview(l.final)) problems.push(`left the preview surface for ${l.final}`);
-            if (flag === 'nba-team-cap-sheet' && l.status === 404) {
-                problems.push('verify NBA_CAP_DATA_TOKEN access, the current release and the requested team');
-            }
-            if (l.errors?.length) problems.push(`${l.errors.length} console errors: ${l.errors[0]}`);
-            if (sel !== null && !root?.present) problems.push(`no ${(paid || SEEDED) && tier ? panelSelector(flag) : selectorOf(flag, r)}`);
-            if (tier && root?.present && !root.tables) problems.push('panel rendered without its data table');
-            if (root?.tables && !root.rows) problems.push('a table with no rows');
-        }
-        // kept on the load, not counted: another host's 429 (the runner's, splitThrottled), ResizeObserver's loop notice
-        // (beaconErrors) and a shot Chrome could not take (E5's)
-        return { route: r, device: d.name, http: l.status ?? 0, ok: !problems.length, problems, errors: l.errors ?? [],
-            ...(l.throttled?.length ? { throttled: l.throttled } : {}), ...(l.notices?.length ? { notices: l.notices } : {}),
-            ...(l.shot_error ? { shot_error: l.shot_error } : {}),
-            ...(l.root_retry?.missing.includes(flag) ? { root_retry: l.root_retry } : {}) };
-    }));
+    const loads = entries[flag].routes.flatMap((r) => DEVICES.map((d) =>
+        previewLoad(flag, r, d.name, pages[r]?.preview?.[d.name], {
+            selector: selectorOf(flag, r), board: plusBoard(flag, r), entitled: holds(r),
+            seeded: SEEDED, paid: panels.get(r + ':' + d.name),
+        })));
     if (flag === 'bball-latest-strip' && !liveRoute && !loads.some(l => l.ok === false)) {
         return { status: undefined, reason: 'not measured: no live NBA game on the schedule, only the final control was checked', loads };
     }

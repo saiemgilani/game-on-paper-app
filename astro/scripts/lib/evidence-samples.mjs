@@ -32,6 +32,13 @@ export async function checkSample(api, sample, getJson) {
         return fail('sample identity mismatch');
     }
     if (rows.some(row => columns.some(key => !Object.hasOwn(row, key)))) return fail('missing sample columns');
+    if (read === 'cfb/game_story_summary') {
+        const row = rows[0];
+        const partial = sample.storyPeriods < 4;
+        if (row.n_periods !== sample.storyPeriods || row.pbp_partial !== partial || row.periods_agree !== !partial) {
+            return fail('story periods or partial marker disagree with the historical replay');
+        }
+    }
     if (props && !rows.every(validPropFields)) return fail('invalid player props row');
     if ((read === 'nfl/adjusted_breakdowns' || read === 'nfl/special_teams_phase') &&
         !rows.every(row => numericTeamFields(row, columns))) return fail('invalid team projection');

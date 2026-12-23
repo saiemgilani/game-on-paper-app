@@ -37,3 +37,10 @@ test('football dark logos are unchanged (still through the combiner)', async () 
     const css = await container.renderToString(DarkModeLogos, { props: { teamIds: ['333'] }, locals: { league: 'cfb' } as any });
     expect(css).toContain("content: url('https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500-dark/333.png&h=120&w=120')");
 });
+
+test('Central Baptist uses the existing ESPN default in the prediction tracker dark rule', async () => {
+    const container = await AstroContainer.create();
+    const css = await container.renderToString(DarkModeLogos, { props: { teamIds: ['3079'] }, locals: { league: 'mbb' } as any });
+    expect(css).toContain("img.team-logo-3079 {\n        content: url('https://a.espncdn.com/combiner/i?img=/i/teamlogos/default-team-logo-500.png&h=120&w=120')");
+    expect(css).not.toContain('/3079.png');
+});

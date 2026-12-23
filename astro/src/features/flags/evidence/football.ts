@@ -5,6 +5,12 @@ import { SPECIAL_TEAMS_COLUMNS } from '../../../utils/specialTeamsColumns';
 import { LEAGUES } from '../../../utils/league';
 import { BB, games, FINDER_PROBE, NBA_FINAL, CFB_FINAL, GOP_INBOX_PR, type FlagEvidence } from './shared';
 
+// The historical replay includes two score-incomplete stories and a full overtime game.
+const storySample = (season: number, game_id: number, storyPeriods: number) => ({
+    read: 'cfb/game_story_summary', season, filter: { game_id }, storyPeriods, metrics: ['n_periods'],
+    columns: ['season', 'game_id', 'n_periods', 'periods_agree', 'pbp_partial'],
+});
+
 export const football = {
     'team-epa-timeline': {
         leagues: ['cfb', 'nfl'],
@@ -21,10 +27,10 @@ export const football = {
         prs: [507, 746], evidence: [746],
     },
 
-    // ---- basketball game page ----
     'game-story-partial': {
-        // no read of its own: 'game-story' reads the game_story_* tables; this only lets a partial story through
-        leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], reads: [], requires: ['game-story'],
+        leagues: ['cfb'], routes: ['/game/302450005', '/game/272580024', '/game/401628333'], requires: ['game-story'],
+        reads: ['cfb/game_story_summary'],
+        samples: [storySample(2010, 302450005, 3), storySample(2007, 272580024, 2), storySample(2024, 401628333, 5)],
         selectors: { '/game/401628333': 'body:not(:has([data-story-partial])) [data-flag="game-story"]' },
         sources: ['sdv-db cfb.game_story_summary.pbp_partial (else the football fallback in utils/gameStory storyView)'],
         selector: '[data-story-partial]', prs: [858],
