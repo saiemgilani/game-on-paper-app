@@ -1,8 +1,10 @@
 ---
 // Rendered only by PrintExport.astro, with 'print-export' on. The stylesheet is is:inline so it rides with this
 // markup: a bundled <style> would land in the page CSS with the flag off too.
+interface Props { game?: boolean }
+const { game = false } = Astro.props;
 ---
-<div class="container print-export-control text-end mt-2" data-flag="print-export">
+<div class={`${game ? '' : 'container '}print-export-control text-end mt-2`} data-flag="print-export">
     <button type="button" class="btn btn-sm btn-outline-secondary" data-print-page>Print</button>
 </div>
 <style is:inline>
@@ -37,10 +39,69 @@
     canvas { filter: invert(1) hue-rotate(180deg); }
 }
 </style>
+{game && <style is:inline data-print-game>
+/* while the Print button gets the charts ready (utils/printPage.ts) */
+.panel > .print-open { display: block !important; height: auto !important; overflow: visible !important; transition: none !important; }
+@media print {
+    /* the score is in a <header> on these pages; its phone copy has no button column, so that one prints */
+    header.blog-header.d-lg-none { display: block !important; }
+    /* Bootstrap's .d-flex outranks the plain label rule above, and a box's words without the box read as ticked */
+    label.d-flex { display: none !important; }
+    .game-nav-sticky, #plus-export, .badge[title^="Admin preview"],
+    a[download], [data-player-span-bar], [data-gp-explain], #back-to-top, .spinner-border { display: none !important; }
+    /* a closed panel prints open: its heading alone says nothing. All Plays is pages long, so it prints only when
+       the reader opened it, and a play's or drive's own detail row, or a period of the play-by-play, stays as they left it */
+    .panel > .collapse, .panel > .collapsing { display: block !important; height: auto !important; overflow: visible !important; }
+    .panel-group:has(> .panel > #all-plays:not(.show)) { display: none !important; }
+    h2, h3, h4, h5 { break-after: avoid; }
+    /* break-after does not hold a heading to a table or a row of columns: ask for room below it instead */
+    .panel-heading { break-inside: avoid; }
+    .panel-heading::after { content: ""; display: block; height: 1.75in; margin-bottom: -1.75in; }
+    .panel:has(> #shots) > .panel-heading::after { height: 3.5in; margin-bottom: -3.5in; }
+    /* a flex row moves whole to the next page, leaving its heading behind; a block splits between table rows */
+    .panel-body > .row:has(> .table-responsive) { display: block; }
+    tr:has(+ .stat-line-row), tr:has(> .gt_group_heading) { break-after: avoid; }
+    .panel-group { break-inside: auto; }
+    /* paper is as wide as a small tablet: its tables and both teams, not the phone's tabs with one of each showing
+       (GamePhoneStyles.astro's section order and folded explainer do apply at that width: the explainer is unfolded) */
+    .d-md-none:not(header) { display: none !important; }
+    .d-none.d-md-inline { display: inline !important; }
+    .gp-phone table > #decision-summary-explainer {
+        display: table-caption !important; position: static !important; width: auto !important; height: auto !important;
+        overflow: visible !important; clip-path: none !important; white-space: normal !important;
+    }
+    .d-none.d-md-block, .gp-phone [data-ptab]:not(.d-md-none, details:not([open])), .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
+    .d-xl-table-cell { display: table-cell !important; }
+    #team-stats .col-md-4 { flex: 0 0 auto; width: 33.3333%; }
+    .col-lg-6:has(.nba-chart) { flex: 0 0 auto; width: 50%; break-inside: avoid; }
+    /* two charts and their headings to a page */
+    canvas, .nba-chart { max-height: 3in !important; }
+    /* browsers leave row shading off paper by default, so the drives' key explains nothing; their Result column says the same */
+    caption:has(> ul > li > .text-danger) { display: none !important; }
+    .target-tree svg { max-height: 2.75in; }
+    .target-tree, .card { break-inside: avoid; }
+    /* a shot chart draws once scrolled to: the Print button waits for it, the browser's own menu can't. One that still
+       has not loaded says so instead of leaving a blank box */
+    astro-island[ssr] .nba-chart { display: none !important; }
+    astro-island[ssr]:has(.nba-chart)::after { content: "The charts here had not loaded when this page was printed."; display: block; }
+}
+</style>}
 <script>
     import { chartExportTitle, composeChartPng, exportStyleOf, pngFileName } from '../utils/chartExport';
+    import { labelFilters } from '../utils/printFilters';
+    import { printPage } from '../utils/printPage';
 
-    document.querySelector('[data-print-page]')?.addEventListener('click', () => window.print());
+    const print = document.querySelector<HTMLButtonElement>('[data-print-page]');
+    print?.addEventListener('click', async () => {
+        if (print.disabled) return;
+        print.disabled = true;
+        try { await printPage(); } finally { print.disabled = false; }
+    });
+    if (document.querySelector('style[data-print-game]')) {
+        let unlabel = () => {};
+        window.addEventListener('beforeprint', () => { unlabel(); unlabel = labelFilters(document); });
+        window.addEventListener('afterprint', () => unlabel());
+    }
 
     // One link per chart panel: the island that holds the canvases (a radar has two), placed after it so Svelte's
     // own DOM is never touched. Most charts are client:only, so their canvases arrive after this runs.
@@ -50,6 +111,8 @@
     const used = new Map<string, number>();
     function addLinks() {
         for (const canvas of document.querySelectorAll('canvas')) {
+            // these have their own download link, or sit in a pop-out or a drive's detail row
+            if (canvas.matches('#wpChart, #epChart, dialog canvas, .accordion-body canvas')) continue;
             const panel = canvas.closest('astro-island') ?? canvas.parentElement;
             if (!panel || done.has(panel)) continue;
             done.add(panel);

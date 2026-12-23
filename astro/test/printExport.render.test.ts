@@ -1,17 +1,17 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../src/utils/constants';
 import { chartExportTitle, composeChartPng, pngFileName } from '../src/utils/chartExport';
 
 // 'print-export' (ACC-2026-0297): PrintExport.astro is the one line each surface (the team, player and usage boards,
-// both team pages, the Matchup Builder) renders. Off, it renders nothing, so those pages are byte-for-byte today's.
+// both team pages, the Matchup Builder, the game pages) renders. Off, it renders nothing, so those pages are byte-for-byte today's.
 let container: AstroContainer;
 beforeAll(async () => { container = await AstroContainer.create(); });
 
-async function render(locals: Record<string, unknown>) {
+async function render(locals: Record<string, unknown>, props: { game?: boolean } = {}) {
     const { default: PrintExport } = await import('../src/components/PrintExport.astro');
-    return container.renderToString(PrintExport, { request: new Request('https://gameonpaper.com/year/2025/teams'), locals: locals as any });
+    return container.renderToString(PrintExport, { props, request: new Request('https://gameonpaper.com/year/2025/teams'), locals: locals as any });
 }
 
 describe('the print-export gate', () => {
@@ -63,6 +63,61 @@ describe('the print-export gate', () => {
         // a radar's two charts share a page
         expect(css).toContain('max-height: 4.2in !important');
         expect(css).toContain('.team-chart-slot { min-height: 0 !important; }');
+    });
+});
+
+describe('game pages (<PrintExport game />)', () => {
+    const gameCss = (html: string) => html.match(/<style data-print-game>([\s\S]*?)<\/style>/)?.[1];
+
+    test('off: not a byte', async () => {
+        expect(await render({}, { game: true })).toBe('');
+        expect(await render({ preview: true, flagOverrides: { 'print-export': false } }, { game: true })).toBe('');
+    });
+
+    test('the other pages never carry the game rules, and keep their container', async () => {
+        const html = await render({ preview: true });
+        expect(gameCss(html)).toBeUndefined();
+        expect(html).toContain('<div class="container print-export-control text-end mt-2" data-flag="print-export">');
+    });
+
+    test('on: the shared rules, then the game rules, every one inside a print query', async () => {
+        const html = await render({ preview: true }, { game: true });
+        // the button sits inside the page's own container
+        expect(html).toContain('<div class="print-export-control text-end mt-2" data-flag="print-export">');
+        expect(html.indexOf('<style data-print-game>')).toBeGreaterThan(html.indexOf('<style>'));
+        const css = gameCss(html)!.replace(/\/\*[\s\S]*?\*\//g, '');
+        expect(css.match(/@media/g)).toHaveLength(1);
+        // bar the one that holds a panel open while its charts get ready
+        expect(css.replace(/@media print \{(?:[^{}]*\{[^}]*\})*\s*\}/, '').trim()).toMatch(/^\.panel > \.print-open \{[^{}]*\}$/);
+        // the score is a <header>, which the shared rules hide
+        expect(css).toContain('header.blog-header.d-lg-none { display: block !important; }');
+        // closed panels print; All Plays only when it was opened
+        expect(css).toContain('.panel > .collapse, .panel > .collapsing { display: block !important; height: auto !important; overflow: visible !important; }');
+        expect(css).toContain('#all-plays:not(.show)) { display: none !important; }');
+    });
+
+    // paper is under 768px wide, so a wide-only name (`d-none d-md-inline`) vanishes with its phone twin unless put back
+    test('every wide twin of a phone-only element on the pages is put back on paper', async () => {
+        const css = gameCss(await render({ preview: true }, { game: true }))!;
+        const dirs = ['game', 'nba/game'].map((d) => new URL(`../src/components/${d}/`, import.meta.url));
+        const twins = new Set(dirs.flatMap((d) => readdirSync(d, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(astro|svelte)$/.test(f)).flatMap((f) =>
+            [...readFileSync(new URL(f.replaceAll('\\', '/'), d), 'utf8').matchAll(/\bd-none (d-md-[a-z-]+)/g)].map((m) => m[1]))));
+        // the inline-block one is a button (By period), and paper has none
+        twins.delete('d-md-inline-block');
+        expect(twins.size).toBeGreaterThan(0);
+        for (const t of twins) expect(css).toContain(`.d-none.${t}`);
+        // the folded fourth-down explainer too: its toggle doesn't print
+        expect(css).toContain('#decision-summary-explainer');
+    });
+
+    test('the ids and classes the game rules name are still on the pages', () => {
+        const src = (p: string) => readFileSync(new URL(`../src/components/${p}`, import.meta.url), 'utf8');
+        for (const page of ['game/GamePage.astro', 'game/PreGamePage.astro', 'nba/game/NbaGamePage.astro']) expect(src(page)).toContain('<PrintExport game />');
+        const game = src('game/GamePage.astro');
+        for (const s of ['id="all-plays"', 'id="team-stats"', 'id="player-stats"', 'game-nav-sticky']) expect(game).toContain(s);
+        expect(src('game/GamePhoneBlock.astro')).toContain('"gp-phone"');
+        expect(src('nba/game/NbaGamePage.astro')).toContain('id="shots"');
+        expect(src('game/GameHeader.astro')).toMatch(/<header class="[^"]*blog-header[^"]*d-lg-none/);
     });
 });
 

@@ -13,6 +13,25 @@ class FakeResizeObserver {
 }
 
 describe('chartFrame', () => {
+    test('a closed panel (width 0) keeps its drawing only on a page that prints', () => {
+        vi.useFakeTimers();
+        (globalThis as any).ResizeObserver = FakeResizeObserver;
+        window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as any;
+        const widths = (html: string) => {
+            document.head.innerHTML = html;
+            const calls: string[] = [];
+            const action = chartFrame(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), (_s, w) => { calls.push(`draw ${w}`); return () => calls.push('clear'); })!;
+            for (const w of [300, 0]) { FakeResizeObserver.last!.fire(w); vi.advanceTimersByTime(RESIZE_DEBOUNCE_MS); }
+            const seen = [...calls];
+            action.destroy!();
+            return seen;
+        };
+        expect(widths('<style data-print-game></style>')).toEqual(['draw 300']);
+        // without 'print-export': as before it
+        expect(widths('')).toEqual(['draw 300', 'clear']);
+        vi.useRealTimers();
+    });
+
     test('draws at the first measured width at once, debounces later ones, cleans up before each redraw', () => {
         vi.useFakeTimers();
         (globalThis as any).ResizeObserver = FakeResizeObserver;
