@@ -56,10 +56,10 @@ const playerLink = (espnId: number | string | undefined, statsId: string | null 
 };
 // The coach unit's source per league (sdv-db game_finder_routes.py): the NBA and WNBA credit by each coach's dates, the rest by
 // the coach of each game; the college tables start later than the box scores.
-const firstCoachSeason = ({ cfb: 2004, mbb: 2010, wbb: 2010 } as Partial<Record<typeof league, number>>)[league];
+const firstCoachSeason = ({ cfb: 2004, mbb: 2010, wbb: 2011 } as Partial<Record<typeof league, number>>)[league];
 const coachRule = pro
     ? "a team-season no single coach's span fits is left out, never guessed."
-    : `an interim coach is credited from the first game after the change. A game played since the coach data was last updated goes to the coach of the team's last game before it, and games whose coach could not be settled are left out, never guessed.${firstCoachSeason ? ` Coaches start with the ${seasonLabel(firstCoachSeason)} season.` : ''}`;
+    : `an interim coach is credited from the first game after the change. A game played since the coach data was last updated goes to the coach of the team's last game before it${league === 'cfb' ? ' (a bowl waits for the update, since coaches often leave before it)' : ''}, and games whose coach could not be settled are left out, never guessed.${firstCoachSeason ? ` Coaches start with the ${seasonLabel(firstCoachSeason)} season.` : ''}`;
 const teamLink = (id: number | string) => (bb ? teamHrefFromEspn({ id }, league as BasketballLeague, filter.to) : leaguePath(league, `/team/${id}`));
 // a coach has no page of their own (the coach boards are by season), so a coach's name is plain text
 const countLink = (c: { id: number | string; stats_player_id?: string | null }) => (player ? playerLink(c.id, c.stats_player_id, filter.to) : unit === 'team' ? teamLink(c.id) : null);

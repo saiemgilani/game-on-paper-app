@@ -395,6 +395,7 @@ describe('the coach unit (sdv-db #372)', () => {
         expect(counts).not.toContain('<a ');
         expect(html).toContain('<option value="coach" selected');
         expect(section(html, 'game-finder-method').replace(/\s+/g, ' ')).toContain('Coaches start with the 2004 season. The totals');
+        expect(html).toContain('(a bowl waits for the update, since coaches often leave before it)');
     });
     test("college basketball coaches: a mid-season change splits the team's 80-point games between the two", async () => {
         const men = CC.mbb_coach_pts80.body;
@@ -408,5 +409,7 @@ describe('the coach unit (sdv-db #372)', () => {
         expect(women.counts.map((c: any) => [c.name, c.games])).toEqual([['Gavin Petersen', 6], ['Lynne Roberts', 3]]);
         const w = await render('?unit=coach&pts=80&from=2025&to=2025', on(), 'wbb');
         expect(w).toContain(`<span class="fw-bold numeral">${women.count}</span> coach games with 80+ PTS, 2024-25`);
+        expect(w).toContain('Coaches start with the 2010-11 season.');
+        expect(w).not.toContain('a bowl waits');
     });
 });
