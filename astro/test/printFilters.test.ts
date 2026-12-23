@@ -36,6 +36,16 @@ test('a switch that is on counts', () => {
     expect(notes()).toEqual(['Showing: Big swings']);
 });
 
+test('a ticked box in a row with no menu counts; an unticked one says nothing', () => {
+    const row = (on: string) => `<div role="group"><button aria-pressed="false">2-man</button><button aria-pressed="true">5-man</button></div><label><input type="checkbox"${on}> 3+ min and 5+ <abbr>off. poss</abbr></label>`;
+    page(row(' checked'));
+    labelFilters(document);
+    expect(notes()).toEqual(['Showing: 3+ min and 5+ off. poss']);
+    page(row(''));
+    labelFilters(document);
+    expect(notes()).toEqual([]);
+});
+
 test('"With" / "Without" goes with its player, and says nothing without one', () => {
     page(`<span>${select('With', '*Without')}${select('anyone on the floor', '*A. Player')}</span>`);
     labelFilters(document);

@@ -45,6 +45,8 @@ const { game = false } = Astro.props;
 @media print {
     /* the score is in a <header> on these pages; its phone copy has no button column, so that one prints */
     header.blog-header.d-lg-none { display: block !important; }
+    /* Bootstrap's .d-flex outranks the plain label rule above, and a box's words without the box read as ticked */
+    label.d-flex { display: none !important; }
     .game-nav-sticky, #plus-export, .badge[title^="Admin preview"],
     a[download], [data-player-span-bar], [data-gp-explain], #back-to-top, .spinner-border { display: none !important; }
     /* a closed panel prints open: its heading alone says nothing. All Plays is pages long, so it prints only when

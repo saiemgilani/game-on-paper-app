@@ -13,6 +13,8 @@ export function labelFilters(root: ParentNode): () => void {
         ...inPanel('select').map((s) => s.closest('.flex-wrap')),
         // a switch with no menu in its row is a row of its own (a shot chart's periods)
         ...inPanel('[role="group"]').filter((g) => cut(g).length > 0).map((g) => g.parentElement!.closest('.flex-wrap') ?? g),
+        // and so is a ticked box with neither (the lineups' smallest sample)
+        ...inPanel('input[type="checkbox"]:checked').map((c) => c.closest('.flex-wrap')),
     ]);
     for (const row of rows) {
         if (!row) continue;
