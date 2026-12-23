@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 const token = process.env.SDV_AUTH_TOKEN;
 if (!token?.trim()) throw new Error('SDV_AUTH_TOKEN required');
 const vite = await createServer({
-    root: fileURLToPath(new URL('../', import.meta.url)), configFile: false, appType: 'custom',
+    root: fileURLToPath(new URL('../', import.meta.url)), configFile: false, appType: 'custom', logLevel: 'error',
     server: { middlewareMode: true, hmr: false, ws: false },
 });
 let teamTimeline;
