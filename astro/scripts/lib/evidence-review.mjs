@@ -63,15 +63,18 @@ export function reviewBatches(rows, groups) {
     return { reviewBatches: batches, unresolvedPrerequisites: [...pending.keys()] };
 }
 
+export function reviewEntry(flag, manifest, groups) {
+    const owner = Object.keys(groups).find(key => Object.hasOwn(groups[key], flag));
+    const gates = manifest.gates ?? [];
+    const surfaces = [...new Set(manifest.routes.map(route => /^\/(admin|plus|pro)(?:[/?]|$)/.exec(route)?.[1] ?? 'site'))];
+    return { flag, owner, leagues: manifest.leagues, surfaces, gates, requires: manifest.requires ?? [], todo: manifest.todo ?? null };
+}
+
 export function reviewQueue(cards, groups) {
     const rows = [], affected = new Map(), sources = new Map();
     for (const card of cards) {
         const { flag, manifest, checks } = card;
-        const owner = Object.keys(groups).find(key => Object.hasOwn(groups[key], flag));
-        const gates = manifest.gates ?? [];
-        const surfaces = [...new Set(manifest.routes.map(route => /^\/(admin|plus|pro)(?:[/?]|$)/.exec(route)?.[1] ?? 'site'))];
-        rows.push({ flag, owner, leagues: manifest.leagues, surfaces, state: card.automated_state, gates, requires: manifest.requires ?? [],
-            data: checks.E1.status, tests: checks.E4.status, todo: manifest.todo ?? null });
+        rows.push({ ...reviewEntry(flag, manifest, groups), state: card.automated_state, data: checks.E1.status, tests: checks.E4.status });
         // E1 probes a read once, even if several preview flags depend on it.
         // Group the follow-up without changing the original freshness grade.
         for (const read of checks.E1.reads ?? []) {

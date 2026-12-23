@@ -8,6 +8,26 @@ import { checkSample, compareLuckBoards } from '../scripts/lib/evidence-samples.
 const api = 'https://data.sportsdataverse.org/v1/';
 const samples = Object.values(FLAG_EVIDENCE).flatMap(e => (e.samples ?? []).map(sample => ({ e, sample })));
 
+// Real projected Data API responses captured on 2026-12-22. For the NFL,
+// the page's numeric ESPN ID is deliberately different from its GSIS key.
+const players = JSON.parse(readFileSync(new URL('./fixtures/flag-evidence/player-samples-2026-12-22.json', import.meta.url), 'utf8'));
+test.each([
+    ['nfl-player-war', 'nfl-2025-war', 'nfl-2024-war'],
+    ['bball-war', 'nba-2027-war', 'nba-2026-war'],
+    ['bball-impact', 'nba-2027-impact', 'nba-2026-impact'],
+    ['wnba-play-styles', 'wnba-2025-style'],
+])('%s validates the player attached to each sampled route', async (flag, ...fixtures) => {
+    const { samples, routes } = FLAG_EVIDENCE[flag];
+    expect(routes).toHaveLength(fixtures.length);
+    expect(samples).toHaveLength(fixtures.length);
+    for (const [index, key] of fixtures.entries()) {
+        const sample = samples![index];
+        const check = (body: unknown) => checkSample(api, sample, async () => ({ status: 200, body }));
+        expect((await check(players[key])).status).toBe('pass');
+        expect((await check(players[key === 'nfl-2024-war' ? 'nfl-2025-war' : 'nfl-2024-war'])).status).toBe('fail');
+    }
+});
+
 test('route samples only augment declared table reads and always bound the query', async () => {
     expect(samples.length).toBeGreaterThan(0);
     for (const { e, sample } of samples) {

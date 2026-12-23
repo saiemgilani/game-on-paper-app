@@ -79,8 +79,39 @@ selection. Check all prerequisites against the current registry, including
 ones outside the selection. The route prefixes are hints for grouping work.
 Verify each paid panel and denied plan in the owner access matrix.
 
-Record a decision to release, retain or retire and a reason on your review
-copy. The blank fields are intentional. A dependency cycle leaves affected flags
-in `unresolvedPrerequisites` for manual investigation. Hold them for review
-while route measurement continues. No review action updates production
-flags, clears an approval or changes access.
+## Saving release recommendations
+
+To review the entire deployed registry, read the serving version again and
+request a new file. The command refuses to overwrite previous reviews.
+
+```sh
+node astro/scripts/check-evidence-publication.mjs --live "$SERVED_BUILD" --review "$TMPDIR/gop-review.json"
+```
+
+The report pins the deployment attempt, web completion time, observed build,
+index blob, full measurement and expiry. A rerun or a new publication invalidates
+the snapshot immediately. Compare the version and rerun the verifier before
+voting, even within the 48-hour window.
+
+- If the checkout, observed serving version or remote identity does not match,
+  the command stops. Discard that observation and repeat with fresh inputs.
+- If the observed deployment is correct but the index is incomplete or stale,
+  the command exits 1. The report lists publication issues and recommends
+  **retain** for every flag. No grades from a different build are used.
+  A partial write cannot replace a full measurement with an older card.
+- A certified publication establishes identity and freshness only. **Release**
+  means a candidate for owner review with passing checks, active prerequisites
+  and no pending manifest notes or manual gates. A data check may be inapplicable
+  when the feature has no table reads. Verify screenshots, access and voting
+  requirements in the admin panel.
+- **Retain** lists the gates, prerequisites and checks to revisit. A preview
+  prerequisite must actually ship before its dependents can qualify. Rebuild
+  the report after that deployment. Cycles and their dependents appear in
+  `unresolvedPrerequisites`.
+- **Retire** proposes owner review of the unlinked agent tour. Confirm that
+  representatives no longer use it before removing the page and its flag.
+  A failed check alone never implies retirement.
+
+The `rounds` array preserves dependency order. Record the human decision and
+reason on a separate copy. Neither a recommendation nor editing that file
+changes flags, clears gates or grants access.

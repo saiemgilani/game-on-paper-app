@@ -170,13 +170,19 @@ export const football = {
         // Patrick Mahomes (QB) and Davante Adams (WR) season views
         leagues: ['nfl'], routes: ['/nfl/players/3139477?season=2025', '/nfl/players/16800?season=2024'],
         reads: ['nfl/player_war'], gates: ['owner-decision'], prs: [854],
-        todo: 'sdv-db catalogs and loads nfl.player_war (#415) but does not serve it yet (CATALOG_WITHOUT_SERVED_TABLE): the '
-            + 'schema-snapshot PR that adds it to the generated routes must land and deploy; until then the read 404s and the block says no WAR',
+        selector: '[data-flag="nfl-player-war"] #player-value-war',
+        // The pages take ESPN IDs. The Data API uses the players' GSIS IDs.
+        samples: [
+            { read: 'nfl/player_war', season: 2025, filter: { player_id: '00-0033873' }, metrics: ['war', 'war_lower', 'war_upper'] },
+            { read: 'nfl/player_war', season: 2024, filter: { player_id: '00-0031381' }, metrics: ['war', 'war_lower', 'war_upper'] },
+        ],
+        todo: 'Compare the displayed totals and intervals for Mahomes and Adams against their GSIS rows before approval.',
     },
     'cfb-player-war': {
         // Jaron-Keawe Sagapolutele (QB, 2025) and Jeremiah Smith (WR, 2026: air yards and yards after catch apart)
         leagues: ['cfb'], routes: ['/players/5164313?season=2025', '/players/5079720?season=2026'],
         reads: ['cfb/player_war'], gates: ['owner-decision'], prs: [921],
+        selector: '[data-flag="cfb-player-war"] #player-value-war',
         samples: [
             { read: 'cfb/player_war', season: 2025, filter: { player_id: 5164313 }, metrics: ['pass_war', 'war'] },
             { read: 'cfb/player_war', season: 2026, filter: { player_id: 5079720 }, metrics: ['pass_war', 'war'] },

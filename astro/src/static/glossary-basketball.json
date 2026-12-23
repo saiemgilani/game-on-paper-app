@@ -179,6 +179,15 @@
             ]
         },
         {
+            "term": "Play style (WNBA)",
+            "definition": "The style that most closely matches a player’s box score stats relative to the league that season. The runner-up is the next closest match. A small margin means the two styles are nearly tied. Coverage starts in 2006. Players without a matching WNBA ID have no style badge.",
+            "source": "",
+            "flag": "wnba-play-styles",
+            "leagues": [
+                "wnba"
+            ]
+        },
+        {
             "term": "Play types",
             "definition": "The NBA player page's play types from 2015-16, as the league publishes them: for each type (isolation, transition, pick &amp; roll ball handler or roll man, post up, spot up, handoff, cut, off screen, putbacks), Freq is the share of his possessions that ended in it (on defense, of the possessions he defended), Poss the possessions, PPP the points per possession (allowed, on defense) and Pctile his league percentile, higher better at both ends. A type is published only above a volume floor, so the shares need not add up to 100%. Matchups (from 2017-18) count partial possessions: the share of each possession he was the closest defender, with his man's points and shots.",
             "source": "",
