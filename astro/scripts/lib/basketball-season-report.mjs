@@ -1,12 +1,9 @@
 import { firstGame, postseason, producerRows, regularSeason, rowsOf } from './basketball-freshness.mjs';
 
-// Keep the CLI and the nightly evidence run on the same schedule, coverage and pagination contract.
-export async function seasonReport(league, season, current, meta, get, includeRegular = true) {
-    const college = league !== 'nba' && league !== 'wnba';
-    const series = college ? 'tournament_run' : 'playoff_series';
-    const key = college ? 'run_id' : 'series_id';
+const scheduleColumns = 'season,id,game_date,status_type_completed,season_type';
+
+function seasonReader(league, season, meta, get) {
     const sources = {};
-    let incomplete = false;
     async function read(table, select, filters = {}) {
         const params = new URLSearchParams({ season: String(season), select, limit: '10000', ...filters });
         const { body, status: http } = await get(`${league}/${table}?${params}`);
@@ -16,21 +13,43 @@ export async function seasonReport(league, season, current, meta, get, includeRe
         const ingestedAt = typeof stamp === 'string' && Number.isFinite(Date.parse(stamp)) ? stamp : null;
         const source = table === 'schedule' ? `schedule_type_${filters.season_type}` : table;
         sources[source] = { http, rows: rows?.length ?? null, ingestedAt };
-        if (!rows || !ingestedAt) incomplete = true;
         return rows;
     }
+    return { sources, read };
+}
 
-    const scheduleColumns = 'season,id,game_date,status_type_completed,season_type';
+function incomplete(sources) {
+    return Object.values(sources).some(source => source.rows === null || !source.ingestedAt);
+}
+
+async function readRegular(read, control) {
+    // A single completed regular season game is sufficient to establish that play began.
+    const first = await read('schedule', scheduleColumns, {
+        season_type: '2', status_type_completed: 'true', limit: '1', order: 'game_date',
+    });
+    return regularSeason(first, await read('ncaa_rapm', 'season,player_id,rapm_net,off_poss,def_poss'),
+        await read('coach_seasons', 'season,team_id,coach_id,coach,games'), control);
+}
+
+// Skip unrelated tournament and play-by-play calls when checking coach coverage.
+export async function collegeRegularReport(league, season, current, meta, get) {
+    const { sources, read } = seasonReader(league, season, meta, get);
+    const control = season !== current;
+    const regular = await readRegular(read, control);
+    return { league, season, regular, sources, incomplete: incomplete(sources), control };
+}
+
+// Keep the CLI and the nightly evidence run on the same schedule, coverage and pagination contract.
+export async function seasonReport(league, season, current, meta, get, includeRegular = true) {
+    const college = league !== 'nba' && league !== 'wnba';
+    const series = college ? 'tournament_run' : 'playoff_series';
+    const key = college ? 'run_id' : 'series_id';
+    const { sources, read } = seasonReader(league, season, meta, get);
     const schedule = await read('schedule', scheduleColumns + (college ? ',tournament_id' : ''), { season_type: '3' });
     const control = season !== current;
     let regular = {};
     if (college && includeRegular) {
-        // A single completed regular season game is sufficient to establish that play began.
-        const first = await read('schedule', scheduleColumns, {
-            season_type: '2', status_type_completed: 'true', limit: '1', order: 'game_date',
-        });
-        regular = regularSeason(first, await read('ncaa_rapm', 'season,player_id,rapm_net,off_poss,def_poss'),
-            await read('coach_seasons', 'season,team_id,coach_id,coach,games'), control);
+        regular = await readRegular(read, control);
     }
     const games = await read(series + '_games', `season,game_id,completed,${key}` + (college ? ',tournament_kind,team_id' : ',home_team_id,away_team_id'),
         college ? { tournament_kind: 'ncaa' } : {});
@@ -48,7 +67,7 @@ export async function seasonReport(league, season, current, meta, get, includeRe
         result.teamOnlyPoints = teamScores.reduce((sum, play) => sum + play.score_value, 0);
         if (result.missing.length) result.state = 'missing';
     }
-    return { league, season, regular, postseason: result, sources, incomplete, control };
+    return { league, season, regular, postseason: result, sources, incomplete: incomplete(sources), control };
 }
 
 // Some official team totals include baskets credited to the team alone. Only

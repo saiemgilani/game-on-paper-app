@@ -1,0 +1,119 @@
+// Read-only operator report. Neither a promotion gate nor permission to publish.
+import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { PREDICTION_LEAGUES, predictionPrefix } from '../src/utils/predictionScores.ts';
+import { collegeRegularReport } from './lib/basketball-season-report.mjs';
+import { expectedSeason } from './lib/flag-evidence-checks.mjs';
+import { coachReport, predictionReport, trackedSeason } from './lib/product-qualification.mjs';
+
+const run = promisify(execFile);
+const cwd = fileURLToPath(new URL('../', import.meta.url));
+const now = new Date();
+const token = process.env.SDV_AUTH_TOKEN;
+const out = { asOf: now.toISOString(), predictions: [], college: [], timeline: [], assets: [] };
+let code = 0;
+function record(state) {
+    if (state === 'unavailable') code = 2;
+    if (state === 'missing' || state === 'mismatch') code = Math.max(1, code);
+}
+
+async function predictions() {
+    const env = { ...process.env, CI: 'true', WRANGLER_SEND_METRICS: 'false' };
+    delete env.SDV_AUTH_TOKEN;
+    for (const league of PREDICTION_LEAGUES) {
+        const season = trackedSeason(league, now);
+        let stage = 'wrangler';
+        try {
+            const { stdout } = await run(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'kv', 'key', 'list',
+                '--remote', '--binding', 'SESSION', '--prefix', predictionPrefix(league, season)],
+            { cwd, env, timeout: 90_000, maxBuffer: 32 * 1024 * 1024 });
+            stage = 'metadata';
+            const scores = predictionReport(JSON.parse(stdout), league, season);
+            const state = scores.scored ? 'observed' : 'missing';
+            out.predictions.push({ ...scores, state });
+            record(state);
+        } catch {
+            // A subprocess error may contain raw KV metadata. Never print it.
+            out.predictions.push({ league, season, state: 'unavailable', stage });
+            record('unavailable');
+        }
+    }
+}
+
+async function get(path) {
+    if (!token?.trim()) return { status: null, body: null };
+    try {
+        const res = await fetch('https://data.sportsdataverse.org/v1/' + path, {
+            headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(15_000),
+        });
+        return { status: res.status, body: res.ok ? await res.json() : null };
+    } catch { return { status: null, body: null }; }
+}
+
+async function college() {
+    const meta = (await get('meta')).body?.datasets;
+    for (const league of ['mbb', 'wbb']) {
+        const current = expectedSeason(league, now);
+        for (const season of [current, current - 1]) {
+            try {
+                const report = coachReport(await collegeRegularReport(league, season, current, meta, get));
+                out.college.push(report);
+                record(report.state);
+            } catch {
+                out.college.push({ league, season, state: 'unavailable' });
+                record('unavailable');
+            }
+        }
+    }
+}
+
+async function timeline() {
+    try {
+        const { stdout } = await run(process.execPath, ['scripts/check-team-epa.mjs'], { cwd, timeout: 150_000 });
+        const rows = stdout.trim().split(/\r?\n/).map(line => JSON.parse(line));
+        for (const league of ['cfb', 'nfl']) {
+            for (const window of ['season', 'postseason', 'crossover']) {
+                if (!rows.some(row => row.league === league && row.window === window && row.games > 0)) throw new Error('Incomplete');
+            }
+        }
+        out.timeline = rows;
+    } catch {
+        out.timeline = [{ state: 'unavailable', rerun: 'node scripts/check-team-epa.mjs' }];
+        record('unavailable');
+    }
+}
+
+// Compare the deployed install shell with this checkout, including the offline
+// route to which Workers redirects /offline.html. Do not register a worker.
+async function assets() {
+    for (const file of ['app.webmanifest', 'sw.js', 'offline.html']) {
+        const path = file === 'offline.html' ? '/offline' : '/' + file;
+        let state = 'unavailable', http = null;
+        try {
+            const res = await fetch('https://gameonpaper.com' + path, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
+            http = res.status;
+            if (http === 200) {
+                const source = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
+                state = source.replaceAll('\r\n', '\n') === (await res.text()).replaceAll('\r\n', '\n') ? 'match' : 'mismatch';
+            }
+        } catch { /* Keep blocked reads distinct from mismatched content. */ }
+        out.assets.push({ path, state, http });
+        record(state);
+    }
+}
+
+await Promise.all([predictions(), college(), timeline(), assets()]);
+out.manual = {
+    predictions: 'Set league-specific sample, calibration and postseason criteria, then review design and rollout. No backfill.',
+    college: 'After the season, prove at least 95% coach coverage at the producer and verify the explicitly built season.',
+    timeline: 'Issue #147 is an owner decision. Keep parked, retire, or review mobile and desktop before rollout.',
+    devices: ['Android Chrome', 'iOS 16.4+ Home Screen'].map(platform => ({
+        platform, state: 'unverified',
+        checks: ['non-admin install and offline final', 'deny then grant with consent', 'follow and receive one final over repeated polls',
+            'open correct game', 'unsubscribe and verify silence after revocation'],
+    })),
+};
+console.log(JSON.stringify(out, null, 2));
+process.exitCode = code;
