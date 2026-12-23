@@ -39,6 +39,7 @@ async function render(sort: string, preview: boolean) {
     const container = await AstroContainer.create({ renderers: await loadRenderers([svelteRenderer()]) });
     const { default: Route } = await import('../src/components/routes/TrendsRoute.astro');
     const html = await container.renderToString(Route, { props: { league: 'nfl' }, request: new Request(`https://gameonpaper.com/nfl/charts/trends?sort=${sort}`), locals });
+    expect(html).not.toContain('d3-regression');
     const tag = [...html.matchAll(/<astro-island\b[^>]*>/g)].map(m => m[0]).find(t => t.includes('/TrendsChart.svelte"'))!;
     const props = JSON.parse(tag.match(/\sprops="([^"]*)"/)![1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
     const points = (props.percentiles[1] as [number, Record<string, [number, number]>][]).map(([, p]) => ({ season: p.season[1], pctile: p.pctile[1], value: p.value[1] }));
