@@ -58,21 +58,31 @@ $ docker compose pull && docker compose up --build
 ```
 
 This starts the local Flask processor behind nginx. The local Docker build
-uses the SportsDataverse revision in `python/uv.lock`. To exercise the runtime
-image against captured NBA, NFL and CFB games, run the following from the
-repository root with Bash, Python 3.11+ and Docker.
+uses the SportsDataverse revision in `python/uv.lock`. To run the whole pytest
+suite inside the runtime image, run the following from the repository root with
+Bash, Python 3.11+ and Docker.
 
 ```sh
 bash scripts/test-processor-image.sh
-# To test a specific candidate, pass its full 40-character commit SHA.
-bash scripts/test-processor-image.sh "$(git ls-remote https://github.com/sportsdataverse/sportsdataverse-py.git refs/heads/main | cut -f1)"
+# On the newest sportsdataverse-py, as a deploy and the processor-image PR check do.
+# A full 40-character commit SHA works too.
+bash scripts/test-processor-image.sh main
 ```
 
 The script builds once and runs the tests offline in that image. It never
-publishes. The [deploy workflow](.github/workflows/deploy.yml) resolves a
-dispatched revision or the current upstream main once, verifies the lock and
+publishes. The [deploy workflow](.github/workflows/deploy.yml) resolves the
+requested revision or the current upstream main once, verifies the lock and
 installed package, then publishes the tested image and pins Compose by digest.
 The Worker cache version includes the verified library revision.
+
+A failing test stops the deploy before anything is published. When the cause is
+the newest sportsdataverse-py, fix it there, or update this repository in a PR
+when the new behavior is right. To deploy in the meantime, run the deploy
+workflow by hand with `sportsdataverse_py_sha` set to the last good commit. Read
+it from the last green deploy's `sdv-py-sha` artifact
+(`gh run download <run-id> -n sdv-py-sha`), since GitHub masks parts of it in
+the log. A newer push or dispatch replaces a manual run still waiting in the
+queue, so check that yours started.
 
 You can make sure the API is live by sending a HTTP GET to http://localhost:8080/healthcheck via Postman.
 
@@ -135,7 +145,7 @@ Run `npm run audit:unused` for the full Knip report. It exits nonzero on
 findings and runs separately from verification. Check route discovery,
 walkthroughs and external consumers before deleting a candidate. Keep the
 exports in [metricRegistry.ts](astro/src/resources/metricRegistry.ts) in sync
-with the locked SportsDataverse generator. The [registry test](python/tests/test_metric_registry_sync.py)
+with the SportsDataverse generator, both locked and newest. The [registry test](python/tests/test_metric_registry_sync.py)
 checks the entire file, including types used only inside the module.
 Wrangler supplies the Worker entry point. Register additional dynamic entry
 points in `knip.ts`. Browser scripts load `playwright-core`

@@ -34,12 +34,13 @@ during live play has a different interpretation from one on settled games.
 The old build used the requested SHA as a cache key and independently resolved
 upstream main. The new [pin helper](../python/tools/processor_pin.py) checks
 the requested commit against the lock and installed distribution metadata.
-Local builds and PRs default to the lock. Deployments take one snapshot of
-upstream main or use the dispatch SHA. Only the container's copy of the
+Local builds default to the lock. Since 23 December the PR image check, like
+the deploy, uses upstream main. Deployments take one snapshot of
+upstream main or use the requested SHA. Only the container's copy of the
 project is changed to select an alternate revision.
 
-[The image check](../scripts/test-processor-image.sh) runs the NBA process
-snapshot, football usage boxes and Paper Index holdouts without networking.
+[The image check](../scripts/test-processor-image.sh) runs the whole
+pytest suite in the image without networking.
 The [deploy workflow](../.github/workflows/deploy.yml) publishes the same
 local image ID after the checks pass. The host uses the registry digest,
 including on a repeat dispatch for the same app SHA. The existing processor

@@ -32,7 +32,8 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=pybuilder /code/.venv ./.venv
-COPY --from=pybuilder /code/sdv_py_sha.txt ./sdv_py_sha.txt
+# the resolved lock: what this image installed, and what tests/test_processor_pin.py checks it against
+COPY --from=pybuilder /code/sdv_py_sha.txt /code/uv.lock ./
 ENV PATH="/code/.venv/bin:$PATH"
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
