@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { SPECIAL_IMAGES, SPECIAL_IMAGES_DARK } from '../src/utils/constants';
@@ -93,6 +93,20 @@ describe('game pages (<PrintExport game />)', () => {
         // closed panels print; All Plays only when it was opened
         expect(css).toContain('.panel > .collapse { display: block !important; height: auto !important; }');
         expect(css).toContain('#all-plays:not(.show)) { display: none !important; }');
+    });
+
+    // paper is under 768px wide, so a wide-only name (`d-none d-md-inline`) vanishes with its phone twin unless put back
+    test('every wide twin of a phone-only element on the pages is put back on paper', async () => {
+        const css = gameCss(await render({ preview: true }, { game: true }))!;
+        const dirs = ['game', 'nba/game'].map((d) => new URL(`../src/components/${d}/`, import.meta.url));
+        const twins = new Set(dirs.flatMap((d) => readdirSync(d, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(astro|svelte)$/.test(f)).flatMap((f) =>
+            [...readFileSync(new URL(f.replaceAll('\\', '/'), d), 'utf8').matchAll(/\bd-none (d-md-[a-z-]+)/g)].map((m) => m[1]))));
+        // the inline-block one is a button (By period), and paper has none
+        twins.delete('d-md-inline-block');
+        expect(twins.size).toBeGreaterThan(0);
+        for (const t of twins) expect(css).toContain(`.d-none.${t}`);
+        // the folded fourth-down explainer too: its toggle doesn't print
+        expect(css).toContain('#decision-summary-explainer');
     });
 
     test('the ids and classes the game rules name are still on the pages', () => {

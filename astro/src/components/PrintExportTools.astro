@@ -45,8 +45,8 @@ const { game = false } = Astro.props;
     header.blog-header.d-lg-none { display: block !important; }
     .game-nav-sticky, #plus-export, .badge[title^="Admin preview"],
     a[download], [data-player-span-bar], [data-gp-explain], #back-to-top, .spinner-border { display: none !important; }
-    /* a closed section prints open: its heading alone says nothing. All Plays is pages long, so it prints only when
-       the reader opened it, and a play's or drive's own detail row stays as they left it */
+    /* a closed panel prints open: its heading alone says nothing. All Plays is pages long, so it prints only when
+       the reader opened it, and a play's or drive's own detail row, or a period of the play-by-play, stays as they left it */
     .panel > .collapse { display: block !important; height: auto !important; }
     .panel-group:has(> .panel > #all-plays:not(.show)) { display: none !important; }
     h2, h3, h4, h5 { break-after: avoid; }
@@ -58,15 +58,21 @@ const { game = false } = Astro.props;
     .panel-body > .row:has(> .table-responsive) { display: block; }
     tr:has(+ .stat-line-row), tr:has(> .gt_group_heading) { break-after: avoid; }
     .panel-group { break-inside: auto; }
-    /* paper is as wide as a small tablet: that layout, not the phone's tabs with one team and one tab showing */
+    /* paper is as wide as a small tablet: its tables and both teams, not the phone's tabs with one of each showing
+       (GamePhoneStyles.astro's section order and folded explainer do apply at that width: the explainer is unfolded) */
     .d-md-none:not(header) { display: none !important; }
-    .d-none.d-md-block, .gp-phone [data-ptab]:not(.d-md-none, details), .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
+    .d-none.d-md-inline { display: inline !important; }
+    .gp-phone table > #decision-summary-explainer {
+        display: table-caption !important; position: static !important; width: auto !important; height: auto !important;
+        overflow: visible !important; clip-path: none !important; white-space: normal !important;
+    }
+    .d-none.d-md-block, .gp-phone [data-ptab]:not(.d-md-none, details:not([open])), .gp-phone #player-stats > div:not(.gp-teams) { display: block !important; }
     .d-xl-table-cell { display: table-cell !important; }
     #team-stats .col-md-4 { flex: 0 0 auto; width: 33.3333%; }
     .col-lg-6:has(.nba-chart) { flex: 0 0 auto; width: 50%; break-inside: avoid; }
     /* two charts and their headings to a page */
     canvas, .nba-chart { max-height: 3in !important; }
-    /* browsers leave row shading off paper by default, so its key explains nothing; the Result column says the same */
+    /* browsers leave row shading off paper by default, so the drives' key explains nothing; their Result column says the same */
     caption:has(> ul > li > .text-danger) { display: none !important; }
     .target-tree svg { max-height: 2.75in; }
     .target-tree, .card { break-inside: avoid; }
@@ -76,21 +82,40 @@ const { game = false } = Astro.props;
 </style>}
 <script>
     import { chartExportTitle, composeChartPng, exportStyleOf, pngFileName } from '../utils/chartExport';
+    import { labelFilters } from '../utils/printFilters';
 
-    document.querySelector('[data-print-page]')?.addEventListener('click', async () => {
-        // charts that load once scrolled to (a basketball game's shot charts): bring each into view, then print
-        const waiting = [...document.querySelectorAll('astro-island[ssr][client="visible"]')];
-        if (waiting.length > 0) {
-            const y = window.scrollY;
-            const until = Date.now() + 3000;
-            for (const el of waiting) {
-                (el.firstElementChild ?? el).scrollIntoView({ behavior: 'instant', block: 'center' });
-                while (el.hasAttribute('ssr') && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+    const print = document.querySelector<HTMLButtonElement>('[data-print-page]');
+    print?.addEventListener('click', async () => {
+        if (print.disabled) return;
+        print.disabled = true;
+        // a basketball game's shot charts draw once scrolled to, which a closed panel never is: open it, bring each into
+        // view, then print
+        const waiting = [...document.querySelectorAll('astro-island[ssr][client="visible"]')].filter((el) => el.querySelector('.nba-chart'));
+        const closed = [...document.querySelectorAll('.panel > .collapse:not(.show)')].filter((el) => el.querySelector('.nba-chart'));
+        try {
+            closed.forEach((el) => el.classList.add('show'));
+            if (waiting.length > 0) {
+                const y = window.scrollY;
+                const until = Date.now() + 3000;
+                for (const el of waiting) {
+                    (el.firstElementChild ?? el).scrollIntoView({ behavior: 'instant', block: 'center' });
+                    while (el.hasAttribute('ssr') && Date.now() < until) await new Promise((r) => setTimeout(r, 50));
+                }
+                window.scrollTo({ top: y, behavior: 'instant' });
             }
-            window.scrollTo({ top: y, behavior: 'instant' });
+            // the first draw grows its bars and fades its curve in (600 ms, shootingSignature.ts)
+            if (waiting.length + closed.length > 0) await new Promise((r) => setTimeout(r, 800));
+            window.print();
+        } finally {
+            closed.forEach((el) => el.classList.remove('show'));
+            print.disabled = false;
         }
-        window.print();
     });
+    if (document.querySelector('style[data-print-game]')) {
+        let unlabel = () => {};
+        window.addEventListener('beforeprint', () => { unlabel(); unlabel = labelFilters(document); });
+        window.addEventListener('afterprint', () => unlabel());
+    }
 
     // One link per chart panel: the island that holds the canvases (a radar has two), placed after it so Svelte's
     // own DOM is never touched. Most charts are client:only, so their canvases arrive after this runs.

@@ -34,7 +34,7 @@ export const chartFrame: Action<SVGSVGElement, Draw> = (node, draw) => {
             measured = true;
             width = w;
             run();
-        } else later(w);
+        } else if (w) later(w); // 0 is a closed panel: the drawing stays, for paper (PrintExport.astro opens it there)
     });
     observer.observe(node);
     const query = window.matchMedia('(prefers-color-scheme: dark)');

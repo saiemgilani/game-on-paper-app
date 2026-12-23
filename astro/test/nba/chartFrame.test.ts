@@ -35,8 +35,16 @@ describe('chartFrame', () => {
         action.update!((_s, w, a) => { calls.push([w, a]); return () => cleanups.push(-w); });
         expect(calls.at(-1)).toEqual([320, false]);
         expect(cleanups).toEqual([300, 320]);
-        action.destroy!();
+        // a closed panel measures 0: the drawing stays (a print opens the panel), and opening it again redraws
+        FakeResizeObserver.last!.fire(0);
+        vi.advanceTimersByTime(RESIZE_DEBOUNCE_MS);
+        expect(cleanups).toEqual([300, 320]);
+        FakeResizeObserver.last!.fire(320);
+        vi.advanceTimersByTime(RESIZE_DEBOUNCE_MS);
         expect(cleanups).toEqual([300, 320, -320]);
+        expect(calls.at(-1)).toEqual([320, false]);
+        action.destroy!();
+        expect(cleanups).toEqual([300, 320, -320, -320]);
         vi.useRealTimers();
     });
 });
