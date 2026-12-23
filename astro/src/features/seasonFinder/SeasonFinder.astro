@@ -99,7 +99,7 @@ const question = questions[`${kind}/${league}`];
 const early = !nfl && player && filter.position !== null && filter.from < 2014;
 const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
 ---
-<GenericPage title={`${LEAGUES[league].name} ${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path + search}>
+<GenericPage title={`${LEAGUES[league].name} ${title} | Game on Paper`} subtitle={description} slug={path} breadcrumbs={breadcrumbs} description={description} canonicalPath={path + search + (result && !isSearch(filter, seasons) ? `${search ? '&' : '?'}${ALL_PARAM}=1` : '')}>
   <link href={assetUrl('/assets/css/sticky-table.css')} rel="stylesheet">
   {rows.length > 0 && (<DarkModeLogos teamIds={rows.map((r) => r.teamId).filter((t) => t !== null)} />)}
   <div class="container my-4" data-flag={player ? 'season-finder-v2' : 'team-season-finder'}>
@@ -123,6 +123,8 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
     {/* empty fields and selects left on their default (data-default) stay out of the URL, so a search is its shortest link */}
     <form id="season-finder-form" method="get" action={action} class="row g-2 align-items-end mb-3" onsubmit="const off = [...this.elements].filter((e) => e.name && (!e.value || e.value === e.dataset.default)); off.forEach((e) => (e.disabled = true)); setTimeout(() => off.forEach((e) => (e.disabled = false)))">
       {carried.map(([k, v]) => (<input type="hidden" name={k} value={v} />))}
+      {/* an every-season question stays one when its form is sent again */}
+      {result && !isSearch(filter, seasons) && (<input type="hidden" name={ALL_PARAM} value="1" />)}
       {[slots.slice(0, OPEN_SLOTS), slots.slice(OPEN_SLOTS)].map((part, more) => {
         const inputs = part.map(({ n, c }) => (
           <div class="col-12 col-md-6 col-xl-4 d-flex gap-1" data-condition={n}>

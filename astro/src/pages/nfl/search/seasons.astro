@@ -1,7 +1,7 @@
 ---
 import SeasonSearchPage from "../../../components/search/SeasonSearchPage.astro";
 import SeasonFinder from "../../../features/seasonFinder/SeasonFinder.astro";
-import { prepareSeasonFinder } from "../../../features/seasonFinder/route";
+import { askRedirect, prepareSeasonFinder } from "../../../features/seasonFinder/route";
 import { loadStatSearch } from "../../../routes/statSearch";
 import { isFeatureEnabled } from "../../../utils/features";
 
@@ -10,7 +10,7 @@ import { isFeatureEnabled } from "../../../utils/features";
 const finder = isFeatureEnabled('season-finder-v2', Astro.locals) ? await prepareSeasonFinder(Astro, 'player', 'nfl') : null;
 // a question another finder answers
 if (finder && 'redirect' in finder) {
-    return Astro.redirect(finder.redirect, 302);
+    return askRedirect(Astro.redirect(finder.redirect, 302));
 }
 const r = finder ? null : await loadStatSearch(Astro, 'nfl');
 ---

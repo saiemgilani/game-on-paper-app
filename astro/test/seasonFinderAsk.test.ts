@@ -40,9 +40,9 @@ const right = ({ page, question, want, unused }: (typeof questions)[number]) => 
 
 describe('the rules', () => {
     test('the questions they are known to read, exactly; the rest are still marked short', () => {
-        expect(questions.length).toBe(268);
+        expect(questions.length).toBe(314);
         expect(questions.filter((q) => right(q) !== (q.rules === 'yes')).map((q) => `${q.question} -> ${ask(q.question, q.page).link}`)).toEqual([]);
-        expect(questions.filter((q) => q.rules === 'yes').length).toBe(258);
+        expect(questions.filter((q) => q.rules === 'yes').length).toBe(305);
     });
 
     test('a question they fall short on says which words were not used', () => {
@@ -135,6 +135,7 @@ describe('the pages', () => {
     test('a question about another finder\'s seasons opens that finder, on the same surface', async () => {
         const to = await page('player/cfb', q('NFL teams with a 48% success rate'));
         expect(to.status).toBe(302);
+        expect(to.headers.get('cache-control')).toBe('no-store');
         expect(to.headers.get('location')).toBe('/nfl/search/team-seasons?ask=NFL+teams+with+a+48%25+success+rate');
         expect((await page('team/nfl', q('college quarterbacks with 5,400 yards'))).headers.get('location')).toMatch(/^\/search\/seasons\?ask=/);
         expect((await page('player/cfb', `${q('teams with a 50% success rate')}&admin_view=preview`, { adminAuthed: true })).headers.get('location')).toContain('admin_view=preview');
@@ -170,8 +171,13 @@ describe('the pages', () => {
         for (const href of heads) expect(href).toMatch(/[?&;]all=1$/);
         // the download asks for a stat or a season range, so it is not offered here
         expect(html).not.toContain('season-finder-csv');
+        // the form sent again stays an every-season search, and none of these are for a search engine
+        expect(html).toMatch(/<input type="hidden" name="all" value="1"/);
         h.asked = [];
-        expect((await page('player/cfb', 'sort=pass_yards&all=1')).html).toContain('Bailey Zappe');
+        const again = await page('player/cfb', 'sort=pass_yards&all=1');
+        expect(again.html).toContain('Bailey Zappe');
+        expect([again.headers.get('x-robots-tag'), (await page('player/cfb', 'all=1')).headers.get('x-robots-tag')]).toEqual(['noindex', 'noindex']);
+        h.asked.length = 1;
         expect(h.asked).toHaveLength(1);
         // with the box off neither is read
         const off = { flagOverrides: { 'season-finder-ask': false } };

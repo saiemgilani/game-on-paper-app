@@ -54,6 +54,12 @@ export async function finderLimited(headers: Headers, email: string | undefined)
     catch (e) { console.warn(`finder limiter failed open: ${e}`); return false; }
 }
 
+/** The redirect a page returns has headers of its own: what uncacheable() set on the page's is not on it. */
+export function askRedirect(to: Response): Response {
+    to.headers.set('Cache-Control', 'no-store');
+    return to;
+}
+
 export interface SeasonFinderPrep extends FinderSetup {
     filter: SeasonFinderFilter;
     /** the search's own shortest query, '' for the bare form */
@@ -89,10 +95,11 @@ export async function prepareSeasonFinder(Astro: AstroGlobal, kind: FinderKind, 
     }
     const filter = read?.understood ? read.filter : parseSeasonFinder(params, setup.options);
     const search = seasonFinderSearch(filter, setup.options);
+    const everySeason = asking && params.get(ALL_PARAM) === '1';
     // the bare form is a page; the searches are endless near-duplicates of each other
-    if (search || text) setNoindex(Astro);
+    if (search || text || everySeason) setNoindex(Astro);
     const page = { ...setup, filter, search, result: null, problem: null, ask: asking ? { text, read } : null };
-    if (!isSearch(filter, setup.options.seasons) && !read?.understood && !(asking && params.get(ALL_PARAM) === '1')) {
+    if (!isSearch(filter, setup.options.seasons) && !read?.understood && !everySeason) {
         setCache(Astro, playerCache(league));
         return page;
     }
