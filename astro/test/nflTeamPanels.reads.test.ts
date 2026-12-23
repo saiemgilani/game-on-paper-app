@@ -114,7 +114,7 @@ describe("retrieveTeamPassPlays('nfl')", () => {
         const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
             for (const answer of [
-                () => new Response('no', { status: 500 }),
+                () => new Response('upstream detail', { status: 500 }),
                 (side: 'off' | 'def') => (side === 'def' ? new Response('no', { status: 500 }) : real(side)),
                 (side: 'off' | 'def') => new Response(JSON.stringify({ ...JSON.parse(gz(`target-air-yards-nfl-2025-KC-${side}`)), next: '/v1/nfl/pbp?cursor=x' }), { status: 200 }),
                 // the other side's plays: rows that match nothing
@@ -126,6 +126,8 @@ describe("retrieveTeamPassPlays('nfl')", () => {
                 expect(plays.targetAir).toBeUndefined();
                 expect([plays.off.length, plays.def.length]).toEqual([584, 509]);
                 expect(errors).toHaveBeenCalled();
+                // the API's response body stays out of the logs
+                expect(errors.mock.calls.flat().join(' ')).not.toContain('upstream detail');
             }
         } finally { target.answer = real; errors.mockRestore(); }
     });

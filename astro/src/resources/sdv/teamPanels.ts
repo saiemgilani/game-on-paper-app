@@ -8,6 +8,7 @@ import { SPECIAL_TEAMS_COLUMNS, type SpecialTeamsRow } from '../../utils/special
 import { NFL_RATING_WEEK_COLUMNS, RATING_WEEK_COLUMNS, nflRatingWeeks, type RatingWeek } from '../../utils/ratingTrajectory';
 import { nflverseTeamAbbr } from '../../utils/teams';
 import { seasonRow } from './footballChecks';
+import { SDVRequestError } from './response';
 import { requestTable } from './transport';
 
 /**
@@ -128,7 +129,8 @@ export async function retrieveTeamPassPlays(season: number, teamId: string | num
     if ((league !== 'cfb' && league !== 'nfl') || !LEAGUES[league].sdvEnabled) return null;
     const team = targetDepth && league === 'nfl' ? nflverseTeamAbbr(teamId) : null;
     const airRead = team === null ? null : Promise.all([readTargetAirYards(season, 'posteam', team), readTargetAirYards(season, 'defteam', team)]).catch((e) => {
-        console.error(`ERROR while loading target air yards (${season} ${team}): ${e}`);
+        // the status, not the error itself: its message is the API's response body
+        console.error(`ERROR while loading target air yards (${season} ${team}): ${e instanceof SDVRequestError ? `status ${e.status}` : e}`);
         return null;
     });
     try {
