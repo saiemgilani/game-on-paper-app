@@ -2,7 +2,9 @@
  * Page-side step of the Form page (S1, 'form'): `/year/[year]/form`, the `/form` redirect and the `/nfl` twins. The year
  * check, the view from the URL, the read and the cache policy run in the page frontmatter while the response headers are
  * open; both leagues render components/leaderboards/FormPage.astro. The middleware 404s every path while the flag is off
- * (utils/form.ts isFormPath).
+ * (utils/form.ts isFormPath). Once 'gop-plus' is on it gates every one (utils/plus.ts isFormPlusPage) and this runs for a
+ * Plus viewer, or for the default view of a reader without Plus: both renders are no-store whatever is set here
+ * (withPreviewCacheGuard).
  */
 import type { AstroGlobal } from 'astro';
 import { retrieveFormRows } from '../resources/form';

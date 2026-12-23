@@ -54,7 +54,7 @@ export const football = {
 
     // ---- football and shared ----
     'usage-leaderboard': {
-        // this season: a reader without Plus (the job's) is redirected from any other season to it (utils/plus.ts usageTeaserDefault)
+        // this season: a reader without Plus (the job's) is redirected from any other season to it (utils/plus.ts plusTeaserDefault)
         leagues: ['cfb', 'nfl'], routes: ['/year/2026/players/usage', '/nfl/year/2026/players/usage'],
         // the college board also needs the season's FBS list (team_summaries): no list, no board
         reads: ['cfb/usage_players', 'cfb/team_summaries', 'nfl/usage_players'],
@@ -103,7 +103,8 @@ export const football = {
         reads: ['cfb/game_excitement', 'cfb/schedule', 'nfl/game_excitement', 'nfl/espn_schedule'], gates: ['owner-decision'], prs: [814],
     },
     'form': {
-        leagues: ['cfb', 'nfl'], routes: ['/year/2026/form', '/year/2026/form?view=improved&window=300-prev', '/nfl/year/2026/form', '/nfl/year/2026/form?unit=play&view=coldest'],
+        leagues: ['cfb', 'nfl'], // the default view only: a reader without Plus (the job's) is redirected from any other to it (utils/plus.ts plusTeaserDefault)
+        routes: ['/year/2026/form', '/nfl/year/2026/form'],
         reads: ['cfb/rolling_windows', 'cfb/team_summaries', 'nfl/rolling_windows', 'nfl/team_summaries'], gates: ['owner-decision'], prs: [865],
     },
     'rankings-analytics': {

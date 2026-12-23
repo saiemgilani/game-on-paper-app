@@ -54,6 +54,7 @@ const SURFACES: { what: string; base?: string[]; plus: (off: readonly string[]) 
     // basketball's (ACC-2026-0360): its own flag, and a league whose pages are live (with every league off each board is the 404)
     { what: 'basketball all-time boards', plus: page('/nba/all-time/players/pts', '/wbb/all-time/players/pts_pg'), off: ['bball-all-time'], words: /^the basketball career boards$/ },
     { what: 'basketball all-time boards, no league live', plus: page('/nba/all-time/players/pts'), off: ['nba', 'wnba', 'mbb', 'wbb'], words: /^the basketball career boards$/ },
+    { what: 'Form page', plus: page('/year/2026/form', '/nfl/year/2026/form', '/form'), off: ['form'], words: /^the Form page$/ },
     { what: 'Usage boards', plus: page('/year/2025/players/usage', '/nfl/year/2025/players/usage'), off: ['usage-leaderboard'], words: /^the player Usage boards$/ },
     // a section of the free college player page (utils/plus.ts isPlusPlayerPath), not a page the gate holds
     { what: 'college player WAR', plus: (off) => isPlusPlayerPath('/players/4433971', (f) => f !== 'player-pass-direction' && !off.includes(f)), off: ['cfb-player-war'], words: /^wins above replacement on college football player pages$/ },

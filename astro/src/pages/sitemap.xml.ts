@@ -14,12 +14,12 @@ import { hubPath } from '../utils/conferenceHub';
 import { PLUS_TEAM_BOARDS } from '../utils/plus';
 import { BBALL_ALL_TIME_CATEGORIES, BBALL_ALL_TIME_FLAG } from '../utils/bballAllTime';
 
-// Once 'gop-plus' is on, a crawler on a Plus board (the Usage boards too) gets the redirect to the Plus card, so the board leaves the sitemap;
+// Once 'gop-plus' is on, a crawler on a Plus board (the Usage boards and the Form page too) gets the redirect to the Plus card, so the board leaves the sitemap;
 // with 'plus-teasers' on too it gets the teaser, a 200 that can rank (utils/plus.ts plusTeaserPage), so the board stays
 const plusRedirects = (): boolean => FLAGS['gop-plus'] === 'on' && FLAGS['plus-teasers'] !== 'on';
 const plusGatesTeamBoard = (c: string): boolean => plusRedirects() && (PLUS_TEAM_BOARDS as readonly string[]).includes(c);
 // a Usage board while free; once 'gop-plus' is on, a crawler gets only this season's (the teaser is the default view, owner
-// 2026-12-12: another season redirects there, utils/plus.ts usageTeaserDefault)
+// 2026-12-12: another season redirects there, utils/plus.ts plusTeaserDefault)
 const usageInSitemap = (year: number): boolean => FLAGS['usage-leaderboard'] === 'on' && !plusRedirects() && year >= USAGE_FIRST_SEASON
     && (FLAGS['gop-plus'] !== 'on' || year === METRIC_YEAR);
 
@@ -163,7 +163,8 @@ function buildEntries(): SitemapEntry[] {
         // the champions page (S13) once its flag is public; a gated route 404s
         if (FLAGS['champions'] === 'on') out.push({ loc: lp('/history/champions'), lastmod: today, changefreq: 'monthly', priority: '0.5' });
         // the Form page (S1) once its flag is public: the season being played, the one that moves every week
-        if (FLAGS['form'] === 'on') out.push({ loc: lp(`/year/${METRIC_YEAR}/form`), lastmod: today, changefreq: 'daily', priority: '0.6' });
+        // (and the only one a teaser shows)
+        if (FLAGS['form'] === 'on' && !plusRedirects()) out.push({ loc: lp(`/year/${METRIC_YEAR}/form`), lastmod: today, changefreq: 'daily', priority: '0.6' });
         // the Team Leaders and Special Teams boards (ACC-2026-0450) once their flags are public; each opens on its all-time view, so out while Plus redirects
         if (FLAGS['special-teams-leaders'] === 'on' && !plusRedirects()) out.push({ loc: lp('/leaders/special-teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });
         if (FLAGS['team-leaders'] === 'on' && !plusRedirects()) out.push({ loc: lp('/leaders/teams'), lastmod: today, changefreq: 'weekly', priority: '0.6' });

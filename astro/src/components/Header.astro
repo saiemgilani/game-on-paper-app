@@ -104,7 +104,7 @@ const bball = football ? null : (() => {
                             {isFeaturePublic("form", Astro.locals) && (
                                 <Fragment>
                                     <h6 class="dropdown-header">Form</h6>
-                                    <li><a class="dropdown-item" href={carryAdminParams(lp(`/year/${METRIC_YEAR}/form`), Astro.url.search)} id="nav-form">Hottest &amp; Coldest</a></li>
+                                    <li><a class="dropdown-item" href={carryAdminParams(lp(`/year/${METRIC_YEAR}/form`), Astro.url.search)} id="nav-form">Hottest &amp; Coldest{pm(`/year/${METRIC_YEAR}/form`)}</a></li>
                                 </Fragment>
                             )}
                             <h6 class="dropdown-header">Standings</h6>

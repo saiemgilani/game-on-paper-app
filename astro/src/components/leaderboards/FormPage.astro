@@ -2,10 +2,13 @@
 /**
  * The Form page (S1, 'form'): /year/<y>/form and its /nfl twin. Built beside the head-coach boards (CoachLeaderboardPage
  * and CoachLeaderboardTable): every control is a plain <select> whose options are URLs, so no island, over one ranked
- * table. utils/form.ts picks, orders and labels the producer's rolling windows; nothing is computed here.
+ * table. utils/form.ts picks, orders and labels the producer's rolling windows; nothing is computed here. A Plus page
+ * (utils/plus.ts isFormPlusPage): a reader without Plus gets the default view's first rows and the Plus card
+ * ('plus-teasers'), with the controls off, since every other view redirects there (middleware.ts plusTeaserDefault).
  */
 import GenericPage, { type PageBreadcrumb } from "../../layouts/GenericPage.astro";
 import TeamLogoPicture from '../TeamLogoPicture.astro';
+import PlusTeaser from "../plus/PlusTeaser.astro";
 import PlayerLink from "../player/PlayerLink.astro";
 import type { FormParams } from "../../routes/form";
 import { SELECT_NAV, carryAdminParams } from "../../utils/adminView";
@@ -16,7 +19,8 @@ import {
 } from "../../utils/form";
 import { LEAGUES, leaguePath } from "../../utils/league";
 import { cleanTextForTeam, formatRank } from "../../utils/misc";
-import { datasetJsonLd } from "../../utils/seo";
+import { PLUS_TEASER_ROWS, teaserCutsBoard } from "../../utils/plus";
+import { datasetJsonLd, plusTeaserJsonLd } from "../../utils/seo";
 
 type Props = FormParams;
 const { league, season, state, rows, activeOnly } = Astro.props;
@@ -30,7 +34,11 @@ const isTeam = unit.entity === 'team';
 const noun = isTeam ? 'plays' : unit.label.toLowerCase();
 
 const { top, bottom } = formRows(activeOnly ? activeRows(league, rows ?? []) : rows ?? [], state.view, state.basis);
-const entries = [...top, ...(bottom.length > 0 ? [null] : []), ...bottom];
+const board = [...top, ...(bottom.length > 0 ? [null] : []), ...bottom];
+// without Plus: the default view only, cut to its first rows unless it is no longer than they are
+const defaultOnly = Astro.locals.plusTeaser === true;
+const teaser = defaultOnly && teaserCutsBoard(board.length);
+const entries = teaser ? board.slice(0, PLUS_TEASER_ROWS) : board;
 // the producer ranks the change on the previous window only, and on Most Improved the order already says it
 const showChangeRank = state.basis === 'prev' && state.view !== 'improved';
 const columns = 5 + (isTeam ? 0 : 1) + (showChangeRank ? 1 : 0);
@@ -64,32 +72,32 @@ const dataset = datasetJsonLd({ name: title, description, url: pageUrl, season, 
 const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${season}/team/${id}`), Astro.url.search);
 ---
 
-<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[dataset]} canonicalPath={pageUrl}>
+<GenericPage title={`${title} | Game on Paper`} subtitle={description} description={description} slug={pageUrl} breadcrumbs={breadcrumbs} jsonLd={[teaser ? plusTeaserJsonLd(dataset) : dataset]} canonicalPath={pageUrl}>
     <div class="container" data-flag="form">
         <div class="row mb-3">
             <div class="col-12">
                 <h1 class="fs-3 m-0">{h1}</h1>
                 <p class="m-0 mb-2 text-muted text-small">{cfg.pool} {isTeam ? 'offenses' : 'players'} with {needs}.{through && ` Through ${through}.`} A window can reach back into earlier seasons.</p>
                 <div class="d-flex flex-wrap gap-2" id="form-controls">
-                    <select id="form-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV}>
+                    <select id="form-season" class="form-select form-select-md w-auto" aria-label="Season" onchange={SELECT_NAV} disabled={defaultOnly}>
                         {/* each season opens on its own default of who is shown */}
                         {seasons.map((y) => <option value={formHref(league, y, { ...state, active: null })} selected={y === season}>{y}</option>)}
                     </select>
-                    <select id="form-view" class="form-select form-select-md w-auto" aria-label="View" onchange={SELECT_NAV}>
+                    <select id="form-view" class="form-select form-select-md w-auto" aria-label="View" onchange={SELECT_NAV} disabled={defaultOnly}>
                         {keys(FORM_VIEWS).map((v: FormView) => <option value={at({ view: v })} selected={v === state.view}>{FORM_VIEWS[v]}</option>)}
                     </select>
-                    <select id="form-unit" class="form-select form-select-md w-auto" aria-label="Plays counted" onchange={SELECT_NAV}>
+                    <select id="form-unit" class="form-select form-select-md w-auto" aria-label="Plays counted" onchange={SELECT_NAV} disabled={defaultOnly}>
                         {keys(FORM_UNITS).map((u: FormUnit) => <option value={at({ unit: u, windowN: windowFor(u, windowN) })} selected={u === state.unit}>{FORM_UNITS[u].label}</option>)}
                     </select>
-                    <select id="form-metric" class="form-select form-select-md w-auto" aria-label="Metric" onchange={SELECT_NAV}>
+                    <select id="form-metric" class="form-select form-select-md w-auto" aria-label="Metric" onchange={SELECT_NAV} disabled={defaultOnly}>
                         {keys(FORM_METRICS).map((m: FormMetric) => <option value={at({ metric: m })} selected={m === state.metric}>{FORM_METRICS[m].label}</option>)}
                     </select>
-                    <select id="form-window" class="form-select form-select-md w-auto" aria-label="Window" onchange={SELECT_NAV}>
+                    <select id="form-window" class="form-select form-select-md w-auto" aria-label="Window" onchange={SELECT_NAV} disabled={defaultOnly}>
                         {windows.flatMap((n) => keys(FORM_BASES).map((b: FormBasis) => (
                             <option value={at({ windowN: n, basis: b })} selected={n === windowN && b === state.basis}>Last {n} vs {FORM_BASES[b].label(n)}</option>
                         )))}
                     </select>
-                    <select id="form-active" class="form-select form-select-md w-auto" aria-label="Who is shown" onchange={SELECT_NAV}>
+                    <select id="form-active" class="form-select form-select-md w-auto" aria-label="Who is shown" onchange={SELECT_NAV} disabled={defaultOnly}>
                         <option value={at({ active: true })} selected={activeOnly}>{asOf ? `Played in Last ${activeDays(league, asOf)} Days` : 'Played Lately'}</option>
                         <option value={at({ active: false })} selected={!activeOnly}>Everyone</option>
                     </select>
@@ -122,7 +130,7 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
                                 const delta = r[basis.delta];
                                 // The divider between top and bottom has no logo.
                                 const rowIndex = index > top.length ? index - 1 : index;
-                                const logo = <TeamLogoPicture league={league} id={r.team_id} size={20} class={isTeam ? 'me-2' : 'me-md-2'} lazy={rowIndex >= 10} />;
+                                const logo = <TeamLogoPicture league={league} id={r.team_id} size={20} small class={isTeam ? 'me-2' : 'me-md-2'} lazy={rowIndex >= 10} />;
                                 return (
                                     <tr data-entity={r.entity_id}>
                                         <td class="text-right text-nowrap numeral">{formatRank(pos)}</td>
@@ -145,4 +153,5 @@ const teamHref = (id: string) => carryAdminParams(leaguePath(league, `/year/${se
             </div>
         </div>
     </div>
+    {teaser && <PlusTeaser rest={`the rest of the ${season} form rankings and every view`} />}
 </GenericPage>

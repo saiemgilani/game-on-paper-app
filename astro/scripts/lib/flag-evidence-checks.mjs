@@ -125,7 +125,9 @@ function entitlementGated(route) {
         // the game finder of every league (src/utils/plus.ts isGameFinderPage)
         || /^(\/(nfl|nba|wnba|mbb|wbb))?\/games\/find$/.test(path)
         // the season Usage boards from 2005, USAGE_FIRST_SEASON (src/utils/plus.ts isUsageBoardPage; test/flagEvidenceChecks.test.ts pins it)
-        || Number(/^(?:\/nfl)?\/year\/(\d{4})\/players\/usage$/.exec(path)?.[1] ?? 0) >= 2005;
+        || Number(/^(?:\/nfl)?\/year\/(\d{4})\/players\/usage$/.exec(path)?.[1] ?? 0) >= 2005
+        // the Form page (src/utils/plus.ts isFormPlusPage), every season and the /form index
+        || /^(\/nfl)?(\/year\/\d{4})?\/form$/.test(path);
     return (pro && !OPEN_PRO_PATHS.includes(path)) || plus || plusPage;
 }
 

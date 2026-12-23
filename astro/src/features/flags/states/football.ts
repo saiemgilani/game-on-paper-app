@@ -140,7 +140,9 @@ export const football = {
     // Hottest, Most Improved (then the biggest drops) or Coldest, against the window before, their form entering the season
     // or their career. Every value is the producer's (rolling_windows, full windows only); a change within one standard
     // error is gray (utils/form.ts). Gated in middleware (isFormPath). The Leaderboards menu lists the page and the sitemap
-    // carries it only once the flag is public, so preview renders keep main's bytes. Off: every path is the site's 404.
+    // carries it only once the flag is public, so preview renders keep main's bytes. A Plus page once 'gop-plus' is on (owner
+    // 2026-12-23): utils/plus.ts isFormPlusPage, and a reader without Plus gets the 'plus-teasers' teaser of the default view.
+    // Off: every path is the site's 404.
     'form': 'preview',
     // League small multiples (S11): /charts/league and /nfl/charts/league draw every team in a conference
     // (or an NFL division) as a small EPA/play-by-week chart, offense, defense or net, all on one scale, and a press enlarges
