@@ -40,6 +40,13 @@ describe('the URL', () => {
         expect(finderSetup('team', 'nfl').options.seasons[0]).toBe(2002);
     });
 
+    test('every number a form can send is kept: a 0, an exponent, many digits', () => {
+        for (const [raw, value] of [['0', 0], ['-0', 0], ['0.12345', 0.12345], ['1e3', 1000], ['12345678', 12345678], ['.5', 0.5], ['1e300', 1e9], ['-99999999999', -1e9]] as const) {
+            expect(parse(`stat1=pass_epa&val1=${raw}`).conditions, raw).toEqual([{ stat: 'pass_epa', op: 'min', value }]);
+        }
+        expect(parse('pass_yards=3000&rush_yards=0').conditions[1]).toEqual({ stat: 'rush_yards', op: 'min', value: 0 });
+    });
+
     test('a search\'s link reads back as the same search', () => {
         for (const [q, kind, league] of [[CFB_PASS, 'player', 'cfb'], [CFB_RB, 'player', 'cfb'], [NFL_TE, 'player', 'nfl'], [CFB_TEAMS, 'team', 'cfb'], [NFL_NORTH, 'team', 'nfl'], [`${CFB_PASS}&sort=season&dir=asc`, 'player', 'cfb']] as const) {
             const { options } = finderSetup(kind, league);
@@ -265,10 +272,10 @@ describe('the pages', () => {
 });
 
 describe('the download', () => {
-    const get = async (kind: FinderKind, league: string, query: string, locals: object = { preview: true, plus: { email: 'a@example.com' } }) => {
+    const get = async (kind: FinderKind, league: string, query: string, locals: object = { preview: true, plus: { email: 'a@example.com' } }, method = 'GET') => {
         const { GET } = kind === 'player' ? await import('../src/pages/plus/export/[league]/player-seasons.csv') : await import('../src/pages/plus/export/[league]/team-seasons.csv');
         const url = new URL(`https://gameonpaper.com/plus/export/${league}/${kind}-seasons.csv?${query}`);
-        const res = await GET({ params: { league }, locals, url, request: new Request(url) } as any) as Response;
+        const res = await GET({ params: { league }, locals, url, request: new Request(url, { method }) } as any) as Response;
         return { status: res.status, headers: res.headers, text: await res.text() };
     };
 
@@ -304,5 +311,33 @@ describe('the download', () => {
         expect(h.refunds).toBe(2);
         h.env.FINDER_RATE = { limit: async () => ({ success: false }) };
         expect((await get('player', 'cfb', CFB_PASS)).status).toBe(429);
+    });
+
+    test('a HEAD reads nothing and spends no file', async () => {
+        h.claim = 'over';
+        const r = await get('player', 'cfb', CFB_PASS, undefined, 'HEAD');
+        expect([r.status, r.text, r.headers.get('content-type')]).toEqual([200, '', 'text/csv; charset=utf-8']);
+        expect(requests).toHaveLength(0);
+        expect((await get('player', 'cfb', CFB_PASS, { preview: true }, 'HEAD')).status).toBe(403);
+    });
+
+    test('an earlier answer is not saved as a file; a part-checked one says so', async () => {
+        api.stale = true;
+        const old = await get('team', 'cfb', CFB_TEAMS);
+        expect([old.status, old.text]).toEqual([503, 'Search is busy right now. Try again in a minute.']);
+        expect(h.refunds).toBe(1);
+        api.stale = false;
+        vi.resetModules();
+        // the real reads, cut short: a recorded answer of 5,000 seasons is too big to keep
+        vi.doMock('../src/features/seasonFinder/data', async (orig) => {
+            const real = await orig<typeof import('../src/features/seasonFinder/data')>();
+            return { ...real, runSeasonFinder: async (...a: Parameters<typeof real.runSeasonFinder>) => ({ ...await real.runSeasonFinder(...a), total: null, checked: 5000 }) };
+        });
+        try {
+            expect((await get('team', 'cfb', CFB_TEAMS)).headers.get('content-disposition')).toBe('attachment; filename="gop-cfb-team-seasons-first-5000-checked.csv"');
+            const none = await get('player', 'cfb', 'stat1=pass_yards&val1=9000');
+            expect([none.status, none.text]).toEqual([404, 'None of the first 5,000 seasons match. Set a stat or narrow the seasons to reach the rest.']);
+            expect(h.refunds).toBe(2);
+        } finally { vi.doUnmock('../src/features/seasonFinder/data'); vi.resetModules(); }
     });
 });

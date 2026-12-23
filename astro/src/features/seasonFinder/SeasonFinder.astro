@@ -189,7 +189,7 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
           {rows.length === 0 ? `No ${noun} matches${query}.`
             : result.total !== null ? (<Fragment><span class="fw-bold numeral">{count(result.total)}</span> {plural(result.total)}{query}, {order}.{result.total > rows.length && ` Showing the first ${count(rows.length)}.`}</Fragment>)
             : (<Fragment>The {capped ? '' : 'first '}<span class="fw-bold numeral">{count(rows.length)}</span> {plural(rows.length)} found{query}, {order}.</Fragment>)}
-          {Astro.locals.plus && rows.length > 0 && (<Fragment> <a href={`/plus/export/${league}/${kind}-seasons.csv${search}`} id="season-finder-csv" download>{(result.total ?? 0) > FINDER_READ_ROWS ? `Download CSV (first ${count(FINDER_READ_ROWS)})` : 'Download CSV'}</a></Fragment>)}
+          {Astro.locals.plus && rows.length > 0 && (<Fragment> <a href={`/plus/export/${league}/${kind}-seasons.csv${search}`} id="season-finder-csv" download>{(result.total ?? 0) > FINDER_READ_ROWS ? `Download CSV (first ${count(FINDER_READ_ROWS)})` : result.checked !== null ? `Download CSV (checks the first ${count(FINDER_READ_ROWS)} seasons)` : 'Download CSV'}</a></Fragment>)}
         </p>
         {capped && (<p class="small text-muted mb-1" id="season-finder-capped">Only the first {count(FINDER_READ_ROWS)} seasons in this order were checked. Set a stat or narrow the seasons to reach the rest.</p>)}
         {early && (<p class="small text-muted mb-1" id="season-finder-positions">College rosters list few positions before 2014, so most earlier players are missing from a search by position.</p>)}
@@ -239,7 +239,7 @@ const wide = { player: 'max-width: 11rem', team: 'max-width: 14rem' }[kind];
         ? (nfl ? ' Totals are from regular season games.' : ' Totals are from all games, postseason included.')
         : (nfl ? ' Numbers are from regular season games.' : ' Numbers are from FBS vs FBS games, postseason included.')}
       {player
-        ? ' Position and conference are the ones listed for that season; a player with no listed position is left out of a search by position.'
+        ? ' Conference is the team\'s that season. Position is from the player\'s latest roster, so a player who switched is under the later one, and a player with none listed is left out of a search by position.'
         : ' A rate is a percentage, so 45 means 45%. EPA and success rates are not adjusted for opponent, except where the stat says adjusted.'}
       {' '}The list shows up to {FINDER_PAGE_ROWS} seasons. Data from <a href="https://www.sportsdataverse.org">Sportsdataverse</a>.
     </p>

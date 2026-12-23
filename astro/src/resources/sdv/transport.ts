@@ -470,7 +470,8 @@ export async function requestSDVGraphQL<T>(document: string, variables: Record<s
             ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
         }, deadline);
         const raw = await res.text();
-        if (!res.ok) throw new SDVRequestError(res.status, endpoint, raw);
+        // callers log the error: enough of the body to name the fault, not a whole error page
+        if (!res.ok) throw new SDVRequestError(res.status, endpoint, raw.slice(0, 300));
         const data = decodeBody(parseJSON(raw, endpoint), endpoint);
         await Promise.all([
             safeCachePut(env.SDV_API_CACHE, cacheKey, raw, cacheTTL),

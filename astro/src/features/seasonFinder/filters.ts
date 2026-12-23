@@ -78,7 +78,7 @@ export const TEAM_STATS: Record<string, FinderStat> = {
     epa_margin: { label: 'EPA/Play Margin', title: 'EPA per play, offense minus defense', group: 'Overall', field: 'epaPerPlayMargin', digits: 3 },
     success_margin: { label: 'SR% Margin', title: 'Success rate, offense minus defense, in percentage points', group: 'Overall', field: 'successRateMargin', digits: 1, ...PCT },
     deserved_wins: { label: 'Deserved Wins', title: "Games the team's play earned, by the model", group: 'Overall', field: 'deservedWins', digits: 1 },
-    turnover_luck: { label: 'TO Luck', title: 'Turnover luck: turnover margin above what was expected', group: 'Overall', field: 'turnoverLuck', digits: 1 },
+    turnover_luck: { label: 'TO Luck (pts/G)', title: 'Turnover luck: points per game from turnovers above what was expected', group: 'Overall', field: 'turnoverLuck', digits: 1 },
     epa_margin_rank: { label: 'Margin Rank', title: 'Rank in EPA per play margin that season', group: 'Overall', field: 'epaPerPlayMarginRank', digits: 0, low: true },
     off_epa_rank: { label: 'Off EPA Rank', title: 'Rank in offensive EPA per play that season', group: 'Overall', field: 'offenseEpaPerPlayRank', digits: 0, low: true },
     def_epa_rank: { label: 'Def EPA Rank', title: 'Rank in defensive EPA per play that season', group: 'Overall', field: 'defenseEpaPerPlayRank', digits: 0, low: true },
@@ -162,10 +162,12 @@ export interface SeasonFinderFilter {
     dir: 'asc' | 'desc';
 }
 
-const NUMBER_RE = /^-?(\d{1,6}(\.\d{0,4})?|\.\d{1,4})$/;
+/** What a number input can send, exponent included. Past a billion either way no stat reaches it, and the API's whole numbers end soon after. */
+const NUMBER_RE = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d{1,3})?$/i;
+const LIMIT = 1_000_000_000;
 const number = (raw: string | null): number | null => {
     const v = raw?.trim() ?? '';
-    return NUMBER_RE.test(v) ? Number(v) + 0 : null;
+    return NUMBER_RE.test(v) ? Math.min(Math.max(Number(v), -LIMIT), LIMIT) + 0 : null;
 };
 const own = <T extends object>(o: T, k: string | null): k is Extract<keyof T, string> => k !== null && Object.hasOwn(o, k);
 
@@ -189,8 +191,8 @@ export function parseSeasonFinder(q: URLSearchParams, { kind, league, seasons, t
         if (!conditions.some((c) => c.stat === stat && c.op === op)) conditions.push({ stat, op, value });
     };
     for (const i of SLOTS) add(q.get(`stat${i}`), q.get(`op${i}`) === 'max' ? 'max' : 'min', number(q.get(`val${i}`)));
-    // Season Search's own links: `?pass_yards=3000`; it dropped a 0
-    if (kind === 'player') for (const key of Object.keys(STAT_FILTERS)) if (q.has(key)) add(key, 'min', number(q.get(key)) || null);
+    // Season Search's own links: `?pass_yards=3000`
+    if (kind === 'player') for (const key of Object.keys(STAT_FILTERS)) if (q.has(key)) add(key, 'min', number(q.get(key)));
 
     const first = seasons[0], last = seasons[seasons.length - 1];
     const season = (raw: string | null, fallback: number) => (raw && seasons.includes(Number(raw)) ? Number(raw) : fallback);
@@ -267,5 +269,5 @@ export function finderVariables(f: SeasonFinderFilter, kind: FinderKind, league:
 /** A condition in words: "Pass Yds at least 3,000". */
 export function conditionText({ stat, op, value }: FinderCondition, stats: Record<string, FinderStat>): string {
     const s = stats[stat];
-    return `${s.label} at ${op === 'min' ? 'least' : 'most'} ${value.toLocaleString('en-US', { maximumFractionDigits: 4 })}${s.pct ? '%' : ''}`;
+    return `${s.label} at ${op === 'min' ? 'least' : 'most'} ${value.toLocaleString('en-US', { maximumFractionDigits: 10 })}${s.pct ? '%' : ''}`;
 }

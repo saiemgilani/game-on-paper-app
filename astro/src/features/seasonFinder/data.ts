@@ -3,8 +3,9 @@
  * document each, with the whitelisted variables filters.ts builds. Server-side only: the API key never reaches the page.
  *
  * `playerSeasons` has no position and no conference filter, so those two are applied here after the read: the position from
- * each player's roster entry, the conference from the league's team seasons (a team's conference that season, so 2023 Oregon is
- * Pac-12 and 2024 Oregon is Big Ten). Such a search reads up to FINDER_READ_ROWS seasons in the sort's order and stops once
+ * each player's latest roster entry (the API's `player` link; about 1 college player in 22 changed position group),
+ * the conference from the league's team seasons (a team's conference that season, so 2023 Oregon is Pac-12 and 2024 Oregon is
+ * Big Ten). Such a search reads up to FINDER_READ_ROWS seasons in the sort's order and stops once
  * the page is full; `checked` says how far it got when that was not to the end.
  */
 import { requestSDVGraphQL, type GraphQLResult } from '../../resources/sdv';
