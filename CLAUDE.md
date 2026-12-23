@@ -316,7 +316,9 @@ again if a page still shows the old markup):
   generation is out, and packs-backfill.yml once a `--stale` pass that built a copy
   stops. A deploy purge that did not succeed is retried by the next deploy; a
   backfill one that failed or was skipped (a dropped session, 255) is not: run it
-  by hand then.
+  by hand then. A change to how the Worker shapes the box scores (`shapeProcessedGame`
+  in `resources/python.ts`, `withoutUsageSections`) moves the digest too, so it needs
+  the purge by hand: `test/leanGameHtml.test.ts` pins the digest and fails on one.
 - `'static-wp-line'` (on since 2026-12-23): a promotion or demotion reaches cached
   finals only through the purge. Until then a cached page keeps the head it was
   rendered with; the chart reads `staticHead` from that page's own props, so either

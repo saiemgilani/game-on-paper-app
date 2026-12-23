@@ -15,12 +15,16 @@ import { PAGE_CACHE_TAG } from '../src/utils/pageCacheTag';
 // 'lean-game-html' (public since 2026-12-23): a settled final's Team Stats island gets the Game box, the span keys and the ranked
 // percentile columns; the other spans come from spans.json. 401729745 (2024) is a settled final.
 const GAME_ID = 401729745;
-const apiPayload = gunzipSync(readFileSync(new URL('./fixtures/game-401729745.json.gz', import.meta.url))).toString();
+const NFL_ID = 401772944;
+const fixture = (file: string) => gunzipSync(readFileSync(new URL(`./fixtures/${file}`, import.meta.url))).toString();
+const apiPayload = fixture('game-401729745.json.gz');
+const nflPayload = fixture('game-401772944-nfl.json.gz');
 vi.mock('../src/utils/telemetry', async (orig) => ({
     ...(await orig<typeof import('../src/utils/telemetry')>()),
     wrappedFetch: async (url: string) => {
-        if (!String(url).includes(`/cfb/${GAME_ID}/process`)) throw new Error(`unexpected fetch in test: ${url}`);
-        return new Response(apiPayload, { status: 200, headers: { 'content-type': 'application/json' } });
+        const body = String(url).includes(`/cfb/${GAME_ID}/process`) ? apiPayload : String(url).includes(`/nfl/${NFL_ID}/process`) ? nflPayload : null;
+        if (body === null) throw new Error(`unexpected fetch in test: ${url}`);
+        return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
     },
 }));
 // a ladder with every column the Data API serves, so the trim has something to drop
@@ -180,6 +184,46 @@ describe('the Team Stats island', () => {
         const off = await page({ league: 'cfb', preview: true, flagOverrides: { 'lean-game-html': false } });
         expect(off.length - on.length).toBeGreaterThan(300_000);
     }, 120_000);
+});
+
+describe('a public visitor, page to spans.json', () => {
+    for (const league of ['cfb', 'nfl'] as const) {
+        test(`[${league}] the page's own spansUrl answers every span it left out, stored as the page is`, async () => {
+            const id = league === 'nfl' ? NFL_ID : GAME_ID;
+            const prefix = league === 'nfl' ? '/nfl' : '';
+            const { retrieveProcessedGame } = await import('../src/resources/python');
+            const read: any = await retrieveProcessedGame(id, 30, league);
+            const all = read.advBoxScoreSpans.all;
+            read.advBoxScoreSpans = { q1: { ...structuredClone(all), marker: 'q1' }, h1: { ...structuredClone(all), marker: 'h1' }, all };
+            const { default: GamePage } = await import('../src/components/game/GamePage.astro');
+            const html = await container.renderToString(GamePage, { props: { id, game: read }, request: new Request(`https://gameonpaper.com${prefix}/game/${id}`), locals: { league } as any });
+            const spansUrl = teamStatsProps(html).spansUrl[1];
+            expect(spansUrl).toMatch(new RegExp(`^${prefix}/game/${id}/spans\\.json\\?gen=${GEN}&h=[0-9a-f]{12}$`));
+            const { gameSpansRoute } = await import('../src/routes/gameSpans');
+            const sets: any[] = [];
+            const saved = processed.game;
+            processed.game = read;
+            try {
+                const res = await gameSpansRoute(league)({ params: { id: String(id) }, locals: { league }, url: new URL(spansUrl, 'https://gameonpaper.com'), cache: { set: (v: unknown) => sets.push(v) } } as any);
+                expect(res.status).toBe(200);
+                expect(Object.keys(await res.json() as object)).toEqual(['q1', 'h1']);
+                expect(sets[0].tags).toContain('game-completed');
+            } finally {
+                processed.game = saved;
+            }
+        }, 60_000);
+
+        // A saved final names the digest of the spans as THIS code shapes them (resources/python.ts shapeProcessedGame,
+        // utils/usage.ts withoutUsageSections). If this fails, the shaping changed: every final saved before the deploy
+        // would answer 409 to a span pick for up to a year. Update the digest, and run purge-game-cache with
+        // tags=game-completed once that deploy is out (CLAUDE.md, Feature flags). A re-recorded fixture moves it too,
+        // and needs no purge.
+        test(`[${league}] the shaped box score still has the digest saved pages were built with`, async () => {
+            const { retrieveProcessedGame } = await import('../src/resources/python');
+            const read: any = await retrieveProcessedGame(league === 'nfl' ? NFL_ID : GAME_ID, 30, league);
+            expect(await spansDigest(JSON.stringify(withoutUsageSections({ all: read.advBoxScoreSpans.all })))).toBe(league === 'nfl' ? '6ea6877a9e72' : '57955378ca2f');
+        });
+    }
 });
 
 describe('spans.json', () => {

@@ -131,6 +131,8 @@ export async function retrieveProcessedGame(gameId: string | number, cacheTTL: n
     return pbp;
 }
 
+// saved finals name a digest of the box scores as this leaves them (utils/leanGameHtml.ts): changing that needs a purge
+// (CLAUDE.md, Feature flags; test/leanGameHtml.test.ts pins it)
 function shapeProcessedGame(processed: ProcessedGame): ProcessedGame {
     const pbp: ProcessedGame = {
         ...processed,

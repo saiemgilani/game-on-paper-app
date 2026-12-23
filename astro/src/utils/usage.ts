@@ -34,6 +34,7 @@ export function hasSituationalSplits(box: Partial<ProcessedBoxScore> | null | un
  * to every window, but only the full-game box renders them; the windowed boxes
  * are serialized into the SituationalSection island's props, where those rows
  * were pure page weight (+86 KB gzipped on an NFL game in PR #252's evidence).
+ * Saved finals name a digest of what this returns (utils/leanGameHtml.ts): changing it needs a purge (CLAUDE.md, Feature flags).
  */
 export function withoutUsageSections<T extends object>(spans: Record<string, T> | null | undefined): Record<string, T> {
     const out: Record<string, T> = {};
