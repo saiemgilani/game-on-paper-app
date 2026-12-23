@@ -4,7 +4,8 @@
 // re-captured once for the Nov 17 decisions (#394: Bracketology under the Header's Tools, the held snapshot's
 // "final projection" label); nothing else in it moved. Its container later gained data-flag="bball-bracketology" (the evidence
 // manifest's root, utils/flagEvidence.ts). The December image optimization changed only the 219 logo URLs and
-// added lazy loading to the 136 bracket slots. The rest of the original capture remains byte-for-byte intact.
+// added lazy loading to the 136 bracket slots. The 83 dark picture URLs use the same parameter order as the bracket.
+// The rest of the original capture remains byte-for-byte intact.
 import { renderLocals } from './helpers/renderLocals';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';

@@ -146,6 +146,11 @@ describe('BracketologyRoute', () => {
         expect(early).toContain('Bracketology, 2025-26 latest projection</h1>');
         expect(early).not.toContain('final projection');
         const [graphic] = html.split('bracket-table');
+        // The field's picture sources and the bracket's dark CSS must not request the same logo twice.
+        const dark = [...html.matchAll(/srcset="([^"]+500-dark[^"]+)"/g)].map(m => m[1].replaceAll('&amp;', '&'));
+        expect(dark.length).toBeGreaterThan(0);
+        expect(dark.every(url => url.endsWith('&h=120&w=120'))).toBe(true);
+        expect(dark.some(url => html.includes(`content: url('${url}')`))).toBe(true);
         const slots = graphic.match(/<img [^>]*class="team-logo-[^>]+>/g) ?? [];
         expect(slots.length).toBeGreaterThan(0);
         for (const img of slots) {
