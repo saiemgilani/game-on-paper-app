@@ -1,8 +1,16 @@
 {
+ "servedVersions": {
+  "/nba/game/401909834": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/mbb/game/401920536": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "bball-game-info",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "BB-G42's Game info on /<league>/game/[id], pregame, live and final: the officiating crew with each official's season profile (official_seasons, BB-D34) against the league's games-weighted average, and availability: the pros' injury report (ESPN's, pregame and live; the day's espn_injuries snapshot for a final) and the box's DNPs with their reasons. Off: no read, and the pregame and game pages are today's.",
  "manifest": {
@@ -44,7 +52,7 @@
      "read": "nba_stats/official_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:01:28.862704+00:00",
+     "ingested_at": "2026-12-22T16:01:56.090305+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -52,7 +60,7 @@
      "read": "wnba_stats/official_seasons",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T16:02:41.199914+00:00",
+     "ingested_at": "2026-12-22T16:03:26.994998+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -60,7 +68,7 @@
      "read": "mbb/official_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:06:38.886624+00:00",
+     "ingested_at": "2026-12-22T16:08:44.851585+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -68,7 +76,7 @@
      "read": "wbb/official_seasons",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:10:37.428666+00:00",
+     "ingested_at": "2026-12-22T16:14:19.692187+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -76,7 +84,7 @@
      "read": "nba/officials",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:05:45.857623+00:00",
+     "ingested_at": "2026-12-22T15:08:05.237498+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -92,7 +100,7 @@
      "read": "mbb/officials",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:03:19.821090+00:00",
+     "ingested_at": "2026-12-22T15:05:18.678283+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -100,7 +108,7 @@
      "read": "wbb/officials",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:21:45.381148+00:00",
+     "ingested_at": "2026-12-22T15:24:20.190141+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -108,7 +116,7 @@
      "read": "nba/espn_injuries",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:05:43.428163+00:00",
+     "ingested_at": "2026-12-22T15:08:02.844718+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -116,7 +124,7 @@
      "read": "wnba/espn_injuries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T15:24:13.634821+00:00",
+     "ingested_at": "2026-12-22T15:28:27.490528+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -125,7 +133,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/game/401909834",
@@ -133,13 +141,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/nba/game/401909834",
@@ -147,13 +149,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -161,13 +157,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -175,32 +165,26 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/game/401909834: CLS 0.000, LCP 5086 ms; /mbb/game/401920536: CLS 0.000, LCP 3148 ms",
+   "status": "warn",
+   "reason": "/nba/game/401909834: CLS 0.000, LCP 3128 ms; /mbb/game/401920536: CLS 0.000, LCP 3062 ms",
    "routes": [
     {
      "route": "/nba/game/401909834",
-     "cls": 0.000007224264550159739,
-     "lcp_ms": 5085.981000000002,
+     "cls": 0,
+     "lcp_ms": 3128.1354,
      "runs": 3,
-     "cls_observed": 0.0003227095699652541,
-     "status": "fail"
+     "cls_observed": 0.000005140184493747981,
+     "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 3147.979799999999,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3062.0879999999997,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -224,20 +208,21 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
     470,
-    613
+    613,
+    947
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",
@@ -294,6 +279,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "38f19ca77618010e0de0af7df9532488c69fe00625e430288fd53d2345b98a42"
+ "automated_state": "passing",
+ "verdict_digest": "45cd66a9d20efff258714f28994862f7860739c1d1eb7b0d2998496f6747cbea"
 }

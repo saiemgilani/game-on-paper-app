@@ -1,8 +1,19 @@
 {
+ "servedVersions": {
+  "/nba/team/1610612738?season=2027#trend": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/mbb/team/150?season=2027#trend": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/mbb/team/150?season=2027&trend=d1#trend": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "bball-team-trend",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "ACC-2026-0067: the trend board and the starting-five split on /<league>/team/[id], inside 'bball-team-season'. The board plots every team's win% against its margin per game with the producer's Pythagorean expectation (team_luck, BB-D22; college shows the team's conference, ?trend=d1 all of Division I); the split, under the Rotation strip (so with 'bball-schedule-context' on too), is the team's possession-weighted ratings before and after its latest starting-five change, with the season's changes on expand. Off: no team_luck read, and neither panel renders.",
  "manifest": {
@@ -43,7 +54,7 @@
      "read": "nba_stats/team_luck",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:00:08.076857+00:00",
+     "ingested_at": "2026-12-22T16:00:16.406311+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -51,7 +62,7 @@
      "read": "wnba_stats/team_luck",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T16:01:56.977102+00:00",
+     "ingested_at": "2026-12-22T16:02:32.805994+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -59,7 +70,7 @@
      "read": "mbb/team_luck",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:03:20.842495+00:00",
+     "ingested_at": "2026-12-22T16:04:17.972367+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -67,7 +78,7 @@
      "read": "wbb/team_luck",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:07:26.813082+00:00",
+     "ingested_at": "2026-12-22T16:09:46.392972+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -76,7 +87,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x10, not counted)",
+   "reason": "6 loads clean (6 loads reported ResizeObserver loop completed with undelivered notifications. x7, not counted)",
    "loads": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
@@ -88,7 +99,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -116,7 +127,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -144,7 +155,7 @@
      "notices": [
       {
        "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 2
+       "count": 1
       }
      ]
     },
@@ -166,28 +177,28 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 2878 ms; /mbb/team/150?season=2027#trend: CLS 0.000, LCP 2616 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2732 ms",
+   "reason": "/nba/team/1610612738?season=2027#trend: CLS 0.000, LCP 2873 ms; /mbb/team/150?season=2027#trend: CLS 0.000, LCP 2610 ms; /mbb/team/150?season=2027&trend=d1#trend: CLS 0.000, LCP 2605 ms",
    "routes": [
     {
      "route": "/nba/team/1610612738?season=2027#trend",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2878.0554,
+     "lcp_ms": 2872.618892600152,
      "runs": 3,
-     "cls_observed": 0.00033688523501441845,
+     "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027#trend",
-     "cls": 0,
-     "lcp_ms": 2615.555699999999,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2610.0352000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/mbb/team/150?season=2027&trend=d1#trend",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2731.541000000001,
+     "cls": 0,
+     "lcp_ms": 2604.5583000000006,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -205,8 +216,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -219,7 +230,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",

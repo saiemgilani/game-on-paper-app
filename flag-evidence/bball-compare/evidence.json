@@ -1,8 +1,16 @@
 {
+ "servedVersions": {
+  "/nba/players/compare?ids=1629008,1641730&season=2026": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/nba/players/1629029?season=2027": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "bball-compare",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "Basketball player compare (BB-G13) inside each league's flag: /<league>/players/compare?ids=a,b&season=N, football's compare page ('player-compare', #359) with up to four cards of the Impact, Value and shooting rows the player page reads, plus the Compare button on /<league>/players/[id]. Off: the page is the site's 404 and the player page is today's, byte for byte.",
  "manifest": {
@@ -41,7 +49,7 @@
      "read": "nba_stats/rosters",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T15:07:45.488476+00:00",
+     "ingested_at": "2026-12-22T15:09:31.777768+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -57,7 +65,7 @@
      "read": "mbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:04:39.627177+00:00",
+     "ingested_at": "2026-12-22T15:06:38.106195+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -65,7 +73,7 @@
      "read": "wbb/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:23:29.361809+00:00",
+     "ingested_at": "2026-12-22T15:27:26.821529+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -123,21 +131,21 @@
    ]
   },
   "E3": {
-   "status": "warn",
-   "reason": "/nba/players/1629029?season=2027: CLS 0.000, LCP 3703 ms",
+   "status": "fail",
+   "reason": "/nba/players/compare?ids=1629008,1641730&season=2026: CLS 0.000, LCP 4380 ms; /nba/players/1629029?season=2027: CLS 0.000, LCP 3699 ms",
    "routes": [
     {
      "route": "/nba/players/compare?ids=1629008,1641730&season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2487.6656000000003,
+     "lcp_ms": 4379.5622900127255,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "fail"
     },
     {
      "route": "/nba/players/1629029?season=2027",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3703.1402327617925,
+     "lcp_ms": 3698.71855,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -165,8 +173,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -182,7 +190,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",
@@ -239,6 +247,6 @@
    ]
   }
  },
- "automated_state": "passing",
- "verdict_digest": "0af8a3902a70b620815c53e00eabcdeeb36781661e9888130949576394ea3b77"
+ "automated_state": "failing",
+ "verdict_digest": "5fc166b1b3abfc80b25b5e34635701634a74bcc098489407d672279b53062f79"
 }

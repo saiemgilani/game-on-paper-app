@@ -1,8 +1,16 @@
 {
+ "servedVersions": {
+  "/nba?follow=25": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/mbb?follow=150": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "bball-hub-dashboards",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "BB-G49's dashboards on that hub (again only where 'bball-hub' is on): the season's top 25 by WAR from player_war (the league's stats schema) and \"follow a team\", a picker whose choice the browser keeps (localStorage, no account, no new route) and whose card is the team's last and next game, record and rank from `{league}.schedule`. Off: no such section, byte for byte, and no player_war or schedule read.",
  "manifest": {
@@ -48,7 +56,7 @@
      "read": "nba_stats/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:01:14.773575+00:00",
+     "ingested_at": "2026-12-22T16:01:40.034982+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -56,7 +64,7 @@
      "read": "nba_stats/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:00:07.665721+00:00",
+     "ingested_at": "2026-12-22T16:00:16.029302+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -64,7 +72,7 @@
      "read": "wnba_stats/player_war",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T16:02:30.813823+00:00",
+     "ingested_at": "2026-12-22T16:03:13.820718+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -72,7 +80,7 @@
      "read": "wnba_stats/team_strength",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T16:01:56.688035+00:00",
+     "ingested_at": "2026-12-22T16:02:32.499960+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -80,7 +88,7 @@
      "read": "mbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:05:31.126824+00:00",
+     "ingested_at": "2026-12-22T16:07:13.379241+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -88,7 +96,7 @@
      "read": "mbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T22:30:14.434790+00:00",
+     "ingested_at": "2026-12-22T22:30:26.204909+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -96,7 +104,7 @@
      "read": "wbb/player_war",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:09:32.170546+00:00",
+     "ingested_at": "2026-12-22T16:12:37.445456+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -104,7 +112,7 @@
      "read": "wbb/team_strength",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T22:31:05.568998+00:00",
+     "ingested_at": "2026-12-22T22:31:37.481301+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -112,7 +120,7 @@
      "read": "nba_stats/season_standings",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:00:09.285766+00:00",
+     "ingested_at": "2026-12-22T16:00:17.516242+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -120,7 +128,7 @@
      "read": "wnba_stats/season_standings",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T16:01:57.153042+00:00",
+     "ingested_at": "2026-12-22T16:02:32.975853+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -128,7 +136,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:06:17.313743+00:00",
+     "ingested_at": "2026-12-22T15:08:33.817831+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -144,7 +152,7 @@
      "read": "mbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:05:14.546185+00:00",
+     "ingested_at": "2026-12-22T15:07:12.933985+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -152,7 +160,7 @@
      "read": "wbb/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:24:02.848890+00:00",
+     "ingested_at": "2026-12-22T19:42:39.882567+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -204,15 +212,15 @@
     {
      "route": "/nba?follow=25",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2347.9206000000004,
+     "lcp_ms": 2280.2959499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
     },
     {
      "route": "/mbb?follow=150",
-     "cls": 0.000003612132275079869,
-     "lcp_ms": 2315.4103999999998,
+     "cls": 0,
+     "lcp_ms": 2326.684,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -234,8 +242,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -247,7 +255,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",

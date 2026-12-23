@@ -1,8 +1,16 @@
 {
+ "servedVersions": {
+  "/nba": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/nba/teams": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "nba",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "The whole NBA surface (pages/nba/**, the Header's league menu entry). Gated once in middleware like 'nfl': a viewer without the preview cookie gets the site's 404 for any /nba path. The Blazing the Nets shooting dashboards, read live from the Data API's nba_stats tables. Promote to 'on' when the design owner signs off: that is the flag flip alone (PR 2 and PR 3 shipped the routes; the Header's league menu and the sitemap react to 'on', see nbaHeaderOn.test.ts and sitemapNbaOn.test.ts).",
  "manifest": {
@@ -50,7 +58,7 @@
      "read": "nba/schedule",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:06:17.313743+00:00",
+     "ingested_at": "2026-12-22T15:08:33.817831+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -58,7 +66,7 @@
      "read": "nba/pbp?season={season}",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:06:02.859169+00:00",
+     "ingested_at": "2026-12-22T15:08:20.035106+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -66,7 +74,7 @@
      "read": "nba/team_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:06:21.497190+00:00",
+     "ingested_at": "2026-12-22T15:08:38.109703+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -74,7 +82,7 @@
      "read": "nba/player_box",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:06:04.267862+00:00",
+     "ingested_at": "2026-12-22T15:08:21.345798+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -82,7 +90,7 @@
      "read": "nba/play_wp",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:38:15.501695+00:00",
+     "ingested_at": "2026-12-22T23:33:24.617662+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -90,7 +98,7 @@
      "read": "nba/game_team_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:38:14.818028+00:00",
+     "ingested_at": "2026-12-22T23:33:23.206218+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -98,7 +106,7 @@
      "read": "nba/game_player_rates",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:38:14.954242+00:00",
+     "ingested_at": "2026-12-22T23:33:23.512695+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -106,7 +114,7 @@
      "read": "nba_stats/shots",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-20T15:07:47.585458+00:00",
+     "ingested_at": "2026-12-22T15:09:33.939209+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -114,7 +122,7 @@
      "read": "nba_stats/shot_player_games",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:35:52.790903+00:00",
+     "ingested_at": "2026-12-22T15:40:06.491017+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -122,7 +130,7 @@
      "read": "nba_stats/shot_season_players",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:32:25.428981+00:00",
+     "ingested_at": "2026-12-22T15:36:46.326529+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -130,7 +138,7 @@
      "read": "nba_stats/shot_team_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:36:14.392681+00:00",
+     "ingested_at": "2026-12-22T15:40:27.707912+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -138,7 +146,7 @@
      "read": "nba_stats/shot_league_context",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:30:35.248961+00:00",
+     "ingested_at": "2026-12-22T15:35:02.349008+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -190,7 +198,7 @@
     {
      "route": "/nba",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2313.1913999999997,
+     "lcp_ms": 2443.9528499999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "pass"
@@ -198,16 +206,16 @@
     {
      "route": "/nba/teams",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2323.3259999999996,
+     "lcp_ms": 2307.6436999999996,
      "runs": 3,
-     "cls_observed": 0.0000025700922468739904,
+     "cls_observed": 0.0003227095699652541,
      "status": "pass"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "102 tests turn it on",
+   "reason": "104 tests turn it on",
    "covering": [
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/basketballCompare.test.ts",
@@ -271,6 +279,7 @@
     "astro/test/proOddsCopy.test.ts",
     "astro/test/proPanelsCache.test.ts",
     "astro/test/pwa.test.ts",
+    "astro/test/search.test.ts",
     "astro/test/seriesCard.test.ts",
     "astro/test/settledBeforeEspn.test.ts",
     "astro/test/shiftChart.test.ts",
@@ -294,6 +303,7 @@
     "astro/test/webPush.api.test.ts",
     "astro/test/wnbaFlag.test.ts",
     "astro/test/wpLenses.test.ts",
+    "astro/test/basketball/daily.test.ts",
     "astro/test/basketball/header.test.ts",
     "astro/test/basketball/hub.test.ts",
     "astro/test/basketball/hubDashboards.test.ts",
@@ -317,6 +327,7 @@
     "astro/test/adminNavLink.render.test.ts",
     "astro/test/archiveGameNoindex.test.ts",
     "astro/test/basketballCompare.test.ts",
+    "astro/test/basketballFreshness.test.ts",
     "astro/test/basketballGameCls.render.test.ts",
     "astro/test/basketballGate.test.ts",
     "astro/test/bballAllTime.test.ts",
@@ -332,8 +343,12 @@
     "astro/test/depthLadder.test.ts",
     "astro/test/epvBox.test.ts",
     "astro/test/espnTimeout.test.ts",
+    "astro/test/evidenceHealth.test.ts",
+    "astro/test/evidenceRelease.test.ts",
+    "astro/test/evidenceReview.test.ts",
     "astro/test/factorPoints.test.ts",
     "astro/test/finalScore.test.ts",
+    "astro/test/flagHistory.test.ts",
     "astro/test/flagReadyNotify.test.ts",
     "astro/test/gameFinder.test.ts",
     "astro/test/gameFlow.test.ts",
@@ -391,6 +406,7 @@
     "astro/test/purgeGame.test.ts",
     "astro/test/pwa.test.ts",
     "astro/test/sdvResponse.test.ts",
+    "astro/test/search.test.ts",
     "astro/test/seriesCard.test.ts",
     "astro/test/settledBeforeEspn.test.ts",
     "astro/test/shiftChart.test.ts",
@@ -419,6 +435,7 @@
     "astro/test/wpLenses.test.ts",
     "astro/test/basketball/config.test.ts",
     "astro/test/basketball/courtThreading.test.ts",
+    "astro/test/basketball/daily.test.ts",
     "astro/test/basketball/header.test.ts",
     "astro/test/basketball/hub.test.ts",
     "astro/test/basketball/hubDashboards.test.ts",
@@ -487,8 +504,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -503,7 +520,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",

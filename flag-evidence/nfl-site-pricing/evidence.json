@@ -1,8 +1,13 @@
 {
+ "servedVersions": {
+  "/nfl/pricing": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "nfl-site-pricing",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "The NFL's copy of /pricing (/nfl/pricing, ACC-2026-0390): on, the NFL's Plus links and the Plus gate send an NFL reader there, under the NFL header. Off: /nfl/pricing is the site's 404 and those links go to /pricing. The owner held the pricing pages back (2026-12-14); the NFL's glossary and about copies are live.",
  "manifest": {
@@ -33,7 +38,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/nfl/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN; /nfl/pricing @ desktop: 8 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/nfl/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]; /nfl/pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
    "loads": [
     {
      "route": "/nfl/pricing",
@@ -41,13 +46,13 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN"
+      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]"
      ],
      "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
      ]
     },
     {
@@ -56,29 +61,25 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN"
+      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]"
      ],
      "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
      ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/pricing: CLS 0.058, LCP 2269 ms",
+   "reason": "/nfl/pricing: CLS 0.058, LCP 2320 ms",
    "routes": [
     {
      "route": "/nfl/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2268.9165000000003,
+     "lcp_ms": 2319.5970000000007,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -100,8 +101,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -112,7 +113,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",

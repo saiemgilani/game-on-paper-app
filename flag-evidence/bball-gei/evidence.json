@@ -1,8 +1,16 @@
 {
+ "servedVersions": {
+  "/nba/game/401909088": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/mbb/game/401920536": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "bball-gei",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "The game excitement index on the basketball game pages (nba/wnba/mbb/wbb, so inside each league's flag): the GEI (sdv-py game_excitement: the processor's, python/nba_game.py, or on a Data API-served final sdv-db's `{lg}.game_excitement` row) on the WP chart's line, as football prints it for a final, with its lead changes and biggest WP swing beside it. Off: the chart island's props are today's, and no game_excitement read. A Data API final without a row it draws from is not held the final's year. On promotion, if the leagues went public before it, purge the basketball pages and cards cached while it was off (purge-game-cache, tags=nba,wnba,mbb,wbb,share-card).",
  "manifest": {
@@ -38,7 +46,7 @@
      "read": "nba/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T15:38:15.024734+00:00",
+     "ingested_at": "2026-12-22T23:33:23.590008+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -46,7 +54,7 @@
      "read": "wnba/game_excitement",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-19T01:14:46.409802+00:00",
+     "ingested_at": "2026-12-22T23:37:38.849664+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -54,7 +62,7 @@
      "read": "mbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-22T07:47:11.543358+00:00",
+     "ingested_at": "2026-12-23T00:26:59.703385+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     },
@@ -62,7 +70,7 @@
      "read": "wbb/game_excitement",
      "http": 200,
      "newest_season": 2027,
-     "ingested_at": "2026-12-21T16:06:33.668576+00:00",
+     "ingested_at": "2026-12-23T01:12:43.131351+00:00",
      "status": "pass",
      "reason": "newest season 2027"
     }
@@ -71,7 +79,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -79,13 +87,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/nba/game/401909088",
@@ -93,13 +95,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -107,13 +103,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536",
@@ -121,32 +111,26 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4968 ms; /mbb/game/401920536: CLS 0.000, LCP 3148 ms",
+   "status": "warn",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3109 ms; /mbb/game/401920536: CLS 0.000, LCP 3062 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 4967.540000000001,
+     "lcp_ms": 3109.195800000002,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "fail"
+     "status": "warn"
     },
     {
      "route": "/mbb/game/401920536",
-     "cls": 0,
-     "lcp_ms": 3147.979799999999,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 3062.0879999999997,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -176,8 +160,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -186,12 +170,13 @@
     470,
     476,
     613,
-    684
+    684,
+    925
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",
@@ -248,6 +233,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "5c2c574408aa83445458ac3412cbfe02d98060aef0f25beb2b42678625956032"
+ "automated_state": "passing",
+ "verdict_digest": "426f87c3814bcd962e14b499fa194cfce29f6aaf67f559695e19b92b807dad53"
 }

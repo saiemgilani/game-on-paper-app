@@ -1,8 +1,19 @@
 {
+ "servedVersions": {
+  "/nfl/year/2025/team/12": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/nfl/year/2026/team/26": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/nfl/year/1999/team/12": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "nfl-team-breakdowns",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "ACC-2026-0362: the NFL team-season page's Team Breakdowns table: EPA/play and success rate by play type, down and half for offense and defense, each with its league rank. The college Adjusted Breakdowns table on nfl-data's nfl_adjusted_breakdowns (nfl/adjusted_breakdowns, regular season, 1999 on): 17 values shrunk toward the league average by plays, none adjusted for opponent (no NFL split earned it), so the panel does not say adjusted. Off: no read, and the page is today's.",
  "manifest": {
@@ -23,114 +34,371 @@
   "prs": [
    906
   ],
-  "todo": "sdv-db does not serve the table yet: its catalog PR, a 1999-on load and the schema-snapshot PR must land and deploy; until then the read 404s and the page has no panel"
+  "samples": [
+   {
+    "read": "nfl/adjusted_breakdowns",
+    "season": 2025,
+    "filter": {
+     "team_id": 12
+    },
+    "columns": [
+     "season",
+     "team_id",
+     "epa_all_off_adj",
+     "epa_all_off_shrunk",
+     "epa_all_off_n",
+     "epa_all_off_rank",
+     "epa_all_def_adj",
+     "epa_all_def_shrunk",
+     "epa_all_def_n",
+     "epa_all_def_rank",
+     "epa_pass_off_adj",
+     "epa_pass_off_shrunk",
+     "epa_pass_off_n",
+     "epa_pass_off_rank",
+     "epa_rush_off_adj",
+     "epa_rush_off_shrunk",
+     "epa_rush_off_n",
+     "epa_rush_off_rank",
+     "epa_early_down_off_adj",
+     "epa_early_down_off_shrunk",
+     "epa_early_down_off_n",
+     "epa_early_down_off_rank",
+     "epa_early_down_def_adj",
+     "epa_early_down_def_shrunk",
+     "epa_early_down_def_n",
+     "epa_early_down_def_rank",
+     "epa_standard_down_off_adj",
+     "epa_standard_down_off_shrunk",
+     "epa_standard_down_off_n",
+     "epa_standard_down_off_rank",
+     "epa_passing_down_off_adj",
+     "epa_passing_down_off_shrunk",
+     "epa_passing_down_off_n",
+     "epa_passing_down_off_rank",
+     "epa_first_half_off_adj",
+     "epa_first_half_off_shrunk",
+     "epa_first_half_off_n",
+     "epa_first_half_off_rank",
+     "epa_q4_off_adj",
+     "epa_q4_off_shrunk",
+     "epa_q4_off_n",
+     "epa_q4_off_rank",
+     "success_all_off_adj",
+     "success_all_off_shrunk",
+     "success_all_off_n",
+     "success_all_off_rank",
+     "success_all_def_adj",
+     "success_all_def_shrunk",
+     "success_all_def_n",
+     "success_all_def_rank",
+     "success_pass_off_adj",
+     "success_pass_off_shrunk",
+     "success_pass_off_n",
+     "success_pass_off_rank",
+     "success_rush_off_adj",
+     "success_rush_off_shrunk",
+     "success_rush_off_n",
+     "success_rush_off_rank",
+     "success_rush_def_adj",
+     "success_rush_def_shrunk",
+     "success_rush_def_n",
+     "success_rush_def_rank",
+     "success_late_down_off_adj",
+     "success_late_down_off_shrunk",
+     "success_late_down_off_n",
+     "success_late_down_off_rank",
+     "explosive_rate_off_adj",
+     "explosive_rate_off_shrunk",
+     "explosive_rate_off_n",
+     "explosive_rate_off_rank"
+    ],
+    "metrics": [
+     "epa_all_off_shrunk",
+     "epa_all_def_shrunk"
+    ]
+   },
+   {
+    "read": "nfl/adjusted_breakdowns",
+    "season": 2026,
+    "filter": {
+     "team_id": 26
+    },
+    "columns": [
+     "season",
+     "team_id",
+     "epa_all_off_adj",
+     "epa_all_off_shrunk",
+     "epa_all_off_n",
+     "epa_all_off_rank",
+     "epa_all_def_adj",
+     "epa_all_def_shrunk",
+     "epa_all_def_n",
+     "epa_all_def_rank",
+     "epa_pass_off_adj",
+     "epa_pass_off_shrunk",
+     "epa_pass_off_n",
+     "epa_pass_off_rank",
+     "epa_rush_off_adj",
+     "epa_rush_off_shrunk",
+     "epa_rush_off_n",
+     "epa_rush_off_rank",
+     "epa_early_down_off_adj",
+     "epa_early_down_off_shrunk",
+     "epa_early_down_off_n",
+     "epa_early_down_off_rank",
+     "epa_early_down_def_adj",
+     "epa_early_down_def_shrunk",
+     "epa_early_down_def_n",
+     "epa_early_down_def_rank",
+     "epa_standard_down_off_adj",
+     "epa_standard_down_off_shrunk",
+     "epa_standard_down_off_n",
+     "epa_standard_down_off_rank",
+     "epa_passing_down_off_adj",
+     "epa_passing_down_off_shrunk",
+     "epa_passing_down_off_n",
+     "epa_passing_down_off_rank",
+     "epa_first_half_off_adj",
+     "epa_first_half_off_shrunk",
+     "epa_first_half_off_n",
+     "epa_first_half_off_rank",
+     "epa_q4_off_adj",
+     "epa_q4_off_shrunk",
+     "epa_q4_off_n",
+     "epa_q4_off_rank",
+     "success_all_off_adj",
+     "success_all_off_shrunk",
+     "success_all_off_n",
+     "success_all_off_rank",
+     "success_all_def_adj",
+     "success_all_def_shrunk",
+     "success_all_def_n",
+     "success_all_def_rank",
+     "success_pass_off_adj",
+     "success_pass_off_shrunk",
+     "success_pass_off_n",
+     "success_pass_off_rank",
+     "success_rush_off_adj",
+     "success_rush_off_shrunk",
+     "success_rush_off_n",
+     "success_rush_off_rank",
+     "success_rush_def_adj",
+     "success_rush_def_shrunk",
+     "success_rush_def_n",
+     "success_rush_def_rank",
+     "success_late_down_off_adj",
+     "success_late_down_off_shrunk",
+     "success_late_down_off_n",
+     "success_late_down_off_rank",
+     "explosive_rate_off_adj",
+     "explosive_rate_off_shrunk",
+     "explosive_rate_off_n",
+     "explosive_rate_off_rank"
+    ],
+    "metrics": [
+     "epa_all_off_shrunk",
+     "epa_all_def_shrunk"
+    ]
+   },
+   {
+    "read": "nfl/adjusted_breakdowns",
+    "season": 1999,
+    "filter": {
+     "team_id": 12
+    },
+    "columns": [
+     "season",
+     "team_id",
+     "epa_all_off_adj",
+     "epa_all_off_shrunk",
+     "epa_all_off_n",
+     "epa_all_off_rank",
+     "epa_all_def_adj",
+     "epa_all_def_shrunk",
+     "epa_all_def_n",
+     "epa_all_def_rank",
+     "epa_pass_off_adj",
+     "epa_pass_off_shrunk",
+     "epa_pass_off_n",
+     "epa_pass_off_rank",
+     "epa_rush_off_adj",
+     "epa_rush_off_shrunk",
+     "epa_rush_off_n",
+     "epa_rush_off_rank",
+     "epa_early_down_off_adj",
+     "epa_early_down_off_shrunk",
+     "epa_early_down_off_n",
+     "epa_early_down_off_rank",
+     "epa_early_down_def_adj",
+     "epa_early_down_def_shrunk",
+     "epa_early_down_def_n",
+     "epa_early_down_def_rank",
+     "epa_standard_down_off_adj",
+     "epa_standard_down_off_shrunk",
+     "epa_standard_down_off_n",
+     "epa_standard_down_off_rank",
+     "epa_passing_down_off_adj",
+     "epa_passing_down_off_shrunk",
+     "epa_passing_down_off_n",
+     "epa_passing_down_off_rank",
+     "epa_first_half_off_adj",
+     "epa_first_half_off_shrunk",
+     "epa_first_half_off_n",
+     "epa_first_half_off_rank",
+     "epa_q4_off_adj",
+     "epa_q4_off_shrunk",
+     "epa_q4_off_n",
+     "epa_q4_off_rank",
+     "success_all_off_adj",
+     "success_all_off_shrunk",
+     "success_all_off_n",
+     "success_all_off_rank",
+     "success_all_def_adj",
+     "success_all_def_shrunk",
+     "success_all_def_n",
+     "success_all_def_rank",
+     "success_pass_off_adj",
+     "success_pass_off_shrunk",
+     "success_pass_off_n",
+     "success_pass_off_rank",
+     "success_rush_off_adj",
+     "success_rush_off_shrunk",
+     "success_rush_off_n",
+     "success_rush_off_rank",
+     "success_rush_def_adj",
+     "success_rush_def_shrunk",
+     "success_rush_def_n",
+     "success_rush_def_rank",
+     "success_late_down_off_adj",
+     "success_late_down_off_shrunk",
+     "success_late_down_off_n",
+     "success_late_down_off_rank",
+     "explosive_rate_off_adj",
+     "explosive_rate_off_shrunk",
+     "explosive_rate_off_n",
+     "explosive_rate_off_rank"
+    ],
+    "metrics": [
+     "epa_all_off_shrunk",
+     "epa_all_def_shrunk"
+    ]
+   }
+  ],
+  "todo": "Verify the historical load, API schema and both sides of the breakdown before promotion."
  },
  "checks": {
   "E1": {
-   "status": "fail",
-   "reason": "nfl/adjusted_breakdowns: HTTP 404",
+   "status": "pass",
+   "reason": "4 reads current",
    "reads": [
     {
      "read": "nfl/adjusted_breakdowns",
-     "http": 404,
-     "newest_season": null,
-     "ingested_at": null,
-     "status": "fail",
-     "reason": "HTTP 404"
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T01:14:32.177203+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/adjusted_breakdowns?season=2025&team_id=12",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
+    },
+    {
+     "read": "nfl/adjusted_breakdowns?season=2026&team_id=26",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
+    },
+    {
+     "read": "nfl/adjusted_breakdowns?season=1999&team_id=12",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
     }
    ],
    "releases": []
   },
   "E2": {
-   "status": "fail",
-   "reason": "/nfl/year/2025/team/12 @ mobile: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/2025/team/12 @ desktop: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/2026/team/26 @ mobile: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/2026/team/26 @ desktop: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/1999/team/12 @ mobile: no [data-flag=\"nfl-team-breakdowns\"]; /nfl/year/1999/team/12 @ desktop: no [data-flag=\"nfl-team-breakdowns\"]",
+   "status": "pass",
+   "reason": "6 loads clean",
    "loads": [
     {
      "route": "/nfl/year/2025/team/12",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"nfl-team-breakdowns\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nfl/year/2025/team/12",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"nfl-team-breakdowns\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nfl/year/2026/team/26",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"nfl-team-breakdowns\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nfl/year/2026/team/26",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"nfl-team-breakdowns\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nfl/year/1999/team/12",
      "device": "mobile",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"nfl-team-breakdowns\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     },
     {
      "route": "/nfl/year/1999/team/12",
      "device": "desktop",
      "http": 200,
-     "ok": false,
-     "problems": [
-      "no [data-flag=\"nfl-team-breakdowns\"]"
-     ],
+     "ok": true,
+     "problems": [],
      "errors": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2888 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2888 ms; /nfl/year/1999/team/12: CLS 0.000, LCP 2670 ms",
+   "reason": "/nfl/year/2025/team/12: CLS 0.000, LCP 2872 ms; /nfl/year/2026/team/26: CLS 0.000, LCP 2737 ms; /nfl/year/1999/team/12: CLS 0.000, LCP 2616 ms",
    "routes": [
     {
      "route": "/nfl/year/2025/team/12",
-     "cls": 0,
-     "lcp_ms": 2887.71245,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2871.8010499999996,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/year/2026/team/26",
-     "cls": 0,
-     "lcp_ms": 2888.1922999999992,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2737.1985,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/nfl/year/1999/team/12",
-     "cls": 0,
-     "lcp_ms": 2670.4840000000004,
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2616.291300000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -144,12 +412,13 @@
     "astro/test/nflTeamBreakdowns.test.ts"
    ],
    "naming": [
+    "astro/test/evidenceSamples.test.ts",
     "astro/test/nflTeamBreakdowns.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -160,7 +429,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",
@@ -241,6 +510,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "e006e6fa064dff8601aa65f2a014d5e694b695e6a73cd1f441ed2585664b3bd5"
+ "automated_state": "passing",
+ "verdict_digest": "d9939c706a7f5e22d3b594ac07007063db316dc440ae58e31a854d3f2d7b2ca5"
 }

@@ -1,8 +1,13 @@
 {
+ "servedVersions": {
+  "/plus/fourth-downs?season=2025": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "cfb-plus-fourth-downs",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "The college season board on the Plus fourth-down history (/plus/fourth-downs before a team is picked): every FBS team's go rate, agreement with the bot and win probability left, as the NFL view has ('nfl-fourth-down'), from cfb.team_tendencies. Off: the college page asks for a team, as today.",
  "manifest": {
@@ -17,8 +22,7 @@
    "cfb/team_summaries"
   ],
   "requires": [
-   "gop-plus",
-   "cfb-fourth-downs"
+   "gop-plus"
   ],
   "gates": [
    "owner-decision"
@@ -37,7 +41,7 @@
      "read": "cfb/team_tendencies",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-20T15:02:58.142907+00:00",
+     "ingested_at": "2026-12-22T15:03:37.264039+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -45,7 +49,7 @@
      "read": "cfb/team_summaries",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T15:01:44.879691+00:00",
+     "ingested_at": "2026-12-22T15:03:34.000525+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -81,7 +85,7 @@
     {
      "route": "/plus/fourth-downs?season=2025",
      "cls": 0.000008198966910101925,
-     "lcp_ms": 2317.7864,
+     "lcp_ms": 2302.4653000000003,
      "runs": 3,
      "cls_observed": 0.000005852899150444129,
      "status": "pass"
@@ -101,8 +105,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -113,7 +117,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",

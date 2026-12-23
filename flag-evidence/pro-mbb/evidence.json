@@ -1,0 +1,355 @@
+{
+ "servedVersions": {
+  "/pro/mbb": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/pro/mbb/portal": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/pro/mbb/rosters": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/pro/methodology": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
+ "flag": "pro-mbb",
+ "generated_at": "2026-12-23T04:42:13.672Z",
+ "base": "https://gameonpaper.com",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "method": "production-preview",
+ "summary": "Men's college basketball in Game on Paper Pro (/pro/mbb/**, ACC-2026-0369): the transfer portal board, player profiles and roster reports, on wins above replacement with no dollar figures, plus their PDF and CSV downloads. The files are gop-pro's pro/mbb/<season>/ in the private bucket. Inside 'pro' and its entitlement: the board is the Portal add-on, roster reports are Pro and Program, profiles are every tier's (utils/pro.ts). Off: those paths are the site's 404, and ProNav and /pro/methodology are as before. Promote after the owner's first publish (NM-0390).",
+ "manifest": {
+  "leagues": [
+   "site"
+  ],
+  "routes": [
+   "/pro/mbb",
+   "/pro/mbb/portal",
+   "/pro/mbb/rosters",
+   "/pro/methodology"
+  ],
+  "reads": [],
+  "sources": [
+   "R2: pro/mbb/<season>/portal/board.json and .csv (gop-pro mbb/export.py)",
+   "R2: pro/mbb/<season>/{players,rosters}/{index,<id>}.json and their PDFs",
+   "KV: pro:ent and pro:board-mbb"
+  ],
+  "requires": [
+   "pro"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   943
+  ],
+  "todo": "before promotion: the first publish of pro/mbb/ (NM-0390) and the owner's walkthrough with a Pro entitlement holding the Portal add-on; the preview cookie alone is redirected to /pricing, which the job leaves not measured"
+ },
+ "checks": {
+  "E1": {
+   "status": "n/a",
+   "reason": "no Data API reads (R2: pro/mbb/<season>/portal/board.json and .csv (gop-pro mbb/export.py); R2: pro/mbb/<season>/{players,rosters}/{index,<id>}.json and their PDFs; KV: pro:ent and pro:board-mbb)",
+   "reads": [],
+   "releases": []
+  },
+  "E2": {
+   "status": "fail",
+   "reason": "/pro/mbb @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb/portal @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb/portal @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]; /pro/mbb/rosters @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1], no [data-flag=\"pro-mbb\"]",
+   "loads": [
+    {
+     "route": "/pro/mbb",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "no [data-flag=\"pro-mbb\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "no [data-flag=\"pro-mbb\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/portal",
+     "device": "mobile",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "8 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "no [data-flag=\"pro-mbb\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/portal",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "no [data-flag=\"pro-mbb\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/rosters",
+     "device": "mobile",
+     "http": 200,
+     "ok": null,
+     "problems": [
+      "not measured: needs an entitlement the job does not hold (redirected to /preview/pricing)"
+     ],
+     "errors": []
+    },
+    {
+     "route": "/pro/mbb/rosters",
+     "device": "desktop",
+     "http": 200,
+     "ok": false,
+     "problems": [
+      "12 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "no [data-flag=\"pro-mbb\"]"
+     ],
+     "errors": [
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
+     ],
+     "shot_error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/methodology",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/pro/methodology",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "reason": "/pro/mbb: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/mbb/portal: not measured: needs an entitlement the job does not hold (redirected to /pricing); /pro/mbb/rosters: not measured: needs an entitlement the job does not hold (redirected to /pricing)",
+   "routes": [
+    {
+     "route": "/pro/mbb",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/pro/mbb/portal",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/pro/mbb/rosters",
+     "cls": null,
+     "lcp_ms": null,
+     "runs": 0,
+     "error": "not measured: needs an entitlement the job does not hold (redirected to /pricing)"
+    },
+    {
+     "route": "/pro/methodology",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2147.9100000000003,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/proMbb.test.ts"
+   ],
+   "naming": [
+    "astro/test/proMbb.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    943
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-23T04:42:13.672Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": false,
+   "shots": [
+    {
+     "route": "/pro/mbb",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pro-mbb/public-mobile.jpg"
+    },
+    {
+     "route": "/pro/mbb",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pro-mbb/public-desktop.jpg"
+    },
+    {
+     "route": "/pro/mbb/portal",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/portal",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/portal",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pro-mbb-portal/public-mobile.jpg"
+    },
+    {
+     "route": "/pro/mbb/portal",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pro-mbb-portal/public-desktop.jpg"
+    },
+    {
+     "route": "/pro/mbb/rosters",
+     "surface": "preview",
+     "device": "mobile",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/rosters",
+     "surface": "preview",
+     "device": "desktop",
+     "path": null,
+     "error": "not taken: redirected to /pricing, needs an entitlement the job does not hold"
+    },
+    {
+     "route": "/pro/mbb/rosters",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pro-mbb-rosters/public-mobile.jpg"
+    },
+    {
+     "route": "/pro/mbb/rosters",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pro-mbb-rosters/public-desktop.jpg"
+    },
+    {
+     "route": "/pro/methodology",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/pro-methodology/preview-mobile.jpg"
+    },
+    {
+     "route": "/pro/methodology",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/pro-methodology/preview-desktop.jpg"
+    },
+    {
+     "route": "/pro/methodology",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/pro-methodology/public-mobile.jpg"
+    },
+    {
+     "route": "/pro/methodology",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/pro-methodology/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "incomplete",
+ "verdict_digest": "08d7ed6efc0794b2e08a116d7ab50132d149ff19bc86e5049af41a2c849d17c1"
+}

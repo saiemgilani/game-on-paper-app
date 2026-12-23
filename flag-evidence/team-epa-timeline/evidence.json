@@ -1,0 +1,225 @@
+{
+ "servedVersions": {
+  "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
+ "flag": "team-epa-timeline",
+ "generated_at": "2026-12-23T04:42:13.672Z",
+ "base": "https://gameonpaper.com",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "method": "production-preview",
+ "summary": "Team EPA history: four seasons of offense, defense and net special teams with each game's box values.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
+   "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28"
+  ],
+  "reads": [
+   "cfb/schedule",
+   "cfb/adv_team",
+   "nfl/espn_schedule",
+   "nfl/adv_team"
+  ],
+  "selector": "[data-flag=\"team-epa-timeline\"] tbody tr",
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   931
+  ],
+  "todo": "Compare game and running totals on a full season, a postseason week and a range crossing two seasons."
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-22T15:03:29.175923+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/adv_team",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-22T15:01:07.887726+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/espn_schedule",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T01:31:59.160233+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/adv_team",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T01:30:50.111616+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2315.78895,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2311.09135,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "2 tests turn it on",
+   "covering": [
+    "astro/test/teamEpa.test.ts",
+    "astro/test/teamProfileCls.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/evidencePublication.test.ts",
+    "astro/test/teamEpa.test.ts",
+    "astro/test/teamProfileCls.render.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    931
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-23T04:42:13.672Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/charts-team-epa_team_333_from_2025-08-01_to_2026-01-31/preview-mobile.jpg"
+    },
+    {
+     "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/charts-team-epa_team_333_from_2025-08-01_to_2026-01-31/preview-desktop.jpg"
+    },
+    {
+     "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/charts-team-epa_team_333_from_2025-08-01_to_2026-01-31/public-mobile.jpg"
+    },
+    {
+     "route": "/charts/team-epa?team=333&from=2025-08-01&to=2026-01-31",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/charts-team-epa_team_333_from_2025-08-01_to_2026-01-31/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-charts-team-epa_team_12_from_2025-08-01_to_2026-02-28/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-charts-team-epa_team_12_from_2025-08-01_to_2026-02-28/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-charts-team-epa_team_12_from_2025-08-01_to_2026-02-28/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/charts/team-epa?team=12&from=2025-08-01&to=2026-02-28",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-charts-team-epa_team_12_from_2025-08-01_to_2026-02-28/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "6266af4a1de94449bc8be5d3e52d88dfb13b48d07668769b8bdfaa0516fe7715"
+}

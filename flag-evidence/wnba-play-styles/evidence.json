@@ -1,8 +1,13 @@
 {
+ "servedVersions": {
+  "/wnba/players/1629481?season=2025": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "wnba-play-styles",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "The WNBA's play-style chip (NM-0406) inside 'bball-play-styles': one box-based style on /wnba/players/[id], from sdv-db's wnba.player_play_styles (2006 on) read by the page's stats.wnba.com id (its wnba_player_id). Plus like the rest (BBALL_PLUS_FLAGS). Off: no read and the WNBA player page is today's, byte for byte.",
  "manifest": {
@@ -18,24 +23,48 @@
   "requires": [
    "bball-play-styles"
   ],
-  "selector": "#play-styles",
+  "selector": "#play-styles [data-side]",
   "prs": [
    829
   ],
-  "todo": "the sdv-db WNBA play-styles backfill (2006-2026) must run before the route shows a chip; on promotion, add wnba to the glossary's Play style entry (glossary-basketball.json: its leagues and its last sentence)"
+  "samples": [
+   {
+    "read": "wnba/player_play_styles",
+    "season": 2025,
+    "filter": {
+     "wnba_player_id": 1629481
+    },
+    "metrics": [
+     "min",
+     "cluster"
+    ]
+   }
+  ]
  },
  "checks": {
   "E1": {
    "status": "pass",
-   "reason": "1 reads current",
+   "reason": "3 reads current",
    "reads": [
     {
      "read": "wnba/player_play_styles",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-21T16:02:18.910676+00:00",
+     "ingested_at": "2026-12-22T16:02:58.667297+00:00",
      "status": "pass",
      "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/player_play_styles",
+     "http": 200,
+     "status": "pass",
+     "reason": "2025 player archetype present"
+    },
+    {
+     "read": "wnba/player_play_styles?season=2025&wnba_player_id=1629481",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
     }
    ],
    "releases": []
@@ -76,12 +105,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/wnba/players/1629481?season=2025: CLS 0.000, LCP 3927 ms",
+   "reason": "/wnba/players/1629481?season=2025: CLS 0.000, LCP 2516 ms",
    "routes": [
     {
      "route": "/wnba/players/1629481?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 3927.1996999999997,
+     "lcp_ms": 2515.710000000001,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -97,14 +126,17 @@
     "astro/test/wnba/pages.render.test.ts"
    ],
    "naming": [
+    "astro/test/basketballFreshness.test.ts",
+    "astro/test/evidenceSamples.test.ts",
+    "astro/test/glossaryBySport.test.ts",
     "astro/test/playStyles.test.ts",
     "astro/test/plus.test.ts",
     "astro/test/wnba/pages.render.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -115,7 +147,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",

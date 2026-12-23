@@ -1,8 +1,13 @@
 {
+ "servedVersions": {
+  "/pricing": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "pro",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "Game on Paper Pro: /pro/** (the paid player profiles, portal board and their files), /pricing, the \"Pro profile\" link on the free player page and the header's Pro entry. Gated in middleware like 'nfl': without the preview cookie every one of those paths is the site's 404. Behind the flag, /pro/** also needs a live entitlement (utils/pro.ts, resources/pro.ts) except login, auth, logout and methodology. Promote to 'on' at launch.",
  "manifest": {
@@ -36,7 +41,7 @@
   },
   "E2": {
    "status": "fail",
-   "reason": "/pricing @ mobile: 8 console errors: %c%d font-size:0;color:transparent NaN; /pricing @ desktop: 4 console errors: %c%d font-size:0;color:transparent NaN",
+   "reason": "/pricing @ mobile: 4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]; /pricing @ desktop: 12 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
    "loads": [
     {
      "route": "/pricing",
@@ -44,17 +49,13 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "8 console errors: %c%d font-size:0;color:transparent NaN"
+      "4 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]"
      ],
      "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
      ]
     },
     {
@@ -63,25 +64,33 @@
      "http": 200,
      "ok": false,
      "problems": [
-      "4 console errors: %c%d font-size:0;color:transparent NaN"
+      "12 console errors: %c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]"
      ],
      "errors": [
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%d font-size:0;color:transparent NaN",
-      "%c%o font-size:0;color:transparent {}",
-      "%c%o font-size:0;color:transparent {}"
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%d font-size:0;color:transparent NaN [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]",
+      "%c%o font-size:0;color:transparent {} [challenges.cloudflare.com:1]"
      ]
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/pricing: CLS 0.058, LCP 2312 ms",
+   "reason": "/pricing: CLS 0.058, LCP 2291 ms",
    "routes": [
     {
      "route": "/pricing",
      "cls": 0.05806605835970177,
-     "lcp_ms": 2312.16705,
+     "lcp_ms": 2291.4459,
      "runs": 3,
      "cls_observed": 0.056516890041518865,
      "status": "warn"
@@ -90,13 +99,14 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "21 tests turn it on",
+   "reason": "23 tests turn it on",
    "covering": [
     "astro/test/account.test.ts",
     "astro/test/accountBilling.test.ts",
     "astro/test/accountData.test.ts",
     "astro/test/accountProfile.test.ts",
     "astro/test/accountSessions.test.ts",
+    "astro/test/adminAccess.test.ts",
     "astro/test/adminChangelog.test.ts",
     "astro/test/billing.test.ts",
     "astro/test/entitlements.test.ts",
@@ -109,6 +119,7 @@
     "astro/test/plusGoldLogo.render.test.ts",
     "astro/test/pro.test.ts",
     "astro/test/proGoogle.test.ts",
+    "astro/test/proMbb.test.ts",
     "astro/test/proOdds.test.ts",
     "astro/test/proOddsCopy.test.ts",
     "astro/test/proPanelsCache.test.ts",
@@ -120,11 +131,13 @@
     "astro/test/accountData.test.ts",
     "astro/test/accountProfile.test.ts",
     "astro/test/accountSessions.test.ts",
+    "astro/test/adminAccess.test.ts",
     "astro/test/adminChangelog.test.ts",
     "astro/test/adminCustomers.test.ts",
     "astro/test/billing.test.ts",
     "astro/test/dailyDigest.test.ts",
     "astro/test/entitlements.test.ts",
+    "astro/test/evidenceReview.test.ts",
     "astro/test/feedbackButton.render.test.ts",
     "astro/test/impactPlus.test.ts",
     "astro/test/journey.test.ts",
@@ -135,6 +148,7 @@
     "astro/test/plusGoldLogo.render.test.ts",
     "astro/test/pro.test.ts",
     "astro/test/proGoogle.test.ts",
+    "astro/test/proMbb.test.ts",
     "astro/test/proOdds.test.ts",
     "astro/test/proOddsCopy.test.ts",
     "astro/test/proPanelsCache.test.ts",
@@ -143,8 +157,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -165,7 +179,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",

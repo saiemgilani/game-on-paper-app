@@ -1,8 +1,16 @@
 {
+ "servedVersions": {
+  "/nfl/players/3139477?season=2025": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/nfl/players/16800?season=2024": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "nfl-player-war",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "ACC-2026-0364: the NFL player page's Value block on a season view (components/player/PlayerValue.astro): his season WAR and its air-yards, yards-after-catch and rushing parts from sdv-db nfl.player_war (resources/playerWar.ts retrieveNflPlayerWar, by his gsis id), with the 95% interval when the release resampled drives. Off: no read, no sections.war key, and the page is today's.",
  "manifest": {
@@ -22,12 +30,39 @@
   "prs": [
    854
   ],
-  "todo": "sdv-db catalogs and loads nfl.player_war (#415) but does not serve it yet (CATALOG_WITHOUT_SERVED_TABLE): the schema-snapshot PR that adds it to the generated routes must land and deploy; until then the read 404s and the block says no WAR"
+  "selector": "[data-flag=\"nfl-player-war\"] #player-value-war td:first-of-type:not(:empty)",
+  "samples": [
+   {
+    "read": "nfl/player_war",
+    "season": 2025,
+    "filter": {
+     "player_id": "00-0033873"
+    },
+    "metrics": [
+     "war",
+     "war_lower",
+     "war_upper"
+    ]
+   },
+   {
+    "read": "nfl/player_war",
+    "season": 2024,
+    "filter": {
+     "player_id": "00-0031381"
+    },
+    "metrics": [
+     "war",
+     "war_lower",
+     "war_upper"
+    ]
+   }
+  ],
+  "todo": "Compare the displayed totals and intervals for Mahomes and Adams against their GSIS rows before approval."
  },
  "checks": {
   "E1": {
    "status": "pass",
-   "reason": "1 reads current",
+   "reason": "3 reads current",
    "reads": [
     {
      "read": "nfl/player_war",
@@ -36,6 +71,18 @@
      "ingested_at": "2026-12-22T02:31:08.161004+00:00",
      "status": "pass",
      "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/player_war?season=2025&player_id=00-0033873",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
+    },
+    {
+     "read": "nfl/player_war?season=2024&player_id=00-0031381",
+     "http": 200,
+     "status": "pass",
+     "reason": "sample row and metrics verified"
     }
    ],
    "releases": []
@@ -80,20 +127,20 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/nfl/players/16800?season=2024: CLS 0.003, LCP 2507 ms",
+   "reason": "/nfl/players/3139477?season=2025: CLS 0.000, LCP 2720 ms; /nfl/players/16800?season=2024: CLS 0.004, LCP 2524 ms",
    "routes": [
     {
      "route": "/nfl/players/3139477?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2464.8881499999998,
+     "lcp_ms": 2719.8208999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     },
     {
      "route": "/nfl/players/16800?season=2024",
-     "cls": 0.0034687732557891187,
-     "lcp_ms": 2507.0860854980465,
+     "cls": 0.003564583451826561,
+     "lcp_ms": 2523.81595,
      "runs": 3,
      "cls_observed": 0.0027523087837869947,
      "status": "warn"
@@ -102,19 +149,22 @@
   },
   "E4": {
    "status": "pass",
-   "reason": "2 tests turn it on",
+   "reason": "3 tests turn it on",
    "covering": [
     "astro/test/cfbPlayerWar.render.test.ts",
-    "astro/test/nflPlayerWar.render.test.ts"
+    "astro/test/nflPlayerWar.render.test.ts",
+    "astro/test/plus.test.ts"
    ],
    "naming": [
     "astro/test/cfbPlayerWar.render.test.ts",
-    "astro/test/nflPlayerWar.render.test.ts"
+    "astro/test/evidenceSamples.test.ts",
+    "astro/test/nflPlayerWar.render.test.ts",
+    "astro/test/plus.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -126,7 +176,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",

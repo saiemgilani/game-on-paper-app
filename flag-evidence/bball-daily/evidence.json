@@ -1,0 +1,245 @@
+{
+ "servedVersions": {
+  "/nba/daily": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/wnba/daily": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
+ "flag": "bball-daily",
+ "generated_at": "2026-12-23T04:42:13.672Z",
+ "base": "https://gameonpaper.com",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "method": "production-preview",
+ "summary": "The Daily (ACC-2026-0426): /nba/daily and /wnba/daily and their Header entry, inside each league's flag. The biggest rating moves in the latest update, split into box score and on-court results (the last two dates of `{lg}.current_impact`), then today's games with their market lines. The ratings half also needs 'bball-current-impact' ('wnba-current-impact' for the WNBA) and shows the Plus card without Plus once 'gop-plus' launches; the games half is free. Off: the page is the site's 404 and the Header is today's.",
+ "manifest": {
+  "leagues": [
+   "nba",
+   "wnba"
+  ],
+  "routes": [
+   "/nba/daily",
+   "/wnba/daily"
+  ],
+  "reads": [
+   "nba/current_impact",
+   "nba/player_impact",
+   "nba/game_lines",
+   "wnba/current_impact",
+   "wnba/player_impact",
+   "wnba/game_lines"
+  ],
+  "prs": [
+   945
+  ]
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "6 reads current",
+   "reads": [
+    {
+     "read": "nba/current_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-22T15:07:58.762674+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/player_impact",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-21T15:06:06.201978+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "nba/game_lines",
+     "http": 200,
+     "newest_season": 2027,
+     "ingested_at": "2026-12-22T15:33:21.607746+00:00",
+     "status": "pass",
+     "reason": "newest season 2027"
+    },
+    {
+     "read": "wnba/current_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T10:27:45.685422+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/player_impact",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-13T10:30:19.705615+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "wnba/game_lines",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-22T15:33:22.864277+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "4 loads clean",
+   "loads": [
+    {
+     "route": "/nba/daily",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nba/daily",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/daily",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/wnba/daily",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "pass",
+   "reason": "phone CLS and LCP within the lines on 2 routes",
+   "routes": [
+    {
+     "route": "/nba/daily",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2383.2007499999995,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    },
+    {
+     "route": "/wnba/daily",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2422.7759,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "pass"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "6 tests turn it on",
+   "covering": [
+    "astro/test/basketball/daily.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "naming": [
+    "astro/test/basketball/daily.test.ts",
+    "astro/test/basketball/header.test.ts",
+    "astro/test/mbb/header.test.ts",
+    "astro/test/nba/byteIdentity.render.test.ts",
+    "astro/test/wbb/header.test.ts",
+    "astro/test/wnba/header.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    945
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-23T04:42:13.672Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/nba/daily",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nba-daily/preview-mobile.jpg"
+    },
+    {
+     "route": "/nba/daily",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nba-daily/preview-desktop.jpg"
+    },
+    {
+     "route": "/nba/daily",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nba-daily/public-mobile.jpg"
+    },
+    {
+     "route": "/nba/daily",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nba-daily/public-desktop.jpg"
+    },
+    {
+     "route": "/wnba/daily",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/wnba-daily/preview-mobile.jpg"
+    },
+    {
+     "route": "/wnba/daily",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/wnba-daily/preview-desktop.jpg"
+    },
+    {
+     "route": "/wnba/daily",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/wnba-daily/public-mobile.jpg"
+    },
+    {
+     "route": "/wnba/daily",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/wnba-daily/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "730684e69f707df1e99e0970a74aeac0d26903e8889396faa6605428eb2fce64"
+}

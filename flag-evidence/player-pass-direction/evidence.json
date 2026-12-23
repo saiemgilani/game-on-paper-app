@@ -1,10 +1,18 @@
 {
+ "servedVersions": {
+  "/players/5141629?season=2026": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/nfl/players/3139477?season=2025": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "player-pass-direction",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
- "summary": "S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro) over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's. A Plus section once 'gop-plus' is on (owner 2026-12-12 ~17:55 ET, \"Plus with teaser\"): a reader without Plus gets the panel's header and the Plus card (utils/plus.ts passDirectionLocked); the middleware reads the entitlement on player pages. Promoting this before 'gop-plus' (or with it): the player pages cached free carry the splits, so purge PAGE_CACHE_TAG once 'gop-plus' is on, as for the college team pages above.",
+ "summary": "S2 (NM-0151): the player page's Passing Direction panel, the team page's table (components/team/PassDirectionTable.astro) over one passer's attempts that season (passer_player_id), no side select. Read only for a season he has a passing row in, from the league's first charted season (utils/passDirection.ts). Off: no read, and the page is today's. A Plus section once 'gop-plus' is on (owner 2026-12-12 ~17:55 ET, \"Plus with teaser\"): a reader without Plus gets the panel's header and the Plus card (utils/plus.ts playerSectionLocked); the middleware reads the entitlement on player pages. Promoting this before 'gop-plus' (or with it): the player pages cached free carry the splits, so purge PAGE_CACHE_TAG once 'gop-plus' is on, as for the college team pages above.",
  "manifest": {
   "leagues": [
    "cfb",
@@ -34,7 +42,7 @@
      "read": "cfb/pbp?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-20T15:01:50.436476+00:00",
+     "ingested_at": "2026-12-22T15:02:21.130598+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     },
@@ -42,7 +50,7 @@
      "read": "nfl/espn_pbp?season={season}",
      "http": 200,
      "newest_season": 2026,
-     "ingested_at": "2026-12-22T02:30:41.422410+00:00",
+     "ingested_at": "2026-12-23T01:31:08.859830+00:00",
      "status": "pass",
      "reason": "newest season 2026"
     }
@@ -89,12 +97,12 @@
   },
   "E3": {
    "status": "warn",
-   "reason": "/players/5141629?season=2026: CLS 0.000, LCP 2509 ms",
+   "reason": "/players/5141629?season=2026: CLS 0.000, LCP 2576 ms; /nfl/players/3139477?season=2025: CLS 0.000, LCP 2720 ms",
    "routes": [
     {
      "route": "/players/5141629?season=2026",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2509.19825,
+     "lcp_ms": 2575.9725,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,40 +110,43 @@
     {
      "route": "/nfl/players/3139477?season=2025",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2464.8881499999998,
+     "lcp_ms": 2719.8208999999997,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
-     "status": "pass"
+     "status": "warn"
     }
    ]
   },
   "E4": {
    "status": "pass",
-   "reason": "2 tests turn it on",
+   "reason": "3 tests turn it on",
    "covering": [
     "astro/test/playerPassDirection.render.test.ts",
-    "astro/test/plus.test.ts"
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts"
    ],
    "naming": [
     "astro/test/playerPassDirection.render.test.ts",
     "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
     "astro/test/teamPassPlays.test.ts"
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    811
+    811,
+    962
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",
@@ -193,5 +204,5 @@
   }
  },
  "automated_state": "passing",
- "verdict_digest": "32873ba02c614cba26038aee4ae2e40f58a2b2355903a2b77f4f49c3f8bf5e04"
+ "verdict_digest": "b6c8985ef418aca142c1bba7a6bc49a49e61031b459c6121a4d1451d3b415cf2"
 }

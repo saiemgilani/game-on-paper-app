@@ -1,8 +1,16 @@
 {
+ "servedVersions": {
+  "/nba/game/401909088": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/mbb/game/401920536?order=desc": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "bball-pbp-controls",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "BB-G40's play-by-play controls on /<league>/game/[id]: filters (event type, team, period, player, big WP swings only), a points column and WPA beside home WP, and a sort toggle kept in `?order=` (newest first while live, oldest first otherwise). Off: `?order=` is ignored and the plays table is today's, byte for byte.",
  "manifest": {
@@ -33,7 +41,7 @@
   },
   "E2": {
    "status": "pass",
-   "reason": "4 loads clean (4 loads reported ResizeObserver loop completed with undelivered notifications. x4, not counted)",
+   "reason": "4 loads clean",
    "loads": [
     {
      "route": "/nba/game/401909088",
@@ -41,13 +49,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/nba/game/401909088",
@@ -55,13 +57,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536?order=desc",
@@ -69,13 +65,7 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     },
     {
      "route": "/mbb/game/401920536?order=desc",
@@ -83,32 +73,26 @@
      "http": 200,
      "ok": true,
      "problems": [],
-     "errors": [],
-     "notices": [
-      {
-       "text": "ResizeObserver loop completed with undelivered notifications.",
-       "count": 1
-      }
-     ]
+     "errors": []
     }
    ]
   },
   "E3": {
-   "status": "fail",
-   "reason": "/nba/game/401909088: CLS 0.000, LCP 4968 ms; /mbb/game/401920536?order=desc: CLS 0.000, LCP 3135 ms",
+   "status": "warn",
+   "reason": "/nba/game/401909088: CLS 0.000, LCP 3109 ms; /mbb/game/401920536?order=desc: CLS 0.000, LCP 2983 ms",
    "routes": [
     {
      "route": "/nba/game/401909088",
      "cls": 0.000007224264550159739,
-     "lcp_ms": 4967.540000000001,
+     "lcp_ms": 3109.195800000002,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
-     "status": "fail"
+     "status": "warn"
     },
     {
      "route": "/mbb/game/401920536?order=desc",
-     "cls": 0,
-     "lcp_ms": 3134.8103999999994,
+     "cls": 0.000007224264550159739,
+     "lcp_ms": 2983.099299999999,
      "runs": 3,
      "cls_observed": 0.000005140184493747981,
      "status": "warn"
@@ -134,8 +118,8 @@
    ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
@@ -147,7 +131,7 @@
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",
@@ -204,6 +188,6 @@
    ]
   }
  },
- "automated_state": "failing",
- "verdict_digest": "fda13dbccab73272a3a57d8d56486c362a37f4309e0a29a09dbac8449578b562"
+ "automated_state": "passing",
+ "verdict_digest": "3c9e6149aefac545778d97adc9a74b9a466d8e89a2a67f32a5ab64f2ae625237"
 }

@@ -1,8 +1,19 @@
 {
+ "servedVersions": {
+  "/game/302450005": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/game/272580024": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/game/401628333": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
  "flag": "game-story-partial",
- "generated_at": "2026-12-22T07:52:46.565Z",
+ "generated_at": "2026-12-23T04:42:13.672Z",
  "base": "https://gameonpaper.com",
- "commit": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
  "method": "production-preview",
  "summary": "ACC-2026-0304: the game story of a college final whose play-by-play stops before the fourth quarter, which sportsdataverse-py tells on the schedule's final (summary.pbp_partial; utils/gameStory StoryView.partial) with a note in the panel that the play-by-play is incomplete. Off (and outside preview): such a game has no panel, as before. Inside 'game-story'.",
  "manifest": {
@@ -11,12 +22,16 @@
   ],
   "routes": [
    "/game/302450005",
-   "/game/272580024"
+   "/game/272580024",
+   "/game/401628333"
   ],
   "reads": [],
   "requires": [
    "game-story"
   ],
+  "selectors": {
+   "/game/401628333": "body:not(:has([data-story-partial])) [data-flag=\"game-story\"]"
+  },
   "sources": [
    "sdv-db cfb.game_story_summary.pbp_partial (else the football fallback in utils/gameStory storyView)"
   ],
@@ -76,25 +91,49 @@
       "no [data-story-partial]"
      ],
      "errors": []
+    },
+    {
+     "route": "/game/401628333",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/game/401628333",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
     }
    ]
   },
   "E3": {
    "status": "warn",
-   "reason": "/game/302450005: CLS 0.000, LCP 2777 ms; /game/272580024: CLS 0.000, LCP 2618 ms",
+   "reason": "/game/302450005: CLS 0.000, LCP 2544 ms; /game/272580024: CLS 0.000, LCP 2678 ms; /game/401628333: CLS 0.000, LCP 2605 ms",
    "routes": [
     {
      "route": "/game/302450005",
      "cls": 0.000003612132275079869,
-     "lcp_ms": 2777.134942749023,
+     "lcp_ms": 2544.4925000000003,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
     },
     {
      "route": "/game/272580024",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2677.558075,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    },
+    {
+     "route": "/game/401628333",
      "cls": 0,
-     "lcp_ms": 2618.0634,
+     "lcp_ms": 2604.5634999999993,
      "runs": 3,
      "cls_observed": 0.0000025700922468739904,
      "status": "warn"
@@ -102,25 +141,30 @@
    ]
   },
   "E4": {
-   "status": "warn",
-   "reason": "no test names it",
-   "covering": [],
-   "naming": [],
+   "status": "pass",
+   "reason": "1 tests turn it on",
+   "covering": [
+    "astro/test/gameStory.render.test.ts"
+   ],
+   "naming": [
+    "astro/test/gameStory.render.test.ts"
+   ],
    "main": {
     "conclusion": "success",
-    "sha": "a66ab97c94a69ac18678a4e93a2d6e88c02b77d6",
-    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/50992479982"
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
    }
   },
   "E6": {
    "status": "n/a",
    "prs": [
-    858
+    858,
+    932
    ]
   },
   "E10": {
    "status": "pass",
-   "generated_at": "2026-12-22T07:52:46.565Z"
+   "generated_at": "2026-12-23T04:42:13.672Z"
   },
   "E5": {
    "status": "n/a",
@@ -173,10 +217,34 @@
      "surface": "public",
      "device": "desktop",
      "path": "shots/game-272580024/public-desktop.jpg"
+    },
+    {
+     "route": "/game/401628333",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/game-401628333/preview-mobile.jpg"
+    },
+    {
+     "route": "/game/401628333",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/game-401628333/preview-desktop.jpg"
+    },
+    {
+     "route": "/game/401628333",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/game-401628333/public-mobile.jpg"
+    },
+    {
+     "route": "/game/401628333",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/game-401628333/public-desktop.jpg"
     }
    ]
   }
  },
  "automated_state": "failing",
- "verdict_digest": "e95cb752c27196b84bbf030047cda0666d70e10627b8b5ea4fbf5bb39b5119d4"
+ "verdict_digest": "2c3dfa97649f80a6e192f8acfee6ae209b808203c9760ab324a846adff4dc1fb"
 }

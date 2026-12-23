@@ -1,0 +1,333 @@
+{
+ "servedVersions": {
+  "/coaches/efficiency?view=seasons": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/coaches/splits": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/year/2025/coaches/splits": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ],
+  "/nfl/coaches/fourth-downs?view=seasons": [
+   "1e74f02bae91a66cee393d721bd2ec4686b842ab-51248300775"
+  ]
+ },
+ "flag": "coach-all-time",
+ "generated_at": "2026-12-23T04:42:13.672Z",
+ "base": "https://gameonpaper.com",
+ "commit": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+ "method": "production-preview",
+ "summary": "ACC-2026-0450: the coach boards' All-Time view (/coaches/<board>?view=seasons, single coach-seasons over every year) and the Run/Pass Splits board (utils/coaches.ts). Off: no All-Time option, ?view= is ignored, and the splits board 404s. The view is Plus, as above; careers and one season, the splits board's too, are free.",
+ "manifest": {
+  "leagues": [
+   "cfb",
+   "nfl"
+  ],
+  "routes": [
+   "/coaches/efficiency?view=seasons",
+   "/coaches/splits",
+   "/year/2025/coaches/splits",
+   "/nfl/coaches/fourth-downs?view=seasons"
+  ],
+  "reads": [
+   "cfb/coach_tendencies",
+   "nfl/coach_tendencies",
+   "cfb/coach_careers",
+   "nfl/coach_careers"
+  ],
+  "gates": [
+   "owner-decision"
+  ],
+  "prs": [
+   960
+  ],
+  "todo": "87 college team-seasons at seven renamed schools have no coach row, so the all-time view misses them; the producer fix and reload needs the owner"
+ },
+ "checks": {
+  "E1": {
+   "status": "pass",
+   "reason": "4 reads current",
+   "reads": [
+    {
+     "read": "cfb/coach_tendencies",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T00:28:01.006605+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "nfl/coach_tendencies",
+     "http": 200,
+     "newest_season": 2026,
+     "ingested_at": "2026-12-23T01:31:40.877029+00:00",
+     "status": "pass",
+     "reason": "newest season 2026"
+    },
+    {
+     "read": "cfb/coach_careers",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-23T00:28:05.930677+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    },
+    {
+     "read": "nfl/coach_careers",
+     "http": 200,
+     "newest_season": null,
+     "ingested_at": "2026-12-23T01:31:41.218374+00:00",
+     "status": "pass",
+     "reason": "rows present (no season column)"
+    }
+   ],
+   "releases": []
+  },
+  "E2": {
+   "status": "pass",
+   "reason": "8 loads clean",
+   "loads": [
+    {
+     "route": "/coaches/efficiency?view=seasons",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/coaches/efficiency?view=seasons",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/coaches/splits",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/coaches/splits",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/coaches/splits",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/year/2025/coaches/splits",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/coaches/fourth-downs?view=seasons",
+     "device": "mobile",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    },
+    {
+     "route": "/nfl/coaches/fourth-downs?view=seasons",
+     "device": "desktop",
+     "http": 200,
+     "ok": true,
+     "problems": [],
+     "errors": []
+    }
+   ]
+  },
+  "E3": {
+   "status": "warn",
+   "reason": "/coaches/efficiency?view=seasons: CLS 0.000, LCP 2581 ms; /year/2025/coaches/splits: CLS 0.002, LCP 2727 ms; /nfl/coaches/fourth-downs?view=seasons: CLS 0.000, LCP 2871 ms",
+   "routes": [
+    {
+     "route": "/coaches/efficiency?view=seasons",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2580.897499999999,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/coaches/splits",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2290.335600000001,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "pass"
+    },
+    {
+     "route": "/year/2025/coaches/splits",
+     "cls": 0.0018861941968027558,
+     "lcp_ms": 2726.6817499999993,
+     "runs": 3,
+     "cls_observed": 0,
+     "status": "warn"
+    },
+    {
+     "route": "/nfl/coaches/fourth-downs?view=seasons",
+     "cls": 0.000003612132275079869,
+     "lcp_ms": 2871.354,
+     "runs": 3,
+     "cls_observed": 0.0000025700922468739904,
+     "status": "warn"
+    }
+   ]
+  },
+  "E4": {
+   "status": "pass",
+   "reason": "4 tests turn it on",
+   "covering": [
+    "astro/test/coaches.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/specialTeams.test.ts"
+   ],
+   "naming": [
+    "astro/test/coaches.test.ts",
+    "astro/test/plus.test.ts",
+    "astro/test/plusCacheRules.test.ts",
+    "astro/test/plusCard.test.ts",
+    "astro/test/specialTeams.test.ts"
+   ],
+   "main": {
+    "conclusion": "success",
+    "sha": "1e74f02bae91a66cee393d721bd2ec4686b842ab",
+    "url": "https://github.com/saiemgilani/game-on-paper-app/actions/runs/51248300774"
+   }
+  },
+  "E6": {
+   "status": "n/a",
+   "prs": [
+    960,
+    963
+   ]
+  },
+  "E10": {
+   "status": "pass",
+   "generated_at": "2026-12-23T04:42:13.672Z"
+  },
+  "E5": {
+   "status": "n/a",
+   "complete": true,
+   "shots": [
+    {
+     "route": "/coaches/efficiency?view=seasons",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/coaches-efficiency_view_seasons/preview-mobile.jpg"
+    },
+    {
+     "route": "/coaches/efficiency?view=seasons",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/coaches-efficiency_view_seasons/preview-desktop.jpg"
+    },
+    {
+     "route": "/coaches/efficiency?view=seasons",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/coaches-efficiency_view_seasons/public-mobile.jpg"
+    },
+    {
+     "route": "/coaches/efficiency?view=seasons",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/coaches-efficiency_view_seasons/public-desktop.jpg"
+    },
+    {
+     "route": "/coaches/splits",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/coaches-splits/preview-mobile.jpg"
+    },
+    {
+     "route": "/coaches/splits",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/coaches-splits/preview-desktop.jpg"
+    },
+    {
+     "route": "/coaches/splits",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/coaches-splits/public-mobile.jpg"
+    },
+    {
+     "route": "/coaches/splits",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/coaches-splits/public-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/coaches/splits",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/year-2025-coaches-splits/preview-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/coaches/splits",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/year-2025-coaches-splits/preview-desktop.jpg"
+    },
+    {
+     "route": "/year/2025/coaches/splits",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/year-2025-coaches-splits/public-mobile.jpg"
+    },
+    {
+     "route": "/year/2025/coaches/splits",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/year-2025-coaches-splits/public-desktop.jpg"
+    },
+    {
+     "route": "/nfl/coaches/fourth-downs?view=seasons",
+     "surface": "preview",
+     "device": "mobile",
+     "path": "shots/nfl-coaches-fourth-downs_view_seasons/preview-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coaches/fourth-downs?view=seasons",
+     "surface": "preview",
+     "device": "desktop",
+     "path": "shots/nfl-coaches-fourth-downs_view_seasons/preview-desktop.jpg"
+    },
+    {
+     "route": "/nfl/coaches/fourth-downs?view=seasons",
+     "surface": "public",
+     "device": "mobile",
+     "path": "shots/nfl-coaches-fourth-downs_view_seasons/public-mobile.jpg"
+    },
+    {
+     "route": "/nfl/coaches/fourth-downs?view=seasons",
+     "surface": "public",
+     "device": "desktop",
+     "path": "shots/nfl-coaches-fourth-downs_view_seasons/public-desktop.jpg"
+    }
+   ]
+  }
+ },
+ "automated_state": "passing",
+ "verdict_digest": "78ebb3f54e9ec81f6c4edd3c0447876cf97b1d484f982b71f6ed3b51a4620c99"
+}
