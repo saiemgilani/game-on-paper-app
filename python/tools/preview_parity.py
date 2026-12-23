@@ -68,6 +68,7 @@ def check(path: str, prefix: str, key: str, season: int) -> Row:
 
 def main() -> int:
     passed = True
+    report: Row
     for path, prefix, key, seasons in PRODUCTS:
         for season in seasons:
             try:
@@ -77,7 +78,7 @@ def main() -> int:
             except (OSError, KeyError, TypeError, ValueError, pl.exceptions.PolarsError) as exc:
                 report = {"passed": False, "error": type(exc).__name__}
             print(json.dumps({"table": path, "season": season, **report}))
-            passed &= report["passed"]
+            passed = passed and report["passed"] is True
     return int(not passed)
 
 

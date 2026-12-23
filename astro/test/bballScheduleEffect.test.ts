@@ -125,6 +125,8 @@ describe('the read', () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
         api.mode = 'not-served';
         expect(await retrieveScheduleEffect('mbb', 2025, DUKE)).toBe('pending');
+        expect(log).toHaveBeenCalledWith(expect.stringContaining('mbb team_adjustment_ledger for season 2025 (HTTP 404)'));
+        log.mockClear();
         api.mode = 'cut';
         expect(await retrieveScheduleEffect('mbb', 2025, DUKE)).toBe('pending');
         expect(log).toHaveBeenCalledTimes(1);

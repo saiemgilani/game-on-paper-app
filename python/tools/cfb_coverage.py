@@ -10,7 +10,7 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from tools.nfl_usage import ContractError, Row, api
+from tools.nfl_usage import ContractError, Row, api, timestamp
 
 LIMIT = 10_000
 SEASONS = (*range(2007, 2014), 2024)
@@ -98,26 +98,47 @@ def stories(season: int, read: Callable = rows) -> Row:
         for side in ("home", "away")
     )]
     failures = [k for k, expected in CONTROLS.items() if k in schedule and data.get(k, {}).get("pbp_partial") is not expected]
-    return {"season": season, "finals": len(finals), "without_story": len(finals.keys() - data.keys()),
+    gaps = len(finals.keys() - data.keys())
+    controls_ok = projected and not conflicts and not failures
+    return {"season": season, "finals": len(finals), "without_story": gaps,
             "partial": len(partial) if projected else None, "score_conflicts": conflicts, "failed_controls": failures,
-            "controls": sorted(CONTROLS.keys() & schedule.keys()), "passed": projected and not conflicts and not failures}
+            "controls": sorted(CONTROLS.keys() & schedule.keys()), "controls_passed": controls_ok,
+            "passed": controls_ok and gaps == 0}
+
+
+def revisions() -> dict[str, str]:
+    datasets = api("meta")["datasets"]
+    stamps = {name: datasets[name] for name in ("cfb.pbp", "cfb.schedule", "cfb.game_story_summary")}
+    if not all(timestamp(value) for value in stamps.values()):
+        raise ContractError("missing publication time")
+    return stamps
+
+
+def probe() -> list[Row]:
+    # Buffer every result until a second metadata read confirms the cuts
+    # stayed stable across all seasons. Never print mixed-revision ranks.
+    before = revisions()
+    result = [ranking(2026, 401874295, 401874295199), *(stories(year) for year in SEASONS)]
+    if revisions() != before:
+        raise ContractError("feed changed during coverage check")
+    return [dict(row, revisions=before) for row in result]
 
 
 def main() -> int:
+    try:
+        reports = probe()
+    except (ValueError, KeyError, TypeError, OSError) as error:
+        print(json.dumps({"error": str(error) if isinstance(error, ContractError) else type(error).__name__,
+                          "passed": False}))
+        return 1
     controls: set[int] = set()
-    passed = True
-    for season in (2026, *SEASONS):
-        try:
-            result = ranking(season, 401874295, 401874295199) if season == 2026 else stories(season)
-        except (ValueError, KeyError, TypeError, OSError) as error:
-            result = {"season": season, "error": type(error).__name__, "passed": False}
+    for result in reports:
         controls.update(result.get("controls", []))
         print(json.dumps(result))
-        passed &= result["passed"]
     if controls != CONTROLS.keys():
         print(json.dumps({"missing_controls": sorted(CONTROLS.keys() - controls)}))
         return 1
-    return int(not passed)
+    return int(not all(row["passed"] is True for row in reports))
 
 
 if __name__ == "__main__":

@@ -5,8 +5,9 @@ from pathlib import Path
 
 import pytest
 
+from tools import cfb_coverage
 from tools.cfb_coverage import ranking, stories
-from tools.nfl_usage import ContractError
+from tools.nfl_usage import ContractError, Row
 from tools.preview_parity import compare
 
 HERE = Path(__file__).parent
@@ -44,6 +45,12 @@ def test_historical_controls_need_an_explicit_marker_and_the_schedule_final():
         return [game] if path.startswith("schedule?") else [story]
 
     assert stories(2010, read)["passed"]
+    def incomplete(path):
+        if path.startswith("schedule?"):
+            return [game, {"game_id": 401874295, "completed": True}]
+        return [story]
+
+    assert not stories(2010, incomplete)["passed"]
     story["away_score"] = 31
     assert stories(2010, read)["score_conflicts"] == [302450005]
     del story["pbp_partial"]
@@ -52,8 +59,9 @@ def test_historical_controls_need_an_explicit_marker_and_the_schedule_final():
 
 
 def test_live_rank_is_independent_of_page_order_and_rejects_missing_values():
-    plays = json.loads((HERE / "fixtures" / "cfb_extreme_plays.json").read_bytes())
-    plays = [dict(r, season=2026) for r in plays]
+    plays: list[Row] = json.loads((HERE / "fixtures" / "cfb_extreme_plays.json").read_bytes())
+    for row in plays:
+        row["season"] = 2026
     target = next(r for r in plays if int(r["id"]) == 401874295199)
 
     def read(path):
@@ -69,3 +77,15 @@ def test_live_rank_is_independent_of_page_order_and_rejects_missing_values():
     assert result["EPA"]["rank_among_scored"] == 7
     next(r for r in plays if r is not target)["wpa"] = None
     assert not ranking(2026, 401874295, 401874295199, read)["passed"]
+
+
+def test_moving_cut_discards_the_entire_report(monkeypatch, capsys):
+    first = {"cfb.pbp": "2026-12-22T15:02:21.130598+00:00"}
+    versions = iter([first, {**first, "cfb.pbp": "2026-12-22T15:03:29.175923+00:00"}])
+    monkeypatch.setattr(cfb_coverage, "revisions", lambda: next(versions))
+    monkeypatch.setattr(cfb_coverage, "ranking", lambda *_: {"passed": True, "play": 401874295199})
+    monkeypatch.setattr(cfb_coverage, "stories", lambda *_: {"passed": True})
+    assert cfb_coverage.main() == 1
+    assert json.loads(capsys.readouterr().out) == {
+        "error": "feed changed during coverage check", "passed": False,
+    }

@@ -26,7 +26,10 @@ export async function retrieveScheduleEffect(league: 'mbb' | 'wbb', season: numb
         rows = await retrieveRowsFrom<BbLedgerRow>(leagueSource(league), 'team_adjustment_ledger',
             { season: String(season), team_id: String(espnTeamId), select: BB_LEDGER_COLUMNS.join(','), order: 'date', limit: GAME_LIMIT }, TTL, true, NBA_READ_TIMEOUT_MS);
     } catch (e) {
-        if (typeof e === 'object' && e !== null && 'status' in e && e.status === 404) return 'pending';
+        if (typeof e === 'object' && e !== null && 'status' in e && e.status === 404) {
+            console.error(`ERROR: missing ${league} team_adjustment_ledger for season ${season} (HTTP 404)`);
+            return 'pending';
+        }
         throw e;
     }
     if (rows.length === 0) return 'none';
