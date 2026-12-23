@@ -24,6 +24,8 @@ export function shardPlan(entries) {
     return shards;
 }
 
+/** @param {string} commit
+ * @param {Record<string, string | undefined>} [env] */
 export function identity(commit, env = process.env) {
     const { FLAG_EVIDENCE_DEPLOY_ID: deploy, FLAG_EVIDENCE_DEPLOY_ATTEMPT: attempt,
         GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: retry } = env;
