@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-23T20:02:50.113Z",
+ "generated_at": "2026-12-23T21:44:03.679Z",
  "base": "https://gameonpaper.com",
- "commit": "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4",
+ "commit": "457f958bc706f7313eb472b56f20e8aee6a250e0",
  "previewFlags": [
   "team-epa-timeline",
   "game-story-partial",
@@ -939,14 +939,14 @@
   "chart-builder-players": {
    "servedVersions": {
     "/charts/builder?entity=player&category=passing&season=2026": [
-     "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4-51424485179"
+     "457f958bc706f7313eb472b56f20e8aee6a250e0-51431748784"
     ],
     "/nfl/charts/builder?entity=player&category=passing": [
-     "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4-51424485179"
+     "457f958bc706f7313eb472b56f20e8aee6a250e0-51431748784"
     ]
    },
-   "generated_at": "2026-12-23T20:02:50.113Z",
-   "commit": "41b95f5c605f2cbc848e5cbd1f71904bc21b1be4",
+   "generated_at": "2026-12-23T21:44:03.679Z",
+   "commit": "457f958bc706f7313eb472b56f20e8aee6a250e0",
    "manifestDigest": "314bd7b43b87773ef9dd742f65e3e39f680f9e49dcf590a851a042d3fe4502a5",
    "method": "production-preview",
    "summary": "Player mode on the v2 builder (roadmap S4.2; /charts/builder and the /nfl twin): a Teams / Players select in the control bar; ?entity=player&category=passing|rushing|receiving plots the season's qualified players (the producer's ranked rows) on two of the category's columns, as team-colour dots or team logos (no headshots, by decision), with position and minimum-volume filters (?pos=, ?min=, ?mode=logos) kept in the URL. Off: ?entity= is never read and the builder, its props and its one team_summaries read are today's. Back to preview (owner 2026-12-13, after Jack asked whether it should be live): player mode waits for Plus.",
