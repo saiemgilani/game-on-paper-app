@@ -40,7 +40,7 @@ import { evidenceRegistry, manifestDigest } from './lib/evidence-registry.mjs';
 import { launchOptions, loadChromium, slugger } from './lib/browser.mjs';
 import { checkSample } from './lib/evidence-samples.mjs';
 import { FIXTURE_EMAIL, SEEDED_SOURCES, mintProCookie } from './lib/local-store-fixtures.mjs';
-import { journeySignIn, mintPreviewCookie, plusViewerRoutes, sessionHolds, sessionPaths } from './lib/journey.mjs';
+import { journeySignIn, mintPreviewCookie, plusViewerRoutes, privateShotRoutes, sessionHolds, sessionPaths } from './lib/journey.mjs';
 import {
     automatedState, beaconErrors, entitlementRedirect, fallbackReason as whyFallBack, flagSummary, gradeLocalStoreLoads, gradeRead, gradeVitals, isChallenge,
     localStores, missingRoots, onPreview, ownerRoute, pageException, panelCookie, panelResult, panelSelector, panelSessionPath, panelTier, previewLoad, pricingDiagnostics, readProbe, splitThrottled, testCoverage, verdictDigest, worst,
@@ -273,6 +273,7 @@ const JOURNEY_KEY = LOCAL ? '' : (process.env.JOURNEY_KEY ?? '').trim();
 // the seeded build's fixture viewer opens every gated page; the test customer's cookie goes only where
 // lib/journey.mjs sessionPaths says
 const plusRoutes = plusViewerRoutes(entries);
+const privateShots = privateShotRoutes(FLAG_EVIDENCE); // include shared routes on partial runs
 const holds = (route) => (SEEDED ? !!proCookie : sessionHolds(sessionOpens, route, plusRoutes));
 // a gated Pro or Plus page sent to /pricing because the job holds no entitlement for it: not measured. With a session
 // that opens the page, the same redirect is the page's failure (the cookie check or entitlement broke).
@@ -372,6 +373,12 @@ async function loadPage(browser, route, device, surface, panelPath = null) {
             }, { sel, board });
         }
         if (panelPath) return result; // no screenshots of paid content
+        // E2 can check the result table above. Leave E5 incomplete rather than
+        // writing subscriber data to either the artifact or pr-previews.
+        if (privateShots.has(route.split('#')[0])) {
+            result.shot_error = 'not taken: Plus content requires private visual review';
+            return result;
+        }
         if (!SEEDED && flagsOn[route].some(f => panelTier(f, route) && result.roots[f]?.present)) {
             result.shot_error = 'not taken: paid panel visible to a guest';
             return result;

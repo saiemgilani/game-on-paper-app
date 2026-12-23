@@ -39,7 +39,9 @@ export const football = {
         leagues: ['cfb', 'nfl'],
         routes: ['/search/team-seasons?stat1=off_epa_play&val1=0.15&stat2=def_epa_play&op2=max&val2=0', '/nfl/search/team-seasons?stat1=off_success&val1=48'],
         reads: ['cfb/team_summaries', 'nfl/team_summaries'], sources: ['Data API GraphQL teamSeasons (POST /v1/graphql)'],
-        prs: [993], todo: 'the owner decides when it goes public',
+        // Both queries have known matches. A form or an empty table alone cannot establish access.
+        viewer: 'plus', selector: '#season-finder-table:has(tbody tr td)',
+        prs: [993], gates: ['owner-decision'],
     },
     'season-finder-ask': {
         leagues: ['cfb', 'nfl'], requires: ['stat-search', 'season-finder-v2', 'team-season-finder'],
