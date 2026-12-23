@@ -1,11 +1,15 @@
 import { env } from 'cloudflare:workers';
 import { teamById } from '../nba/data/teams';
 import { readCapFile } from '../resources/nbaCap';
+import { retrieveNflPlayerProps } from '../resources/playerProps';
+import { InvalidPayload, SDVRequestError } from '../resources/sdv/response';
+import { NFL_PROP_STATS } from '../utils/playerProps';
+import { nflSample } from './accessPolicy';
 import { PRO_MBB_SEASON } from '../resources/pro';
 import { readDeadline } from '../utils/readDeadline';
 import { sheetFor, unknownAdminFields } from '../utils/nbaCap';
 
-// The same four examples as /admin/access. No caller-selected keys or account reads.
+// The same fixed examples as /admin/access. No caller-selected keys or account reads.
 // Presence alone cannot prove that a paid page renders or that a user has access.
 type StoreState = 'unconfigured' | 'absent' | 'present' | 'empty' | 'unavailable';
 async function objectStatus(key: string): Promise<StoreState> {
@@ -26,37 +30,69 @@ async function mbb(rest: string) {
     return { current, previous };
 }
 
-async function capStatus(): Promise<StoreState | 'unsupported'> {
+async function capStatus(): Promise<StoreState | 'unsupported' | 'stale'> {
     try {
         const read = await readCapFile();
         if (!read.ok) return read.reason;
         if (unknownAdminFields(read.file).length) return 'unsupported';
         const team = teamById(1610612751);
-        return team && sheetFor(read.file, team.espn_id, team.tricode) ? 'present' : 'absent';
+        if (!team || !sheetFor(read.file, team.espn_id, team.tricode)) return 'absent';
+        return read.stale ? 'stale' : 'present';
     } catch {
+        return 'unavailable';
+    }
+}
+
+// Reuse the panel's timeout, cache and strict game/season/schema checks. Book counts
+// cannot establish publisher identity, source timestamps or a consensus close.
+type PropsState = 'empty' | 'unmapped' | 'invalid' | 'multiple' | 'unconfirmed' | 'not-found' | 'denied' | 'unavailable';
+async function nflPropsStatus(): Promise<PropsState> {
+    const { season, game, away, home } = nflSample;
+    try {
+        const rows = await retrieveNflPlayerProps(season, game);
+        if (!rows.length) return 'empty';
+        const seen = new Set<string>();
+        for (const row of rows) {
+            if (!row.athlete_id || !row.player_name.trim() || (row.team_id !== away && row.team_id !== home))
+                return 'unmapped';
+            const key = `${row.athlete_id}:${row.stat}`;
+            if (row.line === null || seen.has(key) || !NFL_PROP_STATS.some(s => s.stat === row.stat)) return 'invalid';
+            seen.add(key);
+        }
+        return rows.every(row => (row.n_books ?? 0) >= 2) ? 'multiple' : 'unconfirmed';
+    } catch (error) {
+        if (error instanceof InvalidPayload) return 'invalid';
+        if (error instanceof SDVRequestError) {
+            if (error.status === 404) return 'not-found';
+            if (error.status === 401 || error.status === 403) return 'denied';
+        }
         return 'unavailable';
     }
 }
 
 // No raw object, customer identifier or exception crosses this boundary.
 export async function accessSources() {
-    const [netsCap, odds, player, roster] = await Promise.all([
+    const [netsCap, odds, player, roster, nflProps] = await Promise.all([
         capStatus(), objectStatus('pro/odds/odds.json'), mbb('players/5044426.json'), mbb('rosters/97.json'),
+        nflPropsStatus(),
     ]);
-    return { netsCap, odds, mbb: { season: PRO_MBB_SEASON, player, roster } };
+    return { netsCap, odds, nflProps, mbb: { season: PRO_MBB_SEASON, player, roster } };
 }
 
-type State = Awaited<ReturnType<typeof objectStatus>> | Awaited<ReturnType<typeof capStatus>>;
+type State = Awaited<ReturnType<typeof capStatus>> | PropsState;
 const labels: Record<State, string> = {
     present: 'Present', absent: 'Missing', unconfigured: 'Not configured',
+    stale: 'Fallback copy', 'not-found': 'Not found (404)', denied: 'Access denied', invalid: 'Invalid lines',
+    unmapped: 'Check player IDs', multiple: 'Multiple books reported', unconfirmed: 'Multiple books unconfirmed',
     unsupported: 'Unknown private fields', unavailable: 'Read failed', empty: 'Empty',
 };
 
 export function sourceRows(result: Awaited<ReturnType<typeof accessSources>>) {
-    const { netsCap, odds, mbb } = result;
+    const { netsCap, odds, nflProps, mbb } = result;
     return [
         { name: 'Brooklyn cap sheet', status: labels[netsCap] },
         { name: 'Odds report', status: labels[odds] },
+        { name: `NFL props · ${nflSample.game}`, status: labels[nflProps] },
         ...([['MBB player', mbb.player], ['MBB roster', mbb.roster]] as const).flatMap(([name, report]) => [
             { name: name + ' · ' + mbb.season, status: labels[report.current] },
             { name: name + ' · ' + (mbb.season - 1), status: labels[report.previous] },

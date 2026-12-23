@@ -28,7 +28,7 @@ const rows = samples.map(sample => ({
 const checkParams = new URLSearchParams(params);
 if (selected) checkParams.set('page', selected.path);
 checkParams.set('sources', 'check');
-const sources = query.get('sources') === 'check' ? sourceRows(await accessSources()) : null;
+const sources = Astro.request.method === 'GET' && query.get('sources') === 'check' ? sourceRows(await accessSources()) : null;
 const title = 'Route access';
 ---
 <GenericPage title="Route access | Game on Paper" subtitle={title} slug="/admin/access" breadcrumbs={[]} noAnalytics>
@@ -49,7 +49,8 @@ const title = 'Route access';
                         <dd class="col-5">{row.status}</dd>
                     </>)}
                 </dl>
-                <p class="small">MBB reports can use the previous season during rollover. The cap check accepts the last readable copy for up to 24 hours. Verify allowed and restricted views before launch.</p>
+                <p class="small">Check the cap token and Brooklyn sheet if missing. A fallback copy means the refresh failed and the last read was less than a day ago. Odds and MBB checks only inspect file size. Verify the season shown during rollover.</p>
+                <p class="small">For NFL props, confirm the licensed publisher, player matches, distinct books and closing timestamps. Check allowed and restricted views before launch.</p>
             </>}
         </section>
         <form method="get" class="row g-3 align-items-end mb-4">

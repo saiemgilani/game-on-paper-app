@@ -41,10 +41,20 @@ Open a populated board in the frame and switch from Guest to Plus, Pro and back 
 
 ## Checking a launch
 
-As a named owner, open the preview matrix and select **Check report sources**. This runs the same fixed probes as the private access-sources endpoint. Normal matrix requests skip the probes. The six labels cover the Brooklyn cap sheet, odds and both seasons of the two college report examples. A positive object size does not establish that a report renders. Verify the actual season shown, stripped fields, correct report and denied plan next. A failed read or an empty file needs investigation even if the previous season exists.
+As a named owner, open the [preview matrix](https://gameonpaper.com/admin/access?admin_view=preview) and select **Check report sources**. Only this opt-in GET or the private access-sources endpoint runs the fixed checks. Neither returns report contents. The seven results are independent of the simulated plan. A successful check alone cannot establish that a page renders or that we can redistribute data.
+
+| Source | What to verify |
+| --- | --- |
+| Brooklyn cap sheet | For **Not configured**, check the read-only token binding. For **Missing**, check the team key in the release. **Fallback copy** means a refresh failed and a previously readable copy is still within its 24-hour limit. Retry after recovery. Resolve unknown private fields before testing redaction. |
+| Odds and MBB | These are metadata reads. Confirm a nonempty odds file and inspect both player and roster years. Missing current MBB data can fall back one season. Do not dismiss a failed read or an empty file just because a previous report exists. Verify the rendered season and denied downloads. |
+| NFL props | The Pro panel reader checks Carolina at Tampa Bay (2026, game 401873094), including its normal cache. A 404 can mean the endpoint or sample is missing. Check both. An empty game, denied read, transport error and malformed result have separate labels. Check player IDs against rosters, duplicate player/stat pairs, supported stats and missing lines. **Multiple books reported** means every returned line claims at least two books. Obtain distinct book identities and timestamped closing lines from the licensed publisher before sign-off. Confirm the panel is absent for Guest and Plus and visible to eligible Pro viewers. |
+
+Record the deployed revision, time, plan, add-ons, visible season, expected restrictions and observed statuses. Keep raw files, signed links and customer data out of evidence.
 
 Exercise Guest, Plus, Analyst, Pro, Program and Agency on live, preview and launch settings. Check both add-ons separately and together. Verify that the account and reviewer boundaries survive a switch back to Guest. Keep all changes to accounts, invites and entitlements outside the preview. Test reviewer creation, first password change, reset, session revocation, removal and audit history only on a disposable local store unless an authorized test account is explicitly designated.
 
 See [Recover reviewer access](reviewer-recovery.md) for expired invites, lost credentials, revocation and interrupted account changes.
 
-Before a paid rollout, record the product and licensing decisions separately from source status. Check teaser content and indexing, prices, file permissions and rollback on the chosen cache tags. Do not infer NGS licensing from a successful request. For offline and push checks, use consenting test devices on iOS and Android, confirm only public finals are cached and test expiration, duplicates and unsubscribe. Keep delivery disabled until a real final and the follow-list capacity limit have been verified.
+Before a paid rollout, record who approved pricing, renewal terms, plan entitlements, cancellation and refunds. Use an authorized test environment to verify checkout, cancellation, revocation and protected downloads. Check teaser indexing and rollback on the chosen cache tags. Require a separate NGS rights decision even when the data check passes.
+
+For offline and push checks, use consenting test devices on iOS and Android, confirm only public finals are cached and test expiration, duplicates and unsubscribe. Keep delivery disabled until a real final and the follow-list capacity limit have been verified.

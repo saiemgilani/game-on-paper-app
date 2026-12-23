@@ -110,7 +110,10 @@ export function withPreviewCacheGuard(context: CacheContext, response: Response)
   const isPreviewPath = url.pathname === PREVIEW_PATH_PREFIX || url.pathname.startsWith(PREVIEW_PATH_PREFIX + '/');
   if (context.locals?.preview === true || isPreviewPath || isPerViewerRender(context, url)) {
     try { context.cache?.set(false); } catch { /* cache provider absent in dev */ }
-    response.headers.set('Cache-Control', 'no-store');
+    // The owner matrix and its probes explicitly mark their responses private.
+    // Preserve only that exact restriction. Always replace any cacheable policy.
+    if (response.headers.get('Cache-Control') !== 'private, no-store')
+      response.headers.set('Cache-Control', 'no-store');
     if (isPreviewPath) response.headers.set('X-Robots-Tag', 'noindex');
   }
   return response;

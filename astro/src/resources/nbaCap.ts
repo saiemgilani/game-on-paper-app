@@ -10,7 +10,7 @@ export const CAP_RELEASE_URL = 'https://api.github.com/repos/sportsdataverse/nba
 const CAP_ASSET = 'gop_team_cap.json';
 export const CAP_TTL_MS = 6 * 60 * 60 * 1000;
 
-export type CapRead = { ok: true; file: CapFile } | { ok: false; reason: 'unconfigured' | 'unavailable' };
+export type CapRead = { ok: true; file: CapFile; stale?: true } | { ok: false; reason: 'unconfigured' | 'unavailable' };
 
 let memo: { at: number; file: CapFile } | null = null;
 /** When the last read failed: no retry for a minute, so an outage costs one GitHub round trip a minute per isolate, not one per view. */
@@ -30,7 +30,7 @@ export async function readCapFile(now = Date.now()): Promise<CapRead> {
     if (memo && now - memo.at < CAP_TTL_MS) return { ok: true, file: memo.file };
     const token = getSecret('NBA_CAP_DATA_TOKEN');
     if (!token) return { ok: false, reason: 'unconfigured' };
-    const stale = (): CapRead => (memo && now - memo.at < STALE_MS ? { ok: true, file: memo.file } : { ok: false, reason: 'unavailable' });
+    const stale = (): CapRead => (memo && now - memo.at < STALE_MS ? { ok: true, file: memo.file, stale: true } : { ok: false, reason: 'unavailable' });
     if (now - failedAt < RETRY_MS) return stale();
     return (inflight ??= refresh(token, now, stale).finally(() => { inflight = null; }));
 }

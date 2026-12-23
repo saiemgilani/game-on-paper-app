@@ -22,6 +22,9 @@ interface Sample { name: string; path: string; flags: string[]; matrixOnly?: boo
 const page = (name: string, path: string, ...flags: string[]): Sample => ({ name, path, flags });
 const policy = (name: string, path: string, ...flags: string[]): Sample => ({ name, path, flags, matrixOnly: true });
 
+// The NFL report probe checks the same captured game as the matrix.
+export const nflSample = { season: 2026, game: '401873094', away: 29, home: 27 } as const;
+
 export const samples: Sample[] = [
     page('College glossary', '/glossary/'),
     page('NFL glossary', '/nfl/glossary', 'nfl'),
@@ -30,7 +33,7 @@ export const samples: Sample[] = [
     page('College game', '/game/401729745'),
     page('College player (QB)', '/players/5164313?season=2025', 'player-pages'),
     page('College player (receiver)', '/players/5079720?season=2026', 'player-pages'),
-    page('NFL game', '/nfl/game/401873094', 'nfl'),
+    page('NFL game', `/nfl/game/${nflSample.game}`, 'nfl'),
     page('Pricing', '/pricing'),
     page('Plus home', '/plus'),
     page('College fourth downs', '/plus/fourth-downs'),
