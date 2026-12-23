@@ -183,6 +183,8 @@ describe('render', () => {
         const programs = Array.from({ length: 24 }, (_, i) => ({ ...fx.cfb_all_time[0], team_id: 9000 + Math.floor(i / 3), season: 2020 + (i % 3), EPAplay_def: i / 100, plays_def: 800 }));
         const averaged = await render('cfb', { rows: programs, metric: 'EPAplay_def', view: { kind: 'programs' } }, locals);
         expect(body(averaged)).toHaveLength(5);
+        expect(averaged).toContain('9004');
+        expect(averaged).not.toContain('9005');
         expect(averaged).toContain('See every program with Game on Paper Plus');
     }, 60_000);
 

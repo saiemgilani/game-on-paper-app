@@ -160,10 +160,13 @@ describe('special teams render', () => {
     }, 60_000);
 
     test('a reader without Plus gets five rows of the all-time board and the Plus card', async () => {
-        const rows = Array.from({ length: 20 }, (_, i) => ({ ...fx.cfb_kicking[0], player_name: `Kicker ${i}`, fg_made: 30 - i }));
+        const rows = Array.from({ length: 20 }, (_, i) => ({ ...fx.cfb_kicking[0], player_name: `Kicker ${i}`, pos_team_id: 9000 + i, fg_made: 30 - i }));
         const html = await render({ rows }, 'cfb', { plusTeaser: true, flagOverrides: { 'gop-plus': true, 'special-teams-leaders': true } });
         expect(body(html)).toHaveLength(5);
         expect(html).not.toContain('Kicker 5');
+        // the logo rules of the rows shown, and of no other
+        expect(html).toContain('9004');
+        expect(html).not.toContain('9005');
         expect(html).toContain('id="plus-teaser"');
         expect(html).toContain('"isAccessibleForFree":false');
         expect(html).toMatch(/>All-Time \(Plus\)</);
